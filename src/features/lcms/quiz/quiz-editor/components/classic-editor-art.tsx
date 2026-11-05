@@ -1,9 +1,17 @@
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
+import type { SVGProps } from "react";
+
 import { appFontStack } from "@/config/fonts";
 import type { IntroSlideKind, QuestionType } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 
 type IconProps = {
-  className?: string;
+  sx?: SxProps<Theme>;
 };
+
+function IconSvg({ sx, ...props }: SVGProps<SVGSVGElement> & IconProps) {
+  return <Box component="svg" sx={sx} {...props} />;
+}
 
 const line = "#708fb3";
 const lineStrong = "#4f83bc";
@@ -13,212 +21,212 @@ const green = "#4aa34b";
 const orange = "#e69647";
 const gray = "#6f6f6f";
 
-export function OfficeQuestionToolbarIcon({ className }: IconProps) {
+export function OfficeQuestionToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <circle cx="5" cy="5" r="4" fill={green} />
       <path d="M5 2.7v4.6M2.7 5h4.6" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" />
       <rect x="8.5" y="4" width="11" height="14" rx="1" stroke={gray} strokeWidth="1.2" />
       <path d="M11 8.4h6.3M11 11.4h6.3M11 14.4h3.8" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeInfoSlideToolbarIcon({ className }: IconProps) {
+export function OfficeInfoSlideToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M7 4.2h7l3 3v12H7z" stroke={gray} strokeWidth="1.2" />
       <path d="M14 4.2v3h3" stroke={gray} strokeWidth="1.2" />
       <circle cx="5" cy="6" r="3.1" fill={green} />
       <path d="M5 4.4v3.2M3.4 6h3.2" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeQuestionGroupToolbarIcon({ className }: IconProps) {
+export function OfficeQuestionGroupToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="4.5" y="5" width="5" height="4" stroke={gray} strokeWidth="1.1" />
       <rect x="4.5" y="10.5" width="5" height="4" stroke={gray} strokeWidth="1.1" />
       <rect x="4.5" y="16" width="5" height="4" stroke={gray} strokeWidth="1.1" />
       <path d="M12.5 7h7M12.5 12.5h7M12.5 18h7" stroke={line} strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeIntroductionToolbarIcon({ className }: IconProps) {
+export function OfficeIntroductionToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="6.5" y="3.8" width="11" height="16.4" rx="1.3" stroke={orange} strokeWidth="1.4" />
       <path d="M9.7 8.2h4.6M9.7 11.5h4.6M9.7 14.8h3.2" stroke={orange} strokeWidth="1.2" strokeLinecap="round" />
       <circle cx="12" cy="6.5" r="1.2" fill={orange} />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeDuplicateToolbarIcon({ className }: IconProps) {
+export function OfficeDuplicateToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="8.5" y="7.5" width="10" height="10" stroke={gray} strokeWidth="1.2" />
       <rect x="5.5" y="4.5" width="10" height="10" stroke={gray} strokeWidth="1.2" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeLinkToolbarIcon({ className }: IconProps) {
+export function OfficeLinkToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M9.2 13.8l-1.7 1.7a3 3 0 0 1-4.3-4.3l2.5-2.4a3 3 0 0 1 4.2 0" stroke={gray} strokeWidth="1.4" strokeLinecap="round" />
       <path d="M14.8 10.2l1.7-1.7a3 3 0 1 1 4.3 4.3l-2.5 2.4a3 3 0 0 1-4.2 0" stroke={gray} strokeWidth="1.4" strokeLinecap="round" />
       <path d="M9 15l6-6" stroke={line} strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeImportToolbarIcon({ className }: IconProps) {
+export function OfficeImportToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M7 4.5h7l3 3v12H7z" stroke={gray} strokeWidth="1.2" />
       <path d="M12 7.5v8.5" stroke={green} strokeWidth="1.5" strokeLinecap="round" />
       <path d="M8.8 13.2L12 16.5l3.2-3.3" stroke={green} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeCopyToolbarIcon({ className }: IconProps) {
+export function OfficeCopyToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="9" y="7" width="9" height="11" stroke={gray} strokeWidth="1.2" />
       <path d="M6 15V5.8h8.2" stroke={gray} strokeWidth="1.2" strokeLinecap="round" />
       <path d="M11 10h4.5M11 13h4.5" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficePasteToolbarIcon({ className }: IconProps) {
+export function OfficePasteToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M8 6h8v12H6V8" stroke={gray} strokeWidth="1.2" />
       <rect x="9" y="4" width="4" height="3" rx="0.8" stroke={gray} strokeWidth="1.1" />
       <path d="M11 10.2h4M11 13.2h4" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeCutToolbarIcon({ className }: IconProps) {
+export function OfficeCutToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <circle cx="7" cy="16.5" r="2.3" stroke={gray} strokeWidth="1.2" />
       <circle cx="15.8" cy="16.5" r="2.3" stroke={gray} strokeWidth="1.2" />
       <path d="M9 14.8l6.8-8.3M14.9 14.8L8 6.5" stroke={gray} strokeWidth="1.2" strokeLinecap="round" />
       <path d="M11 12l2.1 2.5" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficePictureToolbarIcon({ className }: IconProps) {
+export function OfficePictureToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="4.5" y="5.5" width="15" height="11.5" stroke={gray} strokeWidth="1.2" />
       <circle cx="9" cy="9" r="1.5" fill={fillAccent} />
       <path d="M6.5 14.5l3.8-3.8 2.5 2.2 2.2-1.8 2.5 3.4" stroke={line} strokeWidth="1.1" fill="none" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeEquationToolbarIcon({ className }: IconProps) {
+export function OfficeEquationToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M6 8h12M6 16h12" stroke={gray} strokeWidth="1.2" strokeLinecap="round" />
       <path d="M9 6l6 12" stroke={lineStrong} strokeWidth="1.2" strokeLinecap="round" />
       <path d="M7 12h10" stroke={lineStrong} strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeVideoToolbarIcon({ className }: IconProps) {
+export function OfficeVideoToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="4.5" y="6" width="11.5" height="9.5" stroke={gray} strokeWidth="1.2" />
       <path d="M16 9.3l3.8-2.2v7l-3.8-2.2" stroke={gray} strokeWidth="1.2" strokeLinejoin="round" />
       <path d="M9 8.5l3.5 2.2L9 13z" fill={lineStrong} />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeAudioToolbarIcon({ className }: IconProps) {
+export function OfficeAudioToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M6 14h3.6l3.4 3V7l-3.4 3H6z" stroke={gray} strokeWidth="1.2" strokeLinejoin="round" />
       <path d="M15.8 10.2a3.3 3.3 0 0 1 0 3.6M17.8 8.3a5.8 5.8 0 0 1 0 7.4" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeTranslationToolbarIcon({ className }: IconProps) {
+export function OfficeTranslationToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="4.5" y="4.5" width="7" height="9.5" stroke={lineStrong} strokeWidth="1.2" />
       <rect x="12.5" y="10" width="7" height="9.5" stroke={orange} strokeWidth="1.2" />
       <text x="8" y="11.3" textAnchor="middle" fontSize="7" fill={lineStrong} fontFamily={appFontStack}>A</text>
       <text x="16" y="16.9" textAnchor="middle" fontSize="6.5" fill={orange} fontFamily={appFontStack}>文</text>
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficePropertiesToolbarIcon({ className }: IconProps) {
+export function OfficePropertiesToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="7.5" stroke={gray} strokeWidth="1.2" />
       <path d="M12 6.7v2.1M12 15.2v2.1M17.3 12h-2.1M8.8 12H6.7M15.8 8.2l-1.5 1.5M9.7 14.3l-1.5 1.5M8.2 8.2l1.5 1.5M14.3 14.3l1.5 1.5" stroke={gray} strokeWidth="1.1" strokeLinecap="round" />
       <circle cx="12" cy="12" r="2.4" fill={fillSoft} stroke={lineStrong} strokeWidth="1.1" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficePlayerToolbarIcon({ className }: IconProps) {
+export function OfficePlayerToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <rect x="4.5" y="5.5" width="15" height="12" stroke={gray} strokeWidth="1.2" />
       <path d="M10 9l5 2.7-5 2.8z" fill={lineStrong} />
       <path d="M7 18.5h10" stroke={gray} strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficePreviewToolbarIcon({ className }: IconProps) {
+export function OfficePreviewToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <path d="M5.5 12c1.9-3.2 4.1-4.8 6.5-4.8S16.6 8.8 18.5 12c-1.9 3.2-4.1 4.8-6.5 4.8S7.4 15.2 5.5 12z" stroke={gray} strokeWidth="1.2" />
       <circle cx="12" cy="12" r="2.4" fill={fillSoft} stroke={lineStrong} strokeWidth="1.1" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficePublishToolbarIcon({ className }: IconProps) {
+export function OfficePublishToolbarIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 24 24" sx={sx} fill="none" aria-hidden="true">
       <circle cx="12" cy="10.5" r="6.2" stroke="#8aaed7" strokeWidth="1.1" />
       <path d="M5.8 10.5h12.4M12 4.3c1.7 1.7 2.7 3.8 2.7 6.2 0 2.4-1 4.5-2.7 6.2-1.7-1.7-2.7-3.8-2.7-6.2 0-2.4 1-4.5 2.7-6.2z" stroke="#8aaed7" strokeWidth="1.1" />
       <path d="M16.5 13.7v5.3M13.8 16.4l2.7-2.7 2.7 2.7" stroke={green} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeSearchSmallIcon({ className }: IconProps) {
+export function OfficeSearchSmallIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 16 16" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 16 16" sx={sx} fill="none" aria-hidden="true">
       <circle cx="6.7" cy="6.7" r="4.6" stroke="#a1a1a1" strokeWidth="1.1" />
       <path d="M10.2 10.2l3 3" stroke="#a1a1a1" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   );
 }
 
-export function OfficeChevronDownSmallIcon({ className }: IconProps) {
+export function OfficeChevronDownSmallIcon({ sx }: IconProps) {
   return (
-    <svg viewBox="0 0 12 12" className={className} fill="none" aria-hidden="true">
+    <IconSvg viewBox="0 0 12 12" sx={sx} fill="none" aria-hidden="true">
       <path d="M2.5 4.2L6 7.8l3.5-3.6" stroke="#8a8a8a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </IconSvg>
   );
 }
 

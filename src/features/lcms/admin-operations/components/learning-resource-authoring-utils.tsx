@@ -147,34 +147,34 @@ export function getAddContentOptionMeta(optionId: ContentDialogOptionId) {
     return {
       title: "Level",
       description: "Level nằm dưới môn học và dùng để gom các chủ đề theo cấp độ học.",
-      icon: <Folder className="h-5 w-5" />,
+      icon: <Folder fontSize="small" />,
     };
   }
   if (optionId === "section") {
     return {
       title: "Chủ đề",
       description: "Chủ đề nằm trong một level và là nơi gắn slide, bài tập hoặc tài liệu.",
-      icon: <GraduationCap className="h-5 w-5" />,
+      icon: <GraduationCap fontSize="small" />,
     };
   }
   if (optionId === "lecture") {
     return {
       title: "Bài giảng",
       description: "Ưu tiên dán link Google Slides để mở trực tiếp từ LMS mà không cần upload file.",
-      icon: <Presentation className="h-5 w-5" />,
+      icon: <Presentation fontSize="small" />,
     };
   }
   if (optionId === "resource") {
     return {
       title: "Tài liệu",
       description: "Dán link Google Drive/Google Slides để gắn tài liệu trực tiếp trong popup này.",
-      icon: <LinkIcon className="h-5 w-5" />,
+      icon: <LinkIcon fontSize="small" />,
     };
   }
   return {
     title: "Bài tập",
     description: "Chọn từ danh sách bài tập mock theo môn, chủ đề và bài học để gắn nhanh vào lesson.",
-    icon: <FileCheck className="h-5 w-5" />,
+    icon: <FileCheck fontSize="small" />,
   };
 }
 

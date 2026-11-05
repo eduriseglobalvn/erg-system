@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Box from "@mui/material/Box";
 
 import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
 import { PlayerTemplateDialog } from "@/features/lcms/quiz/quiz-editor/components/player-template-dialog";
@@ -38,6 +39,8 @@ import type {
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
 import { isQuestionManagerSlideKind } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import "@/features/lcms/quiz/quiz-editor/styles/classic-editor.css";
+
+const visuallyHiddenSx = { border: 0, clip: "rect(0 0 0 0)", height: 1, margin: -1, overflow: "hidden", p: 0, position: "absolute", whiteSpace: "nowrap", width: 1 } as const;
 
 export function QuizEditorWorkspace({
   activeLeaf,
@@ -200,8 +203,8 @@ export function QuizEditorWorkspace({
   };
 
   return (
-    <div className="classic-editor flex h-full max-h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <h1 className="sr-only">{quizProject.info.title || "Soạn bài kiểm tra"}</h1>
+    <Box className="classic-editor" sx={{ display: "flex", flexDirection: "column", flex: 1, height: "100%", maxHeight: "100%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
+      <Box component="h1" sx={visuallyHiddenSx}>{quizProject.info.title || "Soạn bài kiểm tra"}</Box>
       <QuizEditorRibbon
         searchValue={searchValue}
         courseOptions={scope.courseOptions}
@@ -314,6 +317,6 @@ export function QuizEditorWorkspace({
           onClose={() => setPreviewMode(null)}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }

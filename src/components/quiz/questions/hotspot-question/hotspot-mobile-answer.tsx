@@ -1,4 +1,8 @@
-import { Minus, Plus, Pointer } from "lucide-react";
+import AddIcon from "@mui/icons-material/Add";
+import Box from "@mui/material/Box";
+import RemoveIcon from "@mui/icons-material/Remove";
+import TouchAppIcon from "@mui/icons-material/TouchApp";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from "react";
 
 import { useI18n } from "@/platform/i18n";
@@ -106,61 +110,76 @@ export function HotspotMobileAnswer({
     }
   }
 
-    return (
+  return (
     <>
-      <div className="grid gap-3">
-        <button
+      <Box sx={{ display: "grid", gap: 1.5 }}>
+        <Box
+          component="button"
           type="button"
-          className="relative overflow-hidden rounded-md border bg-white text-left shadow-sm"
-          style={{ borderColor: "var(--quiz-canvas-border)" }}
           onClick={() => {
             if (submitted) return;
             setEditorOpen(true);
           }}
+          sx={{
+            bgcolor: "common.white",
+            border: "1px solid var(--quiz-canvas-border)",
+            borderRadius: 1,
+            boxShadow: 1,
+            cursor: "pointer",
+            overflow: "hidden",
+            p: 0,
+            position: "relative",
+            textAlign: "left",
+          }}
         >
-          <img
+          <Box
+            component="img"
             src={question.hotspotImage.url}
             alt={question.title}
-            className="block h-auto max-h-[260px] w-full object-contain"
+            sx={{ display: "block", height: "auto", maxHeight: 260, objectFit: "contain", width: "100%" }}
           />
           {value.hotspotPoint ? (
             <HotspotMarker x={value.hotspotPoint.x} y={value.hotspotPoint.y} />
           ) : null}
           {!submitted ? (
-            <div className="absolute inset-0 grid place-items-center bg-slate-950/35">
-              <div className="grid place-items-center gap-2 rounded-md bg-slate-900/75 px-5 py-4 text-center text-white shadow-sm">
-                <Pointer className="h-9 w-9" />
-                <span className="text-sm font-semibold leading-5">Tap to answer this question</span>
-              </div>
-            </div>
+            <Box sx={{ bgcolor: "rgba(0,0,0,0.35)", display: "grid", inset: 0, placeItems: "center", position: "absolute" }}>
+              <Box sx={{ bgcolor: "rgba(0,0,0,0.75)", borderRadius: 1, boxShadow: 1, color: "common.white", display: "grid", gap: 1, px: 2.5, py: 2, placeItems: "center", textAlign: "center" }}>
+                <TouchAppIcon sx={{ height: 36, width: 36 }} />
+                <Typography variant="subtitle2" component="span">Tap to answer this question</Typography>
+              </Box>
+            </Box>
           ) : null}
-        </button>
-        <p className="text-sm text-slate-500">{t("player.clickImagePrompt")}</p>
-      </div>
+        </Box>
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>{t("player.clickImagePrompt")}</Typography>
+      </Box>
 
       {editorOpen ? (
-        <div className="fixed inset-0 z-[320] bg-[#2f2f2f]">
-          <div className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-[var(--erg-blue-light)]">
-            <button
+        <Box sx={{ bgcolor: "#2f2f2f", inset: 0, position: "fixed", zIndex: 320 }}>
+          <Box sx={{ alignItems: "center", color: "var(--erg-blue-light)", display: "flex", justifyContent: "space-between", px: 2, py: 1.5, typography: "subtitle2" }}>
+            <Box
+              component="button"
               type="button"
               onClick={() => resetEditorState(true)}
+              sx={mobileTextButtonSx}
             >
               Reset
-            </button>
-            <button
+            </Box>
+            <Box
+              component="button"
               type="button"
               onClick={() => setEditorOpen(false)}
+              sx={mobileTextButtonSx}
             >
               Done
-            </button>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex h-[calc(100svh-56px)] flex-col">
-            <div className="flex-1 overflow-hidden px-1 pb-4">
-              <div className="flex h-full items-center justify-center overflow-hidden">
-                <div
+          <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100svh - 56px)" }}>
+            <Box sx={{ flex: 1, overflow: "hidden", px: 0.5, pb: 2 }}>
+              <Box sx={{ alignItems: "center", display: "flex", height: "100%", justifyContent: "center", overflow: "hidden" }}>
+                <Box
                   ref={editorImageRef}
-                  className="relative max-h-full w-full touch-none overflow-hidden"
+                  sx={{ maxHeight: "100%", overflow: "hidden", position: "relative", touchAction: "none", width: "100%" }}
                   style={{
                     transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
                     transformOrigin: "center center",
@@ -172,10 +191,11 @@ export function HotspotMobileAnswer({
                   onTouchMove={handleTouchMove}
                   onTouchEnd={handleTouchEnd}
                 >
-                  <img
+                  <Box
+                    component="img"
                     src={question.hotspotImage.url}
                     alt={question.title}
-                    className="block h-auto w-full object-contain"
+                    sx={{ display: "block", height: "auto", objectFit: "contain", width: "100%" }}
                   />
                   {reviewMode
                     ? question.hotspotAreas?.map((area) => (
@@ -185,30 +205,37 @@ export function HotspotMobileAnswer({
                   {value.hotspotPoint ? (
                     <HotspotMarker x={value.hotspotPoint.x} y={value.hotspotPoint.y} />
                   ) : null}
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
-            <div className="flex items-center justify-center gap-3 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]">
-              <button
-                type="button"
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/12 text-white"
-                onClick={() => changeZoom(zoom - 0.3)}
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <div className="min-w-16 text-center text-sm font-semibold text-white">{Math.round(zoom * 100)}%</div>
-              <button
-                type="button"
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/12 text-white"
-                onClick={() => changeZoom(zoom + 0.3)}
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+            <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, justifyContent: "center", px: 2, pb: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}>
+              <Box component="button" type="button" aria-label="Zoom out" onClick={() => changeZoom(zoom - 0.3)} sx={zoomButtonSx}>
+                <RemoveIcon fontSize="small" />
+              </Box>
+              <Typography variant="subtitle2" sx={{ color: "common.white", minWidth: 64, textAlign: "center" }}>{Math.round(zoom * 100)}%</Typography>
+              <Box component="button" type="button" aria-label="Zoom in" onClick={() => changeZoom(zoom + 0.3)} sx={zoomButtonSx}>
+                <AddIcon fontSize="small" />
+              </Box>
+            </Box>
+          </Box>
+        </Box>
       ) : null}
     </>
   );
 }
+
+const mobileTextButtonSx = { background: "none", border: 0, color: "inherit", cursor: "pointer", font: "inherit", p: 0 } as const;
+
+const zoomButtonSx = {
+  alignItems: "center",
+  bgcolor: "rgba(255,255,255,0.12)",
+  border: 0,
+  borderRadius: "50%",
+  color: "common.white",
+  cursor: "pointer",
+  display: "grid",
+  height: 40,
+  placeItems: "center",
+  width: 40,
+} as const;

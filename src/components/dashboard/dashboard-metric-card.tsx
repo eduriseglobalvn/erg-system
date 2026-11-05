@@ -72,12 +72,12 @@ export function DashboardMetricCard({
         },
       }}
     >
-      <div className="flex items-start justify-between gap-4 p-5">
-        <div className="min-w-0">
-          <Box className="text-xs font-semibold tracking-normal" sx={{ color: "text.secondary" }}>{label}</Box>
-          <Box className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-[1.75rem]" sx={{ color: "text.primary" }}>{value}</Box>
-          <Box className="mt-1 text-xs" sx={{ color: "text.secondary" }}>{detail}</Box>
-        </div>
+      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 2, justifyContent: "space-between", p: 2.5 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ color: "text.secondary", fontWeight: "fontWeightMedium", typography: "caption" }}>{label}</Box>
+          <Box sx={{ color: "text.primary", fontWeight: "fontWeightMedium", mt: 0.75, typography: { xs: "h5", sm: "h4" } }}>{value}</Box>
+          <Box sx={{ color: "text.secondary", mt: 0.5, typography: "caption" }}>{detail}</Box>
+        </Box>
         {icon ? (
           <Box
             sx={{
@@ -95,9 +95,9 @@ export function DashboardMetricCard({
             {icon}
           </Box>
         ) : null}
-      </div>
+      </Box>
       {delta ? (
-        <div className="border-t border-[rgba(0,0,0,0.05)] bg-[#FBFBFD] px-5 py-2.5">
+        <Box sx={{ bgcolor: "background.default", borderColor: "divider", borderTop: 1, px: 2.5, py: 1.25 }}>
           <Box
             sx={{
               alignItems: "center",
@@ -115,7 +115,7 @@ export function DashboardMetricCard({
           >
             {delta}
           </Box>
-        </div>
+        </Box>
       ) : null}
     </Card>
   );

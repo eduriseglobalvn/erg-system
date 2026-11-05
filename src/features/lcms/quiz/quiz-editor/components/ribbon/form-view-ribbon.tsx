@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import {
-  Box,
-  ButtonBase,
-  MenuItem,
-  Paper,
-  Select,
-  Typography,
-} from "@mui/material";
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import Select from "@mui/material/Select";
+import Typography from "@mui/material/Typography";
 import BookOpenIcon from "@mui/icons-material/AutoStories";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import ArrowDropDownIcon from "@mui/icons-material/ExpandMore";
@@ -206,10 +204,9 @@ export function FormViewRibbon({
 
       {openMenu && menuPosition
         ? createPortal(
-            <div
+            <Box
               ref={portalMenuRef}
-              className="fixed z-[200]"
-              style={{ top: menuPosition.top, left: menuPosition.left }}
+              sx={{ position: "fixed", zIndex: 200, top: menuPosition.top, left: menuPosition.left }}
             >
               {openMenu === "question" ? (
                 <QuestionMenu
@@ -228,7 +225,7 @@ export function FormViewRibbon({
                   onClose={() => setOpenMenu(null)}
                 />
               )}
-            </div>,
+            </Box>,
             document.body,
           )
         : null}

@@ -11,7 +11,6 @@ import type {
   QuizInformationTheme,
   QuizProjectSettings,
 } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 
 export const informationThemeOptions: Array<{
   id: QuizInformationTheme;
@@ -75,7 +74,7 @@ export function QuizInformationPreview({
 
   return (
     <section
-      className={cn("classic-editor__property-live-preview", "is-intro-designer", `is-${page.theme}`)}
+      className={`classic-editor__property-live-preview is-intro-designer is-${page.theme}`}
       aria-live="polite"
       style={getQuizThemeStyle(theme.theme)}
     >

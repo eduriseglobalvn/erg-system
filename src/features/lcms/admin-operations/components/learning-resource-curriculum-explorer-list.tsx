@@ -1,8 +1,48 @@
-import type { MouseEvent } from "react";
-import { cn } from "@/lib/utils";
+import type { MouseEvent, ReactNode } from "react";
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import type { CurriculumContentItem, CurriculumFolder, CurriculumTarget } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { StatusBadge } from "./learning-resource-curriculum-explorer-badges";
 import { folderRoleLabel, resourcePalette, roleIcon, roleTone, targetsEqual } from "./learning-resource-curriculum-explorer-model";
+
+const gridColumns = "minmax(300px, 1fr) 124px 124px 104px 128px 104px";
+
+const headerCell = { px: 1.5, py: 1 };
+const bodyCell = { color: "text.secondary", px: 1.5, py: 1 };
+
+function rowSx(selected: boolean): SxProps<Theme> {
+  return {
+    alignItems: "center",
+    bgcolor: selected ? "info.light" : "background.paper",
+    border: 0,
+    borderBottom: 1,
+    borderColor: resourcePalette.border,
+    boxShadow: selected ? `inset 4px 0 0 ${resourcePalette.blue}` : "none",
+    color: "inherit",
+    cursor: "pointer",
+    display: "grid",
+    font: "inherit",
+    gridTemplateColumns: gridColumns,
+    minHeight: 56,
+    minWidth: 880,
+    position: "relative",
+    textAlign: "left",
+    transition: "background-color 0.15s",
+    typography: "body2",
+    width: "100%",
+    "&:hover": { bgcolor: selected ? "info.light" : "action.hover" },
+    "&:focus": { outline: "none" },
+    "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 },
+  };
+}
+
+function IconTile({ tone, children }: { tone: ReturnType<typeof roleTone>; children: ReactNode }) {
+  return (
+    <Box component="span" sx={{ bgcolor: tone.background, border: 1, borderColor: tone.border, borderRadius: 1, color: tone.foreground, display: "grid", flexShrink: 0, height: 28, placeItems: "center", width: 28 }}>
+      {children}
+    </Box>
+  );
+}
 
 export function EnterpriseList({
   folders,
@@ -26,75 +66,77 @@ export function EnterpriseList({
   onSelectFolder: (folder: CurriculumFolder) => void;
 }) {
   return (
-    <div className="h-full min-h-0 overflow-hidden bg-white" role="grid">
-      <div className="grid min-w-[880px] grid-cols-[minmax(300px,1fr)_124px_124px_104px_128px_104px] border-b bg-[#F4F7FA] text-[11px] font-bold uppercase text-[#52606D]" style={{ borderColor: resourcePalette.border }} role="row">
-        <span className="px-4 py-2">Tên</span>
-        <span className="px-3 py-2">Phân loại</span>
-        <span className="px-3 py-2">Nguồn</span>
-        <span className="px-3 py-2">Số lượng</span>
-        <span className="px-3 py-2">Trạng thái</span>
-        <span className="px-3 py-2">Cập nhật</span>
-      </div>
-      <div className="h-[calc(100%-33px)] overflow-auto [scrollbar-gutter:stable]">
-        {folders.map((folder) => (
-          <button
-            key={folder.id}
-            type="button"
-            className={cn(
-              "relative grid min-h-14 min-w-[880px] w-full grid-cols-[minmax(300px,1fr)_124px_124px_104px_128px_104px] items-center border-b text-left text-[13px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#75B6F2]",
-              targetsEqual(selectedTarget, folder.target) ? "bg-[#DCEEFF] shadow-[inset_4px_0_0_#0F6CBD]" : "bg-white hover:bg-[#F1F4F7]",
-            )}
-            aria-selected={targetsEqual(selectedTarget, folder.target)}
-            role="row"
-            onClick={() => onSelectFolder(folder)}
-            onDoubleClick={() => onOpenFolder(folder)}
-            onContextMenu={(event) => onContextMenuFolder?.(event, folder)}
-          >
-            <span className="flex min-w-0 items-center gap-2 px-4 py-2">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border" style={{ background: roleTone(folder.role).background, borderColor: roleTone(folder.role).border, color: roleTone(folder.role).foreground }}>
-                {roleIcon(folder.role)}
-              </span>
-              <span className="truncate font-bold text-[#1C252E]">{folder.title}</span>
-            </span>
-            <span className="px-3 py-2 text-[#637381]">{folderRoleLabel(folder.role)}</span>
-            <span className="px-3 py-2 text-[#637381]">Taxonomy</span>
-            <span className="px-3 py-2 text-[#637381]">{folder.summary.totalContent} mục</span>
-            <span className="px-3 py-2"><StatusBadge status={folder.status} /></span>
-            <span className="px-3 py-2 text-[#637381]">-</span>
-          </button>
-        ))}
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={cn(
-              "relative grid min-h-14 min-w-[880px] w-full grid-cols-[minmax(300px,1fr)_124px_124px_104px_128px_104px] items-center border-b text-left text-[13px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#75B6F2]",
-              targetsEqual(selectedTarget, item.target) ? "bg-[#DCEEFF] shadow-[inset_4px_0_0_#0F6CBD]" : "bg-white hover:bg-[#F1F4F7]",
-            )}
-            aria-selected={targetsEqual(selectedTarget, item.target)}
-            role="row"
-            onClick={() => onSelectContent?.(item)}
-            onDoubleClick={() => onOpenContent?.(item)}
-            onContextMenu={(event) => onContextMenuContent?.(event, item)}
-          >
-            <span className="flex min-w-0 items-center gap-2 px-4 py-2">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border" style={{ background: roleTone(item.kind).background, borderColor: roleTone(item.kind).border, color: roleTone(item.kind).foreground }}>
-                {roleIcon(item.kind)}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate font-bold text-[#1C252E]">{item.title}</span>
-                {item.description ? <span className="mt-0.5 block truncate text-[12px] text-[#637381]">{item.description}</span> : null}
-              </span>
-            </span>
-            <span className="px-3 py-2 text-[#637381]">{item.typeLabel}</span>
-            <span className="px-3 py-2 text-[#637381]">{item.sourceLabel}</span>
-            <span className="px-3 py-2 text-[#637381]">{item.questionCount ? `${item.questionCount} câu` : item.fileType ?? ""}</span>
-            <span className="px-3 py-2"><StatusBadge status={item.status} /></span>
-            <span className="px-3 py-2 text-[#637381]">-</span>
-          </button>
-        ))}
-      </div>
-    </div>
+    <Box sx={{ bgcolor: "background.paper", height: "100%", minHeight: 0, overflow: "hidden" }} role="grid">
+      <Box
+        role="row"
+        sx={{ bgcolor: "action.hover", borderBottom: 1, borderColor: resourcePalette.border, color: "text.secondary", display: "grid", fontWeight: "fontWeightBold", gridTemplateColumns: gridColumns, minWidth: 880, textTransform: "uppercase", typography: "caption" }}
+      >
+        <Box component="span" sx={{ ...headerCell, px: 2 }}>Tên</Box>
+        <Box component="span" sx={headerCell}>Phân loại</Box>
+        <Box component="span" sx={headerCell}>Nguồn</Box>
+        <Box component="span" sx={headerCell}>Số lượng</Box>
+        <Box component="span" sx={headerCell}>Trạng thái</Box>
+        <Box component="span" sx={headerCell}>Cập nhật</Box>
+      </Box>
+      <Box sx={{ height: "calc(100% - 33px)", overflow: "auto", scrollbarGutter: "stable" }}>
+        {folders.map((folder) => {
+          const tone = roleTone(folder.role);
+          const selected = targetsEqual(selectedTarget, folder.target);
+          return (
+            <Box
+              key={folder.id}
+              component="button"
+              type="button"
+              aria-selected={selected}
+              role="row"
+              sx={rowSx(selected)}
+              onClick={() => onSelectFolder(folder)}
+              onDoubleClick={() => onOpenFolder(folder)}
+              onContextMenu={(event: MouseEvent) => onContextMenuFolder?.(event, folder)}
+            >
+              <Box component="span" sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0, px: 2, py: 1 }}>
+                <IconTile tone={tone}>{roleIcon(folder.role)}</IconTile>
+                <Box component="span" sx={{ color: "text.primary", fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folder.title}</Box>
+              </Box>
+              <Box component="span" sx={bodyCell}>{folderRoleLabel(folder.role)}</Box>
+              <Box component="span" sx={bodyCell}>Taxonomy</Box>
+              <Box component="span" sx={bodyCell}>{folder.summary.totalContent} mục</Box>
+              <Box component="span" sx={headerCell}><StatusBadge status={folder.status} /></Box>
+              <Box component="span" sx={bodyCell}>-</Box>
+            </Box>
+          );
+        })}
+        {items.map((item) => {
+          const tone = roleTone(item.kind);
+          const selected = targetsEqual(selectedTarget, item.target);
+          return (
+            <Box
+              key={item.id}
+              component="button"
+              type="button"
+              aria-selected={selected}
+              role="row"
+              sx={rowSx(selected)}
+              onClick={() => onSelectContent?.(item)}
+              onDoubleClick={() => onOpenContent?.(item)}
+              onContextMenu={(event: MouseEvent) => onContextMenuContent?.(event, item)}
+            >
+              <Box component="span" sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0, px: 2, py: 1 }}>
+                <IconTile tone={tone}>{roleIcon(item.kind)}</IconTile>
+                <Box component="span" sx={{ minWidth: 0 }}>
+                  <Box component="span" sx={{ color: "text.primary", display: "block", fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</Box>
+                  {item.description ? <Box component="span" sx={{ color: "text.secondary", display: "block", mt: 0.25, overflow: "hidden", textOverflow: "ellipsis", typography: "caption", whiteSpace: "nowrap" }}>{item.description}</Box> : null}
+                </Box>
+              </Box>
+              <Box component="span" sx={bodyCell}>{item.typeLabel}</Box>
+              <Box component="span" sx={bodyCell}>{item.sourceLabel}</Box>
+              <Box component="span" sx={bodyCell}>{item.questionCount ? `${item.questionCount} câu` : item.fileType ?? ""}</Box>
+              <Box component="span" sx={headerCell}><StatusBadge status={item.status} /></Box>
+              <Box component="span" sx={bodyCell}>-</Box>
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
   );
 }
-

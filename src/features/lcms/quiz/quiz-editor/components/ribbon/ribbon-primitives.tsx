@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import ArrowDropDownIcon from "@mui/icons-material/ExpandMore";
 
-import { cn } from "@/utils/cn";
+import Box from "@mui/material/Box";
+
+const joinClass = (...c: Array<string | false | undefined>) => c.filter(Boolean).join(" ");
 
 export function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -33,7 +35,7 @@ export function ToolbarButton({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
+      className={joinClass(
         "classic-editor__toolbar-button",
         tone === "muted" && "is-muted",
         active && "is-active",
@@ -43,7 +45,7 @@ export function ToolbarButton({
     >
       <span className="classic-editor__toolbar-icon">{iconNode}</span>
       <span className="classic-editor__toolbar-text">{label}</span>
-      {caret ? <ArrowDropDownIcon className="classic-editor__toolbar-caret h-3 w-3" sx={{ fontSize: "1em" }} /> : <span className="h-3" />}
+      {caret ? <ArrowDropDownIcon className="classic-editor__toolbar-caret" sx={{ fontSize: "1em", width: 12, height: 12 }} /> : <Box component="span" sx={{ height: 12 }} />}
     </button>
   );
 }
@@ -78,7 +80,7 @@ export function PptTool({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
+      className={joinClass(
         "classic-editor__ppt-tool",
         large && "is-large",
         muted && "is-muted",
@@ -87,7 +89,7 @@ export function PptTool({
     >
       <span className="classic-editor__ppt-tool-icon">{icon}</span>
       <span className="classic-editor__ppt-tool-label">{label}</span>
-      {caret ? <ArrowDropDownIcon className="h-3 w-3 text-[#7d7d7d]" sx={{ fontSize: "1em" }} /> : null}
+      {caret ? <ArrowDropDownIcon sx={{ fontSize: "1em", width: 12, height: 12, color: "text.disabled" }} /> : null}
     </button>
   );
 }
@@ -102,7 +104,7 @@ export function PptSmallControl({ children }: { children: ReactNode }) {
 
 export function PptMiniTools({ items, grid = false }: { items: string[]; grid?: boolean }) {
   return (
-    <div className={cn("classic-editor__ppt-mini-tools", grid && "is-grid")}>
+    <div className={joinClass("classic-editor__ppt-mini-tools", grid && "is-grid")}>
       {items.map((item) => (
         <span key={item} className="classic-editor__ppt-mini-tool">
           {item}

@@ -1,5 +1,9 @@
-import { Flag } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
+import FlagIcon from "@mui/icons-material/Flag";
+import OutlinedFlagIcon from "@mui/icons-material/OutlinedFlag";
+import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
+import Typography from "@mui/material/Typography";
 
 import { MobilePlayerFooter } from "@/components/quiz/mobile-player-footer";
 import { MobilePlayerIntro } from "@/components/quiz/mobile-player-intro";
@@ -96,27 +100,40 @@ export function MobilePlayerShell({
 
 
   return (
-    <div className="md:hidden">
-      <section
-        className="min-h-[100svh] bg-[#f4f5f7] pb-24"
+    <Box sx={{ display: { xs: "block", md: "none" } }}>
+      <Box
+        component="section"
+        sx={{ bgcolor: "background.default", minHeight: "100svh", pb: 12 }}
         style={{ ...playerCardStyle, borderColor: "transparent" }}
       >
-        <div className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-          <div className="mx-auto grid min-h-12 max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-1">
-            <div className="flex min-w-0 items-center">{isTestingMode && !attemptCompleted ? timer : null}</div>
-            <div className="text-center text-sm font-semibold text-slate-700">
+        <Box sx={{ bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", position: "sticky", top: 0, zIndex: 30 }}>
+          <Box
+            sx={{
+              alignItems: "center",
+              display: "grid",
+              gap: 1,
+              gridTemplateColumns: "1fr auto 1fr",
+              maxWidth: 448,
+              minHeight: 48,
+              mx: "auto",
+              px: 2,
+              py: 0.5,
+            }}
+          >
+            <Box sx={{ alignItems: "center", display: "flex", minWidth: 0 }}>{isTestingMode && !attemptCompleted ? timer : null}</Box>
+            <Box sx={{ color: "text.secondary", fontWeight: "fontWeightBold", textAlign: "center", typography: "body2" }}>
               {attemptCompleted && !reviewingSubmittedAttempt ? quiz.title : `Câu ${currentIndex + 1} / ${questions.length}`}
               {saveIndicator ? <div>{saveIndicator}</div> : null}
-            </div>
-            <div className="flex items-center justify-end gap-1 text-slate-400">
-              <button
-                type="button"
+            </Box>
+            <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+              <IconButton
                 aria-label={isBookmarked ? "Bỏ đánh dấu câu hỏi" : "Đánh dấu câu hỏi"}
-                className="grid h-11 w-11 place-items-center"
+                color="inherit"
+                sx={{ height: 44, width: 44 }}
                 onClick={onToggleBookmark}
               >
-                <Flag className={`h-4 w-4 ${isBookmarked ? "fill-current text-[#FF5630]" : ""}`} />
-              </button>
+                {isBookmarked ? <FlagIcon fontSize="small" sx={{ color: "error.main" }} /> : <OutlinedFlagIcon fontSize="small" />}
+              </IconButton>
               <MobileQuestionSheet
                 answeredQuestionIds={answeredQuestionIds}
                 bookmarkCount={bookmarkCount}
@@ -125,28 +142,28 @@ export function MobilePlayerShell({
                 questions={questions}
                 onJumpToQuestion={onJumpToQuestion}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="mx-auto max-w-md px-4 pt-5">
+        <Box sx={{ maxWidth: 448, mx: "auto", px: 2, pt: 2.5 }}>
           {attemptCompleted && !reviewingSubmittedAttempt ? (
-            <div className="rounded-lg border border-slate-200 bg-white px-4 py-5 shadow-sm">{resultBody}</div>
+            <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, boxShadow: 1, px: 2, py: 2.5 }}>{resultBody}</Box>
           ) : (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <p className="quiz-player-question-title text-[22px] leading-8 text-slate-800">{question.title}</p>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                <Typography className="quiz-player-question-title" component="p" sx={{ color: "text.primary", m: 0 }} variant="h6">{question.title}</Typography>
                 {question.instructions ? (
-                  <p className="text-sm leading-6 text-slate-500">{question.instructions}</p>
+                  <Typography component="p" sx={{ color: "text.secondary", m: 0 }} variant="body2">{question.instructions}</Typography>
                 ) : null}
-                <div className="flex items-center justify-between gap-3 text-[11px] font-semibold text-slate-400">
+                <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", fontWeight: "fontWeightBold", gap: 1.5, justifyContent: "space-between", typography: "caption" }}>
                   <span>{answeredCount}/{questions.length} đã trả lời</span>
-                </div>
-              </div>
-              <div className="space-y-3">{body}</div>
-            </div>
+                </Box>
+              </Box>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>{body}</Box>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <MobilePlayerFooter
           attemptCompleted={attemptCompleted} currentAnswerComplete={currentAnswerComplete}
@@ -156,7 +173,7 @@ export function MobilePlayerShell({
           onNext={onNext} onPrev={onPrev} onRequestSubmit={onRequestSubmit} onReview={onReview}
           onSubmitCurrentQuestion={onSubmitCurrentQuestion}
         />
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

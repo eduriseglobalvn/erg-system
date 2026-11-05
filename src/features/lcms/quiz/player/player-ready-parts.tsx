@@ -1,8 +1,8 @@
+import Alert from "@mui/material/Alert";
 import { AnswerKeyCard } from "@/components/quiz/player-shell-parts";
 import { PlayerOfflineBanner } from "@/components/quiz/player-status";
 import { QuestionNavigator } from "@/components/quiz/question-navigator";
 import { QuestionRenderer } from "@/components/quiz/question-renderer";
-import { playerViewportClass } from "@/components/quiz/player-shell-runtime/player-shell-styles";
 import type { Question, Quiz } from "@/domain/quiz/types";
 import type { ComponentProps, CSSProperties } from "react";
 
@@ -36,9 +36,9 @@ export function PlayerQuestionBody({ online, question: readyQuestion, value, onC
       {submitted && readyQuestion.kind === "hotspot" ? <AnswerKeyCard question={readyQuestion} /> : null}
 
       {submitError ? (
-        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 shadow-sm">
+        <Alert severity="error" sx={{ mt: 2 }}>
           {submitError}
-        </div>
+        </Alert>
       ) : null}
 
     </>
@@ -63,7 +63,7 @@ export function PlayerSidebar(props: SidebarProps) {
   return (
     <QuestionNavigator
       answeredQuestionIds={props.answeredQuestionIds}
-      className={playerViewportClass}
+      sx={{ height: { lg: "calc(100vh - 3.75rem)" } }}
       currentIndex={props.currentIndex}
       flaggedQuestionIds={props.bookmarkedQuestionIds}
       introSubtitle={props.quiz.subtitle}

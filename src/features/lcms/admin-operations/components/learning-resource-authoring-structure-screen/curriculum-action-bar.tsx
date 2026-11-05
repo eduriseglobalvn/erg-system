@@ -5,10 +5,12 @@ import Trash2 from "@mui/icons-material/DeleteOutlined";
 import Refresh from "@mui/icons-material/Refresh";
 import Search from "@mui/icons-material/Search";
 import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 
 import type { ResourceCommandId } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 
@@ -37,16 +39,16 @@ export function CurriculumActionBar({
   const createLabel = selectedKind === "none" ? "Tạo môn học" : selectedKind === "subject" ? "Thêm Level (Chặng học)" : selectedKind === "level" ? "Thêm chủ đề" : "Thêm bài học";
 
   return (
-    <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#D9E2EF] bg-white px-4 py-2">
-      <div className="min-w-0">
-        <div className="truncate text-sm font-bold text-[#172033]">{selectedLabel}</div>
-        <div className="text-[11.5px] text-[#637381]">
+    <Box sx={{ alignItems: "center", bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", display: "flex", flexShrink: 0, flexWrap: "wrap", gap: 1.5, justifyContent: "space-between", minHeight: 56, px: 2, py: 1 }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="subtitle2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedLabel}</Typography>
+        <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
           {selectedKind === "topic"
             ? "Danh sách bài học trong chủ đề"
             : "Cấu trúc môn học: Level (tùy chọn) → Chủ đề (tùy chọn) → Bài học"}
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        </Typography>
+      </Box>
+      <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, flexWrap: "wrap", gap: 1 }}>
         <TextField
           size="small"
           placeholder="Tìm môn học, level, chủ đề…"
@@ -118,7 +120,7 @@ export function CurriculumActionBar({
         >
           {createLabel}
         </Button>
-        <span className="mx-0.5 h-5 w-px bg-[#D9E2EF]" />
+        <Box component="span" sx={{ bgcolor: "divider", height: 20, mx: 0.25, width: "1px" }} />
         <Tooltip title="Chỉnh sửa mục đang chọn">
           <span>
             <IconButton
@@ -146,7 +148,7 @@ export function CurriculumActionBar({
             </IconButton>
           </span>
         </Tooltip>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

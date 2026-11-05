@@ -2,24 +2,27 @@ import { type ReactNode } from "react";
 import CheckCircle2 from "@mui/icons-material/CheckCircleOutlined";
 import Search from "@mui/icons-material/Search";
 
+import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import InputAdornment from "@mui/material/InputAdornment";
+import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import { ErgTextField } from "@/components/erg-mui";
-import { cn } from "@/lib/utils";
 import { AppSelect } from "@/components/erg-mui/app-select";
 
-export function AuthoringCardHeader({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("flex flex-col gap-1.5 px-6 pt-5", className)}>{children}</div>;
+export function AuthoringCardHeader({ children }: { children: ReactNode }) {
+  return <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, px: 3, pt: 2.5 }}>{children}</Box>;
 }
 
-export function AuthoringCardTitle({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("text-base font-semibold text-[var(--foreground)]", className)}>{children}</div>;
+export function AuthoringCardTitle({ children }: { children: ReactNode }) {
+  return <Typography component="div" sx={{ fontWeight: "fontWeightMedium" }} variant="subtitle1">{children}</Typography>;
 }
 
-export function AuthoringCardDescription({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("text-sm text-[var(--muted-foreground)]", className)}>{children}</div>;
+export function AuthoringCardDescription({ children }: { children: ReactNode }) {
+  return <Typography color="text.secondary" component="div" variant="body2">{children}</Typography>;
 }
 
 export function StatusSelectField({
@@ -98,7 +101,7 @@ export function ContentLinkField({
   return (
     <Field label={label}>
       <TextField size="small" fullWidth value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
-      {hint ? <p className="text-xs leading-5 text-slate-500">{hint}</p> : null}
+      {hint ? <Typography color="text.secondary" component="p" variant="caption">{hint}</Typography> : null}
     </Field>
   );
 }
@@ -115,7 +118,7 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <Search className="h-4 w-4 text-slate-400" />
+              <Search fontSize="small" sx={{ color: "text.secondary" }} />
             </InputAdornment>
           ),
         },
@@ -126,38 +129,45 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
 
 export function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-[#e0e4ea] bg-white px-4 py-3">
-      <span className="text-sm text-slate-500">{label}</span>
-      <span className="font-semibold text-slate-950">{value}</span>
-    </div>
+    <Stack
+      direction="row"
+      sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, justifyContent: "space-between", px: 2, py: 1.5 }}
+    >
+      <Typography color="text.secondary" component="span" variant="body2">{label}</Typography>
+      <Typography component="span" sx={{ fontWeight: "fontWeightMedium" }} variant="body1">{value}</Typography>
+    </Stack>
   );
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="space-y-2">
-      <span className="text-xs font-semibold text-slate-500">{label}</span>
+    <Box component="label" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      <Typography color="text.secondary" component="span" sx={{ fontWeight: "fontWeightMedium" }} variant="caption">{label}</Typography>
       {children}
-    </label>
+    </Box>
   );
 }
 
 export function ChecklistItem({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-[#e0e4ea] bg-white px-4 py-3">
-      <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-      <span className="text-sm font-medium text-slate-700">{label}</span>
-    </div>
+    <Stack
+      direction="row"
+      spacing={1.5}
+      sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, px: 2, py: 1.5 }}
+    >
+      <CheckCircle2 color="success" fontSize="medium" />
+      <Typography component="span" sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{label}</Typography>
+    </Stack>
   );
 }
 
 export function PublishCard({ title, value, description }: { title: string; value: number; description: string }) {
   return (
     <Card>
-      <CardContent className="py-5">
-        <div className="text-xs font-semibold text-slate-500">{title}</div>
-        <div className="mt-2 text-xl font-semibold text-slate-950">{value}</div>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
+      <CardContent sx={{ py: 2.5 }}>
+        <Typography color="text.secondary" component="div" sx={{ fontWeight: "fontWeightMedium" }} variant="caption">{title}</Typography>
+        <Typography component="div" sx={{ fontWeight: "fontWeightMedium", mt: 1 }} variant="h6">{value}</Typography>
+        <Typography color="text.secondary" component="p" sx={{ mt: 0.5 }} variant="body2">{description}</Typography>
       </CardContent>
     </Card>
   );
@@ -165,10 +175,15 @@ export function PublishCard({ title, value, description }: { title: string; valu
 
 export function PublishStep({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
   return (
-    <div className="rounded-lg border border-[#e0e4ea] bg-white p-4">
-      <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#ebf3fc] text-[var(--erg-blue)]">{icon}</span>
-      <div className="mt-4 font-semibold text-slate-950">{title}</div>
-      <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>
-    </div>
+    <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, p: 2 }}>
+      <Box
+        component="span"
+        sx={{ bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08), borderRadius: 2, color: "primary.main", display: "grid", height: 40, placeItems: "center", width: 40 }}
+      >
+        {icon}
+      </Box>
+      <Typography component="div" sx={{ fontWeight: "fontWeightMedium", mt: 2 }} variant="body1">{title}</Typography>
+      <Typography color="text.secondary" component="p" sx={{ mt: 0.5 }} variant="body2">{description}</Typography>
+    </Box>
   );
 }

@@ -1,12 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { TsForm } from "@/components/erg-mui/tanstack-form";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import {
   updateLearningResourceAsset,
@@ -35,6 +38,17 @@ import {
   RESOURCE_DIALOG_PAPER_SX,
   RESOURCE_DIALOG_TITLE_SX,
 } from "@/features/lcms/admin-operations/components/learning-resource-authoring-dialog-styles";
+
+function ErrorNote({ children }: { children: ReactNode }) {
+  return (
+    <Typography
+      sx={{ bgcolor: (theme) => alpha(theme.palette.error.main, 0.06), border: 1, borderColor: "error.main", borderRadius: 2, color: "error.main", fontWeight: "fontWeightMedium", px: 2, py: 1.5 }}
+      variant="body2"
+    >
+      {children}
+    </Typography>
+  );
+}
 
 export function TaxonomyEditDialog({
   target,
@@ -125,8 +139,8 @@ export function TaxonomyEditDialog({
     <Dialog open={Boolean(target)} onClose={onClose} fullWidth slotProps={{ paper: { sx: { ...RESOURCE_DIALOG_PAPER_SX, maxWidth: 576 } } }}>
       <DialogTitle sx={RESOURCE_DIALOG_TITLE_SX}>Sửa {target?.kind === "subject" ? "môn học" : "nội dung học liệu"}</DialogTitle>
       <TsForm onSubmit={handleSubmit}>
-        <DialogContent className="space-y-4" sx={RESOURCE_DIALOG_CONTENT_SX}>
-          <p className="text-sm leading-5 text-slate-500">Cập nhật tên, mô tả và trạng thái để LMS hiển thị rõ ràng hơn.</p>
+        <DialogContent sx={[RESOURCE_DIALOG_CONTENT_SX, { display: "flex", flexDirection: "column", gap: 2 }]}>
+          <Typography color="text.secondary" component="p" variant="body2">Cập nhật tên, mô tả và trạng thái để LMS hiển thị rõ ràng hơn.</Typography>
           <ContentTextFields
             titleLabel="Tên hiển thị"
             titleValue={label}
@@ -137,12 +151,12 @@ export function TaxonomyEditDialog({
             autoFocus
           />
           <StatusSelectField value={status} onChange={setStatus} taxonomy />
-          {false && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="font-semibold text-slate-950">Thông tin hiển thị trên LMS</div>
-            <p className="mt-1 text-sm leading-6 text-slate-500">
+          {false && <Box sx={{ bgcolor: "background.default", border: 1, borderColor: "divider", borderRadius: 2, p: 2 }}>
+            <Typography sx={{ fontWeight: "fontWeightMedium" }} variant="body1">Thông tin hiển thị trên LMS</Typography>
+            <Typography color="text.secondary" component="p" sx={{ mt: 0.5 }} variant="body2">
               Cấu trúc lưu phần mô tả và ảnh đại diện. Tài liệu thật sẽ được gắn bằng link Google Drive/Google Slides ở phần Nội dung hoặc màn Gắn link.
-            </p>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
+            </Typography>
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" }, mt: 2 }}>
               <Field label="Ảnh bìa / thumbnail URL">
                 <TextField size="small" fullWidth value={coverImageUrl} onChange={(event) => setCoverImageUrl(event.target.value)} placeholder="https://.../cover.webp" />
               </Field>
@@ -157,9 +171,9 @@ export function TaxonomyEditDialog({
               <Field label="Link ngoài">
                 <TextField size="small" fullWidth value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://..." />
               </Field>
-            </div>
-          </div>}
-          {error ? <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div> : null}
+            </Box>
+          </Box>}
+          {error ? <ErrorNote>{error}</ErrorNote> : null}
         </DialogContent>
         <DialogActions sx={RESOURCE_DIALOG_ACTIONS_SX}>
           <Button type="button" variant="outlined" onClick={onClose} disabled={saving}>Hủy</Button>
@@ -250,8 +264,8 @@ export function ResourceEditDialog({
     <Dialog open={Boolean(target)} onClose={onClose} fullWidth slotProps={{ paper: { sx: { ...RESOURCE_DIALOG_PAPER_SX, maxWidth: 576 } } }}>
       <DialogTitle sx={RESOURCE_DIALOG_TITLE_SX}>Sửa tài liệu</DialogTitle>
       <TsForm onSubmit={handleSubmit}>
-        <DialogContent className="space-y-4" sx={RESOURCE_DIALOG_CONTENT_SX}>
-          <p className="text-sm leading-5 text-slate-500">Cập nhật tên, link và trạng thái hiển thị của tài liệu.</p>
+        <DialogContent sx={[RESOURCE_DIALOG_CONTENT_SX, { display: "flex", flexDirection: "column", gap: 2 }]}>
+          <Typography color="text.secondary" component="p" variant="body2">Cập nhật tên, link và trạng thái hiển thị của tài liệu.</Typography>
           <ContentTextFields
             titleLabel="Tên hiển thị"
             titleValue={title}
@@ -268,7 +282,7 @@ export function ResourceEditDialog({
             placeholder="https://docs.google.com/... hoặc link PDF"
           />
           <StatusSelectField value={status} onChange={setStatus} />
-          {error ? <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div> : null}
+          {error ? <ErrorNote>{error}</ErrorNote> : null}
         </DialogContent>
         <DialogActions sx={RESOURCE_DIALOG_ACTIONS_SX}>
           <Button type="button" variant="outlined" onClick={onClose} disabled={saving}>Hủy</Button>
@@ -321,8 +335,8 @@ export function LocalContentEditDialog({
     <Dialog open={Boolean(target)} onClose={onClose} fullWidth slotProps={{ paper: { sx: { ...RESOURCE_DIALOG_PAPER_SX, maxWidth: 512 } } }}>
       <DialogTitle sx={RESOURCE_DIALOG_TITLE_SX}>Sửa {target?.kind === "exercise" ? "bài tập" : "bài giảng"}</DialogTitle>
       <TsForm onSubmit={handleSubmit}>
-        <DialogContent className="space-y-4" sx={RESOURCE_DIALOG_CONTENT_SX}>
-          <p className="text-sm leading-5 text-slate-500">Cập nhật nội dung hiển thị và trạng thái trong màn biên soạn.</p>
+        <DialogContent sx={[RESOURCE_DIALOG_CONTENT_SX, { display: "flex", flexDirection: "column", gap: 2 }]}>
+          <Typography color="text.secondary" component="p" variant="body2">Cập nhật nội dung hiển thị và trạng thái trong màn biên soạn.</Typography>
           <ContentTextFields
             titleLabel="Tên hiển thị"
             titleValue={title}

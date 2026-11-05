@@ -72,12 +72,12 @@ export function DragDropMatchTable({
             onClick={() => removeItem(item.id)}
             aria-label={t("common.remove")}
           >
-            <DeleteOutlineOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <DeleteOutlineOutlinedIcon sx={{ fontSize: "1em" }} />
           </button>
         </div>
       ))}
       <button type="button" className="classic-editor__choice-add-button" onClick={addItem}>
-        <AddIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+        <AddIcon sx={{ fontSize: "1em" }} />
         <span>{t("common.dragItem")}</span>
       </button>
     </div>

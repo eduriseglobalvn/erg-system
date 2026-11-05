@@ -1,5 +1,4 @@
 import { useI18n } from "@/platform/i18n";
-import { cn } from "@/utils/cn";
 import type { QuizEditorElementOffset, QuizEditorSlide } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { buildPreviewTextStyle, buildPreviewTitleStyle, togglePreviewChoice } from "./quiz-editor-slide-render-utils";
 import type { QuizEditorSlideAuthoring } from "./quiz-editor-slide-render-types";
@@ -52,12 +51,12 @@ export function ChoicePreview({
         style={layoutStyles.answerArea}
       >
         {(slide.choices ?? []).map((choice, index) => (
-          <div key={choice.id} className={cn("classic-slide__choice-row", size === "stage" && authoring?.onUpdateChoices && "is-authoring")}>
+          <div key={choice.id} className={size === "stage" && authoring?.onUpdateChoices ? "classic-slide__choice-row is-authoring" : "classic-slide__choice-row"}>
             {size === "stage" && authoring?.onUpdateChoices ? (
               <>
                 <button
                   type="button"
-                  className={cn("classic-slide__choice-correct-toggle", choice.correct && "is-correct")}
+                  className={choice.correct ? "classic-slide__choice-correct-toggle is-correct" : "classic-slide__choice-correct-toggle"}
                   aria-label={`Correct answer ${index + 1}`}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -155,12 +154,12 @@ export function TrueFalsePreview({
       >
         {(slide.choices ?? []).length > 0
           ? (slide.choices ?? []).map((choice, index) => (
-              <div key={choice.id} className={cn("classic-slide__choice-row", size === "stage" && authoring?.onUpdateChoices && "is-authoring")}>
+              <div key={choice.id} className={size === "stage" && authoring?.onUpdateChoices ? "classic-slide__choice-row is-authoring" : "classic-slide__choice-row"}>
                 {size === "stage" && authoring?.onUpdateChoices ? (
                   <>
                     <button
                       type="button"
-                      className={cn("classic-slide__choice-correct-toggle", choice.correct && "is-correct")}
+                      className={choice.correct ? "classic-slide__choice-correct-toggle is-correct" : "classic-slide__choice-correct-toggle"}
                       aria-label={`Correct answer ${index + 1}`}
                       onClick={(event) => {
                         event.stopPropagation();

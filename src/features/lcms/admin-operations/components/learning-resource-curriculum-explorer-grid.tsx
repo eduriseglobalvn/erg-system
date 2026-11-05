@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import FileText from "@mui/icons-material/Article";
-import { cn } from "@/lib/utils";
 import type { CurriculumContentItem, CurriculumTarget } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { SmallBadge, StatusBadge } from "./learning-resource-curriculum-explorer-badges";
 import { resourcePalette, roleIcon, roleTone, targetsEqual } from "./learning-resource-curriculum-explorer-model";
@@ -18,21 +19,21 @@ export function EnterpriseContentGrid({
 }) {
   if (!items.length) {
     return (
-      <div className="flex h-full min-h-[320px] items-center justify-center bg-[#FBFCFE] p-8 text-center">
-        <div className="max-w-sm">
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-lg border border-[#B8D6FA] bg-[#EAF4FF] text-[#0F6CBD]">
-            <FileText className="h-6 w-6" />
-          </span>
-          <h3 className="mt-3 text-sm font-bold text-[#1C252E]">Chưa có nội dung</h3>
-          <p className="mt-1 text-[13px] leading-5 text-[#637381]">Thêm bài giảng, bài tập hoặc tài liệu từ thanh công cụ phía trên.</p>
-        </div>
-      </div>
+      <Box sx={{ alignItems: "center", bgcolor: "background.default", display: "flex", height: "100%", justifyContent: "center", minHeight: 320, p: 4, textAlign: "center" }}>
+        <Box sx={{ maxWidth: 384 }}>
+          <Box component="span" sx={{ bgcolor: resourcePalette.blueSoft, border: 1, borderColor: resourcePalette.blueBorder, borderRadius: 2, color: resourcePalette.blue, display: "grid", height: 48, mx: "auto", placeItems: "center", width: 48 }}>
+            <FileText />
+          </Box>
+          <Typography variant="subtitle2" component="h3" sx={{ color: "text.primary", fontWeight: "fontWeightBold", mt: 1.5 }}>Chưa có nội dung</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>Thêm bài giảng, bài tập hoặc tài liệu từ thanh công cụ phía trên.</Typography>
+        </Box>
+      </Box>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FBFCFE] p-5 [scrollbar-gutter:stable]">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+    <Box sx={{ bgcolor: "background.default", height: "100%", overflowY: "auto", p: 2.5, scrollbarGutter: "stable" }}>
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
         {items.map((item) => (
           <ContentCard
             key={item.id}
@@ -42,8 +43,8 @@ export function EnterpriseContentGrid({
             onOpen={() => onOpenContent(item)}
           />
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -63,15 +64,26 @@ export function ContentCard({
   const tone = roleTone(item.kind);
 
   return (
-    <div
+    <Box
       role="button"
       tabIndex={0}
-      className={cn(
-        "relative min-h-[188px] rounded-lg border p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75B6F2] hover:border-[#75B6F2] hover:shadow-md",
-        selected ? "bg-[#DCEEFF]" : "bg-white hover:bg-[#F1F4F7]",
-      )}
       aria-selected={selected}
-      style={{ borderColor: selected ? resourcePalette.blue : tone.border, boxShadow: selected ? `0 0 0 3px ${resourcePalette.blueSoft}` : undefined }}
+      sx={{
+        bgcolor: selected ? "info.light" : "background.paper",
+        border: 1,
+        borderColor: selected ? resourcePalette.blue : tone.border,
+        borderRadius: 2,
+        boxShadow: selected ? `0 0 0 3px ${resourcePalette.blueSoft}` : "none",
+        cursor: "pointer",
+        minHeight: 188,
+        p: 2,
+        position: "relative",
+        textAlign: "left",
+        transition: "background-color 0.15s, border-color 0.15s, box-shadow 0.15s",
+        "&:hover": { bgcolor: selected ? "info.light" : "action.hover", borderColor: "primary.main", boxShadow: 2 },
+        "&:focus": { outline: "none" },
+        "&:focus-visible": { outline: 2, outlineColor: "primary.main" },
+      }}
       onClick={onClick}
       onContextMenu={onContextMenu}
       onKeyDown={(event) => {
@@ -81,30 +93,44 @@ export function ContentCard({
         }
       }}
     >
-      {selected ? <span className="absolute inset-y-0 left-0 w-1 rounded-l-lg bg-[#0F6CBD]" aria-hidden="true" /> : null}
-      <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border" style={{ background: tone.background, borderColor: tone.border, color: tone.foreground }}>
+      {selected ? <Box component="span" sx={{ bgcolor: resourcePalette.blue, borderRadius: "8px 0 0 8px", bottom: 0, left: 0, position: "absolute", top: 0, width: 4 }} aria-hidden="true" /> : null}
+      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5 }}>
+        <Box component="span" sx={{ bgcolor: tone.background, border: 1, borderColor: tone.border, borderRadius: 2, color: tone.foreground, display: "grid", flexShrink: 0, height: 36, placeItems: "center", width: 36 }}>
           {roleIcon(item.kind)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[13px] font-bold leading-5 text-[#1C252E]">{item.title}</span>
-          <span className="mt-1 flex flex-wrap gap-1.5">
+        </Box>
+        <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2" component="span" sx={{ color: "text.primary", display: "-webkit-box", fontWeight: "fontWeightBold", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{item.title}</Typography>
+          <Box component="span" sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 0.5 }}>
             <SmallBadge label={item.sourceLabel} tone={item.kind === "exercise" ? "red" : "blue"} />
             {item.fileType ? <SmallBadge label={item.fileType} tone="neutral" /> : null}
-          </span>
-        </span>
-      </div>
-      <div className="mt-3 min-h-10 line-clamp-2 text-xs leading-5 text-[#637381]">
+          </Box>
+        </Box>
+      </Box>
+      <Typography variant="caption" component="div" sx={{ color: "text.secondary", display: "-webkit-box", minHeight: 40, mt: 1.5, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>
         {item.description || item.meta.join(" / ") || item.typeLabel}
-      </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      </Typography>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between", mt: 1 }}>
         <StatusBadge status={item.status} />
-        <span className="truncate text-[11px] font-semibold text-[#637381]">{item.questionCount ? `${item.questionCount} câu` : item.fileType ?? item.typeLabel}</span>
-      </div>
-      <button
+        <Typography variant="caption" noWrap sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>{item.questionCount ? `${item.questionCount} câu` : item.fileType ?? item.typeLabel}</Typography>
+      </Box>
+      <Box
+        component="button"
         type="button"
-        className="mt-3 inline-flex h-8 items-center rounded-lg px-3 text-xs font-bold"
-        style={{ background: tone.background, color: tone.foreground }}
+        sx={{
+          alignItems: "center",
+          bgcolor: tone.background,
+          border: 0,
+          borderRadius: 2,
+          color: tone.foreground,
+          cursor: "pointer",
+          display: "inline-flex",
+          font: "inherit",
+          fontWeight: "fontWeightBold",
+          height: 32,
+          mt: 1.5,
+          px: 1.5,
+          typography: "caption",
+        }}
         onClick={(event) => {
           event.stopPropagation();
           onOpen();
@@ -118,8 +144,7 @@ export function ContentCard({
         }}
       >
         {item.actionLabel}
-      </button>
-    </div>
+      </Box>
+    </Box>
   );
 }
-

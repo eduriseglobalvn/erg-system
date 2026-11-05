@@ -1,11 +1,12 @@
 import Add from "@mui/icons-material/Add";
 import AutoStories from "@mui/icons-material/AutoStories";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 
 import type { StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
-import { cn } from "@/lib/utils";
 
 export function SubjectRail({
   subjects,
@@ -28,10 +29,10 @@ export function SubjectRail({
     : subjects;
 
   return (
-    <aside className="flex min-h-0 flex-col border-r border-[#D9E2EF] bg-white">
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#D9E2EF] px-3">
-        <span className="text-[12px] font-bold uppercase tracking-wide text-[#52606D]">Môn học</span>
-        <div className="flex items-center gap-1">
+    <Box component="aside" sx={{ bgcolor: "background.paper", borderRight: 1, borderColor: "divider", display: "flex", flexDirection: "column", minHeight: 0 }}>
+      <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexShrink: 0, height: 48, justifyContent: "space-between", px: 1.5 }}>
+        <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightBold", textTransform: "uppercase" }}>Môn học</Typography>
+        <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
           {onCreateSubject ? (
             <Tooltip title="Tạo môn học mới">
               <IconButton size="small" color="primary" onClick={onCreateSubject} sx={{ p: 0.5 }}>
@@ -42,35 +43,52 @@ export function SubjectRail({
           <Button size="small" variant="text" onClick={onBackToSubjects} sx={{ minWidth: 0, px: 0.75, fontSize: 12 }}>
             Quản lý
           </Button>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2 [scrollbar-gutter:stable]">
+        </Box>
+      </Box>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 1, scrollbarGutter: "stable" }}>
         {visibleSubjects.map((subject) => {
           const selected = subject.id === selectedSubjectId;
           return (
-            <button
+            <Box
               key={subject.id}
+              component="button"
               type="button"
-              className={cn(
-                "mb-1 flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75B6F2]",
-                selected ? "border-[#B8D6FA] bg-[#EAF4FF]" : "border-transparent hover:bg-[#F4F7FA]",
-              )}
+              sx={{
+                alignItems: "center",
+                bgcolor: selected ? "info.light" : "transparent",
+                border: 1,
+                borderColor: selected ? "primary.main" : "transparent",
+                borderRadius: 2,
+                color: "inherit",
+                cursor: "pointer",
+                display: "flex",
+                font: "inherit",
+                gap: 1.5,
+                mb: 0.5,
+                px: 1.5,
+                py: 1.25,
+                textAlign: "left",
+                transition: "background-color 0.15s",
+                width: "100%",
+                "&:hover": { bgcolor: selected ? "info.light" : "action.hover" },
+                "&:focus-visible": { outline: 2, outlineColor: "primary.main" },
+              }}
               onClick={() => onSelectSubject(subject.id)}
             >
-              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", selected ? "bg-white text-[#0F6CBD]" : "bg-[#F1F4F7] text-[#52606D]") }>
-                <AutoStories className="h-[18px] w-[18px]" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-bold text-[#172033]">{subject.label}</span>
-                <span className="mt-0.5 block text-[11px] text-[#637381]">{subject.groupCount} level · {subject.lessonCount} bài học</span>
-              </span>
-            </button>
+              <Box component="span" sx={{ bgcolor: selected ? "background.paper" : "action.hover", borderRadius: 2, color: selected ? "primary.main" : "text.secondary", display: "grid", flexShrink: 0, height: 32, placeItems: "center", width: 32 }}>
+                <AutoStories fontSize="small" />
+              </Box>
+              <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="body2" component="span" noWrap sx={{ display: "block", fontWeight: "fontWeightBold" }}>{subject.label}</Typography>
+                <Typography variant="caption" component="span" sx={{ color: "text.secondary", display: "block", mt: 0.25 }}>{subject.groupCount} level · {subject.lessonCount} bài học</Typography>
+              </Box>
+            </Box>
           );
         })}
-        {!visibleSubjects.length ? <p className="px-3 py-6 text-center text-xs text-[#637381]">Không tìm thấy môn học.</p> : null}
-      </div>
+        {!visibleSubjects.length ? <Typography variant="caption" component="p" sx={{ color: "text.secondary", px: 1.5, py: 3, textAlign: "center" }}>Không tìm thấy môn học.</Typography> : null}
+      </Box>
       {onCreateSubject ? (
-        <div className="border-t border-[#D9E2EF] p-2">
+        <Box sx={{ borderTop: 1, borderColor: "divider", p: 1 }}>
           <Button
             variant="outlined"
             size="small"
@@ -89,8 +107,8 @@ export function SubjectRail({
           >
             Thêm môn học
           </Button>
-        </div>
+        </Box>
       ) : null}
-    </aside>
+    </Box>
   );
 }

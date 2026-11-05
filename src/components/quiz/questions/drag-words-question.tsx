@@ -1,4 +1,6 @@
-import { CheckCircle2 } from "lucide-react";
+import Box from "@mui/material/Box";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import type { ChangeEvent } from "react";
 
 import { QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
@@ -97,29 +99,31 @@ export function DragWordsQuestion({
   if (editable && onQuestionChange) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className="quiz-answer-region-wide grid gap-7 xl:gap-8">
-          <div className="rounded-[20px] border border-[rgba(0,0,136,0.12)] bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(247,248,255,0.86))] p-6 shadow-[0_18px_38px_rgba(0,0,136,0.08)] sm:p-7">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div className="text-sm font-extrabold uppercase tracking-[0.02em] text-[#000088]">Fill statement</div>
-              <div className="h-1.5 w-24 rounded-full bg-[#e82828]" />
-            </div>
-            <div className="rounded-2xl border border-[rgba(0,0,136,0.10)] bg-white px-6 py-7 text-[var(--quiz-readable-size-lg)] font-semibold leading-[2.6] text-[#172033] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_10px_28px_rgba(23,32,51,0.05)] sm:px-8 sm:py-8">
+        <Box className="quiz-answer-region-wide" sx={{ display: "grid", gap: { xs: 3.5, lg: 4 } }}>
+          <Box sx={sentencePanelSx}>
+            <Box sx={panelHeaderSx}>
+              <Box sx={panelTitleSx}>Fill statement</Box>
+              <Box sx={accentBarSx} />
+            </Box>
+            <Box sx={sentenceBoxSx}>
               {slots.map((slot, index) => {
                 const selectableWords = normalizeEditableWordBank(wordBank, slot.correctWordId);
                 const correctWord = selectableWords.find((word) => word.id === slot.correctWordId);
 
                 return (
-                  <span key={slot.id} className="inline-flex flex-wrap items-center gap-2 align-middle">
+                  <Box key={slot.id} component="span" sx={{ alignItems: "center", display: "inline-flex", flexWrap: "wrap", gap: 1, verticalAlign: "middle" }}>
                     {index > 0 ? <span aria-hidden="true">&nbsp;</span> : null}
-                    <input
-                      className="quiz-runtime-edit-input inline-block min-w-64 max-w-[min(520px,100%)] text-[var(--quiz-readable-size-lg)] font-semibold"
+                    <Box
+                      component="input"
+                      className="quiz-runtime-edit-input"
                       value={slot.label}
-                      onChange={(event) => updateSlot(slot.id, { label: event.target.value })}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) => updateSlot(slot.id, { label: event.target.value })}
                       aria-label={`Slot ${index + 1}`}
+                      sx={{ display: "inline-block", fontSize: "var(--quiz-readable-size-lg)", fontWeight: "fontWeightMedium", maxWidth: "min(520px, 100%)", minWidth: 256 }}
                     />
                     <AppSelect
                       aria-label={`Correct word ${index + 1}`}
-                      className="mx-1 my-2 min-w-52"
+                      style={{ margin: "8px 4px", minWidth: 208 }}
                       value={slot.correctWordId || selectableWords[0]?.id || ""}
                       onChange={(event) => updateSlot(slot.id, { correctWordId: event.target.value })}
                     >
@@ -129,69 +133,85 @@ export function DragWordsQuestion({
                         </option>
                       ))}
                     </AppSelect>
-                    <span className="text-sm font-semibold text-slate-400">({correctWord?.label ?? "empty"})</span>
+                    <Box component="span" sx={{ color: "text.disabled", typography: "body2" }}>({correctWord?.label ?? "empty"})</Box>
                     {slots.length > 1 ? (
-                      <button type="button" className="quiz-runtime-edit-remove" onClick={() => removeSlot(slot.id)}>
+                      <Box component="button" type="button" className="quiz-runtime-edit-remove" onClick={() => removeSlot(slot.id)}>
                         Remove blank
-                      </button>
+                      </Box>
                     ) : null}
-                  </span>
+                  </Box>
                 );
               })}
-            </div>
-            <button type="button" className="quiz-runtime-edit-add mt-5" onClick={addSlot}>
+            </Box>
+            <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={addSlot} sx={{ mt: 2.5 }}>
               Add blank
-            </button>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="rounded-[20px] border border-[rgba(0,0,136,0.12)] bg-[linear-gradient(135deg,rgba(0,0,136,0.06),rgba(255,255,255,0.94)_46%,rgba(232,40,40,0.05))] p-6 shadow-[0_18px_40px_rgba(0,0,136,0.08)] sm:p-7">
-            <div className="mb-5 flex items-center justify-between gap-4">
-              <div>
-                <div className="text-sm font-extrabold uppercase tracking-[0.02em] text-[#000088]">Word bank</div>
-                <div className="text-[13px] font-semibold text-[#637381]">Words students can place into blanks.</div>
-              </div>
-              <span className="rounded-full border border-[rgba(34,197,94,0.18)] bg-white px-4 py-2 text-sm font-extrabold text-[#118D57] shadow-sm">
-                {wordBank.length} words
-              </span>
-            </div>
-            <div className="relative z-[2] flex flex-wrap gap-4 rounded-2xl border border-white/80 bg-white/78 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.88)] sm:p-6">
+          <Box sx={wordBankPanelSx}>
+            <Box sx={{ ...panelHeaderSx, mb: 2.5, gap: 2 }}>
+              <Box>
+                <Box sx={panelTitleSx}>Word bank</Box>
+                <Box sx={panelHintSx}>Words students can place into blanks.</Box>
+              </Box>
+              <Box component="span" sx={countPillSx}>{wordBank.length} words</Box>
+            </Box>
+            <Box sx={{ ...wordTraySx, position: "relative", zIndex: 2 }}>
               {wordBank.map((word) => (
-                <div
+                <Box
                   key={word.id}
-                  className="inline-flex min-h-[calc(var(--quiz-control-height)+6px)] min-w-40 items-center justify-center gap-2 rounded-xl border border-[rgba(0,0,136,0.22)] bg-[linear-gradient(180deg,#ffffff,#f8f9ff)] px-5 text-center text-[var(--quiz-control-text-size)] font-extrabold text-[#000088] shadow-sm"
+                  sx={{
+                    alignItems: "center",
+                    background: "linear-gradient(180deg, #ffffff, #f8f9ff)",
+                    border: "1px solid rgba(0,0,136,0.22)",
+                    borderRadius: 1.5,
+                    boxShadow: 1,
+                    color: "#000088",
+                    display: "inline-flex",
+                    fontSize: "var(--quiz-control-text-size)",
+                    fontWeight: "fontWeightBold",
+                    gap: 1,
+                    justifyContent: "center",
+                    minHeight: "calc(var(--quiz-control-height) + 6px)",
+                    minWidth: 160,
+                    px: 2.5,
+                    textAlign: "center",
+                  }}
                 >
-                  <input
-                    className="quiz-runtime-edit-input min-w-0 text-center"
+                  <Box
+                    component="input"
+                    className="quiz-runtime-edit-input"
                     value={word.label}
-                    onChange={(event) => updateWord(word.id, { label: event.target.value })}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) => updateWord(word.id, { label: event.target.value })}
                     aria-label={`Word ${wordBank.findIndex((item) => item.id === word.id) + 1}`}
+                    sx={{ minWidth: 0, textAlign: "center" }}
                   />
                   {wordBank.length > 1 ? (
-                    <button type="button" className="quiz-runtime-edit-remove" onClick={() => removeWord(word.id)}>
+                    <Box component="button" type="button" className="quiz-runtime-edit-remove" onClick={() => removeWord(word.id)}>
                       Remove
-                    </button>
+                    </Box>
                   ) : null}
-                </div>
+                </Box>
               ))}
-              <button type="button" className="quiz-runtime-edit-add" onClick={addWord}>
+              <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={addWord}>
                 Add word
-              </button>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
       </QuestionBodyWithImage>
     );
   }
 
   return (
     <QuestionBodyWithImage question={question}>
-      <div className="quiz-answer-region-wide grid gap-7 xl:gap-8">
-        <div className="rounded-[20px] border border-[rgba(0,0,136,0.12)] bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(247,248,255,0.86))] p-6 shadow-[0_18px_38px_rgba(0,0,136,0.08)] sm:p-7">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div className="text-sm font-extrabold uppercase tracking-[0.02em] text-[#000088]">Câu điền từ</div>
-            <div className="h-1.5 w-24 rounded-full bg-[#e82828]" />
-          </div>
-          <div className="rounded-2xl border border-[rgba(0,0,136,0.10)] bg-white px-6 py-7 text-[var(--quiz-readable-size-lg)] font-semibold leading-[2.6] text-[#172033] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_10px_28px_rgba(23,32,51,0.05)] sm:px-8 sm:py-8">
+      <Box className="quiz-answer-region-wide" sx={{ display: "grid", gap: { xs: 3.5, lg: 4 } }}>
+        <Box sx={sentencePanelSx}>
+          <Box sx={panelHeaderSx}>
+            <Box sx={panelTitleSx}>Câu điền từ</Box>
+            <Box sx={accentBarSx} />
+          </Box>
+          <Box sx={sentenceBoxSx}>
             {slots.map((slot, index) => {
               const selectedWordId = placements[slot.id];
               const selectedWord = wordBank.find((word) => word.id === selectedWordId);
@@ -203,68 +223,166 @@ export function DragWordsQuestion({
                 <span key={slot.id}>
                   {index > 0 ? " " : null}
                   {slot.label}
-                  <button
+                  <Box
+                    component="button"
                     type="button"
                     disabled={submitted && !reviewMode}
-                    className="mx-3 my-2 inline-flex min-h-[var(--quiz-control-height)] min-w-52 items-center justify-center rounded-xl border px-7 text-center text-[var(--quiz-control-text-size)] font-extrabold shadow-sm align-middle transition hover:-translate-y-0.5 disabled:cursor-default disabled:hover:translate-y-0"
-                    style={{
-                      backgroundColor: selectedWord ? "#ffffff" : "rgba(0,0,136,0.055)",
-                      borderColor: isCorrect ? "#78b816" : reviewMode ? "#ef6b5f" : "var(--quiz-canvas-border)",
-                      borderStyle: selectedWord ? "solid" : "dashed",
-                      color: isCorrect ? "#66a80f" : reviewMode ? "#df4f43" : selectedWord ? "#000088" : "#637381",
-                    }}
                     onClick={() => clearSlot(slot.id)}
+                    sx={{
+                      alignItems: "center",
+                      backgroundColor: selectedWord ? "#ffffff" : "rgba(0,0,136,0.055)",
+                      border: "1px",
+                      borderColor: isCorrect ? "#78b816" : reviewMode ? "#ef6b5f" : "var(--quiz-canvas-border)",
+                      borderRadius: 1.5,
+                      borderStyle: selectedWord ? "solid" : "dashed",
+                      boxShadow: 1,
+                      color: isCorrect ? "#66a80f" : reviewMode ? "#df4f43" : selectedWord ? "#000088" : "text.secondary",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      fontSize: "var(--quiz-control-text-size)",
+                      fontWeight: "fontWeightBold",
+                      justifyContent: "center",
+                      mx: 1.5,
+                      my: 1,
+                      minHeight: "var(--quiz-control-height)",
+                      minWidth: 208,
+                      px: 3.5,
+                      textAlign: "center",
+                      transition: "transform 150ms ease",
+                      verticalAlign: "middle",
+                      "&:hover": { transform: "translateY(-2px)" },
+                      "&:disabled": { cursor: "default" },
+                      "&:disabled:hover": { transform: "none" },
+                    }}
                   >
                     {selectedWord?.label ?? "......"}
-                  </button>
+                  </Box>
                   {reviewMode && !isCorrect ? (
-                    <span className="text-sm font-medium text-emerald-700">({correctWord?.label})</span>
+                    <Box component="span" sx={{ color: "success.dark", fontWeight: "fontWeightMedium", typography: "body2" }}>({correctWord?.label})</Box>
                   ) : null}
                 </span>
               );
             })}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="rounded-[20px] border border-[rgba(0,0,136,0.12)] bg-[linear-gradient(135deg,rgba(0,0,136,0.06),rgba(255,255,255,0.94)_46%,rgba(232,40,40,0.05))] p-6 shadow-[0_18px_40px_rgba(0,0,136,0.08)] sm:p-7">
-          <div className="mb-5 flex items-center justify-between gap-4">
-            <div>
-              <div className="text-sm font-extrabold uppercase tracking-[0.02em] text-[#000088]">Ngân hàng từ</div>
-              <div className="text-[13px] font-semibold text-[#637381]">Chọn từ phù hợp để đưa vào chỗ trống.</div>
-            </div>
-            <span className="rounded-full border border-[rgba(34,197,94,0.18)] bg-white px-4 py-2 text-sm font-extrabold text-[#118D57] shadow-sm">
-              {usedWordIds.size}/{wordBank.length} đã dùng
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-4 rounded-2xl border border-white/80 bg-white/78 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.88)] sm:p-6">
+        <Box sx={wordBankPanelSx}>
+          <Box sx={{ ...panelHeaderSx, mb: 2.5, gap: 2 }}>
+            <Box>
+              <Box sx={panelTitleSx}>Ngân hàng từ</Box>
+              <Box sx={panelHintSx}>Chọn từ phù hợp để đưa vào chỗ trống.</Box>
+            </Box>
+            <Box component="span" sx={countPillSx}>{usedWordIds.size}/{wordBank.length} đã dùng</Box>
+          </Box>
+          <Box sx={wordTraySx}>
             {wordBank.map((word) => {
               const used = usedWordIds.has(word.id);
 
               return (
-                <button
+                <Box
                   key={word.id}
+                  component="button"
                   type="button"
                   disabled={submitted || used}
-                  className="inline-flex min-h-[calc(var(--quiz-control-height)+6px)] min-w-32 items-center justify-center gap-2 rounded-xl border px-8 text-center text-[var(--quiz-control-text-size)] font-extrabold shadow-sm transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(0,0,136,0.10)] disabled:cursor-default disabled:hover:translate-y-0 sm:min-w-40 sm:px-10"
-                  style={{
-                    background: used ? "rgba(34,197,94,0.10)" : "linear-gradient(180deg, #ffffff, #f8f9ff)",
-                    borderColor: used ? "rgba(34,197,94,0.28)" : "rgba(0,0,136,0.22)",
-                    color: used ? "#118D57" : "#000088",
-                    opacity: used ? 0.82 : 1,
-                  }}
                   onClick={() => placeWord(word.id)}
+                  sx={{
+                    alignItems: "center",
+                    background: used ? "rgba(34,197,94,0.10)" : "linear-gradient(180deg, #ffffff, #f8f9ff)",
+                    border: "1px solid",
+                    borderColor: used ? "rgba(34,197,94,0.28)" : "rgba(0,0,136,0.22)",
+                    borderRadius: 1.5,
+                    boxShadow: 1,
+                    color: used ? "#118D57" : "#000088",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    fontSize: "var(--quiz-control-text-size)",
+                    fontWeight: "fontWeightBold",
+                    gap: 1,
+                    justifyContent: "center",
+                    minHeight: "calc(var(--quiz-control-height) + 6px)",
+                    minWidth: { xs: 128, sm: 160 },
+                    opacity: used ? 0.82 : 1,
+                    px: { xs: 4, sm: 5 },
+                    textAlign: "center",
+                    transition: "transform 150ms ease, box-shadow 150ms ease",
+                    "&:hover": { boxShadow: "0 14px 28px rgba(0,0,136,0.10)", transform: "translateY(-2px)" },
+                    "&:disabled": { cursor: "default" },
+                    "&:disabled:hover": { transform: "none" },
+                  }}
                 >
-                  {used ? <CheckCircle2 className="h-5 w-5" /> : null}
+                  {used ? <CheckCircleIcon fontSize="small" /> : null}
                   {word.label}
-                </button>
+                </Box>
               );
             })}
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </QuestionBodyWithImage>
   );
 }
+
+const panelBaseSx = {
+  border: "1px solid rgba(0,0,136,0.12)",
+  borderRadius: "20px",
+  p: { xs: 3, sm: 3.5 },
+} as const;
+
+const sentencePanelSx = {
+  ...panelBaseSx,
+  background: "linear-gradient(180deg,rgba(255,255,255,0.96),rgba(247,248,255,0.86))",
+  boxShadow: "0 18px 38px rgba(0,0,136,0.08)",
+} as const;
+
+const wordBankPanelSx = {
+  ...panelBaseSx,
+  background: "linear-gradient(135deg,rgba(0,0,136,0.06),rgba(255,255,255,0.94) 46%,rgba(232,40,40,0.05))",
+  boxShadow: "0 18px 40px rgba(0,0,136,0.08)",
+} as const;
+
+const panelHeaderSx = { alignItems: "center", display: "flex", gap: 1.5, justifyContent: "space-between", mb: 2 } as const;
+
+const panelTitleSx = { color: "#000088", fontWeight: "fontWeightBold", letterSpacing: "0.02em", textTransform: "uppercase", typography: "body2" } as const;
+
+const panelHintSx = { color: "text.secondary", fontWeight: "fontWeightMedium", typography: "caption" } as const;
+
+const accentBarSx = { bgcolor: "#e82828", borderRadius: 9999, height: 6, width: 96 } as const;
+
+const sentenceBoxSx = {
+  bgcolor: "common.white",
+  border: "1px solid rgba(0,0,136,0.10)",
+  borderRadius: 2,
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8), 0 10px 28px rgba(23,32,51,0.05)",
+  color: "#172033",
+  fontSize: "var(--quiz-readable-size-lg)",
+  fontWeight: "fontWeightMedium",
+  lineHeight: 2.6,
+  px: { xs: 3, sm: 4 },
+  py: { xs: 3.5, sm: 4 },
+} as const;
+
+const countPillSx = {
+  bgcolor: "common.white",
+  border: "1px solid rgba(34,197,94,0.18)",
+  borderRadius: 9999,
+  boxShadow: 1,
+  color: "#118D57",
+  fontWeight: "fontWeightBold",
+  px: 2,
+  py: 1,
+  typography: "body2",
+} as const;
+
+const wordTraySx = {
+  bgcolor: "rgba(255,255,255,0.78)",
+  border: "1px solid rgba(255,255,255,0.8)",
+  borderRadius: 2,
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.88)",
+  display: "flex",
+  flexWrap: "wrap",
+  gap: 2,
+  p: { xs: 2.5, sm: 3 },
+} as const;
 
 function createRuntimeId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.round(Math.random() * 1000)}`;

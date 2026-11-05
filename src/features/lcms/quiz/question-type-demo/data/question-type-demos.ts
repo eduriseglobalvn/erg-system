@@ -111,17 +111,14 @@ export const questionTypeDemos: QuestionTypeDemo[] = [
   },
 ];
 
-export const readinessCopy: Record<QuestionDemoReadiness, { label: string; className: string }> = {
+export const readinessCopy: Record<QuestionDemoReadiness, { label: string }> = {
   "player-ready": {
     label: "Player sẵn sàng",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
   "authoring-ready": {
     label: "Mock + authoring",
-    className: "border-[#b8d6fa] bg-[var(--erg-blue-light)] text-[var(--erg-blue)]",
   },
   "mock-only": {
     label: "Mock rubric",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
   },
 };

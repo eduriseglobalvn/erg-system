@@ -1,4 +1,6 @@
-import { Check, X } from "lucide-react";
+import Box from "@mui/material/Box";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
 
 import type { DisplayMatchingPair } from "@/components/quiz/questions/matching-question/matching-helpers";
 import { MatchingInlineMedia } from "@/components/quiz/questions/matching-question/matching-media";
@@ -25,56 +27,86 @@ export function MobileMatchingAnswerPicker({
   ) as Record<string, string>;
 
   return (
-    <div className="fixed inset-0 z-[280] bg-slate-950/55 px-4 py-12">
-      <div className="mx-auto mt-10 flex max-h-[78vh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-sm">
-        <div className="relative border-b px-4 py-3 text-center" style={{ borderColor: "rgba(148,163,184,0.22)" }}>
-          <div className="text-sm font-medium text-slate-700">Chọn đáp án</div>
-          <button
+    <Box sx={{ bgcolor: "rgba(2,6,23,0.55)", inset: 0, px: 2, py: 6, position: "fixed", zIndex: 280 }}>
+      <Box sx={{ bgcolor: "common.white", borderRadius: 2, boxShadow: 1, display: "flex", flexDirection: "column", maxHeight: "78vh", maxWidth: 448, mt: 5, mx: "auto", overflow: "hidden", width: "100%" }}>
+        <Box sx={{ borderBottom: "1px solid rgba(148,163,184,0.22)", px: 2, py: 1.5, position: "relative", textAlign: "center" }}>
+          <Box sx={{ color: "text.primary", fontWeight: "fontWeightMedium", typography: "body2" }}>Chọn đáp án</Box>
+          <Box
+            component="button"
             type="button"
-            className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[var(--erg-blue)]"
+            aria-label="Đóng"
             onClick={onClose}
+            sx={{
+              alignItems: "center",
+              bgcolor: "transparent",
+              border: 0,
+              borderRadius: 1,
+              color: "var(--erg-blue)",
+              cursor: "pointer",
+              display: "grid",
+              height: 28,
+              p: 0,
+              placeItems: "center",
+              position: "absolute",
+              right: 12,
+              top: "50%",
+              transform: "translateY(-50%)",
+              width: 28,
+            }}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+            <CloseIcon fontSize="small" />
+          </Box>
+        </Box>
         {activePrompt ? (
-          <div className="border-b px-4 py-3 text-xs font-semibold leading-5 text-slate-500" style={{ borderColor: "rgba(148,163,184,0.16)" }}>
+          <Box sx={{ borderBottom: "1px solid rgba(148,163,184,0.16)", color: "text.secondary", fontWeight: "fontWeightMedium", px: 2, py: 1.5, typography: "caption" }}>
             {activePrompt.leftText}
-          </div>
+          </Box>
         ) : null}
-        <div className="overflow-auto">
+        <Box sx={{ overflow: "auto" }}>
           {options.map((option) => {
             const isSelectedInCurrentRow = selectedId === option.id;
             const assignedRowId = assignedRowByOptionId[option.id];
             const isAssignedAnywhere = Boolean(assignedRowId);
 
             return (
-              <button
+              <Box
                 key={option.id}
+                component="button"
                 type="button"
-                className={`flex min-h-[72px] w-full items-center gap-3 border-b px-4 text-left text-sm text-slate-700 ${
-                  isSelectedInCurrentRow ? "bg-emerald-50/60" : ""
-                }`}
-                style={{ borderColor: "rgba(148,163,184,0.16)" }}
                 onClick={() => onSelect(activePromptId, option.id)}
+                sx={{
+                  alignItems: "center",
+                  bgcolor: isSelectedInCurrentRow ? "rgba(236,253,245,0.6)" : "transparent",
+                  border: 0,
+                  borderBottom: "1px solid rgba(148,163,184,0.16)",
+                  color: "text.primary",
+                  cursor: "pointer",
+                  display: "flex",
+                  gap: 1.5,
+                  minHeight: 72,
+                  px: 2,
+                  textAlign: "left",
+                  typography: "body2",
+                  width: "100%",
+                }}
               >
                 {option.rightImage ? (
-                  <span className="grid h-12 w-12 flex-none place-items-center overflow-hidden rounded-md border border-slate-200 bg-white">
-                    <img src={option.rightImage.url} alt={option.rightImage.alt ?? option.rightText} className="h-full w-full object-contain" />
-                  </span>
+                  <Box component="span" sx={{ bgcolor: "common.white", border: "1px solid", borderColor: "divider", borderRadius: 1, display: "grid", flex: "none", height: 48, overflow: "hidden", placeItems: "center", width: 48 }}>
+                    <Box component="img" src={option.rightImage.url} alt={option.rightImage.alt ?? option.rightText} sx={{ height: "100%", objectFit: "contain", width: "100%" }} />
+                  </Box>
                 ) : null}
                 <MatchingInlineMedia icon={option.rightIcon} label={option.rightText} />
-                <span className="min-w-0 flex-1 py-4">{option.rightText}</span>
+                <Box component="span" sx={{ flex: 1, minWidth: 0, py: 2 }}>{option.rightText}</Box>
                 {isAssignedAnywhere ? (
-                  <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-emerald-500 text-white">
-                    <Check className="h-4 w-4" />
-                  </span>
+                  <Box component="span" sx={{ alignItems: "center", bgcolor: "success.main", borderRadius: "50%", color: "common.white", display: "grid", flex: "none", height: 24, placeItems: "center", width: 24 }}>
+                    <CheckIcon fontSize="small" />
+                  </Box>
                 ) : null}
-              </button>
+              </Box>
             );
           })}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

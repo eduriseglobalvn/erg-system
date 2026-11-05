@@ -1,8 +1,3 @@
-@import "tailwindcss";
-@import "./theme.css";
-
-@custom-variant dark (&:is(.dark *));
-
 /* =========================================================================
    ERG Design System — legacy operational tokens
    Font: Be Vietnam Pro | Primary: #0F6CBD | Sidebar: #1C252E
@@ -19,7 +14,7 @@
     --font-editor-ui: var(--font-app);
     --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
 
-    /* Shadcn/ui semantic aliases — maps @theme inline tokens */
+    /* Semantic colour aliases (kept as plain CSS variables) */
     --background: #FFFFFF;
     --foreground: #1C252E;
     --card: #FFFFFF;
@@ -84,8 +79,96 @@
     --wco-y: env(titlebar-area-y, 0px);
   }
 
-  * {
-    @apply border-border outline-ring/50;
+  /* Minimal reset (replaces the Tailwind preflight that used to ship with this file). */
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border: 0 solid var(--border);
+    outline-color: var(--ring);
+  }
+
+  img,
+  svg,
+  video,
+  canvas,
+  audio,
+  iframe,
+  embed,
+  object {
+    display: block;
+    vertical-align: middle;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  blockquote,
+  figure,
+  dl,
+  dd,
+  pre {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  table {
+    border-collapse: collapse;
+    border-color: inherit;
+    text-indent: 0;
+  }
+
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    border-radius: 0;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"]:disabled {
+    cursor: default;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
   }
 
   html,

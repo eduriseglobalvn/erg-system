@@ -1,10 +1,14 @@
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgSearchField, ErgTextField } from "@/components/erg-mui";
 import { getTaxonomyIconColor, getTaxonomyIconId, taxonomyIconColorOptions, TaxonomyIcon, type TaxonomyRole } from "@/features/lcms/admin-operations/components/learning-resource-authoring-icons";
 import type { StudioNode, StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
 import type { ExerciseLibraryItem } from "@/features/lcms/admin-operations/utils/learning-resource-content-dialog";
-import { cn } from "@/lib/utils";
 import { quickIconIdsByRole, RESOURCE_BLUE, RESOURCE_BLUE_BORDER, RESOURCE_BORDER } from "./learning-resource-authoring-create-dialog-config";
 import { ExerciseOptionCard, Field, ReadOnlyField } from "./learning-resource-authoring-create-dialog-presentation";
 
@@ -41,7 +45,7 @@ export function TaxonomyFields({
   const titlePlaceholder = role === "subject" ? "Ví dụ: IC3 GS6" : role === "level" ? "Ví dụ: Level 1" : "Ví dụ: Máy tính căn bản";
 
   return (
-    <div className="grid gap-3">
+    <Box sx={{ display: "grid", gap: 1.5 }}>
       {showSubjectPicker ? (
         <Field label="Môn học">
           <AppSelect style={{ width: "100%" }} value={draftSubjectId} onChange={(event) => onSubjectChange(event.target.value)}>
@@ -80,7 +84,7 @@ export function TaxonomyFields({
           placeholder="Mô tả (tùy chọn)..."
         />
       </Field>
-    </div>
+    </Box>
   );
 }
 
@@ -106,8 +110,8 @@ export function LessonContainerFields({
   onTopicChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-2.5 rounded-lg border border-[#D9E2EF] bg-[#F8FAFC] p-2.5">
-      <div className="grid gap-2.5 md:grid-cols-3">
+    <Box sx={{ bgcolor: "background.default", border: 1, borderColor: "divider", borderRadius: 2, display: "grid", gap: 1.25, p: 1.25 }}>
+      <Box sx={{ display: "grid", gap: 1.25, gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" } }}>
         <Field label="Môn học">
           <AppSelect
             style={{ width: "100%" }}
@@ -154,8 +158,8 @@ export function LessonContainerFields({
             ))}
           </AppSelect>
         </Field>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -171,14 +175,14 @@ export function LectureFields({
   onSlidesUrlChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-3 pt-1">
+    <Box sx={{ display: "grid", gap: 1.5, pt: 0.5 }}>
       <Field label="Tên bài học">
         <ErgTextField compact value={label} onChange={(event) => onLabelChange(event.target.value)} placeholder="Ví dụ: Bài 01 - Khởi động và làm quen máy tính" autoFocus />
       </Field>
       <Field label="Link bài giảng (Google Slides)">
         <ErgTextField compact value={slidesUrl} onChange={(event) => onSlidesUrlChange(event.target.value)} placeholder="Dán link edit, publish hoặc embed của Google Slides" />
       </Field>
-    </div>
+    </Box>
   );
 }
 
@@ -204,14 +208,14 @@ export function ExerciseFields({
   onToggleExercise: (exerciseId: string) => void;
 }) {
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_220px]">
+    <Box sx={{ display: "grid", gap: 2 }}>
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 180px 220px" } }}>
         <Field label="Tìm trong Quiz bank">
           <ErgSearchField value={exerciseQuery} onChange={(event) => onExerciseQueryChange(event.target.value)} placeholder="Tên quiz, chủ đề, độ khó" autoFocus />
         </Field>
         <ReadOnlyField label="Môn học" value={selectedSubject?.label ?? "Chưa chọn"} />
         <ReadOnlyField label="Chủ đề" value={selectedNode?.label ?? "Chưa chọn"} />
-      </div>
+      </Box>
 
       <Field label="Ghi chú khi gắn bài tập">
         <ErgTextField
@@ -224,12 +228,15 @@ export function ExerciseFields({
         />
       </Field>
 
-      <div className="overflow-hidden rounded-lg border" style={{ borderColor: RESOURCE_BORDER }}>
-        <div className="flex items-center justify-between border-b bg-[#FBFCFE] px-4 py-3" style={{ borderColor: RESOURCE_BORDER }}>
-          <div className="text-sm font-bold text-[#1C252E]">Bài tập từ Quiz bank</div>
-          <div className="text-xs font-bold text-[#F35C6B]">{selectedExerciseIds.length} đã chọn / {exercises.length} hiển thị</div>
-        </div>
-        <div className="grid max-h-[320px] gap-2 overflow-y-auto p-3 [scrollbar-gutter:stable]">
+      <Box sx={{ border: 1, borderColor: RESOURCE_BORDER, borderRadius: 2, overflow: "hidden" }}>
+        <Stack
+          direction="row"
+          sx={{ alignItems: "center", bgcolor: "background.default", borderBottom: 1, borderColor: RESOURCE_BORDER, justifyContent: "space-between", px: 2, py: 1.5 }}
+        >
+          <Typography sx={{ fontWeight: "fontWeightBold" }} variant="body2">Bài tập từ Quiz bank</Typography>
+          <Typography color="error" sx={{ fontWeight: "fontWeightBold" }} variant="caption">{selectedExerciseIds.length} đã chọn / {exercises.length} hiển thị</Typography>
+        </Stack>
+        <Box sx={{ display: "grid", gap: 1, maxHeight: 320, overflowY: "auto", p: 1.5, scrollbarGutter: "stable" }}>
           {exercises.length ? (
             exercises.map((item) => (
               <ExerciseOptionCard
@@ -240,13 +247,17 @@ export function ExerciseFields({
               />
             ))
           ) : (
-            <div className="rounded-lg border border-dashed bg-[#FBFCFE] px-4 py-8 text-center text-sm text-[#637381]" style={{ borderColor: RESOURCE_BORDER }}>
+            <Typography
+              color="text.secondary"
+              sx={{ bgcolor: "background.default", border: 1, borderColor: RESOURCE_BORDER, borderRadius: 2, borderStyle: "dashed", px: 2, py: 4, textAlign: "center" }}
+              variant="body2"
+            >
               Không có bài tập từ Quiz bank khớp với bộ lọc hiện tại.
-            </div>
+            </Typography>
           )}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
@@ -276,8 +287,8 @@ export function ResourceFields({
   onResourceUrlChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px]">
+    <Box sx={{ display: "grid", gap: 2 }}>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 180px" } }}>
         <Field label="Tên hiển thị">
           <ErgTextField compact value={label} onChange={(event) => onLabelChange(event.target.value)} placeholder="Ví dụ: Tài liệu thực hành 01" autoFocus />
         </Field>
@@ -292,12 +303,12 @@ export function ResourceFields({
             <option value="HTML5">HTML5</option>
           </AppSelect>
         </Field>
-      </div>
+      </Box>
       <Field label="Link Google Drive / Google Slides">
         <ErgTextField compact value={resourceUrl} onChange={(event) => onResourceUrlChange(event.target.value)} placeholder="Dán link share, preview hoặc embed từ Google Drive" />
-        <p className="text-xs leading-5 text-[#637381]">Link sẽ được gắn vào: {selectedPathLabel || "vị trí đang chọn"}.</p>
+        <Typography color="text.secondary" component="p" variant="caption">Link sẽ được gắn vào: {selectedPathLabel || "vị trí đang chọn"}.</Typography>
       </Field>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_160px]">
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 160px" } }}>
         <Field label="Mô tả ngắn">
           <ErgTextField compact multiline minRows={3} value={description} onChange={(event) => onDescriptionChange(event.target.value)} placeholder="Ghi chú cho giáo viên." />
         </Field>
@@ -306,8 +317,8 @@ export function ResourceFields({
             <ErgTextField compact value={resourceTotalSlides} onChange={(event) => onResourceTotalSlidesChange(event.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="20" />
           </Field>
         ) : null}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -330,46 +341,64 @@ export function QuickIconPicker({
 
   return (
     <Field label="Icon hiển thị">
-      <div className="rounded-lg border bg-[#FBFCFE] p-3" style={{ borderColor: RESOURCE_BORDER }}>
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border bg-white" style={{ borderColor: RESOURCE_BORDER }}>
-            <TaxonomyIcon iconId={resolvedIconId} iconColor={resolvedColor} role={role} size="md" className="border-0 bg-transparent" />
-          </span>
-          <div className="grid flex-1 grid-cols-4 gap-2">
-            {quickIconIdsByRole[role].map((optionId) => (
-              <button
-                key={optionId}
-                type="button"
-                className={cn(
-                  "grid h-9 place-items-center rounded-lg border bg-white transition",
-                  resolvedIconId === getTaxonomyIconId(optionId, role) ? "ring-2 ring-[#0F6CBD]/25" : "hover:bg-[#F4F6F8]",
-                )}
-                style={{ borderColor: resolvedIconId === getTaxonomyIconId(optionId, role) ? RESOURCE_BLUE_BORDER : RESOURCE_BORDER }}
-                onClick={() => onIconChange(optionId)}
-                aria-label={`Chọn icon ${optionId}`}
-              >
-                <TaxonomyIcon iconId={optionId} iconColor={resolvedColor} role={role} size="md" className="border-0 bg-transparent" />
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+      <Box sx={{ bgcolor: "background.default", border: 1, borderColor: RESOURCE_BORDER, borderRadius: 2, p: 1.5 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+          <Box
+            component="span"
+            sx={{ bgcolor: "background.paper", border: 1, borderColor: RESOURCE_BORDER, borderRadius: 2, display: "grid", flexShrink: 0, height: 44, placeItems: "center", width: 44 }}
+          >
+            <TaxonomyIcon iconId={resolvedIconId} iconColor={resolvedColor} role={role} size="md" />
+          </Box>
+          <Box sx={{ display: "grid", flex: 1, gap: 1, gridTemplateColumns: "repeat(4, 1fr)" }}>
+            {quickIconIdsByRole[role].map((optionId) => {
+              const isSelected = resolvedIconId === getTaxonomyIconId(optionId, role);
+              return (
+                <ButtonBase
+                  key={optionId}
+                  type="button"
+                  sx={{
+                    bgcolor: "background.paper",
+                    border: 1,
+                    borderColor: isSelected ? RESOURCE_BLUE_BORDER : RESOURCE_BORDER,
+                    borderRadius: 2,
+                    boxShadow: isSelected ? (theme) => `0 0 0 2px ${alpha(theme.palette.primary.main, 0.25)}` : 0,
+                    display: "grid",
+                    height: 36,
+                    placeItems: "center",
+                    transition: "background-color 0.15s",
+                    "&:hover": isSelected ? undefined : { bgcolor: "action.hover" },
+                  }}
+                  onClick={() => onIconChange(optionId)}
+                  aria-label={`Chọn icon ${optionId}`}
+                >
+                  <TaxonomyIcon iconId={optionId} iconColor={resolvedColor} role={role} size="md" />
+                </ButtonBase>
+              );
+            })}
+          </Box>
+        </Stack>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
           {quickColors.map((option) => (
-            <button
+            <ButtonBase
               key={option.value}
               type="button"
-              className="h-7 w-7 rounded-full border border-white shadow-sm ring-offset-2 transition"
-              style={{
-                backgroundColor: option.value,
-                boxShadow: resolvedColor === option.value ? `0 0 0 2px white, 0 0 0 4px ${RESOURCE_BLUE}` : undefined,
+              sx={{
+                bgcolor: option.value,
+                border: 1,
+                borderColor: "background.paper",
+                borderRadius: "50%",
+                boxShadow: resolvedColor === option.value ? `0 0 0 2px white, 0 0 0 4px ${RESOURCE_BLUE}` : 1,
+                height: 28,
+                transition: "box-shadow 0.15s",
+                width: 28,
               }}
               title={option.label}
               aria-label={`Chọn màu icon ${option.label}`}
               onClick={() => onIconColorChange(option.value)}
             />
           ))}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Field>
   );
 }

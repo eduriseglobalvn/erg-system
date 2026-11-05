@@ -15,7 +15,6 @@ import type {
   QuizEditorSlideMedia,
   QuizEditorTextStyleTarget,
 } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 
 const previewTheme = {
   themeId: defaultQuizTheme.id,
@@ -89,7 +88,7 @@ export function LearnerPreviewShell({
 
           <span className="classic-editor__learner-shape classic-editor__learner-shape--mountain" aria-hidden="true" />
           <img className="classic-editor__learner-logo" src={ergLogoUrl} alt="" aria-hidden="true" />
-          <div className={cn("classic-editor__learner-content", slide.media && slide.kind !== "hotspot" && "has-floating-media")}>
+          <div className={`classic-editor__learner-content${slide.media && slide.kind !== "hotspot" ? " has-floating-media" : ""}`}>
             {slide.media && slide.kind !== "hotspot" ? (
               <DraggableSlideMedia
                 media={slide.media}

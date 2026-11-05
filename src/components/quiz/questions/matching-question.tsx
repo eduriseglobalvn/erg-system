@@ -7,7 +7,9 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { ChevronDown, Link2 } from "lucide-react";
+import Box from "@mui/material/Box";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import LinkIcon from "@mui/icons-material/Link";
 import { useMemo, useState } from "react";
 
 import {
@@ -33,7 +35,6 @@ import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getMatchingKey } from "@/domain/quiz/quiz";
 import type { MatchingPair } from "@/domain/quiz/types";
-import { cn } from "@/lib/utils";
 
 export function MatchingQuestion({
   question,
@@ -233,9 +234,9 @@ export function MatchingQuestion({
               ) : null}
             </DragOverlay>
           </DndContext>
-          <button type="button" className="quiz-runtime-edit-add" onClick={addPair}>
+          <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={addPair}>
             Add pair
-          </button>
+          </Box>
         </div>
       </QuestionBodyWithImage>
     );
@@ -293,7 +294,7 @@ export function MatchingQuestion({
   if (isMobile) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className="grid gap-3">
+        <Box sx={{ display: "grid", gap: 1.5 }}>
           {displayPairs.map((pair) => {
             const selectedId = value.matchingAssignments?.[pair.id] ?? "";
             const selectedOption = selectedId ? responseMap.get(selectedId) ?? null : null;
@@ -302,54 +303,73 @@ export function MatchingQuestion({
             const isWrong = reviewMode && Boolean(correctId) && selectedId !== correctId;
 
             return (
-              <div
+              <Box
                 key={pair.id}
-                className="overflow-hidden rounded-md border bg-white shadow-sm"
-                style={{
+                sx={{
+                  bgcolor: "common.white",
+                  border: "1px solid",
                   borderColor: isCorrect ? "#78b816" : isWrong ? "#ef6b5f" : "var(--quiz-canvas-border)",
+                  borderRadius: 1,
+                  boxShadow: 1,
+                  overflow: "hidden",
                 }}
               >
-                <div className="grid grid-cols-[22px_minmax(0,1fr)]">
-                  <div className="flex items-center justify-center bg-slate-100 text-slate-300">
-                    <Link2 className="h-4 w-4" />
-                  </div>
-                  <div className="border-b px-4 py-3" style={{ borderColor: "rgba(148,163,184,0.18)" }}>
-                    <div className="flex min-w-0 items-center gap-2 text-[15px] leading-6 text-slate-600">
+                <Box sx={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr)" }}>
+                  <Box sx={{ alignItems: "center", bgcolor: "action.hover", color: "text.disabled", display: "flex", justifyContent: "center" }}>
+                    <LinkIcon fontSize="small" />
+                  </Box>
+                  <Box sx={{ borderBottom: "1px solid rgba(148,163,184,0.18)", px: 2, py: 1.5 }}>
+                    <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", gap: 1, minWidth: 0, typography: "body2" }}>
                       <MatchingInlineMedia image={pair.leftImage} icon={pair.leftIcon} label={pair.leftText} />
-                      <span className="min-w-0 flex-1">{pair.leftText}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-[22px_minmax(0,1fr)]">
-                  <div className="bg-slate-100" />
-                  <button
+                      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>{pair.leftText}</Box>
+                    </Box>
+                  </Box>
+                </Box>
+                <Box sx={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr)" }}>
+                  <Box sx={{ bgcolor: "action.hover" }} />
+                  <Box
+                    component="button"
                     type="button"
                     aria-label={pair.leftText}
                     disabled={submitted}
-                    className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5 text-left"
                     onClick={() => setActivePromptId(pair.id)}
+                    sx={{
+                      alignItems: "center",
+                      bgcolor: "transparent",
+                      border: 0,
+                      color: "inherit",
+                      cursor: "pointer",
+                      display: "flex",
+                      gap: 1.5,
+                      justifyContent: "space-between",
+                      minHeight: 52,
+                      px: 2,
+                      py: 1.25,
+                      textAlign: "left",
+                      "&:disabled": { cursor: "default" },
+                    }}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <Box component="span" sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0 }}>
                       {selectedOption?.rightImage ? (
-                        <span className="grid h-9 w-9 flex-none place-items-center overflow-hidden rounded-md border border-slate-200 bg-white">
-                          <img src={selectedOption.rightImage.url} alt={selectedOption.rightImage.alt ?? selectedOption.rightText} className="h-full w-full object-contain" />
-                        </span>
+                        <Box component="span" sx={{ alignItems: "center", bgcolor: "common.white", border: "1px solid", borderColor: "divider", borderRadius: 1, display: "grid", flex: "none", height: 36, overflow: "hidden", placeItems: "center", width: 36 }}>
+                          <Box component="img" src={selectedOption.rightImage.url} alt={selectedOption.rightImage.alt ?? selectedOption.rightText} sx={{ height: "100%", objectFit: "contain", width: "100%" }} />
+                        </Box>
                       ) : null}
                       <MatchingInlineMedia icon={selectedOption?.rightIcon} label={selectedOption?.rightText ?? ""} />
-                      <span className="truncate text-sm text-slate-500">{selectedOption?.rightText ?? "- Chọn -"}</span>
-                    </span>
-                    <ChevronDown className="h-4 w-4 flex-none text-slate-400" />
-                  </button>
-                </div>
+                      <Box component="span" sx={{ color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis", typography: "body2", whiteSpace: "nowrap" }}>{selectedOption?.rightText ?? "- Chọn -"}</Box>
+                    </Box>
+                    <ExpandMoreIcon fontSize="small" sx={{ color: "text.disabled", flex: "none" }} />
+                  </Box>
+                </Box>
                 {reviewMode && correctId ? (
-                  <div className={`px-3 pb-3 text-xs font-medium ${isCorrect ? "text-lime-600" : "text-rose-600"}`}>
+                  <Box sx={{ color: isCorrect ? "success.dark" : "error.main", fontWeight: "fontWeightMedium", px: 1.5, pb: 1.5, typography: "caption" }}>
                     {isCorrect ? "Ghép chính xác" : `Đáp án đúng: ${correctId ? (responseMap.get(correctId)?.rightText ?? "") : ""}`}
-                  </div>
+                  </Box>
                 ) : null}
-              </div>
+              </Box>
             );
           })}
-        </div>
+        </Box>
         {activePromptId ? (
           <MobileMatchingAnswerPicker
             activePromptId={activePromptId}
@@ -387,11 +407,11 @@ export function MatchingQuestion({
                 <MatchingPuzzleRow
                   key={pair.id}
                   rowId={pair.id}
-                  className={cn(
+                  className={[
                     rowConnected && "is-connected",
                     showReviewCorrect && "is-correct",
                     showReviewWrong && "is-incorrect",
-                  )}
+                  ].filter(Boolean).join(" ")}
                 >
                   <div className="matching-puzzle__prompt-card">
                     {reviewMode ? (

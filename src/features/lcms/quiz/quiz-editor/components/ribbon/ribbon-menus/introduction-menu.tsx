@@ -121,7 +121,7 @@ export function IntroductionMenu({
                 borderColor: "#0F6CBD",
                 boxShadow: "0 8px 24px -4px rgba(15, 108, 189, 0.12)",
                 transform: "translateY(-1.5px)",
-                "& .intro-card__arrow": {
+                "& [data-slot='arrow']": {
                   bgcolor: "#0F6CBD",
                   color: "#FFFFFF",
                 },
@@ -169,7 +169,7 @@ export function IntroductionMenu({
             </Box>
 
             <Box
-              className="intro-card__arrow"
+              data-slot="arrow"
               sx={{
                 width: 24,
                 height: 24,

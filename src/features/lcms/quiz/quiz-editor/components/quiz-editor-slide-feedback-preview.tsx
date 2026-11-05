@@ -2,7 +2,6 @@ import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useI18n } from "@/platform/i18n";
-import { cn } from "@/utils/cn";
 import type { QuizEditorDragDropItem, QuizEditorElementOffset, QuizEditorSlide } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { buildPreviewTextStyle, buildPreviewTitleStyle, getFeedbackRow, toRenderableDragItems } from "./quiz-editor-slide-render-utils";
 import { SelectableImage } from "./quiz-editor-slide-media";
@@ -42,10 +41,10 @@ export function FeedbackLayerPreview({
 
     return (
       <div className="classic-slide__feedback-layer">
-        <div className={cn("classic-slide__feedback-card", mode === "correct" ? "is-correct" : "is-incorrect")}>
+        <div className={`classic-slide__feedback-card ${mode === "correct" ? "is-correct" : "is-incorrect"}`}>
           <div className="classic-slide__feedback-card-header">
             <span>{heading.replace(":", "")}</span>
-            <span className="classic-slide__feedback-card-caret"><ExpandMoreIcon className="h-4 w-4" sx={{ fontSize: "1em" }} /></span>
+            <span className="classic-slide__feedback-card-caret"><ExpandMoreIcon sx={{ fontSize: "1em" }} /></span>
           </div>
           <div className="classic-slide__feedback-card-body">
             <p className="classic-slide__feedback-copy" style={buildPreviewTextStyle(slide, "feedback", 15)}>
@@ -80,10 +79,10 @@ export function FeedbackLayerPreview({
 
   return (
     <div className="classic-slide__feedback-layer">
-      <div className={cn("classic-slide__feedback-card", mode === "correct" ? "is-correct" : "is-incorrect")}>
+      <div className={`classic-slide__feedback-card ${mode === "correct" ? "is-correct" : "is-incorrect"}`}>
         <div className="classic-slide__feedback-card-header">
           <span>{heading.replace(":", "")}</span>
-          <span className="classic-slide__feedback-card-caret"><ExpandMoreIcon className="h-4 w-4" sx={{ fontSize: "1em" }} /></span>
+          <span className="classic-slide__feedback-card-caret"><ExpandMoreIcon sx={{ fontSize: "1em" }} /></span>
         </div>
         <div className="classic-slide__feedback-card-body">
           <div className="classic-slide__feedback-question" style={buildPreviewTitleStyle(slide, 18)}>
@@ -179,7 +178,7 @@ export function ResultPreview({ slide }: { slide: QuizEditorSlide }) {
             : "classic-slide__result-icon is-fail"
         }
       >
-        {isPassed ? <CheckIcon className="h-8 w-8" sx={{ fontSize: "1em" }} /> : <CloseIcon className="h-8 w-8" sx={{ fontSize: "1em" }} />}
+        {isPassed ? <CheckIcon sx={{ fontSize: "1em" }} /> : <CloseIcon sx={{ fontSize: "1em" }} />}
       </div>
       <div className="classic-slide__result-copy" style={buildPreviewTextStyle(slide, "feedback", 16)}>
         {isPassed ? passMessage : failMessage}

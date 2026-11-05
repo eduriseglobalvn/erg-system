@@ -1,64 +1,111 @@
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 import type { ContentSummary } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { resourcePalette, statusLabel, toneColors } from "./learning-resource-curriculum-explorer-model";
+
+const statusColors = {
+  published: { bgcolor: "#EAF8EF", borderColor: "#A9DFC0", color: "#166534" },
+  hidden: { bgcolor: "#F1F3F6", borderColor: "#D8DEE8", color: "#52606D" },
+  draft: { bgcolor: "#FFF8E6", borderColor: "#F4D58D", color: "#8A5A00" },
+};
 
 export function StatusBadge({ status }: { status?: string }) {
   const normalized = status?.toLowerCase() ?? "";
   const published = normalized === "published" || normalized === "active";
   const hidden = normalized === "hidden" || normalized === "archived";
+  const colors = published ? statusColors.published : hidden ? statusColors.hidden : statusColors.draft;
   return (
-    <span className={cn(
-      "inline-flex max-w-full items-center rounded-md border px-2 py-1 text-[11px] font-bold",
-      published && "border-[#A9DFC0] bg-[#EAF8EF] text-[#166534]",
-      hidden && "border-[#D8DEE8] bg-[#F1F3F6] text-[#52606D]",
-      !published && !hidden && "border-[#F4D58D] bg-[#FFF8E6] text-[#8A5A00]",
-    )}>
-      <span className="truncate">{statusLabel(status)}</span>
-    </span>
+    <Box
+      component="span"
+      sx={{
+        alignItems: "center",
+        border: 1,
+        borderRadius: 1,
+        display: "inline-flex",
+        fontWeight: "fontWeightBold",
+        maxWidth: "100%",
+        px: 1,
+        py: 0.5,
+        typography: "caption",
+        ...colors,
+      }}
+    >
+      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{statusLabel(status)}</Box>
+    </Box>
   );
 }
 
 export function CompactSummary({ summary }: { summary: ContentSummary }) {
   return (
-    <div className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border bg-[#FBFCFE] px-3 text-[12px] font-bold text-[#637381] xl:flex" style={{ borderColor: resourcePalette.border }}>
-      <span className="text-[#0F6CBD]">{summary.levels}</span>
+    <Box
+      sx={{
+        alignItems: "center",
+        bgcolor: "background.default",
+        border: 1,
+        borderColor: resourcePalette.border,
+        borderRadius: 2,
+        color: "text.secondary",
+        display: { xs: "none", lg: "flex" },
+        flexShrink: 0,
+        fontWeight: "fontWeightBold",
+        gap: 0.75,
+        height: 36,
+        px: 1.5,
+        typography: "caption",
+      }}
+    >
+      <Box component="span" sx={{ color: resourcePalette.blue }}>{summary.levels}</Box>
       <span>level</span>
-      <span className="text-[#C4CDD5]">/</span>
-      <span className="text-[#0F6CBD]">{summary.topics}</span>
+      <Box component="span" sx={{ color: "text.disabled" }}>/</Box>
+      <Box component="span" sx={{ color: resourcePalette.blue }}>{summary.topics}</Box>
       <span>chủ đề</span>
-      <span className="text-[#C4CDD5]">/</span>
-      <span className="text-[#F35C6B]">{summary.exercises}</span>
+      <Box component="span" sx={{ color: "text.disabled" }}>/</Box>
+      <Box component="span" sx={{ color: resourcePalette.red }}>{summary.exercises}</Box>
       <span>bài tập</span>
-    </div>
+    </Box>
   );
 }
 
 export function SummaryChip({ label, tone, value }: { label: string; tone: "blue" | "red" | "neutral"; value: number }) {
   const colors = toneColors(tone);
   return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-bold" style={{ background: colors.background, borderColor: colors.border, color: colors.foreground }}>
+    <Box
+      component="span"
+      sx={{
+        alignItems: "center",
+        bgcolor: colors.background,
+        border: 1,
+        borderColor: colors.border,
+        borderRadius: 2,
+        color: colors.foreground,
+        display: "inline-flex",
+        fontWeight: "fontWeightBold",
+        gap: 0.75,
+        height: 28,
+        px: 1.25,
+        typography: "caption",
+      }}
+    >
       <span>{value}</span>
       <span>{label}</span>
-    </span>
+    </Box>
   );
 }
 
 export function MiniCount({ label, tone, value }: { label: string; tone: "blue" | "red"; value: number }) {
   const colors = toneColors(tone);
   return (
-    <span className="rounded-lg border px-2 py-1.5" style={{ background: colors.background, borderColor: colors.border }}>
-      <span className="block text-sm font-bold" style={{ color: colors.foreground }}>{value}</span>
-      <span className="block truncate text-[10px] font-bold text-[#637381]">{label}</span>
-    </span>
+    <Box component="span" sx={{ bgcolor: colors.background, border: 1, borderColor: colors.border, borderRadius: 2, px: 1, py: 0.75 }}>
+      <Box component="span" sx={{ color: colors.foreground, display: "block", fontWeight: "fontWeightBold", typography: "body2" }}>{value}</Box>
+      <Box component="span" sx={{ color: "text.secondary", display: "block", fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", typography: "caption", whiteSpace: "nowrap" }}>{label}</Box>
+    </Box>
   );
 }
 
 export function SmallBadge({ label, tone }: { label: string; tone: "blue" | "red" | "neutral" }) {
   const colors = toneColors(tone);
   return (
-    <span className="rounded-md border px-1.5 py-0.5 text-[11px] font-bold" style={{ background: colors.background, borderColor: colors.border, color: colors.foreground }}>
+    <Box component="span" sx={{ bgcolor: colors.background, border: 1, borderColor: colors.border, borderRadius: 1, color: colors.foreground, fontWeight: "fontWeightBold", px: 0.75, py: 0.25, typography: "caption" }}>
       {label}
-    </span>
+    </Box>
   );
 }
-

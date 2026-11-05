@@ -36,7 +36,7 @@ export function AccessDeniedWorkspaceTargetCard({ target }: { target: AccessDeni
           bgcolor: "rgba(240, 247, 255, 0.5)",
           boxShadow: `0 8px 24px ${alpha(ergEnterpriseTokens.color.primary, 0.1)}`,
           transform: "translateY(-1px)",
-          "& .target-arrow": {
+          "& [data-slot='arrow']": {
             transform: "translateX(3px)",
             color: "primary.main",
           },
@@ -68,7 +68,7 @@ export function AccessDeniedWorkspaceTargetCard({ target }: { target: AccessDeni
         </Typography>
       </Box>
       <ArrowForwardRoundedIcon
-        className="target-arrow"
+        data-slot="arrow"
         sx={{
           color: "text.disabled",
           fontSize: 18,

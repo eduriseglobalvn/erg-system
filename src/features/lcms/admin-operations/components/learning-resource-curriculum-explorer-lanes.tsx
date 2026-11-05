@@ -1,4 +1,6 @@
 import type { MouseEvent } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { CurriculumContentItem, CurriculumContentKind, CurriculumTarget } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { ContentCard } from "./learning-resource-curriculum-explorer-grid";
 import { resourcePalette, roleIcon, roleTone, targetsEqual } from "./learning-resource-curriculum-explorer-model";
@@ -27,24 +29,24 @@ export function TopicContentLanes({
   ];
 
   return (
-    <div className="grid h-full min-h-0 gap-4 overflow-y-auto p-5 [scrollbar-gutter:stable] xl:grid-cols-3">
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "none", lg: "repeat(3, minmax(0, 1fr))" }, height: "100%", minHeight: 0, overflowY: "auto", p: 2.5, scrollbarGutter: "stable" }}>
       {lanes.map((lane) => {
         const items = contentGroups[lane.kind];
         const tone = roleTone(lane.kind);
         return (
-          <section key={lane.kind} className="flex min-h-[420px] min-w-0 flex-col rounded-xl border bg-white" style={{ borderColor: tone.border }}>
-            <div className="border-b px-4 py-3" style={{ borderColor: tone.border, background: lane.kind === "exercise" ? resourcePalette.redSoft : resourcePalette.blueSoft }}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-bold text-[#1C252E]">{lane.title}</h3>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-[#637381]">{lane.description}</p>
-                </div>
-                <span className="rounded-md bg-white px-2 py-1 text-xs font-bold" style={{ color: tone.foreground }}>
+          <Box component="section" key={lane.kind} sx={{ bgcolor: "background.paper", border: 1, borderColor: tone.border, borderRadius: 3, display: "flex", flexDirection: "column", minHeight: 420, minWidth: 0 }}>
+            <Box sx={{ bgcolor: lane.kind === "exercise" ? resourcePalette.redSoft : resourcePalette.blueSoft, borderBottom: 1, borderColor: tone.border, px: 2, py: 1.5 }}>
+              <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, justifyContent: "space-between" }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="subtitle2" component="h3" noWrap sx={{ color: "text.primary", fontWeight: "fontWeightBold" }}>{lane.title}</Typography>
+                  <Typography variant="caption" sx={{ color: "text.secondary", display: "-webkit-box", mt: 0.25, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{lane.description}</Typography>
+                </Box>
+                <Box component="span" sx={{ bgcolor: "background.paper", borderRadius: 1, color: tone.foreground, fontWeight: "fontWeightBold", px: 1, py: 0.5, typography: "caption" }}>
                   {items.length}
-                </span>
-              </div>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+                </Box>
+              </Box>
+            </Box>
+            <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1.5, minHeight: 0, overflowY: "auto", p: 1.5 }}>
               {items.map((item) => (
                 <ContentCard
                   key={item.id}
@@ -56,20 +58,37 @@ export function TopicContentLanes({
                 />
               ))}
               {!items.length ? (
-                <button
+                <Box
+                  component="button"
                   type="button"
                   onClick={() => onAddContent(lane.kind)}
-                  className="flex min-h-[142px] flex-col items-center justify-center rounded-lg border border-dashed px-4 text-center text-[13px] font-bold transition hover:bg-white"
-                  style={{ borderColor: tone.border, color: tone.foreground, background: lane.kind === "exercise" ? "#FFF9FA" : "#F8FBFF" }}
+                  sx={{
+                    alignItems: "center",
+                    bgcolor: lane.kind === "exercise" ? "#FFF9FA" : "#F8FBFF",
+                    border: "1px dashed",
+                    borderColor: tone.border,
+                    borderRadius: 2,
+                    color: tone.foreground,
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    font: "inherit",
+                    fontWeight: "fontWeightBold",
+                    justifyContent: "center",
+                    minHeight: 142,
+                    px: 2,
+                    textAlign: "center",
+                    "&:hover": { bgcolor: "background.paper" },
+                  }}
                 >
                   {roleIcon(lane.kind)}
-                  <span className="mt-3">{lane.action}</span>
-                </button>
+                  <Box component="span" sx={{ mt: 1.5 }}>{lane.action}</Box>
+                </Box>
               ) : null}
-            </div>
-          </section>
+            </Box>
+          </Box>
         );
       })}
-    </div>
+    </Box>
   );
 }

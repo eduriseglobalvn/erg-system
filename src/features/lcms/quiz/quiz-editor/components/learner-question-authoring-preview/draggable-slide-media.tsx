@@ -1,7 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 
 import type { QuizEditorSlideMedia } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 
 export function DraggableSlideMedia({
   media,
@@ -74,7 +73,7 @@ export function DraggableSlideMedia({
   return (
     <div
       ref={frameRef}
-      className={cn("classic-editor__learner-floating-media", !readOnly && "is-draggable")}
+      className={`classic-editor__learner-floating-media${readOnly ? "" : " is-draggable"}`}
       style={{
         left: `${position.x * 100}%`,
         top: `${position.y * 100}%`,

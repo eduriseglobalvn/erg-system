@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
 import { type ElementType } from "react";
 import AlertTriangle from "@mui/icons-material/WarningAmberOutlined";
 import BarChart3 from "@mui/icons-material/BarChartOutlined";
@@ -84,51 +86,51 @@ export function AdminOverview({
   }>;
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <LcmsMetricCard icon={<Building2 className="h-4 w-4" />} label="Đơn vị trong scope" value={String(centers.length)} detail="Đơn vị backend cấp quyền quản trị." tone="blue" />
-        <LcmsMetricCard icon={<Building2 className="h-4 w-4" />} label="Lớp học" value={String(classCount)} detail="Đang nhận nội dung." tone="emerald" />
-        <LcmsMetricCard icon={<UsersRound className="h-4 w-4" />} label="Học sinh" value={studentCount.toLocaleString("vi-VN")} detail="Tài khoản đích." tone="violet" />
-        <LcmsMetricCard icon={<AlertTriangle className="h-4 w-4" />} label="Cần rà soát" value={String(flaggedStudents)} detail="Ảnh hưởng vận hành LMS." tone="amber" />
-      </div>
+    <Stack spacing={2.5}>
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
+        <LcmsMetricCard icon={<Building2 fontSize="small" />} label="Đơn vị trong scope" value={String(centers.length)} detail="Đơn vị backend cấp quyền quản trị." tone="blue" />
+        <LcmsMetricCard icon={<Building2 fontSize="small" />} label="Lớp học" value={String(classCount)} detail="Đang nhận nội dung." tone="emerald" />
+        <LcmsMetricCard icon={<UsersRound fontSize="small" />} label="Học sinh" value={studentCount.toLocaleString("vi-VN")} detail="Tài khoản đích." tone="violet" />
+        <LcmsMetricCard icon={<AlertTriangle fontSize="small" />} label="Cần rà soát" value={String(flaggedStudents)} detail="Ảnh hưởng vận hành LMS." tone="amber" />
+      </Box>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.8fr)]">
+      <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { lg: "minmax(0,1.45fr) minmax(320px,0.8fr)" } }}>
         <DashboardSectionCard
           title="Admin cung cấp gì cho Teacher Workspace"
           description="Mỗi chức năng giáo viên dùng trong Teacher Workspace đều có nguồn cấu hình hoặc nội dung tương ứng ở Admin."
         >
-          <div className="mt-2 grid gap-3">
+          <Box sx={{ display: "grid", gap: 1.5, mt: 1 }}>
             {coverageItems.map((item) => (
               <LmsCoverageRow key={item.lmsArea} item={item} onOpenLeaf={onOpenLeaf} />
             ))}
-          </div>
+          </Box>
         </DashboardSectionCard>
 
         <DashboardSectionCard
           title="Việc cần xử lý"
           description="Chỉ giữ các việc ảnh hưởng trực tiếp tới khả năng giao bài và xuất bản."
         >
-          <div className="mt-2 space-y-3">
+          <Stack spacing={1.5} sx={{ mt: 1 }}>
             {flaggedStudents > 0 ? <ActionItem title="Học sinh cần rà soát" detail={`${flaggedStudents} học sinh được backend đánh dấu trong scope hiện tại.`} urgent /> : null}
             {centers.length === 0 ? <ActionItem title="Chưa có dữ liệu đơn vị" detail="Backend chưa trả đơn vị nào cho scope hiện tại; kiểm tra quyền hoặc tải lại." urgent /> : null}
             {flaggedStudents === 0 && centers.length > 0 ? <ActionItem title="Không có cảnh báo" detail="Backend chưa trả cảnh báo vận hành trong scope hiện tại." /> : null}
-          </div>
+          </Stack>
         </DashboardSectionCard>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)]">
+      <Box sx={{ display: "grid", gap: 3 }}>
         <DashboardSectionCard 
           title="Sức khỏe vận hành theo đơn vị" 
           description="Theo dõi cơ sở đang nhận nội dung, lớp học và tín hiệu cần hỗ trợ."
         >
-          <div className="mt-2 grid gap-3 lg:grid-cols-2">
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "repeat(2, minmax(0, 1fr))" }, mt: 1 }}>
             {centers.map((center) => (
               <CenterRow key={center.id} center={center} />
             ))}
-          </div>
+          </Box>
         </DashboardSectionCard>
-      </div>
-    </div>
+      </Box>
+    </Stack>
   );
 }
 
@@ -152,20 +154,20 @@ export function LmsCoverageRow({
   return (
     <LcmsActionRow
       onClick={() => onOpenLeaf(item.leafId)}
-      icon={<Icon className="h-4 w-4" />}
+      icon={<Icon fontSize="small" />}
       tone={setup ? "amber" : "blue"}
       action={<LcmsStatusChip tone={setup ? "amber" : "emerald"}>{item.status}</LcmsStatusChip>}
     >
-      <span className="grid gap-1 sm:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] sm:gap-4">
-        <span className="min-w-0">
-          <span className="block text-[11px] font-bold uppercase text-slate-400">LMS</span>
-          <span className="mt-0.5 block truncate text-sm font-bold text-slate-950">{item.lmsArea}</span>
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-bold text-slate-700">{item.lcmsSource}</span>
-          <span className="mt-1 block line-clamp-2 text-xs font-medium leading-5 text-slate-500">{item.detail}</span>
-        </span>
-      </span>
+      <Box component="span" sx={{ display: "grid", gap: { xs: 0.5, sm: 2 }, gridTemplateColumns: { sm: "minmax(0,0.7fr) minmax(0,1fr)" } }}>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Box component="span" sx={{ color: "text.disabled", display: "block", fontWeight: "fontWeightBold", textTransform: "uppercase", typography: "caption" }}>LMS</Box>
+          <Box component="span" sx={{ color: "text.primary", display: "block", fontWeight: "fontWeightBold", mt: 0.25, overflow: "hidden", textOverflow: "ellipsis", typography: "body2", whiteSpace: "nowrap" }}>{item.lmsArea}</Box>
+        </Box>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Box component="span" sx={{ color: "text.secondary", display: "block", fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", typography: "body2", whiteSpace: "nowrap" }}>{item.lcmsSource}</Box>
+          <Box component="span" sx={{ color: "text.secondary", display: "-webkit-box", fontWeight: "fontWeightMedium", lineHeight: 1.75, mt: 0.5, overflow: "hidden", typography: "caption", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{item.detail}</Box>
+        </Box>
+      </Box>
     </LcmsActionRow>
   );
 }

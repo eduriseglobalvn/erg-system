@@ -39,12 +39,12 @@ export function QuestionOptionCard({
               borderColor: "#0F6CBD",
               boxShadow: "0 8px 24px -4px rgba(15, 108, 189, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04)",
               transform: "translateY(-1.5px)",
-              "& .question-card__arrow": {
+              "& [data-slot='arrow']": {
                 bgcolor: "#0F6CBD",
                 color: "#FFFFFF",
                 transform: "scale(1.05)",
               },
-              "& .question-card__preview": {
+              "& [data-slot='preview']": {
                 borderColor: "rgba(15, 108, 189, 0.28)",
                 boxShadow: "0 4px 12px rgba(15, 108, 189, 0.08)",
               },
@@ -53,7 +53,7 @@ export function QuestionOptionCard({
         >
           {/* Visual Thumbnail */}
           <Box
-            className="question-card__preview"
+            data-slot="preview"
             sx={{
               width: 82,
               height: 60,
@@ -120,7 +120,7 @@ export function QuestionOptionCard({
 
           {/* Subtle Add Arrow Indicator */}
           <Box
-            className="question-card__arrow"
+            data-slot="arrow"
             sx={{
               width: 24,
               height: 24,

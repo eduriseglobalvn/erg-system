@@ -1,14 +1,18 @@
+import SearchIcon from "@mui/icons-material/Search";
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import LinearProgress from "@mui/material/LinearProgress";
+import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import { Search } from "lucide-react";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 
 import { DashboardSectionCard } from "@/components/dashboard/dashboard-page-shell";
 import { AppSelect } from "@/components/erg-mui/app-select";
 import type { SeoLeadStatus, SeoSchoolLead } from "@/features/crm/seo/types/seo-crm-types";
 import {
-  formatDate, InfoLine, MiniValue, pipelineStatuses, statusLabelMap, statusToneMap, SeoBadge,
+  formatDate, InfoLine, MiniValue, pipelineStatuses, statusLabelMap, statusToneMap, SeoBadge, seoTileSx,
 } from "@/features/crm/seo/components/seo-crm-workspace-shared";
-import { cn } from "@/lib/utils";
 
 export function SeoSchoolPipeline({ filteredLeads, query, selectedLead, statusFilter, onQueryChange, onSelectLead, onStatusFilterChange, onUpdateLeadStatus }: {
   filteredLeads: SeoSchoolLead[];
@@ -21,65 +25,94 @@ export function SeoSchoolPipeline({ filteredLeads, query, selectedLead, statusFi
   onUpdateLeadStatus: (leadId: string, status: SeoLeadStatus) => void;
 }) {
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { lg: "minmax(0,520px) minmax(0,1fr)" } }}>
       <DashboardSectionCard title="Danh sách trường đã tư vấn" description="SEO lọc theo tình trạng để biết trường nào cần gọi lại, trường nào chờ chốt, trường nào đã sang vận hành.">
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_210px]">
-          <label className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { md: "minmax(0,1fr) 210px" } }}>
+          <Box component="label" sx={{ position: "relative" }}>
+            <SearchIcon fontSize="small" sx={{ color: "text.disabled", left: 12, pointerEvents: "none", position: "absolute", top: "50%", transform: "translateY(-50%)", zIndex: 1 }} />
             <TextField size="small" fullWidth value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Tìm trường, quận, người liên hệ..." sx={{ "& .MuiInputBase-input": { pl: "1.5rem" } }} />
-          </label>
-          <AppSelect value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value)} className="h-11 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 shadow-sm outline-none focus:border-[#b8d6fa] focus:ring-4 focus:ring-[var(--erg-blue-ring)]">
+          </Box>
+          <AppSelect value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value)}>
             <option value="all">Tất cả tình trạng</option>
             {([...pipelineStatuses, "paused", "lost"] as SeoLeadStatus[]).map((status) => <option key={status} value={status}>{statusLabelMap[status]}</option>)}
           </AppSelect>
-        </div>
-        <div className="mt-4 max-h-[650px] space-y-3 overflow-y-auto pr-1">
-          {filteredLeads.map((lead) => (
-            <button key={lead.id} type="button" onClick={() => onSelectLead(lead.id)} className={cn("w-full rounded-lg border bg-white p-4 text-left transition hover:border-[#b8d6fa] hover:bg-[var(--erg-blue-light)]", selectedLead?.id === lead.id ? "border-[#b8d6fa] ring-4 ring-[var(--erg-blue-ring)]" : "border-slate-200")}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0"><h3 className="font-semibold text-slate-950">{lead.schoolName}</h3><p className="mt-1 text-sm text-slate-500">{lead.district}, {lead.province} · {lead.segment}</p></div>
-                <SeoBadge tone={statusToneMap[lead.status]} label={statusLabelMap[lead.status]} />
-              </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <MiniValue label="Xác suất" value={`${lead.probability}%`} />
-                <MiniValue label="Lớp" value={String(lead.expectedClasses)} />
-                <MiniValue label="Follow-up" value={formatDate(lead.nextFollowUpAt)} />
-              </div>
-            </button>
-          ))}
-        </div>
+        </Box>
+        <Stack spacing={1.5} sx={{ maxHeight: 650, mt: 2, overflowY: "auto", pr: 0.5 }}>
+          {filteredLeads.map((lead) => {
+            const selected = selectedLead?.id === lead.id;
+            return (
+              <ButtonBase
+                key={lead.id}
+                onClick={() => onSelectLead(lead.id)}
+                sx={(theme) => ({
+                  ...seoTileSx,
+                  borderColor: selected ? "primary.main" : "divider",
+                  boxShadow: selected ? `0 0 0 4px ${alpha(theme.palette.primary.main, 0.15)}` : "none",
+                  display: "block",
+                  textAlign: "left",
+                  transition: "border-color 0.15s, background-color 0.15s",
+                  width: "100%",
+                  "&:hover": { bgcolor: "info.light", borderColor: "primary.main" },
+                })}
+              >
+                <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "space-between" }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography component="h3" variant="subtitle1">{lead.schoolName}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{lead.district}, {lead.province} · {lead.segment}</Typography>
+                  </Box>
+                  <SeoBadge tone={statusToneMap[lead.status]} label={statusLabelMap[lead.status]} />
+                </Box>
+                <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "repeat(3, minmax(0, 1fr))" }, mt: 2 }}>
+                  <MiniValue label="Xác suất" value={`${lead.probability}%`} />
+                  <MiniValue label="Lớp" value={String(lead.expectedClasses)} />
+                  <MiniValue label="Follow-up" value={formatDate(lead.nextFollowUpAt)} />
+                </Box>
+              </ButtonBase>
+            );
+          })}
+        </Stack>
       </DashboardSectionCard>
       {selectedLead ? <SchoolLeadDetail lead={selectedLead} onUpdateLeadStatus={onUpdateLeadStatus} /> : null}
-    </div>
+    </Box>
   );
 }
 
 function SchoolLeadDetail({ lead, onUpdateLeadStatus }: { lead: SeoSchoolLead; onUpdateLeadStatus: (leadId: string, status: SeoLeadStatus) => void }) {
   return (
     <DashboardSectionCard title={lead.schoolName} description="Hồ sơ SEO của trường trước khi chuyển sang vận hành LMS." action={<SeoBadge tone={statusToneMap[lead.status]} label={statusLabelMap[lead.status]} />}>
-      <div className="grid gap-4">
-        <div className="grid gap-3 md:grid-cols-2">
+      <Box sx={{ display: "grid", gap: 2 }}>
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { md: "repeat(2, minmax(0, 1fr))" } }}>
           <InfoLine label="Người liên hệ" value={`${lead.contactName} · ${lead.contactRole}`} />
           <InfoLine label="Số điện thoại" value={lead.phone} />
           <InfoLine label="Nguồn lead" value={lead.source} />
           <InfoLine label="SEO phụ trách" value={lead.ownerName} />
           <InfoLine label="Quy mô dự kiến" value={`${lead.expectedClasses} lớp · ${lead.expectedStudents} học sinh`} />
           <InfoLine label="Lần chăm sóc gần nhất" value={formatDate(lead.lastTouchAt)} />
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-4"><span className="text-sm font-semibold text-slate-950">Xác suất chốt</span><span className="text-sm font-semibold text-slate-950">{lead.probability}%</span></div>
-          <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, lead.probability))} className="mt-3" sx={{ height: 8, borderRadius: 9999, "& .MuiLinearProgress-bar": { bgcolor: "var(--erg-blue)" } }} />
-        </div>
-        <div><h3 className="text-sm font-semibold text-slate-950">Ghi chú tư vấn</h3><p className="mt-2 rounded-lg border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{lead.notes}</p></div>
-        <div><h3 className="text-sm font-semibold text-slate-950">Rủi ro cần xử lý</h3><div className="mt-2 flex flex-wrap gap-2">{lead.risks.map((risk) => <SeoBadge key={risk} tone="warning" label={risk} />)}</div></div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <label className="grid gap-1.5"><span className="text-xs font-semibold text-slate-400">Cập nhật tình trạng</span>
-            <AppSelect value={lead.status} onChange={(event) => onUpdateLeadStatus(lead.id, event.target.value as SeoLeadStatus)} className="h-11 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 shadow-sm outline-none focus:border-[#b8d6fa] focus:ring-4 focus:ring-[var(--erg-blue-ring)]">
+        </Box>
+        <Box sx={{ ...seoTileSx, bgcolor: "grey.50" }}>
+          <Box sx={{ alignItems: "center", display: "flex", gap: 2, justifyContent: "space-between" }}>
+            <Typography variant="subtitle2">Xác suất chốt</Typography>
+            <Typography variant="subtitle2">{lead.probability}%</Typography>
+          </Box>
+          <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, lead.probability))} sx={{ borderRadius: 9999, height: 8, mt: 1.5 }} />
+        </Box>
+        <Box>
+          <Typography component="h3" variant="subtitle2">Ghi chú tư vấn</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ ...seoTileSx, lineHeight: 1.75, mt: 1 }}>{lead.notes}</Typography>
+        </Box>
+        <Box>
+          <Typography component="h3" variant="subtitle2">Rủi ro cần xử lý</Typography>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>{lead.risks.map((risk) => <SeoBadge key={risk} tone="warning" label={risk} />)}</Box>
+        </Box>
+        <Box sx={seoTileSx}>
+          <Box component="label" sx={{ display: "grid", gap: 0.75 }}>
+            <Typography component="span" variant="caption" color="text.disabled" sx={{ fontWeight: "fontWeightMedium" }}>Cập nhật tình trạng</Typography>
+            <AppSelect value={lead.status} onChange={(event) => onUpdateLeadStatus(lead.id, event.target.value as SeoLeadStatus)}>
               {([...pipelineStatuses, "paused", "lost"] as SeoLeadStatus[]).map((status) => <option key={status} value={status}>{statusLabelMap[status]}</option>)}
             </AppSelect>
-          </label>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </DashboardSectionCard>
   );
 }

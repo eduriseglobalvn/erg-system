@@ -6,7 +6,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
+import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import type { ContentScope } from "@/types/scope-types";
 
@@ -46,8 +46,8 @@ export function toErgTone(tone: BadgeTone): ComponentProps<typeof ErgStatusChip>
   return ERG_TONE[tone];
 }
 
-export function Badge({ tone, className, children }: { tone: BadgeTone; className?: string; children: ReactNode }) {
-  return <ErgStatusChip className={className} label={children} tone={toErgTone(tone)} />;
+export function Badge({ tone, sx, children }: { tone: BadgeTone; sx?: SxProps<Theme>; children: ReactNode }) {
+  return <ErgStatusChip sx={sx} label={children} tone={toErgTone(tone)} />;
 }
 
 export function SelectControl({

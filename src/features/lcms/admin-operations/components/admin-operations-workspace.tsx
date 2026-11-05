@@ -1,7 +1,10 @@
 import { lazy } from "react";
 import { DashboardPageShell } from "@/components/dashboard/dashboard-page-shell";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
 import type { ManagementScope } from "@/types/scope-types";
 import type { ClassroomSchool, ClassroomSnapshot } from "@/domain/school/classroom-types";
@@ -39,31 +42,31 @@ export function AdminOperationsWorkspace({
 
   if (activeLeaf.variant === "admin-members") {
     return (
-      <main className="h-full min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] p-4 pb-24 scroll-pb-24">
+      <Box component="main" sx={{ bgcolor: "background.default", height: "100%", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", p: 2, pb: 12, scrollPaddingBottom: 12 }}>
         <UserAccessControlWorkspace defaultSection="profile" scopeDescription={scopeDescription} />
-      </main>
+      </Box>
     );
   }
 
   if (activeLeaf.variant === "admin-permissions") {
     return (
-      <main className="h-full min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] p-4 pb-24 scroll-pb-24">
+      <Box component="main" sx={{ bgcolor: "background.default", height: "100%", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", p: 2, pb: 12, scrollPaddingBottom: 12 }}>
         <UserAccessControlWorkspace defaultSection="access" scopeDescription={scopeDescription} />
-      </main>
+      </Box>
     );
   }
 
   if (activeLeaf.variant === "admin-internal-docs") {
     return (
-      <main className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--background)]">
+      <Box component="main" sx={{ bgcolor: "background.default", display: "flex", flexDirection: "column", height: "100%", minHeight: 0, overflow: "hidden" }}>
         <InternalDocsWorkspace activeLeaf={activeLeaf} />
-      </main>
+      </Box>
     );
   }
 
   if (activeLeaf.variant === "admin-centers") {
     return (
-      <main className="h-full min-h-0 overflow-hidden bg-[var(--background)] p-3 lg:p-4">
+      <Box component="main" sx={{ bgcolor: "background.default", height: "100%", minHeight: 0, overflow: "hidden", p: { xs: 1.5, lg: 2 } }}>
         <CenterManagement
           centers={scopedCenters}
           classes={scopedClasses}
@@ -71,7 +74,7 @@ export function AdminOperationsWorkspace({
           onCreateUnit={() => onOpenLeaf("admin-create-unit")}
           scopeDescription={scopeDescription}
         />
-      </main>
+      </Box>
     );
   }
 
@@ -83,13 +86,17 @@ export function AdminOperationsWorkspace({
       breadcrumbs={activeLeaf.breadcrumb}
       actions={getAdminActions(activeLeaf, onOpenLeaf)}
       headerContent={
-        <div className="flex flex-col gap-2 rounded-lg border border-[#d9e2ef] bg-[#f8fbff] px-3 py-2 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase text-slate-400">Phạm vi đang xem</p>
-            <p className="truncate text-xs font-bold text-slate-800">{scopeDescription}</p>
-          </div>
-          <Chip label="Quyền ERG" size="small" color="secondary" className="min-h-6 text-[11px]" />
-        </div>
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          spacing={1}
+          sx={{ alignItems: { md: "center" }, bgcolor: "background.default", border: 1, borderColor: "divider", borderRadius: 1.5, justifyContent: { md: "space-between" }, px: 1.5, py: 1 }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography color="text.secondary" component="p" sx={{ fontWeight: "fontWeightBold", textTransform: "uppercase" }} variant="caption">Phạm vi đang xem</Typography>
+            <Typography component="p" noWrap sx={{ fontWeight: "fontWeightBold" }} variant="caption">{scopeDescription}</Typography>
+          </Box>
+          <Chip label="Quyền ERG" size="small" color="secondary" />
+        </Stack>
       }
     >
       {activeLeaf.variant === "admin-overview" ? (
@@ -110,7 +117,7 @@ export function AdminOperationsWorkspace({
 export function getAdminActions(activeLeaf: DashboardLeaf, onOpenLeaf: (leafId: string) => void) {
   if (activeLeaf.variant === "admin-overview") {
     return (
-      <div className="flex flex-wrap gap-2">
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button disabled title="Chưa có contract báo cáo tổng hợp cho workspace này." variant="outlined" size="small">Xuất báo cáo</Button>
         <Button variant="outlined" size="small" onClick={() => onOpenLeaf("resources")}>Tài nguyên</Button>
         <Button
@@ -120,7 +127,7 @@ export function getAdminActions(activeLeaf: DashboardLeaf, onOpenLeaf: (leafId: 
         >
           Tạo trường/trung tâm
         </Button>
-      </div>
+      </Box>
     );
   }
 

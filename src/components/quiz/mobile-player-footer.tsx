@@ -1,5 +1,8 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import Box from "@mui/material/Box";
 
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import type { QuizResultDisplay } from "@/domain/quiz/types";
 
 type Props = {
@@ -20,6 +23,8 @@ type Props = {
   onSubmitCurrentQuestion: () => void;
 };
 
+const actionSx = { minHeight: 44 } as const;
+
 export function MobilePlayerFooter({
   attemptCompleted,
   currentAnswerComplete,
@@ -39,60 +44,70 @@ export function MobilePlayerFooter({
 }: Props) {
   const showSubmitAction = !attemptCompleted;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.35rem)] pt-1.5">
-      <div className="mx-auto max-w-md">
+    <Box
+      sx={{
+        bgcolor: "background.paper",
+        borderColor: "divider",
+        borderTop: 1,
+        bottom: 0,
+        left: 0,
+        pb: "calc(env(safe-area-inset-bottom, 0px) + 0.35rem)",
+        position: "fixed",
+        pt: 0.75,
+        px: 1.5,
+        right: 0,
+        zIndex: 40,
+      }}
+    >
+      <Box sx={{ maxWidth: 448, mx: "auto" }}>
         {attemptCompleted && !reviewingSubmittedAttempt ? (
-          <button
-            type="button"
-            className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--erg-blue)] px-4 text-sm font-semibold text-white shadow-sm"
-            onClick={onReview}
-          >
+          <ErgButton fullWidth sx={actionSx} variant="contained" onClick={onReview}>
             {resultDisplay.reviewButtonLabel}
-          </button>
+          </ErgButton>
+        ) : isTrainingMode ? (
+          <ErgButton
+            fullWidth
+            sx={actionSx}
+            variant="contained"
+            disabled={submitting || currentQuestionSubmitted || !currentAnswerComplete}
+            onClick={onSubmitCurrentQuestion}
+          >
+            {currentQuestionSubmitted ? "Đã kiểm tra" : submitting ? "Đang kiểm tra…" : "Kiểm tra đáp án"}
+          </ErgButton>
         ) : (
-          isTrainingMode ? (
-            <button
-              type="button"
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-[#b8d6fa] bg-[var(--erg-blue)] px-4 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={submitting || currentQuestionSubmitted || !currentAnswerComplete}
-              onClick={onSubmitCurrentQuestion}
-            >
-              {currentQuestionSubmitted ? "Đã kiểm tra" : submitting ? "Đang kiểm tra…" : "Kiểm tra đáp án"}
-            </button>
-          ) : (
-          <div className={`grid gap-2 ${showSubmitAction ? "grid-cols-3" : "grid-cols-2"}`}>
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[var(--erg-blue)] bg-white px-3 text-sm font-medium text-[var(--erg-blue)] disabled:cursor-not-allowed disabled:opacity-40"
+          <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: showSubmitAction ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }}>
+            <ErgButton
+              sx={actionSx}
+              variant="outlined"
+              startIcon={<ChevronLeftIcon fontSize="small" />}
               disabled={isFirstQuestion || submitting}
               onClick={onPrev}
             >
-              <ChevronLeft className="h-4 w-4" />
               Trước
-            </button>
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[var(--erg-blue)] bg-[var(--erg-blue)] px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+            </ErgButton>
+            {/* Exactly one contained button: "Sau" until the last question, then "Nộp bài". */}
+            <ErgButton
+              sx={actionSx}
+              variant={isLastQuestion ? "outlined" : "contained"}
+              endIcon={<ChevronRightIcon fontSize="small" />}
               disabled={isLastQuestion || submitting}
               onClick={onNext}
             >
               Sau
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            </ErgButton>
             {showSubmitAction ? (
-              <button
-                type="button"
-                className={isLastQuestion ? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[var(--erg-blue)] bg-[var(--erg-blue)] px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40" : "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[var(--erg-blue)] bg-white px-3 text-sm font-medium text-[var(--erg-blue)] disabled:cursor-not-allowed disabled:opacity-40"}
+              <ErgButton
+                sx={actionSx}
+                variant={isLastQuestion ? "contained" : "outlined"}
                 disabled={submitting}
                 onClick={onRequestSubmit}
               >
                 {submitting ? "Đang nộp" : submitFailed ? "Thử lại" : "Nộp bài"}
-              </button>
+              </ErgButton>
             ) : null}
-          </div>
-          )
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

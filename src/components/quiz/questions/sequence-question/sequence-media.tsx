@@ -1,7 +1,11 @@
-import { ImagePlus, X } from "lucide-react";
+import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
+import CloseIcon from "@mui/icons-material/Close";
+import Box from "@mui/material/Box";
 import { useCallback, useRef, type ChangeEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 import type { QuestionImage } from "@/domain/quiz/types";
+
+const visuallyHidden = { border: 0, clip: "rect(0 0 0 0)", height: 1, margin: -1, overflow: "hidden", p: 0, position: "absolute", whiteSpace: "nowrap", width: 1 } as const;
 
 export function SequenceInlineImage({
   image,
@@ -19,7 +23,7 @@ export function SequenceInlineImage({
       className="sequence-question-image"
       style={image.width ? { width: image.width, height: image.width } : undefined}
     >
-      <img src={image.url} alt={image.alt ?? label} className="h-full w-full object-contain" />
+      <Box component="img" src={image.url} alt={image.alt ?? label} sx={{ height: "100%", objectFit: "contain", width: "100%" }} />
       {onResize ? (
         <ImageResizeHandle
           width={image.width ?? 72}
@@ -54,9 +58,10 @@ export function SequenceImageControls({
 
   return (
     <span className="sequence-question-media-controls">
-      <input
+      <Box
+        component="input"
         ref={inputRef}
-        className="sr-only"
+        sx={visuallyHidden}
         type="file"
         accept="image/*"
         aria-label={label}
@@ -68,7 +73,7 @@ export function SequenceImageControls({
         aria-label={image?.url ? `${label} - đổi ảnh` : `${label} - chèn ảnh`}
         onClick={() => inputRef.current?.click()}
       >
-        <ImagePlus className="h-4 w-4" />
+        <AddPhotoAlternateIcon fontSize="small" />
       </button>
       {image?.url ? (
         <button
@@ -77,7 +82,7 @@ export function SequenceImageControls({
           aria-label={`${label} - xóa ảnh`}
           onClick={() => onChange(undefined)}
         >
-          <X className="h-4 w-4" />
+          <CloseIcon fontSize="small" />
         </button>
       ) : null}
     </span>

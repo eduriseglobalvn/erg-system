@@ -82,8 +82,8 @@ export function DragDropPreview({
 
       {showResultTargets ? (
         <div className="classic-slide__result-targets">
-          <span className="classic-slide__result-target classic-slide__result-target--correct"><CheckIcon className="h-4 w-4" sx={{ fontSize: "1em" }} /></span>
-          <span className="classic-slide__result-target classic-slide__result-target--wrong"><CloseIcon className="h-4 w-4" sx={{ fontSize: "1em" }} /></span>
+          <span className="classic-slide__result-target classic-slide__result-target--correct"><CheckIcon sx={{ fontSize: "1em" }} /></span>
+          <span className="classic-slide__result-target classic-slide__result-target--wrong"><CloseIcon sx={{ fontSize: "1em" }} /></span>
         </div>
       ) : null}
     </div>

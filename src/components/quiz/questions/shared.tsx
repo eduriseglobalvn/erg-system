@@ -3,6 +3,7 @@ import FormControl from "@mui/material/FormControl";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
+import type { SxProps, Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -28,10 +29,10 @@ export function QuestionBodyWithImage({
 
 export function QuestionContentImage({
   question,
-  className = "",
+  sx,
 }: {
   question: Question;
-  className?: string;
+  sx?: SxProps<Theme>;
 }) {
   const isMobile = useIsMobile();
 
@@ -41,14 +42,16 @@ export function QuestionContentImage({
 
   return (
     <Box
-      className={className}
-      sx={{
-        bgcolor: "common.white",
-        border: "1px solid var(--quiz-canvas-border)",
-        borderRadius: isMobile ? 0.75 : 1,
-        boxShadow: 1,
-        overflow: "hidden",
-      }}
+      sx={[
+        {
+          bgcolor: "common.white",
+          border: "1px solid var(--quiz-canvas-border)",
+          borderRadius: isMobile ? 0.75 : 1,
+          boxShadow: 1,
+          overflow: "hidden",
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
     >
       <Box
         component="img"

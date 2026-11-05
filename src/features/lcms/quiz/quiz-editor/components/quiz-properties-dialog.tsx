@@ -13,7 +13,6 @@ import { QuizResultSection } from "@/features/lcms/quiz/quiz-editor/components/q
 import { QuizSettingsSection } from "@/features/lcms/quiz/quiz-editor/components/quiz-properties/quiz-settings-section";
 import { useI18n } from "@/platform/i18n";
 import type { QuizProjectSettings } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 
 type QuizPropertiesDialogProps = {
   open: boolean;
@@ -58,16 +57,16 @@ export function QuizPropertiesDialog({
   return (
     <div className="classic-editor__dialog-backdrop" onClick={onClose}>
       <div
-        className={cn("classic-editor__dialog", "classic-editor__property-dialog")}
+        className="classic-editor__dialog classic-editor__property-dialog"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="classic-editor__dialog-titlebar">
           <div className="classic-editor__dialog-title">
-            <SettingsOutlinedIcon className="h-4 w-4 text-[#41688f]" sx={{ fontSize: "1em" }} />
+            <SettingsOutlinedIcon sx={{ fontSize: "1em", color: "#41688f" }} />
             <span>{t("quiz.quizProperties")}</span>
           </div>
           <button type="button" className="classic-editor__dialog-close" onClick={onClose}>
-            <CloseIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <CloseIcon sx={{ fontSize: "1em" }} />
           </button>
         </div>
 
@@ -81,9 +80,9 @@ export function QuizPropertiesDialog({
                   key={tabId}
                   type="button"
                   onClick={() => setActiveTab(tabId)}
-                  className={cn("classic-editor__property-tab", activeTab === tabId && "is-active")}
+                  className={activeTab === tabId ? "classic-editor__property-tab is-active" : "classic-editor__property-tab"}
                 >
-                  <Icon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+                  <Icon sx={{ fontSize: "1em" }} />
                   <span>{t(getTabLabelKey(tabId))}</span>
                 </button>
               );

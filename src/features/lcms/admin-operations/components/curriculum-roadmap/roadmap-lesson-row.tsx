@@ -53,7 +53,7 @@ export function CurriculumLessonRow({
         transition: "background-color 120ms ease",
         "&:hover": {
           bgcolor: selected ? "#F0F7FF" : "#F8FAFC",
-          "& .lesson-actions-group": {
+          "& [data-lesson-actions]": {
             opacity: 1,
           },
         },
@@ -72,7 +72,7 @@ export function CurriculumLessonRow({
           textAlign: "left",
           py: 0.25,
           borderRadius: 1,
-          "&:hover .lesson-title": { color: "#0F6CBD" },
+          "&:hover [data-lesson-title]": { color: "#0F6CBD" },
         }}
       >
         {/* Monospaced Order Number */}
@@ -127,7 +127,7 @@ export function CurriculumLessonRow({
 
         {/* Lesson Title */}
         <Typography
-          className="lesson-title"
+          data-lesson-title=""
           noWrap
           sx={{
             color: "#0F172A",
@@ -203,7 +203,7 @@ export function CurriculumLessonRow({
 
         {/* Quick Actions Cluster */}
         <Stack
-          className="lesson-actions-group"
+          data-lesson-actions=""
           direction="row"
           spacing={0.75}
           sx={{

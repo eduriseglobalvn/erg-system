@@ -1,8 +1,12 @@
 import X from "@mui/icons-material/Close";
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { defaultStatusForOption } from "@/features/lcms/admin-operations/components/learning-resource-authoring-utils";
-import { cn } from "@/lib/utils";
-import { RESOURCE_BORDER } from "./learning-resource-authoring-create-dialog-config";
+import { RESOURCE_BORDER, RESOURCE_RED_BORDER, RESOURCE_RED_SOFT } from "./learning-resource-authoring-create-dialog-config";
 import { ExerciseFields, LectureFields, ResourceFields, TaxonomyFields } from "./learning-resource-authoring-create-dialog-fields";
 import {
   ContentTypePicker,
@@ -81,46 +85,62 @@ export function TaxonomyCreateDialogView({ controller }: { controller: ReturnTyp
   });
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto px-4 py-10">
-      <button
+    <Box sx={{ alignItems: "center", display: "flex", inset: 0, justifyContent: "center", overflowY: "auto", position: "fixed", px: 2, py: 5, zIndex: 100 }}>
+      <ButtonBase
         type="button"
         aria-label="Đóng popup tạo mới"
-        className="fixed inset-0 bg-[#1C252E]/50"
+        sx={{ bgcolor: (theme) => alpha(theme.palette.common.black, 0.5), cursor: "default", inset: 0, position: "fixed" }}
         onClick={() => {
           if (!saving) onClose();
         }}
       />
-      <form
+      <Box
+        component="form"
         role="dialog"
         aria-modal="true"
         aria-labelledby="resource-create-title"
-        className={cn(
-          "relative my-auto flex max-h-[min(840px,calc(100dvh-80px))] w-full flex-col overflow-hidden rounded-lg border bg-white shadow-[0_24px_72px_rgba(28,37,46,0.18)]",
-          effectiveOption === "exercise" ? "max-w-[900px]" : "max-w-[680px]",
-        )}
-        style={{ borderColor: RESOURCE_BORDER }}
+        sx={{
+          bgcolor: "background.paper",
+          border: 1,
+          borderColor: RESOURCE_BORDER,
+          borderRadius: 2,
+          boxShadow: 24,
+          display: "flex",
+          flexDirection: "column",
+          maxHeight: "min(840px, calc(100dvh - 80px))",
+          maxWidth: effectiveOption === "exercise" ? 900 : 680,
+          my: "auto",
+          overflow: "hidden",
+          position: "relative",
+          width: "100%",
+        }}
         onSubmit={handleSubmit}
       >
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b px-5 py-3" style={{ borderColor: RESOURCE_BORDER }}>
-          <div className="flex min-w-0 items-center gap-3">
+        <Stack
+          component="header"
+          direction="row"
+          spacing={2}
+          sx={{ alignItems: "center", borderBottom: 1, borderColor: RESOURCE_BORDER, flexShrink: 0, justifyContent: "space-between", px: 2.5, py: 1.5 }}
+        >
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
             <ModeIcon taxonomyMode={taxonomyMode} option={effectiveOption} />
-            <div className="min-w-0">
-              <h2 id="resource-create-title" className="truncate text-base font-bold text-[#1C252E]">
+            <Box sx={{ minWidth: 0 }}>
+              <Typography component="h2" id="resource-create-title" noWrap sx={{ fontWeight: "fontWeightBold" }} variant="subtitle1">
                 {title}
-              </h2>
+              </Typography>
               {breadcrumbText ? (
-                <div className="mt-0.5 truncate text-xs font-semibold text-[#637381]">
-                  Vị trí: <span className="text-[#0F6CBD]">{breadcrumbText}</span>
-                </div>
+                <Typography color="text.secondary" component="div" noWrap sx={{ fontWeight: "fontWeightMedium", mt: 0.25 }} variant="caption">
+                  Vị trí: <Box component="span" sx={{ color: "primary.main" }}>{breadcrumbText}</Box>
+                </Typography>
               ) : null}
-            </div>
-          </div>
+            </Box>
+          </Stack>
           <ErgIconButton label="Đóng" size="small" disabled={saving} onClick={onClose} sx={{ color: "text.secondary" }}>
-            <X className="h-4 w-4" />
+            <X fontSize="small" />
           </ErgIconButton>
-        </header>
+        </Stack>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3.5 space-y-3 [scrollbar-gutter:stable]">
+        <Stack spacing={1.5} sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 2.5, py: 1.75, scrollbarGutter: "stable" }}>
           {step === "pick" ? (
             <ContentTypePicker
               options={availableOptions}
@@ -131,7 +151,7 @@ export function TaxonomyCreateDialogView({ controller }: { controller: ReturnTyp
               }}
             />
           ) : (
-            <div className="space-y-3">
+            <Stack spacing={1.5}>
               {isTaxonomyMode ? (
                 <TaxonomyFields
                   description={description}
@@ -194,30 +214,38 @@ export function TaxonomyCreateDialogView({ controller }: { controller: ReturnTyp
               ) : null}
 
               <StatusField taxonomy={isTaxonomyMode} value={status} onChange={setStatus} />
-            </div>
+            </Stack>
           )}
 
           {error ? (
-            <div className="mt-4 rounded-lg border border-[#FFD0D6] bg-[#FFF1F3] px-4 py-3 text-sm font-semibold text-[#B71D18]">
+            <Typography
+              sx={{ bgcolor: RESOURCE_RED_SOFT, border: 1, borderColor: RESOURCE_RED_BORDER, borderRadius: 2, color: "error.main", fontWeight: "fontWeightMedium", mt: 2, px: 2, py: 1.5 }}
+              variant="body2"
+            >
               {error}
-            </div>
+            </Typography>
           ) : null}
-        </div>
+        </Stack>
 
-        <footer className="flex shrink-0 flex-col items-stretch gap-3 border-t bg-[#FBFCFE] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6" style={{ borderColor: RESOURCE_BORDER }}>
-          <div className="min-w-0 flex-1 text-xs font-semibold text-[#637381]">
+        <Stack
+          component="footer"
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1.5}
+          sx={{ alignItems: { xs: "stretch", sm: "center" }, bgcolor: "background.default", borderTop: 1, borderColor: RESOURCE_BORDER, flexShrink: 0, justifyContent: { sm: "space-between" }, px: { xs: 2.5, sm: 3 }, py: 1.75 }}
+        >
+          <Typography color="text.secondary" sx={{ flex: 1, fontWeight: "fontWeightMedium", minWidth: 0 }} variant="caption">
             {submitHint}
-          </div>
-          <div className="flex shrink-0 items-center justify-end gap-2">
+          </Typography>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0, justifyContent: "flex-end" }}>
             <ErgButton type="button" variant="outlined" size="medium" disabled={saving} onClick={onClose}>
               Hủy
             </ErgButton>
             <ErgButton type="submit" variant="contained" size="medium" loading={saving} disabled={!canSubmit} sx={{ minWidth: 132 }}>
               {submitLabel}
             </ErgButton>
-          </div>
-        </footer>
-      </form>
-    </div>
+          </Stack>
+        </Stack>
+      </Box>
+    </Box>
   );
 }

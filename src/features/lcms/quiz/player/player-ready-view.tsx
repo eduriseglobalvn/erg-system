@@ -11,8 +11,6 @@ import { PlayerDesktopLayout } from "@/components/quiz/player-shell-runtime/play
 import { buildFooterMessage } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
 import {
   buildPlayerStyles,
-  navButtonClass,
-  playerViewportClass,
 } from "@/components/quiz/player-shell-runtime/player-shell-styles";
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
 import { isAnswerComplete } from "@/domain/quiz/quiz";
@@ -134,12 +132,12 @@ export function PlayerReadyView({
     }
 
     return (
-      <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell grid gap-3 lg:grid-cols-[minmax(0,1fr)_192px]">
+      <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "minmax(0, 1fr) 192px" } }}>
         <QuizWelcomeScreen
           accentButtonStyle={accentButtonStyle} answeredCount={answeredCount} canvasStyle={canvasStyle}
           isTestingMode={isTestingMode} isTrainingMode={isTrainingMode} modeBadgeStyle={modeBadgeStyle}
-          navButtonClass={navButtonClass} onStart={handleStartQuiz} playerCardStyle={playerCardStyle}
-          playerViewportClass={playerViewportClass} questions={questions} quiz={readyQuiz}
+          onStart={handleStartQuiz} playerCardStyle={playerCardStyle}
+          questions={questions} quiz={readyQuiz}
           restoredDraft={restoredDraft} welcomeMeta={welcomeMeta}
         />
 
@@ -159,7 +157,7 @@ export function PlayerReadyView({
   }
 
   return (
-    <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell grid gap-3 lg:grid-cols-[minmax(0,1fr)_192px]">
+    <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "minmax(0, 1fr) 192px" } }}>
       <PlayerDesktopLayout
         accentButtonStyle={accentButtonStyle} allQuestionsAnswered={allQuestionsAnswered}
         answeredCount={answeredCount} attemptCompleted={attemptCompleted} canvasStyle={canvasStyle}

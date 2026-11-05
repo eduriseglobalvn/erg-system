@@ -1,5 +1,4 @@
 import { getQuizThemeDeckStyle } from "@/features/lcms/quiz/quiz-theme";
-import { cn } from "@/utils/cn";
 import type { SlideRenderProps } from "./quiz-editor-slide-render-types";
 import { IntroPreview } from "./quiz-editor-slide-intro-preview";
 import { ChoicePreview, TrueFalsePreview } from "./quiz-editor-slide-choice-preview";
@@ -35,14 +34,14 @@ export function QuizEditorSlideRender({
 
   return (
     <div
-      className={cn(
+      className={[
         "classic-slide",
         `is-${size}`,
         `has-layout-${layoutPreset}`,
         answerColumns === 2 && "has-two-columns",
         animationPreset !== "none" && `has-animation-${animationPreset}`,
         showResultTargets && "has-result-targets",
-      )}
+      ].filter(Boolean).join(" ")}
       style={getQuizThemeDeckStyle(themeId)}
       onClick={isInteractive ? onClearSelection : undefined}
     >

@@ -1,36 +1,47 @@
 import { useState } from "react";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import PhoneIcon from "@mui/icons-material/Phone";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { CalendarClock, CheckCircle2, PhoneCall } from "lucide-react";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 
 import { DashboardSectionCard } from "@/components/dashboard/dashboard-page-shell";
 import { DashboardSegmentedControl } from "@/components/dashboard/dashboard-segmented-control";
 import { calculateSeoPnlSummary } from "@/features/crm/seo/api/seo-crm-pnl";
 import type { SeoFollowUp, SeoHandoverRequest, SeoLeadStatus, SeoOpportunity, SeoSchoolLead } from "@/features/crm/seo/types/seo-crm-types";
-import { formatDate, HandoverPermission, SeoBadge } from "@/features/crm/seo/components/seo-crm-workspace-shared";
-import { cn } from "@/lib/utils";
+import { formatDate, HandoverPermission, SeoBadge, seoTileSx } from "@/features/crm/seo/components/seo-crm-workspace-shared";
 
 export function SeoFollowUpWorkspace({ leads, followUps, onSelectLead }: { leads: SeoSchoolLead[]; followUps: SeoFollowUp[]; onSelectLead: (leadId: string) => void }) {
   const [mode, setMode] = useState("open");
   const visibleFollowUps = followUps.filter((item) => (mode === "open" ? !item.done : true));
   return (
     <DashboardSectionCard title="Lịch follow-up SEO" description="Một nơi để đội SEO biết hôm nay cần gọi, gặp, gửi proposal hoặc đẩy hợp đồng nào." action={<DashboardSegmentedControl value={mode} onChange={setMode} options={[{ value: "open", label: "Cần làm" }, { value: "all", label: "Tất cả" }]} />}>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "repeat(2, minmax(0, 1fr))" } }}>
         {visibleFollowUps.map((followUp) => {
           const lead = leads.find((item) => item.id === followUp.leadId);
           return (
-            <article key={followUp.id} className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex min-w-0 gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[var(--erg-blue-light)] text-[var(--erg-blue)]">{followUp.type === "call" ? <PhoneCall className="size-5" /> : <CalendarClock className="size-5" />}</span>
-                  <div className="min-w-0"><h3 className="font-semibold text-slate-950">{followUp.title}</h3><p className="mt-1 text-sm text-slate-500">{lead?.schoolName ?? "Không rõ trường"} · {followUp.ownerName}</p></div>
-                </div>
+            <Box component="article" key={followUp.id} sx={seoTileSx}>
+              <Box sx={{ alignItems: "flex-start", display: "flex", gap: 2, justifyContent: "space-between" }}>
+                <Box sx={{ display: "flex", gap: 1.5, minWidth: 0 }}>
+                  <Box component="span" sx={{ bgcolor: "info.light", borderRadius: 2, color: "primary.main", display: "grid", flexShrink: 0, height: 44, placeItems: "center", width: 44 }}>
+                    {followUp.type === "call" ? <PhoneIcon /> : <CalendarMonthIcon />}
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography component="h3" variant="subtitle1">{followUp.title}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{lead?.schoolName ?? "Không rõ trường"} · {followUp.ownerName}</Typography>
+                  </Box>
+                </Box>
                 <SeoBadge tone="warning" label={formatDate(followUp.dueAt)} />
-              </div>
-              <div className="mt-4 flex justify-end"><Button variant="outlined" size="small" onClick={() => lead ? onSelectLead(lead.id) : undefined}>Mở hồ sơ</Button></div>
-            </article>
+              </Box>
+              <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 2 }}>
+                <Button variant="outlined" size="small" onClick={() => lead ? onSelectLead(lead.id) : undefined}>Mở hồ sơ</Button>
+              </Box>
+            </Box>
           );
         })}
-      </div>
+      </Box>
     </DashboardSectionCard>
   );
 }
@@ -49,9 +60,9 @@ export function SeoHandoverWorkspace({ leads, opportunities, handovers, onOpenLe
     opportunity: opportunities.find((item) => item.leadId === lead.id),
   }));
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { lg: "minmax(0,1fr) 380px" } }}>
       <DashboardSectionCard title="Bàn giao triển khai" description="Deal đã chốt sẽ nằm ở đây trước khi quản lý trung tâm tạo lớp, cấp giáo viên và import học sinh.">
-        <div className="space-y-3">
+        <Stack spacing={1.5}>
           {requests.map(({ lead, opportunity, request }) => {
             const checklist = request?.checklist ?? [
               { id: "contract", label: "Có xác nhận chốt/hợp đồng nguyên tắc", done: lead.probability >= 90 },
@@ -62,23 +73,45 @@ export function SeoHandoverWorkspace({ leads, opportunities, handovers, onOpenLe
             const doneCount = checklist.filter((item) => item.done).length;
             const ready = doneCount >= checklist.length - 1;
             return (
-              <article key={lead.id} className="rounded-lg border border-slate-200 bg-white p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><h3 className="font-semibold text-slate-950">{lead.schoolName}</h3><p className="mt-1 text-sm text-slate-500">{opportunity?.code ?? "Chưa có P&L"} · {lead.expectedClasses} lớp dự kiến</p></div>
+              <Box component="article" key={lead.id} sx={seoTileSx}>
+                <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "space-between" }}>
+                  <Box>
+                    <Typography component="h3" variant="subtitle1">{lead.schoolName}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{opportunity?.code ?? "Chưa có P&L"} · {lead.expectedClasses} lớp dự kiến</Typography>
+                  </Box>
                   <SeoBadge label={lead.status === "active" ? "Active" : ready ? "Sẵn sàng" : "Thiếu dữ liệu"} tone={lead.status === "active" ? "success" : ready ? "warning" : "outline"} />
-                </div>
-                <div className="mt-4 grid gap-2">{checklist.map((item) => <div key={item.id} className="flex items-center gap-2 text-sm"><CheckCircle2 className={cn("size-4", item.done ? "text-emerald-600" : "text-slate-300")} /><span className={item.done ? "text-slate-700" : "text-slate-500"}>{item.label}</span></div>)}</div>
-                <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outlined" size="small" onClick={() => onOpenLeaf("seo-pnl")}>Xem P&amp;L</Button><Button variant="contained" size="small" disabled={!ready || lead.status === "active"} onClick={() => onUpdateLeadStatus(lead.id, "active")}>Duyệt active</Button></div>
-              </article>
+                </Box>
+                <Box sx={{ display: "grid", gap: 1, mt: 2 }}>
+                  {checklist.map((item) => (
+                    <Box key={item.id} sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+                      <CheckCircleIcon fontSize="small" sx={{ color: item.done ? "success.main" : "action.disabled" }} />
+                      <Typography variant="body2" color={item.done ? "text.primary" : "text.secondary"}>{item.label}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "flex-end", mt: 2 }}>
+                  <Button variant="outlined" size="small" onClick={() => onOpenLeaf("seo-pnl")}>Xem P&amp;L</Button>
+                  <Button variant="contained" size="small" disabled={!ready || lead.status === "active"} onClick={() => onUpdateLeadStatus(lead.id, "active")}>Duyệt active</Button>
+                </Box>
+              </Box>
             );
           })}
-          {!requests.length ? <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">Chưa có trường nào ở trạng thái chờ triển khai.</div> : null}
-        </div>
+          {!requests.length ? (
+            <Typography variant="body2" color="text.secondary" sx={{ bgcolor: "grey.50", border: "1px dashed", borderColor: "divider", borderRadius: 2, px: 2, py: 5, textAlign: "center" }}>
+              Chưa có trường nào ở trạng thái chờ triển khai.
+            </Typography>
+          ) : null}
+        </Stack>
       </DashboardSectionCard>
       <DashboardSectionCard title="Sau khi Active" description="Các thao tác vận hành được mở ở module quản lý trung tâm, không nằm trong quyền SEO.">
-        <div className="space-y-3"><HandoverPermission label="Cấp quyền giáo viên" /><HandoverPermission label="Tạo lớp theo năm học" /><HandoverPermission label="Import học sinh" /><HandoverPermission label="Gán học liệu và quiz" /></div>
+        <Stack spacing={1.5}>
+          <HandoverPermission label="Cấp quyền giáo viên" />
+          <HandoverPermission label="Tạo lớp theo năm học" />
+          <HandoverPermission label="Import học sinh" />
+          <HandoverPermission label="Gán học liệu và quiz" />
+        </Stack>
         <Button variant="contained" fullWidth sx={{ mt: 2 }} onClick={() => onOpenLeaf("admin-centers")}>Mở quản lý cơ sở</Button>
       </DashboardSectionCard>
-    </div>
+    </Box>
   );
 }

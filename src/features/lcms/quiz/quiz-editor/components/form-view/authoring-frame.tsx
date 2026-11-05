@@ -55,7 +55,7 @@ export function AudioTextField({
         style={buildQuizTextStyle(slide.textStyle)}
       />
       <button type="button" className="classic-editor__audio-button">
-        <OfficeAudioToolbarIcon className="h-4 w-4" />
+        <OfficeAudioToolbarIcon sx={{ height: 16, width: 16 }} />
       </button>
     </div>
   );
@@ -80,13 +80,13 @@ export function SlideTitleToolbar({
       />
       <div className="classic-editor__mini-tools">
         <button type="button" className="classic-editor__mini-tool">
-          <OfficePictureToolbarIcon className="h-4 w-4" />
+          <OfficePictureToolbarIcon sx={{ height: 16, width: 16 }} />
         </button>
         <button type="button" className="classic-editor__mini-tool">
           <span className="classic-editor__mini-grid" />
         </button>
         <button type="button" className="classic-editor__mini-tool">
-          <OfficeAudioToolbarIcon className="h-4 w-4" />
+          <OfficeAudioToolbarIcon sx={{ height: 16, width: 16 }} />
         </button>
       </div>
     </div>

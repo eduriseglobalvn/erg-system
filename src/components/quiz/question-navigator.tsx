@@ -8,6 +8,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { useState, type CSSProperties } from "react";
 
 import { questionLabel } from "@/components/quiz/player-shell-utils";
@@ -21,7 +22,7 @@ export function matchesNavigatorFilter(filter: NavigatorFilter, answered: boolea
 
 type QuestionNavigatorProps = {
   answeredQuestionIds: string[];
-  className?: string;
+  sx?: SxProps<Theme>;
   currentIndex: number;
   flaggedQuestionIds: string[];
   introSubtitle?: string;
@@ -55,7 +56,7 @@ const navigatorItemSx = {
 
 export function QuestionNavigator({
   answeredQuestionIds,
-  className = "",
+  sx,
   currentIndex,
   flaggedQuestionIds,
   introSubtitle,
@@ -81,9 +82,8 @@ export function QuestionNavigator({
   return (
     <Box
       component="aside"
-      className={className}
       style={style}
-      sx={{
+      sx={[{
         bgcolor: "common.white",
         border: "1px solid rgba(145,158,171,0.16)",
         borderRadius: 1,
@@ -93,7 +93,7 @@ export function QuestionNavigator({
         minHeight: 380,
         minWidth: 0,
         overflow: "hidden",
-      }}
+      }, ...(Array.isArray(sx) ? sx : [sx])]}
     >
       <Box sx={{ bgcolor: "rgba(255,255,255,0.74)", borderBottom: "1px solid rgba(0,0,136,0.08)", px: 1, pt: 1 }}>
         <Box sx={{ bgcolor: "#000088", borderRadius: "8px 8px 0 0", color: "common.white", fontSize: 12, fontWeight: 600, px: 1.5, py: 0.75, textAlign: "center" }}>

@@ -12,7 +12,6 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
-import { cn } from "@/lib/utils";
 import type { QuestionBankCopy } from "./question-bank-copy";
 import { LabeledNumberField } from "./question-form-dialog";
 import { QUESTION_BANK_SELECT_MENU_PROPS } from "./question-bank-primitives";
@@ -206,9 +205,9 @@ function AutoTopicDropdown({
         onChange={(event) => handleTopicChange(event.target.value)}
         input={<OutlinedInput label={copy.autoTopicLabel} />}
         renderValue={() => (
-          <span className={cn("text-xs font-bold", selectedTopics.length ? "text-slate-900" : "text-slate-400")}>
+          <Typography component="span" variant="caption" sx={{ fontWeight: "fontWeightBold", color: selectedTopics.length ? "text.primary" : "text.disabled" }}>
             {summaryLabel}
-          </span>
+          </Typography>
         )}
         sx={{
           backgroundColor: "#FFFFFF",

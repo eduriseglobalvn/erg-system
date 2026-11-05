@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
+import type { SxProps, Theme } from "@mui/material/styles";
+import Typography from "@mui/material/Typography";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { cn } from "@/lib/utils";
 
 type DashboardPageShellProps = {
   badge?: string;
@@ -12,7 +13,7 @@ type DashboardPageShellProps = {
   actions?: ReactNode;
   headerContent?: ReactNode;
   hideHeader?: boolean;
-  contentClassName?: string;
+  contentSx?: SxProps<Theme>;
   children: ReactNode;
 };
 
@@ -20,7 +21,7 @@ type DashboardSectionCardProps = {
   title: string;
   description?: string;
   action?: ReactNode;
-  className?: string;
+  sx?: SxProps<Theme>;
   children: ReactNode;
 };
 
@@ -29,30 +30,60 @@ export function DashboardPageShell({
   badge,
   breadcrumbs,
   children,
-  contentClassName,
+  contentSx,
   description,
   headerContent,
   hideHeader = false,
   title,
 }: DashboardPageShellProps) {
   return (
-    <Box className="h-full overflow-y-auto" sx={{ bgcolor: "background.default" }}>
-      <div className={cn("mx-auto flex max-w-[1560px] flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8", contentClassName)}>
+    <Box sx={{ bgcolor: "background.default", height: "100%", overflowY: "auto" }}>
+      <Box
+        sx={[
+          {
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            maxWidth: 1560,
+            mx: "auto",
+            px: { xs: 2, sm: 3, md: 4 },
+            py: 2,
+          },
+          ...(Array.isArray(contentSx) ? contentSx : [contentSx]),
+        ]}
+      >
         {!hideHeader ? (
-          <section className="rounded-2xl border border-[rgba(0,0,0,0.06)] bg-white/90 p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02),0_8px_24px_-4px_rgba(0,0,0,0.04)] backdrop-blur-xl sm:p-6">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-              <div className="min-w-0">
+          <Box
+            component="section"
+            sx={{
+              bgcolor: "background.paper",
+              border: "1px solid rgba(0,0,0,0.06)",
+              borderRadius: 2,
+              boxShadow: "0 2px 10px rgba(0,0,0,0.02),0 8px 24px -4px rgba(0,0,0,0.04)",
+              p: { xs: 2.5, sm: 3 },
+            }}
+          >
+            <Box
+              sx={{
+                alignItems: { lg: "flex-start" },
+                display: "flex",
+                flexDirection: { xs: "column", lg: "row" },
+                gap: 2,
+                justifyContent: { lg: "space-between" },
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
                 {breadcrumbs?.length ? (
-                  <Box className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-normal" sx={{ color: "text.secondary" }}>
+                  <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", flexWrap: "wrap", fontWeight: "fontWeightMedium", gap: 1, typography: "caption" }}>
                     {breadcrumbs.map((item, index) => (
-                      <div key={`${item}-${index}`} className="flex items-center gap-2">
+                      <Box key={`${item}-${index}`} sx={{ alignItems: "center", display: "flex", gap: 1 }}>
                         {index > 0 ? <Box component="span" sx={{ color: "text.disabled" }}>/</Box> : null}
                         <span>{item}</span>
-                      </div>
+                      </Box>
                     ))}
                   </Box>
                 ) : null}
-                <div className={cn("flex flex-wrap items-center gap-3", breadcrumbs?.length ? "mt-2" : "")}>
+                <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, mt: breadcrumbs?.length ? 1 : 0 }}>
                   {badge ? (
                     <Box
                       sx={{
@@ -69,23 +100,23 @@ export function DashboardPageShell({
                       {badge}
                     </Box>
                   ) : null}
-                  <Box component="h1" className="text-xl font-semibold tracking-tight sm:text-2xl" sx={{ color: "text.primary" }}>
+                  <Typography component="h1" sx={{ color: "text.primary", m: 0 }} variant="h5">
                     {title}
-                  </Box>
-                </div>
+                  </Typography>
+                </Box>
                 {description ? (
-                  <Box component="p" className="mt-1.5 max-w-3xl text-sm leading-relaxed" sx={{ color: "text.secondary" }}>
+                  <Typography component="p" sx={{ color: "text.secondary", maxWidth: 768, mb: 0, mt: 0.75 }} variant="body2">
                     {description}
-                  </Box>
+                  </Typography>
                 ) : null}
-              </div>
-              {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div> : null}
-            </div>
-            {headerContent ? <div className="mt-4 border-t border-[rgba(0,0,0,0.05)] pt-4">{headerContent}</div> : null}
-          </section>
+              </Box>
+              {actions ? <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, flexWrap: "wrap", gap: 1.25 }}>{actions}</Box> : null}
+            </Box>
+            {headerContent ? <Box sx={{ borderColor: "divider", borderTop: 1, mt: 2, pt: 2 }}>{headerContent}</Box> : null}
+          </Box>
         ) : null}
         {children}
-      </div>
+      </Box>
     </Box>
   );
 }
@@ -93,31 +124,33 @@ export function DashboardPageShell({
 export function DashboardSectionCard({
   action,
   children,
-  className,
   description,
+  sx,
   title,
 }: DashboardSectionCardProps) {
   return (
     <Card
       elevation={0}
-      className={className}
-      sx={{
-        bgcolor: "#FFFFFF",
-        border: "1px solid rgba(0, 0, 0, 0.06)",
-        borderRadius: "16px",
-        boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 10px 28px -4px rgba(0, 0, 0, 0.04)",
-      }}
+      sx={[
+        {
+          bgcolor: "#FFFFFF",
+          border: "1px solid rgba(0, 0, 0, 0.06)",
+          borderRadius: "16px",
+          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 10px 28px -4px rgba(0, 0, 0, 0.04)",
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
     >
-      <div className="flex flex-col gap-4 p-5 sm:p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div>
-            <Box component="h2" className="text-base font-semibold tracking-tight" sx={{ color: "text.primary" }}>{title}</Box>
-            {description ? <Box component="p" className="mt-1 text-xs" sx={{ color: "text.secondary" }}>{description}</Box> : null}
-          </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
-        </div>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: { xs: 2.5, sm: 3 } }}>
+        <Box sx={{ alignItems: { md: "flex-start" }, display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 1.5, justifyContent: { md: "space-between" } }}>
+          <Box>
+            <Typography component="h2" sx={{ color: "text.primary", m: 0 }} variant="subtitle1">{title}</Typography>
+            {description ? <Typography component="p" sx={{ color: "text.secondary", mb: 0, mt: 0.5 }} variant="caption">{description}</Typography> : null}
+          </Box>
+          {action ? <Box sx={{ flexShrink: 0 }}>{action}</Box> : null}
+        </Box>
         {children}
-      </div>
+      </Box>
     </Card>
   );
 }

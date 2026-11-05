@@ -1,5 +1,10 @@
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import { useState } from "react";
-import { cn } from "@/utils/cn";
+
+const blue = "var(--erg-blue)";
 
 export function SequenceMock() {
   const [items, setItems] = useState([
@@ -22,22 +27,29 @@ export function SequenceMock() {
   }
 
   return (
-    <div className="grid gap-3">
+    <Box sx={{ display: "grid", gap: 1.5 }}>
       {items.map((item, index) => (
-        <div key={item} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
-          <span className="grid h-10 w-10 place-items-center rounded-md bg-[var(--erg-blue)] text-lg font-semibold text-white">
+        <Box
+          key={item}
+          sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1, display: "flex", gap: 1.5, p: 1.5 }}
+        >
+          <Typography
+            component="span"
+            sx={{ bgcolor: blue, borderRadius: 1, color: "common.white", display: "grid", height: 40, placeItems: "center", width: 40 }}
+            variant="subtitle1"
+          >
             {index + 1}
-          </span>
-          <span className="flex-1 text-lg font-medium text-slate-800">{item}</span>
-          <button type="button" className="h-9 rounded-lg bg-slate-100 px-3 text-sm font-semibold" onClick={() => move(index, -1)}>
+          </Typography>
+          <Typography component="span" sx={{ flex: 1 }} variant="body1">{item}</Typography>
+          <Button onClick={() => move(index, -1)} size="small" type="button" variant="outlined">
             Lên
-          </button>
-          <button type="button" className="h-9 rounded-lg bg-slate-100 px-3 text-sm font-semibold" onClick={() => move(index, 1)}>
+          </Button>
+          <Button onClick={() => move(index, 1)} size="small" type="button" variant="outlined">
             Xuống
-          </button>
-        </div>
+          </Button>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -54,9 +66,21 @@ export function MatchingMock() {
     setOrder((current) => [...current.slice(1), current[0]!]);
   }
 
+  const cellSx = (isCorrect: boolean) => ({
+    alignItems: "center",
+    bgcolor: "background.paper",
+    border: 1,
+    borderColor: isCorrect ? "success.main" : "error.main",
+    color: isCorrect ? "success.main" : "error.main",
+    display: "flex",
+    gap: 1.5,
+    minHeight: 64,
+    px: 2,
+  });
+
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3">
+    <Box sx={{ display: "grid", gap: 2 }}>
+      <Box sx={{ display: "grid", gap: 1.5 }}>
         {pairs.map((pair, rowIndex) => {
           const assignedId = order[rowIndex]!;
           const assigned = pairs.find((item) => item.id === assignedId)!;
@@ -64,33 +88,25 @@ export function MatchingMock() {
           const isCorrect = assignedId === pair.id;
 
           return (
-            <div key={pair.id} className="grid items-stretch gap-0 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.35fr)]">
-              <div
-                className={cn(
-                  "flex min-h-16 items-center gap-3 rounded-l-2xl border bg-white px-4 text-lg font-medium",
-                  isCorrect ? "border-emerald-400 text-emerald-700" : "border-red-300 text-red-600",
-                )}
-              >
-                <span className="text-xl font-semibold">{rowIndex + 1}.</span>
+            <Box key={pair.id} sx={{ alignItems: "stretch", display: "grid", gridTemplateColumns: { md: "minmax(0, 0.9fr) minmax(0, 1.35fr)" } }}>
+              <Typography component="div" sx={[cellSx(isCorrect), { borderRadius: "16px 0 0 16px" }]} variant="body1">
+                <Typography component="span" variant="h6">{rowIndex + 1}.</Typography>
                 {pair.left}
-              </div>
-              <div
-                className={cn(
-                  "flex min-h-16 items-center gap-3 rounded-r-2xl border border-l-0 bg-white px-4 text-lg font-medium",
-                  isCorrect ? "border-emerald-400 text-emerald-700" : "border-red-300 text-red-600",
-                )}
-              >
-                <span className="text-xl font-semibold">{originalNumber}.</span>
+              </Typography>
+              <Typography component="div" sx={[cellSx(isCorrect), { borderLeft: 0, borderRadius: "0 16px 16px 0" }]} variant="body1">
+                <Typography component="span" variant="h6">{originalNumber}.</Typography>
                 {assigned.right}
-              </div>
-            </div>
+              </Typography>
+            </Box>
           );
         })}
-      </div>
-      <button type="button" className="rounded-md bg-[var(--erg-blue)] px-5 py-3 text-sm font-semibold text-white" onClick={rotate}>
-        Đổi thử thứ tự đáp án bên phải
-      </button>
-    </div>
+      </Box>
+      <Box>
+        <Button onClick={rotate} type="button" variant="contained">
+          Đổi thử thứ tự đáp án bên phải
+        </Button>
+      </Box>
+    </Box>
   );
 }
 
@@ -109,28 +125,23 @@ export function DragWordsMock() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-lg bg-slate-50 p-5 text-xl font-medium leading-[2.4] text-slate-800">
+    <Box sx={{ display: "grid", gap: 2.5 }}>
+      <Typography component="div" sx={{ bgcolor: "action.hover", borderRadius: 1, lineHeight: 2.4, p: 2.5 }} variant="h6">
         Khi tải tài liệu, hãy kiểm tra{" "}
         <WordSlot value={slots[0]} /> của file, chọn trang web đáng tin cậy và luôn{" "}
         <WordSlot value={slots[1]} /> phần mềm học tập.
-      </div>
-      <div className="flex flex-wrap gap-3">
+      </Typography>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         {words.map((word) => (
-          <button
-            key={word}
-            type="button"
-            className="cursor-grab rounded-md border border-[#b8d6fa] bg-white px-4 py-2 text-sm font-semibold text-[var(--erg-blue)] shadow-sm transition "
-            onClick={() => placeWord(word)}
-          >
+          <Button key={word} onClick={() => placeWord(word)} sx={{ cursor: "grab" }} type="button" variant="outlined">
             {word}
-          </button>
+          </Button>
         ))}
-        <button type="button" className="rounded-md bg-slate-100 px-4 py-2 text-sm font-semibold" onClick={() => setSlots(["", "", ""])}>
+        <Button color="inherit" onClick={() => setSlots(["", "", ""])} type="button" variant="text">
           Làm lại
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Box>
+    </Box>
   );
 }
 
@@ -150,51 +161,83 @@ export function DragDropMock() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-3">
+    <Box sx={{ display: "grid", gap: 2.5 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         {items.map((item) => (
-          <div key={item} className="rounded-md border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <div className="font-semibold text-slate-800">{item}</div>
-            <div className="mt-2 flex gap-2">
-              <button type="button" className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700" onClick={() => moveTo(item, "healthy")}>
+          <Box key={item} sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1, boxShadow: 1, px: 2, py: 1.5 }}>
+            <Typography variant="subtitle2">{item}</Typography>
+            <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
+              <Button color="success" onClick={() => moveTo(item, "healthy")} size="small" type="button" variant="outlined">
                 Healthy
-              </button>
-              <button type="button" className="rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700" onClick={() => moveTo(item, "snack")}>
+              </Button>
+              <Button color="error" onClick={() => moveTo(item, "snack")} size="small" type="button" variant="outlined">
                 Snack
-              </button>
-            </div>
-          </div>
+              </Button>
+            </Box>
+          </Box>
         ))}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DropZone title="Healthy food" items={healthy} tone="green" />
-        <DropZone title="Snack / dessert" items={snack} tone="red" />
-      </div>
-    </div>
+      </Box>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { sm: "repeat(2, 1fr)" } }}>
+        <DropZone title="Healthy food" items={healthy} tone="success" />
+        <DropZone title="Snack / dessert" items={snack} tone="error" />
+      </Box>
+    </Box>
   );
 }
 
 function WordSlot({ value }: { value: string }) {
   return (
-    <span className="inline-flex min-h-11 min-w-32 items-center justify-center rounded-md border border-dashed border-[#b8d6fa] bg-white px-3 text-center font-semibold text-[var(--erg-blue)]">
+    <Typography
+      component="span"
+      sx={{
+        alignItems: "center",
+        bgcolor: "background.paper",
+        border: "1px dashed",
+        borderColor: "info.main",
+        borderRadius: 1,
+        color: blue,
+        display: "inline-flex",
+        fontWeight: "fontWeightMedium",
+        justifyContent: "center",
+        minHeight: 44,
+        minWidth: 128,
+        px: 1.5,
+        textAlign: "center",
+      }}
+      variant="inherit"
+    >
       {value || "......"}
-    </span>
+    </Typography>
   );
 }
 
-function DropZone({ title, items, tone }: { title: string; items: string[]; tone: "green" | "red" }) {
+function DropZone({ title, items, tone }: { title: string; items: string[]; tone: "success" | "error" }) {
   return (
-    <div className={cn("min-h-40 rounded-lg border border-dashed p-4", tone === "green" ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50")}>
-      <div className={cn("text-sm font-semibold ", tone === "green" ? "text-emerald-700" : "text-red-700")}>
+    <Box
+      sx={(theme) => ({
+        bgcolor: alpha(theme.palette[tone].main, 0.08),
+        border: "1px dashed",
+        borderColor: alpha(theme.palette[tone].main, 0.5),
+        borderRadius: 1,
+        minHeight: 160,
+        p: 2,
+      })}
+    >
+      <Typography color={`${tone}.main`} variant="subtitle2">
         {title}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      </Typography>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
         {items.map((item) => (
-          <span key={item} className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm">
+          <Typography
+            key={item}
+            component="span"
+            sx={{ bgcolor: "background.paper", borderRadius: 1, boxShadow: 1, px: 1.5, py: 1 }}
+            variant="subtitle2"
+          >
             {item}
-          </span>
+          </Typography>
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

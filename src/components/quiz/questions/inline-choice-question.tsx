@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import { useEffect, useState, type ChangeEvent } from "react";
 
 import { InlineChoiceSelect, QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
@@ -112,35 +113,49 @@ export function InlineChoiceQuestion({
     emitBlanks(blanks.filter((blank) => blank.id !== blankId));
   }
 
+  const regionSx = { display: "flex", flexDirection: "column", gap: isMobile ? 1.25 : 2.5, position: "relative" } as const;
+  const rowCardSx = {
+    bgcolor: "common.white",
+    border: "1px solid var(--quiz-canvas-border)",
+    borderRadius: 1.5,
+    boxShadow: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: isMobile ? 1 : 1.5,
+    px: isMobile ? 2 : 3,
+    py: isMobile ? 1.5 : 2,
+  } as const;
+  const statementSx = isMobile
+    ? { lineHeight: 1.75, typography: "body1" }
+    : { flex: 1, fontSize: "var(--quiz-readable-size-lg)", lineHeight: 1.45, minWidth: 260 };
+
   if (editable && onQuestionChange) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className={`quiz-answer-region relative flex flex-col ${isMobile ? "gap-2.5" : "gap-5"}`}>
+        <Box className="quiz-answer-region" sx={regionSx}>
           {blanks.map((blank, index) => (
-            <div
-              key={blank.id}
-              className={`rounded-xl border bg-white shadow-sm ${isMobile ? "space-y-2 px-4 py-3" : "space-y-3 px-6 py-4"}`}
-              style={{ borderColor: "var(--quiz-canvas-border)" }}
-            >
-              <div className={`${isMobile ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-3"}`}>
+            <Box key={blank.id} sx={rowCardSx}>
+              <Box sx={isMobile ? { display: "flex", flexDirection: "column", gap: 1 } : { alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
                 {blank.selectPosition !== "after" ? (
                   <EditableInlineChoiceSelect blank={blank} onChange={(correctOptionId) => updateBlank(blank.id, { correctOptionId })} />
                 ) : null}
-                <input
-                  className={`${isMobile ? "text-[15px] leading-7" : "min-w-[260px] flex-1 text-[var(--quiz-readable-size-lg)] leading-[1.45]"} quiz-runtime-edit-input font-medium text-[#174f91]`}
+                <Box
+                  component="input"
+                  className="quiz-runtime-edit-input"
                   value={blank.statement}
-                  onChange={(event) => updateBlank(blank.id, { statement: event.target.value })}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => updateBlank(blank.id, { statement: event.target.value })}
                   aria-label={`Statement ${index + 1}`}
+                  sx={{ ...statementSx, color: "#174f91", fontWeight: "fontWeightMedium" }}
                 />
                 {blank.selectPosition === "after" ? (
                   <EditableInlineChoiceSelect blank={blank} onChange={(correctOptionId) => updateBlank(blank.id, { correctOptionId })} />
                 ) : null}
-              </div>
+              </Box>
 
-              <div className="quiz-runtime-inline-options relative z-[2] flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              <Box className="quiz-runtime-inline-options" sx={{ alignItems: "center", borderTop: "1px solid", borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, pt: 1.5, position: "relative", zIndex: 2 }}>
                 <AppSelect
                   aria-label="Select position"
-                  className="min-w-[132px]"
+                  style={{ minWidth: 132 }}
                   value={blank.selectPosition ?? "before"}
                   onChange={(event) =>
                     updateBlank(blank.id, { selectPosition: event.target.value === "after" ? "after" : "before" })
@@ -150,54 +165,66 @@ export function InlineChoiceQuestion({
                   <option value="after">Select after</option>
                 </AppSelect>
                 {blank.options.map((option, optionIndex) => (
-                  <div key={`${blank.id}-option-${optionIndex}`} className="flex items-center gap-1 rounded-lg bg-slate-50 px-2 py-1">
-                    <input
-                      className="quiz-runtime-edit-input max-w-32 text-sm font-semibold text-slate-700"
+                  <Box key={`${blank.id}-option-${optionIndex}`} sx={{ alignItems: "center", bgcolor: "action.hover", borderRadius: 1, display: "flex", gap: 0.5, px: 1, py: 0.5 }}>
+                    <Box
+                      component="input"
+                      className="quiz-runtime-edit-input"
                       value={option}
-                      onChange={(event) => updateBlankOption(blank, optionIndex, event.target.value)}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) => updateBlankOption(blank, optionIndex, event.target.value)}
                       aria-label={`Option ${optionIndex + 1}`}
+                      sx={{ color: "text.primary", fontWeight: "fontWeightMedium", maxWidth: 128, typography: "body2" }}
                     />
                     {blank.options.length > 2 ? (
-                      <button
+                      <Box
+                        component="button"
                         type="button"
                         className="quiz-runtime-edit-remove"
                         onClick={() => removeBlankOption(blank, optionIndex)}
                       >
                         Remove
-                      </button>
+                      </Box>
                     ) : null}
-                  </div>
+                  </Box>
                 ))}
-                <button type="button" className="quiz-runtime-edit-add min-h-8 px-3 text-xs" onClick={() => addBlankOption(blank)}>
+                <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={() => addBlankOption(blank)} sx={{ minHeight: 32, px: 1.5, typography: "caption" }}>
                   Add option
-                </button>
+                </Box>
                 {blanks.length > 1 ? (
-                  <button type="button" className="quiz-runtime-edit-remove ml-auto" onClick={() => removeBlank(blank.id)}>
+                  <Box component="button" type="button" className="quiz-runtime-edit-remove" onClick={() => removeBlank(blank.id)} sx={{ ml: "auto" }}>
                     Remove row
-                  </button>
+                  </Box>
                 ) : null}
-              </div>
-            </div>
+              </Box>
+            </Box>
           ))}
 
-          <button type="button" className="quiz-runtime-edit-add" onClick={addBlank}>
+          <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={addBlank}>
             Add row
-          </button>
-        </div>
+          </Box>
+        </Box>
       </QuestionBodyWithImage>
     );
   }
 
+  const correctBadgeSx = {
+    alignItems: "center",
+    bgcolor: "#78b816",
+    borderRadius: "50%",
+    color: "common.white",
+    display: "grid",
+    fontWeight: "fontWeightMedium",
+    height: isMobile ? 20 : 28,
+    placeItems: "center",
+    typography: isMobile ? "caption" : "body2",
+    width: isMobile ? 20 : 28,
+  } as const;
+
   return (
     <QuestionBodyWithImage question={question}>
-      <div className={`quiz-answer-region relative flex flex-col ${isMobile ? "gap-2.5" : "gap-5"}`}>
+      <Box className="quiz-answer-region" sx={regionSx}>
         {blanks.map((blank) => (
-          <div
-            key={blank.id}
-            className={`rounded-xl border bg-white shadow-sm ${isMobile ? "space-y-2 px-4 py-3" : "space-y-3 px-6 py-4"}`}
-            style={{ borderColor: "var(--quiz-canvas-border)" }}
-          >
-            <div className={`${isMobile ? "flex items-start gap-2" : "flex flex-wrap items-center gap-3"}`}>
+          <Box key={blank.id} sx={rowCardSx}>
+            <Box sx={isMobile ? { alignItems: "flex-start", display: "flex", gap: 1 } : { alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
               {blank.selectPosition !== "after" ? (
                 <InlineChoiceSelect
                   blank={blank}
@@ -209,9 +236,9 @@ export function InlineChoiceQuestion({
                   onRevealCorrectAnswer={() => setRevealedBlankId(blank.id)}
                 />
               ) : null}
-              <span className={`${isMobile ? "text-[15px] leading-7 text-slate-600" : "min-w-[260px] flex-1 text-[var(--quiz-readable-size-lg)] font-medium leading-[1.45] text-[#174f91]"}`}>
+              <Box component="span" sx={{ ...statementSx, color: isMobile ? "text.secondary" : "#174f91", fontWeight: isMobile ? undefined : "fontWeightMedium" }}>
                 {blank.statement}
-              </span>
+              </Box>
               {blank.selectPosition === "after" ? (
                 <InlineChoiceSelect
                   blank={blank}
@@ -223,21 +250,30 @@ export function InlineChoiceQuestion({
                   onRevealCorrectAnswer={() => setRevealedBlankId(blank.id)}
                 />
               ) : null}
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
         {revealedWrongBlank && revealedWrongCorrectValue ? (
-          <div className={`${isMobile ? "rounded-md border border-slate-200 bg-white px-4 py-3 shadow-sm" : "ml-[min(44vw,520px)] mt-1 w-[244px] rounded-lg border border-slate-200 bg-white px-7 py-6 shadow-sm"}`}>
-            <div className={`${isMobile ? "text-sm font-semibold text-slate-900" : "text-xl font-semibold text-slate-950"}`}>Đáp án đúng</div>
-            <div className={`${isMobile ? "mt-2 flex items-center gap-2 text-sm font-medium text-slate-700" : "mt-5 flex items-center gap-3 text-base font-semibold text-slate-800"}`}>
-              <span className={`${isMobile ? "grid h-5 w-5 place-items-center rounded-full bg-[#78b816] text-xs font-semibold text-white" : "grid h-7 w-7 place-items-center rounded-full bg-[#78b816] text-sm font-semibold text-white"}`}>
+          <Box
+            sx={{
+              bgcolor: "common.white",
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: isMobile ? 1 : 1.5,
+              boxShadow: 1,
+              ...(isMobile ? { px: 2, py: 1.5 } : { ml: "min(44vw, 520px)", mt: 0.5, px: 3.5, py: 3, width: 244 }),
+            }}
+          >
+            <Box sx={{ color: "text.primary", fontWeight: "fontWeightMedium", typography: isMobile ? "body2" : "h6" }}>Đáp án đúng</Box>
+            <Box sx={{ alignItems: "center", color: "text.primary", display: "flex", gap: isMobile ? 1 : 1.5, mt: isMobile ? 1 : 2.5, typography: isMobile ? "body2" : "body1" }}>
+              <Box component="span" sx={correctBadgeSx}>
                 ✓
-              </span>
+              </Box>
               <span>{formatInlineValue(revealedWrongCorrectValue)}</span>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : null}
-      </div>
+      </Box>
     </QuestionBodyWithImage>
   );
 }
@@ -254,10 +290,10 @@ function EditableInlineChoiceSelect({
   return (
     <AppSelect
       aria-label={blank.statement}
-      className="min-w-[180px]"
       value={blank.correctOptionId || options[0] || ""}
       onChange={(event) => onChange(event.target.value)}
       style={{
+        minWidth: 180,
         borderColor: "var(--quiz-canvas-border)",
         backgroundColor: "var(--quiz-input-bg)",
         color: "var(--quiz-option-text)",

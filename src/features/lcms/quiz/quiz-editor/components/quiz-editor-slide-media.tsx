@@ -1,5 +1,4 @@
 import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { cn } from "@/utils/cn";
 import type { QuizEditorElementOffset, QuizEditorSlide } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { buildElementOffsetStyle, clampOffset } from "./quiz-editor-slide-render-utils";
 
@@ -136,7 +135,7 @@ export function SelectableImage({
       title={title}
       onPointerDown={handlePointerDown}
       style={buildElementOffsetStyle(offset)}
-      className={cn(className, "classic-slide__selectable-image", selectedImageId === elementId && "is-selected")}
+      className={`${className} classic-slide__selectable-image${selectedImageId === elementId ? " is-selected" : ""}`}
     >
       {children}
     </button>

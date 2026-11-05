@@ -8,6 +8,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import Box from "@mui/material/Box";
 import { useMemo, useState } from "react";
 
 import { QuestionBodyWithImage } from "@/components/quiz/questions/shared";
@@ -119,12 +120,24 @@ export function SequenceQuestion({
     emitItems(nextItems);
   }
 
+  const rowSx = { alignItems: "stretch", display: "flex", gap: isMobile ? 1 : { xs: 1.5, sm: 2 } } as const;
+  const indexSx = {
+    alignItems: "center",
+    color: "#174f91",
+    display: "flex",
+    flex: "none",
+    justifyContent: "center",
+    ...(isMobile
+      ? { fontWeight: "fontWeightBold", typography: "h4", width: 28 }
+      : { fontSize: "var(--quiz-readable-size-lg)", fontWeight: "fontWeightBold", width: { xs: 48, sm: 64 } }),
+  } as const;
+
   if (editable && onQuestionChange) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className={`quiz-answer-region flex flex-col ${isMobile ? "gap-2.5" : "gap-4"}`}>
+        <Box className="quiz-answer-region" sx={{ display: "flex", flexDirection: "column", gap: isMobile ? 1.25 : 2 }}>
           <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleEditableDragEnd} onDragCancel={() => setActiveId(null)}>
-            <div className={`flex flex-col ${isMobile ? "gap-2.5" : "gap-5"}`}>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: isMobile ? 1.25 : 2.5 }}>
               {items.map((item, index) => (
                 <SequenceRowTarget key={item.id} rowId={item.id}>
                   <DraggableEditableSequenceItem
@@ -139,38 +152,31 @@ export function SequenceQuestion({
                   />
                 </SequenceRowTarget>
               ))}
-            </div>
+            </Box>
             <DragOverlay dropAnimation={null}>
               {activeItem ? (
-                <div className={`flex items-stretch ${isMobile ? "gap-2" : "gap-3 sm:gap-4"}`}>
-                  <span
-                    className={
-                      isMobile
-                        ? "flex w-7 flex-none items-center justify-center text-[18px] font-bold"
-                        : "flex w-12 flex-none items-center justify-center text-[var(--quiz-readable-size-lg)] font-extrabold sm:w-16"
-                    }
-                    style={{ color: "#174f91" }}
-                  >
+                <Box sx={rowSx}>
+                  <Box component="span" sx={indexSx}>
                     {Math.max(1, items.findIndex((item) => item.id === activeItem.id) + 1)}.
-                  </span>
+                  </Box>
                   <SequenceCard item={activeItem} overlay compact={isMobile} />
-                </div>
+                </Box>
               ) : null}
             </DragOverlay>
           </DndContext>
-          <button type="button" className="quiz-runtime-edit-add" onClick={addItem}>
+          <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={addItem}>
             Add step
-          </button>
-        </div>
+          </Box>
+        </Box>
       </QuestionBodyWithImage>
     );
   }
 
   return (
     <QuestionBodyWithImage question={question}>
-      <div className={`quiz-answer-region flex flex-col ${isMobile ? "gap-2.5" : "gap-4"}`}>
+      <Box className="quiz-answer-region" sx={{ display: "flex", flexDirection: "column", gap: isMobile ? 1.25 : 2 }}>
         <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveId(null)}>
-          <div className={`flex flex-col ${isMobile ? "gap-2.5" : "gap-5"}`}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: isMobile ? 1.25 : 2.5 }}>
             {currentOrder.map((itemId, index) => {
               const item = itemMap.get(itemId);
               if (!item) return null;
@@ -180,13 +186,10 @@ export function SequenceQuestion({
 
               return (
                 <SequenceRowTarget key={item.id} rowId={item.id}>
-                  <div className={`flex items-stretch ${isMobile ? "gap-2" : "gap-3 sm:gap-4"}`}>
-                    <span
-                      className={isMobile ? "flex w-7 flex-none items-center justify-center text-[18px] font-bold" : "flex w-12 flex-none items-center justify-center text-[var(--quiz-readable-size-lg)] font-extrabold sm:w-16"}
-                      style={{ color: "#174f91" }}
-                    >
+                  <Box sx={rowSx}>
+                    <Box component="span" sx={indexSx}>
                       {index + 1}.
-                    </span>
+                    </Box>
                     <DraggableSequenceItem
                       item={item}
                       disabled={submitted}
@@ -196,15 +199,15 @@ export function SequenceQuestion({
                       incorrect={reviewMode && !correctPosition}
                       reviewIndex={reviewMode && originalIndex >= 0 ? originalIndex + 1 : undefined}
                     />
-                  </div>
+                  </Box>
                 </SequenceRowTarget>
               );
             })}
-          </div>
+          </Box>
 
           <DragOverlay dropAnimation={null}>{activeItem ? <SequenceCard item={activeItem} overlay compact={isMobile} /> : null}</DragOverlay>
         </DndContext>
-      </div>
+      </Box>
     </QuestionBodyWithImage>
   );
 }

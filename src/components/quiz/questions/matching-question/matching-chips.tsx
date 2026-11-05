@@ -1,6 +1,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { X } from "lucide-react";
+import Box from "@mui/material/Box";
+import CloseIcon from "@mui/icons-material/Close";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import type { DisplayMatchingPair } from "@/components/quiz/questions/matching-question/matching-helpers";
@@ -10,7 +11,6 @@ import {
   MatchingInlineMedia,
 } from "@/components/quiz/questions/matching-question/matching-media";
 import type { MatchingPair, QuestionImage } from "@/domain/quiz/types";
-import { cn } from "@/lib/utils";
 
 export function EditableMatchingResponseChip({
   id,
@@ -34,18 +34,18 @@ export function EditableMatchingResponseChip({
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id });
 
   return (
-    <div
+    <Box
       ref={setNodeRef}
-      className="w-full min-w-0"
+      sx={{ minWidth: 0, width: "100%" }}
       style={isDragging ? undefined : { transform: CSS.Translate.toString(transform) }}
     >
       <div
-        className={cn(
+        className={[
           "matching-puzzle__response-card is-connected",
           active && "is-active",
           isDragging && "is-dragging",
           "matching-puzzle__response-card--editable",
-        )}
+        ].filter(Boolean).join(" ")}
       >
         <MatchingInlineMedia
           image={pair.rightImage}
@@ -72,7 +72,7 @@ export function EditableMatchingResponseChip({
         />
         {removable ? (
           <button type="button" className="quiz-runtime-edit-remove matching-puzzle__remove-button" onClick={onRemove} aria-label={`Xóa cặp ${index + 1}`}>
-            <X className="h-3.5 w-3.5" />
+            <CloseIcon fontSize="inherit" />
           </button>
         ) : null}
         <button
@@ -85,7 +85,7 @@ export function EditableMatchingResponseChip({
           <span aria-hidden="true" className="matching-puzzle__handle" />
         </button>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -115,7 +115,7 @@ export function MatchingPuzzleRow({
   return (
     <div
       ref={setNodeRef}
-      className={cn("matching-puzzle__row", className, isOver && "is-over")}
+      className={["matching-puzzle__row", className, isOver && "is-over"].filter(Boolean).join(" ")}
     >
       {children}
     </div>
@@ -156,9 +156,9 @@ export function DraggableMatchingChip({
   });
 
   return (
-    <div
+    <Box
       ref={setNodeRef}
-      className="w-full min-w-0"
+      sx={{ minWidth: 0, width: "100%" }}
       style={isDragging ? undefined : { transform: CSS.Translate.toString(transform) }}
     >
       <MatchingChip
@@ -177,7 +177,7 @@ export function DraggableMatchingChip({
           ...(listeners as ButtonHTMLAttributes<HTMLButtonElement>),
         }}
       />
-    </div>
+    </Box>
   );
 }
 
@@ -211,7 +211,7 @@ export function MatchingChip({
   return (
     <button
       type="button"
-      className={cn(
+      className={[
         "matching-puzzle__response-card",
         overlay && "is-overlay",
         active && "is-active",
@@ -220,7 +220,7 @@ export function MatchingChip({
         connected && "is-connected",
         dragging && "is-dragging",
         locked ? "is-locked" : "is-draggable",
-      )}
+      ].filter(Boolean).join(" ")}
       {...dragProps}
     >
       {reviewIndex && (correct || incorrect) ? (

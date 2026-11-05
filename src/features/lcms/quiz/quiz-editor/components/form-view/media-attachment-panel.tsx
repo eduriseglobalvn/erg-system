@@ -33,7 +33,7 @@ export function MediaAttachmentPanel({
             className="classic-editor__ghost-action"
             onClick={onPickMedia}
           >
-            <ImageOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <ImageOutlinedIcon sx={{ fontSize: "1em" }} />
             <span>{media ? t("quiz.replaceImage") : t("quiz.addImage")}</span>
           </button>
           {media ? (
@@ -42,7 +42,7 @@ export function MediaAttachmentPanel({
               className="classic-editor__ghost-action is-danger"
               onClick={onRemoveMedia}
             >
-              <DeleteOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+              <DeleteOutlinedIcon sx={{ fontSize: "1em" }} />
               <span>{t("common.remove")}</span>
             </button>
           ) : null}
@@ -59,7 +59,7 @@ export function MediaAttachmentPanel({
             />
           ) : (
             <div className="classic-editor__media-preview-empty">
-              <BrokenImageOutlinedIcon className="h-8 w-8" sx={{ fontSize: "1em" }} />
+              <BrokenImageOutlinedIcon sx={{ fontSize: "2rem" }} />
               <span>{t("quiz.noImageAttached")}</span>
             </div>
           )}

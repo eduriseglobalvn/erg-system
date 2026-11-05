@@ -1,33 +1,69 @@
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
-import { cn } from "@/utils/cn";
+
+import { ErgTable } from "@/components/erg-mui/erg-table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+
+const blue = "var(--erg-blue)";
 
 export function HotspotMock() {
   const [point, setPoint] = useState({ x: 62, y: 42 });
 
   return (
-    <div className="space-y-4">
-      <div className="relative min-h-[320px] overflow-hidden rounded-lg border border-[#0b7f9d] bg-[#f7f8fa]">
-        <div className="absolute left-[12%] top-[18%] h-32 w-44 rounded-lg border border-[#b8d6fa] bg-white p-4 shadow-sm">
-          <div className="h-3 w-24 rounded-full bg-slate-200" />
-          <div className="mt-4 h-20 rounded-md bg-slate-100" />
-        </div>
-        <button
-          type="button"
-          className="absolute left-[58%] top-[34%] h-28 w-40 rounded-lg border border-dashed border-[var(--erg-blue)] bg-white/80 p-4 text-left text-sm font-semibold text-[var(--erg-blue)]"
+    <Box sx={{ display: "grid", gap: 2 }}>
+      <Box sx={{ bgcolor: "background.default", border: 1, borderColor: "info.main", borderRadius: 1, minHeight: 320, overflow: "hidden", position: "relative" }}>
+        <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "info.main", borderRadius: 1, boxShadow: 1, height: 128, left: "12%", p: 2, position: "absolute", top: "18%", width: 176 }}>
+          <Box sx={{ bgcolor: "divider", borderRadius: 9999, height: 12, width: 96 }} />
+          <Box sx={{ bgcolor: "action.hover", borderRadius: 1, height: 80, mt: 2 }} />
+        </Box>
+        <ButtonBase
           onClick={() => setPoint({ x: 66, y: 48 })}
-        >
-          Vùng đúng: thông tin phiên bản
-        </button>
-        <button
+          sx={{
+            alignItems: "flex-start",
+            bgcolor: "background.paper",
+            border: "1px dashed",
+            borderColor: blue,
+            borderRadius: 1,
+            color: blue,
+            height: 112,
+            justifyContent: "flex-start",
+            left: "58%",
+            p: 2,
+            position: "absolute",
+            textAlign: "left",
+            top: "34%",
+            width: 160,
+          }}
           type="button"
+        >
+          <Typography component="span" variant="subtitle2">Vùng đúng: thông tin phiên bản</Typography>
+        </ButtonBase>
+        <ButtonBase
           aria-label="Điểm đã chọn"
-          className="absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-md border-4 border-white bg-[var(--erg-red)] shadow-sm"
-          style={{ left: `${point.x}%`, top: `${point.y}%` }}
           onClick={() => setPoint({ x: 24, y: 55 })}
+          sx={{
+            bgcolor: "var(--erg-red)",
+            border: 4,
+            borderColor: "common.white",
+            borderRadius: 1,
+            boxShadow: 1,
+            height: 28,
+            left: `${point.x}%`,
+            position: "absolute",
+            top: `${point.y}%`,
+            transform: "translate(-50%, -50%)",
+            width: 28,
+          }}
+          type="button"
         />
-      </div>
-      <p className="text-sm font-semibold text-slate-500">Bấm vùng nét đứt để đặt điểm nóng đúng.</p>
-    </div>
+      </Box>
+      <Typography color="text.secondary" variant="subtitle2">Bấm vùng nét đứt để đặt điểm nóng đúng.</Typography>
+    </Box>
   );
 }
 
@@ -41,37 +77,42 @@ export function LikertMock() {
   });
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full min-w-[640px] border-collapse text-left">
-        <thead className="bg-slate-50 text-xs font-semibold  text-slate-500">
-          <tr>
-            <th className="p-4">Tiêu chí</th>
+    <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1, overflowX: "auto" }}>
+      <ErgTable sx={{ minWidth: 640 }}>
+        <TableHead>
+          <TableRow>
+            <TableCell>Tiêu chí</TableCell>
             {columns.map((column) => (
-              <th key={column} className="p-4 text-center">{column}</th>
+              <TableCell key={column} align="center">{column}</TableCell>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {rows.map((row) => (
-            <tr key={row} className="border-t border-slate-100">
-              <td className="p-4 font-medium text-slate-800">{row}</td>
+            <TableRow key={row}>
+              <TableCell>{row}</TableCell>
               {columns.map((column) => (
-                <td key={column} className="p-4 text-center">
-                  <button
-                    type="button"
-                    className={cn(
-                      "h-8 w-8 rounded-md border transition",
-                      answers[row] === column ? "border-[var(--erg-blue)] bg-[var(--erg-blue)]" : "border-slate-300 bg-white",
-                    )}
+                <TableCell key={column} align="center">
+                  <ButtonBase
                     aria-label={`${row}: ${column}`}
                     onClick={() => setAnswers((current) => ({ ...current, [row]: column }))}
+                    sx={{
+                      bgcolor: answers[row] === column ? blue : "background.paper",
+                      border: 1,
+                      borderColor: answers[row] === column ? blue : "divider",
+                      borderRadius: 1,
+                      height: 32,
+                      transition: "background-color 150ms, border-color 150ms",
+                      width: 32,
+                    }}
+                    type="button"
                   />
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </ErgTable>
+    </Box>
   );
 }

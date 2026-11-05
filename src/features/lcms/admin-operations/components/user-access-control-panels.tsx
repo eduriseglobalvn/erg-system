@@ -1,6 +1,9 @@
+import type { ChangeEvent } from "react";
 import Search from "@mui/icons-material/Search";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 
 import { AppSelect } from "@/components/erg-mui/app-select";
 import {
@@ -13,7 +16,6 @@ import {
 import { sectionLabels } from "@/features/lcms/admin-operations/constants/user-access-control";
 import type { AccessManagedUser } from "@/features/lcms/admin-operations/api/access-management-api";
 import type { WorkspaceSection } from "@/features/lcms/admin-operations/types/user-access-control";
-import { cn } from "@/lib/utils";
 
 export function UserAccessHeader({
   canCreateTeacher,
@@ -31,30 +33,44 @@ export function UserAccessHeader({
   users: AccessManagedUser[];
 }) {
   return (
-    <header className="border-b border-slate-200 px-6 py-5 bg-slate-50/40">
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--erg-blue)]">ERG Identity & Access Management</p>
-          <h2 className="mt-1.5 text-base font-bold text-slate-800">Quản lý tài khoản & phân quyền hệ thống</h2>
-          <p className="mt-1 text-xs text-slate-400">
+    <Box component="header" sx={{ bgcolor: "background.default", borderBottom: 1, borderColor: "divider", px: 3, py: 2.5 }}>
+      <Box sx={{ alignItems: { lg: "center" }, display: "flex", flexDirection: { xs: "column", lg: "row" }, gap: 2, justifyContent: { lg: "space-between" } }}>
+        <Box sx={{ maxWidth: 768 }}>
+          <Typography variant="overline" sx={{ color: "primary.main", display: "block", fontWeight: "fontWeightBold" }}>ERG Identity & Access Management</Typography>
+          <Typography variant="h6" component="h2" sx={{ mt: 0.5 }}>Quản lý tài khoản & phân quyền hệ thống</Typography>
+          <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
             Tập trung vào tài khoản nhân sự: chỉnh hồ sơ đăng nhập, active/deactive, gán vai trò và cấp quyền truy cập LMS/Content theo phạm vi hệ thống.
-          </p>
-          {scopeDescription ? <p className="mt-2 text-[10px] font-bold text-[var(--erg-blue)]">Cơ sở thụ hưởng: {scopeDescription}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
+          </Typography>
+          {scopeDescription ? <Typography variant="caption" sx={{ color: "primary.main", display: "block", fontWeight: "fontWeightBold", mt: 1 }}>Cơ sở thụ hưởng: {scopeDescription}</Typography> : null}
+        </Box>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "flex-end" }}>
           <Button disabled={!canCreateTeacher} startIcon={<PersonAddIcon />} variant="contained" onClick={onCreateTeacher}>
             Tạo tài khoản giáo viên
           </Button>
-          <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-slate-200 bg-white text-center divide-x divide-slate-200 shadow-sm shrink-0">
+          <Box
+            sx={{
+              bgcolor: "background.paper",
+              border: 1,
+              borderColor: "divider",
+              borderRadius: 3,
+              boxShadow: 1,
+              display: "grid",
+              flexShrink: 0,
+              gridTemplateColumns: "repeat(3, 1fr)",
+              overflow: "hidden",
+              textAlign: "center",
+              "& > * + *": { borderLeft: 1, borderColor: "divider" },
+            }}
+          >
             <HeaderMetric label="Tổng tài khoản" value={String(users.length)} />
             <HeaderMetric label="Đang active" value={String(users.filter((user) => user.status === "ACTIVE").length)} />
             <HeaderMetric label="Chưa onboarding" value={String(users.filter((user) => !user.isProfileCompleted).length)} />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {notice ? <Banner tone="success">{notice}</Banner> : null}
-    </header>
+    </Box>
   );
 }
 
@@ -80,22 +96,36 @@ export function UserAccessMemberList({
   users: AccessManagedUser[];
 }) {
   return (
-    <aside className="border-b border-slate-200 bg-slate-50/20 lg:border-b-0 lg:border-r">
-      <div className="space-y-2.5 border-b border-slate-200 p-4 bg-white">
-        <label className="relative block">
-          <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            className="h-9 w-full rounded-lg border border-[#d7e0ec] bg-slate-50/50 pl-9 pr-3 text-xs outline-none transition focus:border-[var(--erg-blue)] focus:bg-white focus:ring-2 focus:ring-[var(--erg-blue)]/15 placeholder:text-slate-400 font-medium"
+    <Box component="aside" sx={{ bgcolor: "background.default", borderBottom: { xs: 1, lg: 0 }, borderColor: "divider", borderRight: { lg: 1 } }}>
+      <Box sx={{ bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", display: "flex", flexDirection: "column", gap: 1.25, p: 2 }}>
+        <Box component="label" sx={{ display: "block", position: "relative" }}>
+          <Search fontSize="small" sx={{ color: "text.disabled", left: 12, position: "absolute", top: "50%", transform: "translateY(-50%)" }} />
+          <Box
+            component="input"
             placeholder="Tìm tên, email, điện thoại..."
             value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => onQueryChange(event.target.value)}
+            sx={{
+              bgcolor: "background.default",
+              border: 1,
+              borderColor: "divider",
+              borderRadius: 2,
+              color: "text.primary",
+              font: "inherit",
+              fontWeight: "fontWeightMedium",
+              height: 36,
+              outline: "none",
+              pl: 4.5,
+              pr: 1.5,
+              transition: "border-color 0.15s, background-color 0.15s",
+              typography: "caption",
+              width: "100%",
+              "&::placeholder": { color: "text.disabled" },
+              "&:focus": { bgcolor: "background.paper", borderColor: "primary.main" },
+            }}
           />
-        </label>
-        <AppSelect
-          className="h-9 w-full rounded-lg border border-[#d7e0ec] bg-white px-3 text-xs font-bold text-slate-700 outline-none transition focus:border-[var(--erg-blue)] focus:ring-2 focus:ring-[var(--erg-blue)]/15"
-          value={status}
-          onChange={(event) => onStatusChange(event.target.value)}
-        >
+        </Box>
+        <AppSelect style={{ width: "100%" }} value={status} onChange={(event) => onStatusChange(event.target.value)}>
           <option value="all">Tất cả trạng thái</option>
           <option value="ACTIVE">Đang hoạt động</option>
           <option value="INACTIVE">Ngừng hoạt động</option>
@@ -103,16 +133,16 @@ export function UserAccessMemberList({
           <option value="BANNED">Bị chặn vĩnh viễn</option>
           <option value="PENDING">Chờ kích hoạt</option>
         </AppSelect>
-      </div>
+      </Box>
 
-      <div className="max-h-[520px] overflow-y-auto p-3.5 scrollbar-thin">
+      <Box sx={{ maxHeight: 520, overflowY: "auto", p: 1.75 }}>
         {loadingUsers ? <LoadingBlock label="Đang tải danh sách thành viên..." /> : null}
         {!loadingUsers && users.length === 0 && !hasLoadError ? <EmptyBlock label="Không tìm thấy thành viên nào." /> : null}
         {users.map((user) => (
           <MemberRow key={user.id} user={user} active={user.id === selectedUserId} onClick={() => onSelect(user.id)} />
         ))}
-      </div>
-    </aside>
+      </Box>
+    </Box>
   );
 }
 
@@ -124,22 +154,33 @@ export function UserAccessSectionTabs({
   onChange: (section: WorkspaceSection) => void;
 }) {
   return (
-    <div className="flex border-b border-slate-200 mt-2 bg-slate-50/50 p-1 rounded-xl">
+    <Box sx={{ bgcolor: "background.default", borderBottom: 1, borderColor: "divider", borderRadius: 3, display: "flex", mt: 1, p: 0.5 }}>
       {(Object.keys(sectionLabels) as WorkspaceSection[]).map((section) => (
-        <button
+        <Box
           key={section}
+          component="button"
           type="button"
-          className={cn(
-            "flex-1 py-2 text-xs font-bold rounded-lg transition-all duration-150",
-            active === section
-              ? "bg-white text-slate-800 shadow border border-slate-200/60"
-              : "text-slate-400 hover:text-slate-700"
-          )}
+          sx={{
+            bgcolor: active === section ? "background.paper" : "transparent",
+            border: 1,
+            borderColor: active === section ? "divider" : "transparent",
+            borderRadius: 2,
+            boxShadow: active === section ? 1 : "none",
+            color: active === section ? "text.primary" : "text.secondary",
+            cursor: "pointer",
+            flex: 1,
+            font: "inherit",
+            fontWeight: "fontWeightBold",
+            py: 1,
+            transition: "all 0.15s",
+            typography: "caption",
+            "&:hover": { color: "text.primary" },
+          }}
           onClick={() => onChange(section)}
         >
           {sectionLabels[section]}
-        </button>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }

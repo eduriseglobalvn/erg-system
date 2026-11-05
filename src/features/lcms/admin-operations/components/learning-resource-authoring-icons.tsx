@@ -101,7 +101,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import Diversity3Icon from "@mui/icons-material/Diversity3";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 export type TaxonomyRole = "subject" | "level" | "topic";
 
@@ -285,13 +285,11 @@ export function getTaxonomyIconColor(iconColor: string | undefined, role: Taxono
 }
 
 export function TaxonomyIcon({
-  className,
   iconColor,
   iconId,
   role,
   size = "sm",
 }: {
-  className?: string;
   iconColor?: string;
   iconId?: string;
   open?: boolean;
@@ -306,22 +304,24 @@ export function TaxonomyIcon({
   const framed = size === "lg";
 
   return (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center",
-        framed ? "rounded-xl border" : "rounded-none border-0 bg-transparent",
-        size === "lg" ? "h-[72px] w-[72px]" : size === "md" ? "h-7 w-7" : "h-5 w-5",
-        className,
-      )}
-      style={{
-        backgroundColor: framed ? withAlpha(resolvedColor, "12", tone.background) : "transparent",
+    <Box
+      component="span"
+      sx={{
+        bgcolor: framed ? withAlpha(resolvedColor, "12", tone.background) : "transparent",
+        border: framed ? 1 : 0,
         borderColor: framed ? withAlpha(resolvedColor, "33", tone.border) : "transparent",
+        borderRadius: framed ? 3 : 0,
         color: resolvedColor,
+        display: "grid",
+        flexShrink: 0,
+        height: size === "lg" ? 72 : size === "md" ? 28 : 20,
+        placeItems: "center",
+        width: size === "lg" ? 72 : size === "md" ? 28 : 20,
       }}
       aria-hidden="true"
     >
-      {createElement(Icon, { className: size === "lg" ? "h-9 w-9" : size === "md" ? "h-5 w-5" : "h-3.5 w-3.5" })}
-    </span>
+      {createElement(Icon, { sx: { height: size === "lg" ? 36 : size === "md" ? 20 : 14, width: size === "lg" ? 36 : size === "md" ? 20 : 14 } })}
+    </Box>
   );
 }
 

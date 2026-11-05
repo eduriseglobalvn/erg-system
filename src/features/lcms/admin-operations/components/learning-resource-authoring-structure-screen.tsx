@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AutoStories from "@mui/icons-material/AutoStories";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 
 import {
   deleteLearningResourceResource,
@@ -381,7 +383,7 @@ export function StructureScreen({
   const selectedLabel = selectedNode?.label ?? selectedSubject?.label ?? COURSE_STRUCTURE_WORKSPACE_LABEL;
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[#D9E2EF] bg-white shadow-sm">
+    <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, boxShadow: 1, display: "flex", flex: 1, flexDirection: "column", overflow: "hidden" }}>
       <CurriculumActionBar
         selectedKind={curriculumModel.selectedKind}
         selectedLabel={selectedLabel}
@@ -394,7 +396,7 @@ export function StructureScreen({
         onRefresh={() => void onRefreshData()}
       />
 
-      <div className="grid h-[calc(100vh-140px)] min-h-[580px] min-w-0 grid-cols-1 overflow-hidden lg:grid-cols-[260px_minmax(0,1fr)]">
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "260px minmax(0, 1fr)" }, height: "calc(100vh - 140px)", minHeight: 580, minWidth: 0, overflow: "hidden" }}>
         <SubjectRail
           subjects={subjects}
           selectedSubjectId={selectedSubject?.id}
@@ -408,8 +410,9 @@ export function StructureScreen({
           onCreateSubject={onCreateSubject}
         />
 
-        <section
-          className="min-h-0 min-w-0 overflow-hidden bg-white"
+        <Box
+          component="section"
+          sx={{ bgcolor: "background.paper", minHeight: 0, minWidth: 0, overflow: "hidden" }}
           onClick={(event) => {
             if (event.currentTarget !== event.target) return;
             onSelectSubject("");
@@ -418,13 +421,13 @@ export function StructureScreen({
           }}
         >
           {curriculumModel.selectedKind === "none" ? (
-            <div className="flex h-full items-center justify-center bg-[#F8FAFC] px-8 text-center">
-              <div className="max-w-sm">
-                <span className="mx-auto grid h-11 w-11 place-items-center rounded-lg bg-[#EAF4FF] text-[#0F6CBD]"><AutoStories className="h-5 w-5" /></span>
-                <h3 className="mt-3 text-sm font-bold text-[#172033]">Chọn một môn học</h3>
-                <p className="mt-1 text-[13px] leading-5 text-[#637381]">Chọn môn ở danh sách bên trái để xem và chỉnh sửa level, chủ đề và nội dung học.</p>
-              </div>
-            </div>
+            <Box sx={{ alignItems: "center", bgcolor: "background.default", display: "flex", height: "100%", justifyContent: "center", px: 4, textAlign: "center" }}>
+              <Box sx={{ maxWidth: 384 }}>
+                <Box component="span" sx={{ bgcolor: "info.light", borderRadius: 2, color: "primary.main", display: "grid", height: 44, mx: "auto", placeItems: "center", width: 44 }}><AutoStories fontSize="small" /></Box>
+                <Typography variant="subtitle2" component="h3" sx={{ fontWeight: "fontWeightBold", mt: 1.5 }}>Chọn một môn học</Typography>
+                <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>Chọn môn ở danh sách bên trái để xem và chỉnh sửa level, chủ đề và nội dung học.</Typography>
+              </Box>
+            </Box>
           ) : (
             <CurriculumRoadmapView
               stages={roadmapStages}
@@ -436,8 +439,8 @@ export function StructureScreen({
               actions={roadmapActions}
             />
           )}
-        </section>
-      </div>
+        </Box>
+      </Box>
 
       <ResourceEditDialog
         target={editingResource}
@@ -454,6 +457,6 @@ export function StructureScreen({
         stages={roadmapStages}
         onRefreshStructure={onRefreshData}
       />
-    </div>
+    </Box>
   );
 }

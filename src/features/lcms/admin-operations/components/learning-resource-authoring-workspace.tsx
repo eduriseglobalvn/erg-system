@@ -4,6 +4,7 @@ import CheckCircle2 from "@mui/icons-material/CheckCircleOutlined";
 import LibraryBig from "@mui/icons-material/LocalLibrary";
 import LinkIcon from "@mui/icons-material/Link";
 import ListTree from "@mui/icons-material/AccountTree";
+import Box from "@mui/material/Box";
 import Skeleton from "@mui/material/Skeleton";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
@@ -65,61 +66,61 @@ const screenMeta: Record<string, { title: string; description: string; icon: Rea
   resources: {
     title: LEARNING_RESOURCE_WORKSPACE_LABEL,
     description: LEARNING_RESOURCE_WORKSPACE_DESCRIPTION,
-    icon: <LibraryBig className="h-5 w-5" />,
+    icon: <LibraryBig fontSize="small" />,
   },
   structure: {
     title: COURSE_STRUCTURE_WORKSPACE_LABEL,
     description: COURSE_STRUCTURE_WORKSPACE_DESCRIPTION,
-    icon: <ListTree className="h-5 w-5" />,
+    icon: <ListTree fontSize="small" />,
   },
   "admin-learning-resources": {
     title: LEARNING_RESOURCE_WORKSPACE_LABEL,
     description: LEARNING_RESOURCE_WORKSPACE_DESCRIPTION,
-    icon: <ListTree className="h-5 w-5" />,
+    icon: <ListTree fontSize="small" />,
   },
   "admin-learning-structure": {
     title: COURSE_STRUCTURE_WORKSPACE_LABEL,
     description: COURSE_STRUCTURE_WORKSPACE_DESCRIPTION,
-    icon: <ListTree className="h-5 w-5" />,
+    icon: <ListTree fontSize="small" />,
   },
   "admin-learning-resource-list": {
     title: "Tài liệu",
     description: "Tra cứu và cập nhật học liệu đã gắn vào từng vị trí trong cấu trúc môn học.",
-    icon: <LibraryBig className="h-5 w-5" />,
+    icon: <LibraryBig fontSize="small" />,
   },
   "admin-learning-resource-upload": {
     title: "Gắn link",
     description: "Dán link Google Drive/Google Slides và chọn nơi gắn trong cây học liệu.",
-    icon: <LinkIcon className="h-5 w-5" />,
+    icon: <LinkIcon fontSize="small" />,
   },
   "admin-learning-resource-publish": {
     title: "Xuất bản",
     description: "Kiểm tra trạng thái sẵn sàng trước khi hiển thị trên LMS.",
-    icon: <CheckCircle2 className="h-5 w-5" />,
+    icon: <CheckCircle2 fontSize="small" />,
   },
 };
 
 function LearningResourceAuthoringSkeleton() {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3" aria-label="Đang tải quản lý học liệu">
-      <div className="flex h-12 items-center gap-3 rounded-lg border border-[rgba(145,158,171,0.2)] bg-white px-4">
+    <Box aria-label="Đang tải quản lý học liệu" sx={{ display: "flex", flexDirection: "column", gap: 1.5, height: "100%", minHeight: 0 }}>
+      <Box sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, display: "flex", gap: 1.5, height: 48, px: 2 }}>
         <Skeleton variant="rounded" width={28} height={28} />
         <Skeleton variant="rounded" height={32} sx={{ flex: 1, maxWidth: 420 }} />
         <Skeleton variant="rounded" width={220} height={32} />
-      </div>
-      <div className="grid min-h-[560px] flex-1 grid-cols-1 overflow-hidden rounded-lg border border-[rgba(145,158,171,0.2)] bg-white lg:grid-cols-[250px_minmax(0,1fr)]">
-        <div className="space-y-2 border-b border-[rgba(145,158,171,0.2)] p-3 lg:border-b-0 lg:border-r">
+      </Box>
+      <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, display: "grid", flex: 1, gridTemplateColumns: { xs: "1fr", lg: "250px minmax(0, 1fr)" }, minHeight: 560, overflow: "hidden" }}>
+        <Box sx={{ borderBottom: { xs: 1, lg: 0 }, borderColor: "divider", borderRight: { lg: 1 }, display: "flex", flexDirection: "column", gap: 1, p: 1.5 }}>
           {Array.from({ length: 9 }, (_, index) => (
             <Skeleton key={index} variant="rounded" height={30} sx={{ width: `${72 + (index % 3) * 8}%` }} />
           ))}
-        </div>
-        <div className="grid grid-cols-1 content-start gap-4 p-3 sm:grid-cols-2 lg:grid-cols-3 lg:p-5">
+        </Box>
+        <Box sx={{ alignContent: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" }, p: { xs: 1.5, lg: 2.5 } }}>
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} variant="rounded" height={132} />
           ))}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf: DashboardLeaf; onOpenLeaf?: (leafId: string) => void }) {
@@ -293,7 +294,7 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
   return loading ? (
     <LearningResourceAuthoringSkeleton />
   ) : (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, height: "100%", minHeight: 0 }}>
       {currentScreen === "subjects" ? (
         <SubjectsScreen
           subjects={filteredSubjects}
@@ -366,6 +367,6 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
         setSelectedNodeId={setSelectedNodeId}
         updateLocalContentItem={updateLocalContentItem}
       />
-    </div>
+    </Box>
   );
 }

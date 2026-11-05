@@ -1,5 +1,4 @@
 import Box from "@mui/material/Box";
-import { cn } from "@/lib/utils";
 
 type DashboardSegmentOption = {
   value: string;
@@ -16,24 +15,47 @@ export function DashboardSegmentedControl({
   onChange: (value: string) => void;
 }) {
   return (
-    <Box className="inline-flex items-center gap-1 rounded-xl border p-1 shadow-none" sx={{ bgcolor: "background.default", borderColor: "divider" }}>
+    <Box
+      sx={{
+        alignItems: "center",
+        bgcolor: "background.default",
+        border: 1,
+        borderColor: "divider",
+        borderRadius: 1.5,
+        display: "inline-flex",
+        gap: 0.5,
+        p: 0.5,
+      }}
+    >
       {options.map((option) => {
         const active = option.value === value;
 
         return (
-          <button
+          <Box
+            component="button"
             key={option.value}
             type="button"
             onClick={() => onChange(option.value)}
-            className={cn(
-              "relative min-h-7 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-all",
-              active
-                ? "bg-white text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            sx={{
+              bgcolor: active ? "background.paper" : "transparent",
+              border: 0,
+              borderRadius: 1,
+              boxShadow: active ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+              color: active ? "text.primary" : "text.secondary",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              fontWeight: "fontWeightMedium",
+              minHeight: 28,
+              px: 1.5,
+              position: "relative",
+              transition: "all 0.15s",
+              typography: "caption",
+              whiteSpace: "nowrap",
+              "&:hover": { color: "text.primary" },
+            }}
           >
             {option.label}
-          </button>
+          </Box>
         );
       })}
     </Box>

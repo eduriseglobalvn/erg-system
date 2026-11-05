@@ -62,13 +62,13 @@ export function getNodeIcon(node: StudioNode, expanded?: boolean) {
     return <TaxonomyIcon iconId={node.metadata?.iconId} iconColor={node.metadata?.iconColor} role={taxonomyRole} open={expanded} />;
   }
   if (displayKind === "lecture") {
-    return <Presentation className="h-4 w-4" />;
+    return <Presentation fontSize="small" />;
   }
   if (displayKind === "exercise") {
-    return <FileCheck className="h-4 w-4" />;
+    return <FileCheck fontSize="small" />;
   }
   if (displayKind === "resource") {
-    return <FileText className="h-4 w-4" />;
+    return <FileText fontSize="small" />;
   }
   if (
     node.kind === "group" ||
@@ -84,38 +84,38 @@ export function getNodeIcon(node: StudioNode, expanded?: boolean) {
     return <WindowsFolderIcon open={expanded} />;
   }
   if (node.kind === "topic") {
-    return <FileText className="h-4 w-4" />;
+    return <FileText fontSize="small" />;
   }
 
   const text = `${node.label} ${node.description ?? ""}`.toLowerCase();
   if (text.includes("audio") || text.includes("âm thanh") || text.includes("phát âm")) {
-    return <Headphones className="h-4 w-4" />;
+    return <Headphones fontSize="small" />;
   }
   if (text.includes("ppt") || text.includes("slide") || text.includes("bài giảng điện tử") || text.includes("presentation")) {
-    return <Presentation className="h-4 w-4" />;
+    return <Presentation fontSize="small" />;
   }
   if (text.includes("giáo án") || text.includes("kế hoạch")) {
-    return <ClipboardList className="h-4 w-4" />;
+    return <ClipboardList fontSize="small" />;
   }
   if (text.includes("kiểm tra") || text.includes("quiz") || text.includes("question") || text.includes("bài tập")) {
-    return <FileCheck className="h-4 w-4" />;
+    return <FileCheck fontSize="small" />;
   }
   if (text.includes("video") || text.includes("hoạt hình")) {
-    return <Video className="h-4 w-4" />;
+    return <Video fontSize="small" />;
   }
   if (text.includes("tranh") || text.includes("ảnh") || text.includes("image")) {
-    return <ImageIcon className="h-4 w-4" />;
+    return <ImageIcon fontSize="small" />;
   }
   if (text.includes("link") || text.includes("liên kết")) {
-    return <LinkIcon className="h-4 w-4" />;
+    return <LinkIcon fontSize="small" />;
   }
   if (text.includes("sách") || text.includes("giáo trình")) {
-    return <BookMarked className="h-4 w-4" />;
+    return <BookMarked fontSize="small" />;
   }
   if (text.includes("unit") || text.includes("lesson") || text.includes("bài ")) {
-    return <GraduationCap className="h-4 w-4" />;
+    return <GraduationCap fontSize="small" />;
   }
-  return <HelpCircle className="h-4 w-4" />;
+  return <HelpCircle fontSize="small" />;
 }
 
 export function getNodeTileIcon(node: StudioNode, expanded?: boolean) {

@@ -123,7 +123,8 @@ describe("submit is always available", () => {
 
   it("mobile bookmark target is at least 44px", () => {
     render(mobile());
-    expect(screen.getByRole("button", { name: "Đánh dấu câu hỏi" }).className).toContain("h-11 w-11");
+    const style = getComputedStyle(screen.getByRole("button", { name: "Đánh dấu câu hỏi" }));
+    expect([style.height, style.width]).toEqual(["44px", "44px"]);
   });
 
   it("mobile intro shows the time limit", () => {

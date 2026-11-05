@@ -1,6 +1,22 @@
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import { useI18n } from "@/platform/i18n";
 
 type RecentServerDraft = { id: string; title: string; questionCount?: number | null };
+
+const bannerSx = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  borderBottom: 1,
+  borderColor: "divider",
+  bgcolor: (theme) => alpha(theme.palette.info.main, 0.08),
+  color: "info.dark",
+  px: 3,
+  py: 1,
+  typography: "caption",
+} satisfies SxProps<Theme>;
 
 export function QuizEditorWorkspaceBanners({
   importNoticeCount,
@@ -24,39 +40,31 @@ export function QuizEditorWorkspaceBanners({
   return (
     <>
       {importNoticeCount > 0 ? (
-        <div className="border-b border-[#d7e0eb] bg-[#fff8ee] px-6 py-3 text-sm text-[#8d4a12]">
+        <Box sx={{ borderBottom: 1, borderColor: "divider", bgcolor: (theme) => alpha(theme.palette.warning.main, 0.08), color: "warning.dark", px: 3, py: 1.5, typography: "body2" }}>
           {t("sidebar.questionBank")}: {importNoticeCount} {t("common.questions").toLowerCase()} đã được đưa vào đề nháp hiện tại.
-        </div>
+        </Box>
       ) : null}
 
       {openedQuizId ? (
-        <div className="flex items-center justify-between border-b border-[#bae6fd] bg-[#f0f9ff] px-6 py-2 text-xs text-[#0369a1]">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">💡 Bản nháp máy chủ đang mở:</span>
+        <Box sx={bannerSx}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>💡 Bản nháp máy chủ đang mở:</Box>
             <span>"{openedQuizTitle}" ({openedQuestionCount} câu hỏi)</span>
-          </div>
-          <button
-            type="button"
-            onClick={onCreateNewQuiz}
-            className="rounded border border-[#0284c7] bg-white px-2.5 py-1 font-semibold text-[#0284c7] shadow-sm transition hover:bg-[#e0f2fe]"
-          >
+          </Box>
+          <Button type="button" variant="outlined" size="small" onClick={onCreateNewQuiz}>
             + Tạo bài kiểm tra mới
-          </button>
-        </div>
+          </Button>
+        </Box>
       ) : recentServerDraft ? (
-        <div className="flex items-center justify-between border-b border-[#bae6fd] bg-[#f0f9ff] px-6 py-2 text-xs text-[#0369a1]">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">💡 Bản nháp gần nhất trên máy chủ:</span>
+        <Box sx={bannerSx}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>💡 Bản nháp gần nhất trên máy chủ:</Box>
             <span>"{recentServerDraft.title}" ({recentServerDraft.questionCount || 0} câu hỏi)</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenRecentDraft(recentServerDraft.id)}
-            className="rounded bg-[#0284c7] px-3 py-1 font-semibold text-white shadow-sm transition hover:bg-[#0369a1]"
-          >
+          </Box>
+          <Button type="button" variant="contained" size="small" onClick={() => onOpenRecentDraft(recentServerDraft.id)}>
             Mở bản nháp này
-          </button>
-        </div>
+          </Button>
+        </Box>
       ) : null}
     </>
   );

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import PreviewIcon from "@mui/icons-material/Visibility";
+import Box from "@mui/material/Box";
 
 import {
   getQuizThemeStyle,
@@ -13,7 +14,7 @@ import type {
   QuizInformationPage,
   QuizPlayerTemplate,
 } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
+import { cn } from "@/utils/cn";
 import { AppSelect } from "@/components/erg-mui/app-select";
 
 type PlayerTemplatePreviewScreen = "info" | "question";
@@ -75,20 +76,20 @@ export function PlayerTemplateDialog({
       >
         <div className="classic-editor__dialog-titlebar">
           <div className="classic-editor__dialog-title">
-            <PaletteOutlinedIcon className="h-4 w-4 text-[#41688f]" sx={{ fontSize: "1em" }} />
+            <PaletteOutlinedIcon sx={{ fontSize: "1em", color: "primary.main" }} />
             <span>{t("quiz.playerTemplate")}</span>
           </div>
           <button type="button" className="classic-editor__dialog-close" onClick={onClose}>
-            <CloseIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <CloseIcon sx={{ fontSize: "1em" }} />
           </button>
         </div>
 
         <div className="classic-editor__player-template-layout">
           <section className="classic-editor__player-template-themes">
             <div className="classic-editor__property-section-title">{t("common.player")}</div>
-            <div className="rounded-lg border border-[#d7e0eb] bg-white px-4 py-4 text-sm leading-6 text-[#526179]">
+            <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", p: 2, typography: "body2", color: "text.secondary" }}>
               {t("quiz.playerTemplate")} hiện dùng một giao diện mặc định thống nhất để giáo viên tập trung vào bố cục, điều hướng và trải nghiệm làm bài.
-            </div>
+            </Box>
           </section>
 
           <section className="classic-editor__player-template-sidebar">
@@ -455,7 +456,7 @@ export function PlayerTemplateDialog({
                 </div>
 
                 <div className="classic-editor__player-preview-meta">
-                  <PreviewIcon className="h-4 w-4 text-[#5c7da5]" sx={{ fontSize: "1em" }} />
+                  <PreviewIcon sx={{ fontSize: "1em", color: "text.secondary" }} />
                   <span>
                     {draft.soundEffect === "subtle"
                       ? t("quiz.playerTemplateSoundOn")

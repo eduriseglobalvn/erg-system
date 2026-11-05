@@ -1,4 +1,11 @@
-import { Circle, Eye, EyeOff, Plus, Square, Trash2, MousePointer2 } from "lucide-react";
+import AddIcon from "@mui/icons-material/Add";
+import Box from "@mui/material/Box";
+import CircleOutlinedIcon from "@mui/icons-material/CircleOutlined";
+import CropSquareIcon from "@mui/icons-material/CropSquare";
+import DeleteIcon from "@mui/icons-material/Delete";
+import NearMeIcon from "@mui/icons-material/NearMe";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import type { RefObject } from "react";
 
 import type { HotspotArea, Question } from "@/domain/quiz/types";
@@ -42,7 +49,7 @@ export function HotspotAuthoring({
           aria-label="Hình chữ nhật"
           title="Hình chữ nhật"
         >
-          <Square />
+          <CropSquareIcon />
         </button>
         <button
           type="button"
@@ -51,10 +58,10 @@ export function HotspotAuthoring({
           aria-label="Hình tròn"
           title="Hình tròn"
         >
-          <Circle />
+          <CircleOutlinedIcon />
         </button>
         <button type="button" className="is-icon" disabled aria-label="Vẽ tự do" title="Vẽ tự do">
-          <MousePointer2 />
+          <NearMeIcon />
         </button>
         <span className="hotspot-authoring-divider" />
         <button
@@ -64,7 +71,7 @@ export function HotspotAuthoring({
           aria-label={activeArea?.visible === false ? "Ẩn vùng" : "Hiện vùng"}
           title={activeArea?.visible === false ? "Ẩn vùng" : "Hiện vùng"}
         >
-          {activeArea?.visible === false ? <EyeOff /> : <Eye />}
+          {activeArea?.visible === false ? <VisibilityOffIcon /> : <VisibilityIcon />}
         </button>
         <label className="hotspot-authoring-count">
           <span>Số vùng</span>
@@ -77,12 +84,12 @@ export function HotspotAuthoring({
           />
         </label>
         <button type="button" onClick={() => addArea()}>
-          <Plus className="h-3.5 w-3.5" />
+          <AddIcon fontSize="inherit" />
           Thêm vùng
         </button>
         {activeArea && areas.length > 1 ? (
           <button type="button" className="is-danger is-icon" onClick={() => removeArea(activeArea.id)} aria-label="Xóa vùng" title="Xóa vùng">
-            <Trash2 />
+            <DeleteIcon />
           </button>
         ) : null}
       </div>
@@ -126,10 +133,11 @@ export function HotspotAuthoring({
           onPickArea(event.clientX, event.clientY, imageRef.current);
         }}
       >
-        <img
+        <Box
+          component="img"
           src={question.hotspotImage.url}
           alt={question.title}
-          className="block h-full w-full object-contain"
+          sx={{ display: "block", height: "100%", objectFit: "contain", width: "100%" }}
         />
         {areas.map((area, index) => (
           <HotspotEditableArea

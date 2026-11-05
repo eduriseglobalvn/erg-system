@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import { useState } from "react";
 
 import {
@@ -6,60 +8,27 @@ import {
   type SocialReactionSummary as SocialReactionSummaryType,
 } from "@/types/social-reactions";
 import { useDebouncedCallback } from "@/hooks/use-paced-callback";
-import { cn } from "@/lib/utils";
+
+const LIKE_BLUE = "#1877f2";
+const LOVE_RED = "#f33e58";
+const WARM_YELLOW = "#f7b125";
+const ANGRY_ORANGE = "#e9710f";
 
 type ReactionVisual = {
-  activeClassName: string;
+  activeColor: string;
   glyph: string;
-  glyphClassName?: string;
+  liftGlyph?: boolean;
   label: string;
-  pickerClassName: string;
 };
 
 const reactionVisuals: Record<SocialReactionKey, ReactionVisual> = {
-  like: {
-    activeClassName: "text-[#1877f2]",
-    glyph: "👍",
-    label: "Thích",
-    pickerClassName: "bg-[#1877f2]",
-  },
-  love: {
-    activeClassName: "text-[#f33e58]",
-    glyph: "❤",
-    glyphClassName: "translate-y-[-1px] text-white",
-    label: "Yêu thích",
-    pickerClassName: "bg-[#f33e58]",
-  },
-  care: {
-    activeClassName: "text-[#f7b125]",
-    glyph: "🥰",
-    label: "Thương thương",
-    pickerClassName: "bg-[#f7b125]",
-  },
-  haha: {
-    activeClassName: "text-[#f7b125]",
-    glyph: "😆",
-    label: "Haha",
-    pickerClassName: "bg-[#f7b125]",
-  },
-  wow: {
-    activeClassName: "text-[#f7b125]",
-    glyph: "😮",
-    label: "Wow",
-    pickerClassName: "bg-[#f7b125]",
-  },
-  sad: {
-    activeClassName: "text-[#f7b125]",
-    glyph: "😢",
-    label: "Buồn",
-    pickerClassName: "bg-[#f7b125]",
-  },
-  angry: {
-    activeClassName: "text-[#e9710f]",
-    glyph: "😡",
-    label: "Phẫn nộ",
-    pickerClassName: "bg-[#e9710f]",
-  },
+  like: { activeColor: LIKE_BLUE, glyph: "👍", label: "Thích" },
+  love: { activeColor: LOVE_RED, glyph: "❤", liftGlyph: true, label: "Yêu thích" },
+  care: { activeColor: WARM_YELLOW, glyph: "🥰", label: "Thương thương" },
+  haha: { activeColor: WARM_YELLOW, glyph: "😆", label: "Haha" },
+  wow: { activeColor: WARM_YELLOW, glyph: "😮", label: "Wow" },
+  sad: { activeColor: WARM_YELLOW, glyph: "😢", label: "Buồn" },
+  angry: { activeColor: ANGRY_ORANGE, glyph: "😡", label: "Phẫn nộ" },
 };
 
 type SocialReactionActionProps = {
@@ -95,43 +64,71 @@ export function SocialReactionAction({
   }
 
   return (
-    <div
-      className="relative inline-flex justify-center"
+    <Box
+      sx={{ display: "inline-flex", justifyContent: "center", position: "relative" }}
       onBlur={scheduleClose}
       onFocus={openPicker}
       onMouseEnter={openPicker}
       onMouseLeave={scheduleClose}
     >
-      <button
-        className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition",
-          compact ? "h-auto p-0 text-xs hover:text-[#1877f2]" : "h-10 w-full text-sm hover:bg-slate-100",
-          activeMeta ? activeMeta.activeClassName : "text-slate-600",
-        )}
+      <ButtonBase
+        sx={{
+          alignItems: "center",
+          borderRadius: 2,
+          color: activeMeta ? activeMeta.activeColor : "text.secondary",
+          display: "inline-flex",
+          fontWeight: "fontWeightMedium",
+          gap: 1,
+          height: compact ? "auto" : 40,
+          justifyContent: "center",
+          p: compact ? 0 : undefined,
+          transition: "background-color 0.15s, color 0.15s",
+          typography: compact ? "caption" : "body2",
+          width: compact ? undefined : "100%",
+          "&:hover": compact ? { color: LIKE_BLUE } : { bgcolor: "action.hover" },
+        }}
         type="button"
         onClick={() => onReaction(activeReaction ?? "like")}
         onMouseEnter={openPicker}
       >
-        <span className={cn("grid h-5 w-5 place-items-center text-base leading-none transition-transform", activeMeta && "scale-110")}>
+        <Box
+          component="span"
+          sx={{ display: "grid", height: 20, lineHeight: 1, placeItems: "center", transform: activeMeta ? "scale(1.1)" : "none", transition: "transform 0.15s", typography: "body1", width: 20 }}
+        >
           {activeMeta ? activeMeta.glyph : reactionVisuals.like.glyph}
-        </span>
+        </Box>
         {activeMeta ? activeMeta.label : idleLabel}
-      </button>
+      </ButtonBase>
 
-      <div
-        className={cn(
-          "absolute bottom-full left-1/2 z-50 mb-1.5 flex h-[50px] -translate-x-1/2 items-center gap-0 rounded-full border border-black/10 bg-white px-1.5 shadow-sm transition-[opacity,transform] duration-150 ease-out",
-          pickerOpen ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-1.5 scale-95 opacity-0",
-        )}
+      <Box
+        sx={{
+          alignItems: "center",
+          bgcolor: "common.white",
+          border: "1px solid rgba(0,0,0,0.1)",
+          borderRadius: 9999,
+          bottom: "100%",
+          boxShadow: 1,
+          display: "flex",
+          height: 50,
+          left: "50%",
+          mb: 0.75,
+          opacity: pickerOpen ? 1 : 0,
+          pointerEvents: pickerOpen ? "auto" : "none",
+          position: "absolute",
+          px: 0.75,
+          transform: `translateX(-50%) translateY(${pickerOpen ? 0 : 6}px) scale(${pickerOpen ? 1 : 0.95})`,
+          transition: "opacity 150ms ease-out, transform 150ms ease-out",
+          zIndex: 50,
+        }}
         onMouseEnter={openPicker}
         onMouseLeave={scheduleClose}
       >
-        <span className="absolute left-0 right-0 top-full h-3" />
+        <Box component="span" sx={{ height: 12, left: 0, position: "absolute", right: 0, top: "100%" }} />
         {socialReactionKeys.map((reaction) => (
-          <button
+          <ButtonBase
             key={reaction}
             aria-label={reactionVisuals[reaction].label}
-            className="relative grid h-11 w-11 place-items-center rounded-full transition duration-150 ease-out hover:bg-slate-50"
+            sx={{ borderRadius: "50%", display: "grid", height: 44, placeItems: "center", position: "relative", transition: "background-color 0.15s", width: 44, "&:hover": { bgcolor: "action.hover" } }}
             title={reactionVisuals[reaction].label}
             type="button"
             onClick={(event) => {
@@ -141,10 +138,10 @@ export function SocialReactionAction({
             onMouseDown={(event) => event.preventDefault()}
           >
             <SocialReactionGlyph reaction={reaction} selected={activeReaction === reaction} size="picker" />
-          </button>
+          </ButtonBase>
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -162,14 +159,14 @@ export function SocialReactionSummary({ emptyLabel = "Hãy là người đầu t
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="flex -space-x-1">
+    <Box sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0 }}>
+      <Box component="span" sx={{ display: "flex", "& > * + *": { ml: -0.5 } }}>
         {activeReactions.map((reaction) => (
           <SocialReactionGlyph key={reaction} reaction={reaction} size="summary" />
         ))}
-      </span>
-      <span className="truncate">{total}</span>
-    </div>
+      </Box>
+      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{total}</Box>
+    </Box>
   );
 }
 
@@ -181,12 +178,18 @@ export function SocialReactionCountBadge({ reactions, total }: SocialReactionSum
   }
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-white px-1.5 py-0.5 shadow-sm">
+    <Box component="span" sx={{ alignItems: "center", bgcolor: "common.white", borderRadius: 9999, boxShadow: 1, display: "inline-flex", gap: 0.5, px: 0.75, py: 0.25 }}>
       <SocialReactionGlyph reaction={topReaction} size="tiny" />
       {total}
-    </span>
+    </Box>
   );
 }
+
+const glyphSizes = {
+  picker: { box: 40, emoji: "2rem", circle: "1.5rem", ring: 2 },
+  summary: { box: 24, emoji: "1.125rem", circle: "0.8125rem", ring: 2 },
+  tiny: { box: 16, emoji: "0.75rem", circle: "0.5625rem", ring: 1 },
+} as const;
 
 function SocialReactionGlyph({
   reaction,
@@ -199,19 +202,26 @@ function SocialReactionGlyph({
 }) {
   const visual = reactionVisuals[reaction];
   const isCircleReaction = reaction === "like" || reaction === "love";
+  const dims = glyphSizes[size];
+  const ring = selected ? 3 : isCircleReaction ? dims.ring : 0;
 
   return (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-full ring-white",
-        isCircleReaction ? cn("text-white shadow-sm", visual.pickerClassName) : "bg-transparent shadow-none",
-        size === "picker" && cn("h-10 w-10 text-[32px]", isCircleReaction && "text-[24px] ring-2"),
-        size === "summary" && cn("h-6 w-6 text-[18px]", isCircleReaction && "text-[13px] ring-2"),
-        size === "tiny" && cn("h-4 w-4 text-[12px]", isCircleReaction && "text-[9px] ring-1"),
-        selected && "shadow-sm ring-[3px]",
-      )}
+    <Box
+      component="span"
+      sx={{
+        bgcolor: isCircleReaction ? visual.activeColor : "transparent",
+        borderRadius: "50%",
+        boxShadow: [ring ? `0 0 0 ${ring}px white` : null, isCircleReaction || selected ? "0 1px 2px rgba(0,0,0,0.12)" : null].filter(Boolean).join(", ") || "none",
+        color: isCircleReaction ? "common.white" : undefined,
+        display: "grid",
+        flexShrink: 0,
+        fontSize: isCircleReaction ? dims.circle : dims.emoji,
+        height: dims.box,
+        placeItems: "center",
+        width: dims.box,
+      }}
     >
-      <span className={cn("leading-none", visual.glyphClassName)}>{visual.glyph}</span>
-    </span>
+      <Box component="span" sx={{ color: visual.liftGlyph ? "common.white" : undefined, lineHeight: 1, transform: visual.liftGlyph ? "translateY(-1px)" : undefined }}>{visual.glyph}</Box>
+    </Box>
   );
 }

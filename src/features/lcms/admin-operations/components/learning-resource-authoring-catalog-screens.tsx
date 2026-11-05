@@ -9,10 +9,14 @@ import Pencil from "@mui/icons-material/Edit";
 import Plus from "@mui/icons-material/Add";
 import Settings2 from "@mui/icons-material/Tune";
 import Trash2 from "@mui/icons-material/DeleteOutlined";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgEmptyState } from "@/components/erg-mui";
@@ -32,7 +36,9 @@ import { summarizeLearningResourcePublishReadiness } from "@/features/lcms/admin
 import { getPublishStatusLabel } from "@/features/lcms/admin-operations/components/learning-resource-authoring-utils";
 import type { StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
 import { resolveResourceCurriculumLocation } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
-import { cn } from "@/lib/utils";
+
+const SUBJECT_GRID_COLUMNS = "minmax(0, 1fr) repeat(4, 120px)";
+const HEADER_ROW_SX = { alignItems: "center", display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 1.5, justifyContent: { md: "space-between" } } as const;
 
 export function SubjectsScreen({
   subjects,
@@ -58,59 +64,72 @@ export function SubjectsScreen({
   onLifecycleTransitioned?: () => void | Promise<void>;
 }) {
   return (
-    <div className="grid h-full min-h-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <Card className="flex min-h-0 flex-col">
+    <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 360px" }, height: "100%", minHeight: 0 }}>
+      <Card sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
         <AuthoringCardHeader>
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div>
+          <Box sx={{ ...HEADER_ROW_SX, alignItems: { md: "center" } }}>
+            <Box>
               <AuthoringCardTitle>Danh sách môn học</AuthoringCardTitle>
               <AuthoringCardDescription>Mỗi môn có thể có nhiều level, chủ đề và học liệu khác nhau.</AuthoringCardDescription>
-            </div>
-            <div className="flex flex-wrap justify-end gap-2">
+            </Box>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "flex-end" }}>
               <Button
                 type="button"
                 variant="outlined"
                 onClick={onOpenStructure}
-                startIcon={<LibraryBig className="h-4 w-4" />}
+                startIcon={<LibraryBig fontSize="small" />}
                 title="Mở cấu trúc để chọn chủ đề và tạo tài nguyên"
               >
                 Tạo tài nguyên
               </Button>
-              <Button type="button" variant="contained" onClick={onCreateSubject} startIcon={<Plus className="h-4 w-4" />} className="bg-[var(--erg-blue)] hover:bg-[var(--erg-blue-hover)]">
+              <Button type="button" variant="contained" onClick={onCreateSubject} startIcon={<Plus fontSize="small" />}>
                 Tạo môn học
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm môn học, chương trình, bộ sách" />
         </AuthoringCardHeader>
-        <CardContent className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-[#e0e4ea] [scrollbar-gutter:stable]">
-            <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_120px_120px_120px_120px] bg-[#f7f8fa] px-4 py-3 text-[11px] font-semibold text-slate-600">
-              <span>Môn học</span><span>Level</span><span>Tài liệu</span><span>Trạng thái</span><span className="text-right">Thao tác</span>
-            </div>
+        <CardContent sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
+          <Box sx={{ border: 1, borderColor: "divider", borderRadius: 2, flex: 1, minHeight: 0, overflowY: "auto", scrollbarGutter: "stable" }}>
+            <Box
+              sx={{ bgcolor: "background.default", display: "grid", gridTemplateColumns: SUBJECT_GRID_COLUMNS, position: "sticky", px: 2, py: 1.5, top: 0, typography: "caption", fontWeight: "fontWeightMedium", zIndex: 10 }}
+            >
+              <span>Môn học</span><span>Level</span><span>Tài liệu</span><span>Trạng thái</span><Box component="span" sx={{ textAlign: "right" }}>Thao tác</Box>
+            </Box>
             {subjects.map((subject) => (
-              <div
+              <Box
                 key={subject.id}
                 onClick={() => onSelectSubject(subject.id)}
-                className={cn(
-                  "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_120px_120px_120px_120px] items-center gap-3 border-t border-[#e0e4ea] px-4 py-4 text-left hover:bg-[#f7f8fa]",
-                  selectedSubject?.id === subject.id ? "bg-[#ebf3fc]" : "bg-white",
-                )}
+                sx={{
+                  alignItems: "center",
+                  bgcolor: selectedSubject?.id === subject.id ? (theme) => alpha(theme.palette.primary.main, 0.08) : "background.paper",
+                  borderTop: 1,
+                  borderColor: "divider",
+                  cursor: "pointer",
+                  display: "grid",
+                  gap: 1.5,
+                  gridTemplateColumns: SUBJECT_GRID_COLUMNS,
+                  px: 2,
+                  py: 2,
+                  textAlign: "left",
+                  width: "100%",
+                  "&:hover": { bgcolor: "action.hover" },
+                }}
               >
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-slate-950">{subject.label}</span>
-                  <span className="mt-1 block truncate text-sm text-slate-500">{subject.description || "Chưa có mô tả."}</span>
-                </span>
-                <span className="text-sm font-semibold text-slate-700">{subject.groupCount}</span>
-                <span className="text-sm font-semibold text-slate-700">{subject.resourceCount}</span>
+                <Box component="span" sx={{ minWidth: 0 }}>
+                  <Typography component="span" noWrap sx={{ display: "block", fontWeight: "fontWeightMedium" }} variant="body1">{subject.label}</Typography>
+                  <Typography color="text.secondary" component="span" noWrap sx={{ display: "block", mt: 0.5 }} variant="body2">{subject.description || "Chưa có mô tả."}</Typography>
+                </Box>
+                <Typography component="span" sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{subject.groupCount}</Typography>
+                <Typography component="span" sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{subject.resourceCount}</Typography>
                 <span><Chip label={getPublishStatusLabel(subject.status)} size="small" variant={subject.status === "ACTIVE" || subject.status === "active" ? "filled" : "outlined"} color={subject.status === "ACTIVE" || subject.status === "active" ? "success" : "default"} /></span>
-                <span className="flex justify-end gap-2">
-                  <Button type="button" variant="outlined" size="small" onClick={(event) => { event.stopPropagation(); onEditSubject(subject); }}><Pencil className="h-4 w-4" /></Button>
-                  <Button type="button" variant="outlined" size="small" onClick={(event) => { event.stopPropagation(); onDeleteSubject(subject); }}><Trash2 className="h-4 w-4" /></Button>
-                </span>
-              </div>
+                <Box component="span" sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
+                  <Button type="button" variant="outlined" size="small" aria-label={`Sửa ${subject.label}`} onClick={(event) => { event.stopPropagation(); onEditSubject(subject); }}><Pencil fontSize="small" /></Button>
+                  <Button type="button" variant="outlined" size="small" aria-label={`Xóa ${subject.label}`} onClick={(event) => { event.stopPropagation(); onDeleteSubject(subject); }}><Trash2 fontSize="small" /></Button>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -119,13 +138,13 @@ export function SubjectsScreen({
           <AuthoringCardTitle>Môn đang chọn</AuthoringCardTitle>
           <AuthoringCardDescription>Thông tin tổng quát trước khi vào cấu trúc.</AuthoringCardDescription>
         </AuthoringCardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {selectedSubject ? (
             <>
-              <div className="rounded-lg border border-[#e0e4ea] bg-[#fafbfc] p-5">
-                <div className="text-xl font-medium text-slate-950">{selectedSubject.label}</div>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{selectedSubject.description || "Môn này chưa có mô tả."}</p>
-              </div>
+              <Box sx={{ bgcolor: "background.default", border: 1, borderColor: "divider", borderRadius: 2, p: 2.5 }}>
+                <Typography component="div" sx={{ fontWeight: "fontWeightMedium" }} variant="h6">{selectedSubject.label}</Typography>
+                <Typography color="text.secondary" component="p" sx={{ mt: 1 }} variant="body2">{selectedSubject.description || "Môn này chưa có mô tả."}</Typography>
+              </Box>
               <InfoRow label="Level" value={`${selectedSubject.groupCount} level`} />
               <InfoRow label="Chủ đề" value={`${selectedSubject.lessonCount} chủ đề`} />
               <InfoRow label="Tài liệu" value={`${selectedSubject.resourceCount} tài liệu`} />
@@ -139,15 +158,15 @@ export function SubjectsScreen({
                 }}
                 onTransitioned={() => onLifecycleTransitioned?.()}
               />
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outlined" onClick={() => onEditSubject(selectedSubject)} startIcon={<Pencil className="h-4 w-4" />}>Sửa môn</Button>
-                <Button variant="contained" color="error" onClick={() => onDeleteSubject(selectedSubject)} startIcon={<Trash2 className="h-4 w-4" />}>Xóa</Button>
-              </div>
+              <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(2, 1fr)" }}>
+                <Button variant="outlined" onClick={() => onEditSubject(selectedSubject)} startIcon={<Pencil fontSize="small" />}>Sửa môn</Button>
+                <Button variant="outlined" color="error" onClick={() => onDeleteSubject(selectedSubject)} startIcon={<Trash2 fontSize="small" />}>Xóa</Button>
+              </Box>
             </>
           ) : <ErgEmptyState title="Chưa chọn môn" description="Chọn một môn ở danh sách để xem chi tiết." />}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 
@@ -170,40 +189,40 @@ export function ResourcesScreen({ subjects, resources, onLifecycleTransitioned }
   return (
     <Card>
       <AuthoringCardHeader>
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div><AuthoringCardTitle>Kho tài liệu</AuthoringCardTitle><AuthoringCardDescription>Cập nhật thông tin, trạng thái và nơi gắn tài liệu.</AuthoringCardDescription></div>
-          <Button variant="contained" startIcon={<LinkIcon className="h-4 w-4" />} className="bg-[var(--erg-blue)] hover:bg-[var(--erg-blue-hover)]">Gắn link tài liệu</Button>
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
+        <Box sx={HEADER_ROW_SX}>
+          <Box><AuthoringCardTitle>Kho tài liệu</AuthoringCardTitle><AuthoringCardDescription>Cập nhật thông tin, trạng thái và nơi gắn tài liệu.</AuthoringCardDescription></Box>
+          <Button variant="outlined" startIcon={<LinkIcon fontSize="small" />}>Gắn link tài liệu</Button>
+        </Box>
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" } }}>
           <SearchInput value={query} onChange={setQuery} placeholder="Tìm tài liệu hoặc vị trí trong cấu trúc" />
           <AppSelect value={subjectId} onChange={(event) => setSubjectId(event.target.value)} style={{ width: "100%" }}><option value="">Tất cả môn học</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.label}</option>)}</AppSelect>
           <AppSelect value={fileType} onChange={(event) => setFileType(event.target.value)} style={{ width: "100%" }}><option value="">Tất cả định dạng</option><option value="PDF">PDF</option><option value="PPTX">PPTX</option><option value="VIDEO">Video</option><option value="AUDIO">Audio</option><option value="QUIZ">Bài tập</option></AppSelect>
-        </div>
+        </Box>
       </AuthoringCardHeader>
       <CardContent>
         {visibleRows.length ? (
-          <div className="grid gap-3">
+          <Box sx={{ display: "grid", gap: 1.5 }}>
             {visibleRows.map(({ resource, location }) => (
-              <div key={resource.id} className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-4">
-                <span className="grid h-11 w-11 place-items-center rounded-lg bg-[var(--erg-blue-light)] text-[var(--erg-blue)]"><LibraryBig className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold text-slate-950">{resource.title}</div>
-                  <div className="mt-1 text-sm text-slate-500">{resource.fileTypeBadge || resource.selectedFileType} · {getPublishStatusLabel(resource.status)}</div>
-                  <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1 text-xs font-medium text-slate-600">
+              <Stack key={resource.id} direction="row" spacing={2} sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, p: 2 }}>
+                <Box component="span" sx={{ bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08), borderRadius: 2, color: "primary.main", display: "grid", height: 44, placeItems: "center", width: 44 }}><LibraryBig fontSize="medium" /></Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography noWrap sx={{ fontWeight: "fontWeightMedium" }} variant="body1">{resource.title}</Typography>
+                  <Typography color="text.secondary" sx={{ mt: 0.5 }} variant="body2">{resource.fileTypeBadge || resource.selectedFileType} · {getPublishStatusLabel(resource.status)}</Typography>
+                  <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.5, minWidth: 0, mt: 1 }}>
                     {location.pathLabels.map((label, index) => (
-                      <span className="flex min-w-0 items-center gap-1" key={`${resource.id}-${label}-${index}`}>
-                        {index ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" /> : null}
-                        <span className="max-w-52 truncate rounded bg-slate-100 px-2 py-1">{label}</span>
-                      </span>
+                      <Box component="span" sx={{ alignItems: "center", display: "flex", gap: 0.5, minWidth: 0 }} key={`${resource.id}-${label}-${index}`}>
+                        {index ? <ChevronRight fontSize="small" sx={{ color: "text.secondary", flexShrink: 0 }} /> : null}
+                        <Typography component="span" noWrap sx={{ bgcolor: "action.hover", borderRadius: 1, fontWeight: "fontWeightMedium", maxWidth: 208, px: 1, py: 0.5 }} variant="caption">{label}</Typography>
+                      </Box>
                     ))}
                     {!location.isResolved ? <Chip size="small" color="warning" variant="outlined" label="Chưa gắn đủ Level/Chủ đề" /> : null}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
                 <ContentLifecycleControls compact target={{ resourceKind: "CONTENT_ITEM", resourceId: resource.id, currentState: lifecycleStateFromStatus(resource.status), label: resource.title }} onTransitioned={() => onLifecycleTransitioned?.()} />
-                <Button variant="outlined" size="small" endIcon={<ArrowUpRight className="h-4 w-4" />}>Cập nhật</Button>
-              </div>
+                <Button variant="outlined" size="small" endIcon={<ArrowUpRight fontSize="small" />}>Cập nhật</Button>
+              </Stack>
             ))}
-          </div>
+          </Box>
         ) : <ErgEmptyState title={resources.length ? "Không tìm thấy tài liệu" : "Chưa có tài liệu"} description={resources.length ? "Thử đổi từ khóa hoặc bộ lọc môn học, định dạng." : "Tài liệu gắn trong Cấu trúc môn học sẽ tự động xuất hiện tại đây cùng đúng Level và Chủ đề."} />}
       </CardContent>
     </Card>
@@ -213,38 +232,38 @@ export function ResourcesScreen({ subjects, resources, onLifecycleTransitioned }
 export function PublishScreen({ subjects, resources, questions = [], quizBankItems = [], onLifecycleTransitioned }: { subjects: StudioSubject[]; resources: LearningResourceResourceCard[]; questions?: QuestionBankQuestion[]; quizBankItems?: QuizBankItem[]; onLifecycleTransitioned?: () => void | Promise<void> }) {
   const summary = summarizeLearningResourcePublishReadiness(subjects, resources);
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
+    <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "repeat(3, 1fr)" } }}>
       <PublishCard title="Môn học" value={summary.subjects} description="Sẵn sàng đưa vào catalog." />
       <PublishCard title="Tài liệu" value={summary.resources} description="Đang có trong kho học liệu." />
       <PublishCard title="Cần kiểm tra" value={summary.needsReview} description="Chưa ở trạng thái đã xuất bản." />
-      <Card className="lg:col-span-3">
+      <Card sx={{ gridColumn: { lg: "span 3" } }}>
         <AuthoringCardHeader><AuthoringCardTitle>Luồng xuất bản đề xuất</AuthoringCardTitle><AuthoringCardDescription>Tách khỏi màn hình tạo cấu trúc để admin kiểm tra trước khi public.</AuthoringCardDescription></AuthoringCardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-4">
-          <PublishStep icon={<BookOpen className="h-5 w-5" />} title="Môn học" description="Có tên, mô tả và trạng thái." />
-          <PublishStep icon={<ListTree className="h-5 w-5" />} title="Cấu trúc" description="Có môn học, level, chủ đề và học liệu." />
-          <PublishStep icon={<LinkIcon className="h-5 w-5" />} title="Tài liệu" description="Link tài liệu đã được gắn đúng vị trí." />
-          <PublishStep icon={<Settings2 className="h-5 w-5" />} title="Public" description="Kiểm tra visibility trước khi lên web." />
+        <CardContent sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" } }}>
+          <PublishStep icon={<BookOpen fontSize="medium" />} title="Môn học" description="Có tên, mô tả và trạng thái." />
+          <PublishStep icon={<ListTree fontSize="medium" />} title="Cấu trúc" description="Có môn học, level, chủ đề và học liệu." />
+          <PublishStep icon={<LinkIcon fontSize="medium" />} title="Tài liệu" description="Link tài liệu đã được gắn đúng vị trí." />
+          <PublishStep icon={<Settings2 fontSize="medium" />} title="Public" description="Kiểm tra visibility trước khi lên web." />
         </CardContent>
       </Card>
-      <Card className="lg:col-span-3">
+      <Card sx={{ gridColumn: { lg: "span 3" } }}>
         <AuthoringCardHeader>
           <AuthoringCardTitle>Governance nội dung</AuthoringCardTitle>
           <AuthoringCardDescription>Chuyển trạng thái qua contract lifecycle của BE; FE chỉ hiển thị trạng thái sau khi server xác nhận.</AuthoringCardDescription>
         </AuthoringCardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2">
+        <CardContent sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" } }}>
           {[...subjects.map((subject) => ({ id: subject.id, label: subject.label, kind: lifecycleResourceKindForTaxonomyKind("subject")!, status: subject.status })),
             ...resources.map((resource) => ({ id: resource.id, label: resource.title, kind: "CONTENT_ITEM" as const, status: resource.status })),
             ...questions.map((question) => ({ id: question.id, label: question.stem, kind: "QUESTION" as const, status: question.status })),
             ...quizBankItems.map((quiz) => ({ id: quiz.id, label: quiz.title, kind: "QUIZ" as const, status: quiz.status })),
           ].map((item) => (
-            <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3" key={`${item.kind}:${item.id}`}>
-              <div className="min-w-0"><div className="truncate text-sm font-semibold text-slate-900">{item.label}</div><div className="mt-0.5 text-xs text-slate-500">{item.kind}</div></div>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, justifyContent: "space-between", minWidth: 0, p: 1.5 }} key={`${item.kind}:${item.id}`}>
+              <Box sx={{ minWidth: 0 }}><Typography noWrap sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{item.label}</Typography><Typography color="text.secondary" component="div" sx={{ mt: 0.25 }} variant="caption">{item.kind}</Typography></Box>
               <ContentLifecycleControls compact target={{ resourceKind: item.kind, resourceId: item.id, currentState: lifecycleStateFromStatus(item.status), label: item.label }} onTransitioned={() => onLifecycleTransitioned?.()} />
-            </div>
+            </Stack>
           ))}
           {!subjects.length && !resources.length && !questions.length && !quizBankItems.length ? <ErgEmptyState title="Chưa có nội dung" description="Nội dung sẽ xuất hiện sau khi các workspace trả dữ liệu server." /> : null}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

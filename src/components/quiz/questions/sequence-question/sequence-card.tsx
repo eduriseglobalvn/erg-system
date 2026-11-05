@@ -1,6 +1,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import Box from "@mui/material/Box";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import type { SequenceItem } from "@/domain/quiz/types";
@@ -17,13 +18,13 @@ export function SequenceRowTarget({
   const { isOver, setNodeRef } = useDroppable({ id: `sequence-row:${rowId}` });
 
   return (
-    <div
+    <Box
       ref={setNodeRef}
-      className="rounded-xl transition"
+      sx={{ borderRadius: 1.5, transition: "background-color 150ms ease" }}
       style={isOver ? { backgroundColor: "rgba(0,0,136,0.06)", outline: "2px dashed rgba(0,0,136,0.18)", outlineOffset: 2 } : undefined}
     >
       {children}
-    </div>
+    </Box>
   );
 }
 
@@ -50,9 +51,9 @@ export function DraggableSequenceItem({
   });
 
   return (
-    <div
+    <Box
       ref={setNodeRef}
-      className="min-w-0 flex-1"
+      sx={{ flex: 1, minWidth: 0 }}
       style={{
         transform: CSS.Translate.toString(transform),
       }}
@@ -71,7 +72,7 @@ export function DraggableSequenceItem({
           ...(listeners as ButtonHTMLAttributes<HTMLButtonElement>),
         }}
       />
-    </div>
+    </Box>
   );
 }
 
@@ -98,59 +99,71 @@ export function SequenceCard({
   reviewIndex?: number;
   dragProps?: ButtonHTMLAttributes<HTMLButtonElement>;
 }) {
-  const stateClass =
+  const plain = !overlay && !active && !correct && !incorrect;
+  const stateSx =
     overlay || active
-      ? "border-[#c6b66a] bg-[#fff0a8] shadow-[0_16px_30px_rgba(15,23,42,0.12)]"
+      ? { bgcolor: "#fff0a8", borderColor: "#c6b66a", boxShadow: "0 16px 30px rgba(15,23,42,0.12)" }
       : correct
-        ? "border-[#8fb37f] bg-[#f4fff0]"
+        ? { bgcolor: "#f4fff0", borderColor: "#8fb37f" }
         : incorrect
-          ? "border-[#e1a6a0] bg-[#fff5f4]"
-          : "border-[#d1d5db] bg-white shadow-[0_8px_18px_rgba(15,23,42,0.06)] hover:border-[#b8bec8] hover:shadow-[0_12px_24px_rgba(15,23,42,0.09)]";
+          ? { bgcolor: "#fff5f4", borderColor: "#e1a6a0" }
+          : {
+              background: "linear-gradient(180deg, #ffffff, #fbfbfc)",
+              borderColor: "#d1d5db",
+              boxShadow: "0 8px 18px rgba(15,23,42,0.06)",
+              "&:hover": { borderColor: "#b8bec8", boxShadow: "0 12px 24px rgba(15,23,42,0.09)" },
+            };
 
   return (
-    <button
+    <Box
+      component="button"
       type="button"
-      className={`touch-none flex w-full items-center justify-between gap-2 border text-left text-slate-900 shadow-sm transition ${
-        compact
-          ? "min-h-[48px] rounded-lg px-4 py-2.5 text-[16px] font-semibold leading-6"
-          : "min-h-[calc(var(--quiz-control-height)+12px)] rounded-[10px] px-7 py-4 text-[var(--quiz-readable-size-lg)] font-semibold leading-[1.35]"
-      } ${stateClass} ${dragging ? "opacity-15" : ""} ${locked ? "cursor-default" : "cursor-grab"}`}
-      style={
-        !overlay && !active && !correct && !incorrect
-          ? {
-              background: "linear-gradient(180deg, #ffffff, #fbfbfc)",
-              color: "#174f91",
-              paddingLeft: compact ? undefined : "34px",
-            }
-          : { paddingLeft: compact ? undefined : "34px" }
-      }
+      sx={{
+        alignItems: "center",
+        border: "1px solid",
+        boxShadow: 1,
+        color: plain ? "#174f91" : "text.primary",
+        cursor: locked ? "default" : "grab",
+        display: "flex",
+        gap: 1,
+        justifyContent: "space-between",
+        opacity: dragging ? 0.15 : 1,
+        textAlign: "left",
+        touchAction: "none",
+        transition: "background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease",
+        width: "100%",
+        ...(compact
+          ? { borderRadius: 1.5, fontSize: "var(--quiz-control-text-size)", fontWeight: "fontWeightMedium", lineHeight: 1.5, minHeight: 48, px: 2, py: 1.25 }
+          : { borderRadius: "10px", fontSize: "var(--quiz-readable-size-lg)", fontWeight: "fontWeightMedium", lineHeight: 1.35, minHeight: "calc(var(--quiz-control-height) + 12px)", pl: "34px", pr: 3.5, py: 2 }),
+        ...stateSx,
+      }}
       {...dragProps}
     >
       {reviewIndex ? (
-        <span
-          className="shrink-0 font-semibold"
-          style={{ color: correct ? "#78b816" : incorrect ? "#e65a4d" : "currentColor" }}
+        <Box
+          component="span"
+          sx={{ color: correct ? "#78b816" : incorrect ? "#e65a4d" : "currentColor", flexShrink: 0, fontWeight: "fontWeightMedium" }}
         >
           {reviewIndex}.
-        </span>
+        </Box>
       ) : null}
       <SequenceInlineImage image={item.image} label={item.label} />
-      <span className="min-w-0 flex-1 break-words">{item.label}</span>
+      <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: "break-word" }}>{item.label}</Box>
       {!overlay ? (
-        <span aria-hidden="true" className={compact ? "grid h-8 w-7 place-items-center text-slate-400" : "grid h-10 w-8 place-items-center text-slate-400"}>
-          {compact ? <GripVertical className="h-4 w-4" /> : <SequenceHandle />}
-        </span>
+        <Box aria-hidden="true" component="span" sx={{ color: "text.disabled", display: "grid", height: compact ? 32 : 40, placeItems: "center", width: compact ? 28 : 32 }}>
+          {compact ? <DragIndicatorIcon fontSize="small" /> : <SequenceHandle />}
+        </Box>
       ) : null}
-    </button>
+    </Box>
   );
 }
 
 export function SequenceHandle() {
   return (
-    <span className="grid h-[22px] w-3.5 grid-cols-2 grid-rows-3 place-items-center" aria-hidden="true">
+    <Box component="span" sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gridTemplateRows: "repeat(3, 1fr)", height: 22, placeItems: "center", width: 14 }} aria-hidden="true">
       {Array.from({ length: 6 }).map((_, index) => (
-        <span key={index} className="h-1 w-1 rounded-full bg-[#7b7f86]" />
+        <Box component="span" key={index} sx={{ bgcolor: "#7b7f86", borderRadius: "50%", height: 4, width: 4 }} />
       ))}
-    </span>
+    </Box>
   );
 }

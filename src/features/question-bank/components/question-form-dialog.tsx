@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -32,7 +34,7 @@ export function QuestionFormDialog({
   return (
     <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="md">
       <DialogTitle>{mode === "edit" ? copy.editQuestionTitle : copy.createQuestionTitle}</DialogTitle>
-      <DialogContent className="space-y-4 pt-2">
+      <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "16px !important" }}>
         <TextField
           label={copy.questionStemLabel}
           value={draft.stem}
@@ -50,7 +52,7 @@ export function QuestionFormDialog({
           multiline
           minRows={2}
         />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "repeat(3, 1fr)" } }}>
           <SelectControl
             label={copy.questionTypeLabel}
             value={draft.type}
@@ -82,14 +84,14 @@ export function QuestionFormDialog({
               { value: "pilot", label: copy.status.pilot },
             ]}
           />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        </Box>
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "1fr 1fr" } }}>
           <TextField label="A" value={draft.choiceA} onChange={(event) => update("choiceA", event.target.value)} fullWidth />
           <TextField label="B" value={draft.choiceB} onChange={(event) => update("choiceB", event.target.value)} fullWidth />
           <TextField label="C" value={draft.choiceC} onChange={(event) => update("choiceC", event.target.value)} fullWidth />
           <TextField label="D" value={draft.choiceD} onChange={(event) => update("choiceD", event.target.value)} fullWidth />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+        </Box>
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "180px minmax(0,1fr)" } }}>
           <TextField
             label={copy.questionAnswerLabel}
             value={draft.answer}
@@ -102,10 +104,10 @@ export function QuestionFormDialog({
             onChange={(event) => update("tagsText", event.target.value)}
             fullWidth
           />
-        </div>
+        </Box>
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" onClick={onClose} disabled={saving}>{copy.cancel}</Button>
+        <Button variant="outlined" onClick={onClose} disabled={saving}>{copy.cancel}</Button>
         <Button onClick={onSubmit} disabled={saving || !draft.stem.trim()} variant="contained">
           {saving ? copy.savingQuestion : copy.saveQuestion}
         </Button>
@@ -116,13 +118,13 @@ export function QuestionFormDialog({
 
 export function QuestionBankSyncNotice({ detail, message }: { detail: string; message: string }) {
   return (
-    <div
+    <Box
       role="alert"
-      className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-sm"
+      sx={{ borderRadius: 2, border: 1, borderColor: "warning.main", bgcolor: "warning.light", px: 2, py: 1.5 }}
     >
-      <div className="font-semibold">{message}</div>
-      <div className="mt-1 text-xs leading-relaxed text-amber-900">{detail}</div>
-    </div>
+      <Typography variant="subtitle2">{message}</Typography>
+      <Typography variant="caption" sx={{ display: "block", mt: 0.5 }}>{detail}</Typography>
+    </Box>
   );
 }
 

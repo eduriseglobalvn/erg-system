@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import { queryKeys } from "@/lib/query-keys";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
@@ -46,7 +47,6 @@ import {
 } from "@/features/lcms/admin-operations/utils/user-access-control-utils";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
-import { cn } from "@/lib/utils";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
 
 export function UserAccessControlWorkspace({
@@ -281,11 +281,16 @@ export function UserAccessControlWorkspace({
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm",
-        hasLoadError ? "" : "flex min-h-full flex-col",
-      )}
+    <Box
+      sx={{
+        bgcolor: "background.paper",
+        border: 1,
+        borderColor: "divider",
+        borderRadius: 4,
+        boxShadow: 1,
+        overflow: "hidden",
+        ...(hasLoadError ? {} : { display: "flex", flexDirection: "column", minHeight: "100%" }),
+      }}
     >
       <UserAccessHeader
         canCreateTeacher={Boolean(options)}
@@ -297,11 +302,11 @@ export function UserAccessControlWorkspace({
       />
 
       {hasLoadError ? (
-        <div className="border-t border-slate-200 bg-white p-6">
+        <Box sx={{ bgcolor: "background.paper", borderTop: 1, borderColor: "divider", p: 3 }}>
           <UserAccessErrorState message={error} onRetry={retryLoadUsers} />
-        </div>
+        </Box>
       ) : (
-      <div className="grid min-h-[560px] flex-1 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <Box sx={{ display: "grid", flex: 1, gridTemplateColumns: { lg: "340px minmax(0, 1fr)" }, minHeight: 560 }}>
         <UserAccessMemberList
           hasLoadError={hasLoadError}
           loadingUsers={loadingUsers}
@@ -314,17 +319,17 @@ export function UserAccessControlWorkspace({
           users={users}
         />
 
-        <main className="min-w-0 bg-white">
+        <Box component="main" sx={{ bgcolor: "background.paper", minWidth: 0 }}>
           {!selectedUser ? (
-            <div className="grid min-h-[360px] place-items-center p-8">
+            <Box sx={{ display: "grid", minHeight: 360, p: 4, placeItems: "center" }}>
               {hasLoadError ? (
                 <UserAccessErrorState message={error} onRetry={retryLoadUsers} />
               ) : (
                 <EmptyBlock label="Chọn một thành viên từ danh sách bên trái để cấu hình chi tiết." />
               )}
-            </div>
+            </Box>
           ) : (
-            <div className="p-6 space-y-6">
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 3, p: 3 }}>
               <MemberDetailHeader
                 user={selectedUser}
                 effective={effective}
@@ -339,7 +344,7 @@ export function UserAccessControlWorkspace({
 
               <UserAccessSectionTabs active={activeSection} onChange={setActiveSection} />
 
-              <div className="mt-4 pb-12">
+              <Box sx={{ mt: 2, pb: 6 }}>
                 {activeSection === "profile" && (
                   <ProfileSection
                     draft={profileDraft}
@@ -382,11 +387,11 @@ export function UserAccessControlWorkspace({
                     onScopeTypeChange={updateDraftScopeType}
                   />
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
-        </main>
-      </div>
+        </Box>
+      </Box>
       )}
       <CreateTeacherAccountDialog
         open={createTeacherDialogOpen}
@@ -395,6 +400,6 @@ export function UserAccessControlWorkspace({
         onCreated={handleTeacherCreated}
         onProvision={(input) => provisionTeacher(input)}
       />
-    </div>
+    </Box>
   );
 }

@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { ChevronLeft, List, X } from "lucide-react";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import CloseIcon from "@mui/icons-material/Close";
+import ViewListIcon from "@mui/icons-material/ViewList";
+import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
+import IconButton from "@mui/material/IconButton";
 
 import { QuestionNavigator } from "@/components/quiz/question-navigator";
 import type { Question } from "@/domain/quiz/types";
@@ -23,43 +27,40 @@ export function MobileQuestionSheet({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        aria-label="Mở mục lục câu hỏi"
-        className="grid h-11 w-11 place-items-center text-[var(--erg-blue)] transition"
-        onClick={() => setOpen(true)}
-      >
-        <List className="h-4 w-4" />
-      </button>
+      <IconButton aria-label="Mở mục lục câu hỏi" color="primary" sx={{ height: 44, width: 44 }} onClick={() => setOpen(true)}>
+        <ViewListIcon fontSize="small" />
+      </IconButton>
       <Drawer
         anchor="top"
         open={open}
         onClose={() => setOpen(false)}
-        slotProps={{ paper: { sx: { height: "100svh", maxHeight: "100svh", width: "100vw", maxWidth: "none", backgroundColor: "#f7f8fb" } } }}
+        slotProps={{ paper: { sx: { height: "100svh", maxHeight: "100svh", width: "100vw", maxWidth: "none", backgroundColor: "background.default" } } }}
       >
-        <div className="relative border-b border-slate-200 bg-white px-4 py-3">
-          <button
-            type="button"
+        <Box sx={{ bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", position: "relative", px: 2, py: 1.5 }}>
+          <IconButton
             aria-label="Đóng mục lục câu hỏi"
-            className="absolute left-4 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-[var(--erg-blue)]"
+            color="primary"
+            sx={{ left: 16, position: "absolute", top: "50%", transform: "translateY(-50%)" }}
             onClick={() => setOpen(false)}
           >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <div className="text-center text-base font-semibold text-slate-900">Mục lục</div>
-          <div className="text-center text-xs font-semibold text-slate-500">{bookmarkCount} câu đã đánh dấu</div>
-          <button
-            type="button"
+            <ChevronLeftIcon />
+          </IconButton>
+          <Box sx={{ color: "text.primary", fontWeight: "fontWeightBold", textAlign: "center", typography: "body1" }}>Mục lục</Box>
+          <Box sx={{ color: "text.secondary", fontWeight: "fontWeightBold", textAlign: "center", typography: "caption" }}>
+            {bookmarkCount} câu đã đánh dấu
+          </Box>
+          <IconButton
             aria-label="Đóng mục lục câu hỏi"
-            className="absolute right-4 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-[var(--erg-blue)]"
+            color="primary"
+            sx={{ position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)" }}
             onClick={() => setOpen(false)}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+            <CloseIcon />
+          </IconButton>
+        </Box>
         <QuestionNavigator
           answeredQuestionIds={answeredQuestionIds}
-          className="min-h-[calc(100svh-68px)] rounded-none border-0 shadow-none"
+          sx={{ border: 0, borderRadius: 0, boxShadow: "none", minHeight: "calc(100svh - 68px)" }}
           currentIndex={currentIndex}
           flaggedQuestionIds={bookmarkedQuestionIds}
           onJumpToQuestion={(index) => {
@@ -76,9 +77,9 @@ export function MobileQuestionSheet({
 
 export function IntroStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-slate-200 bg-white px-3 py-3 text-center shadow-sm">
-      <div className="text-[11px] font-semibold text-slate-400">{label}</div>
-      <div className="mt-1 text-sm font-medium text-[var(--erg-blue)]">{value}</div>
-    </div>
+    <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1, boxShadow: 1, px: 1.5, py: 1.5, textAlign: "center" }}>
+      <Box sx={{ color: "text.secondary", fontWeight: "fontWeightBold", typography: "caption" }}>{label}</Box>
+      <Box sx={{ color: "primary.main", fontWeight: "fontWeightMedium", mt: 0.5, typography: "body2" }}>{value}</Box>
+    </Box>
   );
 }

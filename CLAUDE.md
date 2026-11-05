@@ -14,9 +14,9 @@
   - Styling bằng `sx` + theme tokens (`src/themes/erg-enterprise-tokens.ts`, `erg-enterprise-theme.tsx`). KHÔNG hardcode màu mới; dùng token.
   - ⚠️ Theme đặt mặc định `MuiButton variant="text"`. ESLint BẮT BUỘC mọi `<Button>` ghi rõ `variant` (`contained` | `outlined` | `text`); mỗi trang đúng 1 nút `contained`. `ErgButton` có mặc định `contained` riêng.
   - Skeleton mặc định `animation="wave"` (theme).
-- ✅ **@mui/icons-material** — Icon chính, path import (`import AddIcon from "@mui/icons-material/Add"`). `lucide-react` chỉ còn ở code cũ, không thêm mới.
+- ✅ **@mui/icons-material** — Icon chính, path import (`import AddIcon from "@mui/icons-material/Add"`). KHÔNG thêm `lucide-react`.
 - ✅ **@mui/x-date-pickers** — Date/time picker.
-- ⚠️ **shadcn/ui + Tailwind v4** (`src/components/ui/`, ~44 file) — LEGACY, chỉ giữ tương thích. KHÔNG thêm component/màn hình mới bằng shadcn; khi sửa màn hình đang dùng thì chuyển dần sang `erg-mui`. KHÔNG trộn `className` Tailwind với `sx` trong component mới.
+- 🚫 **shadcn/ui, Radix, Tailwind** — Đã gỡ hẳn (2026-11): không còn `src/components/ui/`, không còn package tailwindcss/tailwind-merge/clsx. KHÔNG dùng class tiện ích Tailwind (`flex p-4 ...`); style bằng `sx`. `className` chỉ dùng cho class CSS thuần của repo (BEM `classic-editor__*`, `erg-*`, `quiz-*`) hoặc hook cho thư viện bên thứ ba; breakpoint theo MUI mặc định (sm 600, md 900, lg 1200, xl 1536). Reset nền nằm ở `src/styles/globals.css`.
 - ✅ **TanStack Router** — Routing (type-safe, KHÔNG dùng react-router-dom)
 - ✅ **TanStack Query v5** — Data fetching
 - ✅ **TanStack Table v8** — Bảng dữ liệu

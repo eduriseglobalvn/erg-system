@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Search from "@mui/icons-material/Search";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
+import { alpha } from "@mui/material/styles";
 import { listEducationUnits, updateEducationUnit, type LmsEducationUnitDTO } from "@/features/lms/infrastructure/lms-dashboard-api";
 import type { ClassroomSchool, ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { cn } from "@/lib/utils";
 import type { ManagementScope } from "@/types/scope-types";
 import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
@@ -18,6 +20,10 @@ import { LcmsListSkeleton, LcmsMiniStat, LcmsPanel, LcmsPanelHeader, LcmsStatusC
 import { EducationUnitEditor } from "./admin-operations-education-editor";
 import { OperationalErrorState } from "./admin-operations-support";
 import { UnitAvatar, UnitTypeBadge, sortEducationUnits } from "./admin-operations-insight";
+
+const APP_BG = "#f7f9fc";
+const SIDEBAR_BG = "#f4f7fb";
+const PANEL_BORDER = "#d9e2ef";
 
 export function CenterManagement({
   centers,
@@ -129,7 +135,7 @@ export function CenterManagement({
   }
 
   return (
-    <LcmsPanel className="flex h-full min-h-0 flex-col overflow-hidden">
+    <LcmsPanel sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, overflow: "hidden" }}>
       <LcmsPanelHeader
         eyebrow="Quản lý phạm vi"
         title="Trường & trung tâm"
@@ -148,15 +154,18 @@ export function CenterManagement({
       />
 
       {sourceWarning ? (
-        <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">
-          Đang dùng dữ liệu mẫu để test luồng chọn trường/import lớp. <span className="font-medium">{sourceWarning}</span>
-        </div>
+        <Box sx={{ bgcolor: "warning.light", borderBottom: "1px solid", borderColor: "warning.main", color: "warning.dark", flexShrink: 0, px: 2, py: 1, typography: "caption", fontWeight: "fontWeightBold" }}>
+          Đang dùng dữ liệu mẫu để test luồng chọn trường/import lớp. <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>{sourceWarning}</Box>
+        </Box>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 bg-[#f7f9fc] xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col border-b border-[#d9e2ef] bg-[#f4f7fb] xl:border-b-0 xl:border-r">
-          <div className="shrink-0 border-b border-[#d9e2ef] p-3">
-            <div className="grid gap-2">
+      <Box sx={{ bgcolor: APP_BG, display: "grid", flex: 1, gridTemplateColumns: { lg: "320px minmax(0,1fr)" }, minHeight: 0 }}>
+        <Box
+          component="aside"
+          sx={{ bgcolor: SIDEBAR_BG, borderBottom: { xs: "1px solid", lg: 0 }, borderColor: PANEL_BORDER, borderRight: { lg: "1px solid" }, display: "flex", flexDirection: "column", minHeight: 0 }}
+        >
+          <Box sx={{ borderBottom: "1px solid", borderColor: PANEL_BORDER, flexShrink: 0, p: 1.5 }}>
+            <Box sx={{ display: "grid", gap: 1 }}>
               <TextField
                 size="small"
                 fullWidth
@@ -167,73 +176,84 @@ export function CenterManagement({
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <Search className="h-4 w-4 text-slate-400" />
+                        <Search fontSize="small" sx={{ color: "text.disabled" }} />
                       </InputAdornment>
                     ),
                   },
                 }}
               />
-              <AppSelect
-                value={typeFilter}
-                onChange={(event) => setTypeFilter(event.target.value)}
-                className="h-9 rounded-md border border-[#d7e0ec] bg-white px-3 text-xs font-bold text-slate-700 outline-none focus:border-[var(--erg-blue)] focus:ring-2 focus:ring-[var(--erg-blue)]/15"
-              >
+              <AppSelect value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
                 <option value="">Tất cả đơn vị</option>
                 <option value="system">Hệ thống</option>
                 <option value="center">Trung tâm</option>
                 <option value="school">Trường học</option>
               </AppSelect>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {errorMessage ? (
             <OperationalErrorState
-              className="m-3"
               message={errorMessage}
               onRetry={retryLoadUnits}
+              sx={{ m: 1.5 }}
               title="Không tải được dữ liệu"
             />
           ) : null}
 
-          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 scrollbar-thin">
+          <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, minHeight: 0, overflowY: "auto", p: 1 }}>
             {isLoading && !units.length ? <LcmsListSkeleton rows={6} /> : null}
 
-            {sortedUnits.map((unit) => (
-              <button
-                key={unit.id}
-                type="button"
-                onClick={() => {
-                  setSelectedUnitId(unit.id);
-                  setSuccessMessage("");
-                  setErrorMessage("");
-                }}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition duration-150",
-                  selectedUnit?.id === unit.id
-                    ? "border-[#b8d6fa] bg-white shadow-[var(--shadow-xs)]"
-                    : "border-transparent bg-transparent hover:border-[#d9e2ef] hover:bg-white",
-                )}
-              >
-                <UnitAvatar unit={unit} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-slate-850">{unit.name}</span>
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                    <UnitTypeBadge type={unit.type} />
-                    <span className="truncate text-[10px] font-bold text-slate-400">{unit.code || "NO-CODE"}</span>
-                  </span>
-                </span>
-              </button>
-            ))}
+            {sortedUnits.map((unit) => {
+              const selected = selectedUnit?.id === unit.id;
+              return (
+                <ButtonBase
+                  key={unit.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedUnitId(unit.id);
+                    setSuccessMessage("");
+                    setErrorMessage("");
+                  }}
+                  sx={(theme) => ({
+                    alignItems: "center",
+                    bgcolor: selected ? "background.paper" : "transparent",
+                    border: "1px solid",
+                    borderColor: selected ? alpha(theme.palette.primary.main, 0.4) : "transparent",
+                    borderRadius: 2,
+                    boxShadow: selected ? 1 : "none",
+                    display: "flex",
+                    flexShrink: 0,
+                    gap: 1,
+                    justifyContent: "flex-start",
+                    px: 1.25,
+                    py: 1,
+                    textAlign: "left",
+                    transition: "background-color 0.15s, border-color 0.15s",
+                    width: "100%",
+                    "&:hover": selected ? undefined : { bgcolor: "background.paper", borderColor: PANEL_BORDER },
+                  })}
+                >
+                  <UnitAvatar unit={unit} size="sm" />
+                  <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+                    <Box component="span" sx={{ display: "block", fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", typography: "body2", whiteSpace: "nowrap" }}>{unit.name}</Box>
+                    <Box component="span" sx={{ alignItems: "center", display: "flex", gap: 0.75, minWidth: 0, mt: 0.25 }}>
+                      <UnitTypeBadge type={unit.type} />
+                      <Box component="span" sx={{ color: "text.disabled", fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", typography: "caption", whiteSpace: "nowrap" }}>{unit.code || "NO-CODE"}</Box>
+                    </Box>
+                  </Box>
+                </ButtonBase>
+              );
+            })}
 
             {!units.length && !isLoading && !hasLoadError ? (
-              <div className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-400">
+              <Box sx={{ bgcolor: "background.paper", border: "1px dashed", borderColor: "divider", borderRadius: 2, color: "text.disabled", px: 2, py: 4, textAlign: "center", typography: "body2" }}>
                 Không có đơn vị phù hợp.
-              </div>
+              </Box>
             ) : null}
-          </div>
-        </aside>
+          </Box>
+        </Box>
 
-        <section className="min-h-0 min-w-0 overflow-hidden bg-[#f7f9fc]">
+        <Box component="section" sx={{ bgcolor: APP_BG, minHeight: 0, minWidth: 0, overflow: "hidden" }}>
           {selectedUnit ? (
             <EducationUnitEditor
               key={selectedUnit.id}
@@ -247,19 +267,19 @@ export function CenterManagement({
               onSave={handleSave}
             />
           ) : (
-            <div className="grid h-full place-items-center px-6 text-center">
-              <div>
-                <div className="text-sm font-bold text-slate-800">
+            <Box sx={{ display: "grid", height: "100%", placeItems: "center", px: 3, textAlign: "center" }}>
+              <Box>
+                <Box sx={{ fontWeight: "fontWeightBold", typography: "body2" }}>
                   {hasLoadError ? "Chưa có dữ liệu để chỉnh sửa" : "Chọn một trường"}
-                </div>
-                <p className="mt-2 max-w-md text-xs leading-5 text-slate-400">
+                </Box>
+                <Box component="p" sx={{ color: "text.disabled", lineHeight: 1.75, m: 0, maxWidth: 448, mt: 1, typography: "caption" }}>
                   {hasLoadError ? "Kiểm tra API hoặc tải lại để tiếp tục." : "Thông tin và import lớp sẽ mở ở đây."}
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           )}
-        </section>
-      </div>
+        </Box>
+      </Box>
     </LcmsPanel>
   );
 }

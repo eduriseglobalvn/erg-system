@@ -1,7 +1,8 @@
 import type { MouseEvent } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import Folder from "@mui/icons-material/Folder";
 import type { ExplorerViewMode } from "@/components/learning-resources/explorer-ui";
-import { cn } from "@/lib/utils";
 import type { CurriculumFolder, CurriculumTarget } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { MiniCount } from "./learning-resource-curriculum-explorer-badges";
 import { EnterpriseList } from "./learning-resource-curriculum-explorer-list";
@@ -30,13 +31,13 @@ export function CurriculumFolderCanvas({
 
   if (!folders.length) {
     return (
-      <div className="flex h-full min-h-[340px] items-center justify-center p-8 text-center">
-        <div className="max-w-sm">
-          <Folder className="mx-auto h-12 w-12 text-[#C4CDD5]" />
-          <div className="mt-3 text-sm font-bold text-[#1C252E]">Chưa có thư mục con</div>
-          <p className="mt-1 text-[13px] leading-5 text-[#637381]">Dùng thanh công cụ để tạo level hoặc chủ đề phù hợp với vị trí hiện tại.</p>
-        </div>
-      </div>
+      <Box sx={{ alignItems: "center", display: "flex", height: "100%", justifyContent: "center", minHeight: 340, p: 4, textAlign: "center" }}>
+        <Box sx={{ maxWidth: 384 }}>
+          <Folder sx={{ color: "text.disabled", fontSize: "3rem", mx: "auto" }} />
+          <Typography variant="subtitle2" sx={{ color: "text.primary", fontWeight: "fontWeightBold", mt: 1.5 }}>Chưa có thư mục con</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>Dùng thanh công cụ để tạo level hoặc chủ đề phù hợp với vị trí hiện tại.</Typography>
+        </Box>
+      </Box>
     );
   }
 
@@ -54,23 +55,23 @@ export function CurriculumFolderCanvas({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white">
+    <Box sx={{ bgcolor: "background.paper", display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
       {header}
-      <div className="min-h-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,240px))] gap-3">
-        {folders.map((folder) => (
-          <FolderCard
-            key={folder.id}
-            folder={folder}
-            selected={targetsEqual(selectedTarget, folder.target)}
-            onClick={() => onSelectFolder(folder)}
-            onContextMenu={(event) => onContextMenu?.(event, folder)}
-            onDoubleClick={() => onOpenFolder(folder)}
-          />
-        ))}
-      </div>
-      </div>
-    </div>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 3, scrollbarGutter: "stable" }}>
+        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "repeat(auto-fill, minmax(210px, 240px))" }}>
+          {folders.map((folder) => (
+            <FolderCard
+              key={folder.id}
+              folder={folder}
+              selected={targetsEqual(selectedTarget, folder.target)}
+              onClick={() => onSelectFolder(folder)}
+              onContextMenu={(event) => onContextMenu?.(event, folder)}
+              onDoubleClick={() => onOpenFolder(folder)}
+            />
+          ))}
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
@@ -80,20 +81,20 @@ export function FolderCanvasHeader({ childCount, folder }: { childCount: number;
   const childLabel = role === "subject" ? "level" : role === "level" ? "chủ đề" : "mục";
 
   return (
-    <div className="flex min-h-[56px] shrink-0 items-center justify-between gap-3 border-b bg-white px-6" style={{ borderColor: resourcePalette.border }}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ background: tone.background, color: tone.foreground }}>
+    <Box sx={{ alignItems: "center", bgcolor: "background.paper", borderBottom: 1, borderColor: resourcePalette.border, display: "flex", flexShrink: 0, gap: 1.5, justifyContent: "space-between", minHeight: 56, px: 3 }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, minWidth: 0 }}>
+        <Box component="span" sx={{ bgcolor: tone.background, borderRadius: 1, color: tone.foreground, display: "grid", flexShrink: 0, height: 32, placeItems: "center", width: 32 }}>
           {roleIcon(role)}
-        </span>
-        <div className="min-w-0">
-          <div className="text-[11px] font-bold uppercase tracking-normal text-[#637381]">Đang mở {folderRoleLabel(role)}</div>
-          <div className="truncate text-sm font-bold text-[#1C252E]">{folder?.pathLabels.join(" / ") || "Kho học liệu"}</div>
-        </div>
-      </div>
-      <div className="shrink-0 text-[12px] font-semibold text-[#637381]">
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="caption" sx={{ color: "text.secondary", display: "block", fontWeight: "fontWeightBold", textTransform: "uppercase" }}>Đang mở {folderRoleLabel(role)}</Typography>
+          <Typography variant="subtitle2" noWrap sx={{ color: "text.primary", fontWeight: "fontWeightBold" }}>{folder?.pathLabels.join(" / ") || "Kho học liệu"}</Typography>
+        </Box>
+      </Box>
+      <Typography variant="caption" sx={{ color: "text.secondary", flexShrink: 0, fontWeight: "fontWeightMedium" }}>
         {childCount} {childLabel} bên trong
-      </div>
-    </div>
+      </Typography>
+    </Box>
   );
 }
 
@@ -113,33 +114,47 @@ export function FolderCard({
   const tone = roleTone(folder.role);
 
   return (
-    <button
+    <Box
+      component="button"
       type="button"
-      className={cn(
-        "group flex h-[92px] items-center gap-3 rounded-lg border px-4 text-left transition hover:border-[#B8D6FA]",
-        selected ? "bg-[#DCEEFF]" : "bg-white hover:bg-[#F1F4F7]",
-      )}
-      style={{ borderColor: selected ? tone.foreground : resourcePalette.border, boxShadow: selected ? `0 0 0 3px ${tone.background}` : undefined }}
+      sx={{
+        alignItems: "center",
+        bgcolor: selected ? "info.light" : "background.paper",
+        border: 1,
+        borderColor: selected ? tone.foreground : resourcePalette.border,
+        borderRadius: 2,
+        boxShadow: selected ? `0 0 0 3px ${tone.background}` : "none",
+        color: "inherit",
+        cursor: "pointer",
+        display: "flex",
+        font: "inherit",
+        gap: 1.5,
+        height: 92,
+        px: 2,
+        textAlign: "left",
+        transition: "background-color 0.15s, border-color 0.15s",
+        "&:hover": { bgcolor: selected ? "info.light" : "action.hover", borderColor: resourcePalette.blueBorder },
+      }}
       onClick={onClick}
       onContextMenu={onContextMenu}
       onDoubleClick={onDoubleClick}
     >
-      <div className="flex shrink-0 items-center">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg" style={{ background: tone.background, color: tone.foreground }}>
+      <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0 }}>
+        <Box component="span" sx={{ bgcolor: tone.background, borderRadius: 2, color: tone.foreground, display: "grid", flexShrink: 0, height: 44, placeItems: "center", width: 44 }}>
           {roleIcon(folder.role)}
-        </span>
-      </div>
-      <div className="mt-0 min-w-0 flex-1">
-        <h3 className="line-clamp-2 text-[13px] font-bold leading-5 text-[#1C252E]">{folder.title}</h3>
-        <p className="mt-1 truncate text-xs text-[#637381]">{simpleFolderCount(folder)}</p>
-      </div>
-      <div className="hidden">
+        </Box>
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="subtitle2" component="h3" sx={{ color: "text.primary", display: "-webkit-box", fontWeight: "fontWeightBold", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{folder.title}</Typography>
+        <Typography variant="caption" noWrap component="p" sx={{ color: "text.secondary", mt: 0.5 }}>{simpleFolderCount(folder)}</Typography>
+      </Box>
+      <Box sx={{ display: "none" }}>
         <MiniCount label="Chủ đề" value={folder.summary.topics} tone="blue" />
         <MiniCount label="Bài giảng" value={folder.summary.lectures} tone="blue" />
         <MiniCount label="Tài liệu" value={folder.summary.documents} tone="blue" />
         <MiniCount label="Bài tập" value={folder.summary.exercises} tone="red" />
-      </div>
-    </button>
+      </Box>
+    </Box>
   );
 }
 

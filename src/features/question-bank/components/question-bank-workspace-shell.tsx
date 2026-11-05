@@ -1,4 +1,6 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
 import { DashboardPageShell } from "@/components/dashboard/dashboard-page-shell";
 import type { CreateQuizFromBankOptions } from "@/features/lcms/create-quiz-from-bank";
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
@@ -56,9 +58,9 @@ export function QuestionBankWorkspace({
       description={view === "questions" ? undefined : copy.description}
       breadcrumbs={view === "questions" ? [] : activeLeaf.breadcrumb}
       hideHeader={view === "questions" || view === "quizzes"}
-      contentClassName={
+      contentSx={
         view === "questions" || view === "quizzes"
-          ? "mx-0 w-full !max-w-none px-3 sm:px-4 lg:px-4 2xl:px-5"
+          ? { mx: 0, width: "100%", maxWidth: "none", px: { xs: 1.5, sm: 2, xl: 2.5 } }
           : undefined
       }
     >
@@ -70,7 +72,7 @@ export function QuestionBankWorkspace({
       ) : null}
 
       {view === "questions" ? (
-        <div className="space-y-3">
+        <Stack spacing={1.5}>
           <QuestionBankCompactHeader
             title={activeLeaf.title}
           >
@@ -88,7 +90,7 @@ export function QuestionBankWorkspace({
               topicId={topicId}
             />
           </QuestionBankCompactHeader>
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_320px]">
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "minmax(0,1fr) 300px", xl: "minmax(0,1fr) 320px" } }}>
             <QuestionLibrary
               copy={copy}
               contentScope={contentScope}
@@ -117,8 +119,8 @@ export function QuestionBankWorkspace({
               onTopicToggle={toggleAutoTopic}
               selectedQuestions={selectedQuestions}
             />
-          </div>
-        </div>
+          </Box>
+        </Stack>
       ) : (
         <QuizBankPanel
           contentScope={contentScope}

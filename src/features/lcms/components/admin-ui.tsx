@@ -1,63 +1,57 @@
-import type { HTMLAttributes, ReactNode } from "react";
-
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Skeleton from "@mui/material/Skeleton";
+import { alpha, type SxProps, type Theme } from "@mui/material/styles";
+import Typography from "@mui/material/Typography";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 
 type LcmsTone = "blue" | "violet" | "emerald" | "amber" | "rose" | "slate";
 
-const toneClasses: Record<LcmsTone, { card: string; icon: string; chip: string; border: string }> = {
-  blue: {
-    card: "border-[#d6e8ff] bg-[#f4f9ff]",
-    icon: "border-[#c7ddff] bg-white text-[#2563eb]",
-    chip: "border-[#c7ddff] bg-[#eff6ff] text-[#2563eb]",
-    border: "border-l-[#78a8ff]",
-  },
-  violet: {
-    card: "border-[#dfdcff] bg-[#f6f4ff]",
-    icon: "border-[#d1ccff] bg-white text-[#5b5cf6]",
-    chip: "border-[#d1ccff] bg-[#f0eeff] text-[#5b5cf6]",
-    border: "border-l-[#8b7cff]",
-  },
-  emerald: {
-    card: "border-[#cdeedc] bg-[#f1fbf5]",
-    icon: "border-[#bde5ce] bg-white text-[#059669]",
-    chip: "border-[#bde5ce] bg-[#ecfdf3] text-[#047857]",
-    border: "border-l-[#4cc38a]",
-  },
-  amber: {
-    card: "border-[#f5dfaa] bg-[#fff8e8]",
-    icon: "border-[#efd491] bg-white text-[#b7791f]",
-    chip: "border-[#efd491] bg-[#fff4d8] text-[#a16207]",
-    border: "border-l-[#e6b84a]",
-  },
-  rose: {
-    card: "border-[#fad0da] bg-[#fff1f4]",
-    icon: "border-[#f5bccb] bg-white text-[#e11d48]",
-    chip: "border-[#f5bccb] bg-[#fff1f4] text-[#be123c]",
-    border: "border-l-[#f47291]",
-  },
-  slate: {
-    card: "border-[#d9e2ef] bg-white",
-    icon: "border-[#d9e2ef] bg-[#f8fbff] text-slate-600",
-    chip: "border-[#d9e2ef] bg-[#f8fbff] text-slate-600",
-    border: "border-l-[#94a3b8]",
-  },
-};
+const toneKey = {
+  blue: "info",
+  violet: "primary",
+  emerald: "success",
+  amber: "warning",
+  rose: "error",
+} as const;
+
+function toneColors(theme: Theme, tone: LcmsTone) {
+  if (tone === "slate") {
+    return { bg: theme.palette.background.paper, border: theme.palette.divider, main: theme.palette.text.secondary };
+  }
+  const main = theme.palette[toneKey[tone]].main;
+  return { bg: alpha(main, 0.06), border: alpha(main, 0.3), main };
+}
+
+const iconBoxSx = (tone: LcmsTone) => (theme: Theme) => ({
+  bgcolor: "background.paper",
+  border: 1,
+  borderColor: toneColors(theme, tone).border,
+  borderRadius: 1.5,
+  color: toneColors(theme, tone).main,
+  display: "grid",
+  flexShrink: 0,
+  height: 40,
+  placeItems: "center",
+  width: 40,
+});
 
 export function LcmsPanel({
-  className,
   children,
+  sx,
   ...props
-}: HTMLAttributes<HTMLDivElement>) {
+}: HTMLAttributes<HTMLElement> & { sx?: SxProps<Theme> }) {
   return (
-    <section
-      className={cn(
-        "rounded-[18px] border border-[#dfe7f2] bg-white shadow-[0_18px_55px_-42px_rgba(15,23,42,0.55)]",
-        className,
-      )}
+    <Box
+      component="section"
+      sx={[
+        { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, boxShadow: 1 },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
       {...props}
     >
       {children}
-    </section>
+    </Box>
   );
 }
 
@@ -66,23 +60,48 @@ export function LcmsPanelHeader({
   eyebrow,
   title,
   description,
-  className,
+  sx,
 }: {
   action?: ReactNode;
   eyebrow?: string;
   title: string;
   description?: string;
-  className?: string;
+  sx?: SxProps<Theme>;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 border-b border-[#edf1f7] px-4 py-3 sm:px-5 sm:py-4 lg:flex-row lg:items-center lg:justify-between", className)}>
-      <div className="min-w-0">
-        {eyebrow ? <p className="text-[11px] font-bold uppercase text-slate-400">{eyebrow}</p> : null}
-        <h2 className="truncate text-base font-bold text-slate-950">{title}</h2>
-        {description ? <p className="mt-1 max-w-3xl text-xs font-medium leading-5 text-slate-500">{description}</p> : null}
-      </div>
-      {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
-    </div>
+    <Box
+      sx={[
+        {
+          alignItems: { lg: "center" },
+          borderBottom: 1,
+          borderColor: "divider",
+          display: "flex",
+          flexDirection: { xs: "column", lg: "row" },
+          gap: 1.5,
+          justifyContent: { lg: "space-between" },
+          px: { xs: 2, sm: 2.5 },
+          py: { xs: 1.5, sm: 2 },
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      <Box sx={{ minWidth: 0 }}>
+        {eyebrow ? (
+          <Typography color="text.secondary" component="p" sx={{ textTransform: "uppercase" }} variant="caption">
+            {eyebrow}
+          </Typography>
+        ) : null}
+        <Typography component="h2" noWrap variant="subtitle1">
+          {title}
+        </Typography>
+        {description ? (
+          <Typography color="text.secondary" component="p" sx={{ maxWidth: 768, mt: 0.5 }} variant="caption">
+            {description}
+          </Typography>
+        ) : null}
+      </Box>
+      {action ? <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, flexWrap: "wrap", gap: 1 }}>{action}</Box> : null}
+    </Box>
   );
 }
 
@@ -99,65 +118,127 @@ export function LcmsMetricCard({
   tone?: LcmsTone;
   value: ReactNode;
 }) {
-  const toneClass = toneClasses[tone];
-
   return (
-    <div className={cn("min-h-[116px] rounded-[16px] border p-4", toneClass.card)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase text-slate-500">{label}</p>
-          <div className="mt-2 text-2xl font-bold tracking-normal text-slate-950">{value}</div>
-        </div>
-        {icon ? <div className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-[12px] border", toneClass.icon)}>{icon}</div> : null}
-      </div>
-      {detail ? <p className="mt-3 line-clamp-2 text-xs font-medium leading-5 text-slate-600">{detail}</p> : null}
-    </div>
+    <Box
+      sx={(theme) => ({
+        bgcolor: toneColors(theme, tone).bg,
+        border: 1,
+        borderColor: toneColors(theme, tone).border,
+        borderRadius: 2,
+        minHeight: 116,
+        p: 2,
+      })}
+    >
+      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5, justifyContent: "space-between" }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography color="text.secondary" component="p" noWrap sx={{ textTransform: "uppercase" }} variant="caption">
+            {label}
+          </Typography>
+          <Typography component="div" sx={{ mt: 1 }} variant="h5">
+            {value}
+          </Typography>
+        </Box>
+        {icon ? <Box sx={iconBoxSx(tone)}>{icon}</Box> : null}
+      </Box>
+      {detail ? (
+        <Typography
+          color="text.secondary"
+          component="p"
+          sx={{ display: "-webkit-box", mt: 1.5, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}
+          variant="caption"
+        >
+          {detail}
+        </Typography>
+      ) : null}
+    </Box>
   );
 }
 
 export function LcmsStatusChip({
   children,
   tone = "slate",
-  className,
+  sx,
 }: {
   children: ReactNode;
   tone?: LcmsTone;
-  className?: string;
+  sx?: SxProps<Theme>;
 }) {
   return (
-    <span className={cn("inline-flex min-h-6 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold", toneClasses[tone].chip, className)}>
+    <Typography
+      component="span"
+      sx={[
+        (theme: Theme) => ({
+          alignItems: "center",
+          bgcolor: toneColors(theme, tone).bg,
+          border: 1,
+          borderColor: toneColors(theme, tone).border,
+          borderRadius: 9999,
+          color: toneColors(theme, tone).main,
+          display: "inline-flex",
+          fontWeight: "fontWeightBold",
+          minHeight: 24,
+          px: 1.25,
+          py: 0.25,
+        }),
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+      variant="caption"
+    >
       {children}
-    </span>
+    </Typography>
   );
 }
 
 export function LcmsActionRow({
   action,
   children,
-  className,
   icon,
+  sx,
   tone = "slate",
   ...props
-}: HTMLAttributes<HTMLButtonElement> & {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
   action?: ReactNode;
   icon?: ReactNode;
+  sx?: SxProps<Theme>;
   tone?: LcmsTone;
 }) {
-  const toneClass = toneClasses[tone];
-
   return (
-    <button
+    <ButtonBase
+      sx={[
+        {
+          bgcolor: "background.paper",
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 2,
+          display: "grid",
+          gap: 1.5,
+          gridTemplateColumns: { sm: "40px minmax(0, 1fr) auto" },
+          justifyContent: "stretch",
+          p: 1.5,
+          textAlign: "left",
+          transition: "border-color 150ms, background-color 150ms, box-shadow 150ms",
+          width: "100%",
+          "&:hover": { bgcolor: "action.hover", boxShadow: 2 },
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
       type="button"
-      className={cn(
-        "grid w-full gap-3 rounded-[16px] border border-[#dfe7f2] bg-white p-3 text-left transition duration-150 hover:border-[#c8d7ea] hover:bg-[#fbfdff] hover:shadow-[0_14px_40px_-32px_rgba(15,23,42,0.75)] sm:grid-cols-[40px_minmax(0,1fr)_auto]",
-        className,
-      )}
       {...props}
     >
-      {icon ? <span className={cn("grid h-10 w-10 place-items-center rounded-[12px] border", toneClass.icon)}>{icon}</span> : null}
-      <span className="min-w-0">{children}</span>
-      {action ? <span className="self-start justify-self-start sm:justify-self-end">{action}</span> : null}
-    </button>
+      {icon ? (
+        <Box component="span" sx={iconBoxSx(tone)}>
+          {icon}
+        </Box>
+      ) : null}
+      <Box component="span" sx={{ minWidth: 0 }}>
+        {children}
+      </Box>
+      {action ? (
+        <Box component="span" sx={{ alignSelf: "start", justifySelf: { xs: "start", sm: "end" } }}>
+          {action}
+        </Box>
+      ) : null}
+    </ButtonBase>
   );
 }
 
@@ -171,26 +252,45 @@ export function LcmsMiniStat({
   tone?: LcmsTone;
 }) {
   return (
-    <div className={cn("min-w-[92px] rounded-[14px] border border-l-4 bg-white px-3 py-2", toneClasses[tone].border)}>
-      <p className="text-[10px] font-bold uppercase text-slate-400">{label}</p>
-      <p className="mt-0.5 text-base font-bold text-slate-950">{value}</p>
-    </div>
+    <Box
+      sx={(theme) => ({
+        bgcolor: "background.paper",
+        border: 1,
+        borderColor: "divider",
+        borderLeft: 4,
+        borderLeftColor: toneColors(theme, tone).main,
+        borderRadius: 1.5,
+        minWidth: 92,
+        px: 1.5,
+        py: 1,
+      })}
+    >
+      <Typography color="text.secondary" component="p" sx={{ textTransform: "uppercase" }} variant="caption">
+        {label}
+      </Typography>
+      <Typography component="p" sx={{ mt: 0.25 }} variant="subtitle1">
+        {value}
+      </Typography>
+    </Box>
   );
 }
 
 export function LcmsListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="space-y-2 p-2">
+    <Box sx={{ display: "grid", gap: 1, p: 1 }}>
       {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex items-center gap-2 rounded-[14px] border border-[#e6edf6] bg-white p-2.5">
-          <div className="h-8 w-8 animate-pulse rounded-[10px] bg-slate-100" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3 w-2/3 animate-pulse rounded-full bg-slate-100" />
-            <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-slate-100" />
-          </div>
-        </div>
+        <Box
+          key={index}
+          sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1.5, display: "flex", gap: 1, p: 1.25 }}
+        >
+          <Skeleton height={32} sx={{ borderRadius: 1 }} variant="rounded" width={32} />
+          <Box sx={{ display: "grid", flex: 1, gap: 1, minWidth: 0 }}>
+            <Skeleton height={12} variant="rounded" width="66%" />
+            <Skeleton height={10} variant="rounded" width="33%" />
+          </Box>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -200,4 +300,3 @@ export const AdminStatusChip = LcmsStatusChip;
 export const AdminActionRow = LcmsActionRow;
 export const AdminMiniStat = LcmsMiniStat;
 export const AdminListSkeleton = LcmsListSkeleton;
-

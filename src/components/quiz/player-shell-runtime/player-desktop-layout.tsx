@@ -1,11 +1,14 @@
 import type { ComponentProps, CSSProperties, ReactNode, RefObject } from "react";
-import { Flag } from "lucide-react";
+import FlagIcon from "@mui/icons-material/Flag";
+import OutlinedFlagIcon from "@mui/icons-material/OutlinedFlag";
+import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
+import { alpha } from "@mui/material/styles";
 
 import { PlayerCountdown } from "@/components/quiz/player-countdown";
 import { FinalResultScreen } from "@/components/quiz/final-result-screen";
 import { QuestionFeedbackPanel } from "@/components/quiz/player-shell-parts";
 import { PlayerTimerText } from "@/components/quiz/player-status";
-import { playerViewportClass } from "@/components/quiz/player-shell-runtime/player-shell-styles";
 import { PlayerDesktopFooter } from "@/components/quiz/player-shell-runtime/player-desktop-footer";
 import type { AnswerRecord, Attempt, Question, QuizResultDisplay } from "@/domain/quiz/types";
 
@@ -87,50 +90,93 @@ export function PlayerDesktopLayout({
   submitCurrentTrainingQuestion,
 }: PlayerDesktopLayoutProps) {
   return (
-        <section
-          className={`flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-1.5 sm:p-2 ${playerViewportClass}`}
+        <Box
+          component="section"
+          sx={{
+            bgcolor: "background.paper",
+            border: 1,
+            borderColor: "divider",
+            borderRadius: 2,
+            display: "flex",
+            flexDirection: "column",
+            height: { lg: "calc(100vh - 3.75rem)" },
+            minWidth: 0,
+            p: { xs: 0.75, sm: 1 },
+          }}
           style={playerCardStyle}
         >
-          <div className="flex min-h-8 items-center justify-between gap-2 px-1 pb-1.5 text-xs text-slate-500 sm:px-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", gap: 1, justifyContent: "space-between", minHeight: 32, pb: 0.75, px: { xs: 0.5, sm: 1 }, typography: "caption" }}>
+            <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
               <span>{`Câu ${currentIndex + 1} / ${questions.length}`}</span>
-              <span className="hidden text-slate-300 sm:inline">|</span>
-              <span className="text-xs font-semibold text-slate-400">
+              <Box component="span" sx={{ color: "text.disabled", display: { xs: "none", sm: "inline" } }}>|</Box>
+              <Box component="span" sx={{ color: "text.secondary", fontWeight: "fontWeightBold" }}>
                 {allQuestionsAnswered ? "Đã hoàn tất" : `${answeredCount}/${questions.length} đã trả lời`}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
+              </Box>
+            </Box>
+            <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+              <IconButton
                 aria-label={isCurrentQuestionBookmarked ? "Bỏ đánh dấu câu hỏi" : "Đánh dấu câu hỏi"}
-                className={`grid h-8 w-8 place-items-center rounded-lg border transition ${
-                  isCurrentQuestionBookmarked ? "border-[rgba(255,86,48,0.2)] bg-[rgba(255,86,48,0.12)] text-[#FF5630]" : "border-slate-200 bg-white text-slate-400"
-                }`}
+                size="small"
+                sx={(theme) => ({
+                  bgcolor: isCurrentQuestionBookmarked ? alpha(theme.palette.error.main, 0.12) : "background.paper",
+                  border: 1,
+                  borderColor: isCurrentQuestionBookmarked ? alpha(theme.palette.error.main, 0.2) : "divider",
+                  borderRadius: 1,
+                  color: isCurrentQuestionBookmarked ? "error.main" : "text.secondary",
+                  height: 32,
+                  width: 32,
+                })}
                 onClick={() => void handleToggleBookmark()}
               >
-                <Flag className={`h-4 w-4 ${isCurrentQuestionBookmarked ? "fill-current" : ""}`} />
-              </button>
+                {isCurrentQuestionBookmarked ? <FlagIcon fontSize="small" /> : <OutlinedFlagIcon fontSize="small" />}
+              </IconButton>
               {saveIndicator}
-              <span className="rounded-lg px-2.5 py-1 text-xs font-semibold" style={modeBadgeStyle}>
+              <Box component="span" sx={{ borderRadius: 1, fontWeight: "fontWeightBold", px: 1.25, py: 0.5, typography: "caption" }} style={modeBadgeStyle}>
                 {isTrainingMode ? "Luyện tập" : "Kiểm tra"}
-              </span>
+              </Box>
               {isTestingMode ? (
                 <PlayerCountdown {...countdownProps}>{(seconds) => <PlayerTimerText seconds={seconds} />}</PlayerCountdown>
               ) : null}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div
-            className="relative min-h-[560px] min-w-0 flex-1 overflow-hidden rounded-lg border bg-white p-3 sm:p-4 lg:flex lg:min-h-0 lg:flex-col"
+          <Box
+            sx={{
+              bgcolor: "background.paper",
+              border: 1,
+              borderRadius: 2,
+              display: { lg: "flex" },
+              flex: 1,
+              flexDirection: { lg: "column" },
+              minHeight: { xs: 560, lg: 0 },
+              minWidth: 0,
+              overflow: "hidden",
+              p: { xs: 1.5, sm: 2 },
+              position: "relative",
+            }}
             style={canvasStyle}
           >
-            <div className="relative z-10 border-b border-slate-200 pb-3">
-              <h2 className="quiz-player-question-title leading-snug text-slate-900" style={{ fontSize: "var(--quiz-question-title-size)" }}>
+            <Box sx={{ borderBottom: 1, borderColor: "divider", pb: 1.5, position: "relative", zIndex: 10 }}>
+              <Box className="quiz-player-question-title" component="h2" sx={{ color: "text.primary", fontSize: "var(--quiz-question-title-size)", lineHeight: 1.375, m: 0 }}>
                 {attemptCompleted && !reviewingSubmittedAttempt ? resultDisplay[readyAttempt.passed ? "passMessage" : "failMessage"] : readyQuestion.title}
-              </h2>
-            </div>
+              </Box>
+            </Box>
 
-            <div ref={questionBodyRef} className="quiz-player-question-body relative z-10 min-h-[460px] overflow-auto px-4 pb-36 pt-5 sm:px-7 sm:pr-32 sm:pt-6 lg:min-h-0 lg:flex-1">
+            <Box
+              ref={questionBodyRef}
+              className="quiz-player-question-body"
+              sx={{
+                flex: { lg: 1 },
+                minHeight: { xs: 460, lg: 0 },
+                overflow: "auto",
+                pb: 18,
+                pl: { xs: 2, sm: 3.5 },
+                pr: { xs: 2, sm: 16 },
+                pt: { xs: 2.5, sm: 3 },
+                position: "relative",
+                zIndex: 10,
+              }}
+            >
               {attemptCompleted && !reviewingSubmittedAttempt ? (
                 <FinalResultScreen
                   attempt={readyAttempt}
@@ -146,14 +192,14 @@ export function PlayerDesktopLayout({
               {attemptCompleted && !reviewingSubmittedAttempt ? null : (
                 <>{questionBody}</>
               )}
-            </div>
+            </Box>
 
             {lastResult && !(attemptCompleted && !reviewingSubmittedAttempt) ? (
-              <div className="pointer-events-none absolute inset-x-4 bottom-5 z-30 flex justify-center px-3 sm:inset-x-8">
+              <Box sx={{ bottom: 20, display: "flex", justifyContent: "center", left: { xs: 16, sm: 32 }, pointerEvents: "none", position: "absolute", px: 1.5, right: { xs: 16, sm: 32 }, zIndex: 30 }}>
                 <QuestionFeedbackPanel result={lastResult} floating />
-              </div>
+              </Box>
             ) : null}
-          </div>
+          </Box>
 
           <PlayerDesktopFooter
             accentButtonStyle={accentButtonStyle} attemptCompleted={attemptCompleted} currentAnswerComplete={currentAnswerComplete}
@@ -163,6 +209,6 @@ export function PlayerDesktopLayout({
             submitFailed={submitFailed} submitted={submitted} submitting={submitting} handleRequestSubmit={handleRequestSubmit}
             handleReviewQuiz={handleReviewQuiz} setCurrentIndex={setCurrentIndex} submitCurrentTrainingQuestion={submitCurrentTrainingQuestion}
           />
-        </section>
+        </Box>
   );
 }

@@ -3,10 +3,16 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
+import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
+import CloseIcon from "@mui/icons-material/Close";
+import IconButton from "@mui/material/IconButton";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import { ErgSelect } from "@/components/erg-mui";
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 
 import type { CreateQuizFromBankOptions } from "@/features/lcms/create-quiz-from-bank";
 import { getQuestionBankPackageTotalPoints } from "@/features/question-bank/api/question-bank-to-quiz";
@@ -88,37 +94,44 @@ export function QuizPackageDialogShell({
             minWidth: 0,
             maxHeight: "calc(100vh - 104px)",
             margin: 0,
+            overflow: "hidden",
+            borderRadius: 2,
+            border: 1,
+            borderColor: "divider",
+            bgcolor: "background.paper",
           },
         },
       }}
-      className="[&_.MuiDialog-paper]:overflow-hidden [&_.MuiDialog-paper]:rounded-2xl [&_.MuiDialog-paper]:border [&_.MuiDialog-paper]:border-slate-200 [&_.MuiDialog-paper]:bg-white [&_.MuiDialog-paper]:shadow-[0_28px_80px_rgba(15,23,42,0.18)]"
     >
-      <DialogTitle className="relative border-b border-slate-100 px-7 py-5 pr-16">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0">
-            <div className="text-xl font-extrabold leading-7 text-slate-950">{title}</div>
-            <div className="mt-1 text-sm font-medium text-slate-500">{description}</div>
-          </div>
-          {badges ? <div className="flex shrink-0 flex-wrap items-center gap-2 pr-1">{badges}</div> : null}
-        </div>
-        <button
-          type="button"
+      <DialogTitle sx={{ position: "relative", borderBottom: 1, borderColor: "divider", px: 3.5, py: 2.5, pr: 8 }}>
+        <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { md: "flex-start" } }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="div" variant="h6">{title}</Typography>
+            <Typography component="div" variant="body2" sx={{ mt: 0.5, color: "text.secondary" }}>{description}</Typography>
+          </Box>
+          {badges ? <Stack direction="row" spacing={1} useFlexGap sx={{ flexShrink: 0, flexWrap: "wrap", alignItems: "center", pr: 0.5 }}>{badges}</Stack> : null}
+        </Stack>
+        <IconButton
           aria-label={closeLabel}
           onClick={onClose}
-          className="absolute right-5 top-5 grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-red-100 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          size="small"
+          sx={{ position: "absolute", right: 20, top: 20, border: 1, borderColor: "divider", "&:hover": { color: "error.main", borderColor: "error.main" } }}
         >
-          <X size={18} strokeWidth={2.4} />
-        </button>
+          <CloseIcon fontSize="small" />
+        </IconButton>
       </DialogTitle>
-      <DialogContent className="bg-[#fbfdff] px-7 py-5">{children}</DialogContent>
+      <DialogContent sx={{ bgcolor: "background.default", px: 3.5, py: 2.5 }}>{children}</DialogContent>
       {actions ? (
-        <DialogActions className="min-h-[72px] items-center border-t border-slate-100 bg-white px-6 py-0">
+        <DialogActions sx={{ minHeight: 72, alignItems: "center", borderTop: 1, borderColor: "divider", bgcolor: "background.paper", px: 3, py: 0 }}>
           {actions}
         </DialogActions>
       ) : null}
     </Dialog>
   );
 }
+
+const cardSx = { border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: 1 } as const;
+const captionSx = { display: "block", color: "text.secondary" } as const;
 
 export function QuizCreatePackageDialog({
   copy,
@@ -156,17 +169,17 @@ export function QuizCreatePackageDialog({
       title={title ?? copy.createQuizDialogTitle}
       actions={
         <>
-          <Button variant="contained" onClick={onClose}>{copy.cancel}</Button>
+          <Button variant="outlined" onClick={onClose}>{copy.cancel}</Button>
           <Button variant="contained" onClick={onSubmit} disabled={!draft.title.trim() || questionCount === 0}>
             {submitLabel ?? copy.createQuizConfirm}
           </Button>
         </>
       }
     >
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">{copy.packageInfoTitle}</div>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,0.95fr) minmax(0,1.05fr)" } }}>
+        <Stack spacing={2}>
+          <Box sx={{ ...cardSx, p: 2 }}>
+            <Typography variant="caption" sx={{ ...captionSx, mb: 1.5, textTransform: "uppercase" }}>{copy.packageInfoTitle}</Typography>
             <TextField
               autoFocus
               fullWidth
@@ -174,32 +187,32 @@ export function QuizCreatePackageDialog({
               value={draft.title}
               onChange={(event) => onChange({ ...draft, title: event.target.value })}
             />
-            <div className="mt-4">
-              <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">{copy.quizKindLabel}</div>
-              <div className="grid grid-cols-2 gap-2">
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="caption" sx={{ ...captionSx, mb: 1, textTransform: "uppercase" }}>{copy.quizKindLabel}</Typography>
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
                 {(["train", "test"] as const).map((kind) => (
                   <Button
                     key={kind}
                     variant={draft.kind === kind ? "contained" : "outlined"}
                     onClick={() => onChange({ ...draft, kind })}
-                    className="h-11 rounded-xl font-bold"
+                    sx={{ height: 44 }}
                   >
                     {copy.quizKind[kind]}
                   </Button>
                 ))}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">{copy.packageSettingsTitle}</div>
-            <div className="mb-4 grid gap-2 sm:grid-cols-3">
+          <Box sx={{ ...cardSx, p: 2 }}>
+            <Typography variant="caption" sx={{ ...captionSx, mb: 1.5, textTransform: "uppercase" }}>{copy.packageSettingsTitle}</Typography>
+            <Box sx={{ mb: 2, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" } }}>
               <MetricTile label={copy.totalPointsLabel} value={copy.pointsValue(totalPoints)} />
               <MetricTile label={copy.selectedQuestionCount} value={String(questionCount)} />
               <MetricTile label={copy.requiredPointsPreviewLabel} value={copy.pointsValue(passingPoints)} />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+              <Stack spacing={1}>
                 <NumberField
                   disabled={!draft.timeLimitEnabled}
                   label={copy.timeLimitLabel}
@@ -211,8 +224,8 @@ export function QuizCreatePackageDialog({
                   label={copy.noTimeLimitLabel}
                   onChange={(checked) => onChange({ ...draft, timeLimitEnabled: !checked })}
                 />
-              </div>
-              <div className="grid gap-2">
+              </Stack>
+              <Stack spacing={1}>
                 <SelectField
                   label={copy.passingScoreModeLabel}
                   value={draft.passingScoreMode}
@@ -235,7 +248,7 @@ export function QuizCreatePackageDialog({
                     onChange={(value) => onChange({ ...draft, passingRate: value })}
                   />
                 )}
-              </div>
+              </Stack>
               <SelectField
                 label={copy.templateLayoutLabel}
                 value={draft.templateLayout}
@@ -255,8 +268,8 @@ export function QuizCreatePackageDialog({
                   { value: "wide", label: copy.playerSize.wide },
                 ]}
               />
-            </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            </Box>
+            <Box sx={{ mt: 2, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
               <PackageToggle
                 checked={draft.shuffleQuestions}
                 label={copy.shuffleQuestionsLabel}
@@ -267,39 +280,43 @@ export function QuizCreatePackageDialog({
                 label={copy.shuffleAnswersLabel}
                 onChange={(checked) => onChange({ ...draft, shuffleAnswers: checked })}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Stack>
 
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-5 py-4">
-            <div className="text-sm font-extrabold text-slate-950">{copy.packagePreviewTitle}</div>
-            <div className="mt-0.5 text-xs font-medium text-slate-500">{copy.packagePreviewDescription(questionCount)}</div>
-          </div>
-          <div className="max-h-[min(60vh,620px)] divide-y divide-slate-100 overflow-y-auto">
+        <Box sx={cardSx}>
+          <Box sx={{ borderBottom: 1, borderColor: "divider", px: 2.5, py: 2 }}>
+            <Typography variant="subtitle2">{copy.packagePreviewTitle}</Typography>
+            <Typography variant="caption" sx={{ ...captionSx, mt: 0.25 }}>{copy.packagePreviewDescription(questionCount)}</Typography>
+          </Box>
+          <Box sx={{ maxHeight: "min(60vh, 620px)", overflowY: "auto" }}>
             {questions.map((question, index) => (
-              <div key={question.id} className="px-5 py-3.5">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-extrabold text-blue-700">
+              <Box key={question.id} sx={{ px: 2.5, py: 1.75, borderTop: index === 0 ? 0 : 1, borderColor: "divider" }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
+                  <Box
+                    component="span"
+                    sx={{ mt: 0.25, display: "grid", width: 28, height: 28, flexShrink: 0, placeItems: "center", borderRadius: "50%", bgcolor: "info.light", color: "info.main", typography: "caption", fontWeight: "fontWeightBold" }}
+                  >
                     {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="line-clamp-2 text-sm font-bold leading-6 text-slate-900">{question.stem}</div>
-                    <div className="mt-1 flex flex-wrap gap-1.5">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">
-                        {question.categoryLabel}
-                      </span>
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
-                        {copy.status[question.status]}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{ fontWeight: "fontWeightBold", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+                    >
+                      {question.stem}
+                    </Typography>
+                    <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                      <ErgStatusChip label={question.categoryLabel} tone="neutral" />
+                      <ErgStatusChip label={copy.status[question.status]} tone="success" />
+                    </Stack>
+                  </Box>
+                </Stack>
+              </Box>
             ))}
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </QuizPackageDialogShell>
   );
 }
@@ -314,24 +331,27 @@ function PackageToggle({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50/40">
+    <Box
+      component="label"
+      sx={{
+        display: "flex", minHeight: 44, cursor: "pointer", alignItems: "center", justifyContent: "space-between", gap: 1.5,
+        border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", px: 1.5, py: 1,
+        typography: "body2", fontWeight: "fontWeightMedium",
+        "&:hover": { borderColor: "primary.main" },
+      }}
+    >
       <span>{label}</span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="size-4 accent-[#0f6cbd]"
-      />
-    </label>
+      <Checkbox size="small" checked={checked} onChange={(event) => onChange(event.target.checked)} sx={{ p: 0 }} />
+    </Box>
   );
 }
 
 function MetricTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
-      <div className="mt-1 text-base font-extrabold text-slate-950">{value}</div>
-    </div>
+    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", px: 1.5, py: 1.25 }}>
+      <Typography variant="caption" sx={{ ...captionSx, textTransform: "uppercase" }}>{label}</Typography>
+      <Typography variant="subtitle1" sx={{ mt: 0.5 }}>{value}</Typography>
+    </Box>
   );
 }
 
@@ -347,16 +367,15 @@ function NumberField({
   value: number;
 }) {
   return (
-    <label className="block select-none">
-      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>
-      <input
-        disabled={disabled}
-        type="number"
-        value={Number.isFinite(value) ? value : 0}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-1.5 h-10 w-full rounded-lg border border-[#d7e0ec] bg-white px-3 text-sm font-semibold text-[#242424] shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-300 focus:ring-2 focus:ring-[var(--erg-blue-ring)] disabled:bg-slate-50 disabled:text-slate-400 disabled:shadow-none"
-      />
-    </label>
+    <TextField
+      disabled={disabled}
+      fullWidth
+      label={label}
+      size="small"
+      type="number"
+      value={Number.isFinite(value) ? value : 0}
+      onChange={(event) => onChange(Number(event.target.value))}
+    />
   );
 }
 

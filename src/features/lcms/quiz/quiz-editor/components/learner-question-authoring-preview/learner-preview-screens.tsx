@@ -1,7 +1,6 @@
 import { BufferedTextarea } from "@/features/lcms/quiz/quiz-editor/components/learner-question-authoring-preview/buffered-textarea";
 import { useI18n } from "@/platform/i18n";
 import type { QuizEditorSlide } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 
 export function LearnerInstructionScreen({
   slide,
@@ -46,7 +45,7 @@ export function LearnerInstructionScreen({
         {instructions.map((item, index) => (
           <div
             key={`${slide.id}-instruction-${index}`}
-            className={cn("classic-editor__learner-step", readOnly && "is-readonly")}
+            className={`classic-editor__learner-step${readOnly ? " is-readonly" : ""}`}
           >
             <span>{index + 1}</span>
             {readOnly ? (
@@ -84,7 +83,7 @@ export function LearnerInformationLandingScreen({ slide }: { slide: QuizEditorSl
   const contributors = page.contributors.split(/\r?\n/).filter(Boolean);
 
   return (
-    <div className={cn("classic-editor__learner-info-landing", `is-${page.theme}`)}>
+    <div className={`classic-editor__learner-info-landing is-${page.theme}`}>
       <div className="classic-editor__learner-info-top">
         <strong>{page.organization}</strong>
         <span>{page.version}</span>

@@ -31,7 +31,7 @@ export function InstructionDescriptionPanel({
       <div className="classic-editor__instruction-panel-header">
         <p>{t("common.description")}</p>
         <button type="button" className="classic-editor__ghost-action" onClick={addItem}>
-          <AddIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+          <AddIcon sx={{ fontSize: "1em" }} />
           <span>Add step</span>
         </button>
       </div>
@@ -51,7 +51,7 @@ export function InstructionDescriptionPanel({
               onClick={() => removeItem(index)}
               aria-label={t("common.remove")}
             >
-              <DeleteOutlineOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+              <DeleteOutlineOutlinedIcon sx={{ fontSize: "1em" }} />
             </button>
           </div>
         ))}

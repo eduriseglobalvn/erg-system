@@ -2,7 +2,6 @@ import path from "node:path";
 import fs from "node:fs";
 /// <reference types="vitest/config" />
 
-import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
@@ -22,7 +21,6 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
     react(),
-    tailwindcss(),
     // Skip the PWA plugin in test mode: workbox/service-worker generation keeps
     // handles open and prevents the vitest worker process from exiting.
     ...(mode === "test"

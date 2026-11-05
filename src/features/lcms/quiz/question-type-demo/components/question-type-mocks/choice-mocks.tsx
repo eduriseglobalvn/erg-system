@@ -1,5 +1,20 @@
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
-import { cn } from "@/utils/cn";
+
+const blue = "var(--erg-blue)";
+
+const choiceSx = (active: boolean) => ({
+  bgcolor: active ? "var(--erg-blue-light)" : "background.paper",
+  border: 1,
+  borderColor: active ? blue : "divider",
+  borderRadius: 1,
+  color: active ? blue : "text.primary",
+  transition: "border-color 150ms, background-color 150ms",
+  "&:hover": active ? undefined : { borderColor: "info.main" },
+  "&:focus-visible": { outline: "2px solid var(--erg-blue-ring)" },
+});
 
 export function SingleChoiceMock() {
   const [selected, setSelected] = useState("gmail");
@@ -11,13 +26,13 @@ export function SingleChoiceMock() {
   ];
 
   return (
-    <div className="grid gap-3">
+    <Box sx={{ display: "grid", gap: 1.5 }}>
       {choices.map(([id, label]) => (
         <ChoiceButton key={id} active={selected === id} shape="radio" onClick={() => setSelected(id)}>
           {label}
         </ChoiceButton>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -31,7 +46,7 @@ export function MultipleResponseMock() {
   ];
 
   return (
-    <div className="grid gap-3">
+    <Box sx={{ display: "grid", gap: 1.5 }}>
       {choices.map(([id, label]) => (
         <ChoiceButton
           key={id}
@@ -46,7 +61,7 @@ export function MultipleResponseMock() {
           {label}
         </ChoiceButton>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -54,26 +69,21 @@ export function TrueFalseMock() {
   const [selected, setSelected] = useState("true");
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "repeat(2, 1fr)" } }}>
       {[
         ["true", "Đúng"],
         ["false", "Sai"],
       ].map(([id, label]) => (
-        <button
+        <ButtonBase
           key={id}
-          type="button"
-          className={cn(
-            "min-h-24 rounded-lg border px-5 text-xl font-semibold transition focus:outline-none focus:ring-2 focus:ring-[var(--erg-blue-ring)]",
-            selected === id
-              ? "border-[var(--erg-blue)] bg-[rgb(0_0_139_/_0.08)] text-[var(--erg-blue)]"
-              : "border-slate-200 bg-white text-slate-600 hover:border-[#b8d6fa]",
-          )}
           onClick={() => setSelected(id)}
+          sx={[choiceSx(selected === id), { minHeight: 96, px: 2.5 }]}
+          type="button"
         >
-          {label}
-        </button>
+          <Typography variant="h6">{label}</Typography>
+        </ButtonBase>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -89,24 +99,28 @@ function ChoiceButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className={cn(
-        "flex min-h-14 items-center gap-3 rounded-lg border px-4 text-left text-lg font-medium transition focus:outline-none focus:ring-2 focus:ring-[var(--erg-blue-ring)]",
-        active ? "border-[var(--erg-blue)] bg-[var(--erg-blue-light)] text-[var(--erg-blue)]" : "border-slate-200 bg-white text-slate-700 hover:border-[#b8d6fa]",
-      )}
+    <ButtonBase
       onClick={onClick}
+      sx={[choiceSx(active), { gap: 1.5, justifyContent: "flex-start", minHeight: 56, px: 2, textAlign: "left" }]}
+      type="button"
     >
-      <span
-        className={cn(
-          "grid h-7 w-7 shrink-0 place-items-center border bg-white",
-          shape === "radio" ? "rounded-full" : "rounded-lg",
-          active ? "border-[var(--erg-blue)]" : "border-slate-300",
-        )}
+      <Box
+        component="span"
+        sx={{
+          bgcolor: "background.paper",
+          border: 1,
+          borderColor: active ? blue : "divider",
+          borderRadius: shape === "radio" ? "50%" : 1,
+          display: "grid",
+          flexShrink: 0,
+          height: 28,
+          placeItems: "center",
+          width: 28,
+        }}
       >
-        {active ? <span className={cn("h-3.5 w-3.5 bg-[var(--erg-blue)]", shape === "radio" ? "rounded-full" : "rounded")} /> : null}
-      </span>
-      {children}
-    </button>
+        {active ? <Box component="span" sx={{ bgcolor: blue, borderRadius: shape === "radio" ? "50%" : 0.5, height: 14, width: 14 }} /> : null}
+      </Box>
+      <Typography component="span" variant="body1">{children}</Typography>
+    </ButtonBase>
   );
 }

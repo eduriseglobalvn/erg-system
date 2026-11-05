@@ -129,17 +129,17 @@ export function getSubmitLabel(mode: ResolvedTaxonomyMode, option: ContentDialog
 }
 
 export function getTaxonomyMeta(mode: TaxonomyRole) {
-  if (mode === "subject") return { title: "Môn học", icon: <BookOpen className="h-5 w-5" />, tone: "blue" as const };
-  if (mode === "level") return { title: "Level", icon: <Layers3 className="h-5 w-5" />, tone: "blue" as const };
-  return { title: "Chủ đề", icon: <Folder className="h-5 w-5" />, tone: "red" as const };
+  if (mode === "subject") return { title: "Môn học", icon: <BookOpen fontSize="medium" />, tone: "blue" as const };
+  if (mode === "level") return { title: "Level", icon: <Layers3 fontSize="medium" />, tone: "blue" as const };
+  return { title: "Chủ đề", icon: <Folder fontSize="medium" />, tone: "red" as const };
 }
 
 export function getOptionMeta(option: ContentDialogOptionId) {
-  if (option === "category") return { title: "Level", description: "Tạo level dưới môn học.", icon: <Layers3 className="h-5 w-5" />, tone: "blue" as const };
-  if (option === "section") return { title: "Chủ đề", description: "Tạo chủ đề dưới level.", icon: <Folder className="h-5 w-5" />, tone: "red" as const };
-  if (option === "lecture") return { title: "Bài giảng", description: "Google Slides hoặc PPTX.", icon: <Presentation className="h-5 w-5" />, tone: "blue" as const };
-  if (option === "resource") return { title: "Tài liệu", description: "PDF, Drive, Video, Audio.", icon: <FileText className="h-5 w-5" />, tone: "blue" as const };
-  return { title: "Bài tập từ Quiz bank", description: "Train/Test quiz có sẵn.", icon: <FileQuestion className="h-5 w-5" />, tone: "red" as const };
+  if (option === "category") return { title: "Level", description: "Tạo level dưới môn học.", icon: <Layers3 fontSize="medium" />, tone: "blue" as const };
+  if (option === "section") return { title: "Chủ đề", description: "Tạo chủ đề dưới level.", icon: <Folder fontSize="medium" />, tone: "red" as const };
+  if (option === "lecture") return { title: "Bài giảng", description: "Google Slides hoặc PPTX.", icon: <Presentation fontSize="medium" />, tone: "blue" as const };
+  if (option === "resource") return { title: "Tài liệu", description: "PDF, Drive, Video, Audio.", icon: <FileText fontSize="medium" />, tone: "blue" as const };
+  return { title: "Bài tập từ Quiz bank", description: "Train/Test quiz có sẵn.", icon: <FileQuestion fontSize="medium" />, tone: "red" as const };
 }
 
 export function isLevelNode(node: StudioNode) {

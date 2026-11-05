@@ -3,7 +3,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import HighlightOffIcon from "@mui/icons-material/HighlightOff";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 
-import { useI18n } from "@/platform/i18n";
+import { useI18n } from "@/platform/i18n";
 import { AppSelect } from "@/components/erg-mui/app-select";
 import type {
   QuizEditorFeedbackBranching,
@@ -57,11 +57,11 @@ function FeedbackRow({
       <div className="classic-editor__feedback-card-head">
         <span className="classic-editor__feedback-status-icon">
           {row.kind === "correct" ? (
-            <CheckCircleOutlineIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <CheckCircleOutlineIcon sx={{ fontSize: "1em" }} />
           ) : row.kind === "incorrect" ? (
-            <HighlightOffIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <HighlightOffIcon sx={{ fontSize: "1em" }} />
           ) : (
-            <RateReviewOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <RateReviewOutlinedIcon sx={{ fontSize: "1em" }} />
           )}
         </span>
         <div>
@@ -84,7 +84,7 @@ function FeedbackRow({
         <label className="classic-editor__feedback-field is-branching">
           <span>{t("common.branching")}</span>
           <div className="classic-editor__feedback-select-wrap">
-            <ArrowForwardIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />
+            <ArrowForwardIcon sx={{ fontSize: "1em" }} />
             <AppSelect
               value={branching}
               onChange={(event) =>

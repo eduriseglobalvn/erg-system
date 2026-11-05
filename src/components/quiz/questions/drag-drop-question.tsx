@@ -1,7 +1,101 @@
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
+
 import { QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import type { DragDropItem, DropTarget } from "@/domain/quiz/types";
-import { cn } from "@/utils/cn";
+
+const NAVY = "#000088";
+const INK = "#172033";
+
+const regionSx = { display: "grid", gap: { xs: 3.5, lg: 4 } } as const;
+const targetGridSx = { display: "grid", gap: 2.5, gridTemplateColumns: { lg: "repeat(2, 1fr)" } } as const;
+const targetCardSx = {
+  background: "linear-gradient(180deg,rgba(255,255,255,0.96),rgba(247,248,255,0.84))",
+  border: "1px dashed rgba(0,0,136,0.20)",
+  borderRadius: "20px",
+  boxShadow: "0 14px 30px rgba(0,0,136,0.06)",
+  minHeight: 192,
+  p: { xs: 3, sm: 3.5 },
+} as const;
+const targetHeaderSx = { alignItems: "center", display: "flex", gap: 1.5, justifyContent: "space-between" } as const;
+const targetLabelSx = { color: NAVY, fontWeight: "fontWeightBold", letterSpacing: "0.02em", textTransform: "uppercase", typography: "body2" } as const;
+const countChipSx = {
+  bgcolor: "background.paper",
+  border: "1px solid rgba(0,0,136,0.12)",
+  borderRadius: 9999,
+  color: "text.secondary",
+  fontWeight: "fontWeightBold",
+  px: 1.5,
+  py: 0.5,
+  typography: "caption",
+} as const;
+const chipListSx = { display: "flex", flexWrap: "wrap", gap: 1.75, mt: 2.5 } as const;
+const itemChipSx = {
+  bgcolor: "background.paper",
+  border: "1px solid rgba(0,0,136,0.12)",
+  borderRadius: "12px",
+  boxShadow: 1,
+  color: NAVY,
+  fontSize: "var(--quiz-readable-size)",
+  fontWeight: "fontWeightBold",
+  px: 2.5,
+  py: 1.5,
+} as const;
+const emptyChipSx = {
+  bgcolor: "rgba(255,255,255,0.72)",
+  border: "1px dashed rgba(0,0,136,0.14)",
+  borderRadius: "12px",
+  color: "text.disabled",
+  fontSize: "var(--quiz-readable-size)",
+  fontWeight: "fontWeightMedium",
+  px: 2,
+  py: 1.5,
+} as const;
+const itemsPanelSx = {
+  background: "linear-gradient(135deg,rgba(0,0,136,0.055),rgba(255,255,255,0.94) 48%,rgba(232,40,40,0.045))",
+  border: "1px solid rgba(0,0,136,0.12)",
+  borderRadius: "20px",
+  boxShadow: "0 18px 40px rgba(0,0,136,0.07)",
+  display: "grid",
+  gap: 2.5,
+  p: { xs: 2.5, sm: 3 },
+} as const;
+const itemCardBaseSx = {
+  bgcolor: "background.paper",
+  borderRadius: "16px",
+  boxShadow: "0 12px 28px rgba(0,0,136,0.06)",
+  p: { xs: 3, sm: 3.5 },
+  transition: "all 0.15s",
+} as const;
+const itemHeaderSx = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "space-between" } as const;
+const itemLabelSx = { color: INK, fontSize: "var(--quiz-readable-size-lg)", fontWeight: "fontWeightBold" } as const;
+const choiceRowSx = { display: "flex", flexWrap: "wrap", gap: 2, mt: 3 } as const;
+
+function choiceButtonSx(selected: boolean): SxProps<Theme> {
+  return {
+    alignItems: "center",
+    bgcolor: selected ? "rgba(0,0,136,0.07)" : "background.paper",
+    border: 1,
+    borderColor: selected ? NAVY : "rgba(0,0,136,0.14)",
+    borderRadius: "12px",
+    boxShadow: 1,
+    color: selected ? NAVY : "#174f91",
+    cursor: "pointer",
+    display: "inline-flex",
+    fontFamily: "inherit",
+    fontSize: "var(--quiz-control-text-size)",
+    fontWeight: "fontWeightBold",
+    justifyContent: "center",
+    minHeight: "var(--quiz-control-height)",
+    minWidth: { xs: 128, sm: 160 },
+    px: { xs: 4, sm: 5 },
+    textAlign: "center",
+    transition: "transform 0.15s",
+    "&:hover:not(:disabled)": { transform: "translateY(-2px)" },
+    "&:disabled": { cursor: "default" },
+  };
+}
 
 export function DragDropQuestion({
   question,
@@ -83,134 +177,120 @@ export function DragDropQuestion({
   if (editable && onQuestionChange) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className="quiz-answer-region-wide grid gap-7 xl:gap-8">
-          <div className="grid gap-5 lg:grid-cols-2">
+        <Box className="quiz-answer-region-wide" sx={regionSx}>
+          <Box sx={targetGridSx}>
             {targets.map((target) => {
               const assignedItems = items.filter((item) => item.correctTargetId === target.id);
 
               return (
-                <div key={target.id} className="min-h-48 rounded-[20px] border border-dashed border-[rgba(0,0,136,0.20)] bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(247,248,255,0.84))] p-6 shadow-[0_14px_30px_rgba(0,0,136,0.06)] sm:p-7">
-                  <div className="flex items-center justify-between gap-3">
-                    <input
-                      className="quiz-runtime-edit-input text-sm font-extrabold uppercase tracking-[0.02em] text-[#000088]"
+                <Box key={target.id} sx={targetCardSx}>
+                  <Box sx={targetHeaderSx}>
+                    <Box
+                      component="input"
+                      className="quiz-runtime-edit-input"
+                      sx={targetLabelSx}
                       value={target.label}
                       onChange={(event) => updateTarget(target.id, { label: event.target.value })}
                       aria-label={target.label}
                     />
-                    <span className="rounded-full border border-[rgba(0,0,136,0.12)] bg-white px-3 py-1 text-xs font-extrabold text-[#637381]">
-                      {assignedItems.length}
-                    </span>
-                  </div>
-                  <div className="mt-5 flex flex-wrap gap-3.5">
+                    <Box component="span" sx={countChipSx}>{assignedItems.length}</Box>
+                  </Box>
+                  <Box sx={chipListSx}>
                     {assignedItems.length ? (
                       assignedItems.map((item) => (
-                        <span key={item.id} className="rounded-xl border border-[rgba(0,0,136,0.12)] bg-white px-5 py-3 text-[var(--quiz-readable-size)] font-bold text-[#000088] shadow-sm">
+                        <Box component="span" key={item.id} sx={itemChipSx}>
                           {item.label}
-                        </span>
+                        </Box>
                       ))
                     ) : (
-                      <span className="rounded-xl border border-dashed border-[rgba(0,0,136,0.14)] bg-white/72 px-4 py-3 text-[var(--quiz-readable-size)] font-semibold text-slate-400">No items yet</span>
+                      <Box component="span" sx={emptyChipSx}>No items yet</Box>
                     )}
-                  </div>
+                  </Box>
                   {targets.length > 1 ? (
-                    <button type="button" className="quiz-runtime-edit-remove mt-5" onClick={() => removeTarget(target.id)}>
+                    <Box component="button" type="button" className="quiz-runtime-edit-remove" sx={{ mt: 2.5 }} onClick={() => removeTarget(target.id)}>
                       Remove target
-                    </button>
+                    </Box>
                   ) : null}
-                </div>
+                </Box>
               );
             })}
-            <button type="button" className="quiz-runtime-edit-add self-start" onClick={addTarget}>
+            <Box component="button" type="button" className="quiz-runtime-edit-add" sx={{ alignSelf: "start" }} onClick={addTarget}>
               Add target
-            </button>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid gap-5 rounded-[20px] border border-[rgba(0,0,136,0.12)] bg-[linear-gradient(135deg,rgba(0,0,136,0.055),rgba(255,255,255,0.94)_48%,rgba(232,40,40,0.045))] p-5 shadow-[0_18px_40px_rgba(0,0,136,0.07)] sm:p-6">
+          <Box sx={itemsPanelSx}>
             {items.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-[rgba(0,0,136,0.12)] bg-white p-6 shadow-[0_12px_28px_rgba(0,0,136,0.06)] transition sm:p-7"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <input
-                    className="quiz-runtime-edit-input text-[var(--quiz-readable-size-lg)] font-bold text-[#172033]"
+              <Box key={item.id} sx={[itemCardBaseSx, { border: "1px solid rgba(0,0,136,0.12)" }]}>
+                <Box sx={itemHeaderSx}>
+                  <Box
+                    component="input"
+                    className="quiz-runtime-edit-input"
+                    sx={itemLabelSx}
                     value={item.label}
                     onChange={(event) => updateItem(item.id, { label: event.target.value })}
                     aria-label={item.label}
                   />
                   {items.length > 1 ? (
-                    <button type="button" className="quiz-runtime-edit-remove" onClick={() => removeItem(item.id)}>
+                    <Box component="button" type="button" className="quiz-runtime-edit-remove" onClick={() => removeItem(item.id)}>
                       Remove
-                    </button>
+                    </Box>
                   ) : null}
-                </div>
-                <div className="mt-6 flex flex-wrap gap-4">
-                  {targets.map((target) => {
-                    const selected = item.correctTargetId === target.id;
-
-                    return (
-                      <button
-                        key={target.id}
-                        type="button"
-                        className={cn(
-                          "inline-flex min-h-[var(--quiz-control-height)] min-w-32 items-center justify-center rounded-xl border px-8 text-center text-[var(--quiz-control-text-size)] font-extrabold shadow-sm transition hover:-translate-y-0.5 sm:min-w-40 sm:px-10",
-                          selected
-                            ? "border-[#000088] bg-[rgba(0,0,136,0.07)]"
-                            : "border-[rgba(0,0,136,0.14)] bg-white",
-                        )}
-                        style={{ color: selected ? "#000088" : "#174f91" }}
-                        onClick={() => updateItem(item.id, { correctTargetId: target.id })}
-                      >
-                        {target.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                </Box>
+                <Box sx={choiceRowSx}>
+                  {targets.map((target) => (
+                    <Box
+                      component="button"
+                      key={target.id}
+                      type="button"
+                      sx={choiceButtonSx(item.correctTargetId === target.id)}
+                      onClick={() => updateItem(item.id, { correctTargetId: target.id })}
+                    >
+                      {target.label}
+                    </Box>
+                  ))}
+                </Box>
+              </Box>
             ))}
-            <button type="button" className="quiz-runtime-edit-add" onClick={addItem}>
+            <Box component="button" type="button" className="quiz-runtime-edit-add" onClick={addItem}>
               Add item
-            </button>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       </QuestionBodyWithImage>
     );
   }
 
   return (
     <QuestionBodyWithImage question={question}>
-      <div className="quiz-answer-region-wide grid gap-7 xl:gap-8">
-        <div className="grid gap-5 lg:grid-cols-2">
+      <Box className="quiz-answer-region-wide" sx={regionSx}>
+        <Box sx={targetGridSx}>
           {targets.map((target) => {
             const assignedItems = items.filter((item) => placements[item.id] === target.id);
 
             return (
-              <div key={target.id} className="min-h-48 rounded-[20px] border border-dashed border-[rgba(0,0,136,0.20)] bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(247,248,255,0.84))] p-6 shadow-[0_14px_30px_rgba(0,0,136,0.06)] sm:p-7">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="text-sm font-extrabold uppercase tracking-[0.02em] text-[#000088]">
-                    {target.label}
-                  </div>
-                  <span className="rounded-full border border-[rgba(0,0,136,0.12)] bg-white px-3 py-1 text-xs font-extrabold text-[#637381]">
-                    {assignedItems.length}
-                  </span>
-                </div>
-                <div className="mt-5 flex flex-wrap gap-3.5">
+              <Box key={target.id} sx={targetCardSx}>
+                <Box sx={targetHeaderSx}>
+                  <Box sx={targetLabelSx}>{target.label}</Box>
+                  <Box component="span" sx={countChipSx}>{assignedItems.length}</Box>
+                </Box>
+                <Box sx={chipListSx}>
                   {assignedItems.length ? (
                     assignedItems.map((item) => (
-                      <span key={item.id} className="rounded-xl border border-[rgba(0,0,136,0.12)] bg-white px-5 py-3 text-[var(--quiz-readable-size)] font-bold text-[#000088] shadow-sm">
+                      <Box component="span" key={item.id} sx={itemChipSx}>
                         {item.label}
-                      </span>
+                      </Box>
                     ))
                   ) : (
-                    <span className="rounded-xl border border-dashed border-[rgba(0,0,136,0.14)] bg-white/72 px-4 py-3 text-[var(--quiz-readable-size)] font-semibold text-slate-400">Chưa có thẻ nào</span>
+                    <Box component="span" sx={emptyChipSx}>Chưa có thẻ nào</Box>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
             );
           })}
-        </div>
+        </Box>
 
-        <div className="grid gap-5 rounded-[20px] border border-[rgba(0,0,136,0.12)] bg-[linear-gradient(135deg,rgba(0,0,136,0.055),rgba(255,255,255,0.94)_48%,rgba(232,40,40,0.045))] p-5 shadow-[0_18px_40px_rgba(0,0,136,0.07)] sm:p-6">
+        <Box sx={itemsPanelSx}>
           {items.map((item) => {
             const selectedTargetId = placements[item.id] ?? "";
             const correctTargetId = result?.correctDragDropPlacements?.[item.id] ?? item.correctTargetId;
@@ -218,49 +298,43 @@ export function DragDropQuestion({
             const correctTarget = targets.find((target) => target.id === correctTargetId);
 
             return (
-              <div
+              <Box
                 key={item.id}
-                className={cn(
-                  "rounded-2xl border bg-white p-6 transition shadow-[0_12px_28px_rgba(0,0,136,0.06)] sm:p-7",
-                  reviewMode
-                    ? isCorrect
-                      ? "border-emerald-300"
-                      : "border-red-300"
-                    : "border-[rgba(0,0,136,0.12)]",
-                )}
+                sx={[
+                  itemCardBaseSx,
+                  { border: 1, borderColor: reviewMode ? (isCorrect ? "success.main" : "error.main") : "rgba(0,0,136,0.12)" },
+                ]}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-[var(--quiz-readable-size-lg)] font-bold text-[#172033]">{item.label}</span>
+                <Box sx={itemHeaderSx}>
+                  <Box component="span" sx={itemLabelSx}>{item.label}</Box>
                   {reviewMode && !isCorrect ? (
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                    <Box
+                      component="span"
+                      sx={{ bgcolor: "success.light", borderRadius: 9999, color: "success.dark", fontWeight: "fontWeightMedium", px: 1.5, py: 0.5, typography: "caption" }}
+                    >
                       Đúng: {correctTarget?.label}
-                    </span>
+                    </Box>
                   ) : null}
-                </div>
-                <div className="mt-6 flex flex-wrap gap-4">
+                </Box>
+                <Box sx={choiceRowSx}>
                   {targets.map((target) => (
-                    <button
+                    <Box
+                      component="button"
                       key={target.id}
                       type="button"
                       disabled={submitted}
-                      className={cn(
-                        "inline-flex min-h-[var(--quiz-control-height)] min-w-32 items-center justify-center rounded-xl border px-8 text-center text-[var(--quiz-control-text-size)] font-extrabold shadow-sm transition hover:-translate-y-0.5 disabled:cursor-default disabled:hover:translate-y-0 sm:min-w-40 sm:px-10",
-                        selectedTargetId === target.id
-                          ? "border-[#000088] bg-[rgba(0,0,136,0.07)]"
-                          : "border-[rgba(0,0,136,0.14)] bg-white",
-                      )}
-                      style={{ color: selectedTargetId === target.id ? "#000088" : "#174f91" }}
+                      sx={choiceButtonSx(selectedTargetId === target.id)}
                       onClick={() => placeItem(item.id, target.id)}
                     >
                       {target.label}
-                    </button>
+                    </Box>
                   ))}
-                </div>
-              </div>
+                </Box>
+              </Box>
             );
           })}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </QuestionBodyWithImage>
   );
 }

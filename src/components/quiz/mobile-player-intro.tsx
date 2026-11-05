@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { IntroStat } from "@/components/quiz/mobile-player-question-sheet";
 import type { Question, Quiz } from "@/domain/quiz/types";
 
@@ -13,39 +16,51 @@ type Props = {
 
 export function MobilePlayerIntro({ modeBadgeStyle, playerCardStyle, questions, quiz, onStart }: Props) {
   return (
-    <div className="md:hidden">
-      <section
-        className="min-h-[100svh] bg-[#f4f5f7]"
+    <Box sx={{ display: { xs: "block", md: "none" } }}>
+      <Box
+        component="section"
+        sx={{ bgcolor: "background.default", minHeight: "100svh" }}
         style={{ ...playerCardStyle, borderColor: "transparent" }}
       >
-        <div className="border-b border-slate-200 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-700">
+        <Box
+          sx={{
+            bgcolor: "background.paper",
+            borderBottom: 1,
+            borderColor: "divider",
+            color: "text.secondary",
+            fontWeight: "fontWeightBold",
+            px: 2,
+            py: 1.5,
+            textAlign: "center",
+            typography: "body2",
+          }}
+        >
           {quiz.title}
-        </div>
-        <div className="px-4 py-5">
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-5 shadow-sm">
-            <div className="inline-flex rounded-md px-3 py-1 text-[11px] font-semibold" style={modeBadgeStyle}>
+        </Box>
+        <Box sx={{ px: 2, py: 2.5 }}>
+          <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, boxShadow: 1, px: 2, py: 2.5 }}>
+            <Box
+              sx={{ borderRadius: 1, display: "inline-flex", fontWeight: "fontWeightBold", px: 1.5, py: 0.5, typography: "caption" }}
+              style={modeBadgeStyle}
+            >
               {quiz.settings.mode === "training" ? "Chế độ luyện tập" : "Chế độ kiểm tra"}
-            </div>
-            <p className="mt-4 text-sm leading-6 text-slate-600">
+            </Box>
+            <Typography sx={{ color: "text.secondary", mb: 0, mt: 2 }} variant="body2">
               Bài làm trên mobile hiển thị theo dạng tối giản để dễ thao tác trên Android.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-3 text-center">
+            </Typography>
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "repeat(2, 1fr)", mt: 2.5, textAlign: "center" }}>
               <IntroStat label="Số câu" value={String(questions.length)} />
               <IntroStat label="Chế độ" value={quiz.settings.mode === "training" ? "Luyện tập" : "Kiểm tra"} />
               {quiz.settings.timeLimitMinutes ? (
                 <IntroStat label="Thời lượng" value={`${quiz.settings.timeLimitMinutes} phút`} />
               ) : null}
-            </div>
-            <button
-              type="button"
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--erg-blue)] px-4 text-sm font-semibold text-white shadow-sm"
-              onClick={onStart}
-            >
+            </Box>
+            <ErgButton fullWidth sx={{ minHeight: 44, mt: 2.5 }} variant="contained" onClick={onStart}>
               Bắt đầu làm bài
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
+            </ErgButton>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

@@ -47,48 +47,46 @@ export function uniqueCommands(commands: ResourceCommandSpec[]) {
 }
 
 export function commandIcon(id: ResourceCommandId) {
-  const className = "h-4 w-4";
   switch (id) {
     case "create-subject":
-      return <BookOpen className={className} />;
+      return <BookOpen fontSize="small" />;
     case "create-level":
-      return <Layers3 className={className} />;
+      return <Layers3 fontSize="small" />;
     case "create-topic":
-      return <Folder className={className} />;
+      return <Folder fontSize="small" />;
     case "add-lecture":
-      return <Presentation className={className} />;
+      return <Presentation fontSize="small" />;
     case "add-resource":
-      return <FileText className={className} />;
+      return <FileText fontSize="small" />;
     case "add-exercise":
-      return <FileQuestion className={className} />;
+      return <FileQuestion fontSize="small" />;
     case "copy-url":
-      return <Copy className={className} />;
+      return <Copy fontSize="small" />;
     case "edit":
-      return <Pencil className={className} />;
+      return <Pencil fontSize="small" />;
     case "delete":
-      return <Trash2 className={className} />;
+      return <Trash2 fontSize="small" />;
     default:
-      return <Plus className={className} />;
+      return <Plus fontSize="small" />;
   }
 }
 
 export function roleIcon(role: CurriculumFolderRole | CurriculumContentKind) {
-  const className = "h-4 w-4";
   switch (role) {
     case "subject":
-      return <BookOpen className={className} />;
+      return <BookOpen fontSize="small" />;
     case "level":
-      return <Layers3 className={className} />;
+      return <Layers3 fontSize="small" />;
     case "topic":
-      return <Folder className={className} />;
+      return <Folder fontSize="small" />;
     case "lecture":
-      return <Presentation className={className} />;
+      return <Presentation fontSize="small" />;
     case "exercise":
-      return <FileQuestion className={className} />;
+      return <FileQuestion fontSize="small" />;
     case "resource":
-      return <FileText className={className} />;
+      return <FileText fontSize="small" />;
     default:
-      return <GraduationCap className={className} />;
+      return <GraduationCap fontSize="small" />;
   }
 }
 

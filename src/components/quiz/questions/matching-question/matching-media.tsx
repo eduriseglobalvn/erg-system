@@ -1,4 +1,6 @@
-import { ImagePlus, X } from "lucide-react";
+import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
+import Box from "@mui/material/Box";
+import CloseIcon from "@mui/icons-material/Close";
 import {
   useEffect,
   useRef,
@@ -10,7 +12,18 @@ import {
 
 import { readImageAsDataUrl, resizeMatchingTextarea } from "@/components/quiz/questions/matching-question/matching-helpers";
 import type { MatchingPair, QuestionImage } from "@/domain/quiz/types";
-import { cn } from "@/lib/utils";
+
+const visuallyHiddenSx = {
+  border: 0,
+  clip: "rect(0 0 0 0)",
+  height: "1px",
+  margin: "-1px",
+  overflow: "hidden",
+  padding: 0,
+  position: "absolute",
+  whiteSpace: "nowrap",
+  width: "1px",
+} as const;
 
 export function MatchingImageControls({
   image,
@@ -34,9 +47,10 @@ export function MatchingImageControls({
 
   return (
     <span className="matching-puzzle__media-controls">
-      <input
+      <Box
+        component="input"
         ref={inputRef}
-        className="sr-only"
+        sx={visuallyHiddenSx}
         type="file"
         accept="image/*"
         aria-label={label}
@@ -48,7 +62,7 @@ export function MatchingImageControls({
         aria-label={image?.url ? `${label} - đổi ảnh` : `${label} - chèn ảnh`}
         onClick={() => inputRef.current?.click()}
       >
-        <ImagePlus className="h-4 w-4" />
+        <AddPhotoAlternateIcon fontSize="small" />
       </button>
       {image?.url ? (
         <button
@@ -57,7 +71,7 @@ export function MatchingImageControls({
           aria-label={`${label} - xóa ảnh`}
           onClick={() => onChange(undefined)}
         >
-          <X className="h-4 w-4" />
+          <CloseIcon fontSize="small" />
         </button>
       ) : null}
     </span>
@@ -155,15 +169,24 @@ export function MatchingInlineMedia({
 }) {
   if (image?.url) {
     return (
-      <span
-        className={cn(
-          "matching-inline-media grid flex-none place-items-center overflow-hidden rounded-md border border-slate-200 bg-white",
-          onImageResize && "matching-inline-media--resizable",
-          size === "lg" ? "matching-inline-media--lg h-10 w-10" : "h-8 w-8",
-        )}
+      <Box
+        component="span"
+        className={["matching-inline-media", onImageResize && "matching-inline-media--resizable", size === "lg" && "matching-inline-media--lg"].filter(Boolean).join(" ")}
+        sx={{
+          bgcolor: "common.white",
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 1,
+          display: "grid",
+          flex: "none",
+          height: size === "lg" ? 40 : 32,
+          overflow: "hidden",
+          placeItems: "center",
+          width: size === "lg" ? 40 : 32,
+        }}
         style={image.width ? ({ "--matching-editor-image-size": `${image.width}px` } as CSSProperties) : undefined}
       >
-        <img src={image.url} alt={image.alt ?? label} className="h-full w-full object-contain" />
+        <Box component="img" src={image.url} alt={image.alt ?? label} sx={{ height: "100%", objectFit: "contain", width: "100%" }} />
         {onImageRemove ? (
           <button
             type="button"
@@ -175,7 +198,7 @@ export function MatchingInlineMedia({
               onImageRemove();
             }}
           >
-            <X className="h-3 w-3" />
+            <CloseIcon fontSize="inherit" />
           </button>
         ) : null}
         {onImageResize ? (
@@ -186,26 +209,33 @@ export function MatchingInlineMedia({
             max={150}
           />
         ) : null}
-      </span>
+      </Box>
     );
   }
 
   if (!icon) return null;
 
   return (
-    <span
-      className={cn(
-        "matching-inline-media grid flex-none place-items-center rounded-md border font-semibold",
-        size === "lg" ? "matching-inline-media--lg h-10 w-10 text-xl" : "h-8 w-8 text-base",
-      )}
-      style={{
-        color: "var(--quiz-accent-start)",
-        borderColor: "color-mix(in srgb, var(--quiz-accent-start) 28%, transparent)",
+    <Box
+      component="span"
+      className={["matching-inline-media", size === "lg" && "matching-inline-media--lg"].filter(Boolean).join(" ")}
+      sx={{
         backgroundColor: "color-mix(in srgb, var(--quiz-accent-start) 9%, transparent)",
+        border: "1px solid",
+        borderColor: "color-mix(in srgb, var(--quiz-accent-start) 28%, transparent)",
+        borderRadius: 1,
+        color: "var(--quiz-accent-start)",
+        display: "grid",
+        flex: "none",
+        fontWeight: "fontWeightMedium",
+        height: size === "lg" ? 40 : 32,
+        placeItems: "center",
+        typography: size === "lg" ? "h3" : "body1",
+        width: size === "lg" ? 40 : 32,
       }}
       aria-hidden="true"
     >
       {icon}
-    </span>
+    </Box>
   );
 }

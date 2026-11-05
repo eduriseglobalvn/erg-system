@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import Box, { type BoxProps } from "@mui/material/Box";
+import type { CSSProperties } from "react";
 
 import { getQuizThemeStyle, resolveQuizTheme } from "@/domain/quiz/quiz-themes";
 import type { Quiz, Theme } from "@/domain/quiz/types";
@@ -8,22 +9,21 @@ type QuizThemeLike = {
   theme?: Partial<Theme> | null;
 };
 
+// Remaining BoxProps (sx, and the plain-CSS hook class callers pass) go straight to the Box.
 export function QuizThemeSurface({
   quiz,
-  className = "",
   style,
   children,
-}: {
+  ...boxProps
+}: Omit<BoxProps, "style"> & {
   quiz: Pick<Quiz, "themeId" | "theme"> | QuizThemeLike;
-  className?: string;
   style?: CSSProperties;
-  children: ReactNode;
 }) {
   const resolvedTheme = resolveQuizTheme(quiz.themeId, quiz.theme);
 
   return (
-    <div className={className} style={{ ...getQuizThemeStyle(resolvedTheme), ...style }}>
+    <Box {...boxProps} style={{ ...getQuizThemeStyle(resolvedTheme), ...style }}>
       {children}
-    </div>
+    </Box>
   );
 }

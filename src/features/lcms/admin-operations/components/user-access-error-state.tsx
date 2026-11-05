@@ -1,6 +1,9 @@
-import AlertTriangle from "@mui/icons-material/WarningAmber";
 import RefreshCw from "@mui/icons-material/Refresh";
+import AlertTriangle from "@mui/icons-material/WarningAmber";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import { alpha } from "@mui/material/styles";
+import Typography from "@mui/material/Typography";
 
 export function UserAccessErrorState({
   message,
@@ -10,29 +13,53 @@ export function UserAccessErrorState({
   onRetry: () => void;
 }) {
   return (
-    <div className="w-full max-w-xl rounded-2xl border border-rose-200 bg-rose-50/70 p-5 text-left shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-rose-200 bg-white text-rose-600">
-          <AlertTriangle className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-rose-900">Không tải được danh sách thành viên</h3>
-          <p className="mt-1 break-words text-xs leading-5 text-rose-700">{message}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outlined"
-              size="small"
-              onClick={onRetry}
-              startIcon={<RefreshCw className="h-3.5 w-3.5" />}
-              className="h-8 border-rose-200 bg-white text-xs font-bold text-rose-700 hover:bg-rose-100"
-            >
+    <Box
+      sx={(theme) => ({
+        bgcolor: alpha(theme.palette.error.main, 0.06),
+        border: 1,
+        borderColor: alpha(theme.palette.error.main, 0.3),
+        borderRadius: 2,
+        boxShadow: 1,
+        maxWidth: 576,
+        p: 2.5,
+        textAlign: "left",
+        width: "100%",
+      })}
+    >
+      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5 }}>
+        <Box
+          sx={(theme) => ({
+            bgcolor: "background.paper",
+            border: 1,
+            borderColor: alpha(theme.palette.error.main, 0.3),
+            borderRadius: 1.5,
+            color: "error.main",
+            display: "grid",
+            flexShrink: 0,
+            height: 40,
+            placeItems: "center",
+            width: 40,
+          })}
+        >
+          <AlertTriangle fontSize="medium" />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography color="error.main" component="h3" variant="subtitle2">
+            Không tải được danh sách thành viên
+          </Typography>
+          <Typography color="error.main" component="p" sx={{ mt: 0.5, overflowWrap: "anywhere" }} variant="caption">
+            {message}
+          </Typography>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
+            <Button color="error" onClick={onRetry} size="small" startIcon={<RefreshCw fontSize="small" />} type="button" variant="outlined">
               Tải lại
             </Button>
-            <span className="text-[11px] font-semibold text-rose-700/80">Kiểm tra API IAM hoặc đăng nhập lại nếu phiên đã hết hạn.</span>
-          </div>
-        </div>
-      </div>
-    </div>
+            <Typography color="error.main" variant="caption">
+              Kiểm tra API IAM hoặc đăng nhập lại nếu phiên đã hết hạn.
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

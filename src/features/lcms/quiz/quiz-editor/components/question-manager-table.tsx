@@ -263,7 +263,7 @@ export function QuestionManagerTable({
                 disabled={!selectedRow}
                 onClick={onOpenEditor}
               >
-                <OpenInFullIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+                <OpenInFullIcon sx={{ fontSize: "1em" }} />
                 <span>{t("quiz.openEditor")}</span>
               </button>
 
@@ -274,7 +274,7 @@ export function QuestionManagerTable({
                 onClick={handleBatchDuplicate}
                 title="Nhân bản các câu đã chọn"
               >
-                <ContentCopyIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+                <ContentCopyIcon sx={{ fontSize: "1em" }} />
                 <span>{selectedSlideIds.length > 1 ? `Nhân bản (${selectedSlideIds.length})` : t("common.duplicate")}</span>
               </button>
 
@@ -285,7 +285,7 @@ export function QuestionManagerTable({
                 onClick={handleBatchDelete}
                 title="Xóa các câu đã chọn"
               >
-                <DeleteOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+                <DeleteOutlinedIcon sx={{ fontSize: "1em" }} />
                 <span>{selectedSlideIds.length > 1 ? `Xóa (${selectedSlideIds.length})` : t("common.remove")}</span>
               </button>
             </div>

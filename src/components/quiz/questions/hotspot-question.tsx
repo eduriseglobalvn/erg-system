@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useRef, useState } from "react";
 
 import { useI18n } from "@/platform/i18n";
@@ -162,22 +164,29 @@ export function HotspotQuestion({
   }
 
   return (
-    <div className="quiz-answer-region-wide grid gap-3">
-      <div
+    <Box className="quiz-answer-region-wide" sx={{ display: "grid", gap: 1.5 }}>
+      <Box
         ref={imageRef}
-        className="relative grid min-h-[420px] overflow-hidden rounded-2xl border bg-white shadow-[0_14px_30px_rgba(0,0,136,0.05)]"
-        style={{
-          borderColor: "var(--quiz-canvas-border)",
+        sx={{
+          bgcolor: "common.white",
+          border: "1px solid var(--quiz-canvas-border)",
+          borderRadius: 2,
+          boxShadow: "0 14px 30px rgba(0,0,136,0.05)",
+          display: "grid",
           height: "min(64vh, 720px)",
+          minHeight: 420,
+          overflow: "hidden",
+          position: "relative",
         }}
         onClick={(event) => {
           handlePickPoint(event.clientX, event.clientY, imageRef.current);
         }}
       >
-        <img
+        <Box
+          component="img"
           src={question.hotspotImage.url}
           alt={question.title}
-          className="block h-full w-full object-contain"
+          sx={{ display: "block", height: "100%", objectFit: "contain", width: "100%" }}
         />
         {reviewMode
           ? question.hotspotAreas?.map((area) => (
@@ -187,8 +196,8 @@ export function HotspotQuestion({
         {value.hotspotPoint ? (
           <HotspotMarker x={value.hotspotPoint.x} y={value.hotspotPoint.y} />
         ) : null}
-      </div>
-      <p className="text-sm text-slate-500">{t("player.clickImagePrompt")}</p>
-    </div>
+      </Box>
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>{t("player.clickImagePrompt")}</Typography>
+    </Box>
   );
 }

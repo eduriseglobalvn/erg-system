@@ -1,10 +1,13 @@
+import type { ChangeEvent } from "react";
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import BookOpen from "@mui/icons-material/AutoStories";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import RefreshCw from "@mui/icons-material/Refresh";
 import Search from "@mui/icons-material/Search";
+import { ErgButton, ErgIconButton } from "@/components/erg-mui";
 import { ExplorerViewToggle, type ExplorerViewMode } from "@/components/learning-resources/explorer-ui";
-import { cn } from "@/lib/utils";
 import type { ContentSummary, ResourceCommandId, ResourceCommandSpec } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { commandIcon, resourcePalette, uniqueCommands } from "./learning-resource-curriculum-explorer-model";
 import { CompactSummary, SummaryChip } from "./learning-resource-curriculum-explorer-badges";
@@ -40,80 +43,80 @@ export function ResourceExplorerTopBar({
   onSearchChange,
 }: ResourceExplorerTopBarProps) {
   return (
-    <header className="flex min-h-[58px] shrink-0 items-center border-b px-4 py-3" style={{ borderColor: resourcePalette.border }}>
-      <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#637381] hover:bg-[#EAF4FF] disabled:cursor-not-allowed disabled:text-[#C4CDD5]"
-          disabled={!canGoBack}
-          onClick={onBack}
-          aria-label="Quay lại"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#C4CDD5]"
-          disabled
-          aria-label="Tiến tới"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#637381] hover:bg-[#EAF4FF]"
-          onClick={onRefresh}
-          aria-label="Tải lại"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
-        <nav
-          className="flex h-9 min-w-0 flex-1 items-center overflow-hidden rounded-lg border bg-white px-2"
-          style={{ borderColor: resourcePalette.border }}
+    <Box component="header" sx={{ alignItems: "center", borderBottom: 1, borderColor: resourcePalette.border, display: "flex", flexShrink: 0, minHeight: 58, px: 2, py: 1.5 }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0 }}>
+        <ErgIconButton label="Quay lại" size="small" disabled={!canGoBack} onClick={onBack}>
+          <ChevronLeft fontSize="small" />
+        </ErgIconButton>
+        <ErgIconButton label="Tiến tới" size="small" disabled>
+          <ChevronRight fontSize="small" />
+        </ErgIconButton>
+        <ErgIconButton label="Tải lại" size="small" onClick={onRefresh}>
+          <RefreshCw fontSize="small" />
+        </ErgIconButton>
+        <Box
+          component="nav"
           title={title}
+          sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: resourcePalette.border, borderRadius: 2, display: "flex", flex: 1, height: 36, minWidth: 0, overflow: "hidden", px: 1 }}
         >
-          <BookOpen className="mx-2 h-4 w-4 shrink-0" style={{ color: resourcePalette.blue }} />
+          <BookOpen fontSize="small" sx={{ color: resourcePalette.blue, flexShrink: 0, mx: 1 }} />
           {breadcrumbItems.length ? (
             breadcrumbItems.map((item, index) => (
-              <span key={`${item.label}-${index}`} className="flex min-w-0 items-center">
-                {index > 0 ? <ChevronRight className="mx-1 h-3.5 w-3.5 shrink-0 text-[#919EAB]" /> : null}
-                <button
+              <Box component="span" key={`${item.label}-${index}`} sx={{ alignItems: "center", display: "flex", minWidth: 0 }}>
+                {index > 0 ? <ChevronRight fontSize="small" sx={{ color: "text.disabled", flexShrink: 0, mx: 0.5 }} /> : null}
+                <Box
+                  component="button"
                   type="button"
-                  className={cn(
-                    "min-w-0 truncate rounded-md px-1.5 py-1 text-left text-[13px] hover:bg-[#EAF4FF]",
-                    index === breadcrumbItems.length - 1 ? "font-bold text-[#1C252E]" : "font-semibold text-[#637381]",
-                  )}
+                  sx={{
+                    background: "none",
+                    border: 0,
+                    borderRadius: 1,
+                    color: index === breadcrumbItems.length - 1 ? "text.primary" : "text.secondary",
+                    cursor: "pointer",
+                    font: "inherit",
+                    fontWeight: index === breadcrumbItems.length - 1 ? "fontWeightBold" : "fontWeightMedium",
+                    minWidth: 0,
+                    overflow: "hidden",
+                    px: 0.75,
+                    py: 0.5,
+                    textAlign: "left",
+                    textOverflow: "ellipsis",
+                    typography: "body2",
+                    whiteSpace: "nowrap",
+                    "&:hover": { bgcolor: resourcePalette.blueSoft },
+                  }}
                   onClick={item.onClick}
                 >
                   {item.label}
-                </button>
-              </span>
+                </Box>
+              </Box>
             ))
           ) : (
-            <span className="text-[13px] font-semibold text-[#637381]">Resources</span>
+            <Box component="span" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium", typography: "body2" }}>Resources</Box>
           )}
-        </nav>
+        </Box>
         <CompactSummary summary={summary} />
-        <label className="flex h-9 w-[280px] max-w-[28vw] shrink-0 items-center rounded-lg border bg-white px-3" style={{ borderColor: resourcePalette.border }}>
-          <span className="sr-only">{searchLabel}</span>
-          <Search className="mr-2 h-4 w-4 text-[#637381]" />
-          <input
+        <Box component="label" sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: resourcePalette.border, borderRadius: 2, display: "flex", flexShrink: 0, height: 36, maxWidth: "28vw", px: 1.5, width: 280 }}>
+          <Box component="span" sx={{ border: 0, clip: "rect(0 0 0 0)", height: 1, overflow: "hidden", position: "absolute", width: 1 }}>{searchLabel}</Box>
+          <Search fontSize="small" sx={{ color: "text.secondary", mr: 1 }} />
+          <Box
+            component="input"
             value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
-            className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#919EAB]"
             type="text"
+            sx={{ background: "transparent", border: 0, color: "text.primary", flex: 1, font: "inherit", minWidth: 0, outline: "none", typography: "body2", "&::placeholder": { color: "text.disabled" } }}
           />
-        </label>
-      </div>
-      <div className="hidden">
+        </Box>
+      </Box>
+      <Box sx={{ display: "none" }}>
         <SummaryChip label="Level" value={summary.levels} tone="blue" />
         <SummaryChip label="Chủ đề" value={summary.topics} tone="blue" />
         <SummaryChip label="Bài giảng" value={summary.lectures} tone="blue" />
         <SummaryChip label="Tài liệu" value={summary.documents} tone="neutral" />
         <SummaryChip label="Bài tập" value={summary.exercises} tone="red" />
-      </div>
-    </header>
+      </Box>
+    </Box>
   );
 }
 
@@ -130,17 +133,24 @@ export function ResourceToolbar({ commands, viewMode, onCommand, onViewModeChang
   const secondaryCommands = visibleCommands.filter((command) => command.id !== primaryCommand?.id);
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-white px-4" style={{ borderColor: resourcePalette.border }}>
+    <Box sx={{ alignItems: "center", bgcolor: "background.paper", borderBottom: 1, borderColor: resourcePalette.border, display: "flex", flexShrink: 0, gap: 1, height: 48, px: 2 }}>
       {primaryCommand ? <CommandButton command={primaryCommand} onCommand={onCommand} primary /> : null}
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+      <Box sx={{ alignItems: "center", display: "flex", flex: 1, gap: 0.5, minWidth: 0, overflow: "hidden" }}>
         {secondaryCommands.map((command) => (
           <CommandButton key={command.id} command={command} onCommand={onCommand} />
         ))}
-      </div>
+      </Box>
       <ExplorerViewToggle viewMode={viewMode} onViewModeChange={onViewModeChange} />
-    </div>
+    </Box>
   );
 }
+
+const toneSx: Record<string, SxProps<Theme>> = {
+  blue: { bgcolor: resourcePalette.blueSoft, color: resourcePalette.blue },
+  red: { bgcolor: resourcePalette.redSoft, color: "error.main", "&:hover": { bgcolor: resourcePalette.redBorder } },
+  neutral: { color: "text.secondary" },
+  danger: { color: "error.dark", "&:hover": { bgcolor: resourcePalette.redSoft } },
+};
 
 export function CommandButton({
   command,
@@ -151,25 +161,18 @@ export function CommandButton({
   primary?: boolean;
   onCommand: (id: ResourceCommandId) => void;
 }) {
+  const isPrimary = command.tone === "primary";
   return (
-    <button
-      type="button"
+    <ErgButton
+      variant={isPrimary ? "contained" : "text"}
+      size="small"
       disabled={!command.enabled}
       onClick={() => onCommand(command.id)}
-      className={cn(
-        "inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-bold transition disabled:cursor-not-allowed disabled:opacity-45",
-        primary && "min-w-[118px]",
-        command.tone === "primary" && "bg-[#0F6CBD] text-white hover:bg-[#0b5da5]",
-        command.tone === "blue" && "bg-[#EAF4FF] text-[#0F6CBD] hover:bg-[#dceeff]",
-        command.tone === "red" && "bg-[#FFF1F3] text-[#D73D50] hover:bg-[#FFE2E7]",
-        command.tone === "neutral" && "bg-white text-[#637381] hover:bg-[#F4F6F8]",
-        command.tone === "danger" && "bg-white text-[#B71D18] hover:bg-[#FFF1F3]",
-      )}
       title={command.label}
+      startIcon={commandIcon(command.id)}
+      sx={[{ flexShrink: 0, minWidth: primary ? 118 : undefined, whiteSpace: "nowrap" }, ...(isPrimary ? [] : [toneSx[command.tone] ?? toneSx.neutral])] as SxProps<Theme>}
     >
-      {commandIcon(command.id)}
-      <span className="whitespace-nowrap">{command.label}</span>
-    </button>
+      {command.label}
+    </ErgButton>
   );
 }
-

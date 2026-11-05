@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
+import Box from "@mui/material/Box";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import Plus from "@mui/icons-material/Add";
-import { cn } from "@/lib/utils";
 import type { CurriculumContentKind, CurriculumFolderRole } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 import { resourcePalette, roleIcon, roleTone } from "./learning-resource-curriculum-explorer-model";
 
@@ -15,13 +15,13 @@ export function ResourceTaxonomyTree({
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
 }) {
   return (
-    <aside
-      className="min-h-0 overflow-y-auto border-r bg-[#FBFCFE] px-3 py-3 [scrollbar-gutter:stable]"
-      style={{ borderColor: resourcePalette.border }}
+    <Box
+      component="aside"
+      sx={{ bgcolor: "background.default", borderRight: 1, borderColor: resourcePalette.border, minHeight: 0, overflowY: "auto", px: 1.5, py: 1.5, scrollbarGutter: "stable" }}
       onContextMenu={onContextMenu}
     >
-      <nav className="space-y-1">{children || empty}</nav>
-    </aside>
+      <Box component="nav" sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>{children || empty}</Box>
+    </Box>
   );
 }
 
@@ -41,6 +41,8 @@ type ResourceTreeRowProps = {
   onToggle?: () => void;
 };
 
+const bareButton = { background: "none", border: 0, color: "inherit", cursor: "pointer", font: "inherit", p: 0 } as const;
+
 export function ResourceTreeRow({
   action,
   countLabel,
@@ -59,57 +61,66 @@ export function ResourceTreeRow({
   const tone = roleTone(role);
 
   return (
-    <div
-      className={cn(
-        "group relative flex h-8 w-full items-center gap-1 rounded-md pr-1 text-[13px] transition",
-        selected ? "bg-[#DCEEFF] font-semibold" : "text-[#1C252E] hover:bg-[#F1F4F7]",
-      )}
-      style={{
-        paddingLeft: `${8 + Math.min(depth, 8) * 18}px`,
-        color: selected ? tone.foreground : undefined,
-        boxShadow: selected ? `inset 3px 0 0 ${tone.foreground}` : undefined,
+    <Box
+      sx={{
+        alignItems: "center",
+        bgcolor: selected ? "info.light" : "transparent",
+        borderRadius: 1,
+        boxShadow: selected ? `inset 3px 0 0 ${tone.foreground}` : "none",
+        color: selected ? tone.foreground : "text.primary",
+        display: "flex",
+        fontWeight: selected ? "fontWeightMedium" : "fontWeightRegular",
+        gap: 0.5,
+        height: 32,
+        pl: `${8 + Math.min(depth, 8) * 18}px`,
+        position: "relative",
+        pr: 0.5,
+        transition: "background-color 0.15s",
+        typography: "body2",
+        width: "100%",
+        "&:hover": { bgcolor: selected ? "info.light" : "action.hover" },
+        "&:hover [data-tree-action]": { opacity: 1 },
       }}
       onContextMenu={onContextMenu}
     >
       {hasChildren ? (
-        <button
+        <Box
+          component="button"
           type="button"
-          className="grid h-6 w-5 shrink-0 place-items-center rounded-md text-[#919EAB] hover:bg-black/5"
-          onClick={(event) => {
+          sx={{ ...bareButton, alignItems: "center", borderRadius: 1, color: "text.disabled", display: "grid", flexShrink: 0, height: 24, placeItems: "center", width: 20, "&:hover": { bgcolor: "action.hover" } }}
+          onClick={(event: MouseEvent) => {
             event.stopPropagation();
             onToggle?.();
           }}
           aria-label={expanded ? "Thu gọn" : "Mở rộng"}
         >
-          <ChevronRight className={cn("h-3.5 w-3.5 transition-transform", expanded ? "rotate-90" : undefined)} />
-        </button>
+          <ChevronRight fontSize="inherit" sx={{ transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }} />
+        </Box>
       ) : (
-        <span className="w-5 shrink-0" />
+        <Box component="span" sx={{ flexShrink: 0, width: 20 }} />
       )}
-      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" title={title ?? label} onClick={onSelect}>
-        <span
-          className="grid h-5 w-5 shrink-0 place-items-center rounded-sm"
-          style={{ color: tone.foreground }}
-        >
+      <Box component="button" type="button" sx={{ ...bareButton, alignItems: "center", display: "flex", flex: 1, gap: 1, minWidth: 0, textAlign: "left" }} title={title ?? label} onClick={onSelect}>
+        <Box component="span" sx={{ borderRadius: 0.5, color: tone.foreground, display: "grid", flexShrink: 0, height: 20, placeItems: "center", width: 20 }}>
           {roleIcon(role)}
-        </span>
-        <span className="min-w-0 flex-1 truncate font-semibold">{label}</span>
-        {countLabel ? <span className="shrink-0 pr-1 text-[11px] font-semibold text-[#919EAB]">{countLabel}</span> : null}
-      </button>
+        </Box>
+        <Box component="span" sx={{ flex: 1, fontWeight: "fontWeightMedium", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
+        {countLabel ? <Box component="span" sx={{ color: "text.disabled", flexShrink: 0, fontWeight: "fontWeightMedium", pr: 0.5, typography: "caption" }}>{countLabel}</Box> : null}
+      </Box>
       {action || onAction ? (
-        <button
+        <Box
+          component="button"
           type="button"
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-[#919EAB] opacity-0 transition hover:bg-[#EAF4FF] hover:text-[#0F6CBD] group-hover:opacity-100"
-          onClick={(event) => {
+          data-tree-action=""
+          sx={{ ...bareButton, alignItems: "center", borderRadius: 1, color: "text.disabled", display: "grid", flexShrink: 0, height: 24, opacity: 0, placeItems: "center", transition: "opacity 0.15s, background-color 0.15s", width: 24, "&:hover": { bgcolor: resourcePalette.blueSoft, color: resourcePalette.blue }, "&:focus-visible": { opacity: 1 } }}
+          onClick={(event: MouseEvent) => {
             event.stopPropagation();
             onAction?.();
           }}
           aria-label="Thêm bên trong"
         >
-          {action ?? <Plus className="h-3.5 w-3.5" />}
-        </button>
+          {action ?? <Plus fontSize="inherit" />}
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
-

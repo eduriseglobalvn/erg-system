@@ -8,7 +8,7 @@
     "font": 10
   },
   "src/components/dashboard/dashboard-metric-card.tsx": {
-    "hex": 4,
+    "hex": 3,
     "font": 1
   },
   "src/components/dashboard/dashboard-page-shell.tsx": {
@@ -16,7 +16,7 @@
     "font": 1
   },
   "src/components/erg-footer.tsx": {
-    "hex": 6,
+    "hex": 1,
     "font": 0
   },
   "src/components/erg-mui/app-select.tsx": {
@@ -64,7 +64,7 @@
     "font": 4
   },
   "src/components/learning-resources/explorer-ui.tsx": {
-    "hex": 64,
+    "hex": 10,
     "font": 0
   },
   "src/components/portal/ErgPortalHeader.tsx": {
@@ -99,29 +99,9 @@
     "hex": 2,
     "font": 2
   },
-  "src/components/quiz/mobile-player-footer.tsx": {
-    "hex": 1,
-    "font": 0
-  },
-  "src/components/quiz/mobile-player-intro.tsx": {
-    "hex": 1,
-    "font": 0
-  },
-  "src/components/quiz/mobile-player-question-sheet.tsx": {
-    "hex": 1,
-    "font": 0
-  },
-  "src/components/quiz/mobile-player-shell.tsx": {
-    "hex": 2,
-    "font": 0
-  },
   "src/components/quiz/player-shell-parts.tsx": {
     "hex": 2,
     "font": 10
-  },
-  "src/components/quiz/player-shell-runtime/player-desktop-layout.tsx": {
-    "hex": 1,
-    "font": 0
   },
   "src/components/quiz/player-shell-runtime/player-shell-styles.ts": {
     "hex": 4,
@@ -136,11 +116,11 @@
     "font": 5
   },
   "src/components/quiz/questions/drag-drop-question.tsx": {
-    "hex": 14,
+    "hex": 3,
     "font": 0
   },
   "src/components/quiz/questions/drag-words-question.tsx": {
-    "hex": 26,
+    "hex": 17,
     "font": 0
   },
   "src/components/quiz/questions/hotspot-question/hotspot-mobile-answer.tsx": {
@@ -148,11 +128,11 @@
     "font": 0
   },
   "src/components/quiz/questions/inline-choice-question.tsx": {
-    "hex": 4,
+    "hex": 3,
     "font": 0
   },
   "src/components/quiz/questions/likert-question.tsx": {
-    "hex": 11,
+    "hex": 5,
     "font": 0
   },
   "src/components/quiz/questions/matching-question.tsx": {
@@ -168,7 +148,7 @@
     "font": 3
   },
   "src/components/quiz/questions/sequence-question.tsx": {
-    "hex": 2,
+    "hex": 1,
     "font": 0
   },
   "src/components/quiz/questions/sequence-question/sequence-card.tsx": {
@@ -176,7 +156,7 @@
     "font": 0
   },
   "src/components/quiz/questions/sequence-question/sequence-editable-item.tsx": {
-    "hex": 6,
+    "hex": 5,
     "font": 0
   },
   "src/components/quiz/questions/shared.tsx": {
@@ -188,11 +168,11 @@
     "font": 3
   },
   "src/components/quiz/questions/text-response-question.tsx": {
-    "hex": 7,
+    "hex": 3,
     "font": 0
   },
   "src/components/quiz/quiz-welcome-screen.tsx": {
-    "hex": 33,
+    "hex": 13,
     "font": 0
   },
   "src/components/shared/DataTable.tsx": {
@@ -276,7 +256,7 @@
     "font": 0
   },
   "src/components/social-reactions.tsx": {
-    "hex": 15,
+    "hex": 4,
     "font": 0
   },
   "src/domain/quiz/quiz-theme-catalog.ts": {
@@ -310,14 +290,6 @@
   "src/features/crm/components/crm-portal-header.tsx": {
     "hex": 18,
     "font": 16
-  },
-  "src/features/crm/seo/components/seo-crm-overview.tsx": {
-    "hex": 2,
-    "font": 0
-  },
-  "src/features/crm/seo/components/seo-crm-pipeline.tsx": {
-    "hex": 4,
-    "font": 0
   },
   "src/features/desktop-release/components/desktop-release-download-page.tsx": {
     "hex": 0,
@@ -508,7 +480,7 @@
     "font": 10
   },
   "src/features/lcms/admin-operations/components/admin-operations-center-management.tsx": {
-    "hex": 8,
+    "hex": 3,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/admin-operations-education-editor.tsx": {
@@ -516,15 +488,7 @@
     "font": 30
   },
   "src/features/lcms/admin-operations/components/admin-operations-insight.tsx": {
-    "hex": 15,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/admin-operations-workspace.tsx": {
-    "hex": 2,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/create-education-unit-workspace.tsx": {
-    "hex": 3,
+    "hex": 8,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/create-teacher-account-dialog.tsx": {
@@ -583,24 +547,16 @@
     "hex": 27,
     "font": 15
   },
-  "src/features/lcms/admin-operations/components/learning-resource-authoring-catalog-screens.tsx": {
-    "hex": 7,
-    "font": 0
-  },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-create-dialog-config.ts": {
     "hex": 6,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-create-dialog-fields.tsx": {
-    "hex": 16,
+    "hex": 5,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-create-dialog-presentation.tsx": {
-    "hex": 32,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-authoring-create-dialog-view.tsx": {
-    "hex": 9,
+    "hex": 4,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-delete-dialog.tsx": {
@@ -611,64 +567,28 @@
     "hex": 2,
     "font": 3
   },
-  "src/features/lcms/admin-operations/components/learning-resource-authoring-fields.tsx": {
-    "hex": 4,
-    "font": 0
-  },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-icons.tsx": {
     "hex": 23,
     "font": 0
   },
-  "src/features/lcms/admin-operations/components/learning-resource-authoring-structure-screen.tsx": {
-    "hex": 6,
-    "font": 0
-  },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-structure-screen/curriculum-action-bar.tsx": {
-    "hex": 22,
+    "hex": 18,
     "font": 11
   },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-structure-screen/subject-rail.tsx": {
-    "hex": 18,
+    "hex": 4,
     "font": 4
   },
-  "src/features/lcms/admin-operations/components/learning-resource-authoring-upload-screen.tsx": {
-    "hex": 1,
-    "font": 0
-  },
   "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-badges.tsx": {
-    "hex": 17,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-folder-canvas.tsx": {
-    "hex": 11,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-grid.tsx": {
-    "hex": 15,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-inspector.tsx": {
-    "hex": 7,
+    "hex": 9,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-lanes.tsx": {
-    "hex": 4,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-list.tsx": {
-    "hex": 19,
+    "hex": 2,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-model.tsx": {
     "hex": 10,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-top-bar.tsx": {
-    "hex": 25,
-    "font": 0
-  },
-  "src/features/lcms/admin-operations/components/learning-resource-curriculum-explorer-tree.tsx": {
-    "hex": 9,
     "font": 0
   },
   "src/features/lcms/admin-operations/components/student-sheet-import-workspace.tsx": {
@@ -707,10 +627,6 @@
     "hex": 0,
     "font": 30
   },
-  "src/features/lcms/admin-operations/components/user-access-control-panels.tsx": {
-    "hex": 2,
-    "font": 0
-  },
   "src/features/lcms/admin-operations/components/user-access-control-role-section.tsx": {
     "hex": 0,
     "font": 5
@@ -731,10 +647,6 @@
     "hex": 33,
     "font": 0
   },
-  "src/features/lcms/components/admin-ui.tsx": {
-    "hex": 52,
-    "font": 0
-  },
   "src/features/lcms/integrations/learning-standards/components/learning-standards-integration-panel.tsx": {
     "hex": 0,
     "font": 1
@@ -747,30 +659,6 @@
     "hex": 0,
     "font": 2
   },
-  "src/features/lcms/quiz/question-type-demo/components/question-type-demo-workspace.tsx": {
-    "hex": 30,
-    "font": 0
-  },
-  "src/features/lcms/quiz/question-type-demo/components/question-type-mocks/arrange-mocks.tsx": {
-    "hex": 2,
-    "font": 0
-  },
-  "src/features/lcms/quiz/question-type-demo/components/question-type-mocks/choice-mocks.tsx": {
-    "hex": 2,
-    "font": 0
-  },
-  "src/features/lcms/quiz/question-type-demo/components/question-type-mocks/survey-mocks.tsx": {
-    "hex": 3,
-    "font": 0
-  },
-  "src/features/lcms/quiz/question-type-demo/components/question-type-mocks/text-mocks.tsx": {
-    "hex": 2,
-    "font": 0
-  },
-  "src/features/lcms/quiz/question-type-demo/data/question-type-demos.ts": {
-    "hex": 1,
-    "font": 0
-  },
   "src/features/lcms/quiz/quiz-editor/api/quiz-editor-project-defaults.ts": {
     "hex": 2,
     "font": 0
@@ -780,10 +668,6 @@
     "font": 0
   },
   "src/features/lcms/quiz/quiz-editor/components/learner-question-authoring-preview/learner-preview-shell.tsx": {
-    "hex": 4,
-    "font": 0
-  },
-  "src/features/lcms/quiz/quiz-editor/components/player-template-dialog.tsx": {
     "hex": 4,
     "font": 0
   },
@@ -819,10 +703,6 @@
     "hex": 0,
     "font": 5
   },
-  "src/features/lcms/quiz/quiz-editor/components/quiz-editor-workspace-banners.tsx": {
-    "hex": 14,
-    "font": 0
-  },
   "src/features/lcms/quiz/quiz-editor/components/quiz-properties-dialog.tsx": {
     "hex": 1,
     "font": 0
@@ -846,14 +726,6 @@
   "src/features/lcms/quiz/quiz-editor/components/ribbon/ribbon-menus/question-option-card.tsx": {
     "hex": 14,
     "font": 8
-  },
-  "src/features/lcms/quiz/quiz-editor/components/ribbon/ribbon-primitives.tsx": {
-    "hex": 1,
-    "font": 0
-  },
-  "src/features/lcms/quiz/quiz-editor/components/slide-preview-dialog.tsx": {
-    "hex": 2,
-    "font": 0
   },
   "src/features/lcms/quiz/quiz-runtime/api/quiz-runtime-normalization-utils.ts": {
     "hex": 12,
@@ -1218,10 +1090,6 @@
   "src/features/question-bank/components/quiz-builder-panel.tsx": {
     "hex": 4,
     "font": 9
-  },
-  "src/features/question-bank/components/quiz-create-package-dialog.tsx": {
-    "hex": 4,
-    "font": 0
   },
   "src/features/teaching-calendar/api/teaching-calendar-mappers.ts": {
     "hex": 24,

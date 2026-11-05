@@ -1,34 +1,32 @@
+import Box from "@mui/material/Box";
 import Skeleton from "@mui/material/Skeleton";
+
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 
 export function PlayerLoadingView() {
   return (
-      <div className="grid gap-5 rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <Skeleton variant="rounded" className="h-8 w-48" />
-          <Skeleton variant="rounded" className="h-10 w-28 rounded-lg" />
-        </div>
-        <Skeleton variant="rounded" className="h-72 w-full rounded-lg" />
-        <div className="grid gap-3 md:grid-cols-4">
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-        </div>
-      </div>
+    <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, boxShadow: 1, display: "grid", gap: 2.5, p: 4 }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 2, justifyContent: "space-between" }}>
+        <Skeleton variant="rounded" sx={{ height: 32, width: 192 }} />
+        <Skeleton variant="rounded" sx={{ borderRadius: 2, height: 40, width: 112 }} />
+      </Box>
+      <Skeleton variant="rounded" sx={{ borderRadius: 2, height: 288, width: "100%" }} />
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { md: "repeat(4, 1fr)" } }}>
+        {[0, 1, 2, 3].map((key) => (
+          <Skeleton key={key} variant="rounded" sx={{ borderRadius: 2, height: 48 }} />
+        ))}
+      </Box>
+    </Box>
   );
 }
 
 export function PlayerErrorView({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="grid gap-4 rounded-lg border border-red-100 bg-white p-8 text-red-600 shadow-sm">
+    <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "error.main", borderRadius: 2, boxShadow: 1, color: "error.main", display: "grid", gap: 2, p: 4 }}>
       <p>{message}</p>
-      <button
-        type="button"
-        className="w-fit rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white"
-        onClick={onRetry}
-      >
+      <ErgButton color="error" sx={{ width: "fit-content" }} variant="contained" onClick={onRetry}>
         Thử lại
-      </button>
-    </div>
+      </ErgButton>
+    </Box>
   );
 }

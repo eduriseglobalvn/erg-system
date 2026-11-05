@@ -1,7 +1,62 @@
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
+import type { ChangeEvent } from "react";
+
 import { QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { EssayRubricCriterion, NumericAnswer, TextBlank } from "@/domain/quiz/types";
+
+const successColor = "#118D57";
+const dangerColor = "#e82828";
+const underlineColor = "#cbd5e1";
+
+const focusRing = { boxShadow: "0 0 0 2px rgba(0,0,139,0.14)" } as const;
+const answerGridSx = { display: "grid", gap: 2 } as const;
+const numericGridSx = { display: "grid", gap: 2, gridTemplateColumns: { sm: "minmax(0,1fr) 180px" } } as const;
+const labelSx: SxProps<Theme> = { color: "text.secondary", typography: "body2", fontWeight: "fontWeightBold" };
+const unitBoxSx = {
+  bgcolor: "grey.50",
+  border: "1px solid",
+  borderColor: "divider",
+  borderRadius: 1,
+  color: "text.secondary",
+  fontSize: "var(--quiz-readable-size)",
+  fontWeight: "fontWeightBold",
+  minHeight: 64,
+  px: 2.5,
+} as const;
+const bigInputSx = (borderColor: string) => ({
+  bgcolor: "common.white",
+  border: "1px solid",
+  borderColor,
+  borderRadius: 1,
+  color: "var(--quiz-option-text)",
+  fontSize: "var(--quiz-readable-size-lg)",
+  fontWeight: "fontWeightBold",
+  minHeight: 64,
+  outline: "none",
+  px: 2.5,
+  transition: "box-shadow 0.15s",
+  "&:focus": focusRing,
+  "&:disabled": { cursor: "default" },
+});
+const underlineInputSx = (borderColor: string, width: string, minHeight: number) => ({
+  bgcolor: "transparent",
+  border: 0,
+  borderBottom: "2px solid",
+  borderColor,
+  color: "var(--quiz-option-text)",
+  maxWidth: "100%",
+  minHeight,
+  outline: "none",
+  pb: 0.5,
+  px: 0.5,
+  typography: "h6",
+  fontWeight: "fontWeightBold",
+  width,
+  "&:disabled": { cursor: "default" },
+});
 
 export function ShortAnswerQuestion(props: QuestionComponentProps) {
   return <TextBlankQuestion {...props} variant="short" />;
@@ -23,8 +78,6 @@ export function NumericQuestion({
 }: QuestionComponentProps) {
   const isMobile = useIsMobile();
   const isCorrect = reviewMode && result?.correct;
-  const successColor = "#118D57";
-  const dangerColor = "#e82828";
   const numericAnswer = question.numericAnswer ?? { correctValue: 0, unit: "" };
 
   function updateNumericAnswer(patch: Partial<NumericAnswer>) {
@@ -34,26 +87,23 @@ export function NumericQuestion({
   if (editable && onQuestionChange) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className="quiz-answer-region grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-          <input
+        <Box className="quiz-answer-region" sx={numericGridSx}>
+          <Box
+            component="input"
             type="number"
             value={numericAnswer.correctValue}
-            onChange={(event) => updateNumericAnswer({ correctValue: Number(event.target.value) })}
-            className="min-h-16 rounded-lg border bg-white px-5 text-[var(--quiz-readable-size-lg)] font-semibold outline-none transition focus:ring-2"
-            style={{
-              borderColor: "var(--quiz-canvas-border)",
-              color: "var(--quiz-option-text)",
-              ["--tw-ring-color" as string]: "rgba(0,0,139,0.14)",
-            }}
-            placeholder="Answer number"
+            onChange={(event: ChangeEvent<HTMLInputElement>) => updateNumericAnswer({ correctValue: Number(event.target.value) })}
+            sx={bigInputSx("var(--quiz-canvas-border)")}
+            placeholder="Nhập số"
           />
-          <input
+          <Box
+            component="input"
             value={numericAnswer.unit ?? ""}
-            onChange={(event) => updateNumericAnswer({ unit: event.target.value })}
-            className="min-h-16 rounded-lg border border-slate-200 bg-slate-50 px-5 text-center text-[var(--quiz-readable-size)] font-semibold text-slate-600 outline-none transition focus:ring-2"
-            placeholder="Unit"
+            onChange={(event: ChangeEvent<HTMLInputElement>) => updateNumericAnswer({ unit: event.target.value })}
+            sx={{ ...unitBoxSx, outline: "none", textAlign: "center", "&:focus": focusRing }}
+            placeholder="đơn vị"
           />
-        </div>
+        </Box>
       </QuestionBodyWithImage>
     );
   }
@@ -64,86 +114,80 @@ export function NumericQuestion({
 
     return (
       <QuestionBodyWithImage question={question}>
-        <div className="flex flex-wrap items-end gap-2">
-          <input
+        <Box sx={{ alignItems: "flex-end", display: "flex", flexWrap: "wrap", gap: 1 }}>
+          <Box
+            component="input"
             type="number"
             value={currentValue}
             disabled={submitted}
-            onChange={(event) => onChange({ numericValue: event.target.value })}
-            className="min-h-9 max-w-full border-0 border-b-2 border-slate-300 bg-transparent px-1 pb-1 text-[var(--quiz-control-text-size)] font-semibold outline-none disabled:cursor-default"
-            style={{
-              width: inputWidth,
-              borderColor: isCorrect ? successColor : reviewMode ? dangerColor : "#cbd5e1",
-              color: "var(--quiz-option-text)",
-            }}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ numericValue: event.target.value })}
+            sx={underlineInputSx(isCorrect ? successColor : reviewMode ? dangerColor : underlineColor, inputWidth, 36)}
             placeholder="....."
           />
-          <span className="pb-1 text-[18px] font-semibold text-slate-700">
+          <Box component="span" sx={{ color: "text.primary", pb: 0.5, typography: "h6", fontWeight: "fontWeightBold" }}>
             {question.numericAnswer?.unit ?? ""}
-          </span>
-        </div>
+          </Box>
+        </Box>
         {reviewMode && result?.correctNumericValue ? (
-          <div className="text-sm font-semibold" style={{ color: successColor }}>Đáp án đúng: {result.correctNumericValue}</div>
+          <Box sx={{ color: successColor, typography: "body2", fontWeight: "fontWeightBold" }}>Đáp án đúng: {result.correctNumericValue}</Box>
         ) : null}
-      </QuestionBodyWithImage>
-    );
-  }
-
-  if (editable && onQuestionChange) {
-    return (
-      <QuestionBodyWithImage question={question}>
-        <div className="quiz-answer-region grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-          <input
-            type="number"
-            value={numericAnswer.correctValue}
-            onChange={(event) => updateNumericAnswer({ correctValue: Number(event.target.value) })}
-            className="min-h-16 rounded-lg border bg-white px-5 text-[var(--quiz-readable-size-lg)] font-semibold outline-none transition focus:ring-2"
-            style={{
-              borderColor: "var(--quiz-canvas-border)",
-              color: "var(--quiz-option-text)",
-              ["--tw-ring-color" as string]: "rgba(0,0,139,0.14)",
-            }}
-            placeholder="Nhập số"
-          />
-          <input
-            value={numericAnswer.unit ?? ""}
-            onChange={(event) => updateNumericAnswer({ unit: event.target.value })}
-            className="min-h-16 rounded-lg border border-slate-200 bg-slate-50 px-5 text-center text-[var(--quiz-readable-size)] font-semibold text-slate-600 outline-none transition focus:ring-2"
-            placeholder="đơn vị"
-          />
-        </div>
       </QuestionBodyWithImage>
     );
   }
 
   return (
     <QuestionBodyWithImage question={question}>
-      <div className="quiz-answer-region grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-        <input
+      <Box className="quiz-answer-region" sx={numericGridSx}>
+        <Box
+          component="input"
           type="number"
           value={value.numericValue ?? ""}
           disabled={submitted}
-          onChange={(event) => onChange({ numericValue: event.target.value })}
-          className="min-h-16 rounded-lg border bg-white px-5 text-[var(--quiz-readable-size-lg)] font-semibold outline-none transition focus:ring-2 disabled:cursor-default"
-          style={{
-            borderColor: isCorrect ? successColor : reviewMode ? dangerColor : "var(--quiz-canvas-border)",
-            color: "var(--quiz-option-text)",
-            ["--tw-ring-color" as string]: "rgba(0,0,139,0.14)",
-          }}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ numericValue: event.target.value })}
+          sx={bigInputSx(isCorrect ? successColor : reviewMode ? dangerColor : "var(--quiz-canvas-border)")}
           placeholder="Nhập số"
         />
-        <div className="grid min-h-16 place-items-center rounded-lg border border-slate-200 bg-slate-50 px-5 text-[var(--quiz-readable-size)] font-semibold text-slate-600">
+        <Box sx={{ ...unitBoxSx, display: "grid", placeItems: "center" }}>
           {question.numericAnswer?.unit ?? "đơn vị"}
-        </div>
+        </Box>
         {reviewMode && result?.correctNumericValue ? (
-          <div className="sm:col-span-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <Box
+            sx={{
+              bgcolor: "success.light",
+              borderRadius: 1,
+              color: "success.dark",
+              gridColumn: { sm: "span 2" },
+              px: 2,
+              py: 1.5,
+              typography: "body2",
+              fontWeight: "fontWeightMedium",
+            }}
+          >
             Đáp án đúng: {result.correctNumericValue}
-          </div>
+          </Box>
         ) : null}
-      </div>
+      </Box>
     </QuestionBodyWithImage>
   );
 }
+
+const essayAreaSx = {
+  bgcolor: "common.white",
+  border: "1px solid",
+  borderRadius: 1,
+  color: "var(--quiz-option-text)",
+  fontSize: "var(--quiz-readable-size-lg)",
+  fontWeight: "fontWeightMedium",
+  lineHeight: 2,
+  minHeight: 208,
+  outline: "none",
+  p: 2.5,
+  resize: "vertical",
+  width: "100%",
+} as const;
+const rubricPanelSx = { bgcolor: "common.white", border: "1px solid", borderColor: "divider", borderRadius: 1, p: 2 } as const;
+const rubricItemSx = { bgcolor: "grey.50", borderRadius: 1, color: "text.primary", px: 1.5, py: 1, typography: "body2", fontWeight: "fontWeightMedium" } as const;
+const rubricGridSx = { display: "grid", gap: 1, gridTemplateColumns: { sm: "repeat(3, minmax(0, 1fr))" }, mt: 1.5 } as const;
 
 export function EssayQuestion({
   question,
@@ -187,21 +231,18 @@ export function EssayQuestion({
   if (editable && onQuestionChange) {
     return (
       <QuestionBodyWithImage question={question}>
-        <div className="quiz-answer-region grid gap-4">
-          <textarea
+        <Box className="quiz-answer-region" sx={answerGridSx}>
+          <Box
+            component="textarea"
             disabled
-            className="min-h-52 w-full resize-y rounded-lg border bg-white p-5 text-[var(--quiz-readable-size-lg)] font-medium leading-8 outline-none transition"
-            style={{
-              borderColor: "var(--quiz-canvas-border)",
-              color: "var(--quiz-option-text)",
-            }}
+            sx={{ ...essayAreaSx, borderColor: "var(--quiz-canvas-border)" }}
             placeholder="Học sinh sẽ viết câu trả lời ở đây..."
           />
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-4">
-            <div className="text-sm font-semibold text-slate-500">Rubric gợi ý</div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Box sx={rubricPanelSx}>
+            <Box sx={labelSx}>Rubric gợi ý</Box>
+            <Box sx={rubricGridSx}>
               {rubric.map((item) => (
-                <div key={item.id} className="grid gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700">
+                <Box key={item.id} sx={{ ...rubricItemSx, display: "grid", gap: 1 }}>
                   <input
                     className="quiz-runtime-edit-input"
                     value={item.label}
@@ -216,46 +257,40 @@ export function EssayQuestion({
                   <button type="button" className="quiz-runtime-edit-remove" onClick={() => removeCriterion(item.id)}>
                     Remove
                   </button>
-                </div>
+                </Box>
               ))}
-            </div>
-            <button type="button" className="quiz-runtime-edit-add mt-3" onClick={addCriterion}>
+            </Box>
+            <button type="button" className="quiz-runtime-edit-add" style={{ marginTop: 12 }} onClick={addCriterion}>
               Add criterion
             </button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </QuestionBodyWithImage>
     );
   }
 
   return (
     <QuestionBodyWithImage question={question}>
-      <div className="quiz-answer-region grid gap-4">
-        <textarea
+      <Box className="quiz-answer-region" sx={answerGridSx}>
+        <Box
+          component="textarea"
           value={value.essayText ?? ""}
           disabled={submitted}
-          onChange={(event) => onChange({ essayText: event.target.value })}
-          className="min-h-52 w-full resize-y rounded-lg border bg-white p-5 text-[var(--quiz-readable-size-lg)] font-medium leading-8 outline-none transition focus:ring-2 disabled:cursor-default"
-          style={{
-            borderColor: reviewMode ? "#118D57" : "var(--quiz-canvas-border)",
-            color: "var(--quiz-option-text)",
-            ["--tw-ring-color" as string]: "rgba(0,0,139,0.14)",
-          }}
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange({ essayText: event.target.value })}
+          sx={{ ...essayAreaSx, borderColor: reviewMode ? successColor : "var(--quiz-canvas-border)", "&:focus": focusRing, "&:disabled": { cursor: "default" } }}
           placeholder="Viết câu trả lời của em..."
         />
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-4">
-          <div className="text-sm font-semibold text-slate-500">
-            Rubric gợi ý
-          </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <Box sx={rubricPanelSx}>
+          <Box sx={labelSx}>Rubric gợi ý</Box>
+          <Box sx={rubricGridSx}>
             {(question.essayRubric ?? []).map((item) => (
-              <div key={item.id} className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700">
+              <Box key={item.id} sx={rubricItemSx}>
                 {item.label}: {item.points}đ
-              </div>
+              </Box>
             ))}
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </QuestionBodyWithImage>
   );
 }
@@ -273,8 +308,6 @@ function TextBlankQuestion({
 }: QuestionComponentProps & { variant: "short" | "blank" }) {
   const isMobile = useIsMobile();
   const blanks = question.textBlanks ?? [];
-  const successColor = "#118D57";
-  const dangerColor = "#e82828";
 
   function updateBlank(blankId: string, patch: Partial<TextBlank>) {
     onQuestionChange?.({
@@ -305,13 +338,17 @@ function TextBlankQuestion({
     });
   }
 
+  const affixSx = isMobile
+    ? { color: "text.primary", typography: "h6", fontWeight: "fontWeightBold" }
+    : { alignItems: "center", color: "text.primary", display: "inline-flex", fontSize: "var(--quiz-readable-size)", fontWeight: "fontWeightMedium", minHeight: 56 };
+
   return (
     <QuestionBodyWithImage question={question}>
-      <div className={`quiz-answer-region grid ${isMobile ? "gap-3" : "gap-4"}`}>
+      <Box className="quiz-answer-region" sx={{ display: "grid", gap: isMobile ? 1.5 : 2 }}>
         {variant === "blank" && !isMobile ? (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-base font-medium leading-8 text-slate-600">
+          <Box sx={{ bgcolor: "grey.50", border: "1px solid", borderColor: "divider", borderRadius: 1, color: "text.secondary", lineHeight: 2, p: 2, typography: "body1", fontWeight: "fontWeightMedium" }}>
             Điền từng ô còn trống bên dưới. Hệ thống mock sẽ chấm theo đáp án mẫu đã khai báo.
-          </div>
+          </Box>
         ) : null}
 
         {blanks.map((blank, index) => {
@@ -319,22 +356,20 @@ function TextBlankQuestion({
           const correctValue = result?.correctTextResponses?.[blank.id] ?? blank.correctAnswers[0] ?? "";
           const isCorrect = reviewMode && normalizeText(currentValue) === normalizeText(correctValue);
           const mobileWidth = `${Math.max((currentValue || ".....").length + 1, 5)}ch`;
+          const stateBorder = isCorrect ? successColor : reviewMode ? dangerColor : null;
 
           return (
-            <label key={blank.id} className={`grid ${isMobile ? "gap-1.5" : "gap-2"}`}>
-              <span className="text-sm font-semibold text-slate-500">
+            <Box component="label" key={blank.id} sx={{ display: "grid", gap: isMobile ? 0.75 : 1 }}>
+              <Box component="span" sx={labelSx}>
                 {variant === "blank" ? `Ô trống ${index + 1}` : blank.label}
-              </span>
-              <div className={`flex flex-wrap ${isMobile ? "items-end gap-x-2 gap-y-1" : "items-center gap-3"}`}>
-                {blank.prefix ? (
-                  <span className={`${isMobile ? "text-[18px] font-semibold text-slate-700" : "inline-flex min-h-14 items-center text-[var(--quiz-readable-size)] font-medium text-slate-700"}`}>
-                    {blank.prefix}
-                  </span>
-                ) : null}
-                <input
+              </Box>
+              <Box sx={isMobile ? { alignItems: "flex-end", display: "flex", flexWrap: "wrap", columnGap: 1, rowGap: 0.5 } : { alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+                {blank.prefix ? <Box component="span" sx={affixSx}>{blank.prefix}</Box> : null}
+                <Box
+                  component="input"
                   value={editable ? (blank.correctAnswers[0] ?? "") : currentValue}
                   disabled={submitted && !editable}
-                  onChange={(event) =>
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
                     editable && onQuestionChange
                       ? updateBlank(blank.id, { correctAnswers: [event.target.value] })
                       : onChange({
@@ -344,39 +379,23 @@ function TextBlankQuestion({
                           },
                         })
                   }
-                  className={
+                  sx={
                     isMobile
-                      ? "min-h-8 max-w-full border-0 border-b-2 bg-transparent px-1 pb-1 text-[18px] font-semibold outline-none disabled:cursor-default"
-                      : "h-14 min-w-[220px] flex-1 rounded-lg border bg-white px-4 py-0 text-[var(--quiz-readable-size)] font-semibold leading-none outline-none transition focus:ring-2 disabled:cursor-default"
-                  }
-                  style={
-                    isMobile
-                      ? {
-                          width: mobileWidth,
-                          borderColor: isCorrect ? successColor : reviewMode ? dangerColor : "#cbd5e1",
-                          color: "var(--quiz-option-text)",
-                        }
-                      : {
-                          borderColor: isCorrect ? successColor : reviewMode ? dangerColor : "var(--quiz-canvas-border)",
-                          color: "var(--quiz-option-text)",
-                          ["--tw-ring-color" as string]: "rgba(0,0,139,0.14)",
-                        }
+                      ? underlineInputSx(stateBorder ?? underlineColor, mobileWidth, 32)
+                      : { ...bigInputSx(stateBorder ?? "var(--quiz-canvas-border)"), flex: 1, height: 56, lineHeight: 1, minHeight: 0, minWidth: 220, px: 2, py: 0 }
                   }
                   placeholder={isMobile ? "....." : blank.placeholder ?? "Nhập câu trả lời"}
                 />
-                {blank.suffix ? (
-                  <span className={`${isMobile ? "text-[18px] font-semibold text-slate-700" : "inline-flex min-h-14 items-center text-[var(--quiz-readable-size)] font-medium text-slate-700"}`}>
-                    {blank.suffix}
-                  </span>
-                ) : null}
-              </div>
+                {blank.suffix ? <Box component="span" sx={affixSx}>{blank.suffix}</Box> : null}
+              </Box>
               {reviewMode ? (
-                <span className="text-sm font-semibold" style={{ color: successColor }}>Đáp án đúng: {correctValue}</span>
+                <Box component="span" sx={{ color: successColor, typography: "body2", fontWeight: "fontWeightBold" }}>Đáp án đúng: {correctValue}</Box>
               ) : null}
               {editable && onQuestionChange && blanks.length > 1 ? (
                 <button
                   type="button"
-                  className="quiz-runtime-edit-remove w-fit"
+                  className="quiz-runtime-edit-remove"
+                  style={{ width: "fit-content" }}
                   onClick={(event) => {
                     event.preventDefault();
                     removeBlank(blank.id);
@@ -385,7 +404,7 @@ function TextBlankQuestion({
                   Remove blank
                 </button>
               ) : null}
-            </label>
+            </Box>
           );
         })}
         {editable && onQuestionChange ? (
@@ -393,7 +412,7 @@ function TextBlankQuestion({
             Add blank
           </button>
         ) : null}
-      </div>
+      </Box>
     </QuestionBodyWithImage>
   );
 }
@@ -403,7 +422,7 @@ function normalizeText(value: string) {
     .trim()
     .toLocaleLowerCase("vi-VN")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/\s+/g, " ");
 }
 

@@ -1,5 +1,4 @@
 import type { Dispatch, SetStateAction } from "react";
-import { cn } from "@/utils/cn";
 import {
   informationThemeOptions,
   PropertyField,
@@ -38,11 +37,7 @@ export function QuizInformationSection({ draft, setDraft, selectedThemeId }: Qui
               <button
                 key={theme.id}
                 type="button"
-                className={cn(
-                  "classic-editor__intro-theme-card",
-                  `is-${theme.id}`,
-                  draft.info.page.theme === theme.id && "is-active",
-                )}
+                className={`classic-editor__intro-theme-card is-${theme.id}${draft.info.page.theme === theme.id ? " is-active" : ""}`}
                 onClick={() =>
                   setDraft((current) => ({
                     ...current,

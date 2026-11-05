@@ -26,8 +26,9 @@ import {
 } from "@/features/lcms/quiz/quiz-editor/components/quiz-editor-text-style";
 import { useI18n } from "@/platform/i18n";
 import type { QuizEditorTextStyle } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 import { AppSelect } from "@/components/erg-mui/app-select";
+
+const joinClass = (...c: Array<string | false | undefined>) => c.filter(Boolean).join(" ");
 
 export function SharedTextFormatControls({
   value,
@@ -48,9 +49,9 @@ export function SharedTextFormatControls({
         type="button"
         disabled={!onOpenTextStyles}
         onClick={onOpenTextStyles}
-        className={cn("classic-editor__shared-textstyles-tile", !onOpenTextStyles && "is-disabled")}
+        className={joinClass("classic-editor__shared-textstyles-tile", !onOpenTextStyles && "is-disabled")}
       >
-        <FormatSizeIcon className="h-6 w-6" sx={{ fontSize: "1em" }} />
+        <FormatSizeIcon sx={{ fontSize: "1em", width: 24, height: 24 }} />
         <span>{t("quiz.textStyles")}</span>
       </button>
 
@@ -86,36 +87,36 @@ export function SharedTextFormatControls({
 
         <div className="classic-editor__shared-text-format-row">
           <SharedTextIconButton
-            icon={<FormatBoldIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatBoldIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.bold}
             disabled={disabled}
             onClick={() => onUpdate({ bold: !value.bold })}
           />
           <SharedTextIconButton
-            icon={<FormatItalicIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatItalicIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.italic}
             disabled={disabled}
             onClick={() => onUpdate({ italic: !value.italic })}
           />
           <SharedTextIconButton
-            icon={<FormatUnderlinedIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatUnderlinedIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.underline}
             disabled={disabled}
             onClick={() => onUpdate({ underline: !value.underline })}
           />
           <SharedTextIconButton
-            icon={<HorizontalRuleIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<HorizontalRuleIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled={disabled}
             onClick={() => onUpdate({ fontSize: Math.max(8, value.fontSize - 1) })}
           />
           <SharedTextIconButton
-            icon={<AddIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<AddIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled={disabled}
             onClick={() => onUpdate({ fontSize: Math.min(40, value.fontSize + 1) })}
           />
-          <SharedTextIconButton icon={<FormatStrikethroughIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />} disabled />
-          <SharedTextIconButton icon={<SubscriptIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />} disabled />
-          <SharedTextIconButton icon={<SuperscriptIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />} disabled />
+          <SharedTextIconButton icon={<FormatStrikethroughIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />} disabled />
+          <SharedTextIconButton icon={<SubscriptIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />} disabled />
+          <SharedTextIconButton icon={<SuperscriptIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />} disabled />
         </div>
 
         <div className="classic-editor__shared-text-caption">Font</div>
@@ -124,45 +125,45 @@ export function SharedTextFormatControls({
       <div className="classic-editor__shared-text-column is-paragraph">
         <div className="classic-editor__shared-paragraph-grid">
           <SharedTextIconButton
-            icon={<FormatListBulletedIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatListBulletedIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled
           />
           <SharedTextIconButton
-            icon={<FormatListNumberedIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatListNumberedIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled
           />
           <SharedTextIconButton
-            icon={<FormatIndentDecreaseIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatIndentDecreaseIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled
           />
           <SharedTextIconButton
-            icon={<FormatIndentIncreaseIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatIndentIncreaseIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled
           />
           <SharedTextIconButton
-            icon={<FormatLineSpacingIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatLineSpacingIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             disabled
           />
           <SharedTextIconButton
-            icon={<FormatAlignLeftIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatAlignLeftIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.align === "left"}
             disabled={disabled}
             onClick={() => onUpdate({ align: "left" })}
           />
           <SharedTextIconButton
-            icon={<FormatAlignCenterIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatAlignCenterIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.align === "center"}
             disabled={disabled}
             onClick={() => onUpdate({ align: "center" })}
           />
           <SharedTextIconButton
-            icon={<FormatAlignRightIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatAlignRightIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.align === "right"}
             disabled={disabled}
             onClick={() => onUpdate({ align: "right" })}
           />
           <SharedTextIconButton
-            icon={<FormatAlignJustifyIcon className="h-3.5 w-3.5" sx={{ fontSize: "1em" }} />}
+            icon={<FormatAlignJustifyIcon sx={{ fontSize: "1em", width: 14, height: 14 }} />}
             active={value.align === "justify"}
             disabled={disabled}
             onClick={() => onUpdate({ align: "justify" })}
@@ -191,7 +192,7 @@ function SharedTextIconButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={cn("classic-editor__shared-text-icon-button", active && "is-active")}
+      className={joinClass("classic-editor__shared-text-icon-button", active && "is-active")}
     >
       {icon}
     </button>

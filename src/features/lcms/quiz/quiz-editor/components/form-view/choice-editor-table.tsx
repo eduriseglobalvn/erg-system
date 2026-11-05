@@ -82,13 +82,13 @@ export function ChoiceEditorTable({
             onClick={() => removeChoice(choice.id)}
             aria-label={t("common.remove")}
           >
-            <DeleteOutlineOutlinedIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+            <DeleteOutlineOutlinedIcon sx={{ fontSize: "1em" }} />
           </button>
         </div>
       ))}
 
       <button type="button" className="classic-editor__choice-add-button" onClick={addChoice}>
-        <AddIcon className="h-4 w-4" sx={{ fontSize: "1em" }} />
+        <AddIcon sx={{ fontSize: "1em" }} />
         <span>{t("quiz.typeToAddChoice")}</span>
       </button>
     </div>

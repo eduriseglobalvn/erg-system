@@ -1,16 +1,17 @@
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import LayersIcon from "@mui/icons-material/Layers";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PersonIcon from "@mui/icons-material/Person";
+import SchoolIcon from "@mui/icons-material/School";
+import ScheduleIcon from "@mui/icons-material/Schedule";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import type { CSSProperties, ReactNode } from "react";
-import {
-  Award,
-  BookOpenCheck,
-  Clock3,
-  FileText,
-  GraduationCap,
-  Layers3,
-  PenLine,
-  Sparkles,
-  Target,
-  UserRound,
-} from "lucide-react";
 
 import type { Question, Quiz } from "@/domain/quiz/types";
 
@@ -34,17 +35,57 @@ type QuizWelcomeScreenProps = {
   restoredDraft: boolean;
   isTrainingMode: boolean;
   isTestingMode: boolean;
-  playerViewportClass: string;
   playerCardStyle: CSSProperties;
   canvasStyle: CSSProperties;
   modeBadgeStyle: CSSProperties;
   accentButtonStyle: CSSProperties;
-  navButtonClass: string;
   welcomeMeta?: QuizWelcomeMeta;
   onStart: () => void;
 };
 
 const ERG_LOGO_URL = "https://media.erg.edu.vn/logo/erg.png";
+
+const NAVY = "#000088";
+const RED = "#e82828";
+const DARK_RED = "#b91c1c";
+const SLATE = "#637381";
+const MUTED = "#5d6683";
+const BODY = "#40516A";
+const GREEN = "#118D57";
+const GREEN_DOT = "#22C55E";
+const AMBER = "#FFAB00";
+const AMBER_ICON = "#B76E00";
+const AMBER_TITLE = "#8A4B00";
+const AMBER_TEXT = "#9A6B18";
+const GREY_LABEL = "#6b7280";
+
+const navy = (opacity: number) => alpha(NAVY, opacity);
+const red = (opacity: number) => alpha(RED, opacity);
+const white = (opacity: number) => `rgba(255,255,255,${opacity})`;
+
+const fill = { inset: 0, position: "absolute", pointerEvents: "none" } as const;
+const eyebrowSx = { fontWeight: "fontWeightBold", textTransform: "uppercase", typography: "caption" } as const;
+const iconSx = { height: 14, width: 14 } as const;
+const pillSx = {
+  alignItems: "center",
+  backdropFilter: "blur(24px)",
+  borderRadius: 2,
+  boxShadow: 1,
+  display: "inline-flex",
+  fontWeight: "fontWeightBold",
+  gap: 1,
+  px: 1.5,
+  py: 0.75,
+  typography: "caption",
+} as const;
+const infoCardSx = {
+  backdropFilter: "blur(24px)",
+  border: `1px solid ${navy(0.1)}`,
+  borderRadius: "16px",
+  boxShadow: `0 16px 34px ${navy(0.06)}`,
+  p: 2,
+} as const;
+const glassSx = { border: `1px solid ${white(0.18)}`, boxShadow: `inset 0 1px 0 ${white(0.16)}` } as const;
 
 export function QuizWelcomeScreen({
   quiz,
@@ -53,12 +94,10 @@ export function QuizWelcomeScreen({
   restoredDraft,
   isTrainingMode,
   isTestingMode,
-  playerViewportClass,
   playerCardStyle,
   canvasStyle,
   modeBadgeStyle,
   accentButtonStyle,
-  navButtonClass,
   welcomeMeta,
   onStart,
 }: QuizWelcomeScreenProps) {
@@ -85,8 +124,18 @@ export function QuizWelcomeScreen({
   const authorInitial = authorName.charAt(0).toUpperCase();
 
   return (
-    <section
-      className={`relative flex flex-col overflow-hidden rounded-2xl border p-2 shadow-[0_24px_70px_rgba(28,37,46,0.10)] ${playerViewportClass}`}
+    <Box
+      component="section"
+      sx={{
+        border: "1px solid",
+        borderRadius: "16px",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        p: 1,
+        position: "relative",
+        height: { lg: "calc(100vh - 3.75rem)" },
+      }}
       style={{
         ...playerCardStyle,
         background:
@@ -95,24 +144,21 @@ export function QuizWelcomeScreen({
         boxShadow: "0 24px 70px rgba(0,0,136,0.08)",
       }}
     >
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-24"
-        style={{ background: "linear-gradient(180deg, rgba(0,0,136,0.07), rgba(0,0,136,0))" }}
-      />
+      <Box sx={{ ...fill, height: 96, bottom: "auto", background: `linear-gradient(180deg, ${navy(0.07)}, ${navy(0)})` }} />
 
-      <div className="relative flex min-h-8 items-center justify-between gap-2 px-3 pb-2 text-xs text-slate-500">
-        <span className="inline-flex items-center gap-2 font-bold text-[#000088]">
-          <BookOpenCheck className="h-4 w-4 text-[#e82828]" />
+      <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", gap: 1, justifyContent: "space-between", minHeight: 32, pb: 1, position: "relative", px: 1.5, typography: "caption" }}>
+        <Box component="span" sx={{ alignItems: "center", color: NAVY, display: "inline-flex", fontWeight: "fontWeightBold", gap: 1 }}>
+          <MenuBookIcon sx={{ color: RED, ...iconSx, height: 16, width: 16 }} />
           Màn chào bài làm
-        </span>
-        <span className="inline-flex items-center gap-2 rounded-lg border border-[rgba(34,197,94,0.16)] bg-[rgba(34,197,94,0.12)] px-3 py-1 text-xs font-bold text-[#118D57] shadow-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+        </Box>
+        <Box component="span" sx={{ ...pillSx, bgcolor: alpha(GREEN_DOT, 0.12), border: `1px solid ${alpha(GREEN_DOT, 0.16)}`, color: GREEN, py: 0.5 }}>
+          <Box component="span" sx={{ bgcolor: GREEN_DOT, borderRadius: "50%", height: 6, width: 6 }} />
           {isTrainingMode ? "Luyện tập" : "Kiểm tra"}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
-      <div
-        className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border"
+      <Box
+        sx={{ border: "1px solid", borderRadius: "16px", flex: 1, minHeight: 0, overflow: "hidden", position: "relative" }}
         style={{
           ...canvasStyle,
           background:
@@ -121,235 +167,278 @@ export function QuizWelcomeScreen({
           boxShadow: "inset 0 1px 0 rgba(255,255,255,0.84)",
         }}
       >
-        <img
-          src={ERG_LOGO_URL}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute right-7 top-7 h-auto w-[128px] opacity-[0.08]"
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.68) 46%, rgba(255,255,255,0.12) 62%, transparent 100%)",
+        <Box component="img" src={ERG_LOGO_URL} alt="" aria-hidden="true" sx={{ ...fill, height: "auto", inset: "28px 28px auto auto", opacity: 0.08, width: 128 }} />
+        <Box sx={{ ...fill, background: `linear-gradient(90deg, transparent 0%, ${white(0.68)} 46%, ${white(0.12)} 62%, transparent 100%)` }} />
+
+        <Box
+          sx={{
+            display: "grid",
+            gap: 3,
+            gridTemplateColumns: { lg: "minmax(390px,1fr) minmax(340px,0.82fr)" },
+            height: "100%",
+            overflow: "auto",
+            p: { xs: 2.5, sm: 3.5 },
+            position: "relative",
           }}
-        />
-
-        <div className="relative grid h-full overflow-auto gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(390px,1fr)_minmax(340px,0.82fr)]">
-          <div className="flex flex-col justify-center gap-4 lg:pl-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-lg border border-[rgba(0,0,136,0.12)] bg-white/62 px-3 py-1.5 text-xs font-bold text-[#000088] shadow-sm backdrop-blur-xl">
-                <Sparkles className="h-3.5 w-3.5" />
+        >
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, justifyContent: "center", pl: { lg: 1 } }}>
+            <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Box component="span" sx={{ ...pillSx, bgcolor: white(0.62), border: `1px solid ${navy(0.12)}`, color: NAVY }}>
+                <AutoAwesomeIcon sx={iconSx} />
                 {subjectLabel}
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-lg border border-[rgba(232,40,40,0.12)] bg-white/58 px-3 py-1.5 text-xs font-bold text-[#5d6683] shadow-sm backdrop-blur-xl">
-                <Layers3 className="h-3.5 w-3.5 text-[#e82828]" />
+              </Box>
+              <Box component="span" sx={{ ...pillSx, bgcolor: white(0.58), border: `1px solid ${red(0.12)}`, color: MUTED }}>
+                <LayersIcon sx={{ color: RED, ...iconSx }} />
                 {questions.length} câu hỏi
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-lg border border-[rgba(0,0,136,0.10)] bg-white/58 px-3 py-1.5 text-xs font-bold text-[#5d6683] shadow-sm backdrop-blur-xl">
-                <Clock3 className="h-3.5 w-3.5 text-[#000088]" />
+              </Box>
+              <Box component="span" sx={{ ...pillSx, bgcolor: white(0.58), border: `1px solid ${navy(0.1)}`, color: MUTED }}>
+                <ScheduleIcon sx={{ color: NAVY, ...iconSx }} />
                 Khoảng {estimatedMinutes} phút
-              </span>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid gap-3">
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[rgba(232,40,40,0.16)] bg-[rgba(232,40,40,0.08)] px-3 py-1 text-[11px] font-extrabold uppercase text-[#b91c1c]">
-                <GraduationCap className="h-3.5 w-3.5" />
+            <Box sx={{ display: "grid", gap: 1.5 }}>
+              <Box
+                sx={{
+                  ...eyebrowSx,
+                  alignItems: "center",
+                  bgcolor: red(0.08),
+                  border: `1px solid ${red(0.16)}`,
+                  borderRadius: 9999,
+                  color: DARK_RED,
+                  display: "inline-flex",
+                  gap: 1,
+                  px: 1.5,
+                  py: 0.5,
+                  width: "fit-content",
+                }}
+              >
+                <SchoolIcon sx={iconSx} />
                 {courseLabel}
-              </div>
-              <h1 className="max-w-[760px] text-3xl font-extrabold leading-tight text-[#000088] sm:text-[38px]">
+              </Box>
+              <Box component="h1" sx={{ color: NAVY, fontWeight: "fontWeightBold", lineHeight: 1.25, m: 0, maxWidth: 760, typography: { xs: "h4", sm: "h3" } }}>
                 {quiz.title}
-              </h1>
-              <p className="max-w-[700px] text-[15px] font-semibold leading-7 text-[#40516A]">
+              </Box>
+              <Box component="p" sx={{ color: BODY, fontWeight: "fontWeightBold", lineHeight: 1.75, m: 0, maxWidth: 700, typography: "body2" }}>
                 {focusNote}
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid max-w-[790px] gap-3 sm:grid-cols-[1fr_1.25fr]">
-              <div className="rounded-2xl border border-[rgba(0,0,136,0.10)] bg-white/66 p-4 shadow-[0_16px_34px_rgba(0,0,136,0.06)] backdrop-blur-xl">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[#000088] text-sm font-extrabold text-white shadow-[0_12px_24px_rgba(0,0,136,0.18)]">
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "1fr 1.25fr" }, maxWidth: 790 }}>
+              <Box sx={{ ...infoCardSx, bgcolor: white(0.66) }}>
+                <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, mb: 1.5 }}>
+                  <Box
+                    component="span"
+                    sx={{
+                      bgcolor: NAVY,
+                      borderRadius: "16px",
+                      boxShadow: `0 12px 24px ${navy(0.18)}`,
+                      color: "common.white",
+                      display: "grid",
+                      flex: "none",
+                      fontWeight: "fontWeightBold",
+                      height: 44,
+                      placeItems: "center",
+                      typography: "body2",
+                      width: 44,
+                    }}
+                  >
                     {authorInitial}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-extrabold uppercase text-[#637381]">Tác giả / giáo viên</div>
-                    <div className="truncate text-base font-extrabold text-[#000088]">{authorName}</div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[rgba(0,0,136,0.07)] px-2.5 py-1 text-xs font-bold text-[#000088]">
-                    <UserRound className="h-3.5 w-3.5" />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ ...eyebrowSx, color: SLATE }}>Tác giả / giáo viên</Box>
+                    <Box sx={{ color: NAVY, fontWeight: "fontWeightBold", overflow: "hidden", textOverflow: "ellipsis", typography: "body1", whiteSpace: "nowrap" }}>{authorName}</Box>
+                  </Box>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                  <Box component="span" sx={{ alignItems: "center", bgcolor: navy(0.07), borderRadius: 2, color: NAVY, display: "inline-flex", fontWeight: "fontWeightBold", gap: 0.75, px: 1.25, py: 0.5, typography: "caption" }}>
+                    <PersonIcon sx={iconSx} />
                     {welcomeMeta?.audienceLabel || "Học viên ERG"}
-                  </span>
+                  </Box>
                   {welcomeMeta?.dueLabel ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[rgba(232,40,40,0.08)] px-2.5 py-1 text-xs font-bold text-[#b91c1c]">
-                      <Clock3 className="h-3.5 w-3.5" />
+                    <Box component="span" sx={{ alignItems: "center", bgcolor: red(0.08), borderRadius: 2, color: DARK_RED, display: "inline-flex", fontWeight: "fontWeightBold", gap: 0.75, px: 1.25, py: 0.5, typography: "caption" }}>
+                      <ScheduleIcon sx={iconSx} />
                       {welcomeMeta.dueLabel}
-                    </span>
+                    </Box>
                   ) : null}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="rounded-2xl border border-[rgba(0,0,136,0.10)] bg-white/66 p-4 shadow-[0_16px_34px_rgba(0,0,136,0.06)] backdrop-blur-xl">
-                <div className="mb-2 flex items-center gap-2 text-[11px] font-extrabold uppercase text-[#637381]">
-                  <FileText className="h-3.5 w-3.5 text-[#e82828]" />
+              <Box sx={{ ...infoCardSx, bgcolor: white(0.66) }}>
+                <Box sx={{ ...eyebrowSx, alignItems: "center", color: SLATE, display: "flex", gap: 1, mb: 1 }}>
+                  <DescriptionIcon sx={{ color: RED, ...iconSx }} />
                   Nội dung ôn tập
-                </div>
-                <p className="line-clamp-3 text-sm font-semibold leading-6 text-[#40516A]">{reviewContent}</p>
-              </div>
-            </div>
+                </Box>
+                <Box component="p" sx={{ color: BODY, display: "-webkit-box", fontWeight: "fontWeightBold", lineHeight: 1.5, m: 0, overflow: "hidden", typography: "body2", WebkitBoxOrient: "vertical", WebkitLineClamp: 3 }}>{reviewContent}</Box>
+              </Box>
+            </Box>
 
-            <div className="grid max-w-[790px] gap-3 sm:grid-cols-3">
-              <IntroMetric icon={<Award className="h-4 w-4" />} label="Tiến độ" value={`${answeredCount}/${questions.length}`} />
-              <IntroMetric icon={<Clock3 className="h-4 w-4" />} label="Chế độ" value={isTrainingMode ? "Luyện tập" : "Kiểm tra"} />
-              <IntroMetric icon={<BookOpenCheck className="h-4 w-4" />} label="Phiên bản" value={`v${quiz.version}`} />
-            </div>
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { sm: "repeat(3, minmax(0, 1fr))" }, maxWidth: 790 }}>
+              <IntroMetric icon={<EmojiEventsIcon fontSize="small" />} label="Tiến độ" value={`${answeredCount}/${questions.length}`} />
+              <IntroMetric icon={<ScheduleIcon fontSize="small" />} label="Chế độ" value={isTrainingMode ? "Luyện tập" : "Kiểm tra"} />
+              <IntroMetric icon={<MenuBookIcon fontSize="small" />} label="Phiên bản" value={`v${quiz.version}`} />
+            </Box>
 
             {restoredDraft ? (
-              <div className="max-w-[790px] overflow-hidden rounded-xl border border-[rgba(255,171,0,0.32)] bg-[rgba(255,248,225,0.92)] shadow-[0_14px_34px_rgba(176,111,0,0.08)]">
-                <div className="flex items-center gap-3 px-4 py-3">
-                  <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-[rgba(255,171,0,0.16)] text-[#B76E00]">
-                    <Clock3 className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-[#8A4B00]">
+              <Box sx={{ bgcolor: "rgba(255,248,225,0.92)", border: `1px solid ${alpha(AMBER, 0.32)}`, borderRadius: 1.5, boxShadow: "0 14px 34px rgba(176,111,0,0.08)", maxWidth: 790, overflow: "hidden" }}>
+                <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
+                  <Box component="span" sx={{ bgcolor: alpha(AMBER, 0.16), borderRadius: 2, color: AMBER_ICON, display: "grid", flex: "none", height: 36, placeItems: "center", width: 36 }}>
+                    <ScheduleIcon fontSize="small" />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ color: AMBER_TITLE, fontWeight: "fontWeightBold", typography: "body2" }}>
                       Đã khôi phục bản nháp: {answeredCount}/{questions.length} câu đã trả lời
-                    </div>
-                    <div className="text-xs font-semibold text-[#9A6B18]">
+                    </Box>
+                    <Box sx={{ color: AMBER_TEXT, fontWeight: "fontWeightMedium", typography: "caption" }}>
                       Tiếp tục để giữ mạch làm bài từ thiết bị này.
-                    </div>
-                  </div>
-                </div>
-                <div className="h-1 bg-[rgba(255,171,0,0.14)]">
-                  <div className="h-full rounded-r-full bg-[#FFAB00]" style={{ width: `${Math.max(4, progressPercent)}%` }} />
-                </div>
-              </div>
+                    </Box>
+                  </Box>
+                </Box>
+                <Box sx={{ bgcolor: alpha(AMBER, 0.14), height: 4 }}>
+                  <Box sx={{ bgcolor: AMBER, borderRadius: "0 9999px 9999px 0", height: "100%" }} style={{ width: `${Math.max(4, progressPercent)}%` }} />
+                </Box>
+              </Box>
             ) : null}
-          </div>
+          </Box>
 
-          <div
-            className="relative min-h-[430px] overflow-hidden rounded-2xl p-5 text-white shadow-[0_24px_70px_rgba(0,0,136,0.22)]"
-            style={{
-              background: "linear-gradient(145deg, rgba(0,0,136,0.90) 0%, rgba(0,0,136,0.98) 48%, rgba(5,11,84,1) 100%)",
-            }}
+          <Box
+            sx={{ borderRadius: "16px", boxShadow: `0 24px 70px ${navy(0.22)}`, color: "common.white", minHeight: 430, overflow: "hidden", p: 2.5, position: "relative" }}
+            style={{ background: "linear-gradient(145deg, rgba(0,0,136,0.90) 0%, rgba(0,0,136,0.98) 48%, rgba(5,11,84,1) 100%)" }}
           >
-            <div
-              className="pointer-events-none absolute inset-0"
+            <Box
+              sx={fill}
               style={{
                 background:
                   "linear-gradient(120deg, rgba(255,255,255,0.16), rgba(255,255,255,0.03) 34%, transparent 48%), radial-gradient(70% 55% at 100% 0%, rgba(232,40,40,0.30), transparent 54%), repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 48px), repeating-linear-gradient(0deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 48px)",
               }}
             />
-            <img
-              src={ERG_LOGO_URL}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute right-5 top-5 h-auto w-[116px] opacity-20"
-            />
-            <div className="relative z-10 flex h-full flex-col gap-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="rounded-2xl border border-white/24 bg-white/92 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.16)] backdrop-blur">
-                  <span className="text-xs font-extrabold" style={{ color: "#000088" }}>
+            <Box component="img" src={ERG_LOGO_URL} alt="" aria-hidden="true" sx={{ ...fill, height: "auto", inset: "20px 20px auto auto", opacity: 0.2, width: 116 }} />
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, height: "100%", position: "relative", zIndex: 10 }}>
+              <Box sx={{ alignItems: "flex-start", display: "flex", gap: 2, justifyContent: "space-between" }}>
+                <Box sx={{ backdropFilter: "blur(8px)", bgcolor: white(0.92), border: `1px solid ${white(0.24)}`, borderRadius: "16px", boxShadow: "0 18px 40px rgba(0,0,0,0.16)", p: 2 }}>
+                  <Box component="span" sx={{ color: NAVY, fontWeight: "fontWeightBold", typography: "caption" }}>
                     {isTrainingMode ? "LUYỆN TẬP" : "KIỂM TRA"}
-                  </span>
-                  <strong className="mt-1 block text-2xl font-extrabold leading-tight" style={{ color: "#e82828" }}>
+                  </Box>
+                  <Box component="strong" sx={{ color: RED, display: "block", fontWeight: "fontWeightBold", lineHeight: 1.25, mt: 0.5, typography: "h5" }}>
                     {isTrainingMode ? "Học chắc từng bước" : "Sẵn sàng đánh giá"}
-                  </strong>
-                  <span className="mt-2 block text-sm font-bold text-[#637381]">Phiên bản {quiz.version}</span>
-                </div>
-                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/20 bg-[#e82828]/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur">
-                  <Sparkles className="h-5 w-5 text-white" />
-                </div>
-              </div>
+                  </Box>
+                  <Box component="span" sx={{ color: SLATE, display: "block", fontWeight: "fontWeightBold", mt: 1, typography: "body2" }}>Phiên bản {quiz.version}</Box>
+                </Box>
+                <Box sx={{ backdropFilter: "blur(8px)", bgcolor: red(0.2), border: `1px solid ${white(0.2)}`, borderRadius: "16px", boxShadow: `inset 0 1px 0 ${white(0.28)}`, display: "grid", height: 48, placeItems: "center", width: 48 }}>
+                  <AutoAwesomeIcon sx={{ color: "common.white", height: 20, width: 20 }} />
+                </Box>
+              </Box>
 
-              <div className="rounded-2xl border border-white/18 bg-white/12 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur">
-                <div className="mb-3 flex items-center justify-between text-sm font-bold text-white/92">
+              <Box sx={{ ...glassSx, backdropFilter: "blur(8px)", bgcolor: white(0.12), borderRadius: "16px", p: 2 }}>
+                <Box sx={{ color: white(0.92), display: "flex", fontWeight: "fontWeightBold", justifyContent: "space-between", mb: 1.5, typography: "body2" }}>
                   <span>Tiến độ phiên học</span>
                   <span>{progressPercent}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/18">
-                  <div
-                    className="h-full rounded-full bg-white shadow-[0_0_20px_rgba(255,255,255,0.65)]"
-                    style={{ width: `${Math.max(5, progressPercent)}%` }}
-                  />
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
+                </Box>
+                <Box sx={{ bgcolor: white(0.18), borderRadius: 9999, height: 8, overflow: "hidden" }}>
+                  <Box sx={{ bgcolor: "common.white", borderRadius: 9999, boxShadow: `0 0 20px ${white(0.65)}`, height: "100%" }} style={{ width: `${Math.max(5, progressPercent)}%` }} />
+                </Box>
+                <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(3, minmax(0, 1fr))", mt: 1.5 }}>
                   <CoverStat label="Đã làm" value={`${answeredCount}`} />
                   <CoverStat label="Còn lại" value={`${remainingCount}`} />
                   <CoverStat label="Tổng" value={`${questions.length}`} />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="grid gap-3">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                  <Target className="h-4 w-4 text-white/82" />
+              <Box sx={{ display: "grid", gap: 1.5 }}>
+                <Box sx={{ alignItems: "center", color: "common.white", display: "flex", fontWeight: "fontWeightBold", gap: 1, typography: "body2" }}>
+                  <GpsFixedIcon sx={{ color: white(0.82), height: 16, width: 16 }} />
                   Mục tiêu ôn tập
-                </div>
-                <div className="grid gap-2">
+                </Box>
+                <Box sx={{ display: "grid", gap: 1 }}>
                   {learningOutcomes.map((item) => (
-                    <div key={item} className="flex items-start gap-2 rounded-xl border border-white/14 bg-white/10 px-3 py-2 text-sm font-semibold text-white/86">
-                      <span className="mt-1 h-1.5 w-1.5 flex-none rounded-full bg-[#e82828]" />
+                    <Box key={item} sx={{ alignItems: "flex-start", bgcolor: white(0.1), border: `1px solid ${white(0.14)}`, borderRadius: 1.5, color: white(0.86), display: "flex", fontWeight: "fontWeightBold", gap: 1, px: 1.5, py: 1, typography: "body2" }}>
+                      <Box component="span" sx={{ bgcolor: RED, borderRadius: "50%", flex: "none", height: 6, mt: 0.5, width: 6 }} />
                       <span>{item}</span>
-                    </div>
+                    </Box>
                   ))}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="mt-auto grid gap-4">
+              <Box sx={{ display: "grid", gap: 2, mt: "auto" }}>
                 {topics.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                     {topics.map((topic) => (
-                      <span key={topic} className="inline-flex items-center rounded-lg border border-white/16 bg-white/10 px-2.5 py-1 text-xs font-bold text-white/82">
+                      <Box key={topic} component="span" sx={{ alignItems: "center", bgcolor: white(0.1), border: `1px solid ${white(0.16)}`, borderRadius: 2, color: white(0.82), display: "inline-flex", fontWeight: "fontWeightBold", px: 1.25, py: 0.5, typography: "caption" }}>
                         {topic}
-                      </span>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : null}
-                <div className="flex items-center justify-between border-t border-white/24 pt-4 text-sm font-extrabold text-white">
+                <Box sx={{ alignItems: "center", borderTop: `1px solid ${white(0.24)}`, color: "common.white", display: "flex", fontWeight: "fontWeightBold", justifyContent: "space-between", pt: 2, typography: "body2" }}>
                   <span>{questions.length} câu hỏi</span>
                   <span>{isTestingMode ? "Chấm điểm cuối bài" : "Luyện theo tiến độ"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
 
-      <div className="relative flex min-h-10 items-center justify-between gap-2 px-2 pt-2">
-        <span className="line-clamp-1 text-xs font-semibold text-[#637381]">
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between", minHeight: 40, position: "relative", pt: 1, px: 1 }}>
+        <Box component="span" sx={{ color: SLATE, display: "-webkit-box", fontWeight: "fontWeightMedium", overflow: "hidden", typography: "caption", WebkitBoxOrient: "vertical", WebkitLineClamp: 1 }}>
           {isTrainingMode ? "Luyện tập: câu trả lời được lưu trên thiết bị cho đến khi nộp bài." : "Kiểm tra: hoàn tất rồi nộp để chấm điểm."}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="hidden items-center rounded-lg px-3 py-1.5 text-xs font-bold sm:inline-flex" style={modeBadgeStyle}>
+        </Box>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, ml: "auto" }}>
+          <Box component="span" sx={{ alignItems: "center", borderRadius: 2, display: { xs: "none", sm: "inline-flex" }, fontWeight: "fontWeightBold", px: 1.5, py: 0.75, typography: "caption" }} style={modeBadgeStyle}>
             {isTrainingMode ? "Chế độ luyện tập" : "Chế độ kiểm tra"}
-          </span>
-          <button className={`${navButtonClass} min-w-[128px] px-5`} style={accentButtonStyle} type="button" onClick={onStart}>
-            <PenLine className="h-4 w-4" />
+          </Box>
+          <Button
+            variant="contained"
+            onClick={onStart}
+            startIcon={<EditIcon fontSize="small" />}
+            sx={{
+              bgcolor: accentButtonStyle.backgroundColor,
+              borderRadius: 9999,
+              boxShadow: accentButtonStyle.boxShadow,
+              color: "common.white",
+              fontWeight: "fontWeightBold",
+              minHeight: 36,
+              minWidth: 128,
+              px: 2.5,
+              typography: "caption",
+              whiteSpace: "nowrap",
+              "&:hover": { bgcolor: accentButtonStyle.backgroundColor, boxShadow: `0 16px 30px ${navy(0.22)}`, transform: "translateY(-2px)" },
+            }}
+          >
             {restoredDraft ? "TIẾP TỤC" : "BẮT ĐẦU"}
-          </button>
-        </div>
-      </div>
-    </section>
+          </Button>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
 function IntroMetric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  const iconBox: SxProps<Theme> = {
+    bgcolor: navy(0.07),
+    border: `1px solid ${red(0.1)}`,
+    borderRadius: 1.5,
+    color: NAVY,
+    display: "inline-grid",
+    height: 36,
+    mb: 1.5,
+    placeItems: "center",
+    width: 36,
+  };
   return (
-    <div className="rounded-2xl border border-[rgba(0,0,136,0.10)] bg-white/58 p-4 shadow-[0_16px_34px_rgba(0,0,136,0.06)] backdrop-blur-xl">
-      <div className="mb-3 inline-grid h-9 w-9 place-items-center rounded-xl border border-[rgba(232,40,40,0.10)] bg-[rgba(0,0,136,0.07)] text-[#000088]">
-        {icon}
-      </div>
-      <div className="text-[11px] font-extrabold uppercase text-[#6b7280]">{label}</div>
-      <div className="mt-1 text-lg font-extrabold text-[#000088]">{value}</div>
-    </div>
+    <Box sx={{ ...infoCardSx, bgcolor: white(0.58) }}>
+      <Box sx={iconBox}>{icon}</Box>
+      <Box sx={{ ...eyebrowSx, color: GREY_LABEL }}>{label}</Box>
+      <Box sx={{ color: NAVY, fontWeight: "fontWeightBold", mt: 0.5, typography: "h6" }}>{value}</Box>
+    </Box>
   );
 }
 
 function CoverStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-white/18 bg-white/10 px-3 py-3 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur">
-      <div className="text-[11px] font-bold text-white/70">{label}</div>
-      <div className="mt-1 text-xl font-extrabold text-white">{value}</div>
-    </div>
+    <Box sx={{ ...glassSx, backdropFilter: "blur(8px)", bgcolor: white(0.1), borderRadius: 1.5, px: 1.5, py: 1.5, textAlign: "center" }}>
+      <Box sx={{ color: white(0.7), fontWeight: "fontWeightBold", typography: "caption" }}>{label}</Box>
+      <Box sx={{ color: "common.white", fontWeight: "fontWeightBold", mt: 0.5, typography: "h6" }}>{value}</Box>
+    </Box>
   );
 }

@@ -1,3 +1,9 @@
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import { alpha, type Theme } from "@mui/material/styles";
+import type { SystemStyleObject } from "@mui/system";
 import { useState } from "react";
 
 import { getLmsPortalUrl } from "@/config/portal-urls";
@@ -7,10 +13,40 @@ import {
   type QuestionTypeDemo,
 } from "@/features/lcms/quiz/question-type-demo/data/question-type-demos";
 import type { QuestionType } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { cn } from "@/utils/cn";
 import { QuestionPreview } from "@/features/lcms/quiz/question-type-demo/components/question-type-mocks/question-preview";
 
-const accentLine = "var(--erg-blue)";
+const blue = "var(--erg-blue)";
+const blueLight = "var(--erg-blue-light)";
+
+const cardSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1, boxShadow: 1 } as const;
+
+// Not SxProps: an array-typed value cannot be nested inside the sx array at the call site.
+const readinessSx: Record<QuestionTypeDemo["readiness"], SystemStyleObject<Theme> | ((theme: Theme) => SystemStyleObject<Theme>)> = {
+  "player-ready": (theme: Theme) => ({
+    bgcolor: alpha(theme.palette.success.main, 0.08),
+    borderColor: alpha(theme.palette.success.main, 0.3),
+    color: "success.main",
+  }),
+  "authoring-ready": { bgcolor: blueLight, borderColor: "info.main", color: blue },
+  "mock-only": (theme: Theme) => ({
+    bgcolor: alpha(theme.palette.warning.main, 0.08),
+    borderColor: alpha(theme.palette.warning.main, 0.3),
+    color: "warning.main",
+  }),
+};
+
+const tagSx = { border: 1, borderColor: "transparent", borderRadius: 1, fontWeight: "fontWeightMedium", px: 1.25, py: 0.5 } as const;
+
+const linkButtonSx = {
+  alignItems: "center",
+  borderRadius: 1,
+  display: "inline-flex",
+  fontWeight: "fontWeightMedium",
+  height: 36,
+  px: 2,
+  textDecoration: "none",
+  transition: "background-color 150ms, border-color 150ms",
+} as const;
 
 export function QuestionTypeDemoWorkspace() {
   const [activeKind, setActiveKind] = useState<QuestionType>(questionTypeDemos[0]!.kind);
@@ -18,58 +54,67 @@ export function QuestionTypeDemoWorkspace() {
   const playerReadyCount = questionTypeDemos.filter((demo) => demo.readiness === "player-ready").length;
 
   return (
-    <main className="min-h-svh bg-[#f7f9fd] text-slate-950">
-      <div className="h-1.5 w-full" style={{ background: accentLine }} />
-      <section className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
-        <header className="overflow-hidden rounded-lg border border-[#d9e0ea] bg-white shadow-sm">
-          <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-md border border-[#b8d6fa] bg-[var(--erg-blue-light)] px-2.5 py-1 text-xs font-semibold text-[var(--erg-blue)]">
+    <Box component="main" sx={{ bgcolor: "background.default", color: "text.primary", minHeight: "100svh" }}>
+      <Box sx={{ background: blue, height: 6, width: "100%" }} />
+      <Box
+        component="section"
+        sx={{ display: "flex", flexDirection: "column", gap: 2.5, maxWidth: 1280, mx: "auto", px: { xs: 2, sm: 3, lg: 4 }, py: 2.5, width: "100%" }}
+      >
+        <Box component="header" sx={{ ...cardSx, overflow: "hidden" }}>
+          <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { lg: "minmax(0, 1fr) 340px" }, p: 2.5 }}>
+            <Box>
+              <Typography
+                component="div"
+                sx={{ alignItems: "center", bgcolor: blueLight, border: 1, borderColor: "info.main", borderRadius: 1, color: blue, display: "inline-flex", fontWeight: "fontWeightMedium", gap: 1, px: 1.25, py: 0.5 }}
+                variant="caption"
+              >
                 ERG quiz type demo
-              </div>
-              <h1 className="mt-3 max-w-3xl text-lg font-semibold text-[#242424] sm:text-xl">
+              </Typography>
+              <Typography component="h1" sx={{ maxWidth: 768, mt: 1.5 }} variant="h5">
                 Mock đủ 14 loại câu hỏi theo bộ tạo quiz
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#616161]">
+              </Typography>
+              <Typography color="text.secondary" sx={{ maxWidth: 672, mt: 1 }} variant="body2">
                 Trang này dùng để demo nhanh UI/UX từng dạng câu hỏi trong ảnh: từ trắc nghiệm, nối cặp, kéo thả,
                 hotspot đến tự luận. Màu sắc giữ theo tinh thần ERG: sạch, xanh chủ đạo, đỏ nhấn.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a
+              </Typography>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
+                <Link
                   href="#question-preview"
-                  className="inline-flex h-9 items-center rounded-md bg-[var(--erg-blue)] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--erg-blue-hover)]"
+                  sx={{ ...linkButtonSx, bgcolor: blue, boxShadow: 1, color: "common.white", "&:hover": { bgcolor: "var(--erg-blue-hover)" } }}
+                  variant="button"
                 >
                   Xem demo đang chọn
-                </a>
-                <a
+                </Link>
+                <Link
                   href={getLmsPortalUrl()}
-                  className="inline-flex h-9 items-center rounded-md border border-[#d7e0ec] bg-white px-4 text-sm font-semibold text-[var(--erg-blue)] transition hover:border-[#b8d6fa] hover:bg-[var(--erg-blue-light)]"
+                  sx={{ ...linkButtonSx, bgcolor: "background.paper", border: 1, borderColor: "divider", color: blue, "&:hover": { bgcolor: blueLight, borderColor: "info.main" } }}
+                  variant="button"
                 >
                   Về dashboard
-                </a>
-              </div>
-            </div>
+                </Link>
+              </Box>
+            </Box>
 
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)", lg: "1fr" } }}>
               <MetricCard label="Tổng loại câu hỏi" value={questionTypeDemos.length.toString()} />
               <MetricCard label="Đã có player/engine" value={playerReadyCount.toString()} />
               <MetricCard label="Mock để nối BE sau" value={(questionTypeDemos.length - playerReadyCount).toString()} />
-            </div>
-          </div>
-        </header>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="grid gap-6 lg:grid-cols-[420px_minmax(0,1fr)]">
-          <section className="rounded-lg border border-[#d9e0ea] bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-3 px-1 pb-4">
-              <div>
-                <h2 className="text-sm font-semibold text-[#242424]">Danh sách dạng câu hỏi</h2>
-                <p className="mt-1 text-sm text-[#616161]">Bấm từng card để xem mock tương tác.</p>
-              </div>
-              <span className="rounded-md bg-[#f6f8fb] px-2.5 py-1 text-xs font-semibold text-[#616161]">
+        <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { lg: "420px minmax(0, 1fr)" } }}>
+          <Box component="section" sx={{ ...cardSx, p: 2 }}>
+            <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, justifyContent: "space-between", pb: 2, px: 0.5 }}>
+              <Box>
+                <Typography component="h2" variant="subtitle2">Danh sách dạng câu hỏi</Typography>
+                <Typography color="text.secondary" sx={{ mt: 0.5 }} variant="body2">Bấm từng card để xem mock tương tác.</Typography>
+              </Box>
+              <Typography color="text.secondary" component="span" sx={{ ...tagSx, bgcolor: "action.hover" }} variant="caption">
                 14 dạng
-              </span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              </Typography>
+            </Box>
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "1fr" } }}>
               {questionTypeDemos.map((demo, index) => (
                 <QuestionTypeCard
                   key={demo.kind}
@@ -79,61 +124,53 @@ export function QuestionTypeDemoWorkspace() {
                   onSelect={() => setActiveKind(demo.kind)}
                 />
               ))}
-            </div>
-          </section>
+            </Box>
+          </Box>
 
-          <section
-            id="question-preview"
-            className="overflow-hidden rounded-lg border border-[#d9e0ea] bg-white shadow-sm"
-          >
-            <div className="border-b border-[#edf1f5] bg-white p-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-[var(--erg-blue-light)] px-2.5 py-1 text-xs font-semibold text-[var(--erg-blue)]">
+          <Box component="section" id="question-preview" sx={{ ...cardSx, overflow: "hidden" }}>
+            <Box sx={{ bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", p: 2.5 }}>
+              <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between" }}>
+                <Box>
+                  <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+                    <Typography component="span" sx={{ ...tagSx, bgcolor: blueLight, color: blue }} variant="caption">
                       {activeDemo.shortLabel}
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded-md border px-2.5 py-1 text-xs font-semibold",
-                        readinessCopy[activeDemo.readiness].className,
-                      )}
-                    >
+                    </Typography>
+                    <Typography component="span" sx={[tagSx, readinessSx[activeDemo.readiness]]} variant="caption">
                       {readinessCopy[activeDemo.readiness].label}
-                    </span>
-                  </div>
-                  <h2 className="mt-3 text-lg font-semibold text-[#242424]">
+                    </Typography>
+                  </Box>
+                  <Typography component="h2" sx={{ mt: 1.5 }} variant="h6">
                     {activeDemo.label}
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#616161]">
+                  </Typography>
+                  <Typography color="text.secondary" sx={{ maxWidth: 672, mt: 1 }} variant="body2">
                     {activeDemo.description}
-                  </p>
-                </div>
+                  </Typography>
+                </Box>
                 <QuestionTypeMiniature kind={activeDemo.kind} active />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="bg-[#f8fbff] p-4 sm:p-6">
-              <div className="rounded-lg border border-[#d9e7ff] bg-white p-4 shadow-sm sm:p-6">
-                <div className="mb-5 rounded-md bg-[var(--erg-blue)] px-4 py-3 text-base font-semibold leading-snug text-white">
+            <Box sx={{ bgcolor: "background.default", p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ ...cardSx, p: { xs: 2, sm: 3 } }}>
+                <Typography sx={{ bgcolor: blue, borderRadius: 1, color: "common.white", mb: 2.5, px: 2, py: 1.5 }} variant="subtitle1">
                   {getPrompt(activeDemo.kind)}
-                </div>
+                </Typography>
                 <QuestionPreview kind={activeDemo.kind} />
-              </div>
-            </div>
-          </section>
-        </div>
-      </section>
-    </main>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-[#edf1f5] bg-[#f6f8fb] p-4">
-      <div className="text-base font-semibold text-[#242424]">{value}</div>
-      <div className="mt-1 text-sm font-medium text-[#616161]">{label}</div>
-    </div>
+    <Box sx={{ bgcolor: "action.hover", border: 1, borderColor: "divider", borderRadius: 1, p: 2 }}>
+      <Typography variant="subtitle1">{value}</Typography>
+      <Typography color="text.secondary" sx={{ mt: 0.5 }} variant="body2">{label}</Typography>
+    </Box>
   );
 }
 
@@ -149,71 +186,86 @@ function QuestionTypeCard({
   onSelect: () => void;
 }) {
   return (
-    <button
+    <ButtonBase
       type="button"
-      className={cn(
-        "group flex w-full items-center gap-3 rounded-lg border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-[var(--erg-blue-ring)]",
-        active
-          ? "border-[#b8d6fa] bg-white shadow-sm"
-          : "border-[#d9e0ea] bg-white hover:border-[#b8d6fa] hover:bg-[var(--erg-blue-light)]",
-      )}
       onClick={onSelect}
+      sx={{
+        alignItems: "center",
+        bgcolor: "background.paper",
+        border: 1,
+        borderColor: active ? "info.main" : "divider",
+        borderRadius: 1,
+        boxShadow: active ? 1 : 0,
+        display: "flex",
+        gap: 1.5,
+        justifyContent: "flex-start",
+        p: 1.5,
+        textAlign: "left",
+        transition: "background-color 150ms, border-color 150ms",
+        width: "100%",
+        "&:hover": active ? undefined : { bgcolor: blueLight, borderColor: "info.main" },
+        "&:focus-visible": { outline: "2px solid var(--erg-blue-ring)" },
+      }}
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-slate-100 text-sm font-semibold text-[var(--erg-blue)]">
+      <Typography
+        component="span"
+        sx={{ bgcolor: "action.hover", borderRadius: 1, color: blue, display: "grid", flexShrink: 0, fontWeight: "fontWeightMedium", height: 36, placeItems: "center", width: 36 }}
+        variant="body2"
+      >
         {index + 1}
-      </span>
+      </Typography>
       <QuestionTypeMiniature kind={demo.kind} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-[#242424]">{demo.label}</span>
-        <span className="mt-0.5 block truncate text-xs font-semibold text-[#616161]">{demo.description}</span>
-      </span>
-    </button>
+      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+        <Typography component="span" noWrap sx={{ display: "block" }} variant="subtitle2">{demo.label}</Typography>
+        <Typography color="text.secondary" component="span" noWrap sx={{ display: "block", mt: 0.25 }} variant="caption">{demo.description}</Typography>
+      </Box>
+    </ButtonBase>
   );
 }
 
+const miniLine = (active: boolean) => ({ bgcolor: active ? "info.main" : "divider", borderRadius: 0.5, flex: 1, height: 4 });
+const miniRow = { alignItems: "center", display: "flex", gap: 0.5 } as const;
+
 function QuestionTypeMiniature({ kind, active = false }: { kind: QuestionType; active?: boolean }) {
-  const lineClass = active ? "bg-[#b8d6fa]" : "bg-slate-300";
-  const controlClass = active ? "border-[var(--erg-blue)] bg-[var(--erg-blue-light)]" : "border-slate-300 bg-white";
+  const line = miniLine(active);
+  const control = (dashed = false) => ({
+    bgcolor: active ? blueLight : "background.paper",
+    border: 1,
+    borderColor: active ? blue : "divider",
+    borderStyle: dashed ? "dashed" : "solid",
+    borderRadius: 0.5,
+  });
+  const index = (n: number) => (
+    <Typography color={blue} component="span" sx={{ lineHeight: 1 }} variant="caption">{n}</Typography>
+  );
 
   return (
-    <span className="grid h-14 w-16 shrink-0 place-items-center rounded-md border border-[#d9e0ea] bg-white shadow-sm">
-      <span className="flex h-10 w-12 flex-col gap-1 rounded-sm border border-slate-300 bg-slate-50 p-1.5">
-        <span className="h-1 rounded-sm bg-[#b8d6fa]" />
+    <Box component="span" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1, boxShadow: 1, display: "grid", flexShrink: 0, height: 56, placeItems: "center", width: 64 }}>
+      <Box component="span" sx={{ bgcolor: "action.hover", border: 1, borderColor: "divider", borderRadius: 0.5, display: "flex", flexDirection: "column", gap: 0.5, height: 40, p: 0.75, width: 48 }}>
+        <Box component="span" sx={{ bgcolor: "info.main", borderRadius: 0.5, height: 4 }} />
         {kind === "matching" || kind === "sequence" ? (
           <>
-            <span className="flex items-center gap-1">
-              <span className="text-[8px] font-semibold text-[var(--erg-blue)]">1</span>
-              <span className={cn("h-1 flex-1 rounded-sm", lineClass)} />
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="text-[8px] font-semibold text-[var(--erg-blue)]">2</span>
-              <span className={cn("h-1 flex-1 rounded-sm", lineClass)} />
-            </span>
+            <Box component="span" sx={miniRow}>{index(1)}<Box component="span" sx={line} /></Box>
+            <Box component="span" sx={miniRow}>{index(2)}<Box component="span" sx={line} /></Box>
           </>
         ) : kind === "hotspot" ? (
-          <span className="relative mt-0.5 h-6 rounded-sm bg-[var(--erg-blue-light)]">
-            <span className="absolute left-5 top-2 h-3 w-3 rounded-md border border-[var(--erg-blue)]" />
-          </span>
+          <Box component="span" sx={{ bgcolor: blueLight, borderRadius: 0.5, height: 24, mt: 0.25, position: "relative" }}>
+            <Box component="span" sx={{ border: 1, borderColor: blue, borderRadius: 1, height: 12, left: 20, position: "absolute", top: 8, width: 12 }} />
+          </Box>
         ) : kind === "drag-and-drop" || kind === "drag-the-words" ? (
-          <span className="mt-1 grid grid-cols-3 gap-0.5">
-            <span className={cn("h-2 rounded-sm border", controlClass)} />
-            <span className={cn("h-2 rounded-sm border", controlClass)} />
-            <span className={cn("h-2 rounded-sm border border-dashed", controlClass)} />
-          </span>
+          <Box component="span" sx={{ display: "grid", gap: 0.25, gridTemplateColumns: "repeat(3, 1fr)", mt: 0.5 }}>
+            <Box component="span" sx={{ ...control(), height: 8 }} />
+            <Box component="span" sx={{ ...control(), height: 8 }} />
+            <Box component="span" sx={{ ...control(true), height: 8 }} />
+          </Box>
         ) : (
           <>
-            <span className="flex items-center gap-1">
-              <span className={cn("h-2 w-2 rounded-md border", controlClass)} />
-              <span className={cn("h-1 flex-1 rounded-sm", lineClass)} />
-            </span>
-            <span className="flex items-center gap-1">
-              <span className={cn("h-2 w-2 rounded-md border", controlClass)} />
-              <span className={cn("h-1 flex-1 rounded-sm", lineClass)} />
-            </span>
+            <Box component="span" sx={miniRow}><Box component="span" sx={{ ...control(), borderRadius: 1, height: 8, width: 8 }} /><Box component="span" sx={line} /></Box>
+            <Box component="span" sx={miniRow}><Box component="span" sx={{ ...control(), borderRadius: 1, height: 8, width: 8 }} /><Box component="span" sx={line} /></Box>
           </>
         )}
-      </span>
-    </span>
+      </Box>
+    </Box>
   );
 }
 
