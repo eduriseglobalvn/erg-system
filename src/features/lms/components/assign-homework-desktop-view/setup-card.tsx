@@ -19,8 +19,6 @@ function toPickerValue(value: string): Dayjs | null {
 
 export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkController }) {
   const {
-    title,
-    setTitle,
     startDate,
     setStartDate,
     endDate,
@@ -29,8 +27,6 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
     setTargetType,
     attemptLimit,
     setAttemptLimit,
-    maxDurationMinutes,
-    setMaxDurationMinutes,
     selectedStudentIds,
   } = model;
   const pickerSlot = { textField: { size: "small" as const, fullWidth: true } };
@@ -58,28 +54,12 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             value={targetType}
           />
           <ErgTextField
-            label="Tên bài tập"
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Nhập tên bài tập..."
-            required
-            size="small"
-            value={title}
-          />
-          <ErgTextField
             label="Số lần làm"
             onChange={(event) => setAttemptLimit(Math.max(1, Number(event.target.value) || 1))}
             size="small"
             slotProps={{ htmlInput: { max: 20, min: 1 }, input: { endAdornment: <InputAdornment position="end">lần</InputAdornment> } }}
             type="number"
             value={attemptLimit}
-          />
-          <ErgTextField
-            label="Thời gian tối đa"
-            onChange={(event) => setMaxDurationMinutes(Math.max(1, Number(event.target.value) || 1))}
-            size="small"
-            slotProps={{ htmlInput: { max: 240, min: 1 }, input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> } }}
-            type="number"
-            value={maxDurationMinutes}
           />
           <DateTimePicker
             ampm={false}

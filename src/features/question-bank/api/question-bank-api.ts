@@ -166,6 +166,9 @@ query LcmsQuestionBankWorkspace($input: QuestionBankWorkspaceInput) {
         sourceMode
         ownerLabel
         updatedAt
+        sharing
+        sharingNote
+        ownedByMe
       }
     }
   }
@@ -211,6 +214,24 @@ export async function updateQuizBankMeta({ quizId, ...body }: QuizBankMetaInput)
   return apiRequest<QuizBankMetaResult>(API_ENDPOINTS.lcms.quiz(quizId), {
     body: JSON.stringify(body),
     method: "PATCH",
+    portal: "lcms",
+  });
+}
+
+export type QuizSharingResult = { quizId: string; sharing: QuizBankItem["sharing"]; note?: string | null };
+export type QuizSharingInput =
+  | { quizId: string; action: "propose" }
+  | { quizId: string; action: "approve" }
+  | { quizId: string; action: "reject"; reason: string };
+
+/** The owner proposes a published quiz for the whole system; an admin approves it or sends it back with a reason. */
+export async function changeQuizSharing(input: QuizSharingInput): Promise<QuizSharingResult> {
+  if (input.action === "propose") {
+    return apiRequest<QuizSharingResult>(API_ENDPOINTS.lcms.quizSharingPropose(input.quizId), { method: "POST", portal: "lcms" });
+  }
+  return apiRequest<QuizSharingResult>(API_ENDPOINTS.lcms.quizSharingReview(input.quizId), {
+    body: JSON.stringify({ approve: input.action === "approve", reason: input.action === "reject" ? input.reason : undefined }),
+    method: "POST",
     portal: "lcms",
   });
 }

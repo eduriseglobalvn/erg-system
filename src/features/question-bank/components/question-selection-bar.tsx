@@ -34,7 +34,8 @@ export function QuestionSelectionBar({
         display: "flex",
         flexWrap: "wrap",
         gap: 1,
-        mx: "auto",
+        // alignSelf, not mx auto: the parent Stack spacing resets child margins to 0.
+        alignSelf: "center",
         px: 2,
         py: 1.25,
         position: "sticky",

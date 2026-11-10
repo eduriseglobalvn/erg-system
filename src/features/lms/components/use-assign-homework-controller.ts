@@ -50,7 +50,6 @@ export function useAssignHomeworkController({
   const [step, setStep] = useState(1);
   const isMobile = useLmsMobileBreakpoint("(max-width: 767px)");
   const apiBacked = hasApiBase();
-  const [title, setTitle] = useState("");
   const subject = "Tiếng Anh";
   const [startDate, setStartDate] = useState(() => formatAssignDateTime(new Date(), "08:00:00"));
   const [endDate, setEndDate] = useState(() => {
@@ -61,7 +60,6 @@ export function useAssignHomeworkController({
   const [openDatePicker, setOpenDatePicker] = useState<"start" | "end" | null>(null);
   const [targetType, setTargetType] = useState<"grade" | "class" | "group">("class");
   const [attemptLimit, setAttemptLimit] = useState(1);
-  const [maxDurationMinutes, setMaxDurationMinutes] = useState(45);
   const [assignmentClassId, setAssignmentClassId] = useState(selectedClass?.id ?? defaultClassId);
   const [validationError, setValidationError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -271,15 +269,9 @@ export function useAssignHomeworkController({
         : targetType === "group" && selectedAssignmentGroupIds.size === 0 ? "Vui lòng chọn ít nhất một nhóm học tập."
           : "";
   // One-page (mobile) form: the first reason the assignment cannot be sent yet, "" when ready.
-  const formError = !title.trim()
-    ? "Vui lòng nhập tên bài tập."
-    : targetError || (selectedResourceIds.size === 0 ? "Vui lòng chọn ít nhất một bài tập." : "");
+  const formError = targetError || (selectedResourceIds.size === 0 ? "Vui lòng chọn ít nhất một bài tập." : "");
 
   const handleNext = () => {
-    if (!title.trim()) {
-      setValidationError("Vui lòng nhập tên bài tập trước khi tiếp tục.");
-      return;
-    }
     if (targetError) {
       setValidationError(targetError);
       return;
@@ -310,15 +302,16 @@ export function useAssignHomeworkController({
         next.delete(resourceId);
       } else {
         next.add(resourceId);
-        if (!title.trim()) {
-          const allItems = availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items)));
-          const found = allItems.find((i) => i.id === resourceId);
-          if (found) setTitle(found.title);
-        }
       }
       return next;
     });
   };
+
+  // The assignment is named after (and timed by) its first quiz, as the server does; assigning only schedules it.
+  const firstResourceId = selectedResourceIds.values().next().value;
+  const title = availableSubjects
+    .flatMap((item) => item.levels.flatMap((level) => level.topics.flatMap((topic) => topic.items)))
+    .find((item) => item.id === firstResourceId)?.title ?? "";
 
   const handleFinish = useAssignHomeworkSubmit({
     title,
@@ -339,7 +332,6 @@ export function useAssignHomeworkController({
     attemptLimit,
     endDate,
     startDate,
-    maxDurationMinutes,
     selectedSubject,
     subject,
     onCreateAssignment,
@@ -351,8 +343,6 @@ export function useAssignHomeworkController({
     onCreateAssignment,
     step,
     setStep,
-    title,
-    setTitle,
     startDate,
     setStartDate,
     endDate,
@@ -363,8 +353,6 @@ export function useAssignHomeworkController({
     setTargetType,
     attemptLimit,
     setAttemptLimit,
-    maxDurationMinutes,
-    setMaxDurationMinutes,
     assignmentClassId,
     setAssignmentClassId,
     handleAssignmentClassChange,

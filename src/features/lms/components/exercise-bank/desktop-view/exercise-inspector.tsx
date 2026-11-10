@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -52,16 +51,6 @@ export function ExerciseInspector({
           Chi tiết bài tập
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => controller.openEditDialog(exercise)}
-            title="Chỉnh sửa thông tin và câu hỏi bài tập"
-            startIcon={<EditOutlinedIcon fontSize="inherit" />}
-            sx={{ minHeight: 0, py: 0.25, px: 1, typography: "caption", fontWeight: "fontWeightBold" }}
-          >
-            Sửa
-          </Button>
           <StatusIndicator status={exercise.status} />
         </Stack>
       </Box>
@@ -184,10 +173,7 @@ export function ExerciseInspector({
         <Button variant="contained" fullWidth startIcon={<SendOutlinedIcon fontSize="small" />} sx={{ height: 36 }} onClick={() => onAssign(exercise.title)}>
           Giao bài tập này
         </Button>
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
-          <Button variant="outlined" startIcon={<EditOutlinedIcon fontSize="small" />} onClick={() => controller.openEditDialog(exercise)} sx={{ height: 34 }}>
-            Chỉnh sửa
-          </Button>
+        <Box sx={{ display: "grid", gap: 1 }}>
           <Button variant="outlined" startIcon={<VisibilityOutlinedIcon fontSize="small" />} onClick={() => setDetailModalOpen(true)} sx={{ height: 34 }}>
             Xem câu hỏi
           </Button>

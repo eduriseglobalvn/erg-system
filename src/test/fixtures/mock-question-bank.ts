@@ -557,6 +557,8 @@ function createQuizBankItem({
     sourceMode,
     ownerLabel: "Academic team",
     updatedAt: "Cập nhật hôm nay",
+    sharing: "SHARED",
+    ownedByMe: false,
   };
 }
 

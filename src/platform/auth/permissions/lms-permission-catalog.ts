@@ -72,6 +72,8 @@ export const LMS_ROUTE_PERMISSIONS = {
   homework: "lms.assignment.read",
   "homework/assign": "lms.assignment.create",
   "homework/exercise-bank": "lms.exercise.read",
+  "homework/question-bank": "lms.exercise.create",
+  "homework/quiz-bank": "lms.exercise.read",
   "homework/progress": "lms.assignment.progress.read",
   "homework/student-groups": "lms.student_group.read",
   "homework/class": "lms.class.read",

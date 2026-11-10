@@ -69,6 +69,8 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
           { id: "homework-list", label: "Danh sách hoạt động", path: teacherPath("/homework") },
           { id: "assign-homework", label: "Giao bài tập", path: teacherPath("/homework/assign") },
           { id: "exercise-bank", label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
+          { id: "question-bank", label: "Ngân hàng câu hỏi", path: teacherPath("/homework/question-bank") },
+          { id: "quiz-bank", label: "Bài tập của tôi", path: teacherPath("/homework/quiz-bank") },
           { id: "homework-progress", label: "Tiến độ học tập", path: teacherPath("/homework/progress") },
           { id: "class-management", label: "Lớp học", path: teacherPath("/homework/class") },
           { id: "student-groups", label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
@@ -193,6 +195,8 @@ export function resolveLmsMobileSection(pathname: string): LmsMobileSection | nu
 const MOBILE_TITLES: Array<[string, string]> = [
   ["/homework/assign", "Giao bài"],
   ["/homework/exercise-bank", "Kho luyện tập"],
+  ["/homework/question-bank", "Ngân hàng câu hỏi"],
+  ["/homework/quiz-bank", "Bài tập của tôi"],
   ["/homework/progress", "Tiến độ học tập"],
   ["/homework/student-groups", "Nhóm học sinh"],
   ["/homework/class", "Lớp học"],

@@ -90,4 +90,11 @@ export type QuizBankItem = {
   sourceMode: "manual" | "auto-random";
   ownerLabel: string;
   updatedAt: string;
+  /** Who sees it: a teacher's quiz stays PRIVATE until an admin approves their proposal (SHARED). */
+  sharing: QuizSharing;
+  /** Why an admin sent a proposal back. */
+  sharingNote?: string;
+  ownedByMe: boolean;
 };
+
+export type QuizSharing = "PRIVATE" | "PENDING" | "SHARED" | "REJECTED";

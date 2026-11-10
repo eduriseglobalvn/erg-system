@@ -45,7 +45,7 @@ const unitSlot = (unit: string) => ({
   input: { endAdornment: <InputAdornment position="end">{unit}</InputAdornment> },
 });
 
-/** N8 section 4: quiz theme row plus the attempt and duration limits the API accepts. */
+/** N8 section 4: quiz theme row and the attempt limit; the time limit comes from the quiz. */
 export function OptionsSection({ model: m }: { model: AssignHomeworkController }) {
   return (
     <MobileFormSection number={4} title="Cách làm bài">
@@ -62,17 +62,6 @@ export function OptionsSection({ model: m }: { model: AssignHomeworkController }
             sx={{ width: 112 }}
             type="number"
             value={m.attemptLimit}
-          />
-        </Box>
-        <Box sx={{ ...mobileRowSx, borderTop: 1, borderColor: "divider" }}>
-          <MobileRowText title="Thời gian làm tối đa" />
-          <ErgTextField
-            onChange={(event) => m.setMaxDurationMinutes(Math.max(1, Number(event.target.value) || 1))}
-            size="small"
-            slotProps={{ ...unitSlot("phút"), htmlInput: { "aria-label": "Thời gian làm tối đa", max: 240, min: 1 } }}
-            sx={{ width: 112 }}
-            type="number"
-            value={m.maxDurationMinutes}
           />
         </Box>
       </Box>

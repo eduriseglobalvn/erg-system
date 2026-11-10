@@ -70,17 +70,14 @@ function renderAssignHomework() {
 }
 
 describe("AssignHomeworkPage user flow", () => {
-  it("validates empty title before advancing to step 2", () => {
+  it("asks for no name or time: the quiz already has both", () => {
     renderAssignHomework();
 
-    const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
-    fireEvent.click(nextBtn);
-
-    // Validation error should show
-    expect(screen.getByText("Vui lòng nhập tên bài tập trước khi tiếp tục.")).toBeDefined();
+    expect(screen.queryByLabelText(/Tên bài tập/)).toBeNull();
+    expect(screen.queryByLabelText(/Thời gian tối đa/)).toBeNull();
   });
 
-  it("advances to step 2 when title is provided and student rows can be clicked", async () => {
+  it("advances to step 2 and assigns under the quiz title, timed by the quiz", async () => {
     const { onCreateAssignment } = renderAssignHomework();
 
     // Wait for students to load from mock
@@ -93,10 +90,6 @@ describe("AssignHomeworkPage user flow", () => {
     const row = desktopItem?.closest("tr");
     expect(row).toBeDefined();
     fireEvent.click(row!);
-
-    // Type title
-    const titleInput = screen.getByPlaceholderText("Nhập tên bài tập...");
-    fireEvent.change(titleInput, { target: { value: "Bài kiểm tra 15 phút" } });
 
     // Click next
     const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
@@ -112,8 +105,10 @@ describe("AssignHomeworkPage user flow", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(onCreateAssignment).toHaveBeenCalledWith("Bài kiểm tra 15 phút", expect.any(String));
+      expect(onCreateAssignment).toHaveBeenCalledWith("Thiết bị và hệ điều hành", expect.any(String));
     });
+    const { createLmsAssignment } = await import("@/features/lms/api/lms-assignment-command-api");
+    expect(vi.mocked(createLmsAssignment).mock.calls.at(-1)?.[0]).not.toHaveProperty("maxDurationMinutes");
   });
 
   it("displays server error message on step 2 when assignment creation fails", async () => {
@@ -125,9 +120,6 @@ describe("AssignHomeworkPage user flow", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0);
     });
-
-    const titleInput = screen.getByPlaceholderText("Nhập tên bài tập...");
-    fireEvent.change(titleInput, { target: { value: "Bài lỗi server" } });
 
     const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
     fireEvent.click(nextBtn);

@@ -38,9 +38,10 @@ export function QuestionQuickViewDrawer({
   deleting: boolean;
   duplicating: boolean;
   onClose: () => void;
-  onDelete: (question: QuestionBankQuestion) => Promise<unknown>;
-  onDuplicate: (question: QuestionBankQuestion) => void;
-  onEdit: (question: QuestionBankQuestion) => void;
+  /** The write actions are absent where the bank is read-only. */
+  onDelete?: (question: QuestionBankQuestion) => Promise<unknown>;
+  onDuplicate?: (question: QuestionBankQuestion) => void;
+  onEdit?: (question: QuestionBankQuestion) => void;
   onNavigate: (question: QuestionBankQuestion) => void;
   question: QuestionBankQuestion;
   /** Quizzes in the loaded bank data, to list the ones using this question. */
@@ -86,19 +87,23 @@ export function QuestionQuickViewDrawer({
         </>
       }
       footerStart={
-        <Button variant="text" color="error" onClick={() => setConfirmOpen(true)}>
-          {copy.deleteQuestion}
-        </Button>
+        onDelete ? (
+          <Button variant="text" color="error" onClick={() => setConfirmOpen(true)}>
+            {copy.deleteQuestion}
+          </Button>
+        ) : undefined
       }
       footerEnd={
-        <>
-          <ErgButton variant="outlined" loading={duplicating} onClick={() => onDuplicate(question)}>
-            {copy.duplicateQuestion}
-          </ErgButton>
-          <ErgButton startIcon={<EditRoundedIcon />} onClick={() => onEdit(question)}>
-            {copy.editInEditor}
-          </ErgButton>
-        </>
+        onEdit && onDuplicate ? (
+          <>
+            <ErgButton variant="outlined" loading={duplicating} onClick={() => onDuplicate(question)}>
+              {copy.duplicateQuestion}
+            </ErgButton>
+            <ErgButton startIcon={<EditRoundedIcon />} onClick={() => onEdit(question)}>
+              {copy.editInEditor}
+            </ErgButton>
+          </>
+        ) : undefined
       }
     >
       {question.objective ? (
@@ -130,7 +135,7 @@ export function QuestionQuickViewDrawer({
         loading={deleting}
         onCancel={() => setConfirmOpen(false)}
         // On success the controller closes the drawer; on failure the global mutation toast explains why.
-        onConfirm={() => void onDelete(question).finally(() => setConfirmOpen(false))}
+        onConfirm={() => void onDelete?.(question).finally(() => setConfirmOpen(false))}
       />
     </QuickViewDrawer>
   );

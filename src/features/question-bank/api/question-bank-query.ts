@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  changeQuizSharing,
   createQuestionBankQuestion,
   deleteQuestionBankQuestion,
   loadQuestionBankData,
@@ -8,6 +9,7 @@ import {
   updateQuestionBankQuestion,
   updateQuizBankMeta,
   type QuizBankMetaInput,
+  type QuizSharingInput,
   type QuestionBankSaveQuestionInput,
   type QuestionBankWorkspaceInput,
 } from "@/features/question-bank/api/question-bank-api";
@@ -74,6 +76,14 @@ export function useUpdateQuizBankMetaMutation(tenantId: string = getDefaultTenan
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: QuizBankMetaInput) => updateQuizBankMeta(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: questionBankQueryKeys.root(tenantId) }),
+  });
+}
+
+export function useQuizSharingMutation(tenantId: string = getDefaultTenantId()) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: QuizSharingInput) => changeQuizSharing(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: questionBankQueryKeys.root(tenantId) }),
   });
 }

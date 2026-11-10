@@ -1,13 +1,15 @@
 import AddIcon from "@mui/icons-material/Add";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DownloadForOfflineOutlinedIcon from "@mui/icons-material/DownloadForOfflineOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
+import { useNavigate } from "@tanstack/react-router";
+
 import { ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import type { ExerciseBankController } from "../use-exercise-bank-controller";
 
 const headerButtonSx = { height: 34, px: 2 } as const;
@@ -21,6 +23,7 @@ export function ExerciseBankHeader({
   onBack: () => void;
   onOpenPortable?: () => void;
 }) {
+  const navigate = useNavigate();
   return (
     <Box component="header" sx={{ display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: 2 }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
@@ -48,10 +51,8 @@ export function ExerciseBankHeader({
             Gói offline
           </Button>
         ) : null}
-        <Button variant="outlined" onClick={() => controller.duplicateExercise()} startIcon={<ContentCopyOutlinedIcon fontSize="small" />} sx={headerButtonSx}>
-          Nhân bản
-        </Button>
-        <Button variant="outlined" onClick={() => controller.openCreateDialog()} startIcon={<AddIcon fontSize="small" />} sx={{ ...headerButtonSx, px: 2.5 }}>
+        {/* A new quiz is built from questions in the question bank, then lives on the server as the teacher's own. */}
+        <Button variant="outlined" onClick={() => void navigate({ href: teacherPath("/homework/question-bank") })} startIcon={<AddIcon fontSize="small" />} sx={{ ...headerButtonSx, px: 2.5 }}>
           Tạo bài mới
         </Button>
       </Stack>

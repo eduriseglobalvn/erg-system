@@ -59,6 +59,8 @@ const blankQuiz: QuizBankItem = {
   sourceMode: "manual",
   ownerLabel: "",
   updatedAt: "",
+  sharing: "SHARED",
+  ownedByMe: false,
 };
 
 export type QuestionBankWorkspaceDTO = {
@@ -82,6 +84,9 @@ export type QuestionBankWorkspaceDTO = {
     sourceMode?: string | null;
     ownerLabel?: string | null;
     updatedAt?: string | null;
+    sharing?: string | null;
+    sharingNote?: string | null;
+    ownedByMe?: boolean | null;
   }>;
 };
 
@@ -337,7 +342,15 @@ function mapQuiz(
     sourceMode: mapSourceMode(quiz.sourceMode ?? template.sourceMode),
     ownerLabel: quiz.ownerLabel?.trim() || template.ownerLabel,
     updatedAt: quiz.updatedAt ? formatDateLabel(quiz.updatedAt) : template.updatedAt,
+    sharing: mapQuizSharing(quiz.sharing),
+    sharingNote: quiz.sharingNote?.trim() || undefined,
+    ownedByMe: quiz.ownedByMe === true,
   };
+}
+
+function mapQuizSharing(value?: string | null): QuizBankItem["sharing"] {
+  const sharing = value?.trim().toUpperCase();
+  return sharing === "PRIVATE" || sharing === "PENDING" || sharing === "REJECTED" ? sharing : "SHARED";
 }
 
 function mapQuestionScope(question: QuestionBankQuestionDTO, fallback: QuestionBankQuestion["scope"]): QuestionBankQuestion["scope"] {

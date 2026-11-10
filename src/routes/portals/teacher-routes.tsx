@@ -37,6 +37,8 @@ const TeacherAssignHomeworkWithTheme = () => (
     <TeacherAssignHomeworkRoute />
   </AssignQuizThemeSlotProvider>
 );
+// The question bank pages live in lcms (they reuse its quiz creation); route files may load lcms lazily.
+const teacherBankPages = () => import("@/features/lcms/teacher-question-bank-page");
 const timekeepingPages = () => import("@/features/timekeeping/components/timekeeping-route-pages");
 const timekeepingPage = (name: keyof Awaited<ReturnType<typeof timekeepingPages>>) => lazyRouteComponent(timekeepingPages, name);
 
@@ -47,6 +49,8 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   homework: page("TeacherHomeworkRoute"),
   "homework/assign": TeacherAssignHomeworkWithTheme,
   "homework/exercise-bank": page("TeacherExerciseBankRoute"),
+  "homework/question-bank": lazyRouteComponent(teacherBankPages, "TeacherQuestionBankRoute"),
+  "homework/quiz-bank": lazyRouteComponent(teacherBankPages, "TeacherQuizBankRoute"),
   "homework/progress": page("TeacherHomeworkProgressRoute"),
   "homework/class": page("TeacherClassManagementRoute"),
   "homework/student-groups": page("TeacherStudentGroupsRoute"),

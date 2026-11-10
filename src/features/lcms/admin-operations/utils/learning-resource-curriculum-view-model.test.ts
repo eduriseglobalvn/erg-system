@@ -105,6 +105,8 @@ const quizBankItems: QuizBankItem[] = [
     sourceMode: "manual",
     ownerLabel: "LCMS",
     updatedAt: "2026-01-01",
+    sharing: "SHARED",
+    ownedByMe: false,
   },
 ];
 

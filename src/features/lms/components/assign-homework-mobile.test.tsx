@@ -93,16 +93,13 @@ describe("AssignHomeworkMobile (N8)", () => {
     expect(sendButton().className).toContain("MuiButton-contained");
   });
 
-  it("stays disabled with the reason until the form is valid", async () => {
+  it("is ready once students and a quiz are chosen: no name or time to type", async () => {
     renderPage(true);
     await waitFor(() => expect(sendButton().textContent).toBe("Giao cho 2 học sinh"));
 
-    expect(sendButton()).toHaveProperty("disabled", true);
-    expect(screen.getByText("Vui lòng nhập tên bài tập.")).toBeDefined();
-
-    fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập"), { target: { value: "Bài 15 phút" } });
     expect(sendButton()).toHaveProperty("disabled", false);
-    expect(screen.queryByText("Vui lòng nhập tên bài tập.")).toBeNull();
+    expect(screen.queryByPlaceholderText("Nhập tên bài tập")).toBeNull();
+    expect(screen.queryByLabelText("Thời gian làm tối đa")).toBeNull();
   });
 
   it("updates the footer count when students are unticked", async () => {
@@ -120,19 +117,17 @@ describe("AssignHomeworkMobile (N8)", () => {
   it("submits the same payload as the desktop wizard", async () => {
     const desktop = renderPage(false);
     await waitFor(() => expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0));
-    fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập..."), { target: { value: "Bài so sánh" } });
     fireEvent.click(screen.getByRole("button", { name: "Tiếp theo" }));
     await screen.findByText("Chọn bài tập");
     fireEvent.click(screen.getByRole("button", { name: "Giao bài" }));
-    await waitFor(() => expect(desktop.onCreateAssignment).toHaveBeenCalledWith("Bài so sánh", expect.any(String)));
+    await waitFor(() => expect(desktop.onCreateAssignment).toHaveBeenCalledWith("Thiết bị và hệ điều hành", expect.any(String)));
     const wizardPayload = vi.mocked(createLmsAssignment).mock.calls[0]?.[0];
     cleanup();
 
     const mobile = renderPage(true);
     await waitFor(() => expect(sendButton().textContent).toBe("Giao cho 2 học sinh"));
-    fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập"), { target: { value: "Bài so sánh" } });
     fireEvent.click(sendButton());
-    await waitFor(() => expect(mobile.onCreateAssignment).toHaveBeenCalledWith("Bài so sánh", expect.any(String)));
+    await waitFor(() => expect(mobile.onCreateAssignment).toHaveBeenCalledWith("Thiết bị và hệ điều hành", expect.any(String)));
 
     expect(wizardPayload).toBeDefined();
     expect(vi.mocked(createLmsAssignment).mock.calls[1]?.[0]).toEqual(wizardPayload);

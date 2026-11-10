@@ -92,6 +92,8 @@ export const lmsPaths = [
   "homework",
   "homework/assign",
   "homework/exercise-bank",
+  "homework/question-bank",
+  "homework/quiz-bank",
   "homework/progress",
   "homework/class",
   "homework/student-groups",

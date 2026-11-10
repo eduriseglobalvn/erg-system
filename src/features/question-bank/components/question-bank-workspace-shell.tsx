@@ -17,6 +17,7 @@ import { QuizCreatePackageDialog } from "./quiz-create-package-dialog";
 import { QuestionQuickViewDrawer } from "./question-quick-view-drawer";
 import { QuizQuickViewDrawer } from "./quiz-quick-view-drawer";
 import { useQuestionBankWorkspaceController } from "./use-question-bank-workspace";
+import { useQuizSharingActions } from "./use-quiz-sharing-actions";
 import { PortablePackageExportDialog } from "@/features/portable-package-export/components/portable-package-export-dialog";
 
 export function QuestionBankWorkspace({
@@ -24,12 +25,19 @@ export function QuestionBankWorkspace({
   contentScope,
   onCreateQuiz,
   onOpenQuiz,
+  mode = "admin",
+  questionsPath = adminContentPathForSection("questions"),
 }: {
   activeLeaf: DashboardLeaf;
   contentScope: ContentScope;
   onCreateQuiz: (questions: QuestionBankQuestion[], options?: CreateQuizFromBankOptions) => void;
   onOpenQuiz?: (quizId: string) => void;
+  /** "teacher": questions are read-only and quizzes are the teacher's own or shared; admins also review proposals. */
+  mode?: "admin" | "teacher";
+  /** Where "Create quiz" sends you to pick questions. */
+  questionsPath?: string;
 }) {
+  const admin = mode === "admin";
   const [portableQuiz, setPortableQuiz] = useState<QuizBankItem | null>(null);
   const [autoPickOpen, setAutoPickOpen] = useState(false);
   const navigate = useNavigate();
@@ -54,6 +62,7 @@ export function QuestionBankWorkspace({
     submitUpdateQuizPackage, searchValue, subjects, toggleAutoTopic, toggleQuestion, toggleVisibleQuestions,
     topicId, applyAutoPick, updateQuestionMutation, view, visibleQuestions, visibleQuizzes,
   } = useQuestionBankWorkspaceController({ activeLeaf, contentScope, copy, onCreateQuiz });
+  const sharing = useQuizSharingActions(copy);
 
   return (
     <DashboardPageShell
@@ -77,7 +86,7 @@ export function QuestionBankWorkspace({
           isLoading={isQuestionBankFetching}
           levelTopics={levelTopics}
           loadFailed={questionBankQuery.isError}
-          onAddQuestion={openCreateQuestionForm}
+          onAddQuestion={admin ? openCreateQuestionForm : undefined}
           onClearSelection={clearSelection}
           onCreateQuiz={createQuizFromSelection}
           onEditQuestion={setQuickViewQuestion}
@@ -109,12 +118,14 @@ export function QuestionBankWorkspace({
           onSubjectChange={pickSubject}
           subjects={subjects}
           // B1 "Create quiz" starts in the question bank, where questions are picked.
-          onCreateQuiz={() => void navigate({ href: adminContentPathForSection("questions") })}
+          onCreateQuiz={() => void navigate({ href: questionsPath })}
           onKindChange={setQuizKind}
           onDeleteQuiz={deleteQuiz}
           onExportPortable={setPortableQuiz}
           onPreviewQuiz={setQuickViewQuiz}
           onPublishQuiz={(quiz) => void publishQuiz(quiz)}
+          onSharingAction={sharing.onSharingAction}
+          canReview={admin}
           publishingQuizId={publishQuizMutation.isPending ? publishQuizMutation.variables?.quizId : undefined}
           onSearchChange={changeSearch}
           isLoading={isQuestionBankFetching}
@@ -131,9 +142,9 @@ export function QuestionBankWorkspace({
           deleting={deleteQuestionMutation.isPending}
           duplicating={createQuestionMutation.isPending}
           onClose={() => setQuickViewQuestion(null)}
-          onDelete={deleteQuestion}
-          onDuplicate={(question) => void duplicateQuestion(question)}
-          onEdit={openEditQuestionForm}
+          onDelete={admin ? deleteQuestion : undefined}
+          onDuplicate={admin ? (question) => void duplicateQuestion(question) : undefined}
+          onEdit={admin ? openEditQuestionForm : undefined}
           onNavigate={setQuickViewQuestion}
           question={quickViewQuestion}
           quizzes={questionBankData.quizzes}
@@ -200,6 +211,7 @@ export function QuestionBankWorkspace({
           onSubmit={() => void submitUpdateQuizPackage()}
         />
       ) : null}
+      {sharing.dialog}
       {portableQuiz ? (
         <PortablePackageExportDialog onClose={() => setPortableQuiz(null)} open portal="lcms" quiz={portableQuiz} />
       ) : null}

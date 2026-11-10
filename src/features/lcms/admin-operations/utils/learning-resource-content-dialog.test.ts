@@ -111,6 +111,8 @@ test("maps and filters quiz bank items as attachable exercises", () => {
       sourceMode: "manual",
       ownerLabel: "LCMS",
       updatedAt: "2026-01-01",
+      sharing: "SHARED",
+      ownedByMe: false,
     },
   ];
 
@@ -157,6 +159,8 @@ test("resolves quiz-bank exercises before using fallback exercise data", () => {
       sourceMode: "manual",
       ownerLabel: "LCMS",
       updatedAt: "2026-01-01",
+      sharing: "SHARED",
+      ownedByMe: false,
     },
   ];
 

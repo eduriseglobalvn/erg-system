@@ -26,7 +26,6 @@ export function useAssignHomeworkSubmit(params: {
   attemptLimit: number;
   endDate: string;
   startDate: string;
-  maxDurationMinutes: number;
   selectedSubject?: { label: string };
   subject: string;
   onCreateAssignment: (title: string, subject: string) => void;
@@ -50,17 +49,12 @@ export function useAssignHomeworkSubmit(params: {
     attemptLimit,
     endDate,
     startDate,
-    maxDurationMinutes,
     selectedSubject,
     subject,
     onCreateAssignment,
   } = params;
 
   const handleFinish = async () => {
-    if (!title.trim()) {
-      setValidationError("Vui lòng nhập tên bài tập.");
-      return;
-    }
     if (selectedResourceIds.size === 0) {
       setValidationError("Vui lòng chọn ít nhất một bài tập.");
       return;
@@ -97,7 +91,6 @@ export function useAssignHomeworkSubmit(params: {
               startAt: startDate,
               title,
             }),
-            maxDurationMinutes,
             quizIds: Array.from(selectedResourceIds),
             startAt: parseAssignDateTime(startDate),
             teacherNote: selectedSubject?.label ?? subject,

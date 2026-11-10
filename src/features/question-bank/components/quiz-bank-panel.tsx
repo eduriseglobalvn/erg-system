@@ -52,6 +52,8 @@ export function QuizBankPanel({
   onLevelChange,
   onPreviewQuiz,
   onPublishQuiz,
+  onSharingAction,
+  canReview = false,
   onSearchChange,
   publishingQuizId,
   onSubjectChange,
@@ -76,6 +78,10 @@ export function QuizBankPanel({
   onLevelChange: (levelId: string) => void;
   onPreviewQuiz: (quiz: QuizBankItem) => void;
   onPublishQuiz: (quiz: QuizBankItem) => void;
+  /** Propose (owner) or approve/return (reviewer) a quiz for the whole system. */
+  onSharingAction?: (quiz: QuizBankItem, action: QuizSharingAction) => void;
+  /** Admin pages review teachers' proposals; the server decides who really may. */
+  canReview?: boolean;
   publishingQuizId?: string;
   onSearchChange: (value: string) => void;
   onSubjectChange: (subjectId: string) => void;
@@ -206,6 +212,7 @@ export function QuizBankPanel({
                   <TableCell sx={{ ...wideOnly, color: t.color.textSecondary }}>{copy.sourceMode[quiz.sourceMode]}</TableCell>
                   <TableCell>
                     <QuizStatusText label={copy.quizStatus[quiz.status]} status={quiz.status} />
+                    <QuizSharingText copy={copy} quiz={quiz} />
                   </TableCell>
                   <TableCell sx={{ ...wideOnly, color: t.color.textSecondary, whiteSpace: "nowrap" }}>
                     {formatDateTimeVi(quiz.updatedAt) || "—"}
@@ -218,6 +225,7 @@ export function QuizBankPanel({
                         quiz.status === "ready"
                           ? { key: "export", label: copy.exportPortableAction, onClick: () => onExportPortable(quiz) }
                           : { key: "publish", label: copy.publishQuiz, disabled: publishingQuizId === quiz.id, onClick: () => onPublishQuiz(quiz) },
+                        ...sharingMenuItems(quiz, copy, canReview, onSharingAction),
                         { key: "delete", label: copy.deleteQuiz, danger: true, disabled: deletingQuizId === quiz.id, onClick: () => onDeleteQuiz(quiz) },
                       ]}
                     />
@@ -229,6 +237,35 @@ export function QuizBankPanel({
         </ErgTable>
       </ErgDataTableShell>
     </Stack>
+  );
+}
+
+export type QuizSharingAction = "propose" | "approve" | "reject";
+
+/** The owner proposes a published private (or returned) quiz; a reviewer decides on a pending one. */
+export function sharingMenuItems(quiz: QuizBankItem, copy: QuestionBankCopy, canReview: boolean, onAction?: (quiz: QuizBankItem, action: QuizSharingAction) => void) {
+  if (!onAction) return [];
+  if (quiz.ownedByMe && quiz.status === "ready" && (quiz.sharing === "PRIVATE" || quiz.sharing === "REJECTED")) {
+    return [{ key: "propose", label: copy.proposeQuiz, onClick: () => onAction(quiz, "propose") }];
+  }
+  if (canReview && quiz.sharing === "PENDING") {
+    return [
+      { key: "approve", label: copy.approveQuiz, onClick: () => onAction(quiz, "approve") },
+      { key: "reject", label: copy.rejectQuiz, onClick: () => onAction(quiz, "reject") },
+    ];
+  }
+  return [];
+}
+
+/** Second line under the status for a quiz not shared with everyone; a returned one shows why. */
+function QuizSharingText({ copy, quiz }: { copy: QuestionBankCopy; quiz: QuizBankItem }) {
+  if (quiz.sharing === "SHARED") return null;
+  const label = quiz.sharing === "PENDING" && !quiz.ownedByMe ? copy.sharingPendingFromOthers : copy.sharing[quiz.sharing];
+  const color = quiz.sharing === "REJECTED" ? "error.main" : quiz.sharing === "PENDING" ? "warning.dark" : t.color.textMuted;
+  return (
+    <Typography variant="caption" component="p" noWrap title={quiz.sharingNote} sx={{ color }}>
+      {quiz.sharing === "REJECTED" && quiz.sharingNote ? `${label}: ${quiz.sharingNote}` : label}
+    </Typography>
   );
 }
 

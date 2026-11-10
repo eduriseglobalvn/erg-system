@@ -4,7 +4,6 @@ import Paper from "@mui/material/Paper";
 
 import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
-import { CreateExerciseDialog } from "./create-exercise-dialog";
 import { ExerciseQuestionDetailDialog } from "./exercise-question-detail-dialog";
 import type { ExerciseBankController } from "./use-exercise-bank-controller";
 import { ExerciseBankHeader } from "./desktop-view/exercise-bank-header";
@@ -66,18 +65,6 @@ export function DesktopExerciseBankView({
         />
       </Box>
 
-      {/* MODAL TẠO & CHỈNH SỬA BÀI TẬP */}
-      <CreateExerciseDialog
-        open={controller.createDialogOpen}
-        onClose={() => {
-          controller.setCreateDialogOpen(false);
-          controller.setExerciseToEdit(null);
-        }}
-        onSubmit={controller.addExercise}
-        initialExercise={controller.exerciseToEdit}
-        onUpdate={controller.updateExercise}
-      />
-
       {/* MODAL XEM CHI TIẾT CÂU HỎI */}
       <ExerciseQuestionDetailDialog
         open={detailModalOpen}
@@ -85,7 +72,6 @@ export function DesktopExerciseBankView({
         exercise={controller.selectedExercise}
         questions={selectedExerciseQuestions}
         onAssign={onAssign}
-        onEdit={controller.openEditDialog}
       />
     </Box>
   );

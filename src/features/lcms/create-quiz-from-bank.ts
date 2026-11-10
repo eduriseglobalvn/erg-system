@@ -33,6 +33,8 @@ type CreateQuizFromBankDependencies = {
   setPendingQuestionImports: (questions: QuestionBankQuestion[]) => void;
   toastError: (message: string) => void;
   toastSuccess: (message: string) => void;
+  /** Replaces opening the admin quiz editor (a teacher has none): e.g. publish the saved draft and stay. */
+  finish?: (quizId: string, docVersion: number) => Promise<void> | void;
 };
 
 export async function createQuizFromBankQuestions(
@@ -83,6 +85,11 @@ export async function createQuizFromBankQuestions(
     });
 
   if (!saved) return;
+
+  if (dependencies.finish) {
+    await dependencies.finish(created.quizId, saved.docVersion);
+    return;
+  }
 
   dependencies.navigate(`${adminPath("/content/quiz-editor")}?quizId=${encodeURIComponent(created.quizId)}`);
   dependencies.toastSuccess("Created assignment package from selected questions.");

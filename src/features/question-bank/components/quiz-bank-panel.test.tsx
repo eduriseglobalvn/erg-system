@@ -8,7 +8,7 @@ import { QuizBankPanel } from "./quiz-bank-panel";
 const quiz = (id: string, status: QuizBankItem["status"]): QuizBankItem => ({
   id, status, scope: { type: "global" }, title: `Quiz ${id}`, kind: "train", subjectId: "s", subjectLabel: "IC3",
   levelId: "l", levelLabel: "Level 1", topicLabels: [], questionIds: [], questionCount: 2, durationLabel: "",
-  scopeLabel: "", sourceMode: "manual", ownerLabel: "", updatedAt: "",
+  scopeLabel: "", sourceMode: "manual", ownerLabel: "", updatedAt: "", sharing: "SHARED", ownedByMe: false,
 });
 
 function renderPanel(quizzes: QuizBankItem[], onPublishQuiz = vi.fn()) {

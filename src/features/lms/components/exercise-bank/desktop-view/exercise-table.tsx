@@ -153,14 +153,6 @@ export function ExerciseTable({
       <Menu anchorEl={menu?.anchor} onClose={() => setMenu(null)} open={Boolean(menu && menuExercise)}>
         <MenuItem
           onClick={() => {
-            if (menuExercise) controller.openEditDialog(menuExercise);
-            setMenu(null);
-          }}
-        >
-          Sửa bài tập
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
             if (menuExercise) controller.setSelectedExerciseId(menuExercise.id);
             setDetailModalOpen(true);
             setMenu(null);

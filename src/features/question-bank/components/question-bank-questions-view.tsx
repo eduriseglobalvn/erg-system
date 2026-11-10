@@ -54,7 +54,8 @@ export function QuestionBankQuestionsView({
   isLoading: boolean;
   levelTopics: QuestionBankCategory[];
   loadFailed: boolean;
-  onAddQuestion: () => void;
+  /** Absent where the bank is read-only (a teacher picks questions, only admins write them). */
+  onAddQuestion?: () => void;
   onClearSelection: () => void;
   onCreateQuiz: () => void;
   onEditQuestion: (question: QuestionBankQuestion) => void;
@@ -101,9 +102,11 @@ export function QuestionBankQuestionsView({
               </Button>
             )}
             {/* The selection bar takes over the page's contained button while questions are selected. */}
-            <ErgButton variant={hasSelection ? "outlined" : "contained"} startIcon={<AddRoundedIcon />} onClick={onAddQuestion}>
-              {copy.addQuestion(activeTopic?.label)}
-            </ErgButton>
+            {onAddQuestion ? (
+              <ErgButton variant={hasSelection ? "outlined" : "contained"} startIcon={<AddRoundedIcon />} onClick={onAddQuestion}>
+                {copy.addQuestion(activeTopic?.label)}
+              </ErgButton>
+            ) : null}
           </>
         }
       />

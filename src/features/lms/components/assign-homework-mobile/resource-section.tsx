@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { MobileAssignmentResourceList } from "@/features/lms/components/assign-homework-parts";
 import { MobileFormSection, MobileRowText, mobileCardSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
@@ -30,14 +30,6 @@ export function ResourceSection({ model }: { model: AssignHomeworkController }) 
         />
         <ErgButton onClick={() => setPickerOpen(true)} size="small" variant="text">Đổi</ErgButton>
       </Box>
-      <ErgTextField
-        label="Tên bài tập"
-        onChange={(event) => model.setTitle(event.target.value)}
-        placeholder="Nhập tên bài tập"
-        required
-        size="small"
-        value={model.title}
-      />
 
       <MobileBottomSheet description={model.selectedResourceLabel} onOpenChange={setPickerOpen} open={pickerOpen} title="Chọn bài">
         <ErgSearchField
