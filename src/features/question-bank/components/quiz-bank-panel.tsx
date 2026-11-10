@@ -72,7 +72,8 @@ export function QuizBankPanel({
   /** Matches per kind after search, before the kind filter. */
   kindCounts: Record<QuizKindFilter, number>;
   onCreateQuiz: () => void;
-  onDeleteQuiz: (quiz: QuizBankItem) => void;
+  /** Absent for teachers: they hold no delete permission. */
+  onDeleteQuiz?: (quiz: QuizBankItem) => void;
   onExportPortable: (quiz: QuizBankItem) => void;
   onKindChange: (value: QuizKindFilter) => void;
   onLevelChange: (levelId: string) => void;
@@ -224,10 +225,15 @@ export function QuizBankPanel({
                         { key: "open", label: copy.openQuiz, onClick: () => onPreviewQuiz(quiz) },
                         quiz.status === "ready"
                           ? { key: "export", label: copy.exportPortableAction, onClick: () => onExportPortable(quiz) }
-                          : { key: "publish", label: copy.publishQuiz, disabled: publishingQuizId === quiz.id, onClick: () => onPublishQuiz(quiz) },
+                          // A teacher may only publish their own quiz; the server refuses the rest.
+                          : canReview || quiz.ownedByMe
+                            ? { key: "publish", label: copy.publishQuiz, disabled: publishingQuizId === quiz.id, onClick: () => onPublishQuiz(quiz) }
+                            : null,
                         ...sharingMenuItems(quiz, copy, canReview, onSharingAction),
-                        { key: "delete", label: copy.deleteQuiz, danger: true, disabled: deletingQuizId === quiz.id, onClick: () => onDeleteQuiz(quiz) },
-                      ]}
+                        onDeleteQuiz
+                          ? { key: "delete", label: copy.deleteQuiz, danger: true, disabled: deletingQuizId === quiz.id, onClick: () => onDeleteQuiz(quiz) }
+                          : null,
+                      ].filter((item) => item !== null)}
                     />
                   </TableCell>
                 </TableRow>

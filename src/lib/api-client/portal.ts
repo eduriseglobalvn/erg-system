@@ -26,6 +26,11 @@ export function portalFromPath(path: string): StoredAuthSession["portal"] | unde
   return undefined;
 }
 
+/** Content (question bank, quiz) calls: teachers on /teacher only hold an LMS session, admins use the LCMS one. */
+export function contentAuthPortal(): "lms" | "lcms" {
+  return typeof window !== "undefined" && window.location.pathname.toLowerCase().startsWith("/teacher") ? "lms" : "lcms";
+}
+
 export function currentBackOfficePortal(): StoredAuthSession["portal"] {
   const portal = resolveCurrentPortal();
   return portal === "crm" || portal === "lcms" ? portal : "admin";

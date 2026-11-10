@@ -120,7 +120,7 @@ export function QuestionBankWorkspace({
           // B1 "Create quiz" starts in the question bank, where questions are picked.
           onCreateQuiz={() => void navigate({ href: questionsPath })}
           onKindChange={setQuizKind}
-          onDeleteQuiz={deleteQuiz}
+          onDeleteQuiz={admin ? deleteQuiz : undefined}
           onExportPortable={setPortableQuiz}
           onPreviewQuiz={setQuickViewQuiz}
           onPublishQuiz={(quiz) => void publishQuiz(quiz)}
@@ -156,10 +156,10 @@ export function QuestionBankWorkspace({
           copy={copy}
           deleting={deleteQuizMutation.isPending}
           onClose={() => setQuickViewQuiz(null)}
-          onDelete={(quiz) => deleteQuiz(quiz, true)}
+          onDelete={admin ? (quiz) => deleteQuiz(quiz, true) : undefined}
           onEdit={onOpenQuiz ? (quiz) => onOpenQuiz(quiz.id) : undefined}
           onExportPortable={setPortableQuiz}
-          onOpenSettings={(quiz) => void openUpdateQuizPackage(quiz)}
+          onOpenSettings={admin || quickViewQuiz.ownedByMe ? (quiz) => void openUpdateQuizPackage(quiz) : undefined}
           openingSettings={openingQuizId === quickViewQuiz.id}
           questions={quickViewQuizQuestions}
           quiz={quickViewQuiz}

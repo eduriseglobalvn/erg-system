@@ -1,3 +1,4 @@
+import { contentAuthPortal } from "@/lib/api-client/portal";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { mapWorkspace, type QuestionBankWorkspaceDTO } from "@/features/question-bank/api/question-bank-mappers";
 import type {
@@ -202,7 +203,7 @@ export async function updateQuestionBankQuestion(input: QuestionBankSaveQuestion
 export async function deleteQuestionBankQuestion(questionId: string): Promise<QuestionBankDeleteQuestionResult> {
   return apiRequest<QuestionBankDeleteQuestionResult>(API_ENDPOINTS.lcms.question(questionId), {
     method: "DELETE",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -214,7 +215,7 @@ export async function updateQuizBankMeta({ quizId, ...body }: QuizBankMetaInput)
   return apiRequest<QuizBankMetaResult>(API_ENDPOINTS.lcms.quiz(quizId), {
     body: JSON.stringify(body),
     method: "PATCH",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -227,12 +228,12 @@ export type QuizSharingInput =
 /** The owner proposes a published quiz for the whole system; an admin approves it or sends it back with a reason. */
 export async function changeQuizSharing(input: QuizSharingInput): Promise<QuizSharingResult> {
   if (input.action === "propose") {
-    return apiRequest<QuizSharingResult>(API_ENDPOINTS.lcms.quizSharingPropose(input.quizId), { method: "POST", portal: "lcms" });
+    return apiRequest<QuizSharingResult>(API_ENDPOINTS.lcms.quizSharingPropose(input.quizId), { method: "POST", portal: contentAuthPortal() });
   }
   return apiRequest<QuizSharingResult>(API_ENDPOINTS.lcms.quizSharingReview(input.quizId), {
     body: JSON.stringify({ approve: input.action === "approve", reason: input.action === "reject" ? input.reason : undefined }),
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -262,7 +263,7 @@ async function saveQuestionBankQuestion(
       metadata: input.metadata,
     }),
     method,
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -273,7 +274,7 @@ async function loadQuestionBankWorkspace(input: QuestionBankWorkspaceInput, sign
 async function requestQuestionBankWorkspacePage(input: QuestionBankWorkspaceInput, signal?: AbortSignal) {
   const response = await graphQlRequest<QuestionBankWorkspaceResponse, { input: QuestionBankWorkspaceInput }>({
     operationName: "LcmsQuestionBankWorkspace",
-    portal: "lcms",
+    portal: contentAuthPortal(),
     query: QuestionBankWorkspaceDocument,
     signal,
     tenantId: input.tenantId ?? getDefaultTenantId(),

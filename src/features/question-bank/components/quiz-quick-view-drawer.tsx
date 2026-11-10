@@ -34,11 +34,11 @@ export function QuizQuickViewDrawer({
   copy: QuestionBankCopy;
   deleting: boolean;
   onClose: () => void;
-  onDelete: (quiz: QuizBankItem) => Promise<unknown>;
+  onDelete?: (quiz: QuizBankItem) => Promise<unknown>;
   /** Missing when the host has no quiz editor route. */
   onEdit?: (quiz: QuizBankItem) => void;
   onExportPortable: (quiz: QuizBankItem) => void;
-  onOpenSettings: (quiz: QuizBankItem) => void;
+  onOpenSettings?: (quiz: QuizBankItem) => void;
   /** True while the package settings load the quiz draft. */
   openingSettings?: boolean;
   /** In quiz order; undefined where the question is not in the loaded bank data. */
@@ -83,9 +83,11 @@ export function QuizQuickViewDrawer({
         </>
       }
       footerStart={
-        <Button variant="text" color="error" onClick={() => setConfirmOpen(true)}>
-          {copy.deleteQuiz}
-        </Button>
+        onDelete ? (
+          <Button variant="text" color="error" onClick={() => setConfirmOpen(true)}>
+            {copy.deleteQuiz}
+          </Button>
+        ) : null
       }
       footerEnd={
         <>
@@ -94,9 +96,11 @@ export function QuizQuickViewDrawer({
               <DownloadRoundedIcon fontSize="small" />
             </ErgIconButton>
           ) : null}
-          <ErgButton variant="text" loading={openingSettings} onClick={() => onOpenSettings(quiz)}>
-            {copy.packageSettingsPreviewTitle}
-          </ErgButton>
+          {onOpenSettings ? (
+            <ErgButton variant="text" loading={openingSettings} onClick={() => onOpenSettings(quiz)}>
+              {copy.packageSettingsPreviewTitle}
+            </ErgButton>
+          ) : null}
           {onEdit ? <ErgButton onClick={() => onEdit(quiz)}>{copy.editQuiz}</ErgButton> : null}
         </>
       }
@@ -128,7 +132,7 @@ export function QuizQuickViewDrawer({
         loading={deleting}
         onCancel={() => setConfirmOpen(false)}
         // On success the controller closes the drawer; on failure the error toast explains why.
-        onConfirm={() => void onDelete(quiz).finally(() => setConfirmOpen(false))}
+        onConfirm={() => void onDelete?.(quiz).finally(() => setConfirmOpen(false))}
       />
     </QuickViewDrawer>
   );

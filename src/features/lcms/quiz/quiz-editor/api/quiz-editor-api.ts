@@ -1,3 +1,4 @@
+import { contentAuthPortal } from "@/lib/api-client/portal";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { apiRequest, hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId, graphQlRequest, type GraphQlPage } from "@/lib/graphql-client";
@@ -293,7 +294,7 @@ query LcmsQuizVersions($quizId: String!) {
 
 export async function loadQuizEditorWorkspace(input: QuizEditorWorkspaceInput = {}, signal?: AbortSignal): Promise<QuizEditorWorkspaceData> {
   const tenantId = input.tenantId ?? getDefaultTenantId();
-  const { portal = "lcms", ...workspaceInput } = input;
+  const { portal = contentAuthPortal(), ...workspaceInput } = input;
   if (!hasApiBase()) {
     return emptyWorkspace(tenantId);
   }
@@ -327,7 +328,7 @@ export async function loadQuizEditorWorkspace(input: QuizEditorWorkspaceInput = 
 export async function loadQuizEditorDraft(quizId: string, signal?: AbortSignal): Promise<QuizEditorDraftDocument> {
   const response = await graphQlRequest<QuizDraftResponse, { quizId: string }>({
     operationName: "LcmsQuizDraft",
-    portal: "lcms",
+    portal: contentAuthPortal(),
     query: QuizDraftDocument,
     signal,
     variables: { quizId },
@@ -351,7 +352,7 @@ export async function loadQuizEditorVersions(quizId: string, signal?: AbortSigna
 
   const response = await graphQlRequest<QuizVersionsResponse, { quizId: string }>({
     operationName: "LcmsQuizVersions",
-    portal: "lcms",
+    portal: contentAuthPortal(),
     query: QuizVersionsDocument,
     signal,
     variables: { quizId },
@@ -394,14 +395,14 @@ export async function createQuizEditorQuiz(input: QuizEditorCreateInput): Promis
       "X-Idempotency-Key": input.idempotencyKey,
     },
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
 export async function deleteQuizEditorQuiz(quizId: string): Promise<QuizEditorDeleteResult> {
   return apiRequest<QuizEditorDeleteResult>(API_ENDPOINTS.lcms.quiz(quizId), {
     method: "DELETE",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -415,7 +416,7 @@ export async function saveQuizEditorDraft(input: QuizEditorSaveDraftInput): Prom
     }),
     ...(input.idempotencyKey ? { headers: { "X-Idempotency-Key": input.idempotencyKey } } : {}),
     method: "PUT",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -428,7 +429,7 @@ export async function upsertQuizEditorSlide(input: QuizEditorUpsertSlideInput): 
       slide: input.slide,
     }),
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -439,14 +440,14 @@ export async function reorderQuizEditorSlides(input: QuizEditorReorderInput): Pr
       groups: input.groups,
     }),
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
 export async function validateQuizEditorDraft(quizId: string): Promise<QuizEditorValidationResult> {
   return apiRequest<QuizEditorValidationResult>(API_ENDPOINTS.lcms.quizValidate(quizId), {
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -461,7 +462,7 @@ export async function publishQuizEditorDraft(input: QuizEditorPublishInput): Pro
       "X-Idempotency-Key": input.idempotencyKey,
     },
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -471,7 +472,7 @@ export async function forkQuizEditorVersion(input: {
 }): Promise<{ draftId: string; docVersion: number; baseVersionLabel?: string | null }> {
   return apiRequest(API_ENDPOINTS.lcms.quizFork(input.quizId, input.versionId), {
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -479,7 +480,7 @@ export async function presignQuizEditorMedia(input: QuizEditorMediaPresignInput)
   return apiRequest<QuizEditorMediaPresignResult>(API_ENDPOINTS.legacy.v1LcmsMediaPresign, {
     body: JSON.stringify(input),
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -491,7 +492,7 @@ export async function commitQuizEditorMedia(input: QuizEditorMediaCommitInput): 
       height: input.height,
     }),
     method: "POST",
-    portal: "lcms",
+    portal: contentAuthPortal(),
   });
 }
 
@@ -500,7 +501,7 @@ export async function exportQuizEditorBundle(input: {
   quizId?: string;
   quizVersionId?: string;
 }): Promise<PortableExamPackageEnvelope> {
-  const portal = input.portal ?? "lcms";
+  const portal = input.portal ?? contentAuthPortal();
   if (input.quizVersionId) {
     return apiRequest<PortableExamPackageEnvelope>(API_ENDPOINTS.lcms.quizVersionsBundle(input.quizVersionId), {
       cache: "default",
