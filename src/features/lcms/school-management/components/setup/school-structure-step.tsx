@@ -50,7 +50,7 @@ export function SchoolStructureStep() {
     `${name} (${selectedSchool.classes.filter((classroom) => classTeachers.some((item) => item.teacherUserId === teacherId && item.classId === classroom.id)).map((classroom) => classroom.name).join(", ")})`);
   const unassignedCount = usesGrades ? selectedSchool.classes.filter((classroom) => !selectedSchool.grades.includes(classroom.grade)).length : 0;
 
-  async function handleImport(classes: Array<Omit<SchoolClass, "id">>, students?: StudentImportRow[]) {
+  async function handleImport(classes: Array<Omit<SchoolClass, "id" | "homeroomTeacher">>, students?: StudentImportRow[]) {
     let createdClasses: Array<{ id: string; name: string }> = [];
     if (classes.length > 0) {
       createdClasses = (await addClasses(classes)) ?? [];
