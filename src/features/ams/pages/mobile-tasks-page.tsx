@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MobileTasksView } from "@/features/ams/mobile/mobile-tasks-view";
 
 export function MobileTasksPage() {
-  return <AmsPageFrame title="Việc của tôi">Đang xây dựng</AmsPageFrame>;
+  return <MobileTasksView />;
 }

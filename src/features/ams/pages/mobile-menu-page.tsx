@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MobileMenuView } from "@/features/ams/mobile/mobile-menu-view";
 
 export function MobileMenuPage() {
-  return <AmsPageFrame title="Menu và tài khoản">Đang xây dựng</AmsPageFrame>;
+  return <MobileMenuView />;
 }

@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MobileSearchView } from "@/features/ams/mobile/mobile-search-view";
 
 export function MobileSearchPage() {
-  return <AmsPageFrame title="Tìm kiếm">Đang xây dựng</AmsPageFrame>;
+  return <MobileSearchView />;
 }

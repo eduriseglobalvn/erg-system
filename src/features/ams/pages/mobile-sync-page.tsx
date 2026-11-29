@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MobileSyncView } from "@/features/ams/mobile/mobile-sync-view";
 
 export function MobileSyncPage() {
-  return <AmsPageFrame title="Đồng bộ">Đang xây dựng</AmsPageFrame>;
+  return <MobileSyncView />;
 }

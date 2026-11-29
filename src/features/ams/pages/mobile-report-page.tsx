@@ -1,5 +1,8 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { useParams } from "@tanstack/react-router";
+
+import { MobileReportView } from "@/features/ams/mobile/mobile-report-view";
 
 export function MobileReportPage() {
-  return <AmsPageFrame title="Báo sự cố">Đang xây dựng</AmsPageFrame>;
+  const { assetId } = useParams({ strict: false }) as { assetId?: string };
+  return <MobileReportView assetId={assetId ?? ""} />;
 }

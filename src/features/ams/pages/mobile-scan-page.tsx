@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MobileScanView } from "@/features/ams/mobile/mobile-scan-view";
 
 export function MobileScanPage() {
-  return <AmsPageFrame title="Quét QR">Đang xây dựng</AmsPageFrame>;
+  return <MobileScanView />;
 }
