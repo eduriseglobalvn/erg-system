@@ -296,6 +296,8 @@ export interface AmsCreateMovementInput {
   kind: AmsMovement["kind"];
   schoolId: string | null;
   assetIds: string[];
+  contractId?: string | null;
+  roomId?: string | null;
   note?: string;
 }
 

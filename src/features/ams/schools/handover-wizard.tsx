@@ -86,7 +86,7 @@ export function HandoverWizard() {
   const canNext = step === 0 ? Boolean(schoolId && contractId) : step === 1 ? picked.length > 0 : step === 2 ? Boolean(roomId) : true;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const submit = () => create.mutate(
-    { kind: "handover", schoolId, assetIds: picked, note: contractId ? `contract:${contractId};room:${roomId}` : undefined },
+    { kind: "handover", schoolId, assetIds: picked, contractId: contractId || null, roomId: roomId || null },
     { onSuccess: () => { setSent(true); setStep(4); } },
   );
 
