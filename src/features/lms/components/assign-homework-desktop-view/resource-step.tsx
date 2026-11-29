@@ -36,12 +36,12 @@ export function ResourceSelectionStep({ model }: { model: AssignHomeworkControll
           <Box>
             <Typography component="h2" variant="subtitle2" sx={{ fontWeight: "fontWeightMedium" }}>Chọn bài tập</Typography>
             <Typography variant="body2" sx={{ mt: 0.25, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
-              {selectedSubject?.label ?? "Môn học"} · {selectedLevel?.label ?? "Cấp độ"} · {selectedResourceLabel}
+              {selectedSubject?.label ?? "Môn học"} · {selectedLevel?.label ?? "Module"} · {selectedResourceLabel}
             </Typography>
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Typography component="span" variant="body2" sx={{ ...pillSx, bgcolor: ergEnterpriseTokens.color.primarySofter }}>{attemptLimit} lần làm</Typography>
-            <Typography component="span" variant="body2" sx={{ ...pillSx, border: 1, borderColor: "primary.main" }}>{maxDurationMinutes} phút tối đa</Typography>
+            <Typography component="span" variant="body2" sx={{ ...pillSx, border: 1, borderColor: "primary.main" }}>{maxDurationMinutes > 0 ? `${maxDurationMinutes} phút tối đa` : "Không giới hạn thời gian"}</Typography>
           </Box>
         </Box>
       </Box>

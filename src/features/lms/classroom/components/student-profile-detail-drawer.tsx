@@ -111,8 +111,9 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
           <DetailSection title="Tài khoản học sinh">
             <Box sx={twoColumnGrid}>
               {/* Read-only: the real login name; passwords are never shown, use «Cấp lại mật khẩu». */}
-              <ReadOnlyField label="Tên đăng nhập" value={student.username ?? "Chưa có dữ liệu"} />
-              <ReadOnlyField label="Lần đăng nhập gần nhất" value={student.lastActivity} />
+              <ReadOnlyField label="Tên đăng nhập" value={student.username ?? "Chưa có tài khoản"} />
+              {/* lastActivity la updatedAt cua ho so hoc sinh, khong phai lan dang nhap. */}
+              <ReadOnlyField label="Cập nhật hồ sơ" value={student.lastActivity} />
               <ReadOnlyField label="Thiết bị thường dùng" value={profile.device} />
             </Box>
           </DetailSection>
@@ -155,7 +156,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
 
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", bgcolor: "background.default", borderColor: "divider", borderTop: 1, justifyContent: "space-between", p: 1.5 }}>
         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "fontWeightMedium" }}>{student.name} - {student.className}</Typography>
-        {onResetPassword ? (
+        {onResetPassword && student.username ? (
           <ErgButton type="button" variant="outlined" onClick={onResetPassword} sx={{ height: 36, ml: "auto", px: 1.5 }}>
             Cấp lại mật khẩu
           </ErgButton>

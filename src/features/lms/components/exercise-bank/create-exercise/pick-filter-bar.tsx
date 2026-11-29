@@ -1,10 +1,9 @@
 import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
-import Typography from "@mui/material/Typography";
 import CasinoIcon from "@mui/icons-material/Casino";
 import CloseIcon from "@mui/icons-material/Close";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
 import { FilterDropdown } from "./filter-dropdown";
@@ -31,7 +30,7 @@ export function PickFilterBar({
   setCustomPickCount,
   handleCustomPick,
   displayedQuestions,
-  totalSubjectQuestions,
+  selectedQuestionIds,
   selectAllCurrentView,
   deselectAllCurrentView,
 }: {
@@ -55,117 +54,109 @@ export function PickFilterBar({
   setCustomPickCount: (value: string) => void;
   handleCustomPick: () => void;
   displayedQuestions: BankQuestion[];
-  totalSubjectQuestions: number;
+  selectedQuestionIds: string[];
   selectAllCurrentView: () => void;
   deselectAllCurrentView: () => void;
 }) {
+  const shown = displayedQuestions.length;
+  const selectedInView = displayedQuestions.filter((q) => selectedQuestionIds.includes(q.id)).length;
+  const allSelected = shown > 0 && selectedInView === shown;
+  const pickCount = parseInt(customPickCount, 10);
+
   return (
-    <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", bgcolor: "background.default", px: { xs: 1.5, sm: 3 }, py: 1.5, display: "grid", gap: 1.25 }}>
-      {/* Hàng 1: Môn học + Ô tìm kiếm + Cấp độ + Chủ đề + Độ khó */}
-      <Box sx={{ display: "flex", flexWrap: { xs: "wrap", lg: "nowrap" }, alignItems: "center", gap: 1 }}>
-        {/* Cụm Môn học + Tìm kiếm */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: { xs: "100%", lg: "auto" }, flex: { lg: 1 } }}>
-          <FilterDropdown
-            value={selectedSubjectId || currentSubject?.id || ""}
-            onChange={(e) => handleSubjectChange(e.target.value)}
-            icon={<MenuBookIcon fontSize="inherit" />}
-            sx={{ minWidth: 125, flexShrink: 0 }}
-          >
-            {subjects.map((sub) => (
-              <MenuItem key={sub.id} value={sub.id}>
-                {sub.label}
-              </MenuItem>
-            ))}
-          </FilterDropdown>
+    <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", px: { xs: 2, sm: 3 }, py: 1.5, display: "grid", gap: 1 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+        <FilterDropdown
+          ariaLabel="Môn học"
+          value={selectedSubjectId || currentSubject?.id || ""}
+          onChange={(e) => handleSubjectChange(e.target.value)}
+          sx={{ minWidth: 140 }}
+        >
+          {subjects.map((sub) => (
+            <MenuItem key={sub.id} value={sub.id}>
+              {sub.label}
+            </MenuItem>
+          ))}
+        </FilterDropdown>
 
-          <ErgSearchField
-            value={questionSearch}
-            onChange={(e) => setQuestionSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.preventDefault();
-            }}
-            placeholder="Tìm kiếm nội dung câu hỏi, từ khóa..."
-            slotProps={{
-              input: {
-                endAdornment: questionSearch ? (
-                  <ErgIconButton label="Xóa tìm kiếm" size="small" onClick={() => setQuestionSearch("")}>
-                    <CloseIcon fontSize="inherit" />
-                  </ErgIconButton>
-                ) : undefined,
-              },
-            }}
-            sx={{ flex: 1, minWidth: 170 }}
-          />
-        </Box>
+        <ErgSearchField
+          value={questionSearch}
+          onChange={(e) => setQuestionSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+          }}
+          placeholder="Tìm câu hỏi"
+          slotProps={{
+            input: {
+              endAdornment: questionSearch ? (
+                <ErgIconButton label="Xóa tìm kiếm" size="small" onClick={() => setQuestionSearch("")}>
+                  <CloseIcon fontSize="inherit" />
+                </ErgIconButton>
+              ) : undefined,
+            },
+          }}
+          sx={{ flex: 1, minWidth: 180 }}
+        />
 
-        {/* Cụm Cấp độ + Chủ đề + Độ khó */}
-        <Box sx={{ display: "flex", flexWrap: { xs: "wrap", sm: "nowrap" }, alignItems: "center", gap: 0.75, width: { xs: "100%", lg: "auto" }, flexShrink: 0 }}>
-          <FilterDropdown
-            value={selectedLevel}
-            onChange={(e) => handleLevelChange(e.target.value)}
-            isFiltered={selectedLevel !== "all"}
-            sx={{ flex: { xs: 1, sm: "initial" }, minWidth: 130 }}
-          >
-            <MenuItem value="all">Tất cả cấp độ ({subjectLevels.length})</MenuItem>
-            {subjectLevels.map((lvl) => (
-              <MenuItem key={lvl.id} value={lvl.id}>
-                {lvl.label}
-              </MenuItem>
-            ))}
-          </FilterDropdown>
+        <FilterDropdown ariaLabel="Module" value={selectedLevel} onChange={(e) => handleLevelChange(e.target.value)} isFiltered={selectedLevel !== "all"}>
+          <MenuItem value="all">Mọi module</MenuItem>
+          {subjectLevels.map((lvl) => (
+            <MenuItem key={lvl.id} value={lvl.id}>
+              {lvl.label}
+            </MenuItem>
+          ))}
+        </FilterDropdown>
 
-          <FilterDropdown
-            value={selectedTopic}
-            onChange={(e) => setSelectedTopic(e.target.value)}
-            isFiltered={selectedTopic !== "all"}
-            sx={{ flex: { xs: 1, sm: "initial" }, minWidth: 135, maxWidth: 210 }}
-          >
-            <MenuItem value="all">Tất cả chủ đề ({availableTopics.length})</MenuItem>
-            {availableTopics.map((tpc) => (
-              <MenuItem key={tpc.id} value={tpc.id}>
-                {tpc.label}
-              </MenuItem>
-            ))}
-          </FilterDropdown>
+        <FilterDropdown
+          ariaLabel="Chủ đề"
+          value={selectedTopic}
+          onChange={(e) => setSelectedTopic(e.target.value)}
+          isFiltered={selectedTopic !== "all"}
+          sx={{ maxWidth: 200 }}
+        >
+          <MenuItem value="all">Mọi chủ đề</MenuItem>
+          {availableTopics.map((tpc) => (
+            <MenuItem key={tpc.id} value={tpc.id}>
+              {tpc.label}
+            </MenuItem>
+          ))}
+        </FilterDropdown>
 
-          <FilterDropdown
-            value={selectedDifficulty}
-            onChange={(e) => setSelectedDifficulty(e.target.value)}
-            isFiltered={selectedDifficulty !== "all"}
-            sx={{ flex: { xs: 1, sm: "initial" }, minWidth: 115 }}
-          >
-            <MenuItem value="all">Tất cả độ khó</MenuItem>
-            <MenuItem value="core">Cơ bản</MenuItem>
-            <MenuItem value="stretch">Nâng cao</MenuItem>
-            <MenuItem value="challenge">Thử thách</MenuItem>
-          </FilterDropdown>
+        <FilterDropdown
+          ariaLabel="Độ khó"
+          value={selectedDifficulty}
+          onChange={(e) => setSelectedDifficulty(e.target.value)}
+          isFiltered={selectedDifficulty !== "all"}
+        >
+          <MenuItem value="all">Mọi độ khó</MenuItem>
+          <MenuItem value="core">Cơ bản</MenuItem>
+          <MenuItem value="stretch">Nâng cao</MenuItem>
+          <MenuItem value="challenge">Thử thách</MenuItem>
+        </FilterDropdown>
 
-          {hasActiveFilters && (
-            <ErgButton
-              variant="text"
-              color="error"
-              size="small"
-              onClick={resetFilters}
-              startIcon={<RestartAltIcon fontSize="small" />}
-              title="Đặt lại bộ lọc"
-              sx={{ flexShrink: 0 }}
-            >
-              Đặt lại
-            </ErgButton>
-          )}
-        </Box>
+        {hasActiveFilters ? (
+          <ErgButton variant="text" size="small" onClick={resetFilters}>
+            Bỏ lọc
+          </ErgButton>
+        ) : null}
       </Box>
 
-      {/* Hàng 2: Thao tác bốc nhanh & Thống kê */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, pt: 1, borderTop: 1, borderColor: "divider" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          <Typography
-            variant="caption"
-            sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0, color: "text.secondary", fontWeight: "fontWeightBold", textTransform: "uppercase", letterSpacing: "0.05em" }}
-          >
-            <CasinoIcon color="primary" fontSize="inherit" />
-            Bốc ngẫu nhiên:
-          </Typography>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+        <FormControlLabel
+          sx={{ ml: -0.5, mr: 0, "& .MuiFormControlLabel-label": { typography: "body2", color: "text.secondary" } }}
+          disabled={shown === 0}
+          control={
+            <Checkbox
+              size="small"
+              checked={allSelected}
+              indeterminate={selectedInView > 0 && !allSelected}
+              onChange={() => (allSelected ? deselectAllCurrentView() : selectAllCurrentView())}
+            />
+          }
+          label={`Chọn tất cả ${shown} câu`}
+        />
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <ErgTextField
             compact
             fullWidth={false}
@@ -178,34 +169,19 @@ export function PickFilterBar({
                 handleCustomPick();
               }
             }}
-            placeholder="Nhập số câu..."
-            slotProps={{ htmlInput: { min: 1, max: displayedQuestions.length } }}
-            sx={{ width: 120 }}
+            placeholder="Số câu"
+            slotProps={{ htmlInput: { min: 1, max: shown, "aria-label": "Số câu bốc ngẫu nhiên" } }}
+            sx={{ width: 96 }}
           />
           <ErgButton
             variant="outlined"
             size="small"
             onClick={handleCustomPick}
-            disabled={!customPickCount || parseInt(customPickCount, 10) <= 0}
+            disabled={!(pickCount > 0)}
             startIcon={<CasinoIcon fontSize="small" />}
-            title="Bốc đúng số lượng random câu"
           >
-            Bốc câu hỏi
+            Bốc ngẫu nhiên
           </ErgButton>
-        </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 1.25 } }}>
-          <ErgButton variant="text" size="small" onClick={selectAllCurrentView}>
-            Chọn tất cả ({displayedQuestions.length})
-          </ErgButton>
-          <Typography component="span" variant="caption" color="text.disabled">•</Typography>
-          <ErgButton variant="text" size="small" color="inherit" onClick={deselectAllCurrentView}>
-            Bỏ chọn
-          </ErgButton>
-          <Typography component="span" variant="caption" color="text.disabled">|</Typography>
-          <Typography component="span" variant="caption" color="text.secondary">
-            Hiển thị <Box component="strong" sx={{ color: "text.primary", fontWeight: "fontWeightBold" }}>{displayedQuestions.length}</Box> / {totalSubjectQuestions} câu
-          </Typography>
         </Box>
       </Box>
     </Box>

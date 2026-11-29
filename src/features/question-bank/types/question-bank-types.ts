@@ -66,6 +66,13 @@ export type QuestionBankQuestion = {
   rationale?: string;
   /** The question exactly as the quiz editor authored it; every kind carries its own fields here. */
   runtimeQuestion?: Question;
+  /** The row's own topic as stored; null when it has none (categoryId then falls back to the subject's first topic). */
+  topicId?: string | null;
+  /** Mirrored by the quiz editor on publish; false for a question made in the bank itself. */
+  fromQuizEditor?: boolean;
+  /** The quiz and slide a row the quiz editor mirrored comes from. */
+  sourceQuizId?: string;
+  sourceSlideId?: string;
   answer?: string;
   choices?: QuestionBankChoice[];
   settings?: Record<string, unknown>;
@@ -89,5 +96,9 @@ export type QuizBankItem = {
   scopeLabel: string;
   sourceMode: "manual" | "auto-random";
   ownerLabel: string;
+  /** The account that owns a teacher's quiz; empty for system quizzes. */
+  ownerUserId?: string;
+  /** True while the owning teacher shares the quiz with the tenant's other teachers. */
+  shared?: boolean;
   updatedAt: string;
 };

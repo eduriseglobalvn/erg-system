@@ -138,7 +138,7 @@ export function TeacherHomeworkProgressRoute() {
   );
   // The phone view has its own top bar and header.
   return phone ? page : (
-    <TeacherPageFrame description={classScopeLine(m.selectedSchoolName, m.selectedClass)} title={m.selectedClass ? `Tiến độ học tập lớp ${m.selectedClass.className}` : "Tiến độ học tập"}>
+    <TeacherPageFrame description={classScopeLine(m.selectedSchoolName, m.selectedClass)} title={m.selectedClass ? `Tiến độ học tập · ${m.selectedClass.className}` : "Tiến độ học tập"}>
       {page}
     </TeacherPageFrame>
   );
@@ -215,7 +215,7 @@ export function TeacherClassLogRoute() {
 export function TeacherScoreRoute() {
   const m = useLmsTeacherShellModel();
   return (
-    <TeacherPageFrame description={classScopeLine(m.selectedSchoolName, m.selectedClass)} title={m.selectedClass ? `Bảng điểm lớp ${m.selectedClass.className}` : "Bảng điểm"}>
+    <TeacherPageFrame description={classScopeLine(m.selectedSchoolName, m.selectedClass)} title={m.selectedClass ? `Bảng điểm · ${m.selectedClass.className}` : "Bảng điểm"}>
       <Suspense fallback={null}>
         <TeacherClassRoster selectedClass={m.selectedClass}>
           {(students) => <ClassScoreBoard classId={m.selectedClass?.id} manual={<ScoreSheetPanel selectedClass={m.selectedClass} selectedSchoolName={m.selectedSchoolName} students={students} />} />}

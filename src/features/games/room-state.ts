@@ -79,10 +79,10 @@ function isLootResult(value: unknown): value is LootResultData {
   return typeof value === "object" && value !== null && "pickedSlot" in value;
 }
 
-/** Pure: server message -> next view state. Messages at or below `lastSeq` are replays after a resume and are ignored. */
+/** Pure: server message -> next view state. Messages at or below `lastSeq` are replays after a resume and are ignored; frames without seq (socket errors) always apply. */
 export function applyServerMessage(state: RoomViewState, message: ServerMessage, nowMs: number): RoomViewState {
-  if (message.seq <= state.lastSeq && message.type !== "room.state") return state;
-  const next: RoomViewState = { ...state, lastSeq: Math.max(state.lastSeq, message.seq) };
+  if (message.seq !== undefined && message.seq <= state.lastSeq && message.type !== "room.state") return state;
+  const next: RoomViewState = { ...state, lastSeq: Math.max(state.lastSeq, message.seq ?? 0) };
 
   switch (message.type) {
     case "room.state": {

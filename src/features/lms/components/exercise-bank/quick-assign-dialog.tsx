@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import SendIcon from "@mui/icons-material/Send";
+import InputAdornment from "@mui/material/InputAdornment";
 import { toast } from "sonner";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
@@ -19,7 +20,7 @@ import type { Exercise } from "./exercise-bank-model";
 
 const LAST_CLASS_KEY = "erg:quick-assign:last-class:v1";
 
-/** Chọn bài (đã chọn) -> chọn lớp (gợi ý lớp giao gần nhất) -> Giao; hạn mặc định +7 ngày. */
+/** Chọn bài (đã chọn) -> chọn lớp (gợi ý lớp giao gần nhất) -> Giao; hạn mặc định +7 ngày, thời gian làm để trống = không giới hạn. */
 export function QuickAssignDialog({
   currentClassId,
   exercise,
@@ -48,9 +49,12 @@ export function QuickAssignDialog({
   const preferredClassId = [currentClassId, lastClassId].find((id) => id && classes.some((c) => c.id === id));
   const classId = pickedClassId || preferredClassId || (classes[0]?.id ?? "");
   const [due, setDue] = useState(() => defaultQuickAssignDueInput());
+  const [minutes, setMinutes] = useState("");
   const mutation = useCreateLmsAssignmentMutation({ offline: {} });
+  const parsedMinutes = minutes.trim() === "" ? 0 : Number(minutes);
+  const minutesValid = Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240;
   const dueAt = dueInputToIso(due);
-  const canSubmit = Boolean((classId || !apiBacked) && dueAt) && !mutation.isPending;
+  const canSubmit = Boolean((classId || !apiBacked) && dueAt) && minutesValid && !mutation.isPending;
 
   async function submit() {
     if (!canSubmit || !dueAt) return;
@@ -68,7 +72,8 @@ export function QuickAssignDialog({
             startAt: due,
             title: exercise.title,
           }),
-          maxDurationMinutes: exercise.durationMinutes,
+          // null = không giới hạn thời gian làm.
+          maxDurationMinutes: parsedMinutes > 0 ? parsedMinutes : null,
           quizIds: [exercise.id],
           recipientMode: "class",
           startAt,
@@ -109,8 +114,22 @@ export function QuickAssignDialog({
         label="Hạn nộp (23:59)"
         onChange={(event) => setDue(event.target.value)}
         slotProps={{ inputLabel: { shrink: true } }}
+        sx={{ mb: 2 }}
         type="date"
         value={due}
+      />
+      <ErgTextField
+        error={!minutesValid}
+        helperText={!minutesValid ? "Nhập số phút từ 1 đến 240." : parsedMinutes > 0 ? "Hết giờ thì bài tự nộp." : "Chưa đặt thời gian: học sinh làm không giới hạn đến hạn nộp."}
+        label="Thời gian làm bài"
+        onChange={(event) => setMinutes(event.target.value)}
+        slotProps={{
+          formHelperText: { sx: { color: minutesValid && parsedMinutes === 0 ? "warning.main" : undefined } },
+          htmlInput: { max: 240, min: 0 },
+          input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> },
+        }}
+        type="number"
+        value={minutes}
       />
     </ErgDialog>
   );

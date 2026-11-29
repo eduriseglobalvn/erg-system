@@ -81,6 +81,8 @@ export type QuestionBankWorkspaceDTO = {
     scopeLabel?: string | null;
     sourceMode?: string | null;
     ownerLabel?: string | null;
+    ownerUserId?: string | null;
+    shared?: boolean | null;
     updatedAt?: string | null;
   }>;
 };
@@ -127,6 +129,9 @@ export type QuestionBankQuestionDTO = {
   recommendedCluster?: string | null;
   rationale?: string | null;
   runtimeQuestion?: string | null;
+  fromQuizEditor?: boolean | null;
+  sourceQuizId?: string | null;
+  sourceSlideId?: string | null;
   updatedAt?: string | null;
 };
 
@@ -265,7 +270,7 @@ function mapQuestion(question: QuestionBankQuestionDTO, subjects: QuestionBankSu
     difficulty: mapQuestionDifficulty(question.difficulty ?? template.difficulty),
     status: mapQuestionStatus(question.status ?? template.status),
     stem: question.title || `Câu hỏi ${index + 1}`,
-    objective: question.objective?.trim() || template.objective || `${subject.label} - ${level?.label ?? "Level"}`,
+    objective: question.objective?.trim() || template.objective || `${subject.label} - ${level?.label ?? "Module"}`,
     tags: question.tags?.length
       ? question.tags.filter((tag): tag is string => Boolean(tag?.trim()))
       : Array.from(new Set([subject.label, level?.label, category?.label, ...template.tags].filter(Boolean))) as string[],
@@ -277,6 +282,10 @@ function mapQuestion(question: QuestionBankQuestionDTO, subjects: QuestionBankSu
     rationale: question.rationale?.trim() || template.rationale,
     answer: question.answer ?? template.answer,
     runtimeQuestion: parseRuntimeQuestion(question.runtimeQuestion),
+    topicId: question.topicId ?? null,
+    fromQuizEditor: Boolean(question.fromQuizEditor),
+    sourceQuizId: question.sourceQuizId ?? undefined,
+    sourceSlideId: question.sourceSlideId ?? undefined,
     settings: template.settings,
     choices: question.choices?.length
       ? question.choices.map((choice, choiceIndex) => ({
@@ -336,6 +345,8 @@ function mapQuiz(
     scopeLabel: quiz.scopeLabel?.trim() || template.scopeLabel || subject.companyScopeLabel,
     sourceMode: mapSourceMode(quiz.sourceMode ?? template.sourceMode),
     ownerLabel: quiz.ownerLabel?.trim() || template.ownerLabel,
+    ownerUserId: quiz.ownerUserId ?? undefined,
+    shared: Boolean(quiz.shared),
     updatedAt: quiz.updatedAt ? formatDateLabel(quiz.updatedAt) : template.updatedAt,
   };
 }

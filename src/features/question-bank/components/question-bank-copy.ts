@@ -245,12 +245,12 @@ export const viPackageCopy = {
 
 export const enCopy = {
   badge: "Company assets",
-  description: "Pick subject, level, and topic. Questions are source items; Train/Test quizzes are packaged assignments teachers can reuse.",
+  description: "Pick subject, module, and topic. Questions are source items; Train/Test quizzes are packaged assignments teachers can reuse.",
   createQuizAction: (count: number): string => (count > 0 ? `Create package from ${count}` : "Create assignment package"),
   workspaceTitle: "Main filters",
   workspaceDescription: "Choose in order to filter the list.",
   subjectLabel: "Subject",
-  levelLabel: "Level",
+  levelLabel: "Module",
   topicLabel: "Topic",
   currentPathLabel: "Current path",
   scopeLabel: (scope: ContentScope): string => (scope.type === "global" ? "All ERG" : scope.centerName),
@@ -335,7 +335,7 @@ export const enCopy = {
   deleteQuestionSuccess: "Question deleted.",
   saveQuestionError: "Cannot save question.",
   deleteQuestionError: "Cannot delete question.",
-  questionSaveMissingTaxonomy: "Choose subject, level, and topic before saving.",
+  questionSaveMissingTaxonomy: "Choose subject, module, and topic before saving.",
   questionSaveMissingStem: "Enter the question text before saving.",
   confirmDeleteQuestion: (stem: string): string => `Delete question "${stem}"?`,
   noResults: "No questions match the current filters.",
@@ -439,7 +439,7 @@ export const enCopy = {
   ownerLabel: "Owner",
   quizOwnerFilter: { label: "Owner", system: "System", teacher: "Teachers" },
   updatedAtLabel: "Updated",
-  subjectLevelLabel: "Subject / Level",
+  subjectLevelLabel: "Subject / Module",
   topicsLabel: "Topics",
   noTopicLabel: "No topic",
   noQuestionDetails: "Question details are not available in the current data.",
@@ -467,3 +467,15 @@ export const enCopy = {
   syncError: "Cannot load BE question-bank data",
   syncErrorDetail: "Check connection, session, or permissions. FE does not use mock data when the API is configured.",
 };
+
+/** The copy for the UI locale; Vietnamese layers the package wording over the base strings. */
+export function questionBankCopyFor(locale: string): QuestionBankCopy {
+  if (locale !== "vi") return enCopy;
+  return {
+    ...enCopy,
+    ...viCopy,
+    ...viPackageCopy,
+    table: { ...enCopy.table, ...viCopy.table, ...viPackageCopy.table },
+    quizTable: { ...enCopy.quizTable, ...viCopy.quizTable },
+  };
+}

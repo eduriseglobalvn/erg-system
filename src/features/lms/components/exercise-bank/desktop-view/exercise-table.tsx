@@ -14,7 +14,7 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { OpenGameButton } from "@/features/games/teacher/open-game-button";
 import { useLastGames } from "@/features/games/teacher/use-last-games";
-import { typeLabels } from "../exercise-bank-model";
+import { exerciseSourceLabels, typeLabels } from "../exercise-bank-model";
 import type { ExerciseBankController } from "../use-exercise-bank-controller";
 import { DifficultyBadge, StatusIndicator } from "./exercise-badges";
 
@@ -39,7 +39,7 @@ export function ExerciseTable({
             <TableCell sx={{ px: 1.75 }}>Môn & Cấp độ</TableCell>
             <TableCell sx={{ px: 1.5 }}>Phân loại</TableCell>
             <TableCell sx={{ px: 1.5 }}>Độ khó</TableCell>
-            <TableCell sx={{ px: 1.5 }}>Thời lượng</TableCell>
+            <TableCell sx={{ px: 1.5 }}>Số câu</TableCell>
             <TableCell sx={{ px: 1.5 }}>Trạng thái</TableCell>
             {lastGames.allowed ? <TableCell sx={{ px: 1.5 }}>Trò chơi gần nhất</TableCell> : null}
             <TableCell sx={{ px: 2 }} align="right">Giao bài</TableCell>
@@ -90,7 +90,7 @@ export function ExerciseTable({
                     {exercise.title}
                   </ButtonBase>
                   <Typography variant="caption" component="div" sx={{ mt: 0.25, color: "text.secondary" }}>
-                    {exercise.source === "teacher" ? "Giáo viên tạo" : "Hệ thống"}
+                    {exercise.source === "shared" ? exercise.authorName || exerciseSourceLabels.shared : exerciseSourceLabels[exercise.source ?? "system"]}
                   </Typography>
                 </TableCell>
 
@@ -112,11 +112,9 @@ export function ExerciseTable({
                   <DifficultyBadge difficulty={exercise.difficulty} />
                 </TableCell>
 
-                {/* Thời lượng */}
+                {/* Số câu; thời gian làm đặt khi giao bài */}
                 <TableCell sx={{ px: 1.5, whiteSpace: "nowrap" }}>
-                  <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>{exercise.durationMinutes} phút</Box>
-                  <Box component="span" sx={{ mx: 0.5, color: "text.disabled" }}>•</Box>
-                  <Box component="span" sx={{ color: "text.secondary" }}>{exercise.questionCount} câu</Box>
+                  <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>{exercise.questionCount} câu</Box>
                 </TableCell>
 
                 {/* Trạng thái */}
@@ -179,6 +177,17 @@ export function ExerciseTable({
         >
           Xem câu hỏi
         </MenuItem>
+        {menuExercise?.source === "teacher" ? (
+          <MenuItem
+            disabled={controller.saving}
+            onClick={() => {
+              void controller.toggleSharing(menuExercise);
+              setMenu(null);
+            }}
+          >
+            {menuExercise.shared ? "Thôi chia sẻ" : "Chia sẻ với giáo viên khác"}
+          </MenuItem>
+        ) : null}
         {menuExercise?.source === "teacher" ? (
           <MenuItem
             onClick={() => {

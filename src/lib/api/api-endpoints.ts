@@ -104,13 +104,14 @@ export const API_ENDPOINTS = {
     versionedBase: "/api/v1/",
     centers: "/api/v1/centers" satisfies ContractPath,
   },
-  // Realtime classroom games (wayground/HOP_DONG_API.md). The socket path is not under /api: it is the WebSocket upgrade.
+  // Shared realtime socket (topics game:<roomId>, attempt:<attemptId>). Not under /api: it is the WebSocket upgrade.
+  realtime: { socket: "/ws" },
+  // Realtime classroom games (wayground/HOP_DONG_API.md); live traffic goes over realtime.socket, topic game:<roomId>.
   games: {
     rooms: path("/api/v1/lms/games/rooms"),
     roomJoin: path("/api/v1/lms/games/rooms/join"),
     sources: path("/api/v1/lms/games/sources"),
     room: (roomId: string) => path(`/api/v1/lms/games/rooms/${encodeApiPathSegment(roomId)}`),
-    socket: (roomId: string) => `/ws/games/${encodeApiPathSegment(roomId)}`,
   },
   lms: {
     assignments: "/api/v1/lms/assignments" satisfies ContractPath,
@@ -192,6 +193,7 @@ export const API_ENDPOINTS = {
     quizReorder: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/reorder`),
     quizValidate: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/validate`),
     quizPublish: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/publish`),
+    quizSharing: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/sharing`),
     quizFork: (quizId: string, versionId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/versions/${encodeApiPathSegment(versionId)}/fork`),
     quizBundle: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/bundle`),
     quizPackageManifest: (packageId: string) => path(`/api/v1/lcms/quiz-packages/${encodeApiPathSegment(packageId)}/manifest`),
