@@ -1,35 +1,43 @@
 import { Store } from "@tanstack/store";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import type { ClientMessage } from "@/features/games/game-types";
-import { createGameSocket, toWebSocketUrl } from "@/features/games/game-socket";
+import type { ClientMessage, ServerMessage } from "@/features/games/game-types";
 import { applyServerMessage, initialRoomViewState, type RoomViewState } from "@/features/games/room-state";
-import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
-import { getApiBase } from "@/lib/platform";
+import { realtimeClient, type RealtimeStatus, type TopicSubscription } from "@/lib/realtime/realtime-client";
 
-/** Realtime room state: native WebSocket in, TanStack Store out (no Query for the live stream). */
+/**
+ * Realtime room state: topic `game:<roomId>` on the shared socket in, TanStack Store out (no Query for the live stream).
+ * Every (re)subscribe gets a fresh `room.state` from the server, so no resume message is needed.
+ */
 export function useGameSocket(roomId: string) {
   // One store per mounted room; the page remounts (key=roomId) when the room changes.
   const [store] = useState(() => new Store<RoomViewState>(initialRoomViewState));
-  const socketRef = useRef<ReturnType<typeof createGameSocket> | null>(null);
+  const subRef = useRef<TopicSubscription | null>(null);
+  const joinRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const socket = createGameSocket({
-      url: toWebSocketUrl(getApiBase(), API_ENDPOINTS.games.socket(roomId)),
-      getLastSeq: () => store.get().lastSeq,
-      onMessage: (message) => store.setState((prev) => applyServerMessage(prev, message, Date.now())),
-      onStatus: (connection, attempt) =>
-        store.setState((prev) => ({
-          ...prev,
-          connection,
-          attempt,
-          droppedAtMs: connection === "open" ? null : (prev.droppedAtMs ?? (connection === "reconnecting" ? Date.now() : null)),
-        })),
-    });
-    socketRef.current = socket;
+    const setConnection = (connection: RealtimeStatus, attempt: number) =>
+      store.setState((prev) => ({
+        ...prev,
+        connection,
+        attempt,
+        droppedAtMs: connection === "open" ? null : (prev.droppedAtMs ?? (connection === "reconnecting" ? Date.now() : null)),
+      }));
+    const join = () => {
+      subRef.current?.unsubscribe();
+      subRef.current = realtimeClient().subscribe(`game:${roomId}`, {
+        onFrame: (frame) => store.setState((prev) => applyServerMessage(prev, frame as ServerMessage, Date.now())),
+        onStatus: setConnection,
+        // The same account opened this room on another device: stop here instead of kicking it back.
+        onClosed: () => setConnection("failed", 0),
+      });
+    };
+    joinRef.current = join;
+    join();
     return () => {
-      socket.close();
-      socketRef.current = null;
+      subRef.current?.unsubscribe();
+      subRef.current = null;
+      joinRef.current = () => {};
     };
   }, [roomId, store]);
 
@@ -38,7 +46,11 @@ export function useGameSocket(roomId: string) {
     () => store.get(),
     () => store.get(),
   );
-  const send = useCallback((message: ClientMessage) => socketRef.current?.send(message) ?? false, []);
-  const retryNow = useCallback(() => socketRef.current?.retryNow(), []);
+  const send = useCallback((message: ClientMessage) => subRef.current?.send(message.type, message.data) ?? false, []);
+  // "Thử lại ngay": re-join (the server may have closed this subscription) and reconnect now.
+  const retryNow = useCallback(() => {
+    joinRef.current();
+    realtimeClient().retryNow();
+  }, []);
   return { state, send, retryNow };
 }

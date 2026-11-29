@@ -1,9 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
 import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-utils";
 import { createInitialAnswer, getAllQuestions, isAnswerComplete } from "@/domain/quiz/quiz";
 import type { AnswerPayload } from "@/domain/quiz/types";
+import { hasApiBase } from "@/lib/api-client";
+import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
 
 export function usePlayerDerivedState({
   currentIndex,
@@ -51,9 +53,21 @@ export function usePlayerDerivedState({
   const testingDurationSeconds = Math.max(activeQuiz?.settings.timeLimitMinutes ?? 0, 0) * 60;
   // A practice quiz assigned with a time limit is cut off by the server too, so it gets the same clock (BUG-G-009).
   const timed = isTestingMode || (activeSession?.durationMinutes ?? 0) > 0;
-  const deadlineAt = timed && activeSession && (activeSession.serverStarted || portableOffline)
+  // The teacher may change the time while the attempt runs: the server pushes the deadline in force (null = no limit).
+  const liveAttemptId = activeSession?.serverStarted && !portableOffline && hasApiBase() ? activeSession.attemptId : null;
+  const [pushed, setPushed] = useState<{ attemptId: string; deadlineMs: number | null } | null>(null);
+  useRealtimeTopic(liveAttemptId ? `attempt:${liveAttemptId}` : null, (frame) => {
+    if (frame.type !== "deadline" || !liveAttemptId) return;
+    const raw = (frame.data as { deadlineAt?: string | null } | undefined)?.deadlineAt;
+    const ms = raw ? Date.parse(raw) : Number.NaN;
+    setPushed({ attemptId: liveAttemptId, deadlineMs: Number.isFinite(ms) ? ms : null });
+  });
+  const push = pushed && pushed.attemptId === liveAttemptId ? pushed : null;
+  const startedDeadline = timed && activeSession && (activeSession.serverStarted || portableOffline)
     ? attemptDeadlineMs(activeSession, testingDurationSeconds, portableOffline)
     : null;
+  // A pushed null lifts the assignment limit; a test still keeps its own quiz clock.
+  const deadlineAt = !push ? startedDeadline : push.deadlineMs ?? (isTestingMode ? startedDeadline : null);
   const attemptServerNowMs = activeSession ? serverNowMs(activeSession, undefined, portableOffline) : null;
   const attemptExpired = timeUp || (deadlineAt !== null && attemptServerNowMs !== null && attemptServerNowMs >= deadlineAt);
 

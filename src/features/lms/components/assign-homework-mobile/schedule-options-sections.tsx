@@ -66,14 +66,14 @@ export function OptionsSection({ model: m }: { model: AssignHomeworkController }
           />
         </Box>
         <Box sx={{ ...mobileRowSx, borderTop: 1, borderColor: "divider" }}>
-          <MobileRowText title="Thời gian làm tối đa" />
+          <MobileRowText meta={m.maxDurationMinutes > 0 ? undefined : "Để trống: không giới hạn"} title="Thời gian làm tối đa" />
           <ErgTextField
-            onChange={(event) => m.setMaxDurationMinutes(Math.max(1, Number(event.target.value) || 1))}
+            onChange={(event) => m.setMaxDurationMinutes(Math.min(240, Math.max(0, Math.round(Number(event.target.value)) || 0)))}
             size="small"
-            slotProps={{ ...unitSlot("phút"), htmlInput: { "aria-label": "Thời gian làm tối đa", max: 240, min: 1 } }}
+            slotProps={{ ...unitSlot("phút"), htmlInput: { "aria-label": "Thời gian làm tối đa", max: 240, min: 0 } }}
             sx={{ width: 112 }}
             type="number"
-            value={m.maxDurationMinutes}
+            value={m.maxDurationMinutes || ""}
           />
         </Box>
         <Box sx={{ ...mobileRowSx, borderTop: 1, borderColor: "divider" }}>

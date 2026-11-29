@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import type { PlayerState } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { Cursor, HackButton, HackScreen, Panel, TermLine, formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
-import { GAME_SOCKET_MAX_RETRIES } from "@/features/games/game-socket";
+import { REALTIME_MAX_RETRIES } from "@/lib/realtime/realtime-client";
 import { useNow } from "@/features/games/use-now";
 
 const c = hk.color;
@@ -44,9 +44,9 @@ export function ReconnectScreen({ phone, attempt, failed, droppedClock, me, onRe
       <Box sx={{ position: "relative", alignSelf: phone ? "stretch" : undefined, width: phone ? undefined : "700px", maxWidth: "100%", marginTop: phone ? "14px" : "18px", bgcolor: c.amberPanel, border: `1px solid ${c.amberBorder}`, borderRadius: `${hk.radius.panel}px`, padding: phone ? "14px" : "18px 22px", boxSizing: "border-box", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: 1.9 }}>
         {droppedClock ? <TermLine tag="[!!]" color={c.red}>rớt mạng lúc {droppedClock}</TermLine> : null}
         {failed ? (
-          <TermLine tag="[!!]" color={c.red}>đã thử {GAME_SOCKET_MAX_RETRIES} lần, chưa nối lại được</TermLine>
+          <TermLine tag="[!!]" color={c.red}>đã thử {REALTIME_MAX_RETRIES} lần, chưa nối lại được</TermLine>
         ) : (
-          <TermLine tag="[..]" color={c.yellow}>đang nối lại · lần {Math.max(1, attempt)}/{GAME_SOCKET_MAX_RETRIES} <Cursor color={c.yellow} fg={c.amberBg} /></TermLine>
+          <TermLine tag="[..]" color={c.yellow}>đang nối lại · lần {Math.max(1, attempt)}/{REALTIME_MAX_RETRIES} <Cursor color={c.yellow} fg={c.amberBg} /></TermLine>
         )}
         {me ? <TermLine tag="[OK]">{phone ? `sao ${formatNumber(me.stars)}, xu ${formatNumber(me.coins)} đã lưu` : `sao ${formatNumber(me.stars)} và xu ${formatNumber(me.coins)} đã lưu trên máy chủ`}</TermLine> : null}
         <TermLine tag="[OK]">{phone ? "nhiệm vụ dở được giữ nguyên" : "nhiệm vụ đang làm dở được giữ nguyên"}</TermLine>

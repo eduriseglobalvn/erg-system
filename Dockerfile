@@ -12,6 +12,9 @@ COPY . .
 # runtime-configurable BE upstream, so changing BE does not require rebuilding.
 ARG VITE_API_BASE=
 ENV VITE_API_BASE=${VITE_API_BASE}
+# "-stg" on the staging build: the app then answers on lms-stg.erg.edu.vn instead of lms.erg.edu.vn.
+ARG VITE_ERG_HOST_SUFFIX=
+ENV VITE_ERG_HOST_SUFFIX=${VITE_ERG_HOST_SUFFIX}
 # Public Firebase web config for FCM push (build-time; .env.* files are not in the build context).
 ARG VITE_FIREBASE_API_KEY=
 ENV VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}
