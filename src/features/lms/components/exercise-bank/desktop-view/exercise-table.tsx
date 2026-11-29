@@ -39,7 +39,7 @@ export function ExerciseTable({
             <TableCell sx={{ px: 1.75 }}>Môn & Cấp độ</TableCell>
             <TableCell sx={{ px: 1.5 }}>Phân loại</TableCell>
             <TableCell sx={{ px: 1.5 }}>Độ khó</TableCell>
-            <TableCell sx={{ px: 1.5 }}>Thời lượng</TableCell>
+            <TableCell sx={{ px: 1.5 }}>Số câu</TableCell>
             <TableCell sx={{ px: 1.5 }}>Trạng thái</TableCell>
             {lastGames.allowed ? <TableCell sx={{ px: 1.5 }}>Trò chơi gần nhất</TableCell> : null}
             <TableCell sx={{ px: 2 }} align="right">Giao bài</TableCell>
@@ -112,11 +112,9 @@ export function ExerciseTable({
                   <DifficultyBadge difficulty={exercise.difficulty} />
                 </TableCell>
 
-                {/* Thời lượng */}
+                {/* Số câu; thời gian làm đặt khi giao bài */}
                 <TableCell sx={{ px: 1.5, whiteSpace: "nowrap" }}>
-                  <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>{exercise.durationMinutes} phút</Box>
-                  <Box component="span" sx={{ mx: 0.5, color: "text.disabled" }}>•</Box>
-                  <Box component="span" sx={{ color: "text.secondary" }}>{exercise.questionCount} câu</Box>
+                  <Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>{exercise.questionCount} câu</Box>
                 </TableCell>
 
                 {/* Trạng thái */}

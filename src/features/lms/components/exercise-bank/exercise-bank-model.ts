@@ -15,7 +15,6 @@ export type Exercise = {
   difficulty: ExerciseDifficulty;
   status: ExerciseStatus;
   questionCount: number;
-  durationMinutes: number;
   updatedAt: string;
   assignedCount: number;
   tags: string[];

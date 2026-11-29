@@ -42,6 +42,7 @@ import { ErgTable } from "@/components/erg-mui/erg-table";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { reviewAttemptsByStudent } from "@/features/lms/api/lms-manual-grading-api";
+import { AssignmentTimingDialog } from "@/features/lms/components/assignment-timing-dialog";
 import { AssignmentProgressMobile } from "@/features/lms/components/assignment-progress-mobile";
 import { ManualGradingDialog } from "@/features/lms/components/manual-grading-dialog";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
@@ -149,6 +150,7 @@ export function HomeworkProgressPage({
   const reviewAttempts = useMemo(() => reviewAttemptsByStudent(progressQuery.data), [progressQuery.data]);
   const reviewAttemptOf = (row: StudentProgressRow) => reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
   const [grading, setGrading] = useState<{ attemptId: string; studentName: string } | null>(null);
+  const [editingTiming, setEditingTiming] = useState(false);
   const filteredRows = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
 
@@ -231,6 +233,14 @@ export function HomeworkProgressPage({
             </Box>
           </Box>
           <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", justifyContent: { xs: "flex-start", lg: "flex-end" }, gap: 1 }}>
+            {editingTiming && selectedRunId ? (
+              <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} onClose={() => setEditingTiming(false)} />
+            ) : null}
+            {apiBacked && selectedRunId ? (
+              <Button variant="outlined" startIcon={<ScheduleOutlinedIcon />} sx={{ height: 40, px: 1.5 }} onClick={() => setEditingTiming(true)}>
+                Đổi thời gian
+              </Button>
+            ) : null}
             <Tooltip title={exportDisabledReason} disableHoverListener={!exportDisabledReason}>
               <span>
                 <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />

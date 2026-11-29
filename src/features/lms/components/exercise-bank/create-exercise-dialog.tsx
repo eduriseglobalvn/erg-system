@@ -172,7 +172,6 @@ export function CreateExerciseDialog({
     }
 
     const questionCount = Math.max(1, selectedQuestionIds.length);
-    const durationMinutes = Math.max(15, Math.round(questionCount * 2));
 
     const targetsList = classTargets
       .split(",")
@@ -190,7 +189,6 @@ export function CreateExerciseDialog({
         type,
         difficulty,
         status,
-        durationMinutes,
         questionCount,
         classTargets: targetsList.length > 0 ? targetsList : ["Lớp phụ trách"],
         tags: [subjectName, level, "Tự tạo từ ngân hàng"],
@@ -204,7 +202,6 @@ export function CreateExerciseDialog({
         type,
         difficulty,
         status,
-        durationMinutes,
         questionCount,
         classTargets: targetsList.length > 0 ? targetsList : ["Lớp phụ trách"],
         tags: [subjectName, level, "Tự tạo từ ngân hàng"],

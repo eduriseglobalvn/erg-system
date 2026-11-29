@@ -165,10 +165,10 @@ export type ServerMessage =
   | { type: "feed"; seq: number; data: { items: FeedItem[] } }
   | { type: "class.stats"; seq: number; data: ClassStats }
   | { type: "room.ended"; seq: number; data: RoomEndedData }
-  | { type: "error"; seq: number; data: { code: string; message: string } };
+  // Hub-level errors (unknown topic, not allowed) come without seq.
+  | { type: "error"; seq?: number; data: { code: string; message: string } };
 
 export type ClientMessage =
-  | { type: "resume"; data: { lastSeq: number } }
   | { type: "answer"; data: { questionId: string; answer: unknown; clientMs: number } }
   | { type: "loot.pick"; data: { slot: number } }
   | { type: "next"; data: Record<string, never> }

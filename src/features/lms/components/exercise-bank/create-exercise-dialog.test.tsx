@@ -100,7 +100,6 @@ describe("CreateExerciseDialog", () => {
       difficulty: "medium",
       status: "published",
       questionCount: 4,
-      durationMinutes: 20,
       updatedAt: "2026-11-01",
       assignedCount: 0,
       tags: ["IC3"],

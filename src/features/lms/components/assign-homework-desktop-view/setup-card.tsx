@@ -79,12 +79,17 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             value={attemptLimit}
           />
           <ErgTextField
+            helperText={maxDurationMinutes > 0 ? undefined : "Để trống: không giới hạn"}
             label="Thời gian tối đa"
-            onChange={(event) => setMaxDurationMinutes(Math.max(1, Number(event.target.value) || 1))}
+            onChange={(event) => setMaxDurationMinutes(Math.min(240, Math.max(0, Math.round(Number(event.target.value)) || 0)))}
             size="small"
-            slotProps={{ htmlInput: { max: 240, min: 1 }, input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> } }}
+            slotProps={{
+              formHelperText: { sx: { color: "warning.main" } },
+              htmlInput: { max: 240, min: 0 },
+              input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> },
+            }}
             type="number"
-            value={maxDurationMinutes}
+            value={maxDurationMinutes || ""}
           />
           <DateTimePicker
             ampm={false}

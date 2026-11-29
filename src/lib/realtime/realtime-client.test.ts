@@ -1,0 +1,117 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createRealtimeClient, toWebSocketUrl, type RealtimeStatus } from "@/lib/realtime/realtime-client";
+
+class FakeSocket {
+  static OPEN = 1;
+  static instances: FakeSocket[] = [];
+  readyState = 0;
+  sent: string[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  url: string;
+  constructor(url: string) {
+    this.url = url;
+    FakeSocket.instances.push(this);
+  }
+  send(data: string) { this.sent.push(data); }
+  close() { this.readyState = 3; }
+  open() { this.readyState = 1; this.onopen?.(); }
+  drop() { this.readyState = 3; this.onclose?.(); }
+  receive(frame: object | string) { this.onmessage?.({ data: typeof frame === "string" ? frame : JSON.stringify(frame) }); }
+  frames() { return this.sent.map((raw) => JSON.parse(raw)); }
+}
+
+const last = () => FakeSocket.instances.at(-1)!;
+
+function setup() {
+  const client = createRealtimeClient({
+    url: "wss://x/ws",
+    WebSocketImpl: FakeSocket as unknown as typeof WebSocket,
+    backoffMs: () => 100,
+    pingMs: 1000,
+  });
+  const statuses: [RealtimeStatus, number][] = [];
+  const frames: unknown[] = [];
+  let closed = 0;
+  const sub = client.subscribe("game:r1", {
+    onFrame: (frame) => frames.push(frame),
+    onStatus: (status, attempt) => statuses.push([status, attempt]),
+    onClosed: () => { closed += 1; },
+    subscribeData: () => ({ lastSeq: 7 }),
+  });
+  return { client, sub, statuses, frames, closed: () => closed };
+}
+
+describe("realtime client", () => {
+  beforeEach(() => { FakeSocket.instances = []; vi.useFakeTimers(); });
+  afterEach(() => vi.useRealTimers());
+
+  it("builds a ws url from the api base", () => {
+    expect(toWebSocketUrl("https://api.erg.edu.vn/", "/ws")).toBe("wss://api.erg.edu.vn/ws");
+    expect(toWebSocketUrl("http://localhost:3001", "/ws")).toBe("ws://localhost:3001/ws");
+  });
+
+  it("shares one socket, routes frames by topic and re-subscribes after a drop", () => {
+    const { client, frames, statuses } = setup();
+    const other: unknown[] = [];
+    client.subscribe("attempt:a1", { onFrame: (frame) => other.push(frame) });
+    expect(FakeSocket.instances).toHaveLength(1);
+    last().open();
+    expect(last().frames()).toEqual([
+      { op: "sub", topic: "game:r1", data: { lastSeq: 7 } },
+      { op: "sub", topic: "attempt:a1", data: {} },
+    ]);
+    last().receive({ topic: "game:r1", type: "room.lobby", seq: 8, data: {} });
+    last().receive({ topic: "attempt:a1", type: "deadline", data: { deadlineAt: null } });
+    last().receive({ op: "pong" });
+    last().receive("not json");
+    expect(frames).toHaveLength(1);
+    expect(other).toHaveLength(1);
+
+    vi.advanceTimersByTime(1000);
+    expect(last().frames().at(-1)).toEqual({ op: "ping" });
+
+    last().drop();
+    expect(statuses.at(-1)).toEqual(["reconnecting", 1]);
+    vi.advanceTimersByTime(100);
+    expect(FakeSocket.instances).toHaveLength(2);
+    last().open();
+    expect(statuses.at(-1)).toEqual(["open", 0]);
+    expect(last().frames().map((frame) => frame.topic)).toEqual(["game:r1", "attempt:a1"]);
+  });
+
+  it("turns failed after 5 retries, keeps retrying slowly, and retryNow connects at once", () => {
+    const { client, statuses } = setup();
+    for (let round = 0; round < 6; round += 1) {
+      last().drop();
+      vi.advanceTimersByTime(100);
+    }
+    expect(statuses.at(-1)?.[0]).toBe("failed");
+    expect(FakeSocket.instances).toHaveLength(6); // first connect + 5 quick retries
+    vi.advanceTimersByTime(30_000);
+    expect(FakeSocket.instances).toHaveLength(7);
+    client.retryNow();
+    expect(FakeSocket.instances).toHaveLength(8);
+    expect(statuses.at(-1)).toEqual(["connecting", 0]);
+  });
+
+  it("a server close ends only that topic; the last unsubscribe closes the socket", () => {
+    const { client, sub, closed } = setup();
+    const other = client.subscribe("attempt:a1", { onFrame: () => {} });
+    last().open();
+    expect(sub.send("next", {})).toBe(true);
+    expect(last().frames().at(-1)).toEqual({ op: "msg", topic: "game:r1", type: "next", data: {} });
+
+    last().receive({ op: "closed", topic: "game:r1" });
+    expect(closed()).toBe(1);
+    expect(sub.send("next", {})).toBe(false);
+    other.unsubscribe();
+    expect(last().frames().at(-1)).toEqual({ op: "unsub", topic: "attempt:a1" });
+    expect(last().readyState).toBe(3);
+    last().onclose?.();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+});
