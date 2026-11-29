@@ -22,6 +22,7 @@ import {
 } from "./exercise-bank-model";
 import type { ExerciseBankController } from "./use-exercise-bank-controller";
 import { CreateExerciseDialog } from "./create-exercise-dialog";
+import { ExerciseSharingSwitch } from "./exercise-sharing-switch";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -148,6 +149,7 @@ export function MobileExerciseBankView({
                 <Button variant="text" size="small" color="error" onClick={() => controller.setExerciseToDelete(controller.selectedExercise)} sx={{ minHeight: 36 }}>Xoá</Button>
               ) : null}
             </Box>
+            <ExerciseSharingSwitch controller={controller} exercise={controller.selectedExercise} />
           </Paper>
         </Box>
       ) : null}
