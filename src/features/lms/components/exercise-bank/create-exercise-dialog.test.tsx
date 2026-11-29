@@ -72,16 +72,13 @@ describe("CreateExerciseDialog", () => {
     );
 
     // Find custom count input
-    const input = screen.getByPlaceholderText(/Nhập số câu.../i);
+    const input = screen.getByPlaceholderText("Số câu");
     fireEvent.change(input, { target: { value: "3" } });
 
-    // Click Bốc button
-    const bocBtn = screen.getByTitle("Bốc đúng số lượng random câu");
-    fireEvent.click(bocBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Bốc ngẫu nhiên/i }));
 
-    // Verify footer displays 3 questions selected
     expect(screen.getByText(/Đã chọn 3 câu/i)).toBeDefined();
-    expect(screen.getByText(/Tiếp tục \(3 câu\) →/i)).toBeDefined();
+    expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(3);
   });
 
   it("loads existing exercise data when in edit mode and updates properly", () => {
@@ -128,7 +125,7 @@ describe("CreateExerciseDialog", () => {
     fireEvent.change(titleInput, { target: { value: "Bài tập đã sửa đổi hoàn chỉnh" } });
 
     // Click save changes
-    const saveBtn = screen.getByRole("button", { name: /Lưu thay đổi bài tập/i });
+    const saveBtn = screen.getByRole("button", { name: /Lưu thay đổi/i });
     fireEvent.click(saveBtn);
 
     expect(handleUpdate).toHaveBeenCalledTimes(1);

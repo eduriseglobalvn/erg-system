@@ -22,6 +22,7 @@ import { SetupPreview } from "./create-exercise/setup-preview";
 import { PickFilterBar } from "./create-exercise/pick-filter-bar";
 import { PickQuestionList } from "./create-exercise/pick-question-list";
 import { useQuestionPicker } from "./create-exercise/use-question-picker";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 interface CreateExerciseDialogProps {
   open: boolean;
@@ -86,7 +87,6 @@ export function CreateExerciseDialog({
     customPickCount,
     setCustomPickCount,
     availableTopics,
-    totalSubjectQuestions,
     displayedQuestions,
     selectedQuestions,
     toggleQuestion,
@@ -161,6 +161,16 @@ export function CreateExerciseDialog({
     }
   }
 
+
+  function goToSetup() {
+    if (selectedQuestionIds.length === 0) {
+      setError("Chọn ít nhất 1 câu hỏi trước khi thiết lập bài tập");
+      return;
+    }
+    if (!title.trim()) setTitle(`${subjectName} - Bài tập ôn luyện (${selectedQuestionIds.length} câu)`);
+    setError("");
+    setActiveStep("setup");
+  }
 
   async function handleSubmit(event?: React.FormEvent) {
     if (event) event.preventDefault();
@@ -240,8 +250,7 @@ export function CreateExerciseDialog({
         },
         paper: {
           sx: {
-            borderRadius: { xs: 1.5, sm: 2, md: 2.5 },
-            boxShadow: 24,
+            borderRadius: `${ergEnterpriseTokens.radius.shell}px`,
             height: { xs: "94vh", sm: "90vh", md: "88vh" },
             maxHeight: { xs: "96vh", md: 840 },
             width: { xs: "calc(100% - 16px)", sm: "calc(100% - 32px)", md: "92vw" },
@@ -257,20 +266,13 @@ export function CreateExerciseDialog({
     >
       <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }}>
         <CreateExerciseHeader
-          initialExercise={initialExercise}
-          subjectName={subjectName}
+          editing={Boolean(initialExercise)}
           activeStep={activeStep}
-          setActiveStep={setActiveStep}
-          selectedQuestionIds={selectedQuestionIds}
-          title={title}
-          setTitle={setTitle}
-          setError={setError}
+          onPick={() => setActiveStep("pick")}
+          onSetup={goToSetup}
           onClose={onClose}
         />
 
-        {/* ================================================================ */}
-        {/* BODY                                                             */}
-        {/* ================================================================ */}
         <DialogContent
           sx={{
             p: 0,
@@ -279,7 +281,6 @@ export function CreateExerciseDialog({
             flexDirection: "column",
             minHeight: 0,
             overflow: "hidden",
-            bgcolor: "background.default",
           }}
         >
           {error ? (
@@ -352,7 +353,7 @@ export function CreateExerciseDialog({
                 setCustomPickCount={setCustomPickCount}
                 handleCustomPick={handleCustomPick}
                 displayedQuestions={displayedQuestions}
-                totalSubjectQuestions={totalSubjectQuestions}
+                selectedQuestionIds={selectedQuestionIds}
                 selectAllCurrentView={selectAllCurrentView}
                 deselectAllCurrentView={deselectAllCurrentView}
               />
@@ -367,14 +368,11 @@ export function CreateExerciseDialog({
         </DialogContent>
 
         <CreateExerciseFooter
-          selectedQuestionIds={selectedQuestionIds}
+          selectedCount={selectedQuestionIds.length}
           activeStep={activeStep}
-          setActiveStep={setActiveStep}
-          initialExercise={initialExercise}
-          title={title}
-          setTitle={setTitle}
-          subjectName={subjectName}
-          setError={setError}
+          editing={Boolean(initialExercise)}
+          onPick={() => setActiveStep("pick")}
+          onSetup={goToSetup}
           handleSubmit={handleSubmit}
           onClose={onClose}
         />
