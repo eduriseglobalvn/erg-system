@@ -1,13 +1,17 @@
 export const WORKSPACES = ["ADMIN", "TEACHER", "STUDENT", "CRM"] as const;
 export type Workspace = (typeof WORKSPACES)[number];
 
+// Empty on production. The staging build sets "-stg", so it lives on lms-stg.erg.edu.vn, api-stg.erg.edu.vn, ...
+// One level only: Cloudflare's certificate covers *.erg.edu.vn, not *.stg.erg.edu.vn.
+const hostSuffix = /^-[a-z0-9]+$/.test(import.meta.env?.VITE_ERG_HOST_SUFFIX ?? "") ? import.meta.env.VITE_ERG_HOST_SUFFIX : "";
+
 export const ERG_WORKSPACE_DOMAINS = {
   public: "erg.edu.vn",
-  auth: "auth.erg.edu.vn",
-  lms: "lms.erg.edu.vn",
-  crm: "crm.erg.edu.vn",
-  api: "api.erg.edu.vn",
-} as const;
+  auth: `auth${hostSuffix}.erg.edu.vn`,
+  lms: `lms${hostSuffix}.erg.edu.vn`,
+  crm: `crm${hostSuffix}.erg.edu.vn`,
+  api: `api${hostSuffix}.erg.edu.vn`,
+};
 
 export type WorkspaceEnvironment = "local" | "staging" | "production";
 export type WorkspaceDomainConfig = {
