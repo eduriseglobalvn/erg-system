@@ -13,7 +13,8 @@ import Typography from "@mui/material/Typography";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
 import { formatDateVi } from "@/domain/formatters/format-date";
-import { typeLabels } from "../exercise-bank-model";
+import { exerciseSourceLabels, typeLabels } from "../exercise-bank-model";
+import { ExerciseSharingSwitch } from "../exercise-sharing-switch";
 import type { ExerciseBankController } from "../use-exercise-bank-controller";
 import { DifficultyBadge, StatusIndicator } from "./exercise-badges";
 
@@ -81,8 +82,9 @@ export function ExerciseInspector({
         </Box>
 
         <Stack spacing={1} sx={{ ...insetSx, p: 1.5 }}>
-          <InfoRow label="Nguồn gốc">{exercise.source === "teacher" ? "Giáo viên tự tạo" : "Mẫu hệ thống ERG"}</InfoRow>
+          <InfoRow label="Nguồn gốc">{exerciseSourceLabels[exercise.source ?? "system"]}</InfoRow>
           {exercise.authorName ? <InfoRow label="Tác giả">{exercise.authorName}</InfoRow> : null}
+          <ExerciseSharingSwitch controller={controller} exercise={exercise} />
           <InfoRow label="Môn học">{`${exercise.subject} (${exercise.level})`}</InfoRow>
           <InfoRow label="Phân loại">{typeLabels[exercise.type]}</InfoRow>
           <InfoRow label="Độ khó">

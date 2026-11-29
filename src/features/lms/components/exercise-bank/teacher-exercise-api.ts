@@ -76,3 +76,8 @@ async function saveAndPublish(quizId: string, draft: { playerTemplate: unknown; 
 export async function deleteTeacherExercise(quizId: string) {
   await apiRequest(API_ENDPOINTS.lcms.quiz(quizId), { ...lms, method: "DELETE" });
 }
+
+/** Shares the teacher's own quiz with every teacher of the school, or takes it back. Classes it was given to keep it. */
+export async function shareTeacherExercise(quizId: string, shared: boolean) {
+  await apiRequest(API_ENDPOINTS.lcms.quizSharing(quizId), { ...lms, body: JSON.stringify({ shared }), method: "PUT" });
+}
