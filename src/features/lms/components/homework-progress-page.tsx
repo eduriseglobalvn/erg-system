@@ -1,23 +1,19 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
-import type { ComponentType } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
-import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
-import TaskOutlinedIcon from "@mui/icons-material/TaskOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import type { SvgIconProps } from "@mui/material/SvgIcon";
+import Tab from "@mui/material/Tab";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
 import {
@@ -39,6 +35,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ErgTable } from "@/components/erg-mui/erg-table";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { reviewAttemptsByStudent } from "@/features/lms/api/lms-manual-grading-api";
@@ -208,53 +205,54 @@ export function HomeworkProgressPage({
       ? "Cần kết nối máy chủ để xuất CSV."
       : "";
 
+  const runMeta = [
+    selectedRun?.dueLabel,
+    questionAnalyticsSummary ? `${questionAnalyticsSummary.questionCount} câu · đúng TB ${questionAnalyticsSummary.averageCorrectRate}%` : "",
+  ].filter(Boolean).join(" · ");
+
   return (
     // The page title comes from TeacherPageFrame (route); this strip keeps the numbers and actions.
     <Box sx={{ display: "flex", minHeight: "100%", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
-      <Paper component="section" variant="outlined" sx={{ ...panelSx, flexShrink: 0, px: 1.5, py: 1.25 }}>
-        <Box sx={{ display: "grid", alignItems: "center", gap: 1.5, gridTemplateColumns: { xl: "minmax(0, 1fr) auto" } }}>
-          <Box sx={{ minWidth: 0 }}>
-            {grading ? (
-              <ManualGradingDialog
-                attemptId={grading.attemptId}
-                key={grading.attemptId}
-                onClose={() => setGrading(null)}
-                onGraded={() => refresh?.()}
-                studentName={grading.studentName}
-              />
-            ) : null}
-            <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" } }}>
-              <ProgressStat icon={GroupsOutlinedIcon} label="Tổng số học sinh" value={String(total)} />
-              <ProgressStat icon={CheckCircleOutlineIcon} label="Đã nộp" value={`${completedPct}%`} />
-              <ProgressStat icon={ScheduleOutlinedIcon} label="Đang làm" value={String(inProgress)} />
-              <ProgressStat icon={TaskOutlinedIcon} label="Chưa mở" value={String(notStarted)} />
-            </Box>
-          </Box>
-          <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", justifyContent: { xs: "flex-start", lg: "flex-end" }, gap: 1 }}>
-            <Tooltip title={exportDisabledReason} disableHoverListener={!exportDisabledReason}>
-              <span>
-                <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />
-              </span>
-            </Tooltip>
-            {updatedLabel ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{updatedLabel}</Typography> : null}
-            {refresh ? (
-              <ErgButton variant="outlined" loading={refreshing} startIcon={<RefreshIcon />} sx={{ height: 40, px: 1.5 }} onClick={refresh}>
-                Làm mới
-              </ErgButton>
-            ) : null}
-            <Button variant="outlined" sx={{ height: 40, px: 1.5 }} onClick={onBack}>
-              Về trang bài tập
-            </Button>
-          </Box>
+      {grading ? (
+        <ManualGradingDialog
+          attemptId={grading.attemptId}
+          key={grading.attemptId}
+          onClose={() => setGrading(null)}
+          onGraded={() => refresh?.()}
+          studentName={grading.studentName}
+        />
+      ) : null}
+      <Paper component="section" variant="outlined" sx={{ ...panelSx, flexShrink: 0, px: 2, py: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
+        <Box component="dl" sx={{ m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 }, flex: 1, minWidth: 0 }}>
+          <ProgressStat label="Học sinh" value={String(total)} />
+          <ProgressStat label="Đã nộp" value={`${completed}`} hint={total ? `${completedPct}%` : undefined} />
+          <ProgressStat label="Đang làm" value={String(inProgress)} />
+          <ProgressStat label="Chưa mở" value={String(notStarted)} />
+        </Box>
+        <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+          {updatedLabel ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{updatedLabel}</Typography> : null}
+          {refresh ? (
+            <ErgButton variant="outlined" size="small" loading={refreshing} startIcon={<RefreshIcon />} onClick={refresh}>
+              Làm mới
+            </ErgButton>
+          ) : null}
+          <Tooltip title={exportDisabledReason} disableHoverListener={!exportDisabledReason}>
+            <span>
+              <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />
+            </span>
+          </Tooltip>
+          <Button variant="text" size="small" onClick={onBack}>
+            Về trang bài tập
+          </Button>
         </Box>
       </Paper>
 
-      <Box component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "280px minmax(0, 1fr)" }, minHeight: { lg: 0 }, flex: { lg: 1 }, overflow: { lg: "hidden" } }}>
+      <Box component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "260px minmax(0, 1fr)" }, minHeight: { lg: 0 }, flex: { lg: 1 }, overflow: { lg: "hidden" } }}>
         <Paper component="aside" variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column", p: 1.5 }}>
-          <Typography variant="subtitle2" component="h2" sx={{ mb: 1, color: "text.secondary", fontWeight: "fontWeightBold" }}>Bài đã giao</Typography>
-          <Stack spacing={1} sx={{ minHeight: 0, flex: 1, overflowY: "auto", pr: 0.5, maxHeight: { xs: 224, lg: "none" } }}>
+          <Typography variant="subtitle2" component="h2" sx={{ mb: 1, color: "text.secondary" }}>Bài đã giao</Typography>
+          <Stack spacing={0.5} sx={{ minHeight: 0, flex: 1, overflowY: "auto", maxHeight: { xs: 224, lg: "none" } }}>
             {runs.length === 0 ? (
-              <Typography variant="body2" sx={{ px: 0.5, py: 1, color: "text.secondary", fontWeight: "fontWeightMedium" }}>Chưa có bài nào được giao. Giao bài để theo dõi tiến độ tại đây.</Typography>
+              <Typography variant="body2" sx={{ px: 0.5, py: 1, color: "text.secondary" }}>Chưa giao bài nào.</Typography>
             ) : null}
             {runs.map((run) => {
               const selected = selectedRunId === run.id;
@@ -262,26 +260,24 @@ export function HomeworkProgressPage({
                 <ButtonBase
                   key={run.id}
                   onClick={() => setSelectedRunId(run.id)}
+                  aria-current={selected ? "true" : undefined}
                   sx={{
                     display: "block",
                     width: "100%",
                     flexShrink: 0,
-                    border: 1,
-                    borderColor: selected ? "primary.main" : "divider",
-                    borderRadius: 1,
-                    bgcolor: selected ? ergEnterpriseTokens.color.primarySofter : "background.paper",
+                    borderRadius: `${ergEnterpriseTokens.radius.control}px`,
+                    bgcolor: selected ? ergEnterpriseTokens.color.primarySofter : "transparent",
                     color: selected ? "primary.main" : "text.primary",
-                    px: 1.5,
-                    py: 1.25,
+                    px: 1.25,
+                    py: 1,
                     textAlign: "left",
                     typography: "body2",
-                    fontWeight: "fontWeightBold",
-                    transition: "background-color 0.15s ease",
+                    fontWeight: "fontWeightMedium",
                     "&:hover": selected ? undefined : { bgcolor: "action.hover" },
                   }}
                 >
                   <Box component="span" sx={truncateSx}>{run.title}</Box>
-                  <Box component="span" sx={{ ...truncateSx, mt: 0.5, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
+                  <Box component="span" sx={{ ...truncateSx, typography: "caption", color: "text.secondary" }}>
                     {[run.subjectLabel, run.targetLevel].filter(Boolean).join(" · ")}
                   </Box>
                 </ButtonBase>
@@ -290,112 +286,104 @@ export function HomeworkProgressPage({
           </Stack>
         </Paper>
 
-        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", xl: "minmax(0, 1fr) 320px" }, minHeight: { lg: 0 }, minWidth: 0, overflow: { lg: "hidden" } }}>
-          <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column" }}>
-            <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", p: 1.5 }}>
-              <Box sx={{ mb: 1.5, display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" component="h2" noWrap>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
-                  <Typography variant="body2" sx={{ mt: 0.5, color: "text.secondary", fontWeight: "fontWeightMedium" }}>Danh sách học sinh và trạng thái làm bài.</Typography>
-                </Box>
-                <ErgStatusChip dot={false} label={`${filteredRows.length} học sinh`} sx={{ flexShrink: 0 }} tone="info" />
-              </Box>
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                <ErgSearchField
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Tìm học sinh hoặc lớp..."
-                  sx={{ minWidth: 200, flex: 1, width: "auto" }}
-                />
-                <StatusTab value={allStatusValue} label="Tất cả" active={statusFilter === allStatusValue} onClick={() => setStatusFilter(allStatusValue)} />
-                <StatusTab value="completed" label="Đã nộp" active={statusFilter === "completed"} onClick={() => setStatusFilter("completed")} />
-                <StatusTab value="inprogress" label="Đang làm" active={statusFilter === "inprogress"} onClick={() => setStatusFilter("inprogress")} />
-                <StatusTab value="notstarted" label="Chưa mở" active={statusFilter === "notstarted"} onClick={() => setStatusFilter("notstarted")} />
-              </Box>
-            </Box>
-
-            <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
-              <Box component="ul" sx={{ m: 0, listStyle: "none", display: { xs: "grid", lg: "none" }, gap: 1, p: 1.5 }}>
-                {filteredRows.map((row) => (
-                  <Box component="li" key={row.id} sx={{ border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", p: 1.5 }}>
-                    <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" noWrap sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</Typography>
-                        <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>{row.className} · {row.timestamp}</Typography>
-                      </Box>
-                      <ProgressStatusBadge status={row.status} />
-                    </Box>
-                    <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1 }}>
-                      <ProgressBar row={row} />
-                      <Typography variant="body2" sx={{ width: 64, textAlign: "right", fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
-                    </Box>
+        <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, minWidth: 0, flexDirection: "column" }}>
+          <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", px: 2, pt: 1.5, pb: 1 }}>
+            <Typography variant="subtitle1" component="h2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
+            {runMeta || needsReviewCount > 0 ? (
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                {runMeta}
+                {needsReviewCount > 0 ? (
+                  <Box component="span" sx={{ color: "error.main", fontWeight: "fontWeightMedium" }}>
+                    {runMeta ? " · " : ""}{needsReviewCount} bài cần chấm
                   </Box>
-                ))}
-              </Box>
-              <ErgTable sx={{ display: { xs: "none", lg: "table" }, minWidth: 880 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={headDividerSx}>Học sinh</TableCell>
-                    <TableCell sx={headDividerSx}>Lớp</TableCell>
-                    <TableCell sx={headDividerSx}>Tiến độ</TableCell>
-                    <TableCell sx={headDividerSx} align="center">Điểm</TableCell>
-                    <TableCell sx={headDividerSx}>Trạng thái</TableCell>
-                    <TableCell>Hoạt động cuối</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {filteredRows.map((row) => (
-                    <TableRow key={row.id} hover>
-                      <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</TableCell>
-                      <TableCell sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>{row.className}</TableCell>
-                      <TableCell>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                          <ProgressBar row={row} />
-                        </Box>
-                      </TableCell>
-                      <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row)}</TableCell>
-                      <TableCell>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                          <ProgressStatusBadge status={row.status} />
-                          {reviewAttemptOf(row) ? (
-                            <Button size="small" variant="outlined" onClick={() => setGrading({ attemptId: reviewAttemptOf(row) ?? "", studentName: row.name })}>
-                              Chấm bài
-                            </Button>
-                          ) : null}
-                        </Box>
-                      </TableCell>
-                      <TableCell sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>{row.timestamp}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </ErgTable>
-              {filteredRows.length === 0 ? (
-                <Box sx={{ m: 2, border: 1, borderStyle: "dashed", borderColor: "divider", borderRadius: 1, p: 4, textAlign: "center" }}>
-                  <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>
-                    Không tìm thấy học sinh phù hợp với bộ lọc hiện tại.
-                  </Typography>
-                </Box>
-              ) : null}
-            </Box>
-          </Paper>
-
-          <Paper component="aside" variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column", p: 2 }}>
-            <Typography variant="subtitle2" component="h2">Tổng quan bài giao</Typography>
-            <Box sx={{ mt: 1.5, border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.default", p: 1.5 }}>
-              <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightBold" }}>Bài tập</Typography>
-              <Typography variant="body2" sx={{ mt: 0.5, fontWeight: "fontWeightMedium" }}>{selectedRun?.title ?? "-"}</Typography>
-              <Typography variant="body2" sx={{ mt: 1, color: "text.secondary", fontWeight: "fontWeightMedium" }}>{selectedRun?.dueLabel ?? "-"}</Typography>
-              {questionAnalyticsSummary ? (
-                <Typography variant="body2" sx={{ mt: 1, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
-                  {questionAnalyticsSummary.questionCount} câu hỏi - đúng TB {questionAnalyticsSummary.averageCorrectRate}%
-                </Typography>
-              ) : null}
-            </Box>
-            {needsReviewCount > 0 ? (
-              <Typography variant="body2" sx={{ mt: 1.5, color: "error.main", fontWeight: "fontWeightMedium" }}>{needsReviewCount} bài cần chấm — bấm «Chấm bài» ở dòng học sinh</Typography>
+                ) : null}
+              </Typography>
             ) : null}
-          </Paper>
-        </Box>
+            <Box sx={{ mt: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+              <Tabs
+                value={statusFilter}
+                onChange={(_, value: ProgressStatus | typeof allStatusValue) => setStatusFilter(value)}
+                variant="scrollable"
+                scrollButtons={false}
+                aria-label="Lọc theo trạng thái"
+                sx={{ ...ergChipTabsSx, flex: "0 1 auto" }}
+              >
+                <Tab value={allStatusValue} label="Tất cả" />
+                <Tab value="completed" label="Đã nộp" />
+                <Tab value="inprogress" label="Đang làm" />
+                <Tab value="notstarted" label="Chưa mở" />
+              </Tabs>
+              <ErgSearchField
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Tìm học sinh"
+                sx={{ minWidth: 200, flex: 1, width: "auto", ml: "auto", maxWidth: 320 }}
+              />
+            </Box>
+          </Box>
+
+          <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
+            <Box component="ul" sx={{ m: 0, listStyle: "none", display: { xs: "grid", lg: "none" }, gap: 1, p: 1.5 }}>
+              {filteredRows.map((row) => (
+                <Box component="li" key={row.id} sx={{ border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.control}px`, bgcolor: "background.paper", p: 1.5 }}>
+                  <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" noWrap sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</Typography>
+                      <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>{row.className} · {row.timestamp}</Typography>
+                    </Box>
+                    <ProgressStatusBadge status={row.status} />
+                  </Box>
+                  <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1 }}>
+                    <ProgressBar row={row} />
+                    <Typography variant="body2" sx={{ width: 64, textAlign: "right", fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+            <ErgTable sx={{ display: { xs: "none", lg: "table" }, minWidth: 760 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Học sinh</TableCell>
+                  <TableCell>Lớp</TableCell>
+                  <TableCell>Tiến độ</TableCell>
+                  <TableCell align="center">Điểm</TableCell>
+                  <TableCell>Trạng thái</TableCell>
+                  <TableCell>Hoạt động cuối</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {filteredRows.map((row) => (
+                  <TableRow key={row.id} hover>
+                    <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</TableCell>
+                    <TableCell sx={{ color: "text.secondary" }}>{row.className}</TableCell>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <ProgressBar row={row} />
+                      </Box>
+                    </TableCell>
+                    <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row)}</TableCell>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <ProgressStatusBadge status={row.status} />
+                        {reviewAttemptOf(row) ? (
+                          <Button size="small" variant="outlined" onClick={() => setGrading({ attemptId: reviewAttemptOf(row) ?? "", studentName: row.name })}>
+                            Chấm bài
+                          </Button>
+                        ) : null}
+                      </Box>
+                    </TableCell>
+                    <TableCell sx={{ color: "text.secondary" }}>{row.timestamp}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ErgTable>
+            {filteredRows.length === 0 ? (
+              <Typography variant="body2" sx={{ p: 4, textAlign: "center", color: "text.secondary" }}>
+                {progressRows.length ? "Không có học sinh khớp bộ lọc." : "Chưa có học sinh nào trong bài này."}
+              </Typography>
+            ) : null}
+          </Box>
+        </Paper>
       </Box>
     </Box>
   );
@@ -575,46 +563,16 @@ export function formatProgressTimestamp(value?: string | null) {
 
 const panelSx = { borderRadius: 1, bgcolor: "background.paper" } as const;
 const truncateSx = { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
-const headDividerSx = { borderRight: 1, borderRightColor: "divider" } as const;
 
-function ProgressStat({ icon: Icon, label, value }: { icon: ComponentType<SvgIconProps>; label: string; value: string }) {
+function ProgressStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ minWidth: 0, alignItems: "center", border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.default", px: 1.25, py: 0.75 }}>
-      <Box sx={{ display: "grid", placeItems: "center", width: 28, height: 28, flexShrink: 0, borderRadius: 0.75, bgcolor: "background.paper", color: "primary.main", boxShadow: 1 }}>
-        <Icon fontSize="small" />
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" noWrap sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>{label}</Typography>
-        <Typography variant="body2" noWrap sx={{ fontWeight: "fontWeightMedium" }}>{value}</Typography>
-      </Box>
-    </Stack>
-  );
-}
-
-function StatusTab({
-  label,
-  active,
-  onClick,
-}: {
-  value: string;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      variant="outlined"
-      onClick={onClick}
-      sx={{
-        height: 40,
-        px: 1.5,
-        borderColor: active ? "primary.main" : "divider",
-        bgcolor: active ? ergEnterpriseTokens.color.primarySofter : "background.paper",
-        color: active ? "primary.main" : "text.secondary",
-      }}
-    >
-      {label}
-    </Button>
+    <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.75 }}>
+      <Typography component="dt" variant="body2" sx={{ color: "text.secondary" }}>{label}</Typography>
+      <Typography component="dd" variant="subtitle1" sx={{ m: 0, fontWeight: "fontWeightBold", fontVariantNumeric: "tabular-nums" }}>
+        {value}
+        {hint ? <Box component="span" sx={{ ml: 0.5, typography: "caption", color: "text.secondary" }}>({hint})</Box> : null}
+      </Typography>
+    </Box>
   );
 }
 
