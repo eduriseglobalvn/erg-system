@@ -8,7 +8,7 @@ vi.mock("@/features/question-bank/api/question-bank-to-quiz", () => ({
   createQuizDraftFromBankQuestions: () => ({ playerTemplate: {}, settings: {}, tree: [] }),
   createQuizDraftFromQuiz: async (_id: string, title: string) => ({ playerTemplate: {}, settings: { info: { title } }, tree: [{ slides: [{ id: "s1" }] }] }),
 }));
-import { saveTeacherExercise } from "./teacher-exercise-api";
+import { saveTeacherExercise, shareTeacherExercise } from "./teacher-exercise-api";
 
 const question = { id: "q1", subjectId: "ic3", levelId: "l1" } as QuestionBankQuestion;
 const calls = () => apiRequest.mock.calls.map(([path, init]) => `${init.method} ${path}`);
@@ -43,4 +43,11 @@ it("copies a quiz that keeps its own questions: same slides, new title, source u
   expect(draft.tree).toEqual([{ slides: [{ id: "s1" }] }]);
   expect(JSON.parse(apiRequest.mock.calls[0][1].body).sourceQuizId).toBe("system");
   expect(draft.settings.info.title).toBe("Bài riêng");
+});
+
+it("shares and unshares the teacher's quiz through its sharing route", async () => {
+  await shareTeacherExercise("mine", true);
+  await shareTeacherExercise("mine", false);
+  expect(calls()).toEqual(["PUT /api/v1/lcms/quizzes/mine/sharing", "PUT /api/v1/lcms/quizzes/mine/sharing"]);
+  expect(apiRequest.mock.calls.map(([, init]) => JSON.parse(init.body))).toEqual([{ shared: true }, { shared: false }]);
 });

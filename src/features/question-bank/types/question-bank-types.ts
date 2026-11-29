@@ -96,5 +96,9 @@ export type QuizBankItem = {
   scopeLabel: string;
   sourceMode: "manual" | "auto-random";
   ownerLabel: string;
+  /** The account that owns a teacher's quiz; empty for system quizzes. */
+  ownerUserId?: string;
+  /** True while the owning teacher shares the quiz with the tenant's other teachers. */
+  shared?: boolean;
   updatedAt: string;
 };

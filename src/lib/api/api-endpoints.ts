@@ -192,6 +192,7 @@ export const API_ENDPOINTS = {
     quizReorder: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/reorder`),
     quizValidate: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/validate`),
     quizPublish: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/publish`),
+    quizSharing: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/sharing`),
     quizFork: (quizId: string, versionId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/versions/${encodeApiPathSegment(versionId)}/fork`),
     quizBundle: (quizId: string) => path(`/api/v1/lcms/quizzes/${encodeApiPathSegment(quizId)}/bundle`),
     quizPackageManifest: (packageId: string) => path(`/api/v1/lcms/quiz-packages/${encodeApiPathSegment(packageId)}/manifest`),
