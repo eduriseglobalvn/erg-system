@@ -36,7 +36,7 @@ export function assetColumns(canSeeCost: boolean): ColumnDef<AmsAsset>[] {
       id: "code",
       header: "Mã tài sản",
       cell: ({ row }) => (
-        <Link params={{ assetId: row.original.id }} to="/ams/assets/$assetId">
+        <Link params={{ assetId: row.original.id }} style={{ whiteSpace: "nowrap" }} to="/ams/assets/$assetId">
           {row.original.code}
         </Link>
       ),
