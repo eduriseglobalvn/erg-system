@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MobileMoveView } from "@/features/ams/mobile/mobile-move-view";
 
 export function MobileMovePage() {
-  return <AmsPageFrame title="Điều chuyển">Đang xây dựng</AmsPageFrame>;
+  return <MobileMoveView />;
 }

@@ -1,5 +1,8 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { useParams } from "@tanstack/react-router";
+
+import { MobileInstallView } from "@/features/ams/mobile/mobile-install-view";
 
 export function MobileInstallPage() {
-  return <AmsPageFrame title="Lắp đặt">Đang xây dựng</AmsPageFrame>;
+  const { movementId } = useParams({ strict: false }) as { movementId?: string };
+  return <MobileInstallView movementId={movementId ?? ""} />;
 }

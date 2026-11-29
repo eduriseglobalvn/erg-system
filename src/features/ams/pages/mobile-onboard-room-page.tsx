@@ -1,5 +1,8 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { useParams } from "@tanstack/react-router";
+
+import { MobileOnboardRoomView } from "@/features/ams/mobile/mobile-onboard-room-view";
 
 export function MobileOnboardRoomPage() {
-  return <AmsPageFrame title="Nhập máy theo phòng">Đang xây dựng</AmsPageFrame>;
+  const { roomId } = useParams({ strict: false }) as { roomId?: string };
+  return <MobileOnboardRoomView roomId={roomId ?? ""} />;
 }

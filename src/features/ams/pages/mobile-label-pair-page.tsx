@@ -1,5 +1,8 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { useParams } from "@tanstack/react-router";
+
+import { MobileLabelPairView } from "@/features/ams/mobile/mobile-label-pair-view";
 
 export function MobileLabelPairPage() {
-  return <AmsPageFrame title="Ghép tem">Đang xây dựng</AmsPageFrame>;
+  const { jobId } = useParams({ strict: false }) as { jobId?: string };
+  return <MobileLabelPairView jobId={jobId ?? ""} />;
 }
