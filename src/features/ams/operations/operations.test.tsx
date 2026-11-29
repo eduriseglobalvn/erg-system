@@ -44,6 +44,9 @@ describe("MovementList", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^Thu hồi/ }));
     expect(screen.queryByText("PX-2026-031")).toBeNull();
     expect(screen.getByText("PX-2026-030")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /^Chờ duyệt/ }));
+    expect(screen.getByText("PX-2026-029")).toBeTruthy();
+    expect(screen.getByText(/Hiển thị 1 trong 5 phiếu/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tạo phiếu bàn giao" }));
     expect(nav.navigate).toHaveBeenCalledWith({ to: "/ams/handover/new" });
   });

@@ -32,7 +32,7 @@ function IncidentForm({ incident, canManage, onDone }: { incident: AmsIncident; 
       </Box>
       <ErgSelect disabled={!canManage} label="Trạng thái" onChange={(e) => setStatus(e.target.value as AmsIncident["status"])} options={INCIDENT_STATUSES.map((s) => ({ value: s, label: incidentStatusLabel(s) }))} value={status} />
       <ErgTextField disabled={!canManage} label="Người phụ trách" onChange={(e) => setAssignee(e.target.value)} value={assignee} />
-      {canManage ? <ErgButton loading={update.isPending} onClick={save} variant="contained">Lưu cập nhật</ErgButton> : null}
+      {canManage ? <ErgButton loading={update.isPending} onClick={save} variant="outlined">Lưu cập nhật</ErgButton> : null}
     </Box>
   );
 }

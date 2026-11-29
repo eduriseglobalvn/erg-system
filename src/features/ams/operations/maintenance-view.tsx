@@ -1,74 +1,95 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Tab from "@mui/material/Tab";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
+import Typography from "@mui/material/Typography";
 
-import { ErgDataTableShell, ErgStatusChip, ErgTable, ergChipTabsSx } from "@/components/erg-mui";
+import { ErgMetricStrip, ErgStatusChip, ergChipTabsSx } from "@/components/erg-mui";
 import { useAmsIncidents } from "@/features/ams/api/ams-query";
 import type { AmsIncident } from "@/features/ams/api/ams-types";
 import { AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
-import { IncidentDrawer, INCIDENT_STATUSES } from "@/features/ams/operations/incident-drawer";
+import { IncidentDrawer } from "@/features/ams/operations/incident-drawer";
+import { PendingBackendButton } from "@/features/ams/operations/pending-backend-button";
 import { dateOrDash, TruncatedName } from "@/features/ams/schools/schools-common";
-import { incidentStatusLabel, type AmsTone } from "@/features/ams/utils/ams-format";
+import type { AmsTone } from "@/features/ams/utils/ams-format";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+
+const { radius } = ergEnterpriseTokens;
 
 const SEVERITY: Record<AmsIncident["severity"], { label: string; tone: AmsTone }> = {
   low: { label: "Thấp", tone: "neutral" },
   medium: { label: "Trung bình", tone: "warning" },
   high: { label: "Cao", tone: "error" },
 };
+const SOURCE: Record<AmsIncident["source"], string> = { qr: "báo qua QR", staff: "ghi nhận", audit: "phát hiện khi kiểm kê" };
 
-type Filter = "all" | AmsIncident["status"];
+const COLUMNS: Array<{ title: string; statuses: AmsIncident["status"][] }> = [
+  { title: "Mới báo", statuses: ["open"] },
+  { title: "Đang xử lý", statuses: ["assigned", "in_progress"] },
+  { title: "Chờ linh kiện, bảo hành", statuses: ["waiting_parts"] },
+];
+const CLOSED: typeof COLUMNS = [{ title: "Đã xong", statuses: ["resolved"] }];
+
+function IncidentCard({ incident, onOpen }: { incident: AmsIncident; onOpen: () => void }) {
+  return (
+    <ButtonBase
+      onClick={onOpen}
+      sx={{ alignItems: "stretch", bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: `${radius.control}px`, display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, p: 1.5, textAlign: "left" }}
+    >
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between" }}>
+        <Typography color="text.secondary" sx={{ fontFamily: "monospace" }} variant="caption">{incident.code}</Typography>
+        <ErgStatusChip label={SEVERITY[incident.severity].label} tone={SEVERITY[incident.severity].tone} />
+      </Box>
+      <TruncatedName name={incident.title} variant="body2" />
+      <Typography color="text.secondary" noWrap title={`${incident.schoolName} · ${incident.assetCode}`} variant="caption">{incident.schoolName} · {incident.assetCode}</Typography>
+      <Typography color="text.secondary" noWrap variant="caption">
+        {incident.assigneeName ?? `${incident.reporterName} ${SOURCE[incident.source]}`} · {dateOrDash(incident.reportedAt)}
+      </Typography>
+    </ButtonBase>
+  );
+}
+
+type View = "active" | "closed";
 
 export function MaintenanceView() {
   const query = useAmsIncidents();
   const { canManage } = useAmsAccess();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [tab, setTab] = useState<View>("active");
   const [selected, setSelected] = useState<AmsIncident | null>(null);
   return (
-    <AmsPageFrame crumb="Vận hành" description="Sự cố do giáo viên quét QR báo, nhân viên IT hoặc kiểm kê ghi nhận" title="Bảo trì & sự cố">
+    <AmsPageFrame
+      actions={<PendingBackendButton label="Ghi sự cố" />}
+      crumb="Vận hành"
+      description="Sự cố do giáo viên quét QR báo hoặc nhân viên IT ghi; bảo trì định kỳ lên lịch theo phòng máy"
+      title="Bảo trì & sự cố"
+    >
       <AmsQueryState empty={{ title: "Chưa có sự cố nào", description: "Khi có thiết bị báo lỗi, sự cố sẽ hiện ở đây." }} query={query}>
         {(incidents) => {
-          const count = (f: Filter) => (f === "all" ? incidents.length : incidents.filter((i) => i.status === f).length);
-          const rows = filter === "all" ? incidents : incidents.filter((i) => i.status === filter);
+          const active = incidents.filter((i) => i.status !== "resolved");
+          const closed = incidents.filter((i) => i.status === "resolved");
+          const columns = tab === "active" ? COLUMNS : CLOSED;
           return (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <Tabs onChange={(_, v: Filter) => setFilter(v)} scrollButtons={false} sx={ergChipTabsSx} value={filter} variant="scrollable">
-                <Tab label={`Tất cả ${count("all")}`} value="all" />
-                {INCIDENT_STATUSES.map((s) => <Tab key={s} label={`${incidentStatusLabel(s)} ${count(s)}`} value={s} />)}
+              <ErgMetricStrip
+                items={[{ label: "Sự cố đang mở", value: active.length, hint: `${incidents.filter((i) => i.status === "open").length} chưa ai nhận` }]}
+              />
+              <Tabs onChange={(_, v: View) => setTab(v)} scrollButtons={false} sx={ergChipTabsSx} value={tab} variant="scrollable">
+                <Tab label={`Sự cố ${active.length}`} value="active" />
+                <Tab label={`Đã đóng ${closed.length}`} value="closed" />
               </Tabs>
-              <ErgDataTableShell>
-                <ErgTable>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Mã</TableCell>
-                      <TableCell>Sự cố</TableCell>
-                      <TableCell>Trường</TableCell>
-                      <TableCell>Mức độ</TableCell>
-                      <TableCell>Phụ trách</TableCell>
-                      <TableCell>Báo lúc</TableCell>
-                      <TableCell>Trạng thái</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {rows.map((i) => (
-                      <TableRow hover key={i.id} onClick={() => setSelected(i)} sx={{ cursor: "pointer" }}>
-                        <TableCell sx={{ fontFamily: "monospace" }}>{i.code}</TableCell>
-                        <TableCell sx={{ maxWidth: 280 }}><TruncatedName name={i.title} variant="body2" /></TableCell>
-                        <TableCell sx={{ maxWidth: 200 }}><TruncatedName name={i.schoolName} variant="body2" /></TableCell>
-                        <TableCell><ErgStatusChip label={SEVERITY[i.severity].label} tone={SEVERITY[i.severity].tone} /></TableCell>
-                        <TableCell>{i.assigneeName ?? "—"}</TableCell>
-                        <TableCell>{dateOrDash(i.reportedAt)}</TableCell>
-                        <TableCell>{incidentStatusLabel(i.status)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </ErgTable>
-              </ErgDataTableShell>
+              <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: `repeat(${columns.length}, minmax(0, 1fr))` } }}>
+                {columns.map((col) => {
+                  const cards = incidents.filter((i) => col.statuses.includes(i.status));
+                  return (
+                    <Box key={col.title} sx={{ bgcolor: "background.default", border: "1px solid", borderColor: "divider", borderRadius: `${radius.card}px`, display: "flex", flexDirection: "column", gap: 1.25, minWidth: 0, p: 1.5 }}>
+                      <Typography component="h2" variant="subtitle2">{col.title} {cards.length}</Typography>
+                      {cards.map((i) => <IncidentCard incident={i} key={i.id} onOpen={() => setSelected(i)} />)}
+                    </Box>
+                  );
+                })}
+              </Box>
             </Box>
           );
         }}
