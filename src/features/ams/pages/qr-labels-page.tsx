@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { QrLabelsView } from "@/features/ams/labels/qr-labels-view";
 
 export function QrLabelsPage() {
-  return <AmsPageFrame title="Tem QR">Đang xây dựng</AmsPageFrame>;
+  return <QrLabelsView />;
 }

@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { OnboardView } from "@/features/ams/labels/onboard-view";
 
 export function OnboardPage() {
-  return <AmsPageFrame title="Nhập máy đang dùng">Đang xây dựng</AmsPageFrame>;
+  return <OnboardView />;
 }

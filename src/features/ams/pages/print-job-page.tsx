@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { PrintJobView } from "@/features/ams/labels/print-job-view";
 
 export function PrintJobPage() {
-  return <AmsPageFrame title="In tem">Đang xây dựng</AmsPageFrame>;
+  return <PrintJobView />;
 }

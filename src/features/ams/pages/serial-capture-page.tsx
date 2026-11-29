@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { CaptureView } from "@/features/ams/labels/capture-view";
 
 export function SerialCapturePage() {
-  return <AmsPageFrame title="Thu mã máy">Đang xây dựng</AmsPageFrame>;
+  return <CaptureView />;
 }
