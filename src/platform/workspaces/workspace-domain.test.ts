@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ERG_WORKSPACE_DOMAINS,
   getWorkspaceDomainConfig,
@@ -56,5 +56,18 @@ describe("workspace-domain", () => {
     expect(getWorkspaceDomainConfig("local").lms).toBe("lms.erg.edu.local");
     expect(getWorkspaceDomainConfig("production").lms).toBe("lms.erg.edu.vn");
     expect(getWorkspaceDomainConfig("staging").api).toBe("api.erg.edu.vn");
+  });
+  it("answers on the -stg hosts when the build sets VITE_ERG_HOST_SUFFIX", async () => {
+    vi.stubEnv("VITE_ERG_HOST_SUFFIX", "-stg");
+    vi.resetModules();
+    const staging = await import("@/platform/workspaces/workspace-domain");
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    expect(staging.resolveWorkspaceLocation({ hostname: "lms-stg.erg.edu.vn", pathname: "/teacher" })).toEqual({
+      kind: "workspace",
+      workspace: "TEACHER",
+    });
+    expect(staging.resolveWorkspaceLocation({ hostname: "lms.erg.edu.vn", pathname: "/teacher" })).toEqual({ kind: "unknown" });
+    expect(staging.workspaceUrl("STUDENT")).toBe("https://lms-stg.erg.edu.vn/student");
   });
 });
