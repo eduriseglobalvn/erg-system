@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MaintenanceView } from "@/features/ams/operations/maintenance-view";
 
 export function MaintenancePage() {
-  return <AmsPageFrame title="Bảo trì & sự cố">Đang xây dựng</AmsPageFrame>;
+  return <MaintenanceView />;
 }

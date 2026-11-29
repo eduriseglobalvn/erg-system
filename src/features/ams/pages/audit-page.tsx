@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { AuditView } from "@/features/ams/operations/audit-view";
 
 export function AuditPage() {
-  return <AmsPageFrame title="Kiểm kê">Đang xây dựng</AmsPageFrame>;
+  return <AuditView />;
 }

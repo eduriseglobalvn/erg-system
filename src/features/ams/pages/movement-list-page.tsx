@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MovementList } from "@/features/ams/operations/movement-list";
 
 export function MovementListPage() {
-  return <AmsPageFrame title="Cấp phát & thu hồi">Đang xây dựng</AmsPageFrame>;
+  return <MovementList />;
 }

@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { MinutesList } from "@/features/ams/operations/minutes-list";
 
 export function MinutesListPage() {
-  return <AmsPageFrame title="Biên bản">Đang xây dựng</AmsPageFrame>;
+  return <MinutesList />;
 }
