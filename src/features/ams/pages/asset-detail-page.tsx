@@ -1,5 +1,8 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { useParams } from "@tanstack/react-router";
+
+import { AssetDetailView } from "@/features/ams/assets/asset-detail-view";
 
 export function AssetDetailPage() {
-  return <AmsPageFrame title="Chi tiết tài sản">Đang xây dựng</AmsPageFrame>;
+  const { assetId } = useParams({ strict: false }) as { assetId?: string };
+  return <AssetDetailView assetId={assetId ?? ""} />;
 }

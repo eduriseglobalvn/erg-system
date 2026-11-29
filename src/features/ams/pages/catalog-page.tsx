@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { CatalogView } from "@/features/ams/assets/catalog-view";
 
 export function CatalogPage() {
-  return <AmsPageFrame title="Danh mục & quy tắc">Đang xây dựng</AmsPageFrame>;
+  return <CatalogView />;
 }

@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { PurchaseLotView } from "@/features/ams/assets/purchase-lot-view";
 
 export function PurchaseLotPage() {
-  return <AmsPageFrame title="Nhập lô mua">Đang xây dựng</AmsPageFrame>;
+  return <PurchaseLotView />;
 }

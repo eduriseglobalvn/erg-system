@@ -1,5 +1,10 @@
+import { AssetListActions, AssetListView } from "@/features/ams/assets/asset-list-view";
 import { AmsPageFrame } from "@/features/ams/components/ams-ui";
 
 export function AssetListPage() {
-  return <AmsPageFrame title="Danh sách tài sản">Đang xây dựng</AmsPageFrame>;
+  return (
+    <AmsPageFrame actions={<AssetListActions />} crumb="Tài sản" title="Danh sách tài sản">
+      <AssetListView />
+    </AmsPageFrame>
+  );
 }
