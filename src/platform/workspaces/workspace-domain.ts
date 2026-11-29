@@ -1,4 +1,4 @@
-export const WORKSPACES = ["ADMIN", "TEACHER", "STUDENT", "CRM"] as const;
+export const WORKSPACES = ["ADMIN", "TEACHER", "STUDENT", "CRM", "AMS"] as const;
 export type Workspace = (typeof WORKSPACES)[number];
 
 // Empty on production. The staging build sets "-stg", so it lives on lms-stg.erg.edu.vn, api-stg.erg.edu.vn, ...
@@ -10,6 +10,7 @@ export const ERG_WORKSPACE_DOMAINS = {
   auth: `auth${hostSuffix}.erg.edu.vn`,
   lms: `lms${hostSuffix}.erg.edu.vn`,
   crm: `crm${hostSuffix}.erg.edu.vn`,
+  ams: `ams${hostSuffix}.erg.edu.vn`,
   api: `api${hostSuffix}.erg.edu.vn`,
 };
 
@@ -19,6 +20,7 @@ export type WorkspaceDomainConfig = {
   auth: string;
   lms: string;
   crm: string;
+  ams: string;
   api: string;
   environment: WorkspaceEnvironment;
 };
@@ -31,6 +33,7 @@ export function getWorkspaceDomainConfig(environment = readWorkspaceEnvironment(
       auth: "auth.erg.edu.vn",
       lms: "lms.erg.edu.vn",
       crm: "crm.erg.edu.vn",
+      ams: "ams.erg.edu.vn",
       api: "api.erg.edu.vn",
       environment,
     };
@@ -40,6 +43,7 @@ export function getWorkspaceDomainConfig(environment = readWorkspaceEnvironment(
     auth: "auth.erg.edu.local",
     lms: "lms.erg.edu.local",
     crm: "crm.erg.edu.local",
+    ams: "ams.erg.edu.local",
     api: "api.erg.edu.local",
     environment,
   };
@@ -55,6 +59,7 @@ const workspacePaths: Record<Workspace, string> = {
   TEACHER: "/teacher",
   STUDENT: "/student",
   CRM: "/",
+  AMS: "/ams",
 };
 
 type LocationLike = {
@@ -82,6 +87,7 @@ function workspaceForSegment(segment: string): Workspace | undefined {
   if (segment === "admin") return "ADMIN";
   if (segment === "teacher") return "TEACHER";
   if (segment === "student") return "STUDENT";
+  if (segment === "ams") return "AMS";
   return undefined;
 }
 
@@ -99,6 +105,10 @@ export function resolveWorkspaceLocation(location: LocationLike): WorkspaceLocat
 
   if (hostname === ERG_WORKSPACE_DOMAINS.crm || hostname === "crm.erg.edu.local") {
     return { kind: "workspace", workspace: "CRM" };
+  }
+
+  if (hostname === ERG_WORKSPACE_DOMAINS.ams || hostname === "ams.erg.edu.local") {
+    return { kind: "workspace", workspace: "AMS" };
   }
 
   if (

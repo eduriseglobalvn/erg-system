@@ -71,6 +71,7 @@ const CRM_ROUTE_PATHS: ReadonlySet<string> = new Set([...crmPaths.map((path) => 
 /** Workspace of a path served under `_authed`: /admin, /teacher, /student prefixes, or a CRM path (/seo...). */
 export function authedWorkspaceForPath(pathname: string): Workspace | undefined {
   const crmPath = `/${pathname.replace(/^\/+|\/+$/g, "")}`;
+  if (crmPath === "/ams" || crmPath.startsWith("/ams/")) return "AMS";
   return canonicalWorkspaceForPath(pathname) ?? (CRM_ROUTE_PATHS.has(crmPath) ? "CRM" : undefined);
 }
 
@@ -83,6 +84,12 @@ export function enforceCanonicalWorkspaceHost(location: { href: string; pathname
   if (workspace === "CRM") {
     // CRM is served from its own host and is never redirected to; any other host fails closed.
     if (resolveActivePortal() !== "crm") throwAuthRedirect("access-denied", workspace, safeLocationRedirect(location.href));
+    return;
+  }
+  if (workspace === "AMS") {
+    // AMS is served from the LMS host (/ams), dev hosts, or its own ams.* host; no redirect between them.
+    if (isCanonicalLmsWorkspaceHost(window.location) || window.location.hostname.toLowerCase().startsWith("ams.")) return;
+    throwAuthRedirect("access-denied", workspace, safeLocationRedirect(location.href));
     return;
   }
   if (isCanonicalLmsWorkspaceHost(window.location)) return;

@@ -1,0 +1,171 @@
+import type {
+  AmsAsset,
+  AmsAssetEvent,
+  AmsAuditRound,
+  AmsAuditScanInput,
+  AmsBulkUpdateInput,
+  AmsCaptureSession,
+  AmsCategory,
+  AmsContract,
+  AmsCreateLotInput,
+  AmsCreateMovementInput,
+  AmsDashboard,
+  AmsDepreciation,
+  AmsIncident,
+  AmsLot,
+  AmsMinutes,
+  AmsMovement,
+  AmsOnboardInput,
+  AmsPage,
+  AmsPairLabelInput,
+  AmsPrintJob,
+  AmsReportIncidentInput,
+  AmsRoleUser,
+  AmsRoom,
+  AmsSchool,
+  AmsSheetLink,
+  AmsTask,
+  AssetListFilter,
+} from "@/features/ams/api/ams-types";
+import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
+import { createApiClient } from "@/lib/api/create-api-client";
+import type { ContractPath } from "@/lib/api/contract-types";
+import { runtimeFixturesEnabled } from "@/lib/runtime-fixtures";
+
+type Fixtures = typeof import("@/test/fixtures/ams-fixtures");
+
+const ams = API_ENDPOINTS.ams;
+const FIXTURE_DELAY_MS = 150;
+const client = () => createApiClient({ portal: "lms", auth: "required" });
+const json = (body: unknown) => JSON.stringify(body);
+
+/** Query string without empty values; "" when nothing is set. */
+function query(params: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") search.set(key, String(value));
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+const withQuery = (path: ContractPath, params: Record<string, string | number | undefined>) =>
+  `${path}${query(params)}` as `${ContractPath}?${string}`;
+
+/** Dev fixtures when enabled, otherwise the REST call. The fixture module is only ever imported inside the gate. */
+async function run<T>(fixture: (fx: Fixtures) => T, remote: () => Promise<T>): Promise<T> {
+  if (runtimeFixturesEnabled()) {
+    const fx = await import("@/test/fixtures/ams-fixtures");
+    await new Promise((resolve) => setTimeout(resolve, FIXTURE_DELAY_MS));
+    return fixture(fx);
+  }
+  return remote();
+}
+
+function need<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`Không tìm thấy ${what}`);
+  return value;
+}
+
+function filterAssets(all: AmsAsset[], f: AssetListFilter): AmsPage<AmsAsset> {
+  const q = f.q?.trim().toLowerCase();
+  const hit = all.filter(
+    (a) =>
+      (!q || [a.code, a.model, a.serial ?? "", a.schoolName ?? ""].some((v) => v.toLowerCase().includes(q))) &&
+      (!f.status || a.status === f.status) &&
+      (!f.categoryId || a.categoryId === f.categoryId) &&
+      (!f.schoolId || a.schoolId === f.schoolId) &&
+      (!f.ownership || a.ownership === f.ownership),
+  );
+  const size = f.size ?? 25;
+  const page = f.page ?? 0;
+  return { items: hit.slice(page * size, page * size + size), total: hit.length, page, size };
+}
+
+const post = <T>(path: ContractPath, body: unknown) => client().request<T>(path, { method: "POST", body: json(body) });
+
+export const amsApi = {
+  dashboard: (): Promise<AmsDashboard> => run((fx) => fx.amsDashboard, () => client().request(ams.dashboard)),
+  listAssets: (filter: AssetListFilter = {}): Promise<AmsPage<AmsAsset>> =>
+    run(
+      (fx) => filterAssets(fx.amsAssets, filter),
+      () => client().request(withQuery(ams.assets, { ...filter })),
+    ),
+  getAsset: (id: string): Promise<AmsAsset> =>
+    run((fx) => need(fx.amsAssets.find((a) => a.id === id), "tài sản"), () => client().request(ams.asset(id))),
+  assetEvents: (id: string): Promise<AmsAssetEvent[]> =>
+    run((fx) => fx.amsAssetEvents.filter((e) => e.assetId === id), () => client().request(ams.assetEvents(id))),
+  findByQr: (token: string): Promise<AmsAsset> =>
+    run(
+      (fx) => need(fx.amsAssets.find((a) => a.qrToken === token || a.code === token), "tài sản theo mã QR"),
+      () => client().request(ams.qr(token)),
+    ),
+  listCategories: (): Promise<AmsCategory[]> => run((fx) => fx.amsCategories, () => client().request(ams.categories)),
+  listSchools: (): Promise<AmsSchool[]> => run((fx) => fx.amsSchools, () => client().request(ams.schools)),
+  getSchool: (id: string): Promise<AmsSchool> =>
+    run((fx) => need(fx.amsSchools.find((s) => s.id === id), "trường"), () => client().request(ams.school(id))),
+  listRooms: (schoolId: string): Promise<AmsRoom[]> =>
+    run((fx) => fx.amsRooms.filter((r) => r.schoolId === schoolId), () => client().request(ams.rooms(schoolId))),
+  getRoom: (roomId: string): Promise<AmsRoom> =>
+    run((fx) => need(fx.amsRooms.find((r) => r.id === roomId), "phòng máy"), () => client().request(ams.room(roomId))),
+  listLots: (): Promise<AmsLot[]> => run((fx) => fx.amsLots, () => client().request(ams.lots)),
+  getLot: (id: string): Promise<AmsLot> =>
+    run((fx) => need(fx.amsLots.find((l) => l.id === id), "lô mua"), () => client().request(ams.lot(id))),
+  listContracts: (): Promise<AmsContract[]> => run((fx) => fx.amsContracts, () => client().request(ams.contracts)),
+  listMovements: (kind?: AmsMovement["kind"]): Promise<AmsMovement[]> =>
+    run(
+      (fx) => fx.amsMovements.filter((m) => !kind || m.kind === kind),
+      () => client().request(withQuery(ams.movements, { kind })),
+    ),
+  getMovement: (id: string): Promise<AmsMovement> =>
+    run((fx) => need(fx.amsMovements.find((m) => m.id === id), "phiếu"), () => client().request(ams.movement(id))),
+  listMinutes: (): Promise<AmsMinutes[]> => run((fx) => fx.amsMinutes, () => client().request(ams.minutes)),
+  listIncidents: (status?: AmsIncident["status"]): Promise<AmsIncident[]> =>
+    run(
+      (fx) => fx.amsIncidents.filter((i) => !status || i.status === status),
+      () => client().request(withQuery(ams.incidents, { status })),
+    ),
+  getIncident: (id: string): Promise<AmsIncident> =>
+    run((fx) => need(fx.amsIncidents.find((i) => i.id === id), "sự cố"), () => client().request(ams.incident(id))),
+  listAuditRounds: (): Promise<AmsAuditRound[]> => run((fx) => fx.amsAuditRounds, () => client().request(ams.auditRounds)),
+  depreciation: (period: string): Promise<AmsDepreciation> =>
+    run(
+      (fx) => ({ summary: fx.amsDepreciationSummary(period), rows: fx.amsDepreciationRows() }),
+      () => client().request(ams.depreciation(period)),
+    ),
+  listPrintJobs: (): Promise<AmsPrintJob[]> => run((fx) => fx.amsPrintJobs, () => client().request(ams.printJobs)),
+  getPrintJob: (id: string): Promise<AmsPrintJob> =>
+    run((fx) => need(fx.amsPrintJobs.find((j) => j.id === id), "lượt in"), () => client().request(ams.printJob(id))),
+  getCaptureSession: (id: string): Promise<AmsCaptureSession> =>
+    run((fx) => ({ ...fx.amsCaptureSession, id }), () => client().request(ams.captureSession(id))),
+  listTasks: (): Promise<AmsTask[]> => run((fx) => fx.amsTasks, () => client().request(ams.tasks)),
+  listSheetLinks: (): Promise<AmsSheetLink[]> => run((fx) => fx.amsSheetLinks, () => client().request(ams.sheetLinks)),
+  listRoleUsers: (): Promise<AmsRoleUser[]> => run((fx) => fx.amsRoleUsers, () => client().request(ams.roleUsers)),
+
+  // Mutations. Fixture mode acknowledges without persisting: the data is static dev data.
+  createLot: (input: AmsCreateLotInput): Promise<AmsLot> =>
+    run(
+      (fx) => ({ ...input, id: "lot-new", code: "PN-2026-021", lineCount: input.lines.length, totalCost: fx.amsLots[0].totalCost }),
+      () => post(ams.lots, input),
+    ),
+  bulkUpdateAssets: (input: AmsBulkUpdateInput): Promise<void> =>
+    run(() => undefined, () => post(ams.assetsBulk, input)),
+  createMovement: (input: AmsCreateMovementInput): Promise<AmsMovement> =>
+    run(
+      (fx) => ({ ...fx.amsMovements[0], id: "mv-new", code: "PX-2026-032", kind: input.kind, status: "draft", assetCount: input.assetIds.length }),
+      () => post(ams.movements, input),
+    ),
+  reportIncident: (input: AmsReportIncidentInput): Promise<AmsIncident> =>
+    run(
+      (fx) => ({ ...fx.amsIncidents[0], id: "inc-new", code: "SC-2026-199", assetId: input.assetId, title: input.title, severity: input.severity, status: "open" }),
+      () => post(ams.incidents, input),
+    ),
+  updateIncident: (id: string, patch: Partial<Pick<AmsIncident, "status" | "assigneeName" | "severity">>): Promise<AmsIncident> =>
+    run(
+      (fx) => ({ ...need(fx.amsIncidents.find((i) => i.id === id), "sự cố"), ...patch }),
+      () => client().request(ams.incident(id), { method: "PATCH", body: json(patch) }),
+    ),
+  pairLabel: (input: AmsPairLabelInput): Promise<void> => run(() => undefined, () => post(ams.labelPair, input)),
+  recordAuditScan: (input: AmsAuditScanInput): Promise<void> => run(() => undefined, () => post(ams.auditScan, input)),
+  onboardAssets: (input: AmsOnboardInput): Promise<void> => run(() => undefined, () => post(ams.onboard, input)),
+  closeDepreciation: (period: string): Promise<void> =>
+    run(() => undefined, () => post(ams.depreciationClose(period), {})),
+};

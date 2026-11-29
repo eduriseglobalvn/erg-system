@@ -59,6 +59,7 @@ const WORKSPACE_LABELS: Record<Workspace, string> = {
   TEACHER: "Cổng giáo viên",
   STUDENT: "Cổng học sinh",
   CRM: "Cổng điều hành trung tâm",
+  AMS: "Cổng thiết bị (AMS)",
 };
 
 export function workspaceFromAccessDeniedPortal(value: string | null | undefined): Workspace | undefined {

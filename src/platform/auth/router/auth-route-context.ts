@@ -50,7 +50,7 @@ export function createAuthRouteState({
       permissions: ["*"],
       deniedPermissions: [],
       portals: ["lms", "lcms", "crm", "elearning"],
-      workspaces: ["ADMIN", "TEACHER", "STUDENT", "CRM"],
+      workspaces: ["ADMIN", "TEACHER", "STUDENT", "CRM", "AMS"],
       hasWorkspace: () => true,
       hasPermission: () => true,
     };

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import DevicesRoundedIcon from "@mui/icons-material/DevicesRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
@@ -50,6 +51,7 @@ function workspaceFromPath(
   if (host === "crm.erg.edu.local" || host === "crm.erg.edu.vn") return "CRM";
   if (host === "lcms.erg.edu.local") return "ADMIN";
   if (segment === "crm") return "CRM";
+  if (segment === "ams" || host.startsWith("ams.")) return "AMS";
   return "TEACHER";
 }
 
@@ -72,6 +74,7 @@ export const WORKSPACE_META: Record<
   TEACHER: { label: "Giáo viên", subtitle: "Không gian giảng dạy", icon: <SchoolRoundedIcon />, localPath: "/teacher/home" },
   STUDENT: { label: "Học sinh", subtitle: "Cổng học tập & bài tập", icon: <MenuBookRoundedIcon />, localPath: "/student" },
   CRM: { label: "CRM Tuyển sinh", subtitle: "Quản lý khách hàng", icon: <BusinessRoundedIcon />, localPath: "/" },
+  AMS: { label: "Thiết bị (AMS)", subtitle: "Quản lý tài sản CNTT", icon: <DevicesRoundedIcon />, localPath: "/ams" },
 };
 
 function WorkspaceTile({ workspace, size }: { workspace: Workspace; size: number }) {

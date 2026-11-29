@@ -213,6 +213,7 @@ export function resolveCurrentPortal(): NonNullable<StoredAuthSession["portal"]>
   const host = (window.location.hostname ?? "").toLowerCase();
   const pathname = (window.location.pathname ?? "").toLowerCase();
   if (host.startsWith("crm.")) return "crm";
+  if (host.startsWith("ams.")) return "lms";
   if (host.startsWith("elearning.")) return "elearning";
   if (host.startsWith("lcms.")) return "lcms";
   if (host.startsWith("lms.")) return pathname.startsWith("/admin") ? "lcms" : "lms";
