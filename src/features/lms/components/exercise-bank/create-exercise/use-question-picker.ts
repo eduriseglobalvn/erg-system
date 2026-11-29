@@ -20,14 +20,6 @@ export function useQuestionPicker(allQuestions: BankQuestion[], currentSubject: 
     return currentSubject.categories.filter((c) => c.levelId === selectedLevel);
   }, [currentSubject, selectedLevel]);
 
-  // Tổng số câu hỏi của môn học hiện tại
-  const totalSubjectQuestions = useMemo(() => {
-    if (!currentSubject) return 0;
-    return allQuestions.filter(
-      (q) => q.subjectId === currentSubject.id || q.subjectLabel === currentSubject.label
-    ).length;
-  }, [allQuestions, currentSubject]);
-
   // Lọc câu hỏi hiển thị
   const displayedQuestions = useMemo(
     () =>
@@ -108,7 +100,6 @@ export function useQuestionPicker(allQuestions: BankQuestion[], currentSubject: 
     customPickCount,
     setCustomPickCount,
     availableTopics,
-    totalSubjectQuestions,
     displayedQuestions,
     selectedQuestions,
     toggleQuestion,
