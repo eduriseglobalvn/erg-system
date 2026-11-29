@@ -35,8 +35,10 @@ export function BatchDeleteDialog({ batchId, onClose, onDone }: Props) {
       const events = from ? (await loadEventsInRange({ from, schoolIds: batch.schoolId ? [batch.schoolId] : undefined, tenantId, to }, signal)).filter((event) => event.batchId === batch.id) : [];
       const now = Date.now();
       const published = batch.status === "PUBLISHED";
-      const doomed = published ? events.filter((event) => Date.parse(event.startAt) >= now) : events;
-      return { ...deleteImpact(doomed, now), from, kept: events.length - doomed.length, label: batch.label, published, to, weeks };
+      // Dot da xoa: BE tu choi xoa lan nua; cac tiet con thay la tiet da dien ra, BE giu lai (cancelFutureByBatch).
+      const cancelled = batch.status === "CANCELLED";
+      const doomed = cancelled ? [] : published ? events.filter((event) => Date.parse(event.startAt) >= now) : events;
+      return { ...deleteImpact(doomed, now), cancelled, from, kept: events.length - doomed.length, label: batch.label, published, to, weeks };
     },
     staleTime: 0,
   });
@@ -50,20 +52,22 @@ export function BatchDeleteDialog({ batchId, onClose, onDone }: Props) {
     },
   });
   const data = impact.data;
-  const description = impact.isError ? "Không đếm được số tiết của đợt. Đóng lại rồi thử lại." : !data ? "Đang đếm số tiết…" : !data.from ? "Đợt chưa có tiết nào." : (
+  const description = impact.isError ? "Không đếm được số tiết của đợt. Đóng lại rồi thử lại." : !data ? "Đang đếm số tiết…" : data.cancelled
+    ? `Đợt này đã xoá rồi. ${data.kept ? `${data.kept} tiết còn thấy trên lịch là tiết đã diễn ra, được giữ lại làm lịch sử dạy; muốn bỏ tiết nào thì bấm Xoá trên tiết đó.` : "Không còn tiết nào."}`
+    : !data.from ? "Đợt chưa có tiết nào." : (
     `${data.total} tiết từ ${formatDateVi(data.from)} đến ${formatDateVi(data.to)} (${data.weeks} tuần) sẽ bị huỷ.`
     + (data.kept ? ` ${data.kept} tiết đã qua được giữ lại.` : "")
   );
-  const notice = !data ? null : data.published
+  const notice = !data || data.cancelled ? null : data.published
     ? (data.teachers.length ? `Gửi thông báo huỷ cho ${data.teachers.length} giáo viên: ${teacherList(data.teachers)}.` : "Không còn tiết nào sắp tới để báo cho giáo viên.")
     : "Đợt còn là nháp: giáo viên chưa nhận lịch nên không có thông báo.";
   return (
     <ErgConfirmDialog
-      confirmDisabled={!data} confirmLabel={data?.total ? `Xoá ${data.total} tiết` : "Xoá đợt"} description={description} destructive
+      cancelLabel={data?.cancelled ? "Đóng" : undefined} confirmDisabled={!data || data.cancelled} confirmLabel={data?.total ? `Xoá ${data.total} tiết` : "Xoá đợt"} description={description} destructive
       impact={notice} loading={cancel.isPending} onCancel={onClose} onConfirm={() => cancel.mutate()} open={Boolean(batchId)}
-      title={`Xoá cả ${data?.label || "đợt này"}?`}
+      title={data?.cancelled ? `${data.label || "Đợt này"} đã xoá` : `Xoá cả ${data?.label || "đợt này"}?`}
     >
-      <Typography sx={{ color: "error.main", mt: 1.5, typography: "body2" }}>Không hoàn tác được.</Typography>
+      {data?.cancelled ? null : <Typography sx={{ color: "error.main", mt: 1.5, typography: "body2" }}>Không hoàn tác được.</Typography>}
     </ErgConfirmDialog>
   );
 }
