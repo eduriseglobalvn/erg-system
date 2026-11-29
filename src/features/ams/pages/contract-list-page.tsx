@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { ContractList } from "@/features/ams/schools/contract-list";
 
 export function ContractListPage() {
-  return <AmsPageFrame title="Hợp đồng">Đang xây dựng</AmsPageFrame>;
+  return <ContractList />;
 }

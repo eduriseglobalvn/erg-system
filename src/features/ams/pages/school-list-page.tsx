@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { SchoolList } from "@/features/ams/schools/school-list";
 
 export function SchoolListPage() {
-  return <AmsPageFrame title="Trường & phòng máy">Đang xây dựng</AmsPageFrame>;
+  return <SchoolList />;
 }

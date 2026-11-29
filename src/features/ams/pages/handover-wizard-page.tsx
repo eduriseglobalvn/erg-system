@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { HandoverWizard } from "@/features/ams/schools/handover-wizard";
 
 export function HandoverWizardPage() {
-  return <AmsPageFrame title="Bàn giao cho trường">Đang xây dựng</AmsPageFrame>;
+  return <HandoverWizard />;
 }

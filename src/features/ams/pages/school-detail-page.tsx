@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { SchoolDetail } from "@/features/ams/schools/school-detail";
 
 export function SchoolDetailPage() {
-  return <AmsPageFrame title="Chi tiết trường">Đang xây dựng</AmsPageFrame>;
+  return <SchoolDetail />;
 }

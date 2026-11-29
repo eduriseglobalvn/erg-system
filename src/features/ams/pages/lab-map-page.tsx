@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { LabMap } from "@/features/ams/schools/lab-map";
 
 export function LabMapPage() {
-  return <AmsPageFrame title="Sơ đồ phòng máy">Đang xây dựng</AmsPageFrame>;
+  return <LabMap />;
 }
