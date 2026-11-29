@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { SheetsView } from "@/features/ams/settings/sheets-view";
 
 export function SheetsPage() {
-  return <AmsPageFrame title="Google Sheets & xuất file">Đang xây dựng</AmsPageFrame>;
+  return <SheetsView />;
 }

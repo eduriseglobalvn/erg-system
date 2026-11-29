@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { DashboardView } from "@/features/ams/dashboard/dashboard-view";
 
 export function AmsDashboardPage() {
-  return <AmsPageFrame title="Bảng điều khiển">Đang xây dựng</AmsPageFrame>;
+  return <DashboardView />;
 }

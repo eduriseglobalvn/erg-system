@@ -1,5 +1,5 @@
-import { AmsPageFrame } from "@/features/ams/components/ams-ui";
+import { DepreciationView } from "@/features/ams/finance/depreciation-view";
 
 export function DepreciationPage() {
-  return <AmsPageFrame title="Khấu hao & báo cáo">Đang xây dựng</AmsPageFrame>;
+  return <DepreciationView />;
 }
