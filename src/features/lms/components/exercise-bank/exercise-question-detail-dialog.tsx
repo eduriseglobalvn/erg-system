@@ -147,7 +147,7 @@ export function ExerciseQuestionDetailDialog({
               <ErgStatusChip dot={false} label={`${exercise.subject} • ${exercise.level}`} tone="info" />
             </Box>
             <Typography variant="caption" component="p" sx={{ color: "text.secondary", mt: 0.25 }}>
-              {typeLabels[exercise.type]} • {difficultyLabels[exercise.difficulty]} • {exercise.durationMinutes} phút • {questions.length} câu hỏi
+              {typeLabels[exercise.type]} • {difficultyLabels[exercise.difficulty]} • {questions.length} câu hỏi
             </Typography>
           </Box>
         </Box>

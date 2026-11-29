@@ -104,7 +104,7 @@ export function useAssignHomeworkSubmit(params: {
               supplementary,
               title,
             }),
-            maxDurationMinutes,
+            maxDurationMinutes: maxDurationMinutes > 0 ? maxDurationMinutes : null,
             quizIds: Array.from(selectedResourceIds),
             startAt: parseAssignDateTime(startDate),
             supplementary,

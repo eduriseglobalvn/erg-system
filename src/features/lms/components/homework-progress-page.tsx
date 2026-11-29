@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -39,6 +40,7 @@ import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { reviewAttemptsByStudent } from "@/features/lms/api/lms-manual-grading-api";
+import { AssignmentTimingDialog } from "@/features/lms/components/assignment-timing-dialog";
 import { AssignmentProgressMobile } from "@/features/lms/components/assignment-progress-mobile";
 import { ManualGradingDialog } from "@/features/lms/components/manual-grading-dialog";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
@@ -146,6 +148,7 @@ export function HomeworkProgressPage({
   const reviewAttempts = useMemo(() => reviewAttemptsByStudent(progressQuery.data), [progressQuery.data]);
   const reviewAttemptOf = (row: StudentProgressRow) => reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
   const [grading, setGrading] = useState<{ attemptId: string; studentName: string } | null>(null);
+  const [editingTiming, setEditingTiming] = useState(false);
   const filteredRows = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
 
@@ -230,6 +233,14 @@ export function HomeworkProgressPage({
           <ProgressStat label="Chưa mở" value={String(notStarted)} />
         </Box>
         <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+          {editingTiming && selectedRunId ? (
+            <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} onClose={() => setEditingTiming(false)} />
+          ) : null}
+          {apiBacked && selectedRunId ? (
+            <Button variant="outlined" size="small" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>
+              Đổi thời gian
+            </Button>
+          ) : null}
           {updatedLabel ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{updatedLabel}</Typography> : null}
           {refresh ? (
             <ErgButton variant="outlined" size="small" loading={refreshing} startIcon={<RefreshIcon />} onClick={refresh}>

@@ -90,7 +90,7 @@ export function ExerciseInspector({
           <InfoRow label="Độ khó">
             <DifficultyBadge difficulty={exercise.difficulty} />
           </InfoRow>
-          <InfoRow label="Thời lượng">{`${exercise.durationMinutes} phút • ${exercise.questionCount} câu`}</InfoRow>
+          <InfoRow label="Số câu">{`${exercise.questionCount} câu`}</InfoRow>
           <InfoRow label="Lượt đã giao">{`${exercise.assignedCount} lần`}</InfoRow>
         </Stack>
 

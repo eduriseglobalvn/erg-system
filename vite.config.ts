@@ -209,7 +209,7 @@ export default defineConfig(({ command, mode }) => {
       ],
     },
     proxy: {
-      // Classroom games WebSocket (/ws/games/{roomId}).
+      // Shared realtime WebSocket (/ws): games, attempt deadlines.
       "/ws": { target: backendUrl, ws: true, changeOrigin: true },
       "/api": {
         target: backendUrl,

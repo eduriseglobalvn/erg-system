@@ -29,7 +29,6 @@ export function quizToExercise(quiz: QuizBankItem, viewerId = getAuthScope().acc
     difficulty: "easy",
     status: quiz.status === "ready" ? "published" : quiz.status === "draft" ? "draft" : "archived",
     questionCount: quiz.questionCount || quiz.questionIds?.length || 10,
-    durationMinutes: Math.max(15, Math.round((quiz.questionCount || quiz.questionIds?.length || 10) * 2)),
     // The bank mapper already turned the timestamp into a dd/MM/yyyy label.
     updatedAt: viDateToInput(quiz.updatedAt),
     assignedCount: 0,
@@ -136,7 +135,7 @@ export function useExerciseBankController() {
   }
 
   /** Saves on the server and publishes. `sourceId`: the quiz this one is made from, when it is not being saved over itself. */
-  async function persist(exercise: Pick<Exercise, "title" | "type" | "durationMinutes" | "questionIds">, quizId?: string, sourceId?: string) {
+  async function persist(exercise: Pick<Exercise, "title" | "type" | "questionIds">, quizId?: string, sourceId?: string) {
     const kind = exercise.type === "exam" ? "test" : "train";
     const ids = exercise.questionIds ?? [];
     // A quiz built in the editor keeps its questions in itself, not in the bank: it is copied whole.
@@ -150,7 +149,7 @@ export function useExerciseBankController() {
       toast.error("Không tải được đủ câu hỏi của bài này. Tải lại trang rồi thử lại.");
       return null;
     }
-    return runSave(() => saveTeacherExercise({ quizId, title: exercise.title, kind, questions, timeLimitMinutes: exercise.durationMinutes }));
+    return runSave(() => saveTeacherExercise({ quizId, title: exercise.title, kind, questions, timeLimitMinutes: 0 }));
   }
 
   function closeDialog() {

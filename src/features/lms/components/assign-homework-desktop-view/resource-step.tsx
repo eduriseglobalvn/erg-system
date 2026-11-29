@@ -41,7 +41,7 @@ export function ResourceSelectionStep({ model }: { model: AssignHomeworkControll
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Typography component="span" variant="body2" sx={{ ...pillSx, bgcolor: ergEnterpriseTokens.color.primarySofter }}>{attemptLimit} lần làm</Typography>
-            <Typography component="span" variant="body2" sx={{ ...pillSx, border: 1, borderColor: "primary.main" }}>{maxDurationMinutes} phút tối đa</Typography>
+            <Typography component="span" variant="body2" sx={{ ...pillSx, border: 1, borderColor: "primary.main" }}>{maxDurationMinutes > 0 ? `${maxDurationMinutes} phút tối đa` : "Không giới hạn thời gian"}</Typography>
           </Box>
         </Box>
       </Box>

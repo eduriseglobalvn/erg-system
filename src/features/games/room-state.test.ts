@@ -97,4 +97,13 @@ describe("room state machine", () => {
     expect(selectHostScreen(state)).toBe("ENDED");
     expect(selectHostScreen({ ...state, phase: "CANCELLED" })).toBe("CANCELLED");
   });
+
+  it("applies a socket error without seq and keeps lastSeq", () => {
+    const state = run([
+      { type: "room.state", seq: 9, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me } },
+      { type: "error", data: { code: "FORBIDDEN", message: "no" } },
+    ]);
+    expect(state.error?.code).toBe("FORBIDDEN");
+    expect(state.lastSeq).toBe(9);
+  });
 });

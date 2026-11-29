@@ -15,7 +15,6 @@ describe("ExerciseQuestionDetailDialog", () => {
     difficulty: "easy",
     status: "published",
     questionCount: 2,
-    durationMinutes: 15,
     updatedAt: "2026-11-02",
     assignedCount: 1,
     tags: ["IC3", "Level 1"],
