@@ -114,4 +114,27 @@ describe("realtime client", () => {
     vi.advanceTimersByTime(60_000);
     expect(FakeSocket.instances).toHaveLength(1);
   });
+
+  it("drops a silent socket on the next ping tick and reconnects", () => {
+    const { statuses } = setup();
+    last().open();
+    vi.advanceTimersByTime(1000); // ping sent, nothing comes back
+    expect(last().frames().at(-1)).toEqual({ op: "ping" });
+    vi.advanceTimersByTime(1000);
+    expect(last().readyState).toBe(3);
+    expect(statuses.at(-1)).toEqual(["reconnecting", 1]);
+    vi.advanceTimersByTime(100);
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
+  it("keeps a socket that answers", () => {
+    setup();
+    last().open();
+    for (let tick = 0; tick < 3; tick += 1) {
+      vi.advanceTimersByTime(1000);
+      last().receive({ op: "pong" });
+    }
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(last().readyState).toBe(1);
+  });
 });

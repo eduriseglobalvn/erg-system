@@ -35,7 +35,8 @@ export const REALTIME_MAX_RETRIES = 5;
 // Cloudflare closes a tunnel connection idle for 100 s; a ping keeps it open.
 const PING_MS = 25_000;
 const FAILED_RETRY_MS = 30_000;
-const defaultBackoff = (attempt: number) => Math.min(500 * 2 ** (attempt - 1), 8000);
+// Random 50–100 % so a whole class does not reconnect in the same instant after a server restart.
+const defaultBackoff = (attempt: number) => Math.min(500 * 2 ** (attempt - 1), 8000) * (0.5 + Math.random() / 2);
 
 /** `https://api.x` -> `wss://api.x/ws`; a relative base (dev proxy) uses the page origin. */
 export function toWebSocketUrl(apiBase: string, socketPath: string): string {
@@ -84,16 +85,27 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
     setStatus(attempt === 0 ? "connecting" : status === "failed" ? "failed" : "reconnecting");
     const current = new Impl(options.url);
     socket = current;
+    let heard = true;
     current.onopen = () => {
       if (socket !== current) return;
       attempt = 0;
       status = "open"; // subs go out before onStatus, so a handler may send right away
       for (const [topic, handlers] of topics) sub(topic, handlers);
       setStatus("open");
-      pingTimer = setInterval(() => write({ op: "ping" }), options.pingMs ?? PING_MS);
+      pingTimer = setInterval(() => {
+        // Nothing (not even the last pong) since the previous ping: the link is dead though no close came.
+        if (!heard) {
+          current.close();
+          lost(current);
+          return;
+        }
+        heard = false;
+        write({ op: "ping" });
+      }, options.pingMs ?? PING_MS);
     };
     current.onmessage = (event) => {
       if (socket !== current || typeof event.data !== "string") return;
+      heard = true;
       let frame: RealtimeFrame;
       try {
         frame = JSON.parse(event.data) as RealtimeFrame;
@@ -109,16 +121,18 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
       }
       if (!frame.op) handlers.onFrame(frame);
     };
-    current.onclose = () => {
-      if (socket !== current) return;
-      socket = null;
-      stopTimers();
-      if (topics.size === 0) return;
-      attempt += 1;
-      const failed = attempt > maxRetries;
-      setStatus(failed ? "failed" : "reconnecting");
-      retryTimer = setTimeout(connect, failed ? FAILED_RETRY_MS : backoff(attempt));
-    };
+    current.onclose = () => lost(current);
+  }
+
+  function lost(current: WebSocket) {
+    if (socket !== current) return;
+    socket = null;
+    stopTimers();
+    if (topics.size === 0) return;
+    attempt += 1;
+    const failed = attempt > maxRetries;
+    setStatus(failed ? "failed" : "reconnecting");
+    retryTimer = setTimeout(connect, failed ? FAILED_RETRY_MS : backoff(attempt));
   }
 
   function disconnect() {
@@ -160,6 +174,11 @@ let shared: ReturnType<typeof createRealtimeClient> | null = null;
 
 /** The tab's shared socket to `/ws`, created on first use. */
 export function realtimeClient() {
-  shared ??= createRealtimeClient({ url: toWebSocketUrl(getApiBase(), API_ENDPOINTS.realtime.socket) });
+  if (!shared) {
+    const client = createRealtimeClient({ url: toWebSocketUrl(getApiBase(), API_ENDPOINTS.realtime.socket) });
+    // Back on the network: reconnect now instead of waiting out the backoff.
+    window.addEventListener("online", () => client.retryNow());
+    shared = client;
+  }
   return shared;
 }
