@@ -71,8 +71,7 @@ export const AMS_MENU_GROUPS: MenuGroup[] = [
   {
     label: "Nhân sự",
     items: [
-      // Timekeeping lives in the teacher workspace until AMS gets its own screen.
-      item("ams-timekeeping", "Chấm công", "/teacher/timekeeping", AccessTimeRoundedIcon),
+      item("ams-timekeeping", "Chấm công", amsPath("/timekeeping"), AccessTimeRoundedIcon),
       item("ams-roles", "Người dùng & quyền", amsPath("/roles"), PeopleAltRoundedIcon),
     ],
   },

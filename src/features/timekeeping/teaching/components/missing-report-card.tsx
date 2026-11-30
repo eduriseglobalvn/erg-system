@@ -3,7 +3,7 @@ import Link from "@mui/material/Link";
 import { useNavigate } from "@tanstack/react-router";
 
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import type { MyTeachingMonth } from "../../api/timekeeping-teaching-api";
 import { dayMonthVi, hhmm, mondayOf, periodRangeLabel, weekdayLong } from "../domain/teaching-model";
 
@@ -14,7 +14,8 @@ type Missing = NonNullable<MyTeachingMonth["missingReports"]>[number];
 /** «Báo giảng ngay ›» / «Báo giảng ›» opens Sổ đầu bài on the week of that period. */
 function useOpenLog() {
   const navigate = useNavigate();
-  return (m: Missing) => void navigate({ href: teacherPath(`/class-log?tab=teacher&week=${mondayOf(m.date ?? "")}`) });
+  const toPath = useTimekeepingPath();
+  return (m: Missing) => void navigate({ href: toPath(`/class-log?tab=teacher&week=${mondayOf(m.date ?? "")}`) });
 }
 
 const link = { ...t.type.smallStrong, textDecoration: "none" } as const;

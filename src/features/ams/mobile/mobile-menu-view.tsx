@@ -20,7 +20,7 @@ const GROUPS: Array<{ label: string; items: Array<{ label: string; path: string 
   {
     label: "Cá nhân",
     items: [
-      { label: "Chấm công, đơn từ, bảng công", path: "/teacher/timekeeping" },
+      { label: "Chấm công, đơn từ, bảng công", path: "/ams/timekeeping" },
       { label: "Đồng bộ và dữ liệu trong máy", path: "/ams/m/sync" },
     ],
   },

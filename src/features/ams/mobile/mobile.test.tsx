@@ -52,7 +52,7 @@ describe("phone screens", () => {
     expect(screen.getByRole("heading", { name: "Chào Mạnh" })).toBeTruthy();
     expect(await screen.findByText(amsTasks[0].title)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mở" }));
-    expect(nav.navigate).toHaveBeenCalledWith({ href: "/teacher/timekeeping" });
+    expect(nav.navigate).toHaveBeenCalledWith({ href: "/ams/timekeeping" });
   });
 
   it("scan: unknown code shows a not-found message, known code opens the asset", async () => {

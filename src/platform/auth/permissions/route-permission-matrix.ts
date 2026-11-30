@@ -174,6 +174,8 @@ const AMS_ENTRIES: readonly RoutePermissionEntry[] = [
   amsEntry("/ams/sheets", "ams.finance", "ams-finance"),
   amsEntry("/ams/roles", "ams.admin", "ams-admin", "manage"),
   amsEntry("/ams/catalog", "ams.admin", "ams-admin", "manage"),
+  amsEntry("/ams/timekeeping", "timekeeping.self", "timekeeping", "self"),
+  amsEntry("/ams/timekeeping/approvals", "timekeeping.approve", "timekeeping", "approve"),
   amsEntry("/ams/activity-log", "ams.admin", "ams-admin", "read"),
   amsEntry("/ams/lots", "ams.manage", "ams-asset", "create"),
   amsEntry("/ams/assets/bulk-edit", "ams.manage", "ams-asset", "update"),

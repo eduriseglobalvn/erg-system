@@ -9,7 +9,7 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { todayInput } from "@/domain/formatters/format-date";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { useExplanationContext, useMyRequests } from "../../api/timekeeping-request-query";
 import { useTimekeepingMonth } from "../../api/timekeeping-query";
@@ -44,6 +44,7 @@ function Summary({ title, value, caption }: { title: string; value: string | nul
 export function MyRequestsPage() {
   const nav = useRequestsNav();
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const [filter, setFilter] = useState<Filter>("ALL");
   const today = todayInput();
   const month = useTimekeepingMonth(periodOf(new Date()));
@@ -55,7 +56,7 @@ export function MyRequestsPage() {
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 720, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1, mx: -1 }}>
-        <ErgIconButton label="Quay lại" onClick={() => void navigate({ href: teacherPath("/timekeeping") })}><ArrowBackIcon /></ErgIconButton>
+        <ErgIconButton label="Quay lại" onClick={() => void navigate({ href: toPath("/timekeeping") })}><ArrowBackIcon /></ErgIconButton>
         <Typography component="h1" sx={{ flex: 1, minWidth: 0 }} variant="h4">Đơn từ</Typography>
       </Box>
       <PunchCard sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", p: 0, "& > * + *": { borderLeft: 1, borderColor: "divider" } }}>

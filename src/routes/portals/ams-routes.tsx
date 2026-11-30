@@ -16,6 +16,24 @@ const amsMobileRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/ams/components/ams-mobile-frame"), "AmsMobileFrame"),
 });
 
+// Same screens as /teacher/timekeeping, reached from the AMS sidebar; the phone uses them through the shell dock.
+const timekeepingRoutes = (
+  [
+    ["", "AmsTimekeepingHomePage"],
+    ["/punch", "AmsTimekeepingPunchPage"],
+    ["/timesheet", "AmsTimekeepingTimesheetPage"],
+    ["/requests", "AmsTimekeepingRequestsPage"],
+    ["/approvals", "AmsTimekeepingApprovalsPage"],
+  ] as const
+).map(([suffix, name]) =>
+  createRoute({
+    getParentRoute: () => amsShellRoute,
+    path: `/ams/timekeeping${suffix}`,
+    staticData: permissionStaticData(`/ams/timekeeping${suffix}`, "AMS"),
+    component: lazyRouteComponent(() => import("@/features/ams/pages/timekeeping-pages"), name),
+  }),
+);
+
 const desktopRoutes = [
   createRoute({
     getParentRoute: () => amsShellRoute,
@@ -263,4 +281,4 @@ const mobileRoutes = [
 ];
 
 /** Children of `_authed`. */
-export const amsRoutes = [amsShellRoute.addChildren(desktopRoutes), amsMobileRoute.addChildren(mobileRoutes)];
+export const amsRoutes = [amsShellRoute.addChildren([...desktopRoutes, ...timekeepingRoutes]), amsMobileRoute.addChildren(mobileRoutes)];

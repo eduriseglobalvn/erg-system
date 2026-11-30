@@ -42,7 +42,7 @@ export function MobileHomeView() {
           icon={<AccessTimeRoundedIcon color="primary" />}
           meta="Chấm vào, chấm ra, đơn từ"
           title="Chấm công"
-          trailing={<ErgButton onClick={() => go("/teacher/timekeeping")} sx={{ minHeight: 44 }} variant="outlined">Mở</ErgButton>}
+          trailing={<ErgButton onClick={() => go("/ams/timekeeping")} sx={{ minHeight: 44 }} variant="outlined">Mở</ErgButton>}
         />
       </MobileCard>
       <MobileCard>
