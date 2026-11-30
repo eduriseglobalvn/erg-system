@@ -1,4 +1,6 @@
 import type {
+  AmsActivityEntry,
+  AmsActivityLogFilter,
   AmsAsset,
   AmsAssetEvent,
   AmsAuditRound,
@@ -80,6 +82,16 @@ function filterAssets(all: AmsAsset[], f: AssetListFilter): AmsPage<AmsAsset> {
   return { items: hit.slice(page * size, page * size + size), total: hit.length, page, size };
 }
 
+function filterActivity(all: AmsActivityEntry[], f: AmsActivityLogFilter): { items: AmsActivityEntry[]; total: number } {
+  const actor = f.actor?.trim().toLowerCase();
+  const hit = all.filter(
+    (e) => (!actor || e.actorName.toLowerCase().includes(actor)) && (!f.from || e.at.slice(0, 10) >= f.from) && (!f.to || e.at.slice(0, 10) <= f.to),
+  );
+  const size = f.size ?? 25;
+  const page = f.page ?? 0;
+  return { items: hit.slice(page * size, page * size + size), total: hit.length };
+}
+
 const post = <T>(path: ContractPath, body: unknown) => client().request<T>(path, { method: "POST", body: json(body) });
 
 export const amsApi = {
@@ -138,6 +150,8 @@ export const amsApi = {
     run((fx) => ({ ...fx.amsCaptureSession, id }), () => client().request(ams.captureSession(id))),
   listTasks: (): Promise<AmsTask[]> => run((fx) => fx.amsTasks, () => client().request(ams.tasks)),
   listSheetLinks: (): Promise<AmsSheetLink[]> => run((fx) => fx.amsSheetLinks, () => client().request(ams.sheetLinks)),
+  listActivityLog: (filter: AmsActivityLogFilter = {}): Promise<{ items: AmsActivityEntry[]; total: number }> =>
+    run((fx) => filterActivity(fx.amsActivityLog, filter), () => client().request(withQuery(ams.activityLog, { ...filter }))),
   listRoleUsers: (): Promise<AmsRoleUser[]> => run((fx) => fx.amsRoleUsers, () => client().request(ams.roleUsers)),
 
   // Mutations. Fixture mode acknowledges without persisting: the data is static dev data.

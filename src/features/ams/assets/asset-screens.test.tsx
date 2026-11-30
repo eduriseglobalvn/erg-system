@@ -5,7 +5,7 @@ import { amsAssetEvents, amsAssets, amsCategories, amsContracts, amsLots, amsSch
 import { renderWithQuery } from "./test-utils";
 
 const mocks = vi.hoisted(() => ({
-  access: { role: "admin", canSeeCost: true, canManage: true, canAdmin: true },
+  access: { role: "admin", canSeeCost: true, canManage: true, canDelete: true, canAdmin: true },
   search: {} as Record<string, unknown>,
   navigate: vi.fn(),
   api: {} as Record<string, ReturnType<typeof vi.fn>>,
@@ -32,7 +32,7 @@ import { PurchaseLotView } from "./purchase-lot-view";
 const page = (items = amsAssets.slice(0, 3)) => ({ items, total: items.length, page: 0, size: 25 });
 
 beforeEach(() => {
-  mocks.access = { role: "admin", canSeeCost: true, canManage: true, canAdmin: true };
+  mocks.access = { role: "admin", canSeeCost: true, canManage: true, canDelete: true, canAdmin: true };
   mocks.search = {};
   mocks.navigate.mockReset();
   for (const k of Object.keys(mocks.api)) mocks.api[k].mockReset();
@@ -71,7 +71,7 @@ describe("AssetListView", () => {
   });
 
   it("hides the Nguyên giá column and cost totals when canSeeCost is false", async () => {
-    mocks.access = { role: "it_staff", canSeeCost: false, canManage: false, canAdmin: false };
+    mocks.access = { role: "it_staff", canSeeCost: false, canManage: false, canDelete: false, canAdmin: false };
     renderWithQuery(<AssetListView />);
     await screen.findByText(amsAssets[0].code);
     expect(screen.queryByText(/Nguyên giá/)).toBeNull();
@@ -94,7 +94,7 @@ describe("AssetDetailView", () => {
   });
 
   it("hides the depreciation tab without cost access", async () => {
-    mocks.access = { role: "it_staff", canSeeCost: false, canManage: false, canAdmin: false };
+    mocks.access = { role: "it_staff", canSeeCost: false, canManage: false, canDelete: false, canAdmin: false };
     renderWithQuery(<AssetDetailView assetId={amsAssets[0].id} />);
     await screen.findByText("Tổng quan");
     expect(screen.queryByText("Khấu hao")).toBeNull();

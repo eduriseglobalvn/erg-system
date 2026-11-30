@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { amsApi } from "@/features/ams/api/ams-api";
-import type { AmsIncident, AmsMovement, AssetListFilter } from "@/features/ams/api/ams-types";
+import type { AmsActivityLogFilter, AmsIncident, AmsMovement, AssetListFilter } from "@/features/ams/api/ams-types";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 
 export const amsKeys = {
@@ -31,6 +31,7 @@ export const amsKeys = {
   captureSession: (id: string) => [...amsKeys.all, "capture", id] as const,
   tasks: () => [...amsKeys.all, "tasks"] as const,
   sheetLinks: () => [...amsKeys.all, "sheet-links"] as const,
+  activityLog: (filter: AmsActivityLogFilter) => [...amsKeys.all, "activity-log", filter] as const,
   roleUsers: () => [...amsKeys.all, "role-users"] as const,
 };
 
@@ -62,6 +63,7 @@ export const useAmsPrintJob = (id: string) => useQuery({ queryKey: amsKeys.print
 export const useAmsCaptureSession = (id: string) => useQuery({ queryKey: amsKeys.captureSession(id), queryFn: () => amsApi.getCaptureSession(id), enabled: Boolean(id), refetchInterval: 10_000 });
 export const useAmsTasks = () => useQuery({ queryKey: amsKeys.tasks(), queryFn: () => amsApi.listTasks(), ...live });
 export const useAmsSheetLinks = () => useQuery({ queryKey: amsKeys.sheetLinks(), queryFn: () => amsApi.listSheetLinks(), ...live });
+export const useAmsActivityLog = (filter: AmsActivityLogFilter) => useQuery({ queryKey: amsKeys.activityLog(filter), queryFn: () => amsApi.listActivityLog(filter), ...live });
 export const useAmsRoleUsers = () => useQuery({ queryKey: amsKeys.roleUsers(), queryFn: () => amsApi.listRoleUsers(), ...live });
 
 /** Every AMS mutation refreshes all AMS reads: the lists are small and the screens cross-reference each other. */

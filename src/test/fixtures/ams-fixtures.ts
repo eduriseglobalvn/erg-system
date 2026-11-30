@@ -1,5 +1,6 @@
 // Dev fixtures for the AMS portal. Loaded only via `await import()` behind runtimeFixturesEnabled().
 import type {
+  AmsActivityEntry,
   AmsAsset,
   AmsAssetEvent,
   AmsAuditRound,
@@ -270,3 +271,11 @@ export function amsDepreciationSummary(period: string): AmsDepreciationSummary {
   const sum = (pick: (r: AmsDepreciationRow) => number) => rows.reduce((total, r) => total + pick(r), 0);
   return { period, closed: period < "2026-11", totalCost: sum((r) => r.cost), accumulated: sum((r) => r.accumulated), bookValue: sum((r) => r.bookValue), thisMonth: sum((r) => r.monthly) };
 }
+
+export const amsActivityLog: AmsActivityEntry[] = [
+  { id: "log-1", at: "2026-11-29T16:25:00+07:00", actorId: "u-3", actorName: "Đinh Quốc Huy", action: "label.pair", targetType: "asset", targetId: "ast-0301", summary: "Ghép tem với serial 4CE3251K7B" },
+  { id: "log-2", at: "2026-11-29T11:02:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "movement.approve", targetType: "movement", targetId: "mv-0032", summary: "Duyệt phiếu bàn giao PX-2026-032" },
+  { id: "log-3", at: "2026-11-28T09:40:00+07:00", actorId: "u-2", actorName: "Hoàng Đức Mạnh", action: "asset.delete", targetType: "asset", targetId: "ast-0299", summary: "Xoá tài sản nhập nhầm" },
+  { id: "log-4", at: "2026-11-27T15:15:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "role.assign", targetType: "user", targetId: "u-4", summary: "Gán vai trò Nhân viên IT cho Vũ Trọng Nghĩa" },
+  { id: "log-5", at: "2026-11-26T08:30:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "depreciation.close", targetType: "depreciation", targetId: "2026-10", summary: "Chốt kỳ khấu hao 10/2026" },
+];

@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({ dashboard: vi.fn() }));
 
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
 vi.mock("@/features/ams/hooks/use-ams-access", () => ({
-  useAmsAccess: () => ({ role: "manager", canSeeCost: access.canSeeCost, canManage: true, canAdmin: false }),
+  useAmsAccess: () => ({ role: "manager", canSeeCost: access.canSeeCost, canManage: true, canDelete: false, canAdmin: false }),
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 

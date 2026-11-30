@@ -50,6 +50,7 @@ export const ALLOWED_OUTSIDE_CONTRACT = new Map([
   ["/api/v1/ams/tasks", "AMS backend module chưa có, làm sau UI"],
   ["/api/v1/ams/sheet-links", "AMS backend module chưa có, làm sau UI"],
   ["/api/v1/ams/role-users", "AMS backend module chưa có, làm sau UI"],
+  ["/api/v1/ams/activity-log", "AMS backend module chưa có, làm sau UI"],
   ["/api/v1/ams/assets/bulk", "AMS backend module chưa có, làm sau UI"],
   ["/api/v1/ams/labels/pair", "AMS backend module chưa có, làm sau UI"],
   ["/api/v1/ams/audit-scans", "AMS backend module chưa có, làm sau UI"],

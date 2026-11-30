@@ -330,3 +330,22 @@ export interface AmsDepreciation {
   summary: AmsDepreciationSummary;
   rows: AmsDepreciationRow[];
 }
+
+export interface AmsActivityEntry {
+  id: string;
+  at: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  summary: string;
+}
+
+export interface AmsActivityLogFilter {
+  page?: number;
+  size?: number;
+  actor?: string;
+  from?: string;
+  to?: string;
+}

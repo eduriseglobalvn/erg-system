@@ -6,6 +6,7 @@ import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import DescriptionRoundedIcon from "@mui/icons-material/DescriptionRounded";
 import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
@@ -33,6 +34,7 @@ const REQUIRES: Record<string, keyof Pick<AmsAccess, "canSeeCost" | "canManage" 
   "/ams/sheets": "canSeeCost",
   "/ams/roles": "canAdmin",
   "/ams/catalog": "canAdmin",
+  "/ams/activity-log": "canAdmin",
 };
 
 const item = (id: string, label: string, path: string, icon: typeof HomeRoundedIcon): MenuItem => ({ id, label, path, icon: createElement(icon) });
@@ -79,6 +81,7 @@ export const AMS_MENU_GROUPS: MenuGroup[] = [
     items: [
       item("ams-sheets", "Google Sheets & xuất file", amsPath("/sheets"), TableChartRoundedIcon),
       item("ams-catalog", "Danh mục & quy tắc", amsPath("/catalog"), TuneRoundedIcon),
+      item("ams-activity-log", "Nhật ký hoạt động", amsPath("/activity-log"), HistoryRoundedIcon),
     ],
   },
 ];

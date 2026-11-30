@@ -129,6 +129,7 @@ describe("AMS permission rows", () => {
     ["/ams/assets", "ams.read"],
     ["/ams/depreciation", "ams.finance"],
     ["/ams/roles", "ams.admin"],
+    ["/ams/activity-log", "ams.admin"],
     ["/ams/assets/bulk-edit", "ams.manage"],
   ])("maps %s to %s", (path, permission) => {
     expect(routePermissionForPath(path, "AMS")?.permission).toBe(permission);

@@ -15,16 +15,21 @@ describe("useAmsAccess", () => {
 
   it("read only is it_staff without cost", () => {
     session.permissions = ["ams.read"];
-    expect(renderHook(() => useAmsAccess()).result.current).toEqual({ role: "it_staff", canSeeCost: false, canManage: false, canAdmin: false });
+    expect(renderHook(() => useAmsAccess()).result.current).toEqual({ role: "it_staff", canSeeCost: false, canManage: false, canDelete: false, canAdmin: false });
   });
 
-  it("manage + finance is manager with cost", () => {
-    session.permissions = ["ams.read", "ams.manage", "ams.finance"];
-    expect(renderHook(() => useAmsAccess()).result.current).toMatchObject({ role: "manager", canSeeCost: true, canManage: true, canAdmin: false });
+  it("manage + delete + finance is manager with cost", () => {
+    session.permissions = ["ams.read", "ams.manage", "ams.delete", "ams.finance"];
+    expect(renderHook(() => useAmsAccess()).result.current).toMatchObject({ role: "manager", canSeeCost: true, canManage: true, canDelete: true, canAdmin: false });
+  });
+
+  it("manage without delete is it_staff who cannot delete", () => {
+    session.permissions = ["ams.read", "ams.manage"];
+    expect(renderHook(() => useAmsAccess()).result.current).toMatchObject({ role: "it_staff", canManage: true, canDelete: false });
   });
 
   it("wildcard is admin with everything", () => {
     session.permissions = ["*"];
-    expect(renderHook(() => useAmsAccess()).result.current).toEqual({ role: "admin", canSeeCost: true, canManage: true, canAdmin: true });
+    expect(renderHook(() => useAmsAccess()).result.current).toEqual({ role: "admin", canSeeCost: true, canManage: true, canDelete: true, canAdmin: true });
   });
 });

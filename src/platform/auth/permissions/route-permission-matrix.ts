@@ -59,6 +59,7 @@ export type RoutePermission =
   | "enterprise.connectors.sync"
   | "ams.read"
   | "ams.manage"
+  | "ams.delete"
   | "ams.finance"
   | "ams.admin";
 
@@ -173,6 +174,7 @@ const AMS_ENTRIES: readonly RoutePermissionEntry[] = [
   amsEntry("/ams/sheets", "ams.finance", "ams-finance"),
   amsEntry("/ams/roles", "ams.admin", "ams-admin", "manage"),
   amsEntry("/ams/catalog", "ams.admin", "ams-admin", "manage"),
+  amsEntry("/ams/activity-log", "ams.admin", "ams-admin", "read"),
   amsEntry("/ams/lots", "ams.manage", "ams-asset", "create"),
   amsEntry("/ams/assets/bulk-edit", "ams.manage", "ams-asset", "update"),
   amsEntry("/ams/handover", "ams.manage", "ams-movement", "create"),

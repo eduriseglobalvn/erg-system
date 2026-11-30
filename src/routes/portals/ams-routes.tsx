@@ -149,6 +149,12 @@ const desktopRoutes = [
     staticData: permissionStaticData("/ams/catalog", "AMS"),
     component: lazyRouteComponent(() => import("@/features/ams/pages/catalog-page"), "CatalogPage"),
   }),
+  createRoute({
+    getParentRoute: () => amsShellRoute,
+    path: "/ams/activity-log",
+    staticData: permissionStaticData("/ams/activity-log", "AMS"),
+    component: lazyRouteComponent(() => import("@/features/ams/pages/activity-log-page"), "ActivityLogPage"),
+  }),
 ];
 
 const mobileRoutes = [

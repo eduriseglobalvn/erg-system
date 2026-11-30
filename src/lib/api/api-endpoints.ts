@@ -143,6 +143,7 @@ export const API_ENDPOINTS = {
     tasks: path(`${amsRoot}/tasks`),
     sheetLinks: path(`${amsRoot}/sheet-links`),
     roleUsers: path(`${amsRoot}/role-users`),
+    activityLog: path(`${amsRoot}/activity-log`),
     assetsBulk: path(`${amsRoot}/assets/bulk`),
     labelPair: path(`${amsRoot}/labels/pair`),
     auditScan: path(`${amsRoot}/audit-scans`),
