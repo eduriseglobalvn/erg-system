@@ -23,7 +23,6 @@ const timekeepingRoutes = (
     ["/punch", "AmsTimekeepingPunchPage"],
     ["/timesheet", "AmsTimekeepingTimesheetPage"],
     ["/requests", "AmsTimekeepingRequestsPage"],
-    ["/approvals", "AmsTimekeepingApprovalsPage"],
   ] as const
 ).map(([suffix, name]) =>
   createRoute({

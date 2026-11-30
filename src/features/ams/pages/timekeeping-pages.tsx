@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import {
-  TeacherTimekeepingApprovalsRoute,
   TeacherTimekeepingHomeRoute,
   TeacherTimekeepingPunchRoute,
   TeacherTimekeepingRequestsRoute,
@@ -20,4 +19,3 @@ export const AmsTimekeepingHomePage = () => inAms(<TeacherTimekeepingHomeRoute /
 export const AmsTimekeepingPunchPage = () => inAms(<TeacherTimekeepingPunchRoute />);
 export const AmsTimekeepingTimesheetPage = () => inAms(<TeacherTimekeepingTimesheetRoute />);
 export const AmsTimekeepingRequestsPage = () => inAms(<TeacherTimekeepingRequestsRoute />);
-export const AmsTimekeepingApprovalsPage = () => inAms(<TeacherTimekeepingApprovalsRoute />);
