@@ -78,6 +78,10 @@ export const WORKSPACE_META: Record<
 };
 
 function WorkspaceTile({ workspace, size }: { workspace: Workspace; size: number }) {
+  // AMS has its own brand mark (same file as its PWA icon).
+  if (workspace === "AMS") {
+    return <Box alt="" component="img" src="/ams-icon-192.png" sx={{ borderRadius: NAV_ITEM_RADIUS, display: "block", flexShrink: 0, height: size, width: size }} />;
+  }
   return (
     <Box sx={{ ...brandTileSx(size), "& .MuiSvgIcon-root": { fontSize: NAV_ICON_SIZE } }}>
       {WORKSPACE_META[workspace].icon}
