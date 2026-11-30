@@ -4,11 +4,13 @@ import type {
   AmsAsset,
   AmsAssetEvent,
   AmsAuditRound,
+  AmsAuditRoundInput,
   AmsAuditScanInput,
   AmsBulkUpdateInput,
   AmsCaptureSession,
   AmsCategory,
   AmsContract,
+  AmsContractInput,
   AmsCreateLotInput,
   AmsCreateMovementInput,
   AmsDashboard,
@@ -17,15 +19,20 @@ import type {
   AmsLot,
   AmsMinutes,
   AmsMovement,
+  AmsMovementTargetStatus,
   AmsOnboardInput,
+  AmsOnboardResult,
   AmsPage,
   AmsPairLabelInput,
   AmsPrintJob,
   AmsReportIncidentInput,
   AmsRoleUser,
   AmsRoom,
+  AmsRoomInput,
   AmsSchool,
   AmsSheetLink,
+  AmsSheetLinkInput,
+  AmsSignMovementInput,
   AmsTask,
   AssetListFilter,
 } from "@/features/ams/api/ams-types";
@@ -178,8 +185,53 @@ export const amsApi = {
       () => client().request(ams.incident(id), { method: "PATCH", body: json(patch) }),
     ),
   pairLabel: (input: AmsPairLabelInput): Promise<void> => run(() => undefined, () => post(ams.labelPair, input)),
-  recordAuditScan: (input: AmsAuditScanInput): Promise<void> => run(() => undefined, () => post(ams.auditScan, input)),
-  onboardAssets: (input: AmsOnboardInput): Promise<void> => run(() => undefined, () => post(ams.onboard, input)),
-  closeDepreciation: (period: string): Promise<void> =>
-    run(() => undefined, () => post(ams.depreciationClose(period), {})),
+  recordAuditScan: (input: AmsAuditScanInput): Promise<AmsAuditRound> =>
+    run((fx) => fx.amsAuditRounds[0], () => post(ams.auditScan, input)),
+  onboardAssets: (input: AmsOnboardInput): Promise<AmsOnboardResult> =>
+    run(() => ({ created: input.rows.length, skipped: 0 }), () => post(ams.onboard, input)),
+  closeDepreciation: (period: string): Promise<AmsDepreciation> =>
+    run((fx) => ({ summary: { ...fx.amsDepreciationSummary(period), closed: true }, rows: fx.amsDepreciationRows() }), () => post(ams.depreciationClose(period), {})),
+
+  changeMovementStatus: (id: string, status: AmsMovementTargetStatus): Promise<AmsMovement> =>
+    run((fx) => ({ ...need(fx.amsMovements.find((m) => m.id === id), "phiếu"), status }), () => post(ams.movementStatus(id), { status })),
+  /** Multipart: the assets only move once this succeeds. */
+  signMovement: (id: string, input: AmsSignMovementInput): Promise<AmsMovement> =>
+    run(
+      (fx) => ({ ...need(fx.amsMovements.find((m) => m.id === id), "phiếu"), status: "signed" as const }),
+      () => {
+        const form = new FormData();
+        form.set("signerName", input.signerName);
+        form.set("signature", input.signature, "signature.png");
+        if (input.minutes) form.set("minutes", input.minutes, "minutes.pdf");
+        return client().request(ams.movementSign(id), { method: "POST", body: form });
+      },
+    ),
+  createAuditRound: (input: AmsAuditRoundInput): Promise<AmsAuditRound> =>
+    run((fx) => ({ ...fx.amsAuditRounds[0], id: "audit-new", status: "planned" as const, dueDate: input.dueDate }), () => post(ams.auditRounds, input)),
+  finishAuditRound: (id: string): Promise<AmsAuditRound> =>
+    run((fx) => ({ ...need(fx.amsAuditRounds.find((r) => r.id === id), "đợt kiểm kê"), status: "done" as const }), () => post(ams.auditRoundFinish(id), {})),
+
+  createRoom: (schoolId: string, input: AmsRoomInput): Promise<AmsRoom> =>
+    run((fx) => ({ ...fx.amsRooms[0], id: "room-new", schoolId, ...input }), () => post(ams.rooms(schoolId), input)),
+  updateRoom: (id: string, input: AmsRoomInput): Promise<AmsRoom> =>
+    run((fx) => ({ ...need(fx.amsRooms.find((r) => r.id === id), "phòng máy"), ...input }), () => client().request(ams.room(id), { method: "PATCH", body: json(input) })),
+  deleteRoom: (id: string): Promise<void> => run(() => undefined, () => client().request(ams.room(id), { method: "DELETE" })),
+  createContract: (input: AmsContractInput): Promise<AmsContract> =>
+    run((fx) => ({ ...fx.amsContracts[0], id: "ct-new", ...input }) as AmsContract, () => post(ams.contracts, input)),
+  updateContract: (id: string, input: AmsContractInput): Promise<AmsContract> =>
+    run((fx) => ({ ...need(fx.amsContracts.find((c) => c.id === id), "hợp đồng"), ...input }) as AmsContract, () => client().request(ams.contract(id), { method: "PATCH", body: json(input) })),
+  deleteContract: (id: string): Promise<void> => run(() => undefined, () => client().request(ams.contract(id), { method: "DELETE" })),
+  /** Scan goes to Google Drive; the server answers 503 AMS_DRIVE_NOT_CONFIGURED when Drive is not set up. */
+  attachContractDocument: (id: string, file: File): Promise<AmsContract> =>
+    run(
+      (fx) => need(fx.amsContracts.find((c) => c.id === id), "hợp đồng"),
+      () => {
+        const form = new FormData();
+        form.set("file", file);
+        return client().request(ams.contractDocument(id), { method: "POST", body: form });
+      },
+    ),
+  addSheetLink: (input: AmsSheetLinkInput): Promise<AmsSheetLink> =>
+    run((fx) => ({ ...fx.amsSheetLinks[0], id: "sl-new", ...input }), () => post(ams.sheetLinks, input)),
+  deleteSheetLink: (id: string): Promise<void> => run(() => undefined, () => client().request(ams.sheetLink(id), { method: "DELETE" })),
 };

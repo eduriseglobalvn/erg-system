@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   listMovements: vi.fn(),
   listAssets: vi.fn(),
   createMovement: vi.fn(),
+  changeMovementStatus: vi.fn(),
 }));
 
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
@@ -45,7 +46,7 @@ const room: AmsRoom = {
     { seatNo: 4, assetIds: [], state: "empty" },
   ],
 };
-const contract: AmsContract = { id: "c1", code: "HĐT-2026-03", kind: "rental", schoolId: "s1", schoolName: LONG, startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active" };
+const contract: AmsContract = { id: "c1", code: "HĐT-2026-03", kind: "rental", schoolId: "s1", schoolName: LONG, startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active", documentUrl: null, documentName: null };
 const asset = { id: "a1", code: "ERG-PC-0001", model: "Dell 7010", serial: "SN1", status: "in_stock" };
 
 function renderUi(ui: ReactElement) {
@@ -66,6 +67,7 @@ beforeEach(() => {
   api.listMovements.mockResolvedValue([]);
   api.listAssets.mockResolvedValue({ items: [asset], total: 1, page: 1, size: 200 });
   api.createMovement.mockResolvedValue({});
+  api.changeMovementStatus.mockResolvedValue({});
 });
 
 describe("SchoolList", () => {
@@ -151,6 +153,7 @@ describe("HandoverWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gửi quản lý duyệt" }));
     await waitFor(() => expect(api.createMovement).toHaveBeenCalled());
     expect(api.createMovement.mock.calls[0][0]).toMatchObject({ kind: "handover", schoolId: "s1", assetIds: ["a1"] });
+    await waitFor(() => expect(api.changeMovementStatus).toHaveBeenCalledWith(undefined, "pending_approval"));
     expect(await screen.findByText("Đã gửi duyệt, chờ thực hiện")).toBeTruthy();
   });
 });

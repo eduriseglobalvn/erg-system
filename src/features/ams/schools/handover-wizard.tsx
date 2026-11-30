@@ -9,6 +9,7 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgSearchField, ErgSelect, ErgStatusChip } from "@/components/erg-mui";
 import { useAmsAssets, useAmsContracts, useAmsCreateMovementMutation, useAmsRooms, useAmsSchools } from "@/features/ams/api/ams-query";
+import { amsErrorMessage } from "@/features/ams/utils/ams-errors";
 import { AmsCard, AmsKeyValue, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { CONTRACT_KIND } from "@/features/ams/schools/schools-common";
 
@@ -120,7 +121,7 @@ export function HandoverWizard() {
           )}
         </Box>
       ) : null}
-      {create.isError ? <Typography color="error" role="alert" sx={{ mt: 1 }} variant="body2">Không gửi được, thử lại.</Typography> : null}
+      {create.isError ? <Typography color="error" role="alert" sx={{ mt: 1 }} variant="body2">{amsErrorMessage(create.error, "Không gửi được, thử lại.")}</Typography> : null}
     </AmsPageFrame>
   );
 }

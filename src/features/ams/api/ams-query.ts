@@ -75,7 +75,14 @@ function useAmsMutation<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData
 type Api = typeof amsApi;
 export const useAmsCreateLotMutation = () => useAmsMutation((input: Parameters<Api["createLot"]>[0]) => amsApi.createLot(input));
 export const useAmsBulkUpdateAssetsMutation = () => useAmsMutation((input: Parameters<Api["bulkUpdateAssets"]>[0]) => amsApi.bulkUpdateAssets(input));
-export const useAmsCreateMovementMutation = () => useAmsMutation((input: Parameters<Api["createMovement"]>[0]) => amsApi.createMovement(input));
+/** Both callers are "send for approval": the backend creates a draft, so the submit step follows. */
+export const useAmsCreateMovementMutation = () =>
+  useAmsMutation(async (input: Parameters<Api["createMovement"]>[0]) => {
+    const draft = await amsApi.createMovement(input);
+    return amsApi.changeMovementStatus(draft.id, "pending_approval");
+  });
+export const useAmsSignMovementMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["signMovement"]>[1] }) => amsApi.signMovement(vars.id, vars.input));
 export const useAmsReportIncidentMutation = () => useAmsMutation((input: Parameters<Api["reportIncident"]>[0]) => amsApi.reportIncident(input));
 export const useAmsUpdateIncidentMutation = () =>
   useAmsMutation((vars: { id: string; patch: Parameters<Api["updateIncident"]>[1] }) => amsApi.updateIncident(vars.id, vars.patch));

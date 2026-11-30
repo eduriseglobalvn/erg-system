@@ -109,6 +109,9 @@ export interface AmsContract {
   assetCount: number;
   monthlyFee: number | null;
   status: "draft" | "active" | "ended";
+  /** Scanned contract on Google Drive, once uploaded. */
+  documentUrl: string | null;
+  documentName: string | null;
 }
 
 export interface AmsMovement {
@@ -124,6 +127,8 @@ export interface AmsMovement {
   createdAt: string;
   createdByName: string;
   minutesId: string | null;
+  /** Five-minute signed link; only filled when a single movement is read. */
+  signatureUrl: string | null;
 }
 
 export interface AmsMinutes {
@@ -272,12 +277,16 @@ export interface AssetListFilter {
   categoryId?: string;
   schoolId?: string;
   ownership?: AssetOwnership;
+  roomId?: string;
+  lotId?: string;
+  warranty?: "active" | "expiring" | "expired" | "none";
   page?: number;
   size?: number;
 }
 
+/** Null or absent leaves the field unchanged; a blank string clears a text field. */
 export type AmsAssetBulkChanges = Partial<Pick<AmsAsset, "ownership" | "contractId" | "ownerUserName" | "warrantyUntil" | "cost" | "note">> & {
-  depreciationMonths?: number;
+  depreciationMonths?: number | null;
 };
 
 export interface AmsBulkUpdateInput {
@@ -299,6 +308,17 @@ export interface AmsCreateMovementInput {
   contractId?: string | null;
   roomId?: string | null;
   note?: string;
+  /** Borrower of a lend. */
+  toName?: string;
+}
+
+export type AmsMovementTargetStatus = "pending_approval" | "approved" | "installing" | "cancelled";
+
+export interface AmsSignMovementInput {
+  signerName: string;
+  signature: Blob;
+  /** Optional minutes PDF. */
+  minutes?: Blob;
 }
 
 export interface AmsReportIncidentInput {
@@ -306,6 +326,8 @@ export interface AmsReportIncidentInput {
   title: string;
   severity: AmsIncident["severity"];
   photoCount?: number;
+  /** Defaults to staff on the server. */
+  source?: AmsIncident["source"];
 }
 
 export interface AmsPairLabelInput {
@@ -317,6 +339,65 @@ export interface AmsAuditScanInput {
   roundId: string;
   roomId: string;
   assetCode: string;
+}
+
+export interface AmsAuditRoundInput {
+  schoolId: string;
+  dueDate: string;
+}
+
+export interface AmsRoomInput {
+  name?: string;
+  seatCount?: number;
+  rows?: number;
+  cols?: number;
+}
+
+export interface AmsContractInput {
+  kind?: AmsContract["kind"];
+  schoolId?: string;
+  startDate?: string;
+  endDate?: string | null;
+  monthlyFee?: number | null;
+  status?: AmsContract["status"];
+}
+
+export interface AmsSheetLinkInput {
+  title: string;
+  url: string;
+  tabs: string[];
+  schedule: string;
+}
+
+/** Null or absent leaves the field unchanged; a blank string clears a text field. Location changes only through movements. */
+export interface AmsAssetPatch {
+  model?: string;
+  serial?: string;
+  boardUuid?: string;
+  status?: AssetStatus;
+  ownership?: AssetOwnership;
+  ownerUserName?: string;
+  contractId?: string;
+  purchaseDate?: string;
+  acceptanceDate?: string;
+  cost?: number;
+  depreciationMonths?: number;
+  warrantyUntil?: string;
+  note?: string;
+}
+
+/** What the unauthenticated QR page may show. */
+export interface AmsPublicAsset {
+  code: string;
+  categoryName: string;
+  model: string;
+  status: AssetStatus;
+  schoolName: string | null;
+}
+
+export interface AmsOnboardResult {
+  created: number;
+  skipped: number;
 }
 
 export interface AmsOnboardInput {

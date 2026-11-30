@@ -4,11 +4,12 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgTextField } from "@/components/erg-mui";
-import { useAmsMovement } from "@/features/ams/api/ams-query";
+import { useAmsMovement, useAmsSignMovementMutation } from "@/features/ams/api/ams-query";
 import { AmsKeyValue, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, useGo } from "@/features/ams/mobile/mobile-ui";
 import { SignaturePad } from "@/features/ams/mobile/signature-pad";
+import { amsErrorMessage } from "@/features/ams/utils/ams-errors";
 import { movementKindLabel } from "@/features/ams/utils/ams-format";
 
 export function MobileSignView({ movementId }: { movementId: string }) {
@@ -19,8 +20,13 @@ export function MobileSignView({ movementId }: { movementId: string }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [checked, setChecked] = useState(false);
-  // shortcut: no minutes-signing endpoint yet, so the PNG stays in memory; upload it once the backend takes it.
-  const [signature, setSignature] = useState<string | null>(null);
+  const sign = useAmsSignMovementMutation();
+  const submit = () =>
+    canvasRef.current?.toBlob((blob) => {
+      if (!blob) return;
+      const signerName = [name.trim(), role.trim()].filter(Boolean).join(", ");
+      sign.mutate({ id: movementId, input: { signerName, signature: blob } });
+    }, "image/png");
 
   const canConfirm = inked && checked && name.trim().length > 0;
 
@@ -47,12 +53,11 @@ export function MobileSignView({ movementId }: { movementId: string }) {
               sx={{ mt: 1 }}
             />
           </MobileCard>
-          {signature ? (
-            <Typography role="status" sx={{ mb: 1.5 }} variant="body2">
-              Đã ghi nhận chữ ký của {name.trim()}{role.trim() ? `, ${role.trim()}` : ""}. Chữ ký chưa gửi lên máy chủ.
-            </Typography>
+          {sign.isSuccess ? (
+            <Typography role="status" sx={{ mb: 1.5 }} variant="body2">Đã ký nhận, thiết bị đã được cập nhật theo phiếu {mv.code}.</Typography>
           ) : null}
-          <ErgButton disabled={!canConfirm} fullWidth onClick={() => setSignature(canvasRef.current?.toDataURL("image/png") ?? "")} sx={{ minHeight: 48, mb: 1 }} variant="contained">Xác nhận đã nhận</ErgButton>
+          {sign.isError ? <Typography color="error" role="alert" sx={{ mb: 1.5 }} variant="body2">{amsErrorMessage(sign.error, "Chưa gửi được chữ ký, thử lại.")}</Typography> : null}
+          <ErgButton disabled={!canConfirm || sign.isSuccess} fullWidth loading={sign.isPending} onClick={submit} sx={{ minHeight: 48, mb: 1 }} variant="contained">Xác nhận đã nhận</ErgButton>
           <ErgButton fullWidth onClick={() => go(`/ams/m/install/${mv.id}`)} sx={{ minHeight: 48 }} variant="outlined">Quay lại lắp máy</ErgButton>
         </>
       )}

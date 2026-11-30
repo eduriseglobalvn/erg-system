@@ -8,6 +8,7 @@ import { ErgButton, ErgTextField } from "@/components/erg-mui";
 import { amsApi } from "@/features/ams/api/ams-api";
 import { useAmsCreateMovementMutation, useAmsSchools } from "@/features/ams/api/ams-query";
 import type { AmsAsset, AmsCreateMovementInput } from "@/features/ams/api/ams-types";
+import { amsErrorMessage } from "@/features/ams/utils/ams-errors";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, MobileChoice, monoSx, useGo } from "@/features/ams/mobile/mobile-ui";
 import { MobileScanInput } from "@/features/ams/mobile/scan-input";
@@ -86,7 +87,7 @@ export function MobileMoveView() {
       <ErgButton disabled={!ready} fullWidth loading={create.isPending} onClick={submit} sx={{ minHeight: 48 }} variant="contained">
         {`Gửi duyệt ${mode === "recall" ? "thu hồi" : "điều chuyển"} ${items.length} thiết bị`}
       </ErgButton>
-      {create.isError ? <Typography color="error" role="alert" sx={{ mt: 1 }} variant="body2">Không gửi được. Thử lại.</Typography> : null}
+      {create.isError ? <Typography color="error" role="alert" sx={{ mt: 1 }} variant="body2">{amsErrorMessage(create.error, "Không gửi được. Thử lại.")}</Typography> : null}
     </>
   );
 }

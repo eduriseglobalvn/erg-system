@@ -163,18 +163,18 @@ export const amsLots: AmsLot[] = [
 ];
 
 export const amsContracts: AmsContract[] = [
-  { id: "ct-hdlk-2025-05", code: "HĐLK-2025-05", kind: "partnership", schoolId: "sch-tran-phu", schoolName: "THCS Trần Phú", startDate: "2025-08-25", endDate: "2028-08-24", assetCount: 84, monthlyFee: null, status: "active" },
-  { id: "ct-hdt-2026-03", code: "HĐT-2026-03", kind: "rental", schoolId: "sch-chu-van-an", schoolName: "THCS Chu Văn An", startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active" },
-  { id: "ct-hdlk-2025-02", code: "HĐLK-2025-02", kind: "partnership", schoolId: "sch-nguyen-du", schoolName: "THCS Nguyễn Du", startDate: "2025-03-01", endDate: "2028-02-28", assetCount: 96, monthlyFee: null, status: "active" },
-  { id: "ct-hdm-2026-01", code: "HĐM-2026-01", kind: "sale", schoolId: "sch-vo-thi-sau", schoolName: "TH Võ Thị Sáu", startDate: "2026-09-10", endDate: null, assetCount: 82, monthlyFee: null, status: "draft" },
+  { id: "ct-hdlk-2025-05", code: "HĐLK-2025-05", kind: "partnership", schoolId: "sch-tran-phu", schoolName: "THCS Trần Phú", startDate: "2025-08-25", endDate: "2028-08-24", assetCount: 84, monthlyFee: null, status: "active", documentUrl: null, documentName: null },
+  { id: "ct-hdt-2026-03", code: "HĐT-2026-03", kind: "rental", schoolId: "sch-chu-van-an", schoolName: "THCS Chu Văn An", startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active", documentUrl: null, documentName: null },
+  { id: "ct-hdlk-2025-02", code: "HĐLK-2025-02", kind: "partnership", schoolId: "sch-nguyen-du", schoolName: "THCS Nguyễn Du", startDate: "2025-03-01", endDate: "2028-02-28", assetCount: 96, monthlyFee: null, status: "active", documentUrl: null, documentName: null },
+  { id: "ct-hdm-2026-01", code: "HĐM-2026-01", kind: "sale", schoolId: "sch-vo-thi-sau", schoolName: "TH Võ Thị Sáu", startDate: "2026-09-10", endDate: null, assetCount: 82, monthlyFee: null, status: "draft", documentUrl: null, documentName: null },
 ];
 
 export const amsMovements: AmsMovement[] = [
-  { id: "mv-031", code: "PX-2026-031", kind: "handover", status: "installing", fromLabel: "Kho ERG", toLabel: "TH Võ Thị Sáu · Phòng máy 1", schoolId: "sch-vo-thi-sau", assetCount: 82, createdAt: "2026-11-24T08:30:00+07:00", createdByName: "Phạm Thu Hằng", minutesId: null },
-  { id: "mv-030", code: "PX-2026-030", kind: "recall", status: "signed", fromLabel: "TH Kim Đồng", toLabel: "Kho ERG", schoolId: "sch-kim-dong", assetCount: 5, createdAt: "2026-11-18T14:00:00+07:00", createdByName: "Đinh Quốc Huy", minutesId: "min-018" },
-  { id: "mv-029", code: "PX-2026-029", kind: "transfer", status: "pending_approval", fromLabel: "THCS Nguyễn Du", toLabel: "THCS Chu Văn An", schoolId: "sch-chu-van-an", assetCount: 10, createdAt: "2026-11-20T09:15:00+07:00", createdByName: "Hoàng Đức Mạnh", minutesId: null },
-  { id: "mv-028", code: "PX-2026-028", kind: "lend", status: "approved", fromLabel: "Kho ERG", toLabel: "Nguyễn Thị Lan (laptop)", schoolId: null, assetCount: 1, createdAt: "2026-11-12T10:00:00+07:00", createdByName: "Phạm Thu Hằng", minutesId: null },
-  { id: "mv-027", code: "PX-2026-027", kind: "handover", status: "draft", fromLabel: "Kho ERG", toLabel: "TH Lê Văn Tám", schoolId: "sch-le-van-tam", assetCount: 8, createdAt: "2026-11-10T16:45:00+07:00", createdByName: "Vũ Trọng Nghĩa", minutesId: null },
+  { id: "mv-031", code: "PX-2026-031", kind: "handover", status: "installing", fromLabel: "Kho ERG", toLabel: "TH Võ Thị Sáu · Phòng máy 1", schoolId: "sch-vo-thi-sau", assetCount: 82, createdAt: "2026-11-24T08:30:00+07:00", createdByName: "Phạm Thu Hằng", minutesId: null, signatureUrl: null },
+  { id: "mv-030", code: "PX-2026-030", kind: "recall", status: "signed", fromLabel: "TH Kim Đồng", toLabel: "Kho ERG", schoolId: "sch-kim-dong", assetCount: 5, createdAt: "2026-11-18T14:00:00+07:00", createdByName: "Đinh Quốc Huy", minutesId: "min-018", signatureUrl: null },
+  { id: "mv-029", code: "PX-2026-029", kind: "transfer", status: "pending_approval", fromLabel: "THCS Nguyễn Du", toLabel: "THCS Chu Văn An", schoolId: "sch-chu-van-an", assetCount: 10, createdAt: "2026-11-20T09:15:00+07:00", createdByName: "Hoàng Đức Mạnh", minutesId: null, signatureUrl: null },
+  { id: "mv-028", code: "PX-2026-028", kind: "lend", status: "approved", fromLabel: "Kho ERG", toLabel: "Nguyễn Thị Lan (laptop)", schoolId: null, assetCount: 1, createdAt: "2026-11-12T10:00:00+07:00", createdByName: "Phạm Thu Hằng", minutesId: null, signatureUrl: null },
+  { id: "mv-027", code: "PX-2026-027", kind: "handover", status: "draft", fromLabel: "Kho ERG", toLabel: "TH Lê Văn Tám", schoolId: "sch-le-van-tam", assetCount: 8, createdAt: "2026-11-10T16:45:00+07:00", createdByName: "Vũ Trọng Nghĩa", minutesId: null, signatureUrl: null },
 ];
 
 export const amsMinutes: AmsMinutes[] = [

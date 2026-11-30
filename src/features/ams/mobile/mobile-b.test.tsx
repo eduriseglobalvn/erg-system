@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   findByQr: vi.fn(),
   recordAuditScan: vi.fn(),
   createMovement: vi.fn(),
+  changeMovementStatus: vi.fn(),
   pairLabel: vi.fn(),
 }));
 
@@ -59,6 +60,7 @@ beforeEach(() => {
   api.recordAuditScan.mockResolvedValue(undefined);
   api.pairLabel.mockResolvedValue(undefined);
   api.createMovement.mockResolvedValue(amsMovements[0]);
+  api.changeMovementStatus.mockResolvedValue({});
 });
 
 const typeAndSubmit = (label: string, value: string) => {
