@@ -9,7 +9,7 @@ import {
   createMockPlayerTemplate,
 } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-project-defaults";
 import {
-  prependSlideToGroups,
+  insertSlideInGroups,
   appendSlidesToGroup,
   copySlideAs,
   getFirstNode,
@@ -59,10 +59,10 @@ export function useQuizEditorState(initialDraftDocument?: QuizEditorDraftDocumen
     setSelectedNode({ type: "slide", groupId, slideId });
   }
 
-  function insertSlide(nextSlide: QuizEditorSlide) {
+  function insertSlide(nextSlide: QuizEditorSlide, afterSlideId?: string | null) {
     const slideToInsert: QuizEditorSlide = { ...nextSlide, status: nextSlide.status ?? "unsaved" };
-    const groupId = prependSlideToGroups(groups, slideToInsert).groupId;
-    setGroups((currentGroups) => prependSlideToGroups(currentGroups, slideToInsert).groups);
+    const groupId = insertSlideInGroups(groups, slideToInsert, afterSlideId).groupId;
+    setGroups((currentGroups) => insertSlideInGroups(currentGroups, slideToInsert, afterSlideId).groups);
     setSelectedNode({ type: "slide", groupId, slideId: slideToInsert.id });
     return slideToInsert.id;
   }
@@ -90,8 +90,9 @@ export function useQuizEditorState(initialDraftDocument?: QuizEditorDraftDocumen
     setSelectedNode({ type: "slide", groupId: targetGroupId, slideId: importedSlides[0]!.id });
   }
 
-  function addQuestion(type: QuestionType) {
-    return insertSlide(buildQuestionSlide(type, quizProject, createId));
+  /** After `afterSlideId` when given (the editor's "Thêm câu"), otherwise after the last question. */
+  function addQuestion(type: QuestionType, afterSlideId?: string | null) {
+    return insertSlide(buildQuestionSlide(type, quizProject, createId), afterSlideId);
   }
 
   /** Puts a slide back as it was (undo of a type change), wherever the selection has moved since. */

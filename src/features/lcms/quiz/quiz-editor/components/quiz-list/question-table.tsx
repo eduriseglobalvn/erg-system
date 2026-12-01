@@ -30,7 +30,7 @@ const rowKey = (row: QuestionListRow) => `${row.topic?.quizId ?? ""}:${row.slide
 export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAssignTopic, onOpenRow, onAdd, onMove, onImportExcel, usage, onCreatePackage }: {
   rows: QuestionListRow[];
   topicLabel: string | null;
-  /** The question just added: tinted so it is easy to spot at the top. */
+  /** The question just added: tinted and scrolled into view. */
   highlightSlideId?: string | null;
   /** "Tất cả": the topics a question without one can be put in. */
   topics?: readonly { id: string; label: string }[];

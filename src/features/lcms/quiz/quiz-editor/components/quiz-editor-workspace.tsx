@@ -81,7 +81,7 @@ export function QuizEditorWorkspace({
     restoreSlide,
     updatePlayerTemplate,
   } = editorState;
-  // The question just added from the list: highlighted at the top until another one is added.
+  // The question just added from the list: highlighted at the end until another one is added.
   const [addedSlideId, setAddedSlideId] = useState<string | null>(null);
 
   const { questionManagerSlides } =
@@ -157,7 +157,7 @@ export function QuizEditorWorkspace({
     restoreSlide,
   });
   // A new question is always Một đáp án; its type changes in the editor.
-  const addBlankQuestion = () => addQuestion("multiple-choice");
+  const addBlankQuestion = (afterSlideId?: string | null) => addQuestion("multiple-choice", afterSlideId);
   const syncChip = <QuizEditorSyncChip onRetry={() => void sync.flushNow()} persistent={sync.persistent} status={sync.status} />;
 
   return (
@@ -187,7 +187,7 @@ export function QuizEditorWorkspace({
         isPublishing={isPublishing}
       />
       <Box sx={{ bgcolor: "background.default", display: "flex", flex: 1, gap: 2, minHeight: 0, p: 2 }}>
-        <TopicRail loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />
+        <TopicRail allCount={list.allCount} loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
           <QuizEditorSyncLayer loadFailed={loadFailed} onRetry={retry} retrying={retrying} sync={sync}>
             {importNoticeCount > 0 ? (
@@ -222,7 +222,7 @@ export function QuizEditorWorkspace({
                 selectedSlide={selectedSlide}
                 onSelectSlide={selectSlide}
                 onReplaceSlide={replaceSelectedSlide}
-                onAddQuestion={addBlankQuestion}
+                onAddQuestion={() => addBlankQuestion(selectedSlide.id)}
                 onChangeType={changeType}
                 onDuplicate={duplicateSelected}
                 onDelete={deleteSelected}
