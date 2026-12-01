@@ -21,6 +21,13 @@ vi.mock("@/features/lcms/school-management/components/school-page-shell", () => 
   SchoolPageShell: ({ action, children }: { action: React.ReactNode; children: React.ReactNode }) => <div>{action}{children}</div>,
 }));
 
+// The real picker is a sectioned field; the screen only needs a yyyy-MM-dd value in and out.
+vi.mock("@mui/x-date-pickers/DatePicker", () => ({
+  DatePicker: ({ format, label, onChange, value }: { format: string; label: string; onChange: (value: unknown) => void; value: { format: (f: string) => string } | null }) => (
+    <input aria-label={label} data-format={format} onChange={(event) => onChange(event.target.value ? { format: () => event.target.value, isValid: () => true } : null)} value={value?.format("YYYY-MM-DD") ?? ""} />
+  ),
+}));
+
 beforeEach(() => vi.clearAllMocks());
 
 it("shows the current year as current and sets its start date", async () => {
@@ -31,6 +38,7 @@ it("shows the current year as current and sets its start date", async () => {
   expect(screen.getByText(/Chưa đặt ngày bắt đầu/)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Đặt ngày" }));
+  expect(screen.getByLabelText("Ngày bắt đầu năm học").dataset.format).toBe("DD/MM/YYYY");
   fireEvent.change(screen.getByLabelText("Ngày bắt đầu năm học"), { target: { value: "2026-09-05" } });
   fireEvent.click(screen.getByRole("button", { name: "Lưu ngày" }));
 

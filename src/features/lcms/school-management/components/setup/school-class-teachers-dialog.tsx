@@ -19,6 +19,11 @@ export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { clas
   const [teacher, setTeacher] = useState<Candidate | null>(null);
   const [classIds, setClassIds] = useState<string[]>([]);
   const assignments = query.data?.assignments ?? [];
+  const teacherSchools = query.data?.teacherSchools ?? [];
+  /** "THCS A (6A, 7A) · THCS B (9A1)": every school this teacher is in charge of. */
+  const schoolsOf = (teacherId: string) => teacherSchools.filter((item) => item.teacherUserId === teacherId)
+    .map((item) => `${item.schoolName} (${item.classNames.join(", ")})`).join(" · ");
+  const teachersInCharge = (query.data?.candidates ?? []).filter((candidate) => teacherSchools.some((item) => item.teacherUserId === candidate.id));
   const grades = [...new Set(classes.map((classroom) => classroom.grade))];
 
   function pickTeacher(next: Candidate | null) {
@@ -70,6 +75,7 @@ export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { clas
           )}
           value={teacher}
         />
+        {teacher ? <Typography color="text.secondary" variant="body2">{schoolsOf(teacher.id) ? `Đang phụ trách: ${schoolsOf(teacher.id)}` : "Chưa phụ trách trường nào."}</Typography> : null}
         {teacher ? grades.map((grade) => (
           <Box key={grade}>
             <Typography color="text.secondary" variant="subtitle2">{grade ? `Khối ${grade}` : "Chưa gán khối"}</Typography>
@@ -83,7 +89,18 @@ export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { clas
               ))}
             </Box>
           </Box>
-        )) : <Typography color="text.secondary" variant="body2">Chọn giáo viên để gán lớp.</Typography>}
+        )) : (
+          <Box>
+            <Typography color="text.secondary" variant="body2">Chọn giáo viên để gán lớp.</Typography>
+            {teachersInCharge.length ? (
+              <Box aria-label="Trường mỗi giáo viên phụ trách" component="ul" sx={{ m: 0, mt: 1.5, pl: 2.5 }}>
+                {teachersInCharge.map((candidate) => (
+                  <Typography component="li" key={candidate.id} variant="body2"><strong>{candidate.fullName}</strong>: {schoolsOf(candidate.id)}</Typography>
+                ))}
+              </Box>
+            ) : null}
+          </Box>
+        )}
       </Stack>
     </ErgDialog>
   );

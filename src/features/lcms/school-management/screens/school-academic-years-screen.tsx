@@ -8,6 +8,11 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 import { useState } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
@@ -22,6 +27,19 @@ type YearForm = { activate: boolean; endsOn: string; startYear: number; startsOn
 /** Backend statuses are CURRENT / PLANNED / CLOSED. */
 function yearStatusLabel(status: string) {
   return status === "CURRENT" ? "Hiện hành" : status === "PLANNED" ? "Chưa kích hoạt" : "Đã khóa";
+}
+
+/** dd/MM/yyyy field over a yyyy-MM-dd value ("" = no date); native type=date follows the browser locale and showed mm/dd. */
+function DateField({ error, label, onChange, value }: { error?: string; label: string; onChange: (value: string) => void; value: string }) {
+  return (
+    <DatePicker
+      format="DD/MM/YYYY"
+      label={label}
+      onChange={(next) => onChange(next?.isValid() ? next.format("YYYY-MM-DD") : "")}
+      slotProps={{ field: { clearable: true }, textField: { error: Boolean(error), fullWidth: true, helperText: error } }}
+      value={value ? dayjs(value) : null}
+    />
+  );
 }
 
 export default function SchoolAcademicYearsScreen() {
@@ -77,12 +95,14 @@ export default function SchoolAcademicYearsScreen() {
         open
         title={form.yearId ? `Ngày của năm học ${form.startYear}–${form.startYear + 1}` : "Tạo năm học"}
       >
+        <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
         <Box sx={{ display: "grid", gap: 2 }}>
           {form.yearId ? null : <ErgTextField label="Năm bắt đầu" onChange={(event) => setForm({ ...form, startYear: Number(event.target.value) })} slotProps={{ htmlInput: { max: 2200, min: 2000 } }} type="number" value={form.startYear} />}
-          <ErgTextField label="Ngày bắt đầu năm học" onChange={(event) => setForm({ ...form, startsOn: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} type="date" value={form.startsOn} />
-          <ErgTextField error={badDates} helperText={badDates ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(event) => setForm({ ...form, endsOn: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} type="date" value={form.endsOn} />
+          <DateField label="Ngày bắt đầu năm học" onChange={(startsOn) => setForm({ ...form, startsOn })} value={form.startsOn} />
+          <DateField error={badDates ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(endsOn) => setForm({ ...form, endsOn })} value={form.endsOn} />
           {form.yearId ? null : <FormControlLabel control={<Checkbox checked={form.activate} onChange={(event) => setForm({ ...form, activate: event.target.checked })} />} label="Kích hoạt ngay sau khi tạo" />}
         </Box>
+        </LocalizationProvider>
       </ErgDialog>
     ) : null}
   </SchoolPageShell>;
