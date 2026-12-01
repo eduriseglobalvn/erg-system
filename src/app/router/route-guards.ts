@@ -5,7 +5,7 @@ import { getAuthScope, getCurrentAccount } from "@/platform/auth/api/auth-storag
 import { refreshStoredAuthSession } from "@/lib/api-client/refresh";
 import { hasApiBase } from "@/lib/api-client";
 import { buildRedirectPath } from "@/platform/auth/utils/auth-redirects";
-import type { Workspace } from "@/platform/workspaces/workspace-domain";
+import { isAmsHost, type Workspace } from "@/platform/workspaces/workspace-domain";
 import { routeAcceptedPermissions, routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
 import { getDesktopRuntime, isDesktopWorkspace } from "@/platform/desktop";
 import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
@@ -88,7 +88,7 @@ export function enforceCanonicalWorkspaceHost(location: { href: string; pathname
   }
   if (workspace === "AMS") {
     // AMS is served from the LMS host (/ams), dev hosts, or its own ams.* host; no redirect between them.
-    if (isCanonicalLmsWorkspaceHost(window.location) || window.location.hostname.toLowerCase().startsWith("ams.")) return;
+    if (isCanonicalLmsWorkspaceHost(window.location) || isAmsHost(window.location.hostname)) return;
     throwAuthRedirect("access-denied", workspace, safeLocationRedirect(location.href));
     return;
   }

@@ -69,7 +69,8 @@ export const useAmsRoleUsers = () => useQuery({ queryKey: amsKeys.roleUsers(), q
 /** Every AMS mutation refreshes all AMS reads: the lists are small and the screens cross-reference each other. */
 function useAmsMutation<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData>) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: amsKeys.all }) });
+  // onSettled: a multi-step mutation can fail after its first write, so the lists refresh either way.
+  return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: amsKeys.all }) });
 }
 
 type Api = typeof amsApi;
@@ -79,7 +80,13 @@ export const useAmsBulkUpdateAssetsMutation = () => useAmsMutation((input: Param
 export const useAmsCreateMovementMutation = () =>
   useAmsMutation(async (input: Parameters<Api["createMovement"]>[0]) => {
     const draft = await amsApi.createMovement(input);
-    return amsApi.changeMovementStatus(draft.id, "pending_approval");
+    try {
+      return await amsApi.changeMovementStatus(draft.id, "pending_approval");
+    } catch (error) {
+      // Don't leave an orphan draft behind; the original error still reaches the caller/toast.
+      await amsApi.changeMovementStatus(draft.id, "cancelled").catch(() => undefined);
+      throw error;
+    }
   });
 export const useAmsSignMovementMutation = () =>
   useAmsMutation((vars: { id: string; input: Parameters<Api["signMovement"]>[1] }) => amsApi.signMovement(vars.id, vars.input));

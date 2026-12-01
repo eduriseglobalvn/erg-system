@@ -42,6 +42,8 @@ export function AssetBulkEditView() {
     return (query.data?.items ?? []).filter((a) => wanted.has(a.id));
   }, [ids, query.data]);
   const plan = useMemo(() => buildPlan(selected), [selected]);
+  // Selected ids beyond the loaded page: shown as skipped, never silently dropped.
+  const missing = ids.length - selected.length;
   const { changes, incomplete } = draftToChanges(draft);
   const contractCode = (id: string) => contracts.find((c) => c.id === id)?.code ?? id;
   const back = () => void navigate({ to: "/ams/assets" });
@@ -76,7 +78,7 @@ export function AssetBulkEditView() {
               <AmsCard subtitle="Lấy từ danh sách tài sản" title="1 · Tài sản được chọn">
                 <AmsKeyValue label="Khớp" value={`${selected.length} tài sản`} />
                 <AmsKeyValue label="Sẽ đổi" value={plan.changeable.length} />
-                <AmsKeyValue label="Bỏ qua" value={plan.skipped.length} />
+                <AmsKeyValue label="Bỏ qua" value={plan.skipped.length + missing} />
               </AmsCard>
               <BulkEditFields contracts={contracts} draft={draft} onChange={setDraft} showCost={canAdmin && canSeeCost} />
             </Box>
@@ -103,6 +105,13 @@ export function AssetBulkEditView() {
                       <TableCell><ErgStatusChip label="Bỏ qua" tone="warning" /></TableCell>
                     </TableRow>
                   ))}
+                  {missing > 0 ? (
+                    <TableRow>
+                      <TableCell>{missing} tài sản</TableCell>
+                      <TableCell>Không tải được (ngoài 1000 tài sản đầu). Lọc hẹp danh sách rồi chọn lại.</TableCell>
+                      <TableCell><ErgStatusChip label="Bỏ qua" tone="warning" /></TableCell>
+                    </TableRow>
+                  ) : null}
                 </TableBody>
               </ErgTable>
               <Typography color="text.secondary" sx={{ p: 2 }} variant="caption">Cả {plan.changeable.length} dòng cùng thành công hoặc cùng không đổi gì.</Typography>

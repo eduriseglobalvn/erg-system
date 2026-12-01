@@ -16,7 +16,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useLocation } from "@tanstack/react-router";
 
-import type { Workspace } from "@/platform/workspaces/workspace-domain";
+import { isAmsHost, type Workspace } from "@/platform/workspaces/workspace-domain";
 import {
   canonicalCrmWorkspaceHostForRuntime,
   canonicalLmsWorkspaceHostForRuntime,
@@ -51,7 +51,7 @@ function workspaceFromPath(
   if (host === "crm.erg.edu.local" || host === "crm.erg.edu.vn") return "CRM";
   if (host === "lcms.erg.edu.local") return "ADMIN";
   if (segment === "crm") return "CRM";
-  if (segment === "ams" || host.startsWith("ams.")) return "AMS";
+  if (segment === "ams" || isAmsHost(host)) return "AMS";
   return "TEACHER";
 }
 

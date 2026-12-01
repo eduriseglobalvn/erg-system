@@ -73,6 +73,8 @@ describe("workspace-domain", () => {
 
   it('resolves the AMS workspace by host and by /ams path', () => {
     expect(resolveWorkspaceLocation({ hostname: 'ams.erg.edu.vn', pathname: '/' })).toEqual({ kind: 'workspace', workspace: 'AMS' });
+    expect(resolveWorkspaceLocation({ hostname: 'ams-stg.erg.edu.vn', pathname: '/ams' })).toEqual({ kind: 'workspace', workspace: 'AMS' });
+    expect(resolveWorkspaceLocation({ hostname: 'amsx.erg.edu.vn', pathname: '/' })).not.toEqual({ kind: 'workspace', workspace: 'AMS' });
     expect(resolveWorkspaceLocation({ hostname: 'localhost', pathname: '/ams/assets' })).toEqual({ kind: 'workspace', workspace: 'AMS' });
     expect(resolveWorkspaceLocation({ hostname: 'lms.erg.edu.vn', pathname: '/ams' })).toEqual({ kind: 'workspace', workspace: 'AMS' });
   });

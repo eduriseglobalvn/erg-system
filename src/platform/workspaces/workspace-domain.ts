@@ -75,6 +75,11 @@ export type WorkspaceLocation =
   | { kind: "public" }
   | { kind: "unknown" };
 
+/** ams.* and ams-stg.* (same rule as public/ams-host.js). */
+export function isAmsHost(hostname: string) {
+  return /^ams[.-]/.test(hostname.trim().toLowerCase());
+}
+
 function normalizeHost(hostname: string) {
   return hostname.trim().toLowerCase().replace(/^www\./, "");
 }
@@ -107,7 +112,7 @@ export function resolveWorkspaceLocation(location: LocationLike): WorkspaceLocat
     return { kind: "workspace", workspace: "CRM" };
   }
 
-  if (hostname === ERG_WORKSPACE_DOMAINS.ams || hostname === "ams.erg.edu.local") {
+  if (isAmsHost(hostname)) {
     return { kind: "workspace", workspace: "AMS" };
   }
 
