@@ -19,6 +19,8 @@ export { GRAPHQL_MAX_BATCH_SIZE } from "@/features/lcms/school-management/api/sc
 export { fromApiSchoolType, fromApiStatus, toApiSchoolType } from "@/features/lcms/school-management/api/school-api/mappers";
 export { getSchoolDirectory, getSchoolOperations, getSchoolStudents } from "@/features/lcms/school-management/api/school-api/directory-api";
 export { archiveSchoolClass, createSchoolClass, updateSchoolClass } from "@/features/lcms/school-management/api/school-api/class-api";
+export { getSchoolClassTeachers, setSchoolTeacherClasses } from "@/features/lcms/school-management/api/school-api/class-teachers-api";
+export type { SchoolClassTeachers } from "@/features/lcms/school-management/api/school-api/class-teachers-api";
 export { archiveSchoolStudent, createSchoolStudent, importSchoolStudents, importSchoolStudentsWithAccounts, updateSchoolStudent } from "@/features/lcms/school-management/api/school-api/student-api";
 export { bulkEnrollSchoolStudents, enrollSchoolStudent } from "@/features/lcms/school-management/api/school-api/enrollment-api";
 export {
