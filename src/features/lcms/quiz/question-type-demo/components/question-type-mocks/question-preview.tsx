@@ -2,6 +2,7 @@ import { SingleChoiceMock, MultipleResponseMock, TrueFalseMock } from "@/feature
 import { ShortAnswerMock, NumericMock, FillBlankMock, SelectFromListsMock, EssayMock } from "@/features/lcms/quiz/question-type-demo/components/question-type-mocks/text-mocks";
 import { SequenceMock, MatchingMock, DragWordsMock, DragDropMock } from "@/features/lcms/quiz/question-type-demo/components/question-type-mocks/arrange-mocks";
 import { HotspotMock, LikertMock } from "@/features/lcms/quiz/question-type-demo/components/question-type-mocks/survey-mocks";
+import { JudgementMock } from "@/features/lcms/quiz/question-type-demo/components/question-type-mocks/judgement-mock";
 import type { QuestionType } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 
 export function QuestionPreview({ kind }: { kind: QuestionType }) {
@@ -32,6 +33,8 @@ export function QuestionPreview({ kind }: { kind: QuestionType }) {
       return <DragDropMock />;
     case "likert-scale":
       return <LikertMock />;
+    case "judgement-matrix":
+      return <JudgementMock />;
     case "essay":
       return <EssayMock />;
     default:

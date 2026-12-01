@@ -22,7 +22,8 @@ import { TeacherMonthGrid } from "@/features/teaching-calendar/components/teache
 import { TeacherSidePanel } from "@/features/teaching-calendar/components/teacher/teacher-side-panel";
 import { TeacherWeekGrid } from "@/features/teaching-calendar/components/teacher/teacher-week-grid";
 import { useScheduleNotice } from "@/features/teaching-calendar/components/teacher/use-schedule-notice";
-import { weekRangeLabel, weekStartOf } from "@/features/teaching-calendar/domain/schedule-copy";
+import { useSchoolWeekNo } from "@/features/class-log";
+import { weekRangeLabel, weekStartOf, withWeekNo } from "@/features/teaching-calendar/domain/schedule-copy";
 import { filterByRole, parseRoleFilter, roleCounts, type TeacherRoleFilter } from "@/features/teaching-calendar/domain/teacher-events";
 import { createTeacherCalendarInput, leaveDays, monthWeeks, schoolOrderOf, shiftAnchor, visibleDays, type TeacherView } from "@/features/teaching-calendar/domain/teacher-week-model";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile";
@@ -30,7 +31,7 @@ import { useMyRequests } from "@/features/timekeeping/api/timekeeping-request-qu
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 
 const TEACHER_CALENDAR_STALE_TIME_MS = 60_000;
-const rangeTitle = (view: TeacherView, anchor: string) => (view === "week" ? weekRangeLabel(weekStartOf(anchor)) : view === "day" ? formatDateVi(anchor) : `Tháng ${Number(anchor.slice(5, 7))}, ${anchor.slice(0, 4)}`);
+const rangeTitle = (view: TeacherView, anchor: string, weekNo?: number) => (view === "week" ? withWeekNo(weekRangeLabel(weekStartOf(anchor)), weekNo) : view === "day" ? formatDateVi(anchor) : `Tháng ${Number(anchor.slice(5, 7))}, ${anchor.slice(0, 4)}`);
 
 /** Lịch dạy của giáo viên theo board «Lịch dạy của tôi» (Ngày / Tuần / Tháng; mobile: 6 ngày + danh sách). Dữ liệu thật từ lịch giáo viên và đơn nghỉ phép đã duyệt. */
 export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBootstrapLoading?: boolean; selectedClass?: ClassroomSnapshot; teacherName: string }) {
@@ -49,6 +50,7 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
   }, []);
   const mode: TeacherView = isMobile ? "week" : view;
   const input = useMemo(() => createTeacherCalendarInput(tenantId, mode, anchor), [anchor, mode, tenantId]);
+  const weekNo = useSchoolWeekNo(mode === "week" ? weekStartOf(anchor) : "");
   const query = useQuery({
     enabled: !isBootstrapLoading && Boolean(tenantId),
     queryFn: ({ signal }) => loadLmsMyTeachingCalendar(input, signal),
@@ -107,7 +109,7 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
   const title = mode === "week" ? (days.includes(today) ? "Tuần này" : "Tuần đang xem") : mode === "day" ? "Trong ngày" : "Tháng này";
   return (
     <Stack spacing={1.5}>
-      <TeacherCalendarHeader label={rangeTitle(mode, anchor)} onExport={() => void exportTeacherIcs(tenantId)} onShift={shift} onToday={() => { setPicked(null); setAnchor(today); }} onView={setView} view={mode}>
+      <TeacherCalendarHeader label={rangeTitle(mode, anchor, weekNo)} onExport={() => void exportTeacherIcs(tenantId)} onShift={shift} onToday={() => { setPicked(null); setAnchor(today); }} onView={setView} view={mode}>
         <TeacherRoleToggle counts={counts} onChange={setRole} value={role} />
       </TeacherCalendarHeader>
       {banner}

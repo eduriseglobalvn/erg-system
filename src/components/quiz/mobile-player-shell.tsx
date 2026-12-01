@@ -68,6 +68,7 @@ const KIND_LABEL: Record<QuestionKind, string> = {
   hotspot: "Điểm nóng",
   drag_drop: "Phân loại",
   likert_scale: "Thang đánh giá",
+  judgement_matrix: "Nhận định",
   essay: "Tự luận",
 };
 

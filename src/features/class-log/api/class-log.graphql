@@ -17,6 +17,8 @@ fragment ClassLogPeriodFields on LessonLogPeriod {
   happened
   version
   curriculumPeriodCount
+  extraPeriods
+  backfilled
 }
 
 fragment ClassLogWeekFields on LessonLogWeek {
@@ -51,6 +53,12 @@ query ClassLogChanges($weekStart: Date!, $classId: ID) {
 query ClassLogCurriculum($classId: ID!, $subjectId: ID!) {
   lms {
     lessonLogCurriculum(classId: $classId, subjectId: $subjectId) { topic period title }
+  }
+}
+
+query ClassLogSchoolWeekNo($weekStart: Date!, $schoolId: ID) {
+  lms {
+    schoolWeekNo(weekStart: $weekStart, schoolId: $schoolId)
   }
 }
 

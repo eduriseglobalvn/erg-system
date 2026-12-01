@@ -160,4 +160,27 @@ describe("useQuizEditorSync", () => {
     expect(result.current.sync.loadFailed).toBe(true);
     expect(result.current.sync.sync.status).toEqual({ kind: "error", message: "Cần có mạng để mở bài này lần đầu trên máy này." });
   });
+
+  it("Thử lại keeps working until the refetch answers, then opens the quiz (A3)", async () => {
+    api.loadQuizEditorDraft.mockRejectedValueOnce(new ApiClientError("offline", "NETWORK_ERROR", 0));
+    const { result } = setup("q1");
+    await settle();
+    await settle();
+    expect(result.current.sync.loadFailed).toBe(true);
+
+    let answer!: (doc: QuizEditorDraftDocument) => void;
+    api.loadQuizEditorDraft.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    act(() => result.current.sync.retry());
+    await settle();
+    await settle();
+    expect(result.current.sync.retrying).toBe(true);
+    expect(api.loadQuizEditorDraft).toHaveBeenCalledTimes(2);
+
+    await act(async () => answer(titled("Server copy")));
+    await settle();
+    await settle();
+    expect(result.current.sync.retrying).toBe(false);
+    expect(result.current.sync.sync.ready).toBe(true);
+    expect(result.current.editor.quizProject.info.title).toBe("Server copy");
+  });
 });

@@ -6,6 +6,7 @@ import { todayInput } from "@/domain/formatters/format-date";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 
 import { attendanceErrorCode, attendanceErrorMessage } from "./attendance-copy";
+import { lessonsOf, splitLessons } from "../domain/class-log-model";
 import { clearDraft, readDraft, writeDraft } from "./attendance-draft";
 import { attendanceRows, exportAttendance } from "./attendance-export";
 import {
@@ -21,7 +22,7 @@ import {
 } from "./attendance-model";
 import { useCurriculumRows, useDayPeriodsQuery, useRosterQuery, useSaveAttendanceAndLog } from "./attendance-query";
 
-type LogDraft = { actualPeriod?: number; comment?: string };
+type LogDraft = { actualPeriod?: number; extraPeriods?: number[]; comment?: string };
 
 const isIsoDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 
@@ -66,12 +67,16 @@ export function usePeriodAttendance() {
     [edits, key, period, stored, students],
   );
   const draft = useMemo<LogDraft>(
-    () => logs[key] ?? { actualPeriod: stored?.actualPeriod, comment: stored?.comment },
+    () => logs[key] ?? { actualPeriod: stored?.actualPeriod, extraPeriods: stored?.extraPeriods, comment: stored?.comment },
     [key, logs, stored],
   );
   const actualPeriod = draft.actualPeriod ?? period?.actualPeriod ?? 1;
   const comment = draft.comment ?? period?.comment ?? "";
-  const lessonTitle = curriculum.data?.find((row) => row.period === actualPeriod)?.title ?? (actualPeriod === period?.actualPeriod ? period?.lessonTitle : null) ?? null;
+  const extraPeriods = useMemo(() => draft.extraPeriods ?? period?.extraPeriods ?? [], [draft.extraPeriods, period?.extraPeriods]);
+  const lessons = useMemo(() => lessonsOf({ actualPeriod, extraPeriods }), [actualPeriod, extraPeriods]);
+  const unchanged = period ? lessons.join() === lessonsOf(period).join() : false;
+  const titles = lessons.flatMap((lesson) => curriculum.data?.find((row) => row.period === lesson)?.title ?? []);
+  const lessonTitle = (titles.length ? titles.join("; ") : unchanged ? period?.lessonTitle : null) ?? null;
   const draftAt = savedAt[key] ?? stored?.at ?? null;
   const dirty = key in savedAt || (stored !== null && !(key in edits));
 
@@ -131,11 +136,11 @@ export function usePeriodAttendance() {
   const save = async (): Promise<boolean> => {
     if (!period || rosterQuery.isPending) return false;
     try {
-      const result = await mutation.mutateAsync(buildSaveInput(period, students, marks, { actualPeriod, comment }));
+      const result = await mutation.mutateAsync(buildSaveInput(period, students, marks, { actualPeriod, comment, extraPeriods }));
       // Edits stay on screen: the server keeps only absences, so a refetch would forget "Muộn".
       clearDraft(accountId, key);
       setEdits((current) => ({ ...current, [key]: marks }));
-      setLogs((current) => ({ ...current, [key]: { actualPeriod, comment } }));
+      setLogs((current) => ({ ...current, [key]: { actualPeriod, comment, extraPeriods } }));
       setSavedAt((current) => omit(current, key));
       toast.success(result.status === "pending" ? "Đã lưu trên máy, sẽ đồng bộ khi có mạng." : "Đã lưu điểm danh và ghi sổ đầu bài.");
       return true;
@@ -170,6 +175,7 @@ export function usePeriodAttendance() {
     group,
     groups,
     lessonTitle,
+    lessons,
     marks,
     nextPeriod,
     onKeyDown,
@@ -183,6 +189,7 @@ export function usePeriodAttendance() {
     selectPeriod: setPeriodNo,
     setActiveStudentId,
     setActualPeriod: (value: number) => patchLog({ actualPeriod: value }),
+    setLessons: (picked: number[]) => patchLog(splitLessons(picked)),
     setComment: (value: string) => patchLog({ comment: value }),
     setDate: (value: string) => { setDate(value); setGroupKey(null); setPeriodNo(null); },
     setMark,

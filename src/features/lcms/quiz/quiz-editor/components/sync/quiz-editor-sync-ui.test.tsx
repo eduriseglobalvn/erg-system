@@ -53,6 +53,13 @@ describe("QuizEditorOfflineBanner", () => {
     rerender(<QuizEditorOfflineBanner status={{ kind: "offline", pendingEdits: 1 }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Mất kết nối. Bạn vẫn soạn bình thường");
   });
+  it("asks to sign in again in a new tab when the session ended, keeping this page (A2/B2)", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<QuizEditorOfflineBanner status={{ kind: "signed-out" }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Phiên đăng nhập đã hết");
+    fireEvent.click(screen.getByRole("button", { name: "Đăng nhập lại" }));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^\/login/), "_blank", "noopener");
+  });
 });
 
 describe("QuizEditorConflictDialog", () => {

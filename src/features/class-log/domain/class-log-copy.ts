@@ -25,6 +25,7 @@ export const classLogText = {
   confirmed: "Đã xác nhận",
   pending: "Chờ xác nhận",
   notTaught: "Chưa dạy",
+  backfilled: "Nhập bù · không tính nợ",
   unsigned: "Chưa kí",
   noAbsent: "—",
 } as const;
@@ -70,7 +71,7 @@ export function dayMeta(session: string | null | undefined, count: number) {
 
 export const confirmLabel = (pending: number) => `Xác nhận ${pending} tiết`;
 
-const fieldLabels: Record<string, string> = { actualPeriod: "Tiết thực tế", comment: "Nhận xét" };
+const fieldLabels: Record<string, string> = { actualPeriod: "Tiết thực tế", extraPeriods: "Tiết dạy thêm", comment: "Nhận xét" };
 
 /** "Tiết thực tế 10 → 8"; empty values print as "—". */
 export function changeText(change: { field: string; oldValue?: string | null; newValue?: string | null }) {

@@ -1,7 +1,10 @@
 import { graphQlRequest } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
 import { mapDirectorySchool, mapOperations, mapSchoolStudent } from "@/features/lcms/school-management/api/school-api/mappers";
-import type { DirectoryWorkspace, OperationsWorkspace, SchoolStudentFilters, SchoolStudentPageResponse } from "@/features/lcms/school-management/api/school-api/types";
+import type { DirectoryWorkspace, OperationsWorkspace, SchoolStudentFilters, SchoolStudentPageResponse, SchoolStudentRow } from "@/features/lcms/school-management/api/school-api/types";
+import type { CredentialRow } from "@/features/lcms/school-management/utils/student-account-credentials";
+
+const STUDENT_ACCOUNTS_PAGE_SIZE = 200; // the server's maximum page size
 
 const DIRECTORY_QUERY = `
   query LcmsSchoolDirectory($input: SchoolDirectoryInput) {
@@ -100,6 +103,59 @@ export async function getSchoolStudents(
   });
   const result = validateResponse(data, isSchoolStudentsResponse, "lcms.school-students").lcms.schoolStudents;
   return { ...result, items: result.items.map(mapSchoolStudent) };
+}
+
+// Kept apart from STUDENTS_QUERY so the shared default password is only requested when someone exports the accounts.
+const STUDENT_ACCOUNTS_QUERY = `
+  query LcmsSchoolStudentAccounts($input: SchoolStudentsInput!) {
+    lcms {
+      schoolStudents(input: $input) {
+        items { code fullName className username }
+        hasNext
+        studentDefaultPassword
+      }
+    }
+  }
+`;
+
+type StudentAccountsPage = { items: Array<Pick<SchoolStudentRow, "code" | "fullName" | "className" | "username">>; hasNext: boolean; studentDefaultPassword?: string | null };
+
+async function getStudentAccountsPage(schoolId: string, page: number, size: number, signal?: AbortSignal) {
+  const data = await graphQlRequest<{ lcms: { schoolStudents: StudentAccountsPage } }, { input: { schoolId: string; page: number; size: number } }>({
+    operationName: "LcmsSchoolStudentAccounts",
+    portal: "lcms",
+    query: STUDENT_ACCOUNTS_QUERY,
+    signal,
+    variables: { input: { schoolId, page, size } },
+  });
+  return validateResponse(data, isStudentAccountsResponse, "lcms.school-student-accounts").lcms.schoolStudents;
+}
+
+function isStudentAccountsResponse(value: unknown): value is { lcms: { schoolStudents: StudentAccountsPage } } {
+  return isObject(value) && isObject(value.lcms) && isObject(value.lcms.schoolStudents) &&
+    Array.isArray(value.lcms.schoolStudents.items) && typeof value.lcms.schoolStudents.hasNext === "boolean";
+}
+
+/** The password every student account starts on and is reset to; null when the caller may not manage students. */
+export async function getStudentDefaultPassword(schoolId: string, signal?: AbortSignal) {
+  return (await getStudentAccountsPage(schoolId, 0, 1, signal)).studentDefaultPassword ?? null;
+}
+
+/**
+ * Every login of a school, read page by page (the server caps a page at 200). Passwords are stored hashed, so the
+ * list carries the shared default password: it is wrong for a student who changed theirs until a teacher resets it.
+ */
+export async function getSchoolStudentAccounts(schoolId: string, signal?: AbortSignal): Promise<CredentialRow[]> {
+  const rows: CredentialRow[] = [];
+  for (let page = 0; ; page += 1) {
+    const result = await getStudentAccountsPage(schoolId, page, STUDENT_ACCOUNTS_PAGE_SIZE, signal);
+    const password = result.studentDefaultPassword;
+    if (!password) throw new Error("Tài khoản của bạn không có quyền tải danh sách tài khoản học sinh.");
+    for (const item of result.items) {
+      if (item.username) rows.push({ code: item.code ?? "", fullName: item.fullName, className: item.className ?? "", username: item.username, password });
+    }
+    if (!result.hasNext) return rows;
+  }
 }
 
 function isSchoolStudentsResponse(value: unknown): value is { lcms: { schoolStudents: SchoolStudentPageResponse } } {

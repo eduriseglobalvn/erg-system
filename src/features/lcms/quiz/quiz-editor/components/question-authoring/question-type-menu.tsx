@@ -9,6 +9,7 @@ import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 
 import { ErgTextField } from "@/components/erg-mui/erg-form";
+import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { filterQuestionTypes, questionTypeLabel } from "./question-type-catalog";
 import { QuestionTypeList, questionTypeOptionId } from "./question-type-picker-list";
 import type { QuestionType } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
@@ -60,6 +61,9 @@ export function QuestionTypeMenu({ value, onChange }: { value: QuestionType; onC
         anchorOrigin={{ horizontal: "left", vertical: "bottom" }}
         onClose={() => setAnchor(null)}
         open={Boolean(anchor)}
+        transformOrigin={{ horizontal: "left", vertical: "top" }}
+        // No fade-out: a closing popover's backdrop used to swallow the next click and leave a faded copy on screen.
+        transitionDuration={{ enter: tokens.motion.duration.instant, exit: 0 }}
         slotProps={{ paper: { "aria-label": "Đổi dạng câu hỏi", role: "dialog", sx: { maxWidth: "calc(100vw - 32px)", mt: 1, p: 2, width: 880 } } }}
       >
         <Box onKeyDown={handleKeyDown}>

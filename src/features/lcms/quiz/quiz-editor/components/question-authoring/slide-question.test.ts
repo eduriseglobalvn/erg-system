@@ -112,7 +112,7 @@ describe.each([
   ["a new slide", newSlide],
   ["an old slide without runtimeQuestion", oldSlide],
 ])("a title edit on %s", (_, make) => {
-  it("covers all 14 question types", () => expect(KINDS).toHaveLength(14));
+  it("covers all 15 question types", () => expect(KINDS).toHaveLength(15));
 
   it.each(KINDS)("%s changes only the title", (kind) => {
     const slide = make(kind);

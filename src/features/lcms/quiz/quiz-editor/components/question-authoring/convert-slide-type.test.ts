@@ -102,6 +102,13 @@ describe("convertSlideType with the real factory", () => {
     expect(read(out.slide)?.points).toBe(7);
   });
 
+  // E5: the defaults do not depend on what the question was before.
+  it.each([make("multiple-choice", 3, [1]), make("multiple-response", 5, [0]), legacy()])("Ghép cặp always starts with 3 pairs, Phân loại with one item per group", (slide) => {
+    expect(read(convertSlideType(slide, "matching", factory("matching")).slide)?.matching).toHaveLength(3);
+    const classify = read(convertSlideType(slide, "drag-and-drop", factory("drag-and-drop")).slide)!;
+    expect(classify.dropTargets!.map((target) => classify.dragDropItems!.filter((item) => item.correctTargetId === target.id).length)).toEqual([1, 1]);
+  });
+
   it("a slide with a runtime question keeps its id and points when the answers are dropped", () => {
     const slide = make("multiple-choice", 3, [1]);
     const out = convertSlideType(slide, "sequence", factory("sequence"));

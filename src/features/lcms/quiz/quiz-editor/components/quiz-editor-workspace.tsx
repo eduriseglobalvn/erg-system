@@ -18,6 +18,7 @@ import { useQuizEditorScope, useQuizEditorScopeSync } from "@/features/lcms/quiz
 import { useQuizEditorSlideViews } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-editor-slide-views";
 import { useQuizEditorState } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-editor-state";
 import { useQuizEditorSync } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-editor-sync";
+import { useDiscardUntouchedQuestion } from "@/features/lcms/quiz/quiz-editor/hooks/use-discard-untouched-question";
 import { useCreatePackage } from "@/features/lcms/quiz/quiz-editor/hooks/use-create-package";
 import { useLevelBankQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-level-bank-questions";
 import { useBankOnlyQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-bank-only-questions";
@@ -81,16 +82,17 @@ export function QuizEditorWorkspace({
     restoreSlide,
     updatePlayerTemplate,
   } = editorState;
-  // The question just added from the list: highlighted at the top until another one is added.
+  // The question just added from the list: highlighted at the end until another one is added.
   const [addedSlideId, setAddedSlideId] = useState<string | null>(null);
 
   const { questionManagerSlides } =
     useQuizEditorSlideViews({ groups });
 
-  useQuizEditorScopeSync({ scope, effectiveQuizId, quizItems });
+  useQuizEditorScopeSync({ scope, effectiveQuizId, quizItems, quizTitle: quizProject.info.title });
 
+  // "" leaves the open quiz (a topic without one, or Tất cả): the route then drops the stale quizId (B5).
   function openQuiz(targetId: string) {
-    setActiveQuizId(targetId);
+    setActiveQuizId(targetId || null);
     onQuizCreated?.(targetId);
   }
   const openEditor = () => setQuestionEditorOpen(true);
@@ -101,7 +103,7 @@ export function QuizEditorWorkspace({
     openEditor();
   }
 
-  const { sync, handlePublish, isPublishing, publishBlockedReason, publishReadinessOnly, notReady, publishFailure, dismissPublishFailure, loadFailed, retrying, retry } = useQuizEditorSync({
+  const { sync, handlePublish, isPublishing, publishBlockedReason, publishReadinessOnly, notReady, publishFailure, dismissPublishFailure, loadFailed, loadSignedOut, retrying, retry } = useQuizEditorSync({
     quizId: effectiveQuizId,
     scope,
     editor: editorState,
@@ -157,7 +159,8 @@ export function QuizEditorWorkspace({
     restoreSlide,
   });
   // A new question is always Một đáp án; its type changes in the editor.
-  const addBlankQuestion = () => addQuestion("multiple-choice");
+  const addBlankQuestion = (afterSlideId?: string | null) => addQuestion("multiple-choice", afterSlideId);
+  const trackAdded = useDiscardUntouchedQuestion({ groups, selectedSlideId: selectedSlide?.id ?? null, editorOpen: questionEditorOpen, removeSlides: editorState.removeSlides });
   const syncChip = <QuizEditorSyncChip onRetry={() => void sync.flushNow()} persistent={sync.persistent} status={sync.status} />;
 
   return (
@@ -187,9 +190,9 @@ export function QuizEditorWorkspace({
         isPublishing={isPublishing}
       />
       <Box sx={{ bgcolor: "background.default", display: "flex", flex: 1, gap: 2, minHeight: 0, p: 2 }}>
-        <TopicRail loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />
+        <TopicRail allCount={list.allCount} loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
-          <QuizEditorSyncLayer loadFailed={loadFailed} onRetry={retry} retrying={retrying} sync={sync}>
+          <QuizEditorSyncLayer loadFailed={loadFailed} loadSignedOut={loadSignedOut} onRetry={retry} retrying={retrying} sync={sync}>
             {importNoticeCount > 0 ? (
               <Alert severity="info" sx={{ borderRadius: 0 }}>
                 {t("sidebar.questionBank")}: {importNoticeCount} {t("common.questions").toLowerCase()} đã được đưa vào đề nháp hiện tại.
@@ -206,6 +209,7 @@ export function QuizEditorWorkspace({
               onAdd={() => setAddedSlideId(addBlankQuestion())}
               onImportExcel={excel.openImport}
               onMove={move.openMove}
+              onDelete={editorState.removeSlides}
               onCreatePackage={createPackage.open && ((rows, onDone) => createPackage.open!(rows.map((row) => usage.get(row) ?? null), onDone))}
               onOpenRow={list.openRow}
               rows={list.rows}
@@ -222,7 +226,7 @@ export function QuizEditorWorkspace({
                 selectedSlide={selectedSlide}
                 onSelectSlide={selectSlide}
                 onReplaceSlide={replaceSelectedSlide}
-                onAddQuestion={addBlankQuestion}
+                onAddQuestion={() => trackAdded(addBlankQuestion(selectedSlide.id))}
                 onChangeType={changeType}
                 onDuplicate={duplicateSelected}
                 onDelete={deleteSelected}

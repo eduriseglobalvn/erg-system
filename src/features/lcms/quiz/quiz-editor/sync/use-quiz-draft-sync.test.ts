@@ -6,6 +6,7 @@ import type { QuizEditorDraftDocument } from "@/features/lcms/quiz/quiz-editor/a
 import { ApiClientError } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
+import { AUTH_SESSION_STORAGE_CHANGED_EVENT } from "@/platform/auth/api/auth-token-storage";
 
 import { createMemoryQuizDraftDeviceStore, quizDraftScope, type DeviceDraftRecord, type QuizDraftDeviceStore } from "./quiz-draft-device-store";
 import { QuizDraftSyncEngine } from "./quiz-draft-sync-engine";
@@ -219,6 +220,19 @@ describe("useQuizDraftSync", () => {
     await act(async () => { window.dispatchEvent(new Event("focus")); await vi.advanceTimersByTimeAsync(0); });
     expect(api.saveDraft).toHaveBeenCalledTimes(2);
     expect(result.current.status.kind).toBe("saved");
+  });
+
+  it("sends the device outbox as soon as the stored session changes after re-login (A2/B2)", async () => {
+    await store.put(scope, rec({ dirty: true, revision: 2, syncedRevision: 1 }));
+    api.saveDraft.mockRejectedValueOnce(new ApiClientError("Unauthorized", "UNAUTHORIZED", 401));
+    const { result } = setup();
+    await settle();
+    expect(result.current.status.kind).toBe("signed-out");
+
+    await act(async () => { window.dispatchEvent(new CustomEvent(AUTH_SESSION_STORAGE_CHANGED_EVENT)); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.saveDraft).toHaveBeenCalledTimes(2);
+    expect(result.current.status.kind).toBe("saved");
+    expect((await store.get(scope, "q1"))?.dirty).toBe(false);
   });
 
   it("restoreBackup hydrates the backup and marks it as a new edit", async () => {

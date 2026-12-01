@@ -6,6 +6,7 @@ import { DragWordsAuthoring } from "./drag-words-authoring";
 import { EssayAuthoring } from "./essay-authoring";
 import { FillBlankAuthoring } from "./fill-blank-authoring";
 import { HotspotAuthoring } from "./hotspot-authoring";
+import { JudgementAuthoring } from "./judgement-authoring";
 import { LikertAuthoring } from "./likert-authoring";
 import { MatchingAuthoring } from "./matching-authoring";
 import { NumericAuthoring } from "./numeric-authoring";
@@ -29,6 +30,7 @@ export function AnswerArea({ slide, question, onChange, onUpdate }: Props) {
   }
   if (slide.kind === "true-false") return <TrueFalseAuthoring onChange={onChange} question={question} />;
   if (slide.kind === "likert-scale") return <LikertAuthoring onChange={onChange} question={question} />;
+  if (slide.kind === "judgement-matrix") return <JudgementAuthoring onChange={onChange} question={question} />;
   if (slide.kind === "sequence") return <SequenceAuthoring onChange={onChange} onUpdate={onUpdate} question={question} />;
   if (slide.kind === "fill-in-the-blanks") return <FillBlankAuthoring key={question.id} onChange={onChange} question={question} />;
   if (slide.kind === "select-from-lists") return <SelectListsAuthoring key={question.id} onChange={onChange} question={question} />;

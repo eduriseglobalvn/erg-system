@@ -12,6 +12,7 @@ import { useCallback, useRef } from "react";
 import type { Choice } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ChoiceMarker, choiceTileSx } from "./choice-tile";
+import { pastedLines } from "./sortable-rows";
 
 export function ChoiceRow(props: {
   choice: Choice;
@@ -21,6 +22,8 @@ export function ChoiceRow(props: {
   onPatch: (patch: Partial<Choice>) => void;
   onToggleCorrect: () => void;
   onEnter: () => void;
+  /** A multi-line paste into this empty option: one option per line (E7). */
+  onPasteLines: (lines: string[]) => void;
   onMove: (delta: -1 | 1) => void;
   onDelete: () => void;
   onPickImage: (file: File) => void;
@@ -50,8 +53,10 @@ export function ChoiceRow(props: {
           autoFocus={props.autoFocus}
           fullWidth
           inputProps={{ "aria-label": `Nội dung phương án ${n}`, "data-input-id": choice.id }}
+          multiline
           onChange={(e) => props.onPatch({ label: e.target.value })}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat && choice.label.trim()) props.onEnter(); } }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat && choice.label.trim()) props.onEnter(); } }}
+          onPaste={(e) => { const lines = pastedLines(choice.label, e.clipboardData.getData("text/plain")); if (lines) { e.preventDefault(); props.onPasteLines(lines); } }}
           placeholder={`Phương án ${n}`}
           sx={{ typography: "body1", fontWeight: "fontWeightMedium" }}
           value={choice.label}

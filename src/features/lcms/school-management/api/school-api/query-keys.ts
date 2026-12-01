@@ -5,6 +5,8 @@ export const schoolManagementQueryKeys = {
     [...schoolManagementQueryKeys.root(tenantId, accountId), "directory", search] as const,
   operations: (tenantId: string, accountId: string, schoolId: string) =>
     [...schoolManagementQueryKeys.root(tenantId, accountId), "operations", schoolId] as const,
+  classTeachers: (tenantId: string, accountId: string, schoolId: string) =>
+    [...schoolManagementQueryKeys.root(tenantId, accountId), "class-teachers", schoolId] as const,
   students: (tenantId: string, accountId: string, schoolId: string) =>
     [...schoolManagementQueryKeys.root(tenantId, accountId), "students", schoolId] as const,
 };

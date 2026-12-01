@@ -17,6 +17,8 @@ type Props = {
   onOpen: (key: string, element: HTMLElement) => void;
   rows: ReadonlyMap<string, GridRow>;
   states: ReadonlyMap<string, CellState>;
+  /** Tiet da co o dot khac cua truong, theo o. */
+  taken: ReadonlyMap<string, readonly string[]>;
   template: TeachingPeriodTemplate;
   unknown: ReadonlyMap<string, string>;
   weekStart: string;
@@ -26,7 +28,7 @@ const COLUMNS = "52px 112px repeat(6, minmax(0, 1fr))";
 const { color, radius, type } = ergEnterpriseTokens;
 
 /** Luoi Buoi / Tiet / Thu (board AdminCreate), ARIA grid: cot 52 + 112 + 6 ngay, header 46, hang 58. Keo o de doi tiet (@dnd-kit). */
-export function ScheduleGrid({ active, holidays, onActivate, onKeyDown, onMove, onOpen, rows, states, template, unknown, weekStart }: Props) {
+export function ScheduleGrid({ active, holidays, onActivate, onKeyDown, onMove, onOpen, rows, states, taken, template, unknown, weekStart }: Props) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const slots = useMemo(() => [...template.slots].sort((a, b) => a.periodNo - b.periodNo), [template]);
   const morning = slots.filter((slot) => slot.session === "MORNING").length;
@@ -69,6 +71,7 @@ export function ScheduleGrid({ active, holidays, onActivate, onKeyDown, onMove, 
                     onOpen={onOpen}
                     row={rows.get(key)}
                     state={states.get(key)}
+                    taken={taken.get(key)}
                     unknownName={unknown.get(key)}
                   />
                 );
@@ -80,6 +83,7 @@ export function ScheduleGrid({ active, holidays, onActivate, onKeyDown, onMove, 
           <span>Bấm ô để chọn · Enter mở ô · Tab / mũi tên chuyển ô</span>
           <span>Ctrl+V dán vùng copy từ Excel</span>
           <span>Kéo ô để dời tiết</span>
+          <span>Chữ xám «Đã có lịch» = tiết của đợt khác, sửa ở Lịch giảng dạy</span>
         </Box>
       </Box>
     </DndContext>

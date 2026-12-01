@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { classLogQueryKeys } from "../api/class-log-query-keys";
-import { confirmLessonLogWeek, loadChanges, loadClassWeek, loadCurriculum, loadTeacherWeek } from "../api/class-log-api";
+import { confirmLessonLogWeek, loadChanges, loadClassWeek, loadCurriculum, loadSchoolWeekNo, loadTeacherWeek } from "../api/class-log-api";
 import { lessonLogErrorText } from "../domain/class-log-copy";
 
 export const useTeacherWeek = (weekStart: string, session: string, status: string) =>
@@ -19,6 +19,19 @@ export const useClassWeek = (classId: string, weekStart: string) =>
     enabled: Boolean(classId),
     staleTime: 15_000,
   });
+
+/**
+ * The school week number the class log shows, for the timetable screens, so both count from the first day of the
+ * school year. Undefined while loading or when it cannot be read: the caller then shows the dates alone.
+ */
+export const useSchoolWeekNo = (weekStart: string, schoolId = "") =>
+  useQuery({
+    queryKey: classLogQueryKeys.schoolWeekNo(weekStart, schoolId),
+    queryFn: ({ signal }) => loadSchoolWeekNo({ weekStart, schoolId }, signal),
+    enabled: Boolean(weekStart),
+    retry: false,
+    staleTime: 60 * 60_000,
+  }).data;
 
 export const useChanges = (weekStart: string, classId: string) =>
   useQuery({

@@ -12,7 +12,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ClassLogPeriod, ClassLogWeek } from "../api/class-log-api";
 import { absenteesText, classLogText, lagText } from "../domain/class-log-copy";
-import { buildTeacherRows, type DayRow } from "../domain/class-log-model";
+import { buildTeacherRows, lessonsOf, reachedPeriod, splitLessons, type DayRow } from "../domain/class-log-model";
 import type { EntryPatch } from "../hooks/use-lesson-log-editor";
 import { ActualPeriodSelect } from "./actual-period-select";
 import { bodyCellSx, ConfirmPill, headCellSx, LagNote } from "./class-log-ui";
@@ -64,7 +64,8 @@ function DayHeading({ row }: { row: DayRow }) {
 }
 
 const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { period: ClassLogPeriod; draft?: EntryPatch; onEdit: Props["onEdit"] }) {
-  const actual = draft?.actualPeriod ?? period.actualPeriod;
+  const lessons = lessonsOf({ actualPeriod: draft?.actualPeriod ?? period.actualPeriod, extraPeriods: draft?.extraPeriods ?? period.extraPeriods });
+  const actual = reachedPeriod({ actualPeriod: lessons[0]!, extraPeriods: lessons.slice(1) });
   const comment = draft?.comment ?? period.comment ?? "";
   const lag = lagText(period.ppctPeriod, actual);
   const warn = actual !== period.ppctPeriod;
@@ -79,7 +80,7 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
       <TableCell sx={{ ...cell, color: absent ? t.classLog.absentK.color : t.classLog.placeholder }}>{absenteesText(period.absentees)}</TableCell>
       <TableCell sx={{ ...cell, color: t.color.textMuted, textAlign: "center" }}>{period.ppctPeriod}</TableCell>
       <TableCell sx={cell}>
-        <ActualPeriodSelect actual={actual} label={`Tiết thực tế · ${label}`} lagging={warn} onChange={(value) => onEdit(period, { actualPeriod: value })} ppct={period.ppctPeriod} curriculumPeriodCount={period.curriculumPeriodCount} />
+        <ActualPeriodSelect lessons={lessons} label={`Tiết thực tế · ${label}`} lagging={warn} onChange={(picked) => onEdit(period, splitLessons(picked))} ppct={period.ppctPeriod} curriculumPeriodCount={period.curriculumPeriodCount} />
       </TableCell>
       <TableCell sx={{ ...bodyCellSx, py: 0.5 }}>
         <Typography noWrap sx={{ fontSize: t.type.small.fontSize }}>{period.lessonTitle ?? classLogText.noLesson}</Typography>
@@ -95,7 +96,7 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
           value={comment}
         />
       </TableCell>
-      <TableCell sx={cell}><ConfirmPill confirmed={period.status === "CONFIRMED"} happened={period.happened} late={period.late} /></TableCell>
+      <TableCell sx={cell}><ConfirmPill backfilled={period.backfilled} confirmed={period.status === "CONFIRMED"} happened={period.happened} late={period.late} /></TableCell>
     </TableRow>
   );
 });

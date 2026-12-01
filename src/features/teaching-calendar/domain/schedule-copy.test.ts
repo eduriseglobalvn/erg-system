@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addDaysToDate,
+  withWeekNo,
   conflictKindName,
   dayLabel,
   minutes,
@@ -69,6 +70,12 @@ describe("schedule-copy (KE_HOACH_LICH_DAY 4.6)", () => {
     expect(conflictKindName("TEACHER_TIME")).toBe("Trùng giáo viên");
     expect(conflictKindName("TRAVEL_TIME")).toBe("Không kịp di chuyển");
   });
+});
+
+it("withWeekNo puts the school week in front and leaves the title alone while it is unknown", () => {
+  expect(withWeekNo("09 – 14 tháng 11, 2026", 11)).toBe("Tuần 11 · 09 – 14 tháng 11, 2026");
+  expect(withWeekNo("Tuần 09 – 14/11/2026", 11)).toBe("Tuần 11 · 09 – 14/11/2026");
+  expect(withWeekNo("Tuần 09 – 14/11/2026", undefined)).toBe("Tuần 09 – 14/11/2026");
 });
 
 it("nearestGridDay moves Sunday to Monday and keeps Mon-Sat", () => {

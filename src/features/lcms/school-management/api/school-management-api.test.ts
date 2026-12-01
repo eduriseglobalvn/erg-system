@@ -22,6 +22,7 @@ import {
   enrollSchoolStudent,
   getSchoolDirectory,
   getSchoolOperations,
+  getSchoolStudentAccounts,
   getSchoolStudents,
   importSchoolStudents,
   syncDefaultGrades,
@@ -64,6 +65,26 @@ describe("school management API", () => {
     const result = await getSchoolStudents("s1", { search: "  an ", className: "1A1", status: "at-risk" }, 2, 50);
     expect(graphQlRequest).toHaveBeenCalledWith(expect.objectContaining({ operationName: "LcmsSchoolStudents", variables: { input: { schoolId: "s1", search: "an", grade: undefined, className: "1A1", status: "at-risk", page: 2, size: 50 } } }));
     expect(result).toMatchObject({ totalItems: 1501, stats: { assigned: 900 }, items: [{ code: "HS001", status: "at-risk" }] });
+  });
+
+  it("collects the accounts of every page and gives them the default password", async () => {
+    const page = (items: unknown[], hasNext: boolean, studentDefaultPassword: string | null = "default-pw") =>
+      ({ lcms: { schoolStudents: { items, hasNext, studentDefaultPassword } } });
+    graphQlRequest
+      .mockResolvedValueOnce(page([{ code: "HS001", fullName: "Nguyễn An", className: "1A1", username: "erg.nguyenan0001" }, { code: "HS002", fullName: "Chưa Có", className: "1A1", username: null }], true))
+      .mockResolvedValueOnce(page([{ code: null, fullName: "Trần Bình", className: null, username: "erg.tranbinh0002" }], false));
+
+    const rows = await getSchoolStudentAccounts("s1");
+
+    expect(graphQlRequest.mock.calls.map(([request]) => request.variables.input)).toEqual([{ schoolId: "s1", page: 0, size: 200 }, { schoolId: "s1", page: 1, size: 200 }]);
+    expect(rows).toEqual([
+      { code: "HS001", fullName: "Nguyễn An", className: "1A1", username: "erg.nguyenan0001", password: "default-pw" },
+      { code: "", fullName: "Trần Bình", className: "", username: "erg.tranbinh0002", password: "default-pw" },
+    ]);
+
+    // No student-manage permission: the backend withholds the password, so nothing is exported.
+    graphQlRequest.mockResolvedValueOnce(page([], false, null));
+    await expect(getSchoolStudentAccounts("s1")).rejects.toThrow("không có quyền");
   });
 
   it("forwards cancellation signals for directory and operations reads", async () => {

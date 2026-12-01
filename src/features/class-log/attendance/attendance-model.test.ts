@@ -75,6 +75,16 @@ describe("attendance model", () => {
     expect(ppctLag({ actualPeriod: 10, ppctPeriod: 10 })).toBe(0);
   });
 
+  it("sends the further lessons of a period, counts the lag from the furthest one and keys the outbox on them", () => {
+    const one = buildSaveInput(period(1), students, {}, { actualPeriod: 8, comment: "" });
+    const many = buildSaveInput(period(1), students, {}, { actualPeriod: 8, comment: "", extraPeriods: [9, 10] });
+    // a save queued before several lessons per period has no extraPeriods: the server keeps what it has
+    expect(one).not.toHaveProperty("extraPeriods");
+    expect(many.extraPeriods).toEqual([9, 10]);
+    expect(saveIdempotencyKey(many)).not.toBe(saveIdempotencyKey(one));
+    expect(ppctLag({ actualPeriod: 8, extraPeriods: [9, 10], ppctPeriod: 10 })).toBe(0);
+  });
+
   it("keys the outbox by event+date+period and changes only when the content does", () => {
     const base = buildSaveInput(period(1), students, {}, { actualPeriod: 1, comment: "" });
     const same = saveIdempotencyKey(base);

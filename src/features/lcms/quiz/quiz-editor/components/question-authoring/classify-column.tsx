@@ -11,11 +11,14 @@ import { CSS } from "@dnd-kit/utilities";
 import type { DragDropItem, DropTarget } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { AnswerImage, type ImageChange } from "./answer-image";
+import { pastedLines } from "./sortable-rows";
 
 type ItemHandlers = {
   onPatchItem: (id: string, change: (item: DragDropItem) => DragDropItem) => void;
   onDeleteItem: (id: string) => void;
   onShiftItem: (id: string, delta: -1 | 1) => void;
+  /** A multi-line paste into an empty item: one item per line, in the same group (E7). */
+  onPasteItemLines: (id: string, lines: string[]) => void;
 };
 
 const UNASSIGNED = "classify-unassigned";
@@ -86,7 +89,7 @@ export function ClassifyColumn({ group, n, items, onRename, onDelete, onAppend, 
   );
 }
 
-function ClassifyItemRow({ item, m, place, onEnter, onPatchItem, onDeleteItem, onShiftItem }: ItemHandlers & {
+function ClassifyItemRow({ item, m, place, onEnter, onPatchItem, onDeleteItem, onShiftItem, onPasteItemLines }: ItemHandlers & {
   item: DragDropItem;
   m: number;
   /** "nhóm 2" or "chưa thuộc nhóm", the end of every label in the row. */
@@ -123,12 +126,14 @@ function ClassifyItemRow({ item, m, place, onEnter, onPatchItem, onDeleteItem, o
       <InputBase
         fullWidth
         inputProps={{ "aria-label": `Mục ${m} ${place}`, "data-input-id": item.id }}
+        multiline
         onChange={(e) => { const label = e.target.value; onPatchItem(item.id, (latest) => ({ ...latest, label })); }}
         onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
           e.preventDefault();
           if (onEnter && !e.repeat && item.label.trim()) onEnter();
         }}
+        onPaste={(e) => { const lines = pastedLines(item.label, e.clipboardData.getData("text/plain")); if (lines) { e.preventDefault(); onPasteItemLines(item.id, lines); } }}
         placeholder={`Mục ${m}`}
         sx={{ typography: "body2" }}
         value={item.label}

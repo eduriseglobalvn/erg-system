@@ -46,6 +46,8 @@ export async function moveQuestionsToTopic(queryClient: QueryClient, target: Mov
 
   // Inline (not yet uploaded) images in the moved slides go up with the target quiz.
   const sent = await uploadInlineImages({ ...doc, tree: appendMovedSlides(doc.tree, slides) }, createQuizImageUploader());
+  // The source questions are removed after this resolves: a lost image would be gone for good, so stop the move.
+  if (sent.failedImages?.length) throw new Error(`Không tải được ${sent.failedImages.length} ảnh. Chưa chuyển câu hỏi, hãy thử lại.`);
   await saveQuizEditorDraft({
     quizId: sent.quizId,
     docVersion: sent.docVersion,

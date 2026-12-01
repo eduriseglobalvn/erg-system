@@ -31,36 +31,32 @@ export function updateSlideInGroups(
 }
 
 /**
- * Puts a new question ahead of the quiz's first question, so it tops the list; intro and instruction slides before it
- * stay first. Without questions it ends the first group (creates "group-1" when empty).
+ * Puts a new question right after `afterSlideId` (the question open in the editor), or after the quiz's last question,
+ * so questions keep the order they were typed in. Without questions it ends the first group (creates "group-1" when empty).
  */
-export function prependSlideToGroups(
+export function insertSlideInGroups(
   groups: QuizEditorGroup[],
   slide: QuizEditorSlide,
+  afterSlideId?: string | null,
 ): { groups: QuizEditorGroup[]; groupId: string } {
-  const targetGroup = groups[0];
-  if (!targetGroup) {
+  if (!groups[0]) {
     return {
       groupId: "group-1",
-      groups: [
-        {
-          id: "group-1",
-          title: "Nhóm câu hỏi 1",
-          rule: "all",
-          randomCount: 0,
-          slides: [slide],
-        },
-      ],
+      groups: [{ id: "group-1", title: "Nhóm câu hỏi 1", rule: "all", randomCount: 0, slides: [slide] }],
     };
   }
-  const firstQuestionGroup = groups.find((group) => group.slides.some((item) => isQuestionType(item.kind))) ?? targetGroup;
+  const anchorGroup = afterSlideId ? groups.find((group) => group.slides.some((item) => item.id === afterSlideId)) : undefined;
+  const lastQuestionGroup = groups.findLast((group) => group.slides.some((item) => isQuestionType(item.kind)));
+  const target = anchorGroup ?? lastQuestionGroup ?? groups[0];
   return {
-    groupId: firstQuestionGroup.id,
+    groupId: target.id,
     groups: groups.map((group) => {
-      if (group.id !== firstQuestionGroup.id) return group;
-      const at = group.slides.findIndex((item) => isQuestionType(item.kind));
+      if (group.id !== target.id) return group;
       const slides = [...group.slides];
-      slides.splice(at === -1 ? slides.length : at, 0, slide);
+      const at = anchorGroup
+        ? slides.findIndex((item) => item.id === afterSlideId) + 1
+        : slides.findLastIndex((item) => isQuestionType(item.kind)) + 1 || slides.length;
+      slides.splice(at, 0, slide);
       return { ...group, slides };
     }),
   };
