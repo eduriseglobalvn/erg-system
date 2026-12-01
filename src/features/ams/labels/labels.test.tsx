@@ -28,7 +28,7 @@ import { PrintJobView } from "./print-job-view";
 import { QrLabelsView } from "./qr-labels-view";
 
 const job = { id: "pj-1", code: "IT-2026-014", title: "In 82 tem cho đợt BG-2026-011", labelCount: 82, printedAt: "2026-11-29T16:20:00+07:00", pairedCount: 61, damagedCount: 2, order: "seat" };
-const asset = (n: number) => ({ id: `a${n}`, code: `ERG-PC-000${n}`, model: "Dell OptiPlex 7010", serial: `SN${n}`, schoolName: "TH Võ Thị Sáu", roomName: "Phòng máy 1", seatNo: n, labelState: "none", status: "in_stock" });
+const asset = (n: number) => ({ id: `a${n}`, code: `ERG-PC-000${n}`, model: "Dell OptiPlex 7010", serial: `SN${n}`, qrToken: `tok${n}`, schoolName: "TH Võ Thị Sáu", roomName: "Phòng máy 1", seatNo: n, labelState: "none", status: "in_stock" });
 const session = {
   id: "cap", code: "TP-PM1-7K4Q", schoolName: "THCS Trần Phú", roomName: "Phòng máy 1", expiresAt: "2026-12-01T08:00:00+07:00",
   rows: [

@@ -94,7 +94,7 @@ export function QrLabelsView() {
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
           {selected.length > 0 ? (
             <AmsCard subtitle="A4 đề can 65 tem · 38×21 mm" title="Xem trước">
-              <PrintSheet cells={selected.slice(0, 15).map((a) => ({ kind: "label", code: a.code, hint: a.model }))} />
+              <PrintSheet cells={selected.slice(0, 15).map((a) => ({ kind: "label", code: a.code, hint: a.model, qrToken: a.qrToken }))} />
             </AmsCard>
           ) : null}
           <RecentJobs />

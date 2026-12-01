@@ -107,23 +107,3 @@ export function AmsQueryState<T>({
   }
   return <>{typeof children === "function" ? children(query.data) : children}</>;
 }
-
-const QR_SIZE = { sm: 32, md: 64, lg: 120 } as const;
-const QR_CELLS = 7;
-// Decorative pattern only: finder squares in three corners plus a fixed scatter. Not a scannable code.
-const QR_ON = new Set([0, 1, 2, 4, 5, 6, 7, 9, 11, 13, 14, 15, 18, 20, 22, 24, 26, 28, 29, 30, 32, 34, 35, 37, 40, 41, 42, 44, 46, 47, 48]);
-
-/** Decorative QR square for previews and label mock-ups. */
-export function AmsQrMark({ size }: { size: keyof typeof QR_SIZE }) {
-  const px = QR_SIZE[size];
-  return (
-    <Box
-      aria-hidden
-      sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", display: "grid", flexShrink: 0, gridTemplateColumns: `repeat(${QR_CELLS}, 1fr)`, height: px, p: `${Math.round(px / 12)}px`, width: px }}
-    >
-      {Array.from({ length: QR_CELLS * QR_CELLS }, (_, i) => (
-        <Box key={i} sx={{ bgcolor: QR_ON.has(i) ? "text.primary" : "transparent" }} />
-      ))}
-    </Box>
-  );
-}

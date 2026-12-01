@@ -22,7 +22,7 @@ export function buildLabelCells(assets: AmsAsset[], order: AmsPrintJob["order"],
       separatorCount += 1;
     }
     group = next;
-    cells.push({ kind: "label", code: a.code, hint: a.seatNo != null ? `Máy ${String(a.seatNo).padStart(2, "0")}` : a.model });
+    cells.push({ kind: "label", code: a.code, qrToken: a.qrToken, hint: a.seatNo != null ? `Máy ${String(a.seatNo).padStart(2, "0")}` : a.model });
   }
   return { cells, separatorCount };
 }
