@@ -60,6 +60,7 @@ export function areAnswerPayloadsEqual(left?: AnswerPayload, right?: AnswerPaylo
     recordsEqual(left.dragWordPlacements, right.dragWordPlacements) &&
     recordsEqual(left.dragDropPlacements, right.dragDropPlacements) &&
     recordsEqual(left.likertResponses, right.likertResponses) &&
+    recordsEqual(left.judgementResponses, right.judgementResponses) &&
     left.numericValue === right.numericValue &&
     left.essayText === right.essayText &&
     left.hotspotPoint?.x === right.hotspotPoint?.x &&

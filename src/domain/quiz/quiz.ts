@@ -223,6 +223,25 @@ export function scoreQuestion(question: Question, answer: AnswerPayload): Answer
       }
       return result;
     }
+    case "judgement_matrix": {
+      const rows = question.judgementRows ?? [];
+      result.correctJudgementResponses = Object.fromEntries(rows.map((row) => [row.id, row.correctColumnId ?? ""]));
+      const matched = rows.filter((row) => row.correctColumnId && answer.judgementResponses?.[row.id] === row.correctColumnId).length;
+
+      if (matched === rows.length && rows.length > 0) {
+        result.correct = true;
+        result.awardedPoints = question.points;
+        result.message = question.feedback.correct;
+        return result;
+      }
+
+      if (matched > 0) {
+        result.partiallyRight = true;
+        result.awardedPoints = Math.floor((question.points * matched) / rows.length);
+        result.message = question.feedback.partial;
+      }
+      return result;
+    }
     case "likert_scale": {
       // Self-assessment is not scored: 0 points, never right or wrong (the server grades it as a survey).
       result.maxPoints = 0;
@@ -292,6 +311,8 @@ export function isAnswerComplete(question: Question, answer?: AnswerPayload | nu
       return (question.dragDropItems ?? []).every((item) => Boolean(answer.dragDropPlacements?.[item.id]));
     case "likert_scale":
       return (question.likertRows ?? []).every((row) => Boolean(answer.likertResponses?.[row.id]));
+    case "judgement_matrix":
+      return (question.judgementRows ?? []).every((row) => Boolean(answer.judgementResponses?.[row.id]));
     case "essay":
       return Boolean(answer.essayText?.trim());
     case "hotspot":
@@ -387,6 +408,8 @@ export function createInitialAnswer(question: Question): AnswerPayload {
       return { dragDropPlacements: {} };
     case "likert_scale":
       return { likertResponses: {} };
+    case "judgement_matrix":
+      return { judgementResponses: {} };
     case "essay":
       return { essayText: "" };
     default:
@@ -438,6 +461,8 @@ export function hasAnswerKey(question: Question): boolean {
       return every(question.wordSlots, (slot) => Boolean(slot.correctWordId));
     case "drag_drop":
       return every(question.dragDropItems, (item) => Boolean(item.correctTargetId));
+    case "judgement_matrix":
+      return every(question.judgementRows, (row) => Boolean(row.correctColumnId));
     case "hotspot":
       return Boolean(question.hotspotAreas?.some((area) => area.correct));
     case "likert_scale":

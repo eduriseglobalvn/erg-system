@@ -2,6 +2,7 @@ import { DragDropQuestion } from "@/components/quiz/questions/drag-drop-question
 import { DragWordsQuestion } from "@/components/quiz/questions/drag-words-question";
 import { HotspotQuestion } from "@/components/quiz/questions/hotspot-question";
 import { InlineChoiceQuestion } from "@/components/quiz/questions/inline-choice-question";
+import { JudgementQuestion } from "@/components/quiz/questions/judgement-question";
 import { LikertQuestion } from "@/components/quiz/questions/likert-question";
 import { MultipleResponseQuestion } from "@/components/quiz/questions/multiple-response-question";
 import { SingleChoiceQuestion } from "@/components/quiz/questions/single-choice-question";
@@ -56,6 +57,8 @@ export function QuestionRenderer(props: QuestionComponentProps) {
       return <DragDropQuestion {...props} />;
     case "likert_scale":
       return <LikertQuestion {...props} />;
+    case "judgement_matrix":
+      return <JudgementQuestion {...props} />;
     case "essay":
       return <EssayQuestion {...props} />;
     default:

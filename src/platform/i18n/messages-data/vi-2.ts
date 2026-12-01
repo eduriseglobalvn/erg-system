@@ -20,6 +20,7 @@ export const viMessages2 = {
   "quiz.hotspot": "Điểm nóng",
   "quiz.dragAndDrop": "Phân loại",
   "quiz.likertScale": "Thang đánh giá",
+  "quiz.judgementMatrix": "Nhận định",
   "quiz.essay": "Tự luận",
   "quiz.questionGroupCanvasTitle": "Nhóm câu hỏi",
   "quiz.feedbackDisabled": "(Phản hồi đang bị tắt)",

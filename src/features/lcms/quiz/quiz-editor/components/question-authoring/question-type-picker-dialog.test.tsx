@@ -59,6 +59,8 @@ describe("QuestionTypePickerDialog", () => {
     key("ArrowDown");
     expect(screen.getByRole("option", { name: /Thang đánh giá/ })).toHaveAttribute("aria-selected", "true");
     key("ArrowDown");
+    expect(screen.getByRole("option", { name: /Nhận định/ })).toHaveAttribute("aria-selected", "true");
+    key("ArrowDown");
     const fifth = screen.getByRole("option", { name: /Điền chỗ trống/ });
     expect(fifth).toHaveAttribute("aria-selected", "true");
     expect(search).toHaveAttribute("aria-activedescendant", fifth.id);

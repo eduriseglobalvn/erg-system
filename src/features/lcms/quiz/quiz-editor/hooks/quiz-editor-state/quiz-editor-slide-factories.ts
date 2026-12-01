@@ -1,5 +1,6 @@
 import { defaultQuizTextStyle } from "@/features/lcms/quiz/quiz-editor/components/quiz-editor-text-style";
 import type { Question } from "@/domain/quiz/types";
+import { judgementTrueFalseColumns } from "@/features/lcms/quiz/quiz-editor/components/question-authoring/judgement-columns";
 import { likertPresetLabels } from "@/features/lcms/quiz/quiz-editor/components/question-authoring/likert-presets";
 import {
   createMockChoice,
@@ -111,6 +112,8 @@ export function buildRuntimeQuestion(
         likertScale: likertPresetLabels("agree", 5).map((label, index) => ({ id: `scale-${index + 1}`, label, value: index + 1 })),
         likertRows: [{ id: createId("row"), label: "" }],
       };
+    case "judgement-matrix":
+      return { ...base, kind: "judgement_matrix", judgementColumns: judgementTrueFalseColumns(), judgementRows: [{ id: createId("row"), label: "" }] };
     case "sequence": {
       const sequenceItems = choices.map(({ id: stepId, label }) => ({ id: stepId, label }));
       return { ...base, kind: "sequence", sequenceItems, sequenceCorrectOrder: sequenceItems.map((item) => item.id) };
