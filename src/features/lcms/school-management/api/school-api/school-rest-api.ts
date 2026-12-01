@@ -68,6 +68,15 @@ export function createAcademicYear(schoolId: string, input: { startYear: number;
   });
 }
 
+/** Sets both dates as sent: a missing date is cleared. */
+export function updateAcademicYear(schoolId: string, yearId: string, version: number, dates: { startsOn?: string; endsOn?: string }) {
+  return apiRequest<SchoolAcademicYearRecord>(API_ENDPOINTS.lcms.academicYear(schoolId, yearId), {
+    method: "PATCH",
+    portal: "lcms",
+    body: JSON.stringify({ version, startsOn: dates.startsOn ?? null, endsOn: dates.endsOn ?? null }),
+  });
+}
+
 export function activateAcademicYear(schoolId: string, yearId: string, version: number) {
   return apiRequest<SchoolAcademicYearRecord>(API_ENDPOINTS.lcms.academicYearActivate(schoolId, yearId), {
     method: "POST",

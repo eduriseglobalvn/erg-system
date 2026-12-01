@@ -27,11 +27,15 @@ export type LessonLogAbsentee = { excused: boolean; shortName: string; studentId
 export type LessonLogPeriod = {
   absentees: LessonLogAbsentee[];
   actualPeriod: number;
+  /** The timetable received the period only after its day; absent in a cached copy from before the field. */
+  backfilled?: boolean;
   classId: string;
   className: string;
   comment: string | null;
   date: string;
   eventId: string;
+  /** Further KCT periods taught in the same period; absent in a cached copy from before the field. */
+  extraPeriods?: number[];
   happened: boolean;
   late: boolean;
   lessonTitle: string | null;
@@ -106,6 +110,8 @@ export function periodRangeLabel(periods: readonly Pick<LessonLogPeriod, "period
 
 export type SaveAttendanceAndLogInput = {
   actualPeriod: number;
+  /** Omitted by saves queued before several lessons per period: the server then keeps what it has. */
+  extraPeriods?: number[];
   comment?: string;
   date: string;
   eventId: string;
@@ -118,11 +124,12 @@ export function buildSaveInput(
   period: Pick<LessonLogPeriod, "date" | "eventId" | "periodNo" | "version">,
   students: readonly AttendanceStudent[],
   marks: MarkMap,
-  log: { actualPeriod: number; comment: string },
+  log: { actualPeriod: number; comment: string; extraPeriods?: number[] },
 ): SaveAttendanceAndLogInput {
   const comment = log.comment.trim();
   return {
     actualPeriod: log.actualPeriod,
+    ...(log.extraPeriods ? { extraPeriods: log.extraPeriods } : {}),
     ...(comment ? { comment } : {}),
     date: period.date,
     eventId: period.eventId,
@@ -133,8 +140,8 @@ export function buildSaveInput(
 }
 
 /** Positive = teaching behind the PPCT. */
-export function ppctLag(period: Pick<LessonLogPeriod, "actualPeriod" | "ppctPeriod">): number {
-  return period.ppctPeriod - period.actualPeriod;
+export function ppctLag(period: Pick<LessonLogPeriod, "actualPeriod" | "extraPeriods" | "ppctPeriod">): number {
+  return period.ppctPeriod - Math.max(period.actualPeriod, ...(period.extraPeriods ?? []));
 }
 
 /**
@@ -142,7 +149,7 @@ export function ppctLag(period: Pick<LessonLogPeriod, "actualPeriod" | "ppctPeri
  * period is queued instead of failing as an idempotency conflict.
  */
 export function saveIdempotencyKey(input: SaveAttendanceAndLogInput): string {
-  const body = JSON.stringify([input.records, input.actualPeriod, input.comment ?? ""]);
+  const body = JSON.stringify([input.records, input.actualPeriod, input.comment ?? "", ...(input.extraPeriods?.length ? [input.extraPeriods] : [])]);
   let hash = 5381;
   for (let i = 0; i < body.length; i += 1) hash = ((hash * 33) ^ body.charCodeAt(i)) >>> 0;
   return `attendance-log:${input.eventId}:${input.date}:${input.periodNo}:${hash.toString(36)}`;

@@ -255,6 +255,7 @@ export const API_ENDPOINTS = {
     schoolStudentsImport: (schoolId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/students/import`),
     schoolRestore: (schoolId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/restore`),
     academicYears: (schoolId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/academic-years`),
+    academicYear: (schoolId: string, yearId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/academic-years/${encodeApiPathSegment(yearId)}`),
     academicYearActivate: (schoolId: string, yearId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/academic-years/${encodeApiPathSegment(yearId)}/activate`),
     academicYearClose: (schoolId: string, yearId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/academic-years/${encodeApiPathSegment(yearId)}/close`),
     grades: (schoolId: string) => path(`/api/v1/lcms/schools/${encodeApiPathSegment(schoolId)}/grades`),

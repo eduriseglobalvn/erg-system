@@ -76,6 +76,26 @@ describe("teacher week panel", () => {
     expect(screen.queryByRole("option", { name: "13" })).toBeNull();
   });
 
+  it("adds a second lesson to a period and saves both in one request", async () => {
+    api.loadTeacherWeek.mockResolvedValue(week([period({ curriculumPeriodCount: 12 })], { taught: 1, confirmed: 0, pending: 1 }));
+    api.updateLessonLogEntry.mockResolvedValue(period({ extraPeriods: [11], lessonTitle: "Bài 7; Bài 8", version: 1, curriculumPeriodCount: 12 }));
+    renderPanel();
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name: /Tiết thực tế/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "11" }));
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    await waitFor(() => expect(api.updateLessonLogEntry).toHaveBeenCalledTimes(1));
+    expect(api.updateLessonLogEntry).toHaveBeenCalledWith(expect.objectContaining({ actualPeriod: 10, extraPeriods: [11] }));
+    // the only lesson of a period cannot be unticked
+    expect(api.updateLessonLogEntry).not.toHaveBeenCalledWith(expect.objectContaining({ extraPeriods: [] }));
+  });
+
+  it("shows a back-filled period as not owed instead of waiting", async () => {
+    api.loadTeacherWeek.mockResolvedValue(week([period({ backfilled: true })], { taught: 0, confirmed: 0, pending: 0 }));
+    renderPanel();
+    expect(await screen.findByText("Nhập bù · không tính nợ")).toBeInTheDocument();
+    expect(screen.queryByText("Chờ xác nhận")).toBeNull();
+  });
+
   it("has nothing to confirm in a week whose periods are all upcoming: a period is confirmed after it was taught", async () => {
     api.loadTeacherWeek.mockResolvedValue(week([period({ happened: false })], { taught: 0, confirmed: 0, pending: 0 }));
     renderPanel();

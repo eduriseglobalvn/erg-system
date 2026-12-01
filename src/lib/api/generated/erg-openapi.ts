@@ -2574,6 +2574,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lcms/schools/{schoolId}/academic-years/{yearId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["updateYear"];
+        readonly trace?: never;
+    };
     readonly "/api/v1/lcms/schools/{schoolId}/academic-years/{yearId}/activate": {
         readonly parameters: {
             readonly query?: never;
@@ -12687,6 +12703,14 @@ export interface components {
             readonly portal?: string;
             readonly registrationToken?: string;
         };
+        readonly UpdateAcademicYearRequest: {
+            /** Format: date */
+            readonly endsOn?: string;
+            /** Format: date */
+            readonly startsOn?: string;
+            /** Format: int64 */
+            readonly version: number;
+        };
         readonly UpdateAssignmentRequest: {
             /** Format: int32 */
             readonly attemptLimit?: number;
@@ -17689,6 +17713,33 @@ export interface operations {
         readonly responses: {
             /** @description Created */
             readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAcademicYearResponse"];
+                };
+            };
+        };
+    };
+    readonly updateYear: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly schoolId: string;
+                readonly yearId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["UpdateAcademicYearRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
                 headers: {
                     readonly [name: string]: unknown;
                 };
