@@ -53,13 +53,14 @@ describe("useQuizEditorState - initial selection", () => {
 });
 
 describe("useQuizEditorState - insertion", () => {
-  it("addQuestion puts the new question first and selects it", () => {
+  it("addQuestion puts the new question after the last question and selects it", () => {
     const { result } = setup();
     act(() => result.current.addQuestion("multiple-choice"));
 
     const slides = slidesOf(result, "g1");
     expect(slides).toHaveLength(4);
-    const added = slides[0]!;
+    const added = slides[3]!;
+    expect(slides.slice(0, 3).map((s) => s.id)).toEqual(["a", "b", "c"]);
     expect(added.id).toMatch(/^slide-\d+$/);
     expect(added.status).toBe("unsaved");
     expect(slidesOf(result, "g2")).toHaveLength(1);
@@ -71,7 +72,7 @@ describe("useQuizEditorState - insertion", () => {
     act(() => result.current.addQuestion("multiple-choice"));
     act(() => result.current.addQuestion("true-false"));
 
-    const [second, first] = slidesOf(result, "g1");
+    const [, , , first, second] = slidesOf(result, "g1");
     const num = (id: string) => Number(id.split("-")[1]);
     expect(num(second!.id)).toBeGreaterThan(num(first!.id));
     expect(first!.id).not.toBe(second!.id);
@@ -79,14 +80,21 @@ describe("useQuizEditorState - insertion", () => {
     expect(second!.choiceControlType).toBe("radio");
   });
 
+  it("with an open question, inserts right after it", () => {
+    const { result } = setup();
+    act(() => result.current.addQuestion("multiple-choice", "a"));
+    const ids = slidesOf(result, "g1").map((s) => s.id);
+    expect(ids.filter((id) => id !== ids[1])).toEqual(["a", "b", "c"]);
+    expect(result.current.selectedNode).toEqual({ type: "slide", groupId: "g1", slideId: ids[1] });
+  });
+
   it("keeps intro slides ahead of the new question", () => {
     const { result } = setup([group("g0", [slide("intro", { kind: "intro-slide" })]), group("g1", [slide("i2", { kind: "instruction-slide" }), slide("a")])]);
     act(() => result.current.addQuestion("multiple-choice"));
     expect(slidesOf(result, "g0").map((s) => s.id)).toEqual(["intro"]);
     const ids = slidesOf(result, "g1").map((s) => s.id);
-    expect(ids[0]).toBe("i2");
-    expect(ids[2]).toBe("a");
-    expect(result.current.selectedNode).toEqual({ type: "slide", groupId: "g1", slideId: ids[1] });
+    expect(ids.slice(0, 2)).toEqual(["i2", "a"]);
+    expect(result.current.selectedNode).toEqual({ type: "slide", groupId: "g1", slideId: ids[2] });
   });
 
   it("creates group-1 inside the setGroups updater when there are no groups", () => {
@@ -175,7 +183,7 @@ describe("useQuizEditorState - statuses and loading", () => {
     const { result } = renderHook(() => useQuizEditorState());
     act(() => result.current.hydrateDraftDocument({ ...draft(savedTree), settings: day1.result.current.quizProject }));
     act(() => result.current.addQuestion("multiple-choice"));
-    const [added, old] = slidesOf(result, savedTree[0]!.id);
+    const [old, added] = slidesOf(result, savedTree[0]!.id);
     expect(added!.id).not.toBe(oldId);
     expect(JSON.stringify(savedTree)).not.toContain(`"${added!.id}"`);
 
@@ -190,7 +198,7 @@ describe("useQuizEditorState - statuses and loading", () => {
 
     const { result } = renderHook(() => useQuizEditorState(draft(savedTree)));
     act(() => result.current.addQuestion("multiple-choice"));
-    const added = slidesOf(result, savedTree[0]!.id)[0]!;
+    const added = slidesOf(result, savedTree[0]!.id).at(-1)!;
     expect(JSON.stringify(savedTree)).not.toContain(`"${added.id}"`);
   });
 

@@ -43,7 +43,8 @@ export function QuestionEditorTitlebar({ position, type, readiness, syncChip, vi
         Danh sách câu hỏi
       </Button>
       <Divider flexItem orientation="vertical" sx={{ my: 0.5 }} />
-      <Typography component="h2" variant="subtitle2">{position}</Typography>
+      {/* Fixed width: "Câu 9 / 30" → "Câu 10 / 30" must not shift the type button and its popover. */}
+      <Typography component="h2" sx={{ fontVariantNumeric: "tabular-nums", minWidth: "12ch" }} variant="subtitle2">{position}</Typography>
       {type ? <QuestionTypeMenu onChange={onChangeType} value={type} /> : null}
       {readiness.ready ? (
         <ErgStatusChip label={readinessLabel(readiness)} tone="success" />

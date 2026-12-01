@@ -218,7 +218,7 @@ async function executeApiRequest<T>(
     const error = new ApiClientError(message, code, response.status, withRetryAfter(errorBody?.details, response), errorBody?.requestId);
 
     if (shouldRefreshAfterResponse(error, context.path, init)) {
-      const nextToken = await refreshStoredAuthSession(context.portal);
+      const nextToken = await refreshStoredAuthSession(context.portal, headers.get("Authorization")?.slice("Bearer ".length));
       if (nextToken) {
         const retryHeaders = new Headers(headers);
         retryHeaders.set("Authorization", `Bearer ${nextToken}`);

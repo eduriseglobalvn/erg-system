@@ -12,7 +12,7 @@ describe("buildQuestionSlide", () => {
   it("starts a multiple-choice question empty", () => {
     const slide = build("multiple-choice");
     expect(slide.title).toBe("");
-    expect(slide.choices).toHaveLength(3);
+    expect(slide.choices).toHaveLength(4);
     expect(slide.choices!.every((choice) => choice.label === "" && !choice.correct)).toBe(true);
   });
 
@@ -23,8 +23,10 @@ describe("buildQuestionSlide", () => {
     expect(slide.feedbackRows!.find((row) => row.kind === "correct")!.score).toBe(settings.questionDefaults.positivePoints);
   });
 
-  it("starts multiple-response empty too", () => {
+  it("starts multiple-response empty too, with 4 options; a sequence with 3 steps", () => {
+    expect(build("sequence").choices).toHaveLength(3);
     const slide = build("multiple-response");
+    expect(slide.choices).toHaveLength(4);
     expect(slide.choices!.every((choice) => choice.label === "" && !choice.correct)).toBe(true);
   });
 

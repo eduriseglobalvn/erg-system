@@ -133,6 +133,18 @@ describe("QuestionTable", () => {
     expect(screen.queryByText(/Đã chọn/)).toBeNull();
   });
 
+  it("deletes the checked rows only after the confirm (C2)", async () => {
+    const onDelete = vi.fn();
+    renderTable({ onDelete });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn câu 1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn câu 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá 2 câu" }));
+    expect(onDelete).toHaveBeenCalledWith(["s1", "s2"]);
+    expect(screen.queryByText(/Đã chọn/)).toBeNull();
+  });
+
   it("in Tất cả, rows can be checked for a package but not moved", () => {
     const rows: QuestionListRow[] = [{ slide: ready, number: 1, groupId: null, topic: topic("t1", "Phân số"), onServer: true }];
     renderTable({ rows, topicLabel: null, onMove: vi.fn(), onCreatePackage: vi.fn() });
