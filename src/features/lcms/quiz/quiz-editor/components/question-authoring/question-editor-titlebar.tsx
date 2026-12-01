@@ -51,7 +51,8 @@ export function QuestionEditorTitlebar({ position, type, readiness, syncChip, vi
       ) : (
         <ErgStatusChip icon={<WarningAmberIcon sx={{ color: "inherit !important", fontSize: tokens.size.iconSm }} />} label={readinessLabel(readiness)} tone="warning" />
       )}
-      {syncChip}
+      {/* Takes the free space and never wraps the bar: "Đang lưu…" ↔ "Đã lưu lên máy chủ · 14:32" pushed the editor down ~30px on every save. */}
+      <Box sx={{ display: "flex", flexBasis: 0, flexGrow: 1, minWidth: 0, overflow: "hidden", "& > *, & .MuiChip-root": { minWidth: 0, flexShrink: 1 } }}>{syncChip}</Box>
       {/* The view toggle and its menu wrap together, so a narrow bar never strands the menu on its own line. */}
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, ml: "auto" }}>
         <QuestionViewToggle onChange={onViewChange} value={view} />

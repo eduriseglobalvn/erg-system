@@ -17,6 +17,8 @@ import {
 } from "./judgement-columns";
 
 const cellSx = { px: 1.5, py: 0.5, borderBottom: 1, borderColor: "divider", textAlign: "center" } as const;
+// With 3+ columns the table scrolls sideways: the statement column stays pinned so it never scrolls out of view.
+const statementCellSx = { ...cellSx, textAlign: "left", position: "sticky", left: 0, zIndex: 1, bgcolor: "background.paper", minWidth: 200 } as const;
 
 export function JudgementAuthoring({ question, onChange }: { question: Question; onChange: (next: Question) => void }) {
   const columns = question.judgementColumns ?? [];
@@ -63,13 +65,14 @@ export function JudgementAuthoring({ question, onChange }: { question: Question;
         <Box component="table" sx={{ borderCollapse: "collapse", width: "100%", minWidth: "max-content" }}>
           <thead>
             <tr>
-              <Box component="th" sx={{ ...cellSx, textAlign: "left" }}>Nhận định</Box>
+              <Box component="th" sx={statementCellSx}>Nhận định</Box>
               {columns.map((column, index) => (
                 <Box component="th" key={column.id} sx={cellSx}>
                   <InputBase
                     inputProps={{ "aria-label": `Nhãn cột ${index + 1}`, style: { textAlign: "center" } }}
                     onChange={(e) => setColumns(columns.map((c) => (c.id === column.id ? { ...c, label: e.target.value } : c)))}
                     placeholder={`Cột ${index + 1}`}
+                    sx={{ width: "11ch" }}
                     value={column.label}
                   />
                 </Box>
@@ -80,7 +83,7 @@ export function JudgementAuthoring({ question, onChange }: { question: Question;
           <tbody>
             {rows.map((row, index) => (
               <Box component="tr" key={row.id} role="radiogroup" aria-label={`Cột đúng của nhận định ${index + 1}`}>
-                <Box component="td" sx={{ ...cellSx, textAlign: "left" }}>
+                <Box component="td" sx={statementCellSx}>
                   <InputBase
                     fullWidth
                     inputProps={{ "aria-label": `Nhận định ${index + 1}` }}
