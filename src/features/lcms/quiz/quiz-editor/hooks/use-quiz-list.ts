@@ -31,7 +31,7 @@ export function useQuizList({ scope, quizId, ready, groups, quizProject, selectS
   // "Tất cả" lists every topic; the open quiz there is the Level's topicless one (scope sync moves a topic quiz to its topic).
   const viewAll = selectedTopicId === "all";
   const liveSlides = useMemo(() => groups.flatMap((group) => group.slides), [groups]);
-  const { rows: topics, summaries, quizzesPending } = useLevelTopicQuizzes({
+  const { rows: topics, allCount, summaries, quizzesPending } = useLevelTopicQuizzes({
     subjectId: scope.selectedCourseId,
     levelId: scope.selectedLevelId ?? "",
     topics: scope.levelTopics,
@@ -92,5 +92,5 @@ export function useQuizList({ scope, quizId, ready, groups, quizProject, selectS
   const mode = (quizProject.settings as { mode?: unknown }).mode;
   const quizKind = typeof mode === "string" ? mode : (summaries.find((summary) => summary.id === quizId)?.kind ?? "train");
 
-  return { topics, topicsLoading: quizzesPending, quizKind, rows, topicLabel: viewAll ? null : (selectedTopic?.label ?? quizProject.info.title), selectTopic, openRow };
+  return { topics, allCount, topicsLoading: quizzesPending, quizKind, rows, topicLabel: viewAll ? null : (selectedTopic?.label ?? quizProject.info.title), selectTopic, openRow };
 }
