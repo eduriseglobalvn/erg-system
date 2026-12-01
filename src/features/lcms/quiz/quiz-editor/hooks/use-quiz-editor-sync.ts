@@ -36,7 +36,10 @@ export function useQuizEditorSync({ quizId, scope, editor, questionSlides, selec
   // staleTime 0: a cached copy can predate this tab's own autosaves, so the engine only starts from a fresh fetch.
   const draftQuery = useQuery({ ...quizEditorDraftQueryOptions(quizId), staleTime: 0 });
   const { refetch } = draftQuery;
-  const [retrying, setRetrying] = useState(false);
+  const [retryClicked, setRetryClicked] = useState(false);
+  // Until a refetch after a failure answers, "Thử lại" is still working and the engine must not reopen on the old
+  // error: that showed the failure again at once, so the button seemed to do nothing.
+  const retrying = retryClicked || (draftQuery.fetchStatus === "fetching" && !draftQuery.isSuccess);
   // Offline the query pauses (or fails on the network): open from the device copy instead (spec §9).
   const serverUnreachable =
     draftQuery.fetchStatus === "paused" || (draftQuery.isError && classifySyncError(draftQuery.error) === "network");
@@ -94,11 +97,11 @@ export function useQuizEditorSync({ quizId, scope, editor, questionSlides, selec
   // Settled goes false for one commit, so a failed start is retried even when nothing else changed. Not awaiting the
   // refetch: offline it stays paused until the network returns, and the error must come back meanwhile.
   useEffect(() => {
-    if (!retrying) return;
+    if (!retryClicked) return;
     if (quizId) void refetch();
-    const timer = setTimeout(() => setRetrying(false));
+    const timer = setTimeout(() => setRetryClicked(false));
     return () => clearTimeout(timer);
-  }, [retrying, quizId, refetch]);
+  }, [retryClicked, quizId, refetch]);
 
   const publish = useQuizEditorPublish({
     sync,
@@ -112,6 +115,6 @@ export function useQuizEditorSync({ quizId, scope, editor, questionSlides, selec
     ...publish,
     loadFailed: !sync.ready && (sync.status.kind === "error" || (draftQuery.isError && !serverUnreachable)),
     retrying,
-    retry: () => setRetrying(true),
+    retry: () => setRetryClicked(true),
   };
 }
