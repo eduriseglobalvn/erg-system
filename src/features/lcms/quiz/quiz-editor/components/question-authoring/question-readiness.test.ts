@@ -327,6 +327,25 @@ describe("assessQuestionReadiness", () => {
     });
   });
 
+  describe("judgement_matrix", () => {
+    const cols = [{ id: "t", label: "Đúng" }, { id: "f", label: "Sai" }];
+    const k = { kind: "judgement_matrix" as const, judgementColumns: cols };
+    it("ready when every statement has text and a correct column", () => {
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A", correctColumnId: "t" }, { id: "b", label: "B", correctColumnId: "f" }] }))).toEqual([]);
+    });
+    it("no-rows, blank-row, no-correct", () => {
+      expect(codes(q({ ...k, judgementRows: [] }))).toEqual(["no-rows"]);
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A", correctColumnId: "t" }, { id: "b", label: " ", correctColumnId: "t" }] }))).toEqual(["blank-row"]);
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A" }] }))).toEqual(["no-correct"]);
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A", correctColumnId: "gone" }] }))).toEqual(["no-correct"]);
+    });
+    it("needs at least 2 labelled columns", () => {
+      const rows = [{ id: "a", label: "A", correctColumnId: "t" }];
+      expect(codes(q({ ...k, judgementColumns: [cols[0]], judgementRows: rows }))).toEqual(["column-label"]);
+      expect(codes(q({ ...k, judgementColumns: [cols[0], { id: "f", label: "" }], judgementRows: rows }))).toEqual(["column-label"]);
+    });
+  });
+
   describe("readinessLabel", () => {
     const ctx = { hasQuestionImage: false };
     it("ready", () => {

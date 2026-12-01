@@ -83,6 +83,8 @@ function mapRuntimeKindToEditorKind(kind: QuestionKind): QuestionType {
       return "drag-and-drop";
     case "likert_scale":
       return "likert-scale";
+    case "judgement_matrix":
+      return "judgement-matrix";
     case "essay":
       return "essay";
   }

@@ -232,6 +232,7 @@ function getPrompt(kind: QuestionType) {
     hotspot: "Bấm vào vùng thông tin phiên bản trong màn hình minh họa.",
     "drag-and-drop": "Phân loại các món vào nhóm phù hợp.",
     "likert-scale": "Đánh giá mức độ đồng ý của em sau bài học.",
+    "judgement-matrix": "Chọn Đúng hoặc Sai cho từng nhận định.",
     essay: "Viết ngắn cách em sẽ giải thích chủ đề này cho bạn cùng lớp.",
   };
 

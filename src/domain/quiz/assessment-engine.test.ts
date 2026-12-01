@@ -105,6 +105,16 @@ describe("scoreQuestion (table)", () => {
     expect(result.message).toBe(state === "correct" ? "OK" : state === "partial" ? "PART" : "NO");
   });
 
+  it("scores a judgement matrix per correct row", () => {
+    const judgement = q("judgement_matrix", {
+      judgementColumns: [{ id: "t", label: "Đúng" }, { id: "f", label: "Sai" }],
+      judgementRows: ["t", "f", "t", "f"].map((correctColumnId, i) => ({ id: `r${i + 1}`, label: `R${i + 1}`, correctColumnId })),
+    });
+    expect(scoreQuestion(judgement, { judgementResponses: { r1: "t", r2: "f", r3: "t", r4: "f" } })).toMatchObject({ awardedPoints: 10, correct: true });
+    expect(scoreQuestion(judgement, { judgementResponses: { r1: "t", r2: "f", r3: "f" } })).toMatchObject({ awardedPoints: 5, partiallyRight: true });
+    expect(scoreQuestion(judgement, { judgementResponses: { r1: "f", r2: "t", r3: "f", r4: "t" } })).toMatchObject({ awardedPoints: 0, correct: false, partiallyRight: false });
+  });
+
   it("does not score a Likert self-assessment: no points, no maximum, never right or wrong", () => {
     const full = scoreQuestion(likert, { likertResponses: { r1: "1", r2: "3" } });
     expect(full).toMatchObject({ awardedPoints: 0, maxPoints: 0, correct: false, partiallyRight: false, pendingReview: true });

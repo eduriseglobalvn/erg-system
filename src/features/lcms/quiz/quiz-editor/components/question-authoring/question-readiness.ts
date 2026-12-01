@@ -46,6 +46,21 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
       if (scale.length > 7) add("scale-max", "Thang chỉ có tối đa 7 mức");
       break;
     }
+    case "judgement_matrix": {
+      const rows = question.judgementRows ?? [];
+      const columns = question.judgementColumns ?? [];
+      const columnIds = new Set(columns.map((column) => column.id));
+      if (!rows.some((row) => row.label.trim())) add("no-rows", "Cần ít nhất 1 nhận định");
+      else if (rows.some((row) => !row.label.trim())) add("blank-row", "Xoá nhận định trống hoặc điền chữ");
+      if (rows.some((row) => !row.correctColumnId || !columnIds.has(row.correctColumnId))) {
+        add("no-correct", "Mỗi nhận định cần chọn 1 cột đúng");
+      }
+      if (columns.length < 2 || columns.some((column) => !column.label.trim())) {
+        add("column-label", "Cần ít nhất 2 cột và cột nào cũng có nhãn");
+      }
+      if (columns.length > 7) add("column-max", "Chỉ có tối đa 7 cột");
+      break;
+    }
     case "fill_blank": {
       const blanks = question.textBlanks ?? [];
       if (blanks.length === 0) add("no-blank", "Chưa có ô trống");

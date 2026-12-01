@@ -141,6 +141,18 @@ export type LikertRow = {
   label: string;
 };
 
+export type JudgementColumn = {
+  id: string;
+  label: string;
+};
+
+export type JudgementRow = {
+  id: string;
+  label: string;
+  /** Answer key; stripped from learner packages. */
+  correctColumnId?: string;
+};
+
 export type EssayRubricCriterion = {
   id: string;
   label: string;
@@ -179,6 +191,7 @@ export type QuestionKind =
   | "hotspot"
   | "drag_drop"
   | "likert_scale"
+  | "judgement_matrix"
   | "essay";
 
 export type Question = {
@@ -209,6 +222,8 @@ export type Question = {
   dragDropItems?: DragDropItem[];
   likertRows?: LikertRow[];
   likertScale?: LikertScalePoint[];
+  judgementColumns?: JudgementColumn[];
+  judgementRows?: JudgementRow[];
   essayRubric?: EssayRubricCriterion[];
   hotspotImage?: HotspotImage;
   hotspotAreas?: HotspotArea[];
@@ -264,6 +279,7 @@ export type AnswerPayload = {
   dragWordPlacements?: Record<string, string>;
   dragDropPlacements?: Record<string, string>;
   likertResponses?: Record<string, string>;
+  judgementResponses?: Record<string, string>;
   essayText?: string;
   hotspotPoint?: HotspotPoint;
 };
@@ -285,6 +301,7 @@ export type AnswerResult = {
   correctNumericValue?: string;
   correctDragWordPlacements?: Record<string, string>;
   correctDragDropPlacements?: Record<string, string>;
+  correctJudgementResponses?: Record<string, string>;
 };
 
 export type AnswerRecord = {

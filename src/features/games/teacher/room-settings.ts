@@ -32,7 +32,7 @@ export function pickSource(sources: GameSource[], quizId: string | undefined): G
   return sources.filter((source) => source.quizId === quizId).sort((a, b) => b.versionNumber - a.versionNumber)[0];
 }
 
-const KIND_LABELS: Record<string, string> = { essay: "tự luận", likert_scale: "thang đánh giá" };
+const KIND_LABELS: Record<string, string> = { essay: "tự luận", likert_scale: "thang đánh giá", judgement_matrix: "nhận định" };
 
 /** "1 tự luận, 1 thang đánh giá" for the questions the room filter drops; "" when nothing is dropped. */
 export function describeFiltered(filteredByKind: Record<string, number>): string {
