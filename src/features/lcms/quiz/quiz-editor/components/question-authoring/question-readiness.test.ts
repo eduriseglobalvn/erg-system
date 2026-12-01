@@ -22,6 +22,18 @@ describe("assessQuestionReadiness", () => {
     expect(codes(q({ kind: "essay" }))).toEqual([]);
   });
 
+  it("flags a title that points at a picture the question lacks, but not \"màn hình\"", () => {
+    const essay = (title: string, extra: Partial<Question> = {}) => codes(q({ kind: "essay", title, ...extra }), false);
+    expect(essay("Tham khảo hình bên dưới rồi trả lời")).toEqual(["referenced-image"]);
+    expect(essay("Hình 1 là biểu tượng gì?")).toEqual(["referenced-image"]);
+    expect(essay("Nhìn ảnh sau đây")).toEqual(["referenced-image"]);
+    expect(essay("Màn hình 1 hiện gì?")).toEqual([]);
+    expect(essay("Nút nào trên màn hình bên dưới")).toEqual([]);
+    expect(essay("Hình 1 là gì?", { contentImage: img } as Partial<Question>)).toEqual([]);
+    expect(codes(q({ kind: "essay", title: "Hình 1 là gì?" }), true)).toEqual([]);
+    expect(codes(q({ kind: "single_choice", title: "Chọn hình 2", choices: [ch("a", "", true, img), ch("b", "B")] }), false)).toEqual([]);
+  });
+
   describe("single_choice", () => {
     const k = { kind: "single_choice" as const };
     it("ready, image-only option counts", () => {

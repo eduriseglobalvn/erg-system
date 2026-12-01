@@ -165,6 +165,22 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
   return issues;
 }
 
+// "hình 1", "hình bên dưới", "ảnh sau đây"… but not "màn hình". No lookbehind: Safari 15 cannot parse it.
+const IMAGE_REFERENCE = /(^|[^\p{L}])(màn\s+)?(?:hình(?:\s+ảnh)?|ảnh)\s+(?:\d|số\s*\d|bên|dưới|trên|sau\s+đây|minh\s+h)/giu;
+
+/** The title points at a picture the question does not have (B3): typed from a paper test, the picture was left out. */
+function missingReferencedImage(question: Question, hasQuestionImage: boolean): boolean {
+  if (hasQuestionImage || question.contentImage || question.kind === "hotspot") return false;
+  const answerImages = [
+    ...(question.choices ?? []).map((choice) => choice.image),
+    ...(question.sequenceItems ?? []).map((item) => item.image),
+    ...(question.dragDropItems ?? []).map((item) => item.image),
+    ...(question.matching ?? []).flatMap((pair) => [pair.promptImage, pair.responseImage]),
+  ];
+  if (answerImages.some(Boolean)) return false;
+  return [...question.title.normalize("NFC").matchAll(IMAGE_REFERENCE)].some((match) => !match[2]);
+}
+
 export function assessQuestionReadiness(
   question: Question | null,
   context: { hasQuestionImage: boolean },
@@ -174,6 +190,9 @@ export function assessQuestionReadiness(
   }
   const issues: ReadinessIssue[] = [];
   if (!question.title.trim()) issues.push({ code: "title", area: "title", message: "Chưa có đề bài" });
+  if (missingReferencedImage(question, context.hasQuestionImage)) {
+    issues.push({ code: "referenced-image", area: "image", message: "Đề bài nhắc tới hình nhưng chưa có ảnh" });
+  }
   issues.push(...answerIssues(question, context));
   return { ready: issues.length === 0, issues };
 }
