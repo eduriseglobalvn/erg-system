@@ -17,9 +17,12 @@ type Props = {
   curriculumRows: CurriculumLessonRow[];
   draftAt: number | null;
   lessonTitle: string | null;
+  /** Every KCT period taught in this period: one, or several picked together. */
+  lessons: number[];
   marks: MarkMap;
   onActualPeriod: (value: number) => void;
   onComment: (value: string) => void;
+  onLessons: (picked: number[]) => void;
   onOpenLog: () => void;
   onSave: () => void;
   period: LessonLogPeriod;
@@ -55,7 +58,7 @@ const ReadOnly = ({ children, tone }: { children: React.ReactNode; tone?: "dange
 
 /** "Ghi vào sổ đầu bài": right column on desktop, bottom sheet on the phone (`compact`). */
 export function LogSidePanel({
-  actualPeriod, comment, compact = false, curriculumRows, draftAt, lessonTitle, marks, onActualPeriod, onComment, onOpenLog, onSave, period, saving, students,
+  actualPeriod, comment, compact = false, curriculumRows, draftAt, lessonTitle, lessons, marks, onActualPeriod, onComment, onLessons, onOpenLog, onSave, period, saving, students,
 }: Props) {
   const absentLabel = students
     .filter((student) => (marks[student.id] ?? "present") !== "present" && marks[student.id] !== "late")
@@ -65,11 +68,14 @@ export function LogSidePanel({
 
   const actualField = options ? (
     <ErgSelect
-      onChange={(event) => onActualPeriod(Number(event.target.value))}
+      onChange={(event) => {
+        const picked = (event.target.value as unknown as number[]).map(Number);
+        if (picked.length) onLessons(picked);
+      }}
       options={options}
       size="small"
-      slotProps={{ htmlInput: { "aria-label": "Tiết thực tế" } }}
-      value={actualPeriod}
+      slotProps={{ htmlInput: { "aria-label": "Tiết thực tế" }, select: { multiple: true, renderValue: (value) => `Tiết ${[...(value as number[])].sort((a, b) => a - b).join(", ")}` } }}
+      value={lessons}
     />
   ) : (
     <ErgTextField
@@ -129,7 +135,7 @@ export function LogSidePanel({
         sx={{ bgcolor: ergEnterpriseTokens.classLog.late.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: ergEnterpriseTokens.classLog.late.color, p: 1.25 }}
         variant="caption"
       >
-        Bài dạy đổi theo Tiết thực tế. Nếu dạy chậm/nhanh hơn PPCT, sửa Tiết thực tế: hệ thống tra lại tên bài từ khung chương trình.
+        Bài dạy đổi theo Tiết thực tế. Nếu dạy chậm/nhanh hơn PPCT, sửa Tiết thực tế: hệ thống tra lại tên bài từ khung chương trình. Một tiết dạy nhiều bài thì chọn thêm các tiết tương ứng.
       </Typography>
       {draftAt ? (
         <Typography color="success.main" variant="caption">

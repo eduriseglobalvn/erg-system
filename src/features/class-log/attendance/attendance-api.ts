@@ -5,7 +5,7 @@ import type { LessonLogPeriod, SaveAttendanceAndLogInput } from "./attendance-mo
 export type CurriculumLessonRow = { period: number; title: string; topic: string | null };
 
 const PERIOD_FIELDS = `eventId date periodNo classId className subjectName subjectId teacherName ppctPeriod actualPeriod lessonTitle
-  absentees { studentId shortName excused } comment status late happened version`;
+  absentees { studentId shortName excused } comment status late happened version extraPeriods backfilled`;
 
 const DAY_PERIODS = `query ClassLogTeacherDayPeriods($date: Date!) {
   lms { teacherDayPeriods(date: $date) { ${PERIOD_FIELDS} } }

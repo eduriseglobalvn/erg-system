@@ -10,7 +10,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ClassLogWeek } from "../api/class-log-api";
 import { absenteesText, classLogText } from "../domain/class-log-copy";
-import { summarizeClassWeek } from "../domain/class-log-model";
+import { lessonsOf, owed, summarizeClassWeek } from "../domain/class-log-model";
 import { shortDateVi, weekdayVi } from "../domain/class-log-week";
 
 const line = `1px solid ${t.color.border}`;
@@ -54,7 +54,7 @@ export function ClassBookTable({ week }: { week: ClassLogWeek }) {
           <TableBody>
             {days.flatMap((day) => [...day.periods].sort((a, b) => a.periodNo - b.periodNo).map((p, i, all) => {
               const signed = p.status === "CONFIRMED";
-              const unsigned = p.happened && !signed;
+              const unsigned = owed(p);
               const bottom = i === all.length - 1 ? line : dotted;
               return (
                 <TableRow key={`${p.eventId}|${p.date}|${p.periodNo}`} sx={unsigned ? { bgcolor: t.classLog.rowUnsigned } : undefined}>
@@ -67,7 +67,7 @@ export function ClassBookTable({ week }: { week: ClassLogWeek }) {
                   <TableCell sx={{ ...td, borderBottom: bottom, color: t.color.textMuted, textAlign: "center" }}>{p.periodNo}</TableCell>
                   <TableCell sx={{ ...td, borderBottom: bottom, fontWeight: "fontWeightMedium" }}>{p.subjectName}</TableCell>
                   <TableCell sx={{ ...td, borderBottom: bottom, textAlign: "center" }}>{p.ppctPeriod}</TableCell>
-                  <TableCell sx={{ ...td, borderBottom: bottom, fontWeight: t.type.label.fontWeight, textAlign: "center" }}>{p.actualPeriod}</TableCell>
+                  <TableCell sx={{ ...td, borderBottom: bottom, fontWeight: t.type.label.fontWeight, textAlign: "center" }}>{lessonsOf(p).join(", ")}</TableCell>
                   <TableCell sx={{ ...td, borderBottom: bottom, color: p.absentees.length ? t.color.brandRedHover : undefined }}>{p.absentees.length ? absenteesText(p.absentees) : ""}</TableCell>
                   <TableCell sx={{ ...td, borderBottom: bottom }}>{p.lessonTitle ?? classLogText.noLesson}</TableCell>
                   <TableCell sx={{ ...td, borderBottom: bottom, color: t.color.textSecondary }}>{p.comment ?? ""}</TableCell>

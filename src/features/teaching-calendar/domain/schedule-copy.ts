@@ -59,6 +59,9 @@ export function weekRangeLabel(start: string, style: WeekRangeStyle = "main"): s
   return style === "overview" ? `Tuần ${range}/${last.y}` : range;
 }
 
+/** Puts the school week in front of a week title: `Tuần 11 · 09 – 14 tháng 11, 2026`; unchanged while the number is unknown. */
+export const withWeekNo = (label: string, weekNo?: number): string => (weekNo ? `Tuần ${weekNo} · ${label.replace(/^Tuần /, "")}` : label);
+
 /** `Thứ 4, 11/11`. */
 export function dayLabel(date: string): string {
   const { d, m } = parseYmd(date);

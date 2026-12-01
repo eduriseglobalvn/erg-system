@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { period, week } from "../test/class-log-test-data";
-import { actualSpan, clampStart, dayDot, groupPeriods, lessonLines, whenText } from "./lesson-report-mobile-model";
+import { assignLessons, dayDot, groupPeriods, lessonLines, lessonsLabel, pickedLessons, whenText } from "./lesson-report-mobile-model";
 
 const two = [
   period({ periodNo: 1, date: "2026-11-12", actualPeriod: 10, lessonTitle: "Bài 7" }),
@@ -34,10 +34,23 @@ describe("lesson report mobile model", () => {
     expect([dayDot(done, "2026-11-09"), dayDot(done, "2026-11-10"), dayDot(done, "2026-11-12"), dayDot(done, "2026-11-13")]).toEqual(["ok", "late", "miss", "none"]);
   });
 
-  it("prints the picked span and keeps it inside the framework", () => {
-    expect(actualSpan(12, 2)).toBe("T12–13");
-    expect(actualSpan(5, 1)).toBe("T5");
-    expect(clampStart(14, 2, 14)).toBe(13);
-    expect(clampStart(0, 2, 14)).toBe(1);
+  it("gives each period one lesson and the last period every lesson that remains", () => {
+    expect(assignLessons([12, 13], 2)).toEqual([{ actualPeriod: 12, extraPeriods: [] }, { actualPeriod: 13, extraPeriods: [] }]);
+    expect(assignLessons([14, 12, 13], 1)).toEqual([{ actualPeriod: 12, extraPeriods: [13, 14] }]);
+    expect(assignLessons([12, 13, 14], 2)).toEqual([{ actualPeriod: 12, extraPeriods: [] }, { actualPeriod: 13, extraPeriods: [14] }]);
+    // one lesson over two periods: both periods report it
+    expect(assignLessons([12], 2)).toEqual([{ actualPeriod: 12, extraPeriods: [] }, { actualPeriod: 12, extraPeriods: [] }]);
+    expect(lessonsLabel([12, 13])).toBe("T12, T13");
+  });
+
+  it("opens with every saved lesson of the slot and prints several lessons of one period", () => {
+    const [group] = groupPeriods(week([period({ actualPeriod: 10, extraPeriods: [11, 12], lessonTitle: "Bài 7; Bài 8" })]));
+    expect(pickedLessons(group!)).toEqual([10, 11, 12]);
+    expect(lessonLines(group!)).toEqual(["T10, 11, 12 · Bài 7; Bài 8"]);
+  });
+
+  it("does not flag a back-filled slot as waiting", () => {
+    const groups = groupPeriods(week([period({ date: "2026-11-09", backfilled: true })]));
+    expect(dayDot(groups, "2026-11-09")).toBe("none");
   });
 });

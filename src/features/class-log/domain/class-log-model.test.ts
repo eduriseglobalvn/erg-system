@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { period, week } from "../test/class-log-test-data";
-import { buildTeacherRows, summarizeClassWeek } from "./class-log-model";
+import { buildTeacherRows, lessonsOf, owed, reachedPeriod, splitLessons, summarizeClassWeek } from "./class-log-model";
 
 describe("class log model", () => {
   it("heads every day Monday to Saturday, with the empty wording for days without periods", () => {
@@ -20,5 +20,21 @@ describe("class log model", () => {
       period({ eventId: "e3", date: "2026-11-11", subjectName: "Toán" }),
     ]);
     expect(summarizeClassWeek(w)).toEqual({ absenceText: "2 lượt · 1P; 1K", unsignedText: "2 (Tin học IC3, Toán)", unsignedCount: 2 });
+  });
+
+  it("reads one or several lessons of a period and splits a pick back into the first lesson and the further ones", () => {
+    // a period saved before several lessons were allowed has no extraPeriods
+    expect(lessonsOf({ actualPeriod: 8 })).toEqual([8]);
+    expect(lessonsOf({ actualPeriod: 8, extraPeriods: [9, 10] })).toEqual([8, 9, 10]);
+    expect(reachedPeriod({ actualPeriod: 8, extraPeriods: [9, 10] })).toBe(10);
+    expect(splitLessons([10, 8, 9, 8])).toEqual({ actualPeriod: 8, extraPeriods: [9, 10] });
+    expect(splitLessons([8])).toEqual({ actualPeriod: 8, extraPeriods: [] });
+  });
+
+  it("does not count a period the timetable received after its day as unsigned", () => {
+    expect(owed(period())).toBe(true);
+    expect(owed(period({ backfilled: true }))).toBe(false);
+    expect(owed(period({ happened: false }))).toBe(false);
+    expect(summarizeClassWeek(week([period({ backfilled: true })])).unsignedCount).toBe(0);
   });
 });
