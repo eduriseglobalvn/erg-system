@@ -20,7 +20,11 @@ it("ships one canonical Teacher/Student ERG learning PWA manifest", () => {
   expect(manifest.shortcuts?.every((shortcut) => !/token|jwt|sso/i.test(shortcut.url ?? ""))).toBe(true);
 
   const manifests = readdirSync(resolve(root, "public")).filter((file) => file.endsWith(".webmanifest") || file.endsWith(".json") && file.includes("manifest"));
-  expect(manifests).toEqual(["manifest.webmanifest"]);
+  // The only other manifest is the AMS app, swapped in by public/ams-host.js on ams.* hosts.
+  expect(manifests).toEqual(["ams-manifest.webmanifest", "manifest.webmanifest"]);
+  const ams = JSON.parse(readFileSync(resolve(root, "public/ams-manifest.webmanifest"), "utf8")) as { id: string; start_url: string };
+  expect(ams.id).toBe("/ams");
+  expect(ams.start_url.startsWith("/ams")).toBe(true);
 });
 
 it("keeps auth and API traffic out of Workbox caches", () => {
