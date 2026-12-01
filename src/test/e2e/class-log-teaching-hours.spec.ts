@@ -19,7 +19,7 @@ const addDays = (iso: string, days: number) => {
 
 const period = (over: Record<string, unknown> = {}) => ({
   absentees: [], actualPeriod: 10, className: "6A4", classId: "c4", comment: null, eventId: "e1", happened: true, late: false, lessonTitle: "Bài 7: Hành vi bất hợp pháp",
-  periodNo: 1, ppctPeriod: 10, status: "PENDING", subjectName: "Tin học IC3", version: 0, ...over,
+  periodNo: 1, ppctPeriod: 10, status: "PENDING", subjectName: "Tin học IC3", version: 0, extraPeriods: [], backfilled: false, ...over,
 });
 
 /** Phien smoke dung tenant rieng; GraphQL cua cac man nay gui tenant mac dinh nen phai khop. */
@@ -65,7 +65,7 @@ test.describe("GV: so dau bai tuan", () => {
     let actual = 10;
     let pending = 2;
     const weekOf = (weekStart: string) => ({
-      weekStart, weekEnd: addDays(weekStart, 6), weekNo: 10, lagChip: null, stats: { taught: 2, confirmed: 2 - pending, pending },
+      weekStart, weekEnd: addDays(weekStart, 6), weekNo: 11, lagChip: null, stats: { taught: 2, confirmed: 2 - pending, pending },
       days: [0, 1, 2, 3, 4].map((i) => ({
         date: addDays(weekStart, i), session: "AFTERNOON",
         periods: i === 0 ? [period({ date: weekStart, actualPeriod: actual, lessonTitle: actual === 8 ? "Bài 5: Báo cáo hành vi gây hại" : "Bài 7: Hành vi bất hợp pháp", status: pending ? "PENDING" : "CONFIRMED" }), period({ date: weekStart, periodNo: 2, eventId: "e1", actualPeriod: 11, status: pending ? "PENDING" : "CONFIRMED" })] : [],
@@ -90,6 +90,7 @@ test.describe("GV: so dau bai tuan", () => {
 
     await page.getByRole("combobox", { name: /Tiết thực tế/ }).first().click();
     await page.getByRole("option", { name: "8", exact: true }).click();
+    await page.keyboard.press("Escape");
     await expect.poll(() => calls.ClassLogUpdateEntry?.[0]?.variables).toMatchObject({ input: { actualPeriod: 8, eventId: "e1", expectedVersion: 0 } });
     await expect(page.getByText("Bài 5: Báo cáo hành vi gây hại").first()).toBeVisible();
 
@@ -103,7 +104,7 @@ test.describe("GV: so dau bai tuan", () => {
     await page.setViewportSize(PHONE);
     await seed(page, "lms");
     const weekOf = (weekStart: string) => ({
-      weekStart, weekEnd: addDays(weekStart, 6), weekNo: 10, lagChip: null, stats: { taught: 2, confirmed: 0, pending: 2 },
+      weekStart, weekEnd: addDays(weekStart, 6), weekNo: 11, lagChip: null, stats: { taught: 2, confirmed: 0, pending: 2 },
       days: [{ date: weekStart, session: "AFTERNOON", periods: [period({ date: weekStart, periodNo: 1 }), period({ date: weekStart, periodNo: 2, actualPeriod: 11 })] }],
     });
     await mockCurriculum(page);

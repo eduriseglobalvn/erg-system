@@ -9,7 +9,8 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { exportSheets, overviewFileName, overviewSheets } from "@/features/teaching-calendar/domain/schedule-excel";
 import { overviewErrorMessage, toggleSchool } from "@/features/teaching-calendar/domain/overview-model";
-import { addDaysToDate, weekRangeLabel } from "@/features/teaching-calendar/domain/schedule-copy";
+import { useSchoolWeekNo } from "@/features/class-log";
+import { addDaysToDate, weekRangeLabel, withWeekNo } from "@/features/teaching-calendar/domain/schedule-copy";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -54,6 +55,7 @@ export function OverviewPage() {
   const retry = () => { if (tab === "teachers") void data.teachers.refetch(); else { void data.schools.query.refetch(); if (data.selected.length) void data.grid.refetch(); } };
   const gridSchools = data.grid.data?.schools ?? [];
   const selectedRows = data.pageInfo.items.flatMap((id) => { const row = gridSchools.find((school) => school.schoolId === id) ?? data.schools.items.find((school) => school.schoolId === id); return row ? [row] : []; });
+  const weekNo = useSchoolWeekNo(week, data.selected.length === 1 ? data.selected[0] : "");
   const onToggle = (id: string) => { const next = toggleSchool(data.selected, id); if (next.join() !== data.selected.join()) update({ schools: next }); };
 
   return (
@@ -66,7 +68,7 @@ export function OverviewPage() {
         </Box>
         <Box className="erg-print-hide" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
           <ButtonBase aria-label="Tuần trước" onClick={() => step(-1)} sx={stepSx}>‹</ButtonBase>
-          <Typography component="span" sx={type(16, 500)}>{weekRangeLabel(week, "overview")}</Typography>
+          <Typography component="span" sx={type(16, 500)}>{withWeekNo(weekRangeLabel(week, "overview"), weekNo)}</Typography>
           <ButtonBase aria-label="Tuần sau" onClick={() => step(1)} sx={stepSx}>›</ButtonBase>
           <Box aria-label={tab === "schools" ? "Nhóm hàng" : "Nhóm cột"} role="tablist" sx={{ bgcolor: ink.surface, border: `1px solid ${ink.border}`, borderRadius: `${ergEnterpriseTokens.radius.control}px`, display: "flex", ml: 1, p: "3px" }}>
             <ButtonBase aria-selected={tab === "schools"} onClick={() => update({ tab: "schools" })} role="tab" sx={tabSx(tab === "schools")}>Theo trường</ButtonBase>

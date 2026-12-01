@@ -10,7 +10,7 @@ import { findPeriod, periodKey, replacePeriod } from "../domain/class-log-cache"
 export const AUTOSAVE_DELAY_MS = 600;
 const BUSY_RETRY_MS = 300;
 
-export type EntryPatch = { actualPeriod?: number; comment?: string };
+export type EntryPatch = { actualPeriod?: number; extraPeriods?: number[]; comment?: string };
 
 /**
  * Autosave of "Tiết thực tế" and "Nhận xét": edits show at once from a draft, are sent 600 ms after the last
@@ -41,11 +41,12 @@ export function useLessonLogEditor(weekKey: readonly unknown[]) {
       return;
     }
     const actualPeriod = patch.actualPeriod ?? period.actualPeriod;
+    const extraPeriods = patch.extraPeriods ?? period.extraPeriods ?? [];
     const comment = patch.comment ?? period.comment ?? "";
     busy.current.add(key);
     try {
       const saved = await updateLessonLogEntry({
-        eventId: period.eventId, date: period.date, periodNo: period.periodNo, actualPeriod, comment, expectedVersion: period.version,
+        eventId: period.eventId, date: period.date, periodNo: period.periodNo, actualPeriod, extraPeriods, comment, expectedVersion: period.version,
       });
       queryClient.setQueryData<ClassLogWeek>(weekKeyRef.current, (week) => (week ? replacePeriod(week, saved) : week));
       const current = draftsRef.current[key];
@@ -53,6 +54,7 @@ export function useLessonLogEditor(weekKey: readonly unknown[]) {
       // Keep whatever was typed while the request was in flight; it has its own timer.
       const remaining: EntryPatch = {
         ...(current?.actualPeriod !== undefined && current.actualPeriod !== actualPeriod ? { actualPeriod: current.actualPeriod } : {}),
+        ...(current?.extraPeriods !== undefined && current.extraPeriods.join() !== extraPeriods.join() ? { extraPeriods: current.extraPeriods } : {}),
         ...(current?.comment !== undefined && current.comment !== comment ? { comment: current.comment } : {}),
       };
       if (Object.keys(remaining).length) rest[key] = remaining; else delete rest[key];

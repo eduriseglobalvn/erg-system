@@ -3,6 +3,7 @@ import type {
   ClassLogClassWeekQuery,
   ClassLogConfirmWeekMutation,
   ClassLogCurriculumQuery,
+  ClassLogSchoolWeekNoQuery,
   ClassLogTeacherWeekQuery,
   ClassLogUpdateEntryMutation,
   UpdateLessonLogEntryInput,
@@ -45,6 +46,12 @@ export async function loadChanges(vars: { weekStart: string; classId?: string },
 export async function loadCurriculum(vars: { classId: string; subjectId: string }, signal?: AbortSignal) {
   const data = await request<ClassLogCurriculumQuery>({ operationName: "ClassLogCurriculum" }, vars, signal);
   return data.lms.lessonLogCurriculum;
+}
+
+/** School week of the Monday `weekStart`: week 1 holds the first day of the school year. */
+export async function loadSchoolWeekNo(vars: { weekStart: string; schoolId?: string }, signal?: AbortSignal) {
+  const data = await request<ClassLogSchoolWeekNoQuery>({ operationName: "ClassLogSchoolWeekNo" }, { weekStart: vars.weekStart, schoolId: vars.schoolId || null }, signal);
+  return data.lms.schoolWeekNo;
 }
 
 export async function updateLessonLogEntry(input: ClassLogEntryInput) {

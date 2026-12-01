@@ -15,7 +15,8 @@ import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback"
 import { deleteTeachingScheduleEvent } from "@/features/teaching-calendar/api/teaching-calendar-command-api";
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-query-keys";
 import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/teaching-calendar-workspace-types";
-import { addDaysToDate, weekRangeLabel, weekStartOf } from "@/features/teaching-calendar/domain/schedule-copy";
+import { useSchoolWeekNo } from "@/features/class-log";
+import { addDaysToDate, weekRangeLabel, weekStartOf, withWeekNo } from "@/features/teaching-calendar/domain/schedule-copy";
 import { todayInput } from "@/domain/formatters/format-date";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
@@ -81,8 +82,9 @@ function AdminCalendarDesktop() {
   const days = main.mode === "day" ? [main.anchor] : Array.from({ length: dayCount }, (_, index) => addDaysToDate(main.weekStart, index));
   const go = (path: string, query = "") => void navigate({ href: `${adminPath(path)}${query}` });
   const step = (direction: 1 | -1) => main.setAnchor(main.mode === "month" ? addMonthsToDate(main.anchor, direction) : addDaysToDate(main.anchor, direction * (main.mode === "day" ? 1 : 7)));
+  const weekNo = useSchoolWeekNo(main.mode === "week" ? main.weekStart : "", main.schoolIds.length === 1 ? main.schoolIds[0] : "");
   const unit = main.mode === "day" ? "ngày" : main.mode === "week" ? "tuần" : "tháng";
-  const label = main.mode === "day" ? main.anchor.split("-").reverse().join("/") : main.mode === "month" ? `Tháng ${Number(main.anchor.slice(5, 7))}, ${main.anchor.slice(0, 4)}` : weekRangeLabel(main.weekStart);
+  const label = main.mode === "day" ? main.anchor.split("-").reverse().join("/") : main.mode === "month" ? `Tháng ${Number(main.anchor.slice(5, 7))}, ${main.anchor.slice(0, 4)}` : withWeekNo(weekRangeLabel(main.weekStart), weekNo);
 
   const slotDialogs = useSlotChangeDialogs(main.canDelete);
   const openSchedule = (event: TeachingCalendarEvent, intent: "edit" | "copy" | "teacher" | "move") => {

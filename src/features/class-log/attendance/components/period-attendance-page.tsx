@@ -43,6 +43,7 @@ export function PeriodAttendancePage() {
   const panel = m.period ? (
     <LogSidePanel
       actualPeriod={m.actualPeriod}
+      lessons={m.lessons}
       comment={m.comment}
       compact={isMobile || midWidth}
       curriculumRows={m.curriculumRows}
@@ -50,6 +51,7 @@ export function PeriodAttendancePage() {
       lessonTitle={m.lessonTitle}
       marks={m.marks}
       onActualPeriod={m.setActualPeriod}
+      onLessons={m.setLessons}
       onComment={m.setComment}
       onOpenLog={openLog}
       onSave={() => void m.save()}

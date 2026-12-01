@@ -12,8 +12,8 @@ import { classLogText } from "../domain/class-log-copy";
  * Status pill of a period: green once confirmed ("muộn" when it was after the day), blue while waiting, grey before it
  * was taught (the server counts only taught periods as waiting, so the week summary and the pills agree).
  */
-export function ConfirmPill({ confirmed, happened = true, late }: { confirmed: boolean; happened?: boolean; late: boolean }) {
-  const waiting = !confirmed && happened;
+export function ConfirmPill({ backfilled = false, confirmed, happened = true, late }: { backfilled?: boolean; confirmed: boolean; happened?: boolean; late: boolean }) {
+  const waiting = !confirmed && happened && !backfilled;
   const tone = confirmed ? t.classLog.present : waiting ? t.classLog.absentP : t.classLog.neutral;
   return (
     <Box
@@ -23,7 +23,7 @@ export function ConfirmPill({ confirmed, happened = true, late }: { confirmed: b
         ...t.type.label, height: 24, px: 1.25, whiteSpace: "nowrap",
       }}
     >
-      {confirmed ? `${classLogText.confirmed}${late ? " · muộn" : ""}` : waiting ? classLogText.pending : classLogText.notTaught}
+      {confirmed ? `${classLogText.confirmed}${late ? " · muộn" : ""}` : waiting ? classLogText.pending : backfilled && happened ? classLogText.backfilled : classLogText.notTaught}
     </Box>
   );
 }
