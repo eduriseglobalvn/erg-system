@@ -19,6 +19,8 @@ type Props = {
   onOpen: (key: string, element: HTMLElement) => void;
   row?: GridRow;
   state?: CellState;
+  /** Tiet da co o dot khac trong o nay ("lop · giao vien"): hien mo, khong sua duoc tai day. */
+  taken?: readonly string[];
   /** Ten khong khop khi dan tu Excel. */
   unknownName?: string;
 };
@@ -26,7 +28,7 @@ type Props = {
 const { color, type } = ergEnterpriseTokens;
 
 /** O luoi theo board AdminCreate: nen theo giao vien, hang 1 = lop + phong, hang 2 = giao vien (+ TG), o trung = nen do. */
-export const ScheduleCell = memo(function ScheduleCell({ active, cellId, holiday, off, onActivate, onOpen, row, state, unknownName }: Props) {
+export const ScheduleCell = memo(function ScheduleCell({ active, cellId, holiday, off, onActivate, onOpen, row, state, taken, unknownName }: Props) {
   const drag = useDraggable({ disabled: off || !row, id: cellId });
   const drop = useDroppable({ disabled: off, id: cellId });
   const clash = state === "clash";
@@ -44,7 +46,7 @@ export const ScheduleCell = memo(function ScheduleCell({ active, cellId, holiday
 
   return (
     <div
-      aria-label={off ? undefined : row ? label : "Ô trống"}
+      aria-label={off ? undefined : row ? label : taken?.length ? `Đã có lịch: ${taken.join("; ")}` : "Ô trống"}
       aria-selected={active}
       data-cell={cellId}
       onClick={(event) => { onActivate(cellId); if (!off) onOpen(cellId, event.currentTarget); }}
@@ -63,7 +65,7 @@ export const ScheduleCell = memo(function ScheduleCell({ active, cellId, holiday
           drop.isOver && !off && ((theme: Theme) => ({ outline: `2px dashed ${theme.palette.primary.main}` })),
           unknownName && { boxShadow: `inset 0 0 0 1.5px ${scheduleTokens.clash.edge}` },
         ] as never}
-        title={off && !holiday ? "Tiết này chưa có giờ" : undefined}
+        title={off && !holiday ? "Tiết này chưa có giờ" : !row && taken?.length ? `Đã có lịch: ${taken.join("; ")}` : undefined}
       >
         {off ? <span>{holiday ?? ""}</span> : unknownName ? <span>{unknownName}</span> : row ? (
           <>
@@ -74,6 +76,11 @@ export const ScheduleCell = memo(function ScheduleCell({ active, cellId, holiday
             <Box sx={{ color: teacherColor, ...(clash ? type.label : type.noteMedium) }}>
               {row.teacherName ?? ""}{row.teacherName && assistant ? " " : ""}<Box component="span" sx={{ color: color.textMuted, fontWeight: type.note.fontWeight }}>{assistant}</Box>
             </Box>
+          </>
+        ) : taken?.length ? (
+          <>
+            <Box component="span" sx={{ color: color.textMuted, ...type.micro }}>Đã có lịch{taken.length > 1 ? ` · ${taken.length} tiết` : ""}</Box>
+            <Box component="span" sx={{ color: color.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...type.note }}>{taken[0]}</Box>
           </>
         ) : null}
       </Typography>
