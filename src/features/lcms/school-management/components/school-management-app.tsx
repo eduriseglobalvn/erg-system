@@ -14,6 +14,7 @@ const screens: Record<string, LazyExoticComponent<ComponentType>> = {
   "/schools/overview": lazy(() => import("@/features/lcms/school-management/screens/school-overview-screen")),
   "/schools/profile": lazy(() => import("@/features/lcms/school-management/screens/school-profile-screen")),
   "/schools/academic-years": lazy(() => import("@/features/lcms/school-management/screens/school-academic-years-screen")),
+  "/schools/class-teachers": lazy(() => import("@/features/lcms/school-management/screens/school-class-teachers-screen")),
   "/schools/grades": lazy(() => import("@/features/lcms/school-management/screens/school-grades-screen")),
   "/schools/classes": lazy(() => import("@/features/lcms/school-management/screens/school-classes-screen")),
   "/schools/students": lazy(() => import("@/features/lcms/school-management/screens/school-students-screen")),
