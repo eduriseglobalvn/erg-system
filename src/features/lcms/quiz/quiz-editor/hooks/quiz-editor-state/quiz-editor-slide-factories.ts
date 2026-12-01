@@ -44,8 +44,9 @@ export function buildQuestionSlide(
       : { ...row, score: quizProject.questionDefaults.negativePoints },
   );
 
-  // A new question starts empty so placeholder text can never count as authored content.
-  const choiceLabels = type === "true-false" ? ["Đúng", "Sai"] : ["", "", ""];
+  // A new question starts empty so placeholder text can never count as authored content. Choice questions get 4 options
+  // (IC3 items have 4-5), a sequence 3 steps.
+  const choiceLabels = type === "true-false" ? ["Đúng", "Sai"] : Array<string>(type === "sequence" ? 3 : 4).fill("");
   // A sequence slide mirrors its steps as choices (all "correct"), matching what the runtime sync writes back.
   const choices = type === "sequence"
     ? choiceLabels.map((label) => createChoice(createId("step"), label, true))
