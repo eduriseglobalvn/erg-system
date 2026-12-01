@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getStudentDefaultPassword } from "@/features/lcms/school-management/api/school-management-api";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { StudentCredentialsDialog, type StudentCredentialsResult } from "@/features/lcms/school-management/components/setup/student-credentials-dialog";
 import type { StudentImportRow } from "@/features/lcms/school-management/types/school-management-types";
@@ -35,15 +36,19 @@ export function useStudentImportWithAccounts(onCredentialsClose?: () => void) {
     );
     // Only logins the backend confirms (same username, linked account) were created now; the rest already had one.
     // saved is in row order; the backend may number a login that another school already uses (BUG-A-003), so its username is the one shown.
-    const sheetOrder = logins.map((login, index) => {
+    const created = logins.map((login, index) => {
       const item = saved[index];
-      return login && item?.authUserId && item.username && !item.replayed ? { ...login, username: item.username } : null;
+      return login && item?.authUserId && item.username && !item.replayed ? item.username : null;
     });
+    if (!created.some(Boolean)) return false;
+    // The backend stored its default password, not the placeholder sent with the login. The import is already done,
+    // so a failed read must not report it as failed: the list can be downloaded again from the students page.
+    const password = (await getStudentDefaultPassword(selectedSchool.id).catch(() => null)) ?? "";
+    const sheetOrder = created.map((username) => (username ? { username, password } : null));
     const issued = rows.flatMap((row, index) => {
       const login = sheetOrder[index];
       return login ? [{ code: saved[index].studentCode, fullName: row.fullName, className: row.className, ...login }] : [];
     });
-    if (!issued.length) return false;
     setCredentials({ rows: issued, sheetOrder, skipped: rows.length - issued.length });
     return true;
   }

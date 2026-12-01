@@ -14,8 +14,8 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import {
-  credentialsCsv,
   credentialsSheetColumns,
+  downloadCredentialsCsv,
   type CredentialRow,
 } from "@/features/lcms/school-management/utils/student-account-credentials";
 
@@ -28,18 +28,9 @@ export type StudentCredentialsResult = {
   skipped: number;
 };
 
-/** Shown once after an import: the passwords cannot be read back from the server later. */
+/** Shown after an import; the same list can be downloaded again from the school's students page. */
 export function StudentCredentialsDialog({ onClose, result }: { onClose: () => void; result: StudentCredentialsResult }) {
   const [copied, setCopied] = useState(false);
-
-  function downloadCsv() {
-    const url = URL.createObjectURL(new Blob([credentialsCsv(result.rows)], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "tai-khoan-hoc-sinh.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
 
   async function copyForSheet() {
     await navigator.clipboard.writeText(credentialsSheetColumns(result.sheetOrder));
@@ -51,8 +42,10 @@ export function StudentCredentialsDialog({ onClose, result }: { onClose: () => v
       <DialogTitle>Đã tạo {result.rows.length} tài khoản học sinh</DialogTitle>
       <DialogContent dividers>
         <Typography color="text.secondary" sx={{ mb: 1.5 }} variant="body2">
-          Mật khẩu chỉ hiện ở lần này, không xem lại được. Tải CSV hoặc sao chép hai cột tên đăng nhập / mật khẩu
-          (đúng thứ tự dòng đã nhập) để dán vào Google Sheets.
+          Mọi tài khoản mới dùng chung mật khẩu mặc định. Danh sách này tải lại được bất cứ lúc nào ở trang Người học
+          (nút "Tải danh sách tài khoản"); học sinh đã đổi mật khẩu thì giáo viên bấm "Cấp lại mật khẩu" để đưa về mặc
+          định. Tải CSV hoặc sao chép hai cột tên đăng nhập / mật khẩu (đúng thứ tự dòng đã nhập) để dán vào Google
+          Sheets.
           {result.skipped > 0 ? ` ${result.skipped} học sinh đã có tài khoản từ trước nên giữ nguyên.` : ""}
         </Typography>
         <Box sx={{ maxHeight: 360, overflow: "auto" }}>
@@ -83,7 +76,7 @@ export function StudentCredentialsDialog({ onClose, result }: { onClose: () => v
         <Button onClick={() => void copyForSheet()} startIcon={<ContentCopyRoundedIcon />} variant="outlined">
           {copied ? "Đã sao chép" : "Sao chép cho Google Sheets"}
         </Button>
-        <Button onClick={downloadCsv} startIcon={<FileDownloadRoundedIcon />} variant="contained">
+        <Button onClick={() => downloadCredentialsCsv(result.rows)} startIcon={<FileDownloadRoundedIcon />} variant="contained">
           Tải CSV
         </Button>
       </DialogActions>
