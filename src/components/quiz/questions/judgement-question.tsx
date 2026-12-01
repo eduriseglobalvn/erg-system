@@ -22,7 +22,8 @@ export function JudgementQuestion({
   const responses = value.judgementResponses ?? {};
   const tracks = {
     xs: `repeat(${columns.length}, minmax(0, 1fr))`,
-    sm: `minmax(0, 2fr) repeat(${columns.length}, minmax(64px, 1fr))`,
+    // The statement keeps 120px even with 7 columns at 600px, so it is never squeezed out of view.
+    sm: `minmax(120px, 2fr) repeat(${columns.length}, minmax(48px, 1fr))`,
   };
 
   return (

@@ -54,27 +54,27 @@ describe("buildQuestionSlide", () => {
     });
   });
 
-  it("starts matching with two empty pairs mirrored in the slide's items", () => {
+  it("starts matching with three empty pairs mirrored in the slide's items", () => {
     const slide = build("matching");
     const pairs = slide.runtimeQuestion!.matching!;
     expect(slide.runtimeQuestion!.kind).toBe("matching");
     expect(slide.runtimeQuestion!.id).toBe(slide.id);
-    expect(pairs).toHaveLength(2);
+    expect(pairs).toHaveLength(3);
     expect(pairs.every((p) => p.prompt === "" && p.response === "")).toBe(true);
     expect(slide.dragDropItems).toEqual(
       pairs.map((p) => ({ id: p.id, label: "", emoji: "", target: "", media: null, targetMedia: null })),
     );
   });
 
-  it("starts classification with two unnamed groups and no items", () => {
+  it("starts classification with two unnamed groups, each holding one empty item", () => {
     const slide = build("drag-and-drop");
     const q = slide.runtimeQuestion!;
     expect(q.kind).toBe("drag_drop");
     expect(q.id).toBe(slide.id);
     expect(q.dropTargets).toHaveLength(2);
     expect(q.dropTargets!.every((t) => t.label === "")).toBe(true);
-    expect(q.dragDropItems).toEqual([]);
-    expect(slide.dragDropItems).toEqual([]);
+    expect(q.dragDropItems).toEqual(q.dropTargets!.map((t) => ({ id: expect.any(String), label: "", correctTargetId: t.id })));
+    expect(slide.dragDropItems!.map((item) => item.id)).toEqual(q.dragDropItems!.map((item) => item.id));
   });
 
   it.each([

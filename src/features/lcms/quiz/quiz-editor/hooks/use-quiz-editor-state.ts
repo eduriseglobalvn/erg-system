@@ -123,12 +123,12 @@ export function useQuizEditorState(initialDraftDocument?: QuizEditorDraftDocumen
     setSelectedNode(nextSlide ? { type: "slide", groupId: selectedGroup.id, slideId: nextSlide.id } : { type: "group", groupId: selectedGroup.id });
   }
 
-  /** Drops these slides (moved to another quiz); the selection falls back to the first node left. */
+  /** Drops these slides; a selected slide that stays keeps the selection, otherwise it falls back to the first node left. */
   function removeSlides(slideIds: readonly string[]) {
     const ids = new Set(slideIds);
     const next = groups.map((group) => ({ ...group, slides: group.slides.filter((slide) => !ids.has(slide.id)) }));
     setGroups(next);
-    setSelectedNode(getFirstNode(next));
+    setSelectedNode((current) => (current.type === "slide" && !ids.has(current.slideId) ? current : getFirstNode(next)));
   }
 
   function replaceSelectedSlide(update: QuizEditorSlideUpdate) {

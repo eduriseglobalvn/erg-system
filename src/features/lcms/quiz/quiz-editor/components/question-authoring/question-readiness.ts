@@ -21,7 +21,8 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
     case "multiple_response": {
       // Readiness only: blanks stay in the data because the teacher may still be typing.
       const choices = (question.choices ?? []).filter((choice) => filled(choice.label, choice.image));
-      const correct = choices.filter((choice) => choice.correct).length;
+      // A tick on a still-blank option counts at once, so "Chưa chọn đáp án đúng" clears on the click (E6); blank-option still blocks.
+      const correct = (question.choices ?? []).filter((choice) => choice.correct).length;
       if (choices.length < 2) add("min-options", "Cần ít nhất 2 phương án có chữ");
       if (choices.length < (question.choices ?? []).length) add("blank-option", "Xoá phương án trống hoặc điền chữ");
       if (correct === 0) add("no-correct", "Chưa chọn đáp án đúng");

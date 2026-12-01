@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import type { DragDropItem, DropTarget, Question } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ClassifyColumn } from "./classify-column";
-import { newRowId, usePendingFocus } from "./sortable-rows";
+import { newRowId, spreadLines, usePendingFocus } from "./sortable-rows";
 
 const HINT = "Gõ mục vào đúng cột của nó; kéo mục sang cột khác để đổi nhóm.";
 const ADD_GROUP = "[data-add-group]";
@@ -82,7 +82,9 @@ export function ClassifyAuthoring({ question, onUpdate }: {
     if (over && item && item.correctTargetId !== over.id) patchItem(item.id, (latest) => ({ ...latest, correctTargetId: String(over.id) }));
   };
 
-  const itemHandlers = { onDeleteItem: deleteItem, onPatchItem: patchItem, onShiftItem: shiftItem };
+  const pasteItemLines = (id: string, lines: string[]) =>
+    setItems((list) => spreadLines(list, id, lines, (label, row) => ({ id: newRowId("item"), label, correctTargetId: row.correctTargetId })));
+  const itemHandlers = { onDeleteItem: deleteItem, onPatchItem: patchItem, onPasteItemLines: pasteItemLines, onShiftItem: shiftItem };
   return (
     <Box ref={rootRef} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box sx={{ typography: "caption", color: "text.secondary" }}>{HINT}</Box>

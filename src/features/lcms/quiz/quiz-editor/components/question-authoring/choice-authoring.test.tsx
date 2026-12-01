@@ -151,4 +151,20 @@ describe("ChoiceAuthoring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Xoá ảnh" }));
     expect(last().choices![0].image).toBeUndefined();
   });
+
+  it("options are multiline: Shift+Enter keeps the newline and adds no option (E6)", () => {
+    const { onChange } = setup(base([], 2));
+    const input = screen.getByRole("textbox", { name: "Nội dung phương án 2" });
+    expect(input.tagName).toBe("TEXTAREA");
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("a multi-line paste into an empty option makes one option per line; into a filled one it goes in as typed (E7)", () => {
+    render(<Harness start={{ ...base([], 2), choices: [{ id: "c1", label: "L1", correct: false }, { id: "c2", label: "", correct: false }] } as Question} />);
+    const paste = (name: string, text: string) => fireEvent.paste(screen.getByRole("textbox", { name }), { clipboardData: { getData: () => text } });
+    paste("Nội dung phương án 1", "X\nY");
+    paste("Nội dung phương án 2", "Hà Nội\r\n\r\n Huế \nĐà Nẵng");
+    expect(screen.getAllByRole("textbox", { name: /^Nội dung phương án/ }).map((input) => (input as HTMLTextAreaElement).value)).toEqual(["L1", "Hà Nội", "Huế", "Đà Nẵng"]);
+  });
 });

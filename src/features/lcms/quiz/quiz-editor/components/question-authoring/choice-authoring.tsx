@@ -9,7 +9,7 @@ import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { moveChoice } from "./move-choice";
 import { ChoiceRow } from "./choice-row";
 import { readQuizImage } from "./read-quiz-image";
-import { moveRowBy, newRowId, usePendingFocus, useRowSensors, verticalOnly } from "./sortable-rows";
+import { moveRowBy, newRowId, spreadLines, usePendingFocus, useRowSensors, verticalOnly } from "./sortable-rows";
 
 const MIN_CHOICES = 2;
 
@@ -69,6 +69,7 @@ export function ChoiceAuthoring({ question, mode, onUpdate }: {
             onDelete={() => remove(index)}
             onEnter={() => { if (index === choices.length - 1) append(); }}
             onMove={(delta) => move(choice.id, delta)}
+            onPasteLines={(lines) => update((list) => spreadLines(list, choice.id, lines, (label) => ({ id: newRowId("choice"), label, correct: false })))}
             onPatch={(change) => patch(choice.id, change)}
             onPickImage={(file) => void pickImage(choice.id, file)}
             onToggleCorrect={() => toggleCorrect(choice.id)}

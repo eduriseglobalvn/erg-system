@@ -38,6 +38,13 @@ describe("JudgementAuthoring", () => {
     expect(latest().judgementColumns?.map((column) => column.label)).toEqual(["Đúng", "Sai"]);
   });
 
+  it("pins the statement column so 3+ columns never scroll it out of view (bug 8)", () => {
+    render(<Harness start={mk(["Google", "Microsoft", "Apple"])} />);
+    const statement = screen.getByRole("textbox", { name: "Nhận định 1" }).closest("td")!;
+    expect(getComputedStyle(statement).position).toBe("sticky");
+    expect(getComputedStyle(screen.getByText("Nhận định", { selector: "th" })).position).toBe("sticky");
+  });
+
   it("keeps 2 to 7 columns and clears a pick on a removed column", () => {
     const { unmount } = render(<Harness start={{ ...mk(["A", "B", "C"]), judgementRows: [{ id: "row-1", label: "x", correctColumnId: "col-3" }] }} />);
     fireEvent.click(screen.getByRole("button", { name: "Bớt một cột" }));
