@@ -207,6 +207,15 @@ describe("QuestionEditorShell", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("Esc in the Dạng popover closes only the popover (E2)", async () => {
+    const { onClose } = renderShell();
+    fireEvent.click(screen.getByRole("button", { name: /^Dạng câu hỏi: / }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Lọc dạng câu hỏi" }), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Đổi dạng câu hỏi" })).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: "Soạn câu hỏi" })).toBeInTheDocument();
+  });
+
   it("writes the correct-answer message into feedbackRows without changing the points", () => {
     const onReplaceSlide = vi.fn();
     renderShell({ onReplaceSlide });

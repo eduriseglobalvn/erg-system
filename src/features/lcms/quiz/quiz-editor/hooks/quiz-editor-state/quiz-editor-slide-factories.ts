@@ -56,9 +56,9 @@ export function buildQuestionSlide(
   const isMatchQuestion = type === "matching" || type === "drag-and-drop";
   const id = createId("slide");
   const runtimeQuestion = buildRuntimeQuestion(type, id, choices, quizProject.questionDefaults.positivePoints, createId);
-  // Mirrors the pairs as mapRuntimeDragDropItems writes them; classification starts with no items.
-  const matchItems: QuizEditorDragDropItem[] = (runtimeQuestion?.matching ?? []).map((pair) => ({
-    id: pair.id,
+  // Mirrors the pairs and classification items as mapRuntimeDragDropItems writes them (every label is still empty).
+  const matchItems: QuizEditorDragDropItem[] = [...(runtimeQuestion?.matching ?? []), ...(runtimeQuestion?.dragDropItems ?? [])].map((item) => ({
+    id: item.id,
     label: "",
     emoji: "",
     target: "",
@@ -133,15 +133,14 @@ export function buildRuntimeQuestion(
       return {
         ...base,
         kind: "matching",
-        matching: [1, 2].map(() => ({ id: createId("pair"), prompt: "", response: "" })),
+        matching: [1, 2, 3].map(() => ({ id: createId("pair"), prompt: "", response: "" })),
       };
-    case "drag-and-drop":
-      return {
-        ...base,
-        kind: "drag_drop",
-        dropTargets: [1, 2].map(() => ({ id: createId("group"), label: "" })),
-        dragDropItems: [],
-      };
+    case "drag-and-drop": {
+      // Each group starts with one empty item, so the teacher types straight into it (E5).
+      const dropTargets = [1, 2].map(() => ({ id: createId("group"), label: "" }));
+      const dragDropItems = dropTargets.map((target) => ({ id: createId("item"), label: "", correctTargetId: target.id }));
+      return { ...base, kind: "drag_drop", dropTargets, dragDropItems };
+    }
     case "hotspot":
       return { ...base, kind: "hotspot", hotspotAreas: [] };
     case "essay":

@@ -18,6 +18,7 @@ import { useQuizEditorScope, useQuizEditorScopeSync } from "@/features/lcms/quiz
 import { useQuizEditorSlideViews } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-editor-slide-views";
 import { useQuizEditorState } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-editor-state";
 import { useQuizEditorSync } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-editor-sync";
+import { useDiscardUntouchedQuestion } from "@/features/lcms/quiz/quiz-editor/hooks/use-discard-untouched-question";
 import { useCreatePackage } from "@/features/lcms/quiz/quiz-editor/hooks/use-create-package";
 import { useLevelBankQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-level-bank-questions";
 import { useBankOnlyQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-bank-only-questions";
@@ -159,6 +160,7 @@ export function QuizEditorWorkspace({
   });
   // A new question is always Một đáp án; its type changes in the editor.
   const addBlankQuestion = (afterSlideId?: string | null) => addQuestion("multiple-choice", afterSlideId);
+  const trackAdded = useDiscardUntouchedQuestion({ groups, selectedSlideId: selectedSlide?.id ?? null, editorOpen: questionEditorOpen, removeSlides: editorState.removeSlides });
   const syncChip = <QuizEditorSyncChip onRetry={() => void sync.flushNow()} persistent={sync.persistent} status={sync.status} />;
 
   return (
@@ -224,7 +226,7 @@ export function QuizEditorWorkspace({
                 selectedSlide={selectedSlide}
                 onSelectSlide={selectSlide}
                 onReplaceSlide={replaceSelectedSlide}
-                onAddQuestion={() => addBlankQuestion(selectedSlide.id)}
+                onAddQuestion={() => trackAdded(addBlankQuestion(selectedSlide.id))}
                 onChangeType={changeType}
                 onDuplicate={duplicateSelected}
                 onDelete={deleteSelected}

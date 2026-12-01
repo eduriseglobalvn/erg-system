@@ -64,11 +64,8 @@ describe("assessQuestionReadiness", () => {
     it("min-options and no-correct", () => {
       expect(codes(q({ ...k, choices: [ch("a", "A")] }))).toEqual(["min-options", "no-correct"]);
     });
-    it("a blank option marked correct does not count as correct", () => {
-      expect(codes(q({ ...k, choices: [ch("a", "A"), ch("b", "B"), ch("c", " ", true)] }))).toEqual([
-        "blank-option",
-        "no-correct",
-      ]);
+    it("a blank option marked correct clears no-correct at once but stays blocked as blank (E6)", () => {
+      expect(codes(q({ ...k, choices: [ch("a", "A"), ch("b", "B"), ch("c", " ", true)] }))).toEqual(["blank-option"]);
     });
   });
 

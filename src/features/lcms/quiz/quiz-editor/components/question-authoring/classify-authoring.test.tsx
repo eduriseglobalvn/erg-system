@@ -22,7 +22,8 @@ vi.mock("@dnd-kit/core", async (orig) => {
 
 let n = 0;
 const slide = () => buildQuestionSlide("drag-and-drop", createNewQuizProjectSettings(), (p) => `${p}-${++n}`);
-const fresh = () => readSlideQuestion(slide(), ((key: string) => key) as never)!;
+// These tests add their own items, so they start from the new question's groups without its one empty item per group.
+const fresh = () => ({ ...readSlideQuestion(slide(), ((key: string) => key) as never)!, dragDropItems: [] });
 
 let latest: Question;
 function Harness({ start }: { start: Question }) {
@@ -55,6 +56,13 @@ const withItem = (group: number, extra: Partial<Question> = {}): Question => {
 beforeEach(() => vi.clearAllMocks());
 
 describe("ClassifyAuthoring", () => {
+  it("a multi-line paste into an empty item makes one item per line in that group (E7)", () => {
+    render(<Harness start={fresh()} />);
+    addItem(1);
+    fireEvent.paste(screen.getByRole("textbox", { name: "Mục 1 nhóm 1" }), { clipboardData: { getData: () => "chó\nmèo\ngà" } });
+    expect(latest.dragDropItems!.map((item) => [item.label, item.correctTargetId])).toEqual([["chó", groupIds()[0]], ["mèo", groupIds()[0]], ["gà", groupIds()[0]]]);
+  });
+
   it("shows a column for each of the two new groups", () => {
     render(<Harness start={fresh()} />);
     expect(screen.getByRole("textbox", { name: "Tên nhóm 1" })).toBeInTheDocument();

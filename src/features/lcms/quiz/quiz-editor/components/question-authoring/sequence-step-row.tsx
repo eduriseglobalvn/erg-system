@@ -11,6 +11,7 @@ import { useRef } from "react";
 
 import type { SequenceItem } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { pastedLines } from "./sortable-rows";
 
 /** One grid row: the fixed number (the correct position) on the left, the draggable step card on the right. */
 export function SequenceStepRow(props: {
@@ -20,6 +21,8 @@ export function SequenceStepRow(props: {
   autoFocus: boolean;
   onPatch: (patch: Partial<SequenceItem>) => void;
   onEnter: () => void;
+  /** A multi-line paste into this empty step: one step per line (E7). */
+  onPasteLines: (lines: string[]) => void;
   onDelete: () => void;
   onPickImage: (file: File) => void;
   onMove: (delta: -1 | 1) => void;
@@ -67,8 +70,10 @@ export function SequenceStepRow(props: {
             autoFocus={props.autoFocus}
             fullWidth
             inputProps={{ "aria-label": `Nội dung bước ${n}`, "data-input-id": item.id }}
+            multiline
             onChange={(e) => props.onPatch({ label: e.target.value })}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat && item.label.trim()) props.onEnter(); } }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat && item.label.trim()) props.onEnter(); } }}
+            onPaste={(e) => { const lines = pastedLines(item.label, e.clipboardData.getData("text/plain")); if (lines) { e.preventDefault(); props.onPasteLines(lines); } }}
             placeholder={`Bước ${n}`}
             sx={{ typography: "body1" }}
             value={item.label}
