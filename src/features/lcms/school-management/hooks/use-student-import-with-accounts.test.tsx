@@ -8,6 +8,10 @@ vi.mock("@/features/lcms/school-management/components/school-management-context"
   useSchoolManagementContext: () => ({ addStudents, selectedSchool: { id: "s1", name: "THCS Trương Công Định" } }),
 }));
 
+vi.mock("@/features/lcms/school-management/api/school-management-api", () => ({
+  getStudentDefaultPassword: vi.fn(async () => "default-pw"),
+}));
+
 const row = (fullName: string, className: string): StudentImportRow => ({
   id: fullName, code: "", fullName, birthDate: "", grade: "6", className, guardianPhone: "", note: "", valid: true,
 });
@@ -30,7 +34,9 @@ describe("useStudentImportWithAccounts", () => {
     expect(sent.map((item) => item.account?.username.startsWith("thcstcd."))).toEqual([true, true]);
     expect(sent.map((item) => item.academicClassId)).toEqual(["id-6A1", "id-6A2"]);
     expect(opened).toBe(true);
-    expect(result.current.credentialsDialog).not.toBeNull();
+    // The password shown is the one the backend stored (its default), never the placeholder equal to the username.
+    const shown = (result.current.credentialsDialog as { props: { result: { rows: Array<{ username: string; password: string }> } } }).props.result.rows;
+    expect(shown).toEqual([expect.objectContaining({ code: "HS-1", username: sent[0]!.account!.username, password: "default-pw" })]);
   });
 
   it("opens no dialog when every student already had a login", async () => {

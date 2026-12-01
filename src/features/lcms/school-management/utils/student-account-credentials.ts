@@ -39,8 +39,9 @@ export function schoolLoginPrefix(schoolName: string) {
 
 /**
  * One login per row, in row order: `<school>.<full name><4 digits>` (e.g. "thcstcd.nguyenvana0123"); the digits are
- * random and never repeat for the same name in the batch. The password is the username itself (owner decision
- * 17/11/2026). A row whose name is empty gets no login.
+ * random and never repeat for the same name in the batch. A row whose name is empty gets no login.
+ * The password sent equals the username only as a placeholder: since 21/11/2026 the backend stores the shared default
+ * password for it, so never show this value as the password (use getStudentDefaultPassword).
  * shortcut: uniqueness is only checked inside the batch; the backend numbers a login already taken elsewhere.
  */
 export function buildStudentLogins(
@@ -67,8 +68,17 @@ function csvCell(value: string) {
 
 /** Excel-friendly (BOM) CSV of the credentials, one row per student. */
 export function credentialsCsv(rows: CredentialRow[]) {
-  const lines = [["Mã", "Họ và tên", "Lớp", "Tên đăng nhập", "Mật khẩu"], ...rows.map((row) => [row.code, row.fullName, row.className, row.username, row.password])];
+  const lines = [["Mã", "Họ và tên", "Lớp", "Tên đăng nhập", "Mật khẩu mặc định"], ...rows.map((row) => [row.code, row.fullName, row.className, row.username, row.password])];
   return `﻿${lines.map((line) => line.map(csvCell).join(",")).join("\r\n")}`;
+}
+
+export function downloadCredentialsCsv(rows: CredentialRow[]) {
+  const url = URL.createObjectURL(new Blob([credentialsCsv(rows)], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tai-khoan-hoc-sinh.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 /** `username<TAB>password` per line, in import order, so it can be pasted straight into two sheet columns. */
