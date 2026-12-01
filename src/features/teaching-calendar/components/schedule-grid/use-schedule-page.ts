@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-query-keys";
 import { loadTeachingScheduleBatches } from "@/features/teaching-calendar/api/teaching-calendar-batch-api";
@@ -8,9 +8,10 @@ import { loadTeachingOverviewGrid, loadTeachingOverviewSchools } from "@/feature
 import { loadTeachingPeriodTemplates, loadTeachingScheduleDraft, saveTeachingScheduleDraft } from "@/features/teaching-calendar/api/teaching-calendar-schedule-api";
 import { loadLcmsTeachingCalendarWorkspace } from "@/features/teaching-calendar/api/teaching-calendar-workspace-query-api";
 import { addDaysToDate, weekStartOf, weekdayIndex } from "@/features/teaching-calendar/domain/schedule-copy";
-import { cellStates, eventsToRows, latestDraftId, rowsByCell } from "@/features/teaching-calendar/domain/schedule-grid-model";
+import { cellStates, eventsToRows, latestDraftId, otherLessonsByCell, rowsByCell } from "@/features/teaching-calendar/domain/schedule-grid-model";
 import { todayInput } from "@/domain/formatters/format-date";
 import { getDefaultTenantId } from "@/lib/graphql-client";
+import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useScheduleDraft } from "./use-schedule-draft";
 
 /** Lich lap 10 tuan mac dinh: 09/11 -> 17/01 (69 ngay sau). */
@@ -27,7 +28,8 @@ export function useSchedulePage() {
   const urlSchoolId = params.get("schoolId") ?? "";
   const urlWeek = params.get("week") ?? undefined;
   const draft = useScheduleDraft({ save: saveTeachingScheduleDraft });
-  const { hydrate, meta } = draft;
+  const { getMeta, hydrate, meta } = draft;
+  const navigate = useNavigate();
   // Dot da nap (theo ?batchId): doi batchId tren cung trang thi nap lai, khong de autosave ghi de dot cu.
   const hydratedKey = useRef<string | null>(null);
   const batchKey = activeBatchId ?? "";
@@ -104,13 +106,22 @@ export function useSchedulePage() {
     .filter((holiday) => weekdayIndex(holiday.date) !== 0)
     .map((holiday) => [weekdayIndex(holiday.date), holiday.name])), [holidayWeek.data]);
   const cells = useMemo(() => rowsByCell(draft.rows), [draft.rows]);
+  const taken = useMemo(() => otherLessonsByCell(workspace.data?.events ?? [], meta.batchId, weekStart), [meta.batchId, weekStart, workspace.data]);
+  /** Doi truong = roi dot dang mo (dot do thuoc truong cu) va bat dau o truong moi; nhap cua truong moi (neu co) tu nap sau. */
+  const changeSchool = (id: string) => {
+    const current = getMeta();
+    hydratedKey.current = urlBatchId ?? "";
+    setAutoBatchId(undefined);
+    hydrate({ meta: { applyFrom: current.applyFrom, periodTemplateId: current.periodTemplateId, repeatUntil: current.repeatUntil, schoolId: id }, rows: [] });
+    if (urlBatchId) void navigate({ href: `${adminPath("/calendar/schedule")}?schoolId=${encodeURIComponent(id)}&week=${current.applyFrom}`, replace: true });
+  };
   const states = useMemo(() => cellStates(draft.conflicts), [draft.conflicts]);
   const catalog = workspace.data?.catalog;
   const school = schools.data?.items.find((item) => item.schoolId === meta.schoolId);
 
   return {
-    batchStatus: saved.data?.batch.status ?? ("DRAFT" as const), catalog, cells, draft, holidays, loading: templates.isPending || (Boolean(activeBatchId) && !meta.periodTemplateId && (saved.isPending || workspace.isPending)),
+    batchStatus: (meta.batchId ? saved.data?.batch.status : undefined) ?? ("DRAFT" as const), catalog, cells, changeSchool, draft, holidays, loading: templates.isPending || (Boolean(activeBatchId) && !meta.periodTemplateId && (saved.isPending || workspace.isPending)),
     error: templates.error ?? saved.error ?? null, refetch: () => { void templates.refetch(); void saved.refetch(); },
-    school, schools: schools.data?.items ?? [], states, template, templates: templates.data ?? [], weekStart,
+    school, schools: schools.data?.items ?? [], states, taken, template, templates: templates.data ?? [], weekStart,
   };
 }

@@ -34,12 +34,13 @@ import { parseGridPaste } from "./use-grid-paste";
 import { useScheduleIntent } from "./use-schedule-intent";
 import { useSchedulePage } from "./use-schedule-page";
 
+const NEEDS_SUBJECT = "Chọn Môn · Chương trình trước khi xếp tiết.";
 const rowText = (row: GridRow) => [row.className, row.roomName ?? row.newRoomName ?? "", row.teacherName ?? ""].join(" / ");
 
 /** Trang «Thời khóa biểu» (6.2): thay dialog 1384px. Moi thay doi la nhap, tu luu sau 1,5 s; xuat bi khoa khi con ERROR. */
 export function SchedulePage() {
   const page = useSchedulePage();
-  const { batchStatus, catalog, cells, draft, holidays, school, schools, states, template, templates, weekStart } = page;
+  const { batchStatus, catalog, cells, changeSchool, draft, holidays, school, schools, states, taken, template, templates, weekStart } = page;
   const { meta, rows, setRows } = draft;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -47,7 +48,6 @@ export function SchedulePage() {
   const [renameAnchor, setRenameAnchor] = useState<HTMLElement | null>(null);
   const [unknown, setUnknown] = useState<Map<string, string>>(new Map());
   const [confirmPublish, setConfirmPublish] = useState(false);
-  const [pendingSchool, setPendingSchool] = useState<string | null>(null);
   const [reuseOpen, setReuseOpen] = useState(false);
   const [deleteBatch, setDeleteBatch] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -63,10 +63,12 @@ export function SchedulePage() {
     setRows((current) => [...current.filter((item) => cellKey(item.weekday, item.periodNo) !== key), ...(row ? [row] : [])]);
   }, [setRows]);
   const openCell = useCallback((key: string, anchor?: HTMLElement | "teacher") => {
+    // BE tu choi luu tiet khi dot chua co mon: khong cho xep truoc khi chon, tranh tiet nam tren luoi ma khong luu duoc.
+    if (!meta.subjectId) { toast.warning(NEEDS_SUBJECT); return; }
     const view = anchor === "teacher" ? "teacher" : undefined;
     const element = anchor instanceof HTMLElement ? anchor : document.querySelector<HTMLElement>(`[data-cell="${key}"]`);
     if (element) setEditor({ anchor: element, key, view });
-  }, []);
+  }, [meta.subjectId]);
   const clearCell = useCallback((key: string) => {
     const previous = cells.get(key);
     if (!previous) return;
@@ -86,6 +88,7 @@ export function SchedulePage() {
     const text = event.clipboardData.getData("text");
     if (!text || !template) return;
     event.preventDefault();
+    if (!meta.subjectId) { toast.warning(NEEDS_SUBJECT); return; }
     if (clipboard.current && text === rowText(clipboard.current)) {
       const [weekday, periodNo] = keyboard.active.split(":").map(Number);
       setCell(keyboard.active, { ...clipboard.current, clientRowId: crypto.randomUUID(), eventId: undefined, periodNo, weekday });
@@ -156,7 +159,7 @@ export function SchedulePage() {
       {overLimit.length ? <Alert severity="warning" variant="filled">{weeklyLimitMessage(overLimit)}</Alert> : null}
       <ScheduleInfoBar
         meta={meta} onChange={draft.setMeta}
-        onSchoolChange={(id) => (rows.length ? setPendingSchool(id) : draft.setMeta({ schoolId: id }))}
+        onSchoolChange={(id) => void (draft.status === "dirty" ? draft.flush() : Promise.resolve(true)).then((saved) => { if (saved) changeSchool(id); })}
         programs={programs} schools={schools.map((item) => ({ id: item.schoolId, label: item.schoolName }))} templates={templates}
       />
       <RepeatSummaryLine applyFrom={meta.applyFrom} perWeek={rows.length} repeatUntil={meta.repeatUntil} />
@@ -165,7 +168,7 @@ export function SchedulePage() {
           <ScheduleGrid
             active={keyboard.active} holidays={holidays} onActivate={keyboard.setActive} onKeyDown={keyboard.onKeyDown}
             onMove={(from, to) => setRows((current) => moveOrSwap(current, from, to))} onOpen={openCell}
-            rows={cells} states={states} template={template} unknown={unknown} weekStart={weekStart}
+            rows={cells} states={states} taken={taken} template={template} unknown={unknown} weekStart={weekStart}
           />
         </Box>
         <Stack spacing={1.5}>
@@ -193,12 +196,6 @@ export function SchedulePage() {
         title={`Áp dụng ${rows.length * Math.max(weeks, 1)} tiết và thông báo cho giáo viên?`}
       />
       <BatchDeleteDialog batchId={deleteBatch ? meta.batchId ?? null : null} onClose={() => setDeleteBatch(false)} onDone={() => void navigate({ href: adminPath("/calendar") })} />
-      <ErgConfirmDialog
-        confirmLabel="Đổi trường" description={`Đổi trường sẽ xoá ${rows.length} tiết nháp đang xếp.`} destructive
-        onCancel={() => setPendingSchool(null)}
-        onConfirm={() => { if (pendingSchool) { setRows(() => []); draft.setMeta({ schoolId: pendingSchool }); } setPendingSchool(null); }}
-        open={Boolean(pendingSchool)} title="Đổi trường?"
-      />
       <ReuseDialog
         onClose={() => setReuseOpen(false)} onSchoolChange={() => undefined} open={reuseOpen} schoolId={meta.schoolId}
         schools={[{ id: meta.schoolId, name: school?.schoolName ?? "" }]} weekStart={addDaysToDate(weekStart, -7)}

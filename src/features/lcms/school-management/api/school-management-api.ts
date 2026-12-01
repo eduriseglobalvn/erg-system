@@ -32,6 +32,7 @@ export {
   createSchool,
   restoreSchool,
   syncDefaultGrades,
+  updateAcademicYear,
   updateGrade,
   updateSchool,
 } from "@/features/lcms/school-management/api/school-api/school-rest-api";

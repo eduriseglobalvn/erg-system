@@ -8,6 +8,7 @@ import {
   restoreSchool,
   bulkEnrollSchoolStudents,
   closeAcademicYear,
+  updateAcademicYear,
   createAcademicYear,
   createSchoolClass,
   createGrade,
@@ -101,6 +102,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const restoreMutation = useMutation({ mutationFn: restoreSchool });
   const yearCreateMutation = useMutation({ mutationFn: ({ schoolId, input }: { schoolId: string; input: Parameters<typeof createAcademicYear>[1] }) => createAcademicYear(schoolId, input) });
   const yearActivateMutation = useMutation({ mutationFn: ({ schoolId, yearId, version }: { schoolId: string; yearId: string; version: number }) => activateAcademicYear(schoolId, yearId, version) });
+  const yearUpdateMutation = useMutation({ mutationFn: ({ schoolId, yearId, version, dates }: { schoolId: string; yearId: string; version: number; dates: Parameters<typeof updateAcademicYear>[3] }) => updateAcademicYear(schoolId, yearId, version, dates) });
   const yearCloseMutation = useMutation({ mutationFn: ({ schoolId, yearId, version }: { schoolId: string; yearId: string; version: number }) => closeAcademicYear(schoolId, yearId, version) });
   const gradeSyncMutation = useMutation({ mutationFn: syncDefaultGrades });
   const gradeCreateMutation = useMutation({ mutationFn: ({ schoolId, input }: { schoolId: string; input: Parameters<typeof createGrade>[1] }) => createGrade(schoolId, input) });
@@ -136,6 +138,12 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     await yearCreateMutation.mutateAsync({ schoolId: selectedSchoolId, input });
     await refreshSchoolData(selectedSchoolId);
   }, [refreshSchoolData, selectedSchoolId, yearCreateMutation]);
+
+  const updateYear = useCallback(async (yearId: string, version: number, dates: Parameters<typeof updateAcademicYear>[3]) => {
+    if (!selectedSchoolId) return;
+    await yearUpdateMutation.mutateAsync({ schoolId: selectedSchoolId, yearId, version, dates });
+    await refreshSchoolData(selectedSchoolId);
+  }, [refreshSchoolData, selectedSchoolId, yearUpdateMutation]);
 
   const activateYear = useCallback(async (yearId: string, version: number) => {
     if (!selectedSchoolId) return;
@@ -244,6 +252,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     archiveSchool: archiveSchoolById,
     restoreSchool: restoreSchoolById,
     createYear,
+    updateYear,
     activateYear,
     closeYear,
     syncGrades,
@@ -255,7 +264,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     setSelectedSchoolId,
     isLoading: directoryQuery.isLoading || (Boolean(selectedSchoolId) && operationsQuery.isLoading),
     isFetching: directoryQuery.isFetching || operationsQuery.isFetching,
-    isSaving: saveMutation.isPending || archiveMutation.isPending || restoreMutation.isPending || yearCreateMutation.isPending || yearActivateMutation.isPending || yearCloseMutation.isPending || gradeSyncMutation.isPending || gradeCreateMutation.isPending || gradeUpdateMutation.isPending || classCreateMutation.isPending || classUpdateMutation.isPending || studentCreateMutation.isPending || studentImportMutation.isPending || enrollmentMutation.isPending,
+    isSaving: saveMutation.isPending || archiveMutation.isPending || restoreMutation.isPending || yearCreateMutation.isPending || yearUpdateMutation.isPending || yearActivateMutation.isPending || yearCloseMutation.isPending || gradeSyncMutation.isPending || gradeCreateMutation.isPending || gradeUpdateMutation.isPending || classCreateMutation.isPending || classUpdateMutation.isPending || studentCreateMutation.isPending || studentImportMutation.isPending || enrollmentMutation.isPending,
     // Load errors only: a failed save shows the global toast and must leave the form on screen.
     error: directoryQuery.error ?? operationsQuery.error,
     refetch: () => refreshSchoolData(selectedSchoolId),

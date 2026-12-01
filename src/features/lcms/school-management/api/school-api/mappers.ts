@@ -38,7 +38,7 @@ export function studentDisplayStatus(status: string): "studying" | "at-risk" | "
 
 export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
   const currentYear = workspace.academicYears.find((year) => year.id === workspace.school.currentAcademicYearId)
-    ?? workspace.academicYears.find((year) => year.status.toUpperCase() === "ACTIVE")
+    ?? workspace.academicYears.find((year) => year.status.toUpperCase() === "CURRENT")
     ?? workspace.academicYears[0];
   return {
     id: workspace.school.id,

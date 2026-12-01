@@ -156,6 +156,21 @@ export function eventsToRows(events: readonly TeachingCalendarEvent[], batchId: 
     }));
 }
 
+/** Tiet cua truong trong tuan `weekStart` KHONG thuoc dot dang sua (dot khac da ap dung hoac nhap): o -> "lop · giao vien". Chi de hien, khong sua duoc o day. */
+export function otherLessonsByCell(events: readonly TeachingCalendarEvent[], batchId: string | undefined, weekStart: string): Map<string, string[]> {
+  const lastDay = addDaysToDate(weekStart, 6);
+  const cells = new Map<string, string[]>();
+  for (const event of events) {
+    if (event.batchId === batchId || event.date < weekStart || event.date >= lastDay) continue;
+    const teacher = event.teachers.find((item) => item.role === "MAIN")?.displayName;
+    for (let offset = 0; offset < Math.max(1, event.periodCount); offset += 1) {
+      const key = cellKey(weekdayIndex(event.date), event.periodStart + offset);
+      cells.set(key, [...(cells.get(key) ?? []), [event.className, teacher].filter(Boolean).join(" · ")]);
+    }
+  }
+  return cells;
+}
+
 /** Ngay cu the cua o trong tuan chua `applyFrom`. */
 export function dateOfCell(applyFrom: string, weekday: number): string {
   return addDaysToDate(weekStartOf(applyFrom), weekday - 1);

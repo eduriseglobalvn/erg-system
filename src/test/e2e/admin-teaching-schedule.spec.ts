@@ -18,7 +18,7 @@ const CONFLICT = {
 };
 const slotTeacher = (teacherId: string, teacherName: string) => ({ busy: null, classAccess: "HAS", initials: teacherName.slice(0, 2), leave: null, sameSchoolNeighbor: null, state: "FREE", taughtHereLastWeek: false, teacherId, teacherName, travel: null, weeklyPeriods: 8 });
 const draftResult = (conflicts: unknown[]) => ({ accessChanges: [], batch: BATCH, conflicts, rowIdMap: [], savedAt: "2026-11-09T00:00:00Z", version: 1 });
-const workspace = { catalog: { assistantTeachers: [], classes: [], levels: [], rooms: [], schools: [], subjects: [], teachers: [] }, events: [], filterOptions: { classes: [], levels: [], schools: [], subjects: [], teachers: [] }, from: "2026-11-09", generatedAt: "2026-11-09T00:00:00Z", laneSummaries: [], permissions: { canCreate: true, canDelete: true, canPublish: true, canUpdate: true, canViewAggregate: true }, tenantId: "tenant-smoke", to: "2026-11-16", viewMode: "ALL" };
+const workspace = { catalog: { assistantTeachers: [], classes: [], levels: [{ id: "l1", label: "Level 1", subjectId: "sub1" }], rooms: [], schools: [], subjects: [{ id: "sub1", label: "IC3 GS6" }], teachers: [] }, events: [], filterOptions: { classes: [], levels: [], schools: [], subjects: [], teachers: [] }, from: "2026-11-09", generatedAt: "2026-11-09T00:00:00Z", laneSummaries: [], permissions: { canCreate: true, canDelete: true, canPublish: true, canUpdate: true, canViewAggregate: true }, tenantId: "tenant-smoke", to: "2026-11-16", viewMode: "ALL" };
 
 async function mockSchedule(page: Page) {
   const calls = { publish: 0, saves: 0 };
@@ -56,6 +56,9 @@ for (const viewport of [{ height: 900, width: 1440 }, { height: 844, width: 390 
     await expect(page.getByRole("grid", { name: "Thời khóa biểu" })).toBeVisible({ timeout: 30_000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
+    // Chua chon mon thi khong xep duoc tiet.
+    await page.getByRole("combobox", { name: "Môn · Chương trình" }).click();
+    await page.getByRole("option", { name: "IC3 GS6 · Level 1" }).click();
     await page.getByRole("gridcell", { name: "Ô trống" }).first().click({ force: true });
     await page.getByRole("combobox", { name: /Lớp/ }).click();
     await page.getByRole("option", { name: /9A1/ }).click();

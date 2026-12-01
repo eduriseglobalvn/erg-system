@@ -9,6 +9,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
@@ -71,7 +72,7 @@ function AdminCalendarDesktop() {
   const [selected, setSelected] = useState<{ anchor: HTMLElement; event: TeachingCalendarEvent } | null>(null);
   const deleteEvent = useMutation({
     mutationFn: (event: TeachingCalendarEvent) => deleteTeachingScheduleEvent({ eventId: event.id, tenantId: getDefaultTenantId() }, "lcms"),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", getDefaultTenantId()) }),
+    onSuccess: () => { toast.success("Đã xoá tiết"); return queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", getDefaultTenantId()) }); },
   });
   const errorEventIds = useMemo(() => new Set(main.conflicts.filter((conflict) => conflict.severity === "ERROR" && conflict.mine.eventId).map((conflict) => conflict.mine.eventId as string)), [main.conflicts]);
   const reuseSchools = main.schoolOptions.filter((school) => school.periodCount > 0 && (!main.schoolIds.length || main.schoolIds.includes(school.schoolId))).map((school) => ({ id: school.schoolId, name: school.schoolName }));
