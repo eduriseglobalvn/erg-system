@@ -36,7 +36,7 @@ export default defineConfig(({ command, mode }) => {
           VitePWA({
       registerType: "prompt",
       manifestFilename: "manifest.webmanifest",
-      includeAssets: ["favicon.svg", "apple-touch-icon.png", "ams-apple-touch-icon.png", "ams-icon-192.png", "ams-icon-512.png", "ams-maskable-512.png", "android-chrome-192x192.png", "android-chrome-512x512.png", "pwa-maskable-512x512.png"],
+      includeAssets: ["favicon.svg", "apple-touch-icon.png", "android-chrome-192x192.png", "android-chrome-512x512.png", "pwa-maskable-512x512.png"],
       manifest: false,
       workbox: {
         cleanupOutdatedCaches: true,

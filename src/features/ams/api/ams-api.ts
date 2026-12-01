@@ -49,7 +49,7 @@ const client = () => createApiClient({ portal: "lms", auth: "required" });
 const json = (body: unknown) => JSON.stringify(body);
 
 /** Query string without empty values; "" when nothing is set. */
-function query(params: Record<string, string | number | undefined>): string {
+function searchString(params: Record<string, string | number | undefined>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") search.set(key, String(value));
   const text = search.toString();
@@ -57,7 +57,7 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 const withQuery = (path: ContractPath, params: Record<string, string | number | undefined>) =>
-  `${path}${query(params)}` as `${ContractPath}?${string}`;
+  `${path}${searchString(params)}` as `${ContractPath}?${string}`;
 
 /** Dev fixtures when enabled, otherwise the REST call. The fixture module is only ever imported inside the gate. */
 async function run<T>(fixture: (fx: Fixtures) => T, remote: () => Promise<T>): Promise<T> {
