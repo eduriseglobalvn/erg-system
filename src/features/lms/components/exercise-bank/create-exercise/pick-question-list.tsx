@@ -1,10 +1,19 @@
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Checkbox from "@mui/material/Checkbox";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import CheckIcon from "@mui/icons-material/Check";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutlined";
 import { ErgEmptyState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { getQuestionTypeConfig } from "../exercise-question-detail-dialog";
 import type { BankQuestion } from "./types";
+
+const difficultyChip = {
+  core: { label: "Cơ bản", tone: "success" },
+  stretch: { label: "Nâng cao", tone: "warning" },
+  challenge: { label: "Thử thách", tone: "error" },
+} as const;
 
 export function PickQuestionList({
   isQuestionsLoading,
@@ -17,89 +26,84 @@ export function PickQuestionList({
   selectedQuestionIds: string[];
   toggleQuestion: (id: string) => void;
 }) {
+  if (isQuestionsLoading && displayedQuestions.length === 0) {
+    return (
+      <Stack spacing={1.5} sx={{ flex: 1, p: { xs: 2, sm: 3 } }}>
+        {[1, 2, 3, 4].map((i) => (
+          <Box key={i} sx={{ display: "grid", gap: 1 }}>
+            <ErgSkeleton height={16} width="60%" />
+            <ErgSkeleton height={12} width="35%" />
+          </Box>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (displayedQuestions.length === 0) {
+    return (
+      <Box sx={{ flex: 1, p: 3 }}>
+        <ErgEmptyState icon={<HelpOutlineIcon />} title="Không có câu hỏi khớp bộ lọc." />
+      </Box>
+    );
+  }
+
   return (
-    <Stack spacing={1.25} sx={{ flex: 1, overflowY: "auto", p: { xs: 1.5, sm: 2 }, px: { sm: 3 } }}>
-      {isQuestionsLoading && displayedQuestions.length === 0 ? (
-        <Stack spacing={1.5} sx={{ py: 1 }}>
-          {[1, 2, 3, 4].map((i) => (
-            <Box key={i} sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.paper", p: 2, display: "grid", gap: 1.25 }}>
-              <ErgSkeleton height={16} width="60%" />
-              <ErgSkeleton height={16} width="40%" />
-            </Box>
-          ))}
-        </Stack>
-      ) : displayedQuestions.length === 0 ? (
-        <ErgEmptyState icon={<HelpOutlineIcon />} title="Không tìm thấy câu hỏi phù hợp với bộ lọc hiện tại." />
-      ) : (
-        displayedQuestions.map((q, idx) => {
+    <Box sx={{ flex: 1, overflowY: "auto", px: { xs: 2, sm: 3 }, py: 1.5 }}>
+      <Box
+        component="ul"
+        sx={{
+          m: 0,
+          p: 0,
+          listStyle: "none",
+          border: 1,
+          borderColor: "divider",
+          borderRadius: `${ergEnterpriseTokens.radius.card}px`,
+          overflow: "hidden",
+          bgcolor: "background.paper",
+        }}
+      >
+        {displayedQuestions.map((q, idx) => {
           const isSelected = selectedQuestionIds.includes(q.id);
+          const difficulty = difficultyChip[q.difficulty as keyof typeof difficultyChip] ?? difficultyChip.challenge;
+          const meta = [q.levelLabel, q.categoryLabel, getQuestionTypeConfig(q.type).label].filter(Boolean).join(" · ");
 
           return (
-            <Box
-              key={q.id}
-              onClick={() => toggleQuestion(q.id)}
-              sx={{
-                cursor: "pointer",
-                userSelect: "none",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 1.5,
-                border: 1,
-                borderRadius: 1.5,
-                p: { xs: 1.5, sm: 1.75 },
-                px: { sm: 2 },
-                transition: "border-color 0.15s ease, background-color 0.15s ease",
-                borderColor: isSelected ? "primary.main" : "divider",
-                bgcolor: isSelected ? "action.selected" : "background.paper",
-                "&:hover": isSelected ? undefined : { bgcolor: "action.hover" },
-              }}
-            >
-              {/* Checkbox vuông tinh gọn */}
-              <Box sx={{ pt: 0.25 }}>
-                <Box
-                  sx={{
-                    display: "grid",
-                    placeItems: "center",
-                    width: 20,
-                    height: 20,
-                    border: 1,
-                    borderRadius: 0.75,
-                    borderColor: isSelected ? "primary.main" : "divider",
-                    bgcolor: isSelected ? "primary.main" : "background.paper",
-                    color: "primary.contrastText",
-                  }}
-                >
-                  {isSelected ? <CheckIcon fontSize="inherit" /> : null}
-                </Box>
-              </Box>
-
-              {/* Nội dung câu hỏi gọn gàng */}
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, mb: 0.5 }}>
-                  <Typography variant="caption" sx={{ flexShrink: 0, color: "text.secondary", fontWeight: "fontWeightBold" }}>
-                    #{idx + 1}
-                  </Typography>
-                  <Typography variant="subtitle2" component="p">
+            <Box component="li" key={q.id} sx={{ "& + &": { borderTop: 1, borderColor: "divider" } }}>
+              <ButtonBase
+                role="checkbox"
+                aria-checked={isSelected}
+                onClick={() => toggleQuestion(q.id)}
+                sx={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  justifyContent: "flex-start",
+                  gap: 1,
+                  px: 1,
+                  py: 1,
+                  textAlign: "left",
+                  bgcolor: isSelected ? "action.selected" : "transparent",
+                  "&:hover": { bgcolor: isSelected ? "action.selected" : "action.hover" },
+                }}
+              >
+                <Checkbox size="small" checked={isSelected} tabIndex={-1} disableRipple sx={{ p: 0.5 }} slotProps={{ input: { "aria-hidden": true } }} />
+                <Box sx={{ flex: 1, minWidth: 0, pt: 0.5 }}>
+                  <Typography variant="body2" sx={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    <Box component="span" sx={{ color: "text.secondary", mr: 0.75 }}>
+                      {idx + 1}.
+                    </Box>
                     {q.stem}
                   </Typography>
+                  <Typography variant="caption" component="p" noWrap sx={{ mt: 0.25, color: "text.secondary" }}>
+                    {meta}
+                  </Typography>
                 </Box>
-
-                {/* Dòng tags phân loại */}
-                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75, pt: 0.25 }}>
-                  <ErgStatusChip dot={false} label={q.levelLabel} />
-                  <ErgStatusChip dot={false} label={q.categoryLabel} />
-                  <ErgStatusChip
-                    dot={false}
-                    label={q.difficulty === "core" ? "Cơ bản" : q.difficulty === "stretch" ? "Nâng cao" : "Thử thách"}
-                    tone={q.difficulty === "core" ? "success" : q.difficulty === "stretch" ? "warning" : "error"}
-                  />
-                  <ErgStatusChip dot={false} label={q.type === "multiple-choice" ? "Trắc nghiệm" : q.type} />
-                </Box>
-              </Box>
+                <ErgStatusChip dot={false} label={difficulty.label} tone={difficulty.tone} sx={{ flexShrink: 0, mt: 0.5 }} />
+              </ButtonBase>
             </Box>
           );
-        })
-      )}
-    </Stack>
+        })}
+      </Box>
+    </Box>
   );
 }

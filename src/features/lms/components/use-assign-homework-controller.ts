@@ -62,7 +62,7 @@ export function useAssignHomeworkController({
   const [targetType, setTargetType] = useState<"grade" | "class" | "group">("class");
   const [attemptLimit, setAttemptLimit] = useState(1);
   const [supplementary, setSupplementary] = useState(false);
-  const [maxDurationMinutes, setMaxDurationMinutes] = useState(45);
+  const [maxDurationMinutes, setMaxDurationMinutes] = useState(0) // 0 = không giới hạn; đặt khi giao, ngân hàng bài không có thời lượng;
   const [assignmentClassId, setAssignmentClassId] = useState(selectedClass?.id ?? defaultClassId);
   const [validationError, setValidationError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);

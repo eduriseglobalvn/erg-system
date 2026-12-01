@@ -33,6 +33,7 @@ const INDEXABLE_PATHS = new Set(["/", "/login"]);
 /** Tab titles by path. A path without a row takes its closest parent's title. */
 const PAGE_TITLES: Record<string, string> = {
   "/access-denied": "Không có quyền truy cập",
+  "/copy-code": "Sao chép mã xác minh",
   "/onboarding": "Thiết lập tài khoản",
 
   "/student": "Học sinh",
@@ -53,7 +54,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/teacher/reports": "Báo cáo",
   "/teacher/resources": "Tài nguyên",
   "/teacher/timekeeping": "Chấm công",
-  "/teacher/timekeeping/approvals": "Duyệt đơn",
   "/teacher/timekeeping/requests": "Đơn từ",
   "/teacher/timekeeping/timesheet": "Bảng công",
   "/teacher/account": "Tài khoản",

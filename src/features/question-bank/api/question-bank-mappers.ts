@@ -81,6 +81,8 @@ export type QuestionBankWorkspaceDTO = {
     scopeLabel?: string | null;
     sourceMode?: string | null;
     ownerLabel?: string | null;
+    ownerUserId?: string | null;
+    shared?: boolean | null;
     updatedAt?: string | null;
   }>;
 };
@@ -343,6 +345,8 @@ function mapQuiz(
     scopeLabel: quiz.scopeLabel?.trim() || template.scopeLabel || subject.companyScopeLabel,
     sourceMode: mapSourceMode(quiz.sourceMode ?? template.sourceMode),
     ownerLabel: quiz.ownerLabel?.trim() || template.ownerLabel,
+    ownerUserId: quiz.ownerUserId ?? undefined,
+    shared: Boolean(quiz.shared),
     updatedAt: quiz.updatedAt ? formatDateLabel(quiz.updatedAt) : template.updatedAt,
   };
 }

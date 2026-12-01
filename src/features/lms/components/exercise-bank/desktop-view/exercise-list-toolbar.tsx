@@ -9,6 +9,7 @@ import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import {
   allExerciseFilter,
   difficultyLabels,
+  exerciseSourceLabels,
   type ExerciseSource,
   type ExerciseStatus,
   typeLabels,
@@ -109,8 +110,8 @@ export function ExerciseListToolbar({ controller }: { controller: ExerciseBankCo
           value={controller.sourceFilter}
           onChange={(val) => controller.setSourceFilter(val as "all" | ExerciseSource)}
           label="Nguồn: Tất cả"
-          values={["system", "teacher"]}
-          labels={{ system: "Mẫu hệ thống", teacher: "Giáo viên tạo" }}
+          values={["teacher", "shared", "system"]}
+          labels={exerciseSourceLabels}
         />
         <FilterSelect
           value={controller.subjectFilter}

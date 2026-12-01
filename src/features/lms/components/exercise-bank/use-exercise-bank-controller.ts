@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { questionBankQueryKeys, useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import { viDateToInput } from "@/domain/formatters/format-date";
+import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 import {
   allExerciseFilter,
@@ -13,9 +14,11 @@ import {
   type ExerciseSource,
   type ExerciseStatus,
 } from "./exercise-bank-model";
-import { copyQuizAsTeacherExercise, deleteTeacherExercise, saveTeacherExercise } from "./teacher-exercise-api";
+import { copyQuizAsTeacherExercise, deleteTeacherExercise, saveTeacherExercise, shareTeacherExercise } from "./teacher-exercise-api";
 
-export function quizToExercise(quiz: QuizBankItem): Exercise {
+/** `viewerId`: the signed-in account, to tell the teacher's own quizzes from those other teachers share. */
+export function quizToExercise(quiz: QuizBankItem, viewerId = getAuthScope().accountId): Exercise {
+  const source = exerciseSource(quiz, viewerId);
   return {
     id: quiz.id,
     title: quiz.title,
@@ -26,16 +29,23 @@ export function quizToExercise(quiz: QuizBankItem): Exercise {
     difficulty: "easy",
     status: quiz.status === "ready" ? "published" : quiz.status === "draft" ? "draft" : "archived",
     questionCount: quiz.questionCount || quiz.questionIds?.length || 10,
-    durationMinutes: Math.max(15, Math.round((quiz.questionCount || quiz.questionIds?.length || 10) * 2)),
     // The bank mapper already turned the timestamp into a dd/MM/yyyy label.
     updatedAt: viDateToInput(quiz.updatedAt),
     assignedCount: 0,
     tags: [quiz.subjectLabel, quiz.levelLabel, ...(quiz.topicLabels || [])].filter(Boolean),
-    // The server labels a quiz a teacher built as «Giáo viên»; a teacher only ever receives their own.
-    source: quiz.scopeLabel === "Giáo viên" ? "teacher" : "system",
-    authorName: quiz.ownerLabel || "Hệ thống ERG",
+    source,
+    authorName: source === "teacher" ? "Của tôi" : quiz.ownerLabel || "Hệ thống ERG",
+    shared: source === "teacher" && Boolean(quiz.shared),
     questionIds: quiz.questionIds,
   };
+}
+
+function exerciseSource(quiz: QuizBankItem, viewerId?: string): ExerciseSource {
+  // The server labels a quiz a teacher built «Giáo viên»; everything else is a system template.
+  if (quiz.scopeLabel !== "Giáo viên") return "system";
+  if (quiz.ownerUserId && viewerId) return quiz.ownerUserId === viewerId ? "teacher" : "shared";
+  // Without ids: another teacher's quiz only reaches this teacher while it is shared.
+  return quiz.shared ? "shared" : "teacher";
 }
 
 export function useExerciseBankController() {
@@ -45,7 +55,10 @@ export function useExerciseBankController() {
   const [saving, setSaving] = useState(false);
   const [exerciseToDelete, setExerciseToDelete] = useState<Exercise | null>(null);
 
-  const items = useMemo(() => (qbData?.quizzes ?? []).map(quizToExercise), [qbData?.quizzes]);
+  const items = useMemo(() => {
+    const viewerId = getAuthScope().accountId;
+    return (qbData?.quizzes ?? []).map((quiz) => quizToExercise(quiz, viewerId));
+  }, [qbData?.quizzes]);
 
   const [selectedExerciseId, setSelectedExerciseId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -122,7 +135,7 @@ export function useExerciseBankController() {
   }
 
   /** Saves on the server and publishes. `sourceId`: the quiz this one is made from, when it is not being saved over itself. */
-  async function persist(exercise: Pick<Exercise, "title" | "type" | "durationMinutes" | "questionIds">, quizId?: string, sourceId?: string) {
+  async function persist(exercise: Pick<Exercise, "title" | "type" | "questionIds">, quizId?: string, sourceId?: string) {
     const kind = exercise.type === "exam" ? "test" : "train";
     const ids = exercise.questionIds ?? [];
     // A quiz built in the editor keeps its questions in itself, not in the bank: it is copied whole.
@@ -136,7 +149,7 @@ export function useExerciseBankController() {
       toast.error("Không tải được đủ câu hỏi của bài này. Tải lại trang rồi thử lại.");
       return null;
     }
-    return runSave(() => saveTeacherExercise({ quizId, title: exercise.title, kind, questions, timeLimitMinutes: exercise.durationMinutes }));
+    return runSave(() => saveTeacherExercise({ quizId, title: exercise.title, kind, questions, timeLimitMinutes: 0 }));
   }
 
   function closeDialog() {
@@ -166,6 +179,20 @@ export function useExerciseBankController() {
     const target = items.find((e) => e.id === (exerciseId || selectedExercise?.id));
     if (!target) return;
     if (await persist({ ...target, title: `${target.title} (Bản sao)` }, undefined, target.id)) toast.success("Đã tạo bản sao trong kho của bạn.");
+  }
+
+  async function toggleSharing(exercise: Exercise) {
+    const shared = !exercise.shared;
+    setSaving(true);
+    try {
+      await shareTeacherExercise(exercise.id, shared);
+      await queryClient.invalidateQueries({ queryKey: questionBankQueryKeys.root() });
+      toast.success(shared ? "Đã chia sẻ bài với giáo viên khác trong trường." : "Đã thôi chia sẻ. Lớp đã được giao bài vẫn làm bình thường.");
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : "Không đổi được chế độ chia sẻ. Vui lòng thử lại.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function deleteExercise() {
@@ -200,6 +227,7 @@ export function useExerciseBankController() {
     portableCatalogOpen,
     quickAssignExercise,
     saving,
+    toggleSharing,
     searchTerm,
     selectedExercise,
     selectedExerciseId,

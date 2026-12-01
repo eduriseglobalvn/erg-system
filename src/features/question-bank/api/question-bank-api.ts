@@ -139,6 +139,8 @@ query QuestionBankWorkspace($input: QuestionBankWorkspaceInput) {
         scopeLabel
         sourceMode
         ownerLabel
+        ownerUserId
+        shared
         updatedAt
       }
     }

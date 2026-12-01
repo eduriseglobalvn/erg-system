@@ -3,7 +3,14 @@ import type { ChipProps } from "@mui/material/Chip";
 export type ExerciseStatus = "published" | "draft" | "archived";
 export type ExerciseDifficulty = "easy" | "medium" | "hard";
 export type ExerciseType = "quiz" | "practice" | "project" | "exam";
-export type ExerciseSource = "system" | "teacher";
+/** "teacher": the signed-in teacher's own exercise; "shared": another teacher's, shared with the school. */
+export type ExerciseSource = "system" | "teacher" | "shared";
+
+export const exerciseSourceLabels: Record<ExerciseSource, string> = {
+  teacher: "Của tôi",
+  shared: "Giáo viên khác chia sẻ",
+  system: "Mẫu hệ thống",
+};
 
 export type Exercise = {
   id: string;
@@ -15,12 +22,13 @@ export type Exercise = {
   difficulty: ExerciseDifficulty;
   status: ExerciseStatus;
   questionCount: number;
-  durationMinutes: number;
   updatedAt: string;
   assignedCount: number;
   tags: string[];
   source?: ExerciseSource;
   authorName?: string;
+  /** Own exercise only: shared with the school's other teachers. */
+  shared?: boolean;
   questionIds?: string[];
 };
 

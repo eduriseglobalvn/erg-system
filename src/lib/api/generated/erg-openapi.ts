@@ -567,7 +567,7 @@ export interface paths {
         };
         readonly get?: never;
         readonly put?: never;
-        readonly post: operations["create_5"];
+        readonly post: operations["create_6"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -1575,7 +1575,7 @@ export interface paths {
         };
         readonly get?: never;
         readonly put?: never;
-        readonly post: operations["create_4"];
+        readonly post: operations["create_5"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -1687,7 +1687,7 @@ export interface paths {
         };
         readonly get?: never;
         readonly put?: never;
-        readonly post: operations["create_3"];
+        readonly post: operations["create_4"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -1774,6 +1774,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lcms/quizzes/{quizId}/sharing": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put: operations["share"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lcms/quizzes/{quizId}/slides": {
         readonly parameters: {
             readonly query?: never;
@@ -1831,7 +1847,7 @@ export interface paths {
         };
         readonly get?: never;
         readonly put?: never;
-        readonly post: operations["create_2"];
+        readonly post: operations["create_3"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -2407,7 +2423,7 @@ export interface paths {
         };
         readonly get?: never;
         readonly put?: never;
-        readonly post: operations["create_1"];
+        readonly post: operations["create_2"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -2662,6 +2678,70 @@ export interface paths {
             readonly cookie?: never;
         };
         readonly get: operations["educationUnits"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/games/rooms": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["list"];
+        readonly put?: never;
+        readonly post: operations["create_1"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/games/rooms/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["get_2"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/games/rooms/join": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["join"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/games/sources": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["sources"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -3061,7 +3141,7 @@ export interface paths {
             readonly path?: never;
             readonly cookie?: never;
         };
-        readonly get: operations["list_1"];
+        readonly get: operations["list_2"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -3877,7 +3957,7 @@ export interface paths {
             readonly path?: never;
             readonly cookie?: never;
         };
-        readonly get: operations["list"];
+        readonly get: operations["list_1"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -3912,6 +3992,22 @@ export interface paths {
         readonly get?: never;
         readonly put?: never;
         readonly post: operations["approve"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/approvals/{requestId}/form": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["form_1"];
+        readonly put?: never;
+        readonly post?: never;
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -4168,6 +4264,22 @@ export interface paths {
         readonly get?: never;
         readonly put?: never;
         readonly post: operations["cancel"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/requests/{id}/form": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["form"];
+        readonly put?: never;
+        readonly post: operations["attachForm"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -5836,6 +5948,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseJoinResponse: {
+            readonly data?: components["schemas"]["JoinResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseLatestSubmittedAttemptResponse: {
             readonly data?: components["schemas"]["LatestSubmittedAttemptResponse"];
             readonly errors?: unknown;
@@ -6111,6 +6234,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListRoomSummary: {
+            readonly data?: readonly components["schemas"]["RoomSummary"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListSaturdayModeView: {
             readonly data?: readonly components["schemas"]["SaturdayModeView"][];
             readonly errors?: unknown;
@@ -6135,6 +6269,17 @@ export interface components {
         };
         readonly ApiResponseListSiteConfig: {
             readonly data?: readonly components["schemas"]["SiteConfig"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListSourceItem: {
+            readonly data?: readonly components["schemas"]["SourceItem"][];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6535,6 +6680,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseQuizSharingResponse: {
+            readonly data?: components["schemas"]["QuizSharingResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseRecentPunch: {
             readonly data?: components["schemas"]["RecentPunch"];
             readonly errors?: unknown;
@@ -6658,6 +6814,17 @@ export interface components {
         };
         readonly ApiResponseRoleResponse: {
             readonly data?: components["schemas"]["RoleResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseRoomSummary: {
+            readonly data?: components["schemas"]["RoomSummary"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -8164,6 +8331,15 @@ export interface components {
             readonly title: string;
             readonly type: string;
         };
+        readonly CreateGameRoomRequest: {
+            readonly classId?: string;
+            /** Format: int32 */
+            readonly durationMinutes?: number;
+            readonly gameType?: string;
+            readonly questionSet?: string;
+            readonly quizVersionId?: string;
+            readonly rules?: components["schemas"]["RulesRequest"];
+        };
         readonly CreateGoogleSlidesLectureRequest: {
             readonly googleSlidesUrl?: string;
             readonly status?: string;
@@ -8957,11 +9133,23 @@ export interface components {
             readonly label?: string;
             readonly schoolId?: string;
         };
+        readonly JoinRequest: {
+            readonly code?: string;
+        };
+        readonly JoinResponse: {
+            readonly roomId?: string;
+        };
         readonly KpiDefinition: {
             readonly definition?: string;
             readonly key?: string;
             readonly label?: string;
             readonly sourceModel?: string;
+        };
+        readonly LastGame: {
+            readonly className?: string;
+            readonly endedAt?: string;
+            readonly gameType?: string;
+            readonly roomId?: string;
         };
         readonly LatestSubmittedAttemptResponse: {
             readonly answers?: {
@@ -9796,6 +9984,13 @@ export interface components {
             /** Format: int32 */
             readonly version?: number;
         };
+        readonly QuizSharingRequest: {
+            readonly shared?: boolean;
+        };
+        readonly QuizSharingResponse: {
+            readonly quizId?: string;
+            readonly shared?: boolean;
+        };
         readonly RecentPunch: {
             readonly code?: string;
             /** @enum {string} */
@@ -10019,6 +10214,7 @@ export interface components {
             readonly evidence?: readonly components["schemas"]["EvidenceView"][];
             /** @enum {string} */
             readonly explanationReason?: "FORGOT" | "DEVICE" | "OUTSIDE" | "BUSINESS_TRIP";
+            readonly formFileName?: string;
             /** Format: date */
             readonly fromDate?: string;
             readonly id?: string;
@@ -10104,6 +10300,46 @@ export interface components {
             readonly updatedBy?: string;
             /** Format: int32 */
             readonly userCount?: number;
+        };
+        readonly RoomSummary: {
+            /** Format: double */
+            readonly accuracy?: number;
+            readonly classId?: string;
+            readonly className?: string;
+            readonly code?: string;
+            readonly createdAt?: string;
+            /** Format: int32 */
+            readonly durationMinutes?: number;
+            readonly endedAt?: string;
+            readonly gameType?: string;
+            readonly id?: string;
+            /** Format: int32 */
+            readonly playerCount?: number;
+            /** Format: int32 */
+            readonly questionCount?: number;
+            readonly questionSet?: string;
+            readonly quizId?: string;
+            readonly quizTitle?: string;
+            readonly quizVersionId?: string;
+            readonly rules?: components["schemas"]["Rules"];
+            readonly startedAt?: string;
+            readonly status?: string;
+        };
+        readonly Rules: {
+            readonly allowHack?: boolean;
+            readonly allowLateJoin?: boolean;
+            readonly emergencyPatch?: boolean;
+            readonly questionOrder?: string;
+            readonly showLeaderboard?: boolean;
+            readonly showSolution?: boolean;
+        };
+        readonly RulesRequest: {
+            readonly allowHack?: boolean;
+            readonly allowLateJoin?: boolean;
+            readonly emergencyPatch?: boolean;
+            readonly questionOrder?: string;
+            readonly showLeaderboard?: boolean;
+            readonly showSolution?: boolean;
         };
         readonly RunRequest: {
             readonly cursor?: string;
@@ -10502,6 +10738,28 @@ export interface components {
             readonly links?: {
                 readonly [key: string]: string;
             };
+        };
+        readonly SourceItem: {
+            /** Format: int32 */
+            readonly classSize?: number;
+            /** Format: int32 */
+            readonly classWrongCount?: number;
+            readonly filteredByKind?: {
+                readonly [key: string]: number;
+            };
+            /** Format: int32 */
+            readonly filteredCount?: number;
+            readonly lastGame?: components["schemas"]["LastGame"];
+            /** Format: int32 */
+            readonly playableCount?: number;
+            readonly publishedAt?: string;
+            /** Format: int32 */
+            readonly questionCount?: number;
+            readonly quizId?: string;
+            readonly quizVersionId?: string;
+            readonly title?: string;
+            /** Format: int32 */
+            readonly versionNumber?: number;
         };
         readonly StartAttemptRequest: {
             readonly assignmentId: string;
@@ -12091,7 +12349,7 @@ export interface operations {
             };
         };
     };
-    readonly create_5: {
+    readonly create_6: {
         readonly parameters: {
             readonly query?: never;
             readonly header?: never;
@@ -13916,7 +14174,7 @@ export interface operations {
             };
         };
     };
-    readonly create_4: {
+    readonly create_5: {
         readonly parameters: {
             readonly query?: never;
             readonly header?: never;
@@ -14103,7 +14361,7 @@ export interface operations {
             };
         };
     };
-    readonly create_3: {
+    readonly create_4: {
         readonly parameters: {
             readonly query?: never;
             readonly header?: {
@@ -14311,6 +14569,32 @@ export interface operations {
             };
         };
     };
+    readonly share: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly quizId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["QuizSharingRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseQuizSharingResponse"];
+                };
+            };
+        };
+    };
     readonly upsertSlide: {
         readonly parameters: {
             readonly query?: never;
@@ -14384,7 +14668,7 @@ export interface operations {
             };
         };
     };
-    readonly create_2: {
+    readonly create_3: {
         readonly parameters: {
             readonly query?: never;
             readonly header?: never;
@@ -15519,7 +15803,7 @@ export interface operations {
             };
         };
     };
-    readonly create_1: {
+    readonly create_2: {
         readonly parameters: {
             readonly query?: never;
             readonly header?: {
@@ -15968,6 +16252,120 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseEducationUnitListResponse"];
+                };
+            };
+        };
+    };
+    readonly list: {
+        readonly parameters: {
+            readonly query?: {
+                readonly status?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListRoomSummary"];
+                };
+            };
+        };
+    };
+    readonly create_1: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateGameRoomRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoomSummary"];
+                };
+            };
+        };
+    };
+    readonly get_2: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoomSummary"];
+                };
+            };
+        };
+    };
+    readonly join: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["JoinRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseJoinResponse"];
+                };
+            };
+        };
+    };
+    readonly sources: {
+        readonly parameters: {
+            readonly query?: {
+                readonly classId?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListSourceItem"];
                 };
             };
         };
@@ -16603,7 +17001,7 @@ export interface operations {
             };
         };
     };
-    readonly list_1: {
+    readonly list_2: {
         readonly parameters: {
             readonly query?: {
                 readonly page?: number;
@@ -18097,7 +18495,7 @@ export interface operations {
             };
         };
     };
-    readonly list: {
+    readonly list_1: {
         readonly parameters: {
             readonly query?: {
                 readonly box?: "MINE" | "DONE" | "ALL";
@@ -18168,6 +18566,28 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseRequestView"];
+                };
+            };
+        };
+    };
+    readonly form_1: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly requestId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": string;
                 };
             };
         };
@@ -18567,6 +18987,57 @@ export interface operations {
             readonly cookie?: never;
         };
         readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRequestView"];
+                };
+            };
+        };
+    };
+    readonly form: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": string;
+                };
+            };
+        };
+    };
+    readonly attachForm: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** Format: binary */
+                    readonly file: string;
+                };
+            };
+        };
         readonly responses: {
             /** @description OK */
             readonly 200: {

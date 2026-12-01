@@ -22,6 +22,7 @@ import {
 } from "./exercise-bank-model";
 import type { ExerciseBankController } from "./use-exercise-bank-controller";
 import { CreateExerciseDialog } from "./create-exercise-dialog";
+import { ExerciseSharingSwitch } from "./exercise-sharing-switch";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -100,7 +101,7 @@ export function MobileExerciseBankView({
                 <Chip label={statusLabels[exercise.status]} size="small" {...chipPropsForTone(statusTones[exercise.status])} sx={{ flexShrink: 0, textTransform: "none", letterSpacing: "normal" }} />
               </Box>
               <Typography variant="caption" component="p" sx={{ mt: 1, color: "text.secondary" }}>
-                {[typeLabels[exercise.type], difficultyLabels[exercise.difficulty], `${exercise.durationMinutes} phút`, `${exercise.questionCount} câu`, formatDateVi(exercise.updatedAt) && `Cập nhật ${formatDateVi(exercise.updatedAt)}`].filter(Boolean).join(" · ")}
+                {[typeLabels[exercise.type], difficultyLabels[exercise.difficulty], `${exercise.questionCount} câu`, formatDateVi(exercise.updatedAt) && `Cập nhật ${formatDateVi(exercise.updatedAt)}`].filter(Boolean).join(" · ")}
               </Typography>
             </ButtonBase>
             <Box sx={{ mt: 1.5, display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
@@ -131,7 +132,7 @@ export function MobileExerciseBankView({
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="subtitle2" sx={lineClamp2Sx}>{controller.selectedExercise.title}</Typography>
                 <Typography variant="caption" component="div" sx={{ mt: 0.5, color: "text.secondary", fontWeight: "fontWeightBold" }}>
-                  {controller.selectedExercise.subject} · {controller.selectedExercise.durationMinutes} phút · {controller.selectedExercise.questionCount} câu
+                  {controller.selectedExercise.subject} · {controller.selectedExercise.questionCount} câu
                 </Typography>
               </Box>
               <Button variant="text" size="small" onClick={() => controller.setSelectedExerciseId("")} sx={{ height: 36, borderRadius: 999, px: 1.5, bgcolor: "action.hover", color: "text.secondary" }}>
@@ -148,6 +149,7 @@ export function MobileExerciseBankView({
                 <Button variant="text" size="small" color="error" onClick={() => controller.setExerciseToDelete(controller.selectedExercise)} sx={{ minHeight: 36 }}>Xoá</Button>
               ) : null}
             </Box>
+            <ExerciseSharingSwitch controller={controller} exercise={controller.selectedExercise} />
           </Paper>
         </Box>
       ) : null}

@@ -50,7 +50,7 @@ export default defineConfig(({ command, mode }) => {
         ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/sso\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/sso\//, /^\/forms\//],
         runtimeCaching: [
           {
             urlPattern: /\/api\/v1\/graphql(?:[/?#]|$)/i,
@@ -209,7 +209,7 @@ export default defineConfig(({ command, mode }) => {
       ],
     },
     proxy: {
-      // Classroom games WebSocket (/ws/games/{roomId}).
+      // Shared realtime WebSocket (/ws): games, attempt deadlines.
       "/ws": { target: backendUrl, ws: true, changeOrigin: true },
       "/api": {
         target: backendUrl,
