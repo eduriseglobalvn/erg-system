@@ -20,6 +20,11 @@ const AccessDeniedPage = lazy(() =>
     default: module.AccessDeniedPage,
   })),
 );
+const CopyCodePage = lazy(() =>
+  import("@/platform/auth/components/copy-code-page").then((module) => ({
+    default: module.CopyCodePage,
+  })),
+);
 const TeacherOnboardingPage = lazy(() => import("@/app/pages/auth/teacher-onboarding-page"));
 
 const loginRoute = createRoute({
@@ -55,6 +60,17 @@ const accessDeniedRoute = createRoute({
   ),
 });
 
+/** Public on purpose: the "copy code" button in ERG mails lands here, signed in or not. */
+const copyCodeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/copy-code",
+  component: () => (
+    <Suspense fallback={<RoutePendingSkeleton />}>
+      <CopyCodePage />
+    </Suspense>
+  ),
+});
+
 const onboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/onboarding",
@@ -85,4 +101,4 @@ const onboardingRoute = createRoute({
   ),
 });
 
-export const authRoutes = [loginRoute, accessDeniedRoute, onboardingRoute];
+export const authRoutes = [loginRoute, accessDeniedRoute, copyCodeRoute, onboardingRoute];
