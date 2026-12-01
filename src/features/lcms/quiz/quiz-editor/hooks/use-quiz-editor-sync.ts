@@ -114,6 +114,7 @@ export function useQuizEditorSync({ quizId, scope, editor, questionSlides, selec
     sync,
     ...publish,
     loadFailed: !sync.ready && (sync.status.kind === "error" || (draftQuery.isError && !serverUnreachable)),
+    loadSignedOut: draftQuery.isError && classifySyncError(draftQuery.error) === "auth",
     retrying,
     retry: () => setRetryClicked(true),
   };

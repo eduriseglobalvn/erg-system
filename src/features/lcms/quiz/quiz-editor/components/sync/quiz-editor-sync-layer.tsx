@@ -8,7 +8,7 @@ import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import type { UseQuizDraftSyncResult } from "../../sync/use-quiz-draft-sync";
 import { QuizEditorConflictDialog } from "./quiz-editor-conflict-dialog";
-import { QuizEditorOfflineBanner } from "./quiz-editor-offline-banner";
+import { QuizEditorOfflineBanner, QuizEditorSignedOutAlert } from "./quiz-editor-offline-banner";
 import { QuizEditorRecoveryNotice, type RecoveryDismissed } from "./quiz-editor-recovery-notice";
 
 type DismissedByQuiz = Record<string, RecoveryDismissed>;
@@ -34,9 +34,11 @@ export function QuizEditorSyncNotices({ sync }: { sync: UseQuizDraftSyncResult }
 }
 
 /** Keeps the editor out until the draft is ready (anything typed before would be lost), then adds the sync notices. */
-export function QuizEditorSyncLayer({ children, loadFailed, onRetry, retrying, sync }: {
+export function QuizEditorSyncLayer({ children, loadFailed, loadSignedOut = false, onRetry, retrying, sync }: {
   sync: UseQuizDraftSyncResult;
   loadFailed: boolean;
+  /** The draft request came back 401: say so instead of blaming the network (E4). */
+  loadSignedOut?: boolean;
   retrying: boolean;
   onRetry: () => void;
   children: ReactNode;
@@ -51,9 +53,14 @@ export function QuizEditorSyncLayer({ children, loadFailed, onRetry, retrying, s
     if (!loadFailed) return <ContentPendingSkeleton />;
     return (
       <Box sx={{ p: 2.5 }}>
+        {loadSignedOut ? <QuizEditorSignedOutAlert /> : null}
         <ErgErrorState
           action={<ErgButton loading={retrying} onClick={onRetry} variant="outlined">Thử lại</ErgButton>}
-          description={sync.status.kind === "error" ? sync.status.message : "Kiểm tra kết nối mạng rồi thử lại."}
+          description={
+            loadSignedOut
+              ? "Phiên đăng nhập đã hết. Đăng nhập lại rồi bấm Thử lại."
+              : sync.status.kind === "error" ? sync.status.message : "Kiểm tra kết nối mạng rồi thử lại."
+          }
           title="Chưa mở được bản nháp"
         />
       </Box>

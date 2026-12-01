@@ -6,6 +6,7 @@ import {
 } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-api";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
+import { AUTH_SESSION_STORAGE_CHANGED_EVENT } from "@/platform/auth/api/auth-token-storage";
 
 import { createQuizDraftDeviceStore, quizDraftScope, type DeviceDraftBackup, type QuizDraftDeviceStore } from "./quiz-draft-device-store";
 import { migrateLegacyLocalDrafts, NEW_QUIZ_PREFIX } from "./quiz-draft-initial-document";
@@ -198,7 +199,7 @@ export class QuizDraftSyncSession {
       this.flushPending();
       void this.slot?.engine.flushNow();
     };
-    // Signing in again usually happens in another tab or page, so retry when this one comes back.
+    // Signing in again (here, in the re-login dialog, or in another tab) changes the stored session: retry then, and when this tab comes back.
     const resume = () => {
       const engine = this.slot?.engine;
       if (engine?.status.kind === "signed-out") void engine.flushNow();
@@ -216,6 +217,7 @@ export class QuizDraftSyncSession {
     };
     const events: Array<[string, (event: never) => void]> = [
       ["pagehide", leave], ["focus", resume], ["online", onOnline], ["offline", onOffline], ["beforeunload", onBeforeUnload],
+      [AUTH_SESSION_STORAGE_CHANGED_EVENT, resume],
     ];
     for (const [name, handler] of events) target.addEventListener(name, handler as EventListener);
     target.document.addEventListener("visibilitychange", onVisibility);

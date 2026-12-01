@@ -73,8 +73,8 @@ export function useQuizList({ scope, quizId, ready, groups, quizProject, selectS
     // The rail reads the quizzes left behind from this cache; autosave never touches it.
     if (quizId && ready) queryClient.setQueryData<QuizEditorDraftDocument>(quizEditorDraftQueryOptions(quizId).queryKey, (old) => old && { ...old, settings: quizProject, tree: groups });
     handleTopicChange(topic?.id ?? "all");
-    // No quiz yet: the topic gets a new one, created on its first save.
-    if (topic?.quizId) openQuiz(topic.quizId);
+    // No quiz yet: the topic gets a new one, created on its first save; "" clears the old quizId from the URL.
+    openQuiz(topic?.quizId ?? "");
   }
 
   function openRow(row: QuestionListRow) {

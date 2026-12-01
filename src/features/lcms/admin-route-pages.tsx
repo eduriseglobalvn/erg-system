@@ -100,7 +100,7 @@ export function AdminContentWorkspaceRoute() {
         contentScope={globalContentScope}
         managementScope={lcmsScope}
         onOpenLeaf={model.onOpenLeaf}
-        onOpenQuiz={(quizId) => void navigate({ href: `${adminContentPathForSection("quiz-editor")}?quizId=${encodeURIComponent(quizId)}` })}
+        onOpenQuiz={(quizId) => void navigate(quizId ? { href: `${adminContentPathForSection("quiz-editor")}?quizId=${encodeURIComponent(quizId)}` } : { href: adminContentPathForSection("quiz-editor"), replace: true })}
         pendingQuestionImports={model.pendingQuestionImports}
         quizEditorQuizId={model.quizEditorQuizId}
         quizEditorThemeRequested={model.quizEditorThemeRequested}
