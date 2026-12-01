@@ -13,6 +13,7 @@ import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
 import { readSlideReadiness } from "@/features/lcms/quiz/quiz-editor/components/question-authoring/slide-question";
@@ -27,7 +28,7 @@ type Filter = "all" | "missing";
 const rowKey = (row: QuestionListRow) => `${row.topic?.quizId ?? ""}:${row.slide.id}`;
 
 /** The questions of the open topic's quiz, or of every topic in "Tất cả" (`topicLabel` null). */
-export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAssignTopic, onOpenRow, onAdd, onMove, onImportExcel, usage, onCreatePackage }: {
+export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAssignTopic, onOpenRow, onAdd, onMove, onDelete, onImportExcel, usage, onCreatePackage }: {
   rows: QuestionListRow[];
   topicLabel: string | null;
   /** The question just added: tinted and scrolled into view. */
@@ -39,6 +40,8 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
   onAdd: () => void;
   /** Move the checked questions of the open quiz to another level/topic. */
   onMove?: (slideIds: string[]) => void;
+  /** Delete the checked questions of the open quiz, after a confirm. */
+  onDelete?: (slideIds: string[]) => void;
   onImportExcel?: () => void;
   /** "Đã dùng": each row's bank row and how many packages hold it. */
   usage?: ReadonlyMap<QuestionListRow, RowBankEntry | null>;
@@ -56,8 +59,10 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
   const showTopic = topicLabel === null;
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [randomOpen, setRandomOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const canMove = !showTopic && Boolean(onMove);
-  const selectable = canMove || Boolean(onCreatePackage);
+  const canDelete = !showTopic && Boolean(onDelete);
+  const selectable = canMove || canDelete || Boolean(onCreatePackage);
   // Only rows still in the list count: switching topic or moving the questions leaves stale keys behind.
   const picked = selectable ? rows.filter((row) => checked.has(rowKey(row))) : [];
   const toggle = (id: string) => setChecked((current) => {
@@ -110,7 +115,25 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
       {onCreatePackage ? (
         <Button onClick={() => onCreatePackage(picked, () => setChecked(new Set()))} size="small" variant="outlined">Tạo gói bài tập</Button>
       ) : null}
+      {canDelete ? (
+        <Button color="error" onClick={() => setConfirmDelete(true)} size="small" variant="outlined">Xoá</Button>
+      ) : null}
     </Box>
+  ) : null;
+  const deleteDialog = canDelete ? (
+    <ErgConfirmDialog
+      confirmLabel={`Xoá ${picked.length} câu`}
+      description="Bài đã giao cho học sinh giữ nguyên phiên bản đã xuất bản. Thay đổi này chỉ có hiệu lực từ lần xuất bản sau."
+      destructive
+      onCancel={() => setConfirmDelete(false)}
+      onConfirm={() => {
+        onDelete?.(picked.map((row) => row.slide.id));
+        setChecked(new Set());
+        setConfirmDelete(false);
+      }}
+      open={confirmDelete && picked.length > 0}
+      title={`Xoá ${picked.length} câu hỏi đã chọn?`}
+    />
   ) : null;
 
   return (
@@ -164,6 +187,7 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
           }}
         />
       ) : null}
+      {deleteDialog}
     </ErgDataTableShell>
   );
 }

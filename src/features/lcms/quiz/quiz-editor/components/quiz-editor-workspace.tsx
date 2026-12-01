@@ -206,6 +206,7 @@ export function QuizEditorWorkspace({
               onAdd={() => setAddedSlideId(addBlankQuestion())}
               onImportExcel={excel.openImport}
               onMove={move.openMove}
+              onDelete={editorState.removeSlides}
               onCreatePackage={createPackage.open && ((rows, onDone) => createPackage.open!(rows.map((row) => usage.get(row) ?? null), onDone))}
               onOpenRow={list.openRow}
               rows={list.rows}
