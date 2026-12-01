@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
-import InputAdornment from "@mui/material/InputAdornment";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 
-import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { addDaysToDate, dayLabel } from "@/features/teaching-calendar/domain/schedule-copy";
 import type { TeachingPeriodTemplate } from "@/features/teaching-calendar/api/teaching-calendar-schedule-api";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -56,6 +60,24 @@ const controlSx = {
   "& .MuiSelect-select": { py: 0 },
 } as const;
 
+/** dd/MM/yyyy over a yyyy-MM-dd value; native type=date follows the browser locale and showed mm/dd. An unfinished or cleared entry keeps the last date. */
+function DateControl({ label, onChange, value }: { label: string; onChange: (value: string) => void; value: string }) {
+  return (
+    <DatePicker
+      format="DD/MM/YYYY"
+      onChange={(next) => { if (next?.isValid()) onChange(next.format("YYYY-MM-DD")); }}
+      slotProps={{ textField: { "aria-label": label, size: "small", sx: dateSx } }}
+      value={value ? dayjs(value) : null}
+    />
+  );
+}
+
+/** Same 36px / radius / border as the selects next to it (the picker has its own input classes). */
+const dateSx = {
+  "& .MuiPickersInputBase-root": { borderRadius: `${radius.control}px`, height: 36, typography: "body2" },
+  "& .MuiPickersOutlinedInput-notchedOutline": { borderColor: color.border },
+} as const;
+
 function Labeled({ children, label }: { children: ReactNode; label: string }) {
   return (
     <Box component="label" sx={{ color: color.textMuted, display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, ...type.note }}>
@@ -70,6 +92,7 @@ export function ScheduleInfoBar({ meta, onChange, onSchoolChange, programs, scho
   const weeks = weeksBetween(meta.applyFrom, meta.repeatUntil);
   const program = meta.levelId ? `${meta.subjectId ?? ""}|${meta.levelId}` : "";
   return (
+    <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
     <Box aria-label="Thông tin áp dụng" component="section" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "grid", gap: 1.5, gridTemplateColumns: { md: "1.4fr 1.4fr 1fr 1fr 1.2fr", xs: "1fr 1fr" }, px: 2, py: 1.5 }}>
       <Labeled label="Trường">
         <ErgSelect
@@ -96,17 +119,10 @@ export function ScheduleInfoBar({ meta, onChange, onSchoolChange, programs, scho
         />
       </Labeled>
       <Labeled label="Áp dụng từ">
-        <ErgTextField onChange={(event) => onChange({ applyFrom: event.target.value })} size="small" slotProps={{ htmlInput: { "aria-label": "Áp dụng từ" } }} sx={controlSx} type="date" value={meta.applyFrom} />
+        <DateControl label="Áp dụng từ" onChange={(applyFrom) => onChange({ applyFrom })} value={meta.applyFrom} />
       </Labeled>
-      <Labeled label="Lặp đến">
-        <ErgTextField
-          onChange={(event) => onChange({ repeatUntil: event.target.value })}
-          size="small"
-          slotProps={{ htmlInput: { "aria-label": "Lặp đến" }, input: { endAdornment: <InputAdornment position="end" sx={{ whiteSpace: "nowrap" }}>· {weeks} tuần</InputAdornment> } }}
-          sx={controlSx}
-          type="date"
-          value={meta.repeatUntil}
-        />
+      <Labeled label={`Lặp đến · ${weeks} tuần`}>
+        <DateControl label="Lặp đến" onChange={(repeatUntil) => onChange({ repeatUntil })} value={meta.repeatUntil} />
       </Labeled>
       <Labeled label="Khung giờ tiết">
         <ErgSelect
@@ -119,5 +135,6 @@ export function ScheduleInfoBar({ meta, onChange, onSchoolChange, programs, scho
         />
       </Labeled>
     </Box>
+    </LocalizationProvider>
   );
 }
