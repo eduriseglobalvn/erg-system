@@ -181,8 +181,10 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
   return issues;
 }
 
-// "hình 1", "hình bên dưới", "ảnh sau đây"… but not "màn hình". No lookbehind: Safari 15 cannot parse it.
-const IMAGE_REFERENCE = /(^|[^\p{L}])(màn\s+)?(?:hình(?:\s+ảnh)?|ảnh)\s+(?:\d|số\s*\d|bên|dưới|trên|sau\s+đây|minh\s+h)/giu;
+// "hình 1", "hình bên dưới", "ảnh sau đây", "hình bên:"… but not "màn hình", "máy ảnh", nor a bare
+// "bên"/"trên" running on into a place ("ảnh trên Google", "ảnh bên phải phù hợp…"). Lookahead only: Safari 15 cannot parse lookbehind.
+const IMAGE_REFERENCE =
+  /(^|[^\p{L}])(màn\s+|máy\s+)?(?:hình(?:\s+ảnh)?|ảnh)\s+(?:\d|số\s*\d|dưới|sau\s+đây|minh\s+h|(?:bên|ở)\s+(?:dưới|trên|đây)|(?:bên|trên)(?=\s*(?:đây|$|[^\p{L}\s])))/giu;
 
 const answerImages = (question: Question) => [
   ...(question.choices ?? []).map((choice) => choice.image),
