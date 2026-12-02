@@ -60,4 +60,16 @@ describe("account security API", () => {
       body: JSON.stringify({ old_password: "temporary", new_password: "NewPassword@123" }),
     });
   });
+
+  test("a student changes the password with the student portal session", async () => {
+    mocks.apiRequest.mockResolvedValueOnce({ revokedSessions: 0 });
+
+    await changeMyPassword({ currentPassword: "hs0001", newPassword: "123456" }, "elearning");
+
+    expect(mocks.apiRequest).toHaveBeenCalledWith("/api/v1/users/me/password", {
+      portal: "elearning",
+      method: "PUT",
+      body: JSON.stringify({ old_password: "hs0001", new_password: "123456" }),
+    });
+  });
 });

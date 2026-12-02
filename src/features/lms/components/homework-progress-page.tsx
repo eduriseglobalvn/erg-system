@@ -18,7 +18,7 @@ import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
 import {
-  loadLmsAssignmentProgressWorkspace,
+  loadLmsAssignmentProgressRoster,
   type LmsAssignmentProgressWorkspace,
 } from "@/features/lms/api/lms-assignment-progress-api";
 import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/api/lms-assignment-command-query";
@@ -31,6 +31,7 @@ import {
 } from "@/features/quiz-reports";
 import type { AssignmentRun, ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
 import { hasApiBase } from "@/lib/api-client";
+import type { RealtimeStatus } from "@/lib/realtime/realtime-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
@@ -42,6 +43,13 @@ import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { reviewAttemptsByStudent } from "@/features/lms/api/lms-manual-grading-api";
 import { AssignmentTimingDialog } from "@/features/lms/components/assignment-timing-dialog";
 import { AssignmentProgressMobile } from "@/features/lms/components/assignment-progress-mobile";
+import {
+  livePresence,
+  useAssignmentLiveProgress,
+  type LivePresence,
+  type LiveProgressRow,
+  type LiveRows,
+} from "@/features/lms/components/assignment-progress-live";
 import { ManualGradingDialog } from "@/features/lms/components/manual-grading-dialog";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
@@ -61,14 +69,24 @@ type StudentProgressRow = {
   scoreMax?: number;
   status: ProgressStatus;
   timestamp: string;
+  /** Live only, while the attempt runs: working / tab idle or hidden / player closed. */
+  presence?: LivePresence;
+  /** Live only: "Câu 3/10 · 2 đúng · 1 sai". */
+  detail?: string;
 };
 
 const allStatusValue = "all";
 
 const progressStatusCopy: Record<ProgressStatus, string> = {
-  completed: "Đã nộp bài",
+  completed: "Đã nộp",
   inprogress: "Đang làm",
   notstarted: "Chưa mở",
+};
+
+const presenceCopy: Record<LivePresence, { label: string; tone: "warning" | "neutral" | "error" }> = {
+  active: { label: "Đang làm", tone: "warning" },
+  idle: { label: "Đang treo", tone: "neutral" },
+  left: { label: "Đã thoát", tone: "error" },
 };
 
 export function HomeworkProgressPage({
@@ -99,8 +117,7 @@ export function HomeworkProgressPage({
 
   const progressQuery = useQuery({
     queryKey: lmsAssignmentReadQueryKeys.assignmentProgress(selectedRunId, tenantId),
-    queryFn: ({ signal }) =>
-      loadLmsAssignmentProgressWorkspace({ assignmentId: selectedRunId, page: 0, size: 50 }, signal),
+    queryFn: ({ signal }) => loadLmsAssignmentProgressRoster({ assignmentId: selectedRunId }, signal),
     enabled: apiBacked && Boolean(selectedRunId),
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
@@ -108,6 +125,8 @@ export function HomeworkProgressPage({
     refetchOnWindowFocus: false,
   });
   const assignmentReportQuery = useAssignmentReportQuery(apiBacked ? selectedRunId : "");
+  // Live frames go on top of the snapshot above; "Làm mới" stays for scores (graded server-side, cached 30 s).
+  const live = useAssignmentLiveProgress(apiBacked && selectedRunId ? selectedRunId : null);
 
   const selectedRun = runs.find((run) => run.id === selectedRunId) ?? runs[0];
   const selectedQuizVersionId = resolveSelectedQuizVersionId(selectedRun, progressQuery.data);
@@ -143,7 +162,12 @@ export function HomeworkProgressPage({
     () => (assignmentReportQuery.data ? mapAssignmentReportRows(assignmentReportQuery.data, selectedClass) : []),
     [assignmentReportQuery.data, selectedClass],
   );
-  const progressRows = apiBacked ? (reportRows.length ? reportRows : graphQlRows) : fallbackRows;
+  // The roster (every recipient, every page) first: the report can be a partial list.
+  const snapshotRows = graphQlRows.length ? graphQlRows : reportRows;
+  const progressRows = useMemo(
+    () => (apiBacked ? snapshotRows.map((row) => withLiveProgress(row, live.rows, live.now)) : fallbackRows),
+    [apiBacked, snapshotRows, live.rows, live.now, fallbackRows],
+  );
   // Essay answers wait for the teacher: the row of such a hand-in opens the grading dialog (BUG-D-004).
   const reviewAttempts = useMemo(() => reviewAttemptsByStudent(progressQuery.data), [progressQuery.data]);
   const reviewAttemptOf = (row: StudentProgressRow) => reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
@@ -161,10 +185,12 @@ export function HomeworkProgressPage({
       return matchesSearch && (statusFilter === allStatusValue || row.status === statusFilter);
     });
   }, [progressRows, searchTerm, statusFilter]);
-  const total = assignmentReportQuery.data?.totalRecipients ?? progressRows.length;
-  const completed = assignmentReportQuery.data?.submittedCount ?? progressRows.filter((row) => row.status === "completed").length;
-  const inProgress = assignmentReportQuery.data?.inProgressCount ?? progressRows.filter((row) => row.status === "inprogress").length;
-  const notStarted = assignmentReportQuery.data?.notStartedCount ?? progressRows.filter((row) => row.status === "notstarted").length;
+  const { total, completed, inProgress, notStarted } = progressCounts(
+    progressRows,
+    progressQuery.data,
+    assignmentReportQuery.data,
+    graphQlRows.length > 0,
+  );
   const completedPct = total ? Math.round((completed / total) * 100) : 0;
   // Hand-ins reach this page up to 30 s (BE cache) + 15 s (staleTime) late: let the teacher see the age and reload.
   const updatedAt = Math.max(progressQuery.dataUpdatedAt, assignmentReportQuery.dataUpdatedAt);
@@ -174,6 +200,7 @@ export function HomeworkProgressPage({
     ? () => { void progressQuery.refetch(); void assignmentReportQuery.refetch(); }
     : undefined;
   const needsReviewCount = assignmentReportQuery.data?.needsReviewCount ?? progressQuery.data?.summary.needsReviewCount ?? selectedRun?.needsReviewCount ?? 0;
+  const liveBadge = live.status && !live.rejected ? <LiveBadge status={live.status} /> : null;
 
   if (isMobile) {
     const loading = apiBacked && (progressQuery.isLoading || assignmentReportQuery.isLoading) && !progressRows.length;
@@ -185,16 +212,19 @@ export function HomeworkProgressPage({
       ) : null}
       <AssignmentProgressMobile
         classLabel={selectedClass?.className}
-        counts={{ completed, needsReview: needsReviewCount, total }}
+        counts={{ completed, inProgress, needsReview: needsReviewCount, notStarted, total }}
         gradeAction={(row) => {
           const attemptId = reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
           return attemptId ? () => setGrading({ attemptId, studentName: row.name }) : undefined;
         }}
+        liveBadge={liveBadge}
         onBack={onBack}
         onRefresh={refresh}
+        onSelectRun={setSelectedRunId}
         refreshing={refreshing}
         rows={progressRows}
         run={selectedRun}
+        runs={runs}
         status={failed ? "error" : loading ? "loading" : "ready"}
         updatedLabel={updatedLabel}
       />
@@ -226,13 +256,23 @@ export function HomeworkProgressPage({
         />
       ) : null}
       <Paper component="section" variant="outlined" sx={{ ...panelSx, flexShrink: 0, px: 2, py: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-        <Box component="dl" sx={{ m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 }, flex: 1, minWidth: 0 }}>
-          <ProgressStat label="Học sinh" value={String(total)} />
-          <ProgressStat label="Đã nộp" value={`${completed}`} hint={total ? `${completedPct}%` : undefined} />
-          <ProgressStat label="Đang làm" value={String(inProgress)} />
-          <ProgressStat label="Chưa mở" value={String(notStarted)} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box component="dl" sx={{ m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 } }}>
+            <ProgressStat label="Sĩ số" value={String(total)} />
+            <ProgressStat label="Đã nộp" value={`${completed}/${total}`} hint={total ? `${completedPct}%` : undefined} />
+            <ProgressStat label="Đang làm" value={String(inProgress)} />
+            <ProgressStat label="Chưa mở" value={String(notStarted)} />
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={completedPct}
+            color="success"
+            aria-label={`Đã nộp ${completedPct}%`}
+            sx={{ mt: 0.75, height: 6, maxWidth: 480, borderRadius: 0.75, bgcolor: "action.hover" }}
+          />
         </Box>
         <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+          {liveBadge}
           {editingTiming && selectedRunId ? (
             <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} onClose={() => setEditingTiming(false)} />
           ) : null}
@@ -340,9 +380,9 @@ export function HomeworkProgressPage({
                   <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
                     <Box sx={{ minWidth: 0 }}>
                       <Typography variant="body2" noWrap sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</Typography>
-                      <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>{row.className} · {row.timestamp}</Typography>
+                      <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>{[row.className, row.detail, row.timestamp].filter(Boolean).join(" · ")}</Typography>
                     </Box>
-                    <ProgressStatusBadge status={row.status} />
+                    <ProgressStatusBadge row={row} />
                   </Box>
                   <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1 }}>
                     <ProgressBar row={row} />
@@ -371,11 +411,12 @@ export function HomeworkProgressPage({
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                         <ProgressBar row={row} />
                       </Box>
+                      {row.detail ? <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>{row.detail}</Typography> : null}
                     </TableCell>
                     <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row)}</TableCell>
                     <TableCell>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <ProgressStatusBadge status={row.status} />
+                        <ProgressStatusBadge row={row} />
                         {reviewAttemptOf(row) ? (
                           <Button size="small" variant="outlined" onClick={() => setGrading({ attemptId: reviewAttemptOf(row) ?? "", studentName: row.name })}>
                             Chấm bài
@@ -491,8 +532,53 @@ function recipientStudentId(recipient: AssignmentProgressRecipient) {
 
 function statusFromRecipient(recipient: AssignmentProgressRecipient): ProgressStatus {
   const attempt = recipient.latestAttempt ?? recipient.bestAttempt;
-  if (!attempt || recipient.missing) return "notstarted";
+  if (!attempt) return "notstarted";
+  // As the server summary: a student who handed in once counts as handed in, even while retaking.
+  if (statusFromAttempt(recipient.bestAttempt) === "completed" || statusFromAttempt(attempt) === "completed") return "completed";
+  if (recipient.missing) return "notstarted";
   return statusFromAttempt(attempt);
+}
+
+/** Live frame over a snapshot row: an ended attempt turns it "Đã nộp"; a running one adds presence and counts. */
+export function withLiveProgress(row: StudentProgressRow, liveRows: LiveRows, nowMs: number): StudentProgressRow {
+  const live: LiveProgressRow | undefined = liveRows[row.id] ?? (row.userId ? liveRows[row.userId] : undefined);
+  if (!live || row.status === "completed") return row;
+  const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
+  const presence = livePresence(live, nowMs);
+  // Scores stay on the snapshot: they come with the next "Làm mới".
+  if (!presence) return { ...row, status: "completed", progress: 100, timestamp };
+  const total = live.total ?? 0;
+  const answered = live.answered ?? 0;
+  const position = typeof live.index === "number" && total ? `Câu ${Math.min(live.index + 1, total)}/${total}` : total ? `Đã làm ${answered}/${total}` : "";
+  const tally = typeof live.correct === "number" ? `${live.correct} đúng · ${live.wrong ?? 0} sai` : "";
+  return {
+    ...row,
+    status: "inprogress",
+    presence,
+    detail: [position, tally].filter(Boolean).join(" · ") || undefined,
+    progress: total ? Math.round(Math.min(answered / total, 1) * 100) : row.progress,
+    timestamp,
+  };
+}
+
+/**
+ * Sĩ số is the server's recipient total. With the whole roster on screen the other figures are counted from the
+ * rows (so live changes show at once, one student once); otherwise the server summary, then the report.
+ */
+export function progressCounts(
+  rows: StudentProgressRow[],
+  workspace: LmsAssignmentProgressWorkspace | undefined,
+  report: AssignmentReport | undefined,
+  rosterRows: boolean,
+) {
+  const total = workspace?.recipients.totalItems || report?.totalRecipients || rows.length;
+  const count = (status: ProgressStatus) => rows.filter((row) => row.status === status).length;
+  if (rosterRows && rows.length >= total) {
+    return { total, completed: count("completed"), inProgress: count("inprogress"), notStarted: count("notstarted") };
+  }
+  const completed = workspace?.summary.submittedCount ?? report?.submittedCount ?? count("completed");
+  const inProgress = workspace?.summary.inProgressCount ?? report?.inProgressCount ?? count("inprogress");
+  return { total, completed, inProgress, notStarted: Math.max(total - completed - inProgress, 0) };
 }
 
 function statusFromAttempt(attempt: AssignmentProgressAttempt | null | undefined): ProgressStatus {
@@ -587,9 +673,17 @@ function ProgressStat({ label, value, hint }: { label: string; value: string; hi
   );
 }
 
-function ProgressStatusBadge({ status }: { status: ProgressStatus }) {
-  const tone = status === "completed" ? "success" : status === "inprogress" ? "warning" : "neutral";
-  return <ErgStatusChip dot={false} tone={tone} label={progressStatusCopy[status]} sx={{ flexShrink: 0 }} />;
+function ProgressStatusBadge({ row }: { row: Pick<StudentProgressRow, "presence" | "status"> }) {
+  const { label, tone } = row.status === "inprogress" && row.presence
+    ? presenceCopy[row.presence]
+    : { label: progressStatusCopy[row.status], tone: row.status === "completed" ? "success" : row.status === "inprogress" ? "warning" : "neutral" } as const;
+  return <ErgStatusChip dot={false} tone={tone} label={label} sx={{ flexShrink: 0 }} />;
+}
+
+/** Whether the rows follow the students live; when not, "Làm mới" is the way to update them. */
+function LiveBadge({ status }: { status: RealtimeStatus }) {
+  const [label, tone] = status === "open" ? ["Trực tiếp", "success"] as const : status === "connecting" ? ["Đang kết nối", "neutral"] as const : ["Mất kết nối", "error"] as const;
+  return <ErgStatusChip tone={tone} label={label} sx={{ flexShrink: 0 }} />;
 }
 
 function ProgressBar({ row }: { row: StudentProgressRow }) {

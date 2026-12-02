@@ -3358,6 +3358,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/classes/{classId}/students/{studentId}/login-lock": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["loginLock"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/classes/{classId}/students/{studentId}/reset-credential": {
         readonly parameters: {
             readonly query?: never;
@@ -3368,6 +3384,22 @@ export interface paths {
         readonly get?: never;
         readonly put?: never;
         readonly post: operations["reset"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/classes/{classId}/students/{studentId}/unlock": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["unlock"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -8104,6 +8136,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseStudentLoginLockResponse: {
+            readonly data?: components["schemas"]["StudentLoginLockResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseStudentResponse: {
             readonly data?: components["schemas"]["StudentResponse"];
             readonly errors?: unknown;
@@ -12346,6 +12389,12 @@ export interface components {
             readonly note?: string;
             /** Format: int32 */
             readonly studentCount?: number;
+        };
+        readonly StudentLoginLockResponse: {
+            readonly locked?: boolean;
+            /** Format: date-time */
+            readonly lockedUntil?: string;
+            readonly studentId?: string;
         };
         readonly StudentProgressRow: {
             /** Format: int32 */
@@ -19170,6 +19219,29 @@ export interface operations {
             };
         };
     };
+    readonly loginLock: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly classId: string;
+                readonly studentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseStudentLoginLockResponse"];
+                };
+            };
+        };
+    };
     readonly reset: {
         readonly parameters: {
             readonly query?: never;
@@ -19189,6 +19261,29 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseStudentCredentialResetResponse"];
+                };
+            };
+        };
+    };
+    readonly unlock: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly classId: string;
+                readonly studentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseStudentLoginLockResponse"];
                 };
             };
         };

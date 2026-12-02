@@ -55,7 +55,7 @@ const studentGuide: HelpGuide = {
       steps: [
         { text: "Trên máy tính: nhấn «Tài khoản & cài đặt». Trên điện thoại: nhấn «Hồ sơ» ở thanh dưới cùng." },
         { text: "Ở đây em xem tên, lớp và mã đăng nhập. Sai thông tin thì báo giáo viên." },
-        { text: "Em không tự đổi mật khẩu được. Quên mật khẩu thì báo giáo viên để được cấp lại." },
+        { text: "Muốn đổi mật khẩu: nhấn «Đổi mật khẩu», nhập mật khẩu hiện tại rồi nhập mật khẩu mới hai lần (ít nhất 6 ký tự). Quên mật khẩu thì báo giáo viên để được cấp lại." },
         { text: "Dùng máy của trường hoặc máy người khác thì nhớ đăng xuất khi học xong." },
       ],
     },

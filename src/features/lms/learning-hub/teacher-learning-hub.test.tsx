@@ -36,6 +36,7 @@ describe("TeacherLearningHub", () => {
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual(
       expect.arrayContaining([
+        "/teacher/homework",
         "/teacher/homework/assign",
         "/teacher/homework/exercise-bank",
         "/teacher/homework/progress",

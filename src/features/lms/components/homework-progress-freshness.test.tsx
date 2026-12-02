@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
-import { loadLmsAssignmentProgressWorkspace } from "@/features/lms/api/lms-assignment-progress-api";
+import { loadLmsAssignmentProgressRoster } from "@/features/lms/api/lms-assignment-progress-api";
 import { HomeworkProgressPage } from "@/features/lms/components/homework-progress-page";
 
 const reportRefetch = vi.fn();
@@ -12,13 +12,14 @@ const reportRefetch = vi.fn();
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/features/reporting/components/assignment-progress-export-control", () => ({ AssignmentProgressExportControl: () => null }));
 vi.mock("@/features/lms/api/lms-assignment-progress-api", () => ({
-  loadLmsAssignmentProgressWorkspace: vi.fn(async () => ({
+  loadLmsAssignmentProgressRoster: vi.fn(async () => ({
     assignment: { resources: [] },
     attempts: { items: [] },
-    recipients: { items: [] },
+    recipients: { items: [], totalItems: 0 },
     summary: { needsReviewCount: 0 },
   })),
 }));
+vi.mock("@/lib/realtime/use-realtime-topic", () => ({ useRealtimeTopic: () => ({ send: vi.fn(), status: "open" }) }));
 vi.mock("@/features/quiz-reports", () => ({
   useAssignmentReportQuery: () => ({ data: undefined, dataUpdatedAt: 0, isFetching: false, isLoading: false, refetch: reportRefetch }),
   useQuizQuestionAnalyticsQuery: () => ({ data: undefined }),
@@ -44,7 +45,7 @@ function renderPage(phone: boolean) {
 
 afterEach(() => {
   cleanup();
-  vi.mocked(loadLmsAssignmentProgressWorkspace).mockClear();
+  vi.mocked(loadLmsAssignmentProgressRoster).mockClear();
   reportRefetch.mockClear();
 });
 
@@ -55,11 +56,11 @@ describe.each([["desktop", false], ["phone", true]])("HomeworkProgressPage fresh
 
     const label = await screen.findByText(/^Cập nhật lúc /);
     expect([formatDateTimeVi(before), formatDateTimeVi(Date.now())]).toContain(label.textContent?.replace("Cập nhật lúc ", ""));
-    expect(loadLmsAssignmentProgressWorkspace).toHaveBeenCalledTimes(1);
+    expect(loadLmsAssignmentProgressRoster).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Làm mới" }));
 
-    await waitFor(() => expect(loadLmsAssignmentProgressWorkspace).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(loadLmsAssignmentProgressRoster).toHaveBeenCalledTimes(2));
     expect(reportRefetch).toHaveBeenCalledTimes(1);
   });
 });

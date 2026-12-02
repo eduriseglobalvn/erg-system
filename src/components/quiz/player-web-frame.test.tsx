@@ -24,6 +24,20 @@ describe("PlayerWebPage", () => {
     expect(container.querySelector("header + [aria-hidden]")).not.toBeNull();
   });
 
+  it("while playing, sizes the answering card and its title from both the width and the height (no dvh, Safari 15)", () => {
+    const { container } = render(
+      <PlayerWebPage fill backLabel="Thoát" title="Bài 1" onBack={vi.fn()}>
+        <section><article><h2>Câu hỏi</h2></article></section>
+      </PlayerWebPage>,
+    );
+    const main = container.querySelector("main")!;
+    const css = [...document.querySelectorAll("style")].map((style) => style.textContent).join("");
+    const mainRules = css.split("}").filter((rule) => main.className.split(" ").some((name) => name.startsWith("css-") && rule.includes(`.${name}`)));
+    expect(mainRules.join("}")).toMatch(/>\s*section\s*>\s*article\s*\{[^}]*padding:\s*clamp\(16px, min\(1\.6vw, 3\.2vh\), 32px\)/);
+    expect(mainRules.join("}")).toMatch(/article\s*>\s*h2\s*\{[^}]*font-size:\s*clamp\(20px, min\(calc\(12px \+ 0\.75vw\), 3\.6vh\), 26px\)/);
+    expect(css).not.toContain("dvh");
+  });
+
   it("labels every question kind", () => {
     expect(questionKindLabel("single_choice")).toBe("Một đáp án");
     expect(questionKindLabel("multiple_response")).toBe("Nhiều đáp án");

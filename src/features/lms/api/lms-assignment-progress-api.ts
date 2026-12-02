@@ -208,6 +208,35 @@ export async function loadLmsAssignmentProgressWorkspace(
   ).lms.assignmentProgressWorkspace;
 }
 
+const ROSTER_PAGE_SIZE = 50;
+// shortcut: stops at 20 pages (1000 students); an assignment to a whole grade beyond that needs server-side filtering.
+const ROSTER_MAX_PAGES = 20;
+
+/**
+ * The workspace with every recipient: the server caps a page at 50, so the remaining recipient pages are fetched
+ * and appended. Attempts and missing/late stay as in the first page.
+ */
+export async function loadLmsAssignmentProgressRoster(
+  input: Omit<LmsAssignmentProgressWorkspaceInput, "page" | "size">,
+  signal?: AbortSignal,
+) {
+  const first = await loadLmsAssignmentProgressWorkspace({ ...input, page: 0, size: ROSTER_PAGE_SIZE }, signal);
+  const pages = Math.min(first.recipients.totalPages || 1, ROSTER_MAX_PAGES);
+  if (pages <= 1) return first;
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, index) =>
+      loadLmsAssignmentProgressWorkspace({ ...input, page: index + 1, size: ROSTER_PAGE_SIZE }, signal)),
+  );
+  return {
+    ...first,
+    recipients: {
+      ...first.recipients,
+      items: [...first.recipients.items, ...rest.flatMap((page) => page.recipients.items)],
+      hasNext: false,
+    },
+  };
+}
+
 function isLmsAssignmentProgressWorkspaceResponse(
   value: unknown,
 ): value is { lms: { assignmentProgressWorkspace: LmsAssignmentProgressWorkspace } } {
