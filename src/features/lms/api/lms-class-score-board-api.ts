@@ -1,4 +1,6 @@
 import { withTenant } from "@/features/lms/api/lms-graphql-shared";
+import { apiRequest } from "@/lib/api-client";
+import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
 
@@ -21,6 +23,8 @@ export type ScoreBoardAttempt = {
   startedAt?: string | null;
   submittedAt?: string | null;
   durationSeconds?: number | null;
+  /** training or testing (owner rule 02/12/2026). */
+  assignmentKind?: string | null;
 };
 
 /** A curriculum topic of the class, in curriculum order, listed before anyone attempts it. */
@@ -49,7 +53,7 @@ query LmsClassScoreBoard($input: ClassScoreBoardInput!) {
       remarks { studentId remark version updatedAt }
       attempts {
         id studentId assignmentId assignmentTitle quizId quizTitle topicId topicName
-        score maxScore percent status startedAt submittedAt durationSeconds
+        score maxScore percent status startedAt submittedAt durationSeconds assignmentKind
       }
     }
   }
@@ -98,17 +102,32 @@ export async function upsertClassStudentRemark(input: RemarkInput) {
   ).upsertClassStudentRemark;
 }
 
-/** `topicNo`: the topic's place in the curriculum ("Chủ đề n"), for the class's curriculum topics only. */
-export type ScoreBoardColumn = { key: string; title: string; byTopic: boolean; maxScore: number | null; topicNo?: number };
-/** `fasterByMinutes`: set when the best attempt won a tie on score by being quicker; the minutes it took. */
-export type ScoreBoardCell = { best: ScoreBoardAttempt; latest: ScoreBoardAttempt; attempts: number; tieMinutes: number | null };
+/** One handed-in attempt in a student's attempt log. */
+export type AttemptLogEntry = { attemptId: string; number: number; correctCount?: number | null; totalQuestions?: number | null };
+export type AttemptLog = { assignmentId: string; studentId: string; kind: string; attemptCount: number; attempts: AttemptLogEntry[] };
+
+/** A student's handed-in attempts on one assignment (teacher read, class-scoped on the server). */
+export async function loadAttemptLog(assignmentId: string, studentId: string) {
+  const log = await apiRequest<AttemptLog>(API_ENDPOINTS.lms.assignmentHandedInAttempts(assignmentId, studentId), { portal: "lms" });
+  return validateResponse(log, (value): value is AttemptLog => isObject(value) && Array.isArray(value.attempts), "lms.attempt-log");
+}
+
+/**
+ * `topicNo`: the topic's place in the curriculum ("Chủ đề n"), for the class's curriculum topics only.
+ * `testing`: every attempt in the column is of a Kiểm tra assignment, so a cell holds its one score.
+ */
+export type ScoreBoardColumn = { key: string; title: string; byTopic: boolean; maxScore: number | null; topicNo?: number; testing: boolean };
+/** `tieMinutes`: set when the best attempt won a tie on score by being quicker; the minutes it took. `list`: oldest first. */
+export type ScoreBoardCell = {
+  best: ScoreBoardAttempt; latest: ScoreBoardAttempt; attempts: number; tieMinutes: number | null; list: ScoreBoardAttempt[];
+};
 
 const REVIEW_STATES = new Set(["needs_review", "review_required"]);
 export const awaitsGrading = (attempt: ScoreBoardAttempt) => REVIEW_STATES.has((attempt.status ?? "").toLowerCase());
 export const attemptMinutes = (attempt: ScoreBoardAttempt) =>
   attempt.durationSeconds === null || attempt.durationSeconds === undefined ? null : Math.max(1, Math.round(attempt.durationSeconds / 60));
 
-const columnKey = (attempt: ScoreBoardAttempt) => (attempt.topicId ? `topic:${attempt.topicId}` : `quiz:${attempt.quizId ?? attempt.assignmentId}`);
+const columnKey = (attempt: ScoreBoardAttempt) => (attempt.topicId ? `topic:${attempt.topicId}` : `assignment:${attempt.assignmentId}`);
 const time = (value?: string | null) => (value ? Date.parse(value) || 0 : 0);
 const seconds = (attempt: ScoreBoardAttempt) => attempt.durationSeconds ?? Number.POSITIVE_INFINITY;
 
@@ -128,7 +147,7 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts"> & { top
   const columns = new Map<string, ScoreBoardColumn>();
   const cells = new Map<string, ScoreBoardCell>();
   (board.topics ?? []).forEach((topic, index) => {
-    columns.set(`topic:${topic.id}`, { key: `topic:${topic.id}`, byTopic: true, maxScore: null, title: topic.name, topicNo: index + 1 });
+    columns.set(`topic:${topic.id}`, { key: `topic:${topic.id}`, byTopic: true, maxScore: null, testing: false, title: topic.name, topicNo: index + 1 });
   });
   const seen = new Set<string>();
   // oldest first, so columns appear in the order the class first met them
@@ -136,21 +155,27 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts"> & { top
     const key = columnKey(attempt);
     const column = columns.get(key);
     const maxScore = attempt.maxScore ?? null;
+    const testing = attempt.assignmentKind?.toLowerCase() === "testing";
     if (!column) {
-      columns.set(key, { key, byTopic: Boolean(attempt.topicId), maxScore, title: (attempt.topicId ? attempt.topicName : null) || attempt.quizTitle || attempt.assignmentTitle || "Bài tập" });
+      // re-assigning a package makes a separate assignment "… 2" (owner rule 02/12/2026), so it gets its own column
+      const title = (attempt.topicId ? attempt.topicName : attempt.assignmentTitle) || attempt.quizTitle || "Bài tập";
+      columns.set(key, { key, byTopic: Boolean(attempt.topicId), maxScore, testing, title });
     } else if (!seen.has(key)) {
       column.maxScore = maxScore; // a curriculum column learns its scale from its first attempt
-    } else if (column.maxScore !== maxScore) {
-      column.maxScore = null; // attempts on different scales: the header cannot name one
+      column.testing = testing;
+    } else {
+      if (column.maxScore !== maxScore) column.maxScore = null; // attempts on different scales: the header cannot name one
+      column.testing &&= testing;
     }
     seen.add(key);
     const cellKey = `${attempt.studentId}|${key}`;
     const cell = cells.get(cellKey);
     if (!cell) {
-      cells.set(cellKey, { best: attempt, latest: attempt, attempts: 1, tieMinutes: null });
+      cells.set(cellKey, { best: attempt, latest: attempt, attempts: 1, tieMinutes: null, list: [attempt] });
       continue;
     }
     cell.attempts += 1;
+    cell.list.push(attempt);
     if (time(attempt.submittedAt) >= time(cell.latest.submittedAt)) cell.latest = attempt;
     const score = percentOf(attempt) ?? 0;
     const bestScore = percentOf(cell.best) ?? 0;

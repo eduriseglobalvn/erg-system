@@ -13,6 +13,8 @@ import { DateTimePickerPopover } from "@/features/lms/components/assign-date-tim
 import { MobileFormSection, MobileRowText, mobileCardSx, mobileRowSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
 import { parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
 import { AssignQuizThemeSlot } from "@/features/lms/components/assign-quiz-theme-slot";
+import { AssignmentKindField, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
+import { DURATION_HINT } from "@/features/lms/components/assignment-kind";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -46,7 +48,7 @@ const unitSlot = (unit: string) => ({
   input: { endAdornment: <InputAdornment position="end">{unit}</InputAdornment> },
 });
 
-/** N8 section 4: quiz theme row plus the attempt and duration limits the API accepts. */
+/** N8 section 4: quiz theme row, the assignment kind and (testing only) the time limit. */
 export function OptionsSection({ model: m }: { model: AssignHomeworkController }) {
   return (
     <MobileFormSection number={4} title="Cách làm bài">
@@ -54,28 +56,23 @@ export function OptionsSection({ model: m }: { model: AssignHomeworkController }
         <Box sx={{ "&:empty": { display: "none" }, borderBottom: 1, borderColor: "divider", px: 2, py: 1.5 }}>
           <AssignQuizThemeSlot selectedQuizIds={m.selectedResourceIds} />
         </Box>
-        <Box sx={mobileRowSx}>
-          <MobileRowText title="Số lần làm" />
-          <ErgTextField
-            onChange={(event) => m.setAttemptLimit(Math.max(1, Number(event.target.value) || 1))}
-            size="small"
-            slotProps={{ ...unitSlot("lần"), htmlInput: { "aria-label": "Số lần làm", max: 20, min: 1 } }}
-            sx={{ width: 112 }}
-            type="number"
-            value={m.attemptLimit}
-          />
+        <Box sx={{ display: "grid", gap: 1.5, px: 2, py: 1.5 }}>
+          <ReassignNotice classLabel={m.assignmentClass?.className ?? ""} earlierTitles={m.earlierAssignmentTitles} title={m.title} />
+          <AssignmentKindField kind={m.kind} onChange={m.setKind} />
         </Box>
+        {m.kind === "testing" ? (
         <Box sx={{ ...mobileRowSx, borderTop: 1, borderColor: "divider" }}>
-          <MobileRowText meta={m.maxDurationMinutes > 0 ? undefined : "Để trống: không giới hạn"} title="Thời gian làm tối đa" />
+          <MobileRowText meta={DURATION_HINT} title="Thời gian làm bài" />
           <ErgTextField
             onChange={(event) => m.setMaxDurationMinutes(Math.min(240, Math.max(0, Math.round(Number(event.target.value)) || 0)))}
             size="small"
-            slotProps={{ ...unitSlot("phút"), htmlInput: { "aria-label": "Thời gian làm tối đa", max: 240, min: 0 } }}
+            slotProps={{ ...unitSlot("phút"), htmlInput: { "aria-label": "Thời gian làm bài", max: 240, min: 0 } }}
             sx={{ width: 112 }}
             type="number"
             value={m.maxDurationMinutes || ""}
           />
         </Box>
+        ) : null}
         <Box sx={{ ...mobileRowSx, borderTop: 1, borderColor: "divider" }}>
           <MobileRowText meta="Không tính vào điểm trung bình chính; tối đa 50 XP/tuần" title="Bài bổ sung" />
           <Switch checked={m.supplementary} onChange={(event) => m.setSupplementary(event.target.checked)} slotProps={{ input: { "aria-label": "Bài bổ sung" } }} />

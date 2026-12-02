@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
@@ -8,6 +9,7 @@ import { shortDateVi } from "@/features/class-log";
 import { buildTopicBoard, type ClassScoreBoard, type ScoreBoardCell } from "@/features/lms/api/lms-class-score-board-api";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
+import { AttemptLogDialog, type AttemptLogTarget } from "./attempt-log-dialog";
 import { columnLabel, exportScoreSheet, scoreSheetRows, sheetScore, studentName } from "./class-score-sheet-model";
 import { ScoreRemarkCell, useSaveRemark } from "./score-remark-cell";
 import { useTermAttendance } from "./use-term-attendance";
@@ -32,6 +34,7 @@ const scoreTitle = (cellValue?: ScoreBoardCell) =>
 /** «Theo chủ đề» laid out like the owner's Excel sheet: STT, name, class, the term's attendance, «Chủ đề n» pairs, remarks. */
 export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?: ScoreSheetInfo }) {
   const [showAttendance, setShowAttendance] = useState(false);
+  const [logTarget, setLogTarget] = useState<AttemptLogTarget | null>(null);
   const model = buildTopicBoard(board);
   const attendance = useTermAttendance(board.classId, board.students, Boolean(info));
   const saveRemark = useSaveRemark(board.classId);
@@ -85,7 +88,9 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                   <Box component="span" sx={{ display: "block" }}>{shortDateVi(column.date)}</Box>T{column.periodNo}
                 </Box>
               ))}
-              {model.columns.flatMap((column) => [
+              {model.columns.flatMap((column) => column.testing ? [
+                <Box component="th" colSpan={2} key={`${column.key}-score`} sx={{ ...head, ...group, top: HEAD_H }}>Kiểm tra</Box>,
+              ] : [
                 <Box component="th" key={`${column.key}-best`} sx={{ ...head, ...group, top: HEAD_H }}>Cao nhất</Box>,
                 <Box component="th" key={`${column.key}-latest`} sx={{ ...head, top: HEAD_H }}>Gần nhất</Box>,
               ])}
@@ -105,8 +110,20 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                   ))}
                   {model.columns.flatMap((column) => {
                     const value = model.cellOf(student.id, column.key);
+                    // Kiểm tra: one attempt, one score
+                    if (column.testing) {
+                      return [<Box component="td" colSpan={2} key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>{sheetScore(value?.best)}</Box>];
+                    }
+                    const openLog = () => value && setLogTarget({ cell: value, columnTitle: column.title, studentId: student.id, studentName: studentName(student) });
                     return [
-                      <Box component="td" key={`${column.key}-best`} title={scoreTitle(value)} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>{sheetScore(value?.best)}</Box>,
+                      <Box component="td" key={`${column.key}-best`} title={scoreTitle(value)} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>
+                        {value ? (
+                          <ButtonBase aria-label={`Xem ${value.attempts} lần làm của ${studentName(student)}`} onClick={openLog} sx={{ borderRadius: 1, font: "inherit", px: 0.5 }}>
+                            {sheetScore(value.best)}
+                            {value.attempts > 1 ? <Box component="span" sx={{ color: "text.secondary", fontWeight: "fontWeightRegular", ml: 0.5, typography: "caption" }}>{value.attempts} lần làm</Box> : null}
+                          </ButtonBase>
+                        ) : null}
+                      </Box>,
                       <Box component="td" key={`${column.key}-latest`} sx={cell}>{sheetScore(value?.latest)}</Box>,
                     ];
                   })}
@@ -128,7 +145,9 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
       <Typography component="p" variant="caption" sx={{ color: "text.secondary" }}>
         Điểm quy về thang 100, làm tròn. «Cao nhất» là lượt điểm cao nhất (bằng điểm thì lấy lượt làm nhanh hơn), «Gần nhất» là lượt nộp sau cùng; ô trống: chưa làm.
         {showAttendance ? " Điểm danh: x có mặt · K vắng không phép · P vắng có phép." : ""}
+        {" Bài luyện tập tính điểm cao nhất vào trung bình; bấm vào ô để xem từng lần làm."}
       </Typography>
+      <AttemptLogDialog onClose={() => setLogTarget(null)} target={logTarget} />
     </Stack>
   );
 }

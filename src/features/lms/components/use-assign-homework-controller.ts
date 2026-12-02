@@ -21,6 +21,7 @@ import { useAssignmentClassSelection } from "@/features/lms/components/assign-ho
 import { useGradeTargeting } from "@/features/lms/components/assign-homework-controller/use-grade-targeting";
 import { useGroupTargeting } from "@/features/lms/components/assign-homework-controller/use-group-targeting";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
+import { type AssignmentKind, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
 import { hasApiBase } from "@/lib/api-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 
@@ -60,7 +61,8 @@ export function useAssignHomeworkController({
   });
   const [openDatePicker, setOpenDatePicker] = useState<"start" | "end" | null>(null);
   const [targetType, setTargetType] = useState<"grade" | "class" | "group">("class");
-  const [attemptLimit, setAttemptLimit] = useState(1);
+  // null until the teacher picks: the kind then follows the picked packages.
+  const [pickedKind, setKind] = useState<AssignmentKind | null>(null);
   const [supplementary, setSupplementary] = useState(false);
   const [maxDurationMinutes, setMaxDurationMinutes] = useState(0) // 0 = không giới hạn; đặt khi giao, ngân hàng bài không có thời lượng;
   const [assignmentClassId, setAssignmentClassId] = useState(selectedClass?.id ?? defaultClassId);
@@ -295,6 +297,23 @@ export function useAssignHomeworkController({
   const filteredResourceTopics = filterResourceTopics(selectedLevel?.topics, resourceSearchTerm);
   const filteredResourceCount = filteredResourceTopics.reduce((total, topic) => total + topic.items.length, 0);
   const selectedResourceCount = selectedResourceIds.size;
+  const kind =
+    pickedKind ??
+    packageAssignmentKind(
+      availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items)))
+        .filter((item) => selectedResourceIds.has(item.id))
+        .map((item) => item.kind),
+    );
+  // shortcut: only the class's active assignments (first 50) are checked, the server still numbers every earlier one.
+  const earlierAssignmentTitles = useMemo(
+    () =>
+      targetType === "class"
+        ? (classWorkspaceQuery.data?.assignments.items ?? [])
+            .filter((assignment) => assignment.quizId && selectedResourceIds.has(assignment.quizId))
+            .map((assignment) => assignment.title)
+        : [],
+    [classWorkspaceQuery.data, selectedResourceIds, targetType],
+  );
   const selectedResourceLabel = formatSelectedResourceLabel(selectedResourceCount);
 
   const handleSubjectChange = (subjectId: string) => {
@@ -338,7 +357,7 @@ export function useAssignHomeworkController({
     targetType,
     apiBacked,
     createAssignmentMutation,
-    attemptLimit,
+    kind,
     supplementary,
     endDate,
     startDate,
@@ -364,8 +383,9 @@ export function useAssignHomeworkController({
     setOpenDatePicker,
     targetType,
     setTargetType,
-    attemptLimit,
-    setAttemptLimit,
+    kind,
+    setKind,
+    earlierAssignmentTitles,
     supplementary,
     setSupplementary,
     maxDurationMinutes,

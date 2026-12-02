@@ -3,6 +3,7 @@ import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId, type GraphQlPortal, graphQlRequest } from "@/lib/graphql-client";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { isNonEmptyString, isObject, validateResponse } from "@/lib/validate-response";
+import type { AssignmentKind } from "@/features/lms/components/assignment-kind";
 
 export type CreateLmsAssignmentInput = {
   title: string;
@@ -13,7 +14,8 @@ export type CreateLmsAssignmentInput = {
   studentIds?: string[];
   startAt?: string | null;
   dueAt?: string | null;
-  attemptLimit?: number | null;
+  /** training (redo freely, best counts) or testing (one attempt); the server ignores attemptLimit now. */
+  kind: AssignmentKind;
   maxDurationMinutes?: number | null;
   teacherNote?: string | null;
   /** Extra work: kept out of the main average and overdue lists, its XP capped per week. */
@@ -118,10 +120,10 @@ query LmsStudentGroups($tenantId: String, $classId: String) {
 export async function createLmsAssignment(input: CreateLmsAssignmentInput): Promise<CreateLmsAssignmentResult> {
   const response = await apiRequest<CreateLmsAssignmentResult>(API_ENDPOINTS.lms.assignments, {
     body: JSON.stringify({
-      attemptLimit: input.attemptLimit,
       classId: input.classId,
       dueAt: input.dueAt,
       groupId: input.groupId,
+      kind: input.kind,
       maxDurationMinutes: input.maxDurationMinutes,
       quizIds: input.quizIds,
       recipientMode: input.recipientMode,
