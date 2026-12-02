@@ -17,7 +17,7 @@ import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { ProgressRing } from "@/features/lms/components/assignment-progress-mobile/progress-ring";
 import { type ProgressMobileRow, ProgressStudentRow } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
-import { useRemindPending } from "@/features/lms/components/assignment-progress-mobile/use-remind-pending";
+import type { LiveRemind } from "@/features/lms/components/live-progress/use-live-remind";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 /** Footer bar: 12px + 52px button + 12px, plus one caption line for the reason it is disabled. */
@@ -32,6 +32,8 @@ type Props = {
   /** "Trực tiếp" / "Mất kết nối" while the rows follow the students live. */
   liveBadge?: ReactNode;
   onBack: () => void;
+  /** Opens the student's detail sheet. */
+  onOpen?: (row: ProgressMobileRow) => void;
   /** Opens essay grading for a row whose hand-in waits for the teacher; absent for the other rows. */
   gradeAction?: (row: ProgressMobileRow) => (() => void) | undefined;
   /** Absent when there is nothing to reload (no server, no assignment). */
@@ -39,6 +41,8 @@ type Props = {
   /** Switches the assignment shown; the picker appears with more than one run. */
   onSelectRun?: (runId: string) => void;
   refreshing?: boolean;
+  /** "Nhắc" for the students who have not handed in (the page owns it, so phone and desktop send the same way). */
+  reminder: Pick<LiveRemind, "disabledReason" | "isPending" | "remind">;
   rows: ProgressMobileRow[];
   run?: AssignmentRun;
   runs?: AssignmentRun[];
@@ -48,13 +52,12 @@ type Props = {
 };
 
 /** Phone "Tiến độ học tập" (canvas N10) on the desktop page's queries: ring, counts, segmented list, sticky "Nhắc". */
-export function AssignmentProgressMobile({ classLabel, counts, gradeAction, liveBadge, onBack, onRefresh, onSelectRun, refreshing, rows, run, runs = [], status, updatedLabel }: Props) {
+export function AssignmentProgressMobile({ classLabel, counts, gradeAction, liveBadge, onBack, onOpen, onRefresh, onSelectRun, refreshing, reminder, rows, run, runs = [], status, updatedLabel }: Props) {
   const [segment, setSegment] = useState<Segment>("pending");
   const pending = rows.filter((row) => row.status !== "completed");
   const inProgress = rows.filter((row) => row.status === "inprogress");
   const completed = rows.filter((row) => row.status === "completed");
   const visible = segment === "pending" ? pending : segment === "inprogress" ? inProgress : completed;
-  const reminder = useRemindPending(pending, run?.title ?? "");
   const showFooter = status === "ready" && Boolean(run) && pending.length > 0;
   const percent = counts.total ? Math.round((counts.completed / counts.total) * 100) : 0;
 
@@ -95,7 +98,7 @@ export function AssignmentProgressMobile({ classLabel, counts, gradeAction, live
         <Paper sx={{ overflow: "hidden" }} variant="outlined">
           {visible.length ? (
             <Box aria-label="Danh sách học sinh" component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-              {visible.map((row) => <ProgressStudentRow key={row.id} onGrade={gradeAction?.(row)} row={row} />)}
+              {visible.map((row) => <ProgressStudentRow key={row.id} onGrade={gradeAction?.(row)} onOpen={onOpen ? () => onOpen(row) : undefined} row={row} />)}
             </Box>
           ) : (
             <Typography color="text.secondary" sx={{ p: 2, textAlign: "center" }} variant="body2">Không có học sinh nào ở mục này.</Typography>

@@ -1,15 +1,7 @@
 import { createQuizPackage } from "@/domain/quiz/assessment-engine";
-import { normalizeBackendQuestion } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-question-normalizers";
-import {
-  booleanValue,
-  isRecord,
-  nestedValue,
-  normalizeQuizMode,
-  normalizeResult,
-  normalizeTheme,
-  numberValue,
-  stringValue,
-} from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-normalization-utils";
+import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
+import { booleanValue, isRecord, nestedValue, numberValue, stringValue } from "@/domain/quiz/quiz-value-normalizers";
+import { normalizeQuizMode, normalizeResult, normalizeTheme } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-normalization-utils";
 import type { BackendQuizPackage } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-package-api";
 import type { Question, Quiz, QuizPackage, Section } from "@/domain/quiz/types";
 

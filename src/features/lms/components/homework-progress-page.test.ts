@@ -8,6 +8,7 @@ import {
   resolveSelectedQuizVersionId,
   summarizeQuestionAnalytics,
 } from "@/features/lms/components/homework-progress-page";
+import { packageIndexOf } from "@/features/lms/components/live-progress/live-answer-review";
 import type { AssignmentReport } from "@/features/quiz-reports";
 
 describe("mapAssignmentReportRows", () => {
@@ -150,6 +151,19 @@ describe("live progress over the snapshot", () => {
     expect(closed.current).toBeUndefined();
     const done = { ...base, status: "completed" as const };
     expect(withLiveProgress(done, { s1: { studentId: "s1", status: "submitted", marks: "cc" } }, now)).toMatchObject({ status: "completed", marks: "cc" });
+  });
+
+  test("a shuffled quiz outlines the question by its package number, from the runtime question id", () => {
+    const packageIndex = packageIndexOf({
+      versions: [{ quizVersionId: "v1", questions: [{ number: 1, questionId: "qa" }, { number: 2, questionId: "qb" }, { number: 3, questionId: "qc" }] }],
+    });
+    // The student is on their 1st screen, which is package question 3.
+    const live = { s1: { studentId: "s1", status: "in_progress", marks: "--w", index: 0, question: "qc", connected: true, lastActivityAt: new Date(now - 1000).toISOString() } };
+    expect(withLiveProgress(base, live, now, packageIndex).current).toBe(2);
+    // A question id the digest does not know outlines nothing rather than the wrong cell.
+    expect(withLiveProgress(base, { s1: { ...live.s1, question: "zz" } }, now, packageIndex).current).toBeUndefined();
+    // An old player without the id falls back to its index.
+    expect(withLiveProgress(base, { s1: { ...live.s1, question: undefined } }, now, packageIndex).current).toBe(0);
   });
 
   test("Sĩ số is the recipient total; rows are counted once the whole roster is loaded", () => {

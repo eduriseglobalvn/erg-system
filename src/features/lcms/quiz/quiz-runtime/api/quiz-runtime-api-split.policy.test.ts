@@ -12,7 +12,6 @@ const OWNERS = [
   "quiz-runtime-attempt-command-api.ts",
   "quiz-runtime-submit-model.ts",
   "quiz-runtime-package-normalizer.ts",
-  "quiz-runtime-question-normalizers.ts",
   "quiz-runtime-normalization-utils.ts",
   "quiz-runtime-package-shuffle.ts",
 ] as const;
@@ -20,7 +19,6 @@ const OWNERS = [
 const PURE_OWNERS = [
   "quiz-runtime-submit-model.ts",
   "quiz-runtime-package-normalizer.ts",
-  "quiz-runtime-question-normalizers.ts",
   "quiz-runtime-normalization-utils.ts",
   "quiz-runtime-package-shuffle.ts",
 ] as const;

@@ -2,7 +2,7 @@ import { createAttemptSession, gradeAttemptLocally } from "@/domain/quiz/assessm
 import { canGradeLocally, getAllQuestions, normalizeAnswerForSubmission } from "@/domain/quiz/quiz";
 import type { Attempt, Quiz, QuizPackage } from "@/domain/quiz/types";
 import type { FinalSubmitPayload, LatestSubmittedAttempt, RuntimeServerAttemptSnapshot, SubmitAttemptInput } from "@/features/lcms/quiz/quiz-runtime/types/quiz-runtime-types";
-import { isRecord } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-normalization-utils";
+import { isRecord } from "@/domain/quiz/quiz-value-normalizers";
 
 export type BackendSubmitAttemptResponse =
   | Attempt

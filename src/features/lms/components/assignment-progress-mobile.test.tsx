@@ -6,16 +6,11 @@ import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { AssignmentProgressMobile } from "@/features/lms/components/assignment-progress-mobile";
 import type { ProgressMobileRow } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import { HomeworkProgressPage } from "@/features/lms/components/homework-progress-page";
-import { canSendCampaigns } from "@/features/notification-campaigns/model/can-send-campaigns";
 
 const navigate = vi.fn();
-const mutate = vi.fn();
+const remind = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-vi.mock("@/features/notification-campaigns/api/campaign-query", () => ({
-  useCreateCampaign: () => ({ isPending: false, mutate }),
-}));
-vi.mock("@/features/notification-campaigns/model/can-send-campaigns", () => ({ canSendCampaigns: vi.fn(() => true) }));
 vi.mock("@/lib/realtime/use-realtime-topic", () => ({ useRealtimeTopic: () => ({ send: vi.fn(), status: null }) }));
 
 const run = { id: "a1", title: "Luyện tập: Phương trình bậc nhất", dueLabel: "Hạn 20:00 hôm nay" } as AssignmentRun;
@@ -35,6 +30,7 @@ function renderView(list = rows, extra: Partial<Parameters<typeof AssignmentProg
       classLabel="7A"
       counts={{ completed: countOf(list, "completed"), inProgress: countOf(list, "inprogress"), needsReview: 1, notStarted: countOf(list, "notstarted"), total: list.length }}
       onBack={vi.fn()}
+      reminder={{ disabledReason: "", isPending: false, remind }}
       rows={list}
       run={run}
       status="ready"
@@ -48,8 +44,7 @@ const listNames = () => within(screen.getByRole("list", { name: "Danh sách họ
 afterEach(() => {
   cleanup();
   navigate.mockClear();
-  mutate.mockClear();
-  vi.mocked(canSendCampaigns).mockReturnValue(true);
+  remind.mockClear();
 });
 
 describe("AssignmentProgressMobile (N10)", () => {
@@ -80,7 +75,7 @@ describe("AssignmentProgressMobile (N10)", () => {
     expect(document.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
     expect(button.className).toContain("MuiButton-contained");
     fireEvent.click(button);
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ audience: { userIds: ["u1", "u2"] } }), expect.anything());
+    expect(remind).toHaveBeenCalledTimes(1);
   });
 
   it("hides the reminder when everyone has submitted", () => {
@@ -88,15 +83,17 @@ describe("AssignmentProgressMobile (N10)", () => {
     expect(screen.queryByRole("button", { name: /^Nhắc/ })).toBeNull();
   });
 
-  it("disables the reminder with a reason when sending is not allowed or accounts are missing", () => {
-    vi.mocked(canSendCampaigns).mockReturnValue(false);
-    renderView();
+  it("disables the reminder with its reason", () => {
+    renderView(rows, { reminder: { disabledReason: "Không có học sinh nào chưa nộp.", isPending: false, remind } });
     expect((screen.getByRole("button", { name: "Nhắc 2 học sinh chưa nộp" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("Tài khoản chưa có quyền gửi thông báo.")).toBeTruthy();
-    cleanup();
-    vi.mocked(canSendCampaigns).mockReturnValue(true);
-    renderView(rows.map((r) => (r.id === "s1" ? { ...r, userId: undefined } : r)));
-    expect((screen.getByRole("button", { name: "Nhắc 2 học sinh chưa nộp" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Không có học sinh nào chưa nộp.")).toBeTruthy();
+  });
+
+  it("opens a student's detail with a tap on the name", () => {
+    const onOpen = vi.fn();
+    renderView(rows, { onOpen });
+    fireEvent.click(screen.getByRole("button", { name: "Xem chi tiết Lê Tuấn Kiệt" }));
+    expect(onOpen).toHaveBeenCalledWith(rows[0]);
   });
 
   it("shows the live state of a running attempt: question, tally and presence", () => {
