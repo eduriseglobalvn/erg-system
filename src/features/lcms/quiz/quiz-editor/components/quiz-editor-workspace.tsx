@@ -1,7 +1,9 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import visuallyHidden from "@mui/utils/visuallyHidden";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
 import { QuestionEditorShell } from "@/features/lcms/quiz/quiz-editor/components/question-authoring/question-editor-shell";
@@ -22,6 +24,7 @@ import { useDiscardUntouchedQuestion } from "@/features/lcms/quiz/quiz-editor/ho
 import { useCreatePackage } from "@/features/lcms/quiz/quiz-editor/hooks/use-create-package";
 import { useLevelBankQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-level-bank-questions";
 import { useBankOnlyQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-bank-only-questions";
+import { deleteListQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/delete-list-questions";
 import { useMoveQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-move-questions";
 import { useQuizList } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-list";
 import { useI18n } from "@/platform/i18n";
@@ -52,6 +55,7 @@ export function QuizEditorWorkspace({
 }) {
   void activeLeaf;
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const [activeQuizId, setActiveQuizId] = useState<string | null>(() => quizId ?? null);
 
   useEffect(() => {
@@ -209,7 +213,11 @@ export function QuizEditorWorkspace({
               onAdd={() => setAddedSlideId(addBlankQuestion())}
               onImportExcel={excel.openImport}
               onMove={move.openMove}
-              onDelete={editorState.removeSlides}
+              onDelete={(rows) =>
+                void deleteListQuestions(queryClient, rows, editorState.removeSlides).then((failed) => {
+                  if (failed) toast.error(`Chưa xoá được câu hỏi ở ${failed} chủ đề. Hãy thử lại.`);
+                })
+              }
               onCreatePackage={createPackage.open && ((rows, onDone) => createPackage.open!(rows.map((row) => usage.get(row) ?? null), onDone))}
               onOpenRow={list.openRow}
               rows={list.rows}

@@ -40,8 +40,8 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
   onAdd: () => void;
   /** Move the checked questions of the open quiz to another level/topic. */
   onMove?: (slideIds: string[]) => void;
-  /** Delete the checked questions of the open quiz, after a confirm. */
-  onDelete?: (slideIds: string[]) => void;
+  /** Delete the checked questions after a confirm; in "Tất cả" they may belong to several quizzes. */
+  onDelete?: (rows: QuestionListRow[]) => void;
   onImportExcel?: () => void;
   /** "Đã dùng": each row's bank row and how many packages hold it. */
   usage?: ReadonlyMap<QuestionListRow, RowBankEntry | null>;
@@ -61,7 +61,7 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
   const [randomOpen, setRandomOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const canMove = !showTopic && Boolean(onMove);
-  const canDelete = !showTopic && Boolean(onDelete);
+  const canDelete = Boolean(onDelete);
   const selectable = canMove || canDelete || Boolean(onCreatePackage);
   // Only rows still in the list count: switching topic or moving the questions leaves stale keys behind.
   const picked = selectable ? rows.filter((row) => checked.has(rowKey(row))) : [];
@@ -127,7 +127,7 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
       destructive
       onCancel={() => setConfirmDelete(false)}
       onConfirm={() => {
-        onDelete?.(picked.map((row) => row.slide.id));
+        onDelete?.(picked);
         setChecked(new Set());
         setConfirmDelete(false);
       }}
