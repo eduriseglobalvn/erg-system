@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { useCreateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
+import type { AssignmentKind } from "@/features/lms/components/assignment-kind";
 import {
   buildAssignmentRecipientInput,
+  createAssignFormNonce,
   createAssignmentIdempotencyKey,
   parseAssignDateTime,
 } from "@/features/lms/components/assign-homework-recipient";
@@ -24,7 +27,7 @@ export function useAssignHomeworkSubmit(params: {
   targetType: RecipientInput["targetType"];
   apiBacked: boolean;
   createAssignmentMutation: ReturnType<typeof useCreateLmsAssignmentMutation>;
-  attemptLimit: number;
+  kind: AssignmentKind;
   supplementary: boolean;
   endDate: string;
   startDate: string;
@@ -50,7 +53,7 @@ export function useAssignHomeworkSubmit(params: {
     targetType,
     apiBacked,
     createAssignmentMutation,
-    attemptLimit,
+    kind,
     supplementary,
     endDate,
     startDate,
@@ -59,6 +62,8 @@ export function useAssignHomeworkSubmit(params: {
     subject,
     onCreateAssignment,
   } = params;
+  // One nonce per open form: retries of this submit replay, a later assign of the same package is a new assignment.
+  const [formNonce] = useState(() => createAssignFormNonce());
 
   const handleFinish = async () => {
     if (!title.trim()) {
@@ -94,17 +99,19 @@ export function useAssignHomeworkSubmit(params: {
       if (apiBacked) {
         try {
           const result = await createAssignmentMutation.mutateAsync({
-            attemptLimit,
             dueAt: parseAssignDateTime(endDate),
             idempotencyKey: createAssignmentIdempotencyKey({
               dueAt: endDate,
+              formNonce,
               quizIds: Array.from(selectedResourceIds),
               recipient,
               startAt: startDate,
               supplementary,
               title,
             }),
-            maxDurationMinutes: maxDurationMinutes > 0 ? maxDurationMinutes : null,
+            kind,
+            // Duration only applies to testing; training is open until the due date.
+            maxDurationMinutes: kind === "testing" && maxDurationMinutes > 0 ? maxDurationMinutes : null,
             quizIds: Array.from(selectedResourceIds),
             startAt: parseAssignDateTime(startDate),
             supplementary,

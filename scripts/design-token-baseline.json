@@ -747,10 +747,6 @@
     "hex": 3,
     "font": 15
   },
-  "src/features/lcms/school-management/screens/school-academic-years-screen.tsx": {
-    "hex": 0,
-    "font": 3
-  },
   "src/features/lcms/school-management/screens/school-classes-screen.tsx": {
     "hex": 8,
     "font": 17

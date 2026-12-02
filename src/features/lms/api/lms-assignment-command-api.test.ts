@@ -40,10 +40,10 @@ describe("lms assignment command API", () => {
     } as never);
 
     const result = await createLmsAssignment({
-      attemptLimit: 2,
       classId: "class-a",
       dueAt: "2026-07-09T10:00:00.000Z",
       idempotencyKey: "assignment-create:key",
+      kind: "testing",
       maxDurationMinutes: 45,
       quizIds: ["quiz-a"],
       recipientMode: "class",
@@ -56,10 +56,10 @@ describe("lms assignment command API", () => {
     expect(result.assignmentId).toBe("assignment-a");
     expect(apiRequestMock).toHaveBeenCalledWith("/api/v1/lms/assignments", {
       body: JSON.stringify({
-        attemptLimit: 2,
         classId: "class-a",
         dueAt: "2026-07-09T10:00:00.000Z",
         groupId: undefined,
+        kind: "testing",
         maxDurationMinutes: 45,
         quizIds: ["quiz-a"],
         recipientMode: "class",
@@ -79,6 +79,7 @@ describe("lms assignment command API", () => {
 
     await expect(createLmsAssignment({
       idempotencyKey: "assignment-create:invalid",
+      kind: "training",
       quizIds: ["quiz-a"],
       recipientMode: "class",
       title: "Invalid response",

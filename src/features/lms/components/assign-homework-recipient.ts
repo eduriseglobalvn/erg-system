@@ -92,8 +92,14 @@ export function parseAssignDateTime(value: string) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/** A fresh value per opened assign form, mixed into the idempotency key (see createAssignmentIdempotencyKey). */
+export function createAssignFormNonce() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function createAssignmentIdempotencyKey({
   dueAt,
+  formNonce,
   quizIds,
   recipient,
   startAt,
@@ -101,6 +107,11 @@ export function createAssignmentIdempotencyKey({
   title,
 }: {
   dueAt: string;
+  /**
+   * Without it, assigning the same package to the same class twice with the same title and dates hashed to the
+   * same key, so the server replayed the old assignment and students' work landed on it as one more attempt.
+   */
+  formNonce: string;
   quizIds: string[];
   recipient: AssignmentRecipientInput;
   startAt: string;
@@ -115,7 +126,7 @@ export function createAssignmentIdempotencyKey({
     (recipient.studentIds ?? []).slice().sort().join(","),
   ].join("/");
   // The server stores this key as the sync operationId (max 128 chars), so the raw quiz ids cannot go in.
-  const fingerprint = cyrb53Hex(`${quizIds.slice().sort().join(",")}|${startAt}|${dueAt}|${title}|${recipientPart}${supplementary ? "|supplementary" : ""}`);
+  const fingerprint = cyrb53Hex(`${quizIds.slice().sort().join(",")}|${startAt}|${dueAt}|${title}|${recipientPart}|${formNonce}${supplementary ? "|supplementary" : ""}`);
   return `assign:${slugPart(title).slice(0, 40)}:${fingerprint}`;
 }
 

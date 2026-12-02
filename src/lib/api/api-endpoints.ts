@@ -176,6 +176,8 @@ export const API_ENDPOINTS = {
     },
     attemptLatestSubmitted: (assignmentId: string) =>
       path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/attempts/latest-submitted`),
+    assignmentHandedInAttempts: (assignmentId: string, studentId: string) =>
+      `${path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/attempts/handed-in`)}?studentId=${encodeURIComponent(studentId)}` as ContractPath,
     quizStudents: (quizId: string) => path(`/api/v1/lms/quizzes/${encodeApiPathSegment(quizId)}/students`),
     studentCredentialReset: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/reset-credential`),
     studentLoginLock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-lock`),

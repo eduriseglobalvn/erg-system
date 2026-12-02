@@ -47,6 +47,7 @@ query ElearningStudentDashboard($input: StudentDashboardInput) {
         status
         dueAt
         scorePercent
+        bestScorePercent
         submittedAt
         subjectName
         teacherName
