@@ -61,7 +61,7 @@ export function verifyRecoveryEmailChallenge(input: { challengeId: string; otp: 
 // A student's session token lives under the "elearning" portal, so the student portal passes it.
 export function changeMyPassword(
   input: { currentPassword: string; newPassword: string },
-  portal: "lms" | "elearning" = "lms",
+  portal: "lms" | "lcms" | "elearning" = "lms",
 ) {
   return apiRequest<PasswordChangeResult>(API_ENDPOINTS.account.password, {
     portal,
