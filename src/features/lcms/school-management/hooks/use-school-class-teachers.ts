@@ -18,7 +18,13 @@ export function useSchoolClassTeachers(schoolId: string | undefined, enabled: bo
   const save = useMutation({
     mutationFn: ({ teacherUserId, classIds }: { teacherUserId: string; classIds: string[] }) =>
       setSchoolTeacherClasses(schoolId ?? "", teacherUserId, classIds),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    // every school's copy: each one carries the tenant-wide teacher → schools list
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKey.slice(0, -1) }),
   });
-  return { query, save };
+  /** Takes the teacher off every class of that school. */
+  const clear = useMutation({
+    mutationFn: ({ schoolId: fromSchoolId, teacherUserId }: { schoolId: string; teacherUserId: string }) => setSchoolTeacherClasses(fromSchoolId, teacherUserId, []),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKey.slice(0, -1) }),
+  });
+  return { clear, query, save };
 }

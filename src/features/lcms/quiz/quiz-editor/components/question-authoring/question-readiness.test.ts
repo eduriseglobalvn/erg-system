@@ -29,6 +29,14 @@ describe("assessQuestionReadiness", () => {
     expect(essay("Nhìn ảnh sau đây")).toEqual(["referenced-image"]);
     expect(essay("Màn hình 1 hiện gì?")).toEqual([]);
     expect(essay("Nút nào trên màn hình bên dưới")).toEqual([]);
+    expect(essay("Quan sát hình ở trên. Nút nào?")).toEqual(["referenced-image"]);
+    expect(essay("Dựa vào hình bên, chọn đáp án")).toEqual(["referenced-image"]);
+    expect(essay("Hình trên đây là gì?")).toEqual(["referenced-image"]);
+    // Real LV3 stems that were flagged although they never had a picture.
+    expect(essay("Bạn đang tìm kiếm hình ảnh trên Google.")).toEqual([]);
+    expect(essay("Thêm Alt Text vào hình ảnh trên trang Web của mình.")).toEqual([]);
+    expect(essay("Kéo từng tùy chọn chỉnh sửa hình ảnh bên phải phù hợp với mục đích bên trái.")).toEqual([]);
+    expect(essay("Vô hiệu hóa quyền truy cập vào máy ảnh trên thiết bị hiện tại.")).toEqual([]);
     expect(essay("Hình 1 là gì?", { contentImage: img } as Partial<Question>)).toEqual([]);
     expect(codes(q({ kind: "essay", title: "Hình 1 là gì?" }), true)).toEqual([]);
     expect(codes(q({ kind: "single_choice", title: "Chọn hình 2", choices: [ch("a", "", true, img), ch("b", "B")] }), false)).toEqual([]);
