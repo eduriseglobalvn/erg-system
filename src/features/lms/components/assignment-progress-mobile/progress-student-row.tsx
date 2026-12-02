@@ -39,6 +39,7 @@ const badge: Record<ProgressRowStatus, { label: string; tone: "success" | "info"
 
 const presenceBadge: Record<LivePresence, { label: string; tone: "info" | "neutral" | "error" }> = {
   active: { label: "Đang làm", tone: "info" },
+  away: { label: "Rời tab", tone: "error" },
   idle: { label: "Đang treo", tone: "neutral" },
   left: { label: "Đã thoát", tone: "error" },
 };

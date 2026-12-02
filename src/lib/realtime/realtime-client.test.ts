@@ -11,8 +11,10 @@ class FakeSocket {
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
   url: string;
-  constructor(url: string) {
+  protocols: string[] | undefined;
+  constructor(url: string, protocols?: string[]) {
     this.url = url;
+    this.protocols = protocols;
     FakeSocket.instances.push(this);
   }
   send(data: string) { this.sent.push(data); }
@@ -136,5 +138,28 @@ describe("realtime client", () => {
     }
     expect(FakeSocket.instances).toHaveLength(1);
     expect(last().readyState).toBe(1);
+  });
+
+  it("asks for fresh subprotocols on every connect and opens one socket while it waits", async () => {
+    let calls = 0;
+    const client = createRealtimeClient({
+      url: "wss://x/ws",
+      WebSocketImpl: FakeSocket as unknown as typeof WebSocket,
+      backoffMs: () => 100,
+      protocols: async () => ["erg", `bearer.t${++calls}`],
+    });
+    client.subscribe("progress:a1", { onFrame: () => {} });
+    client.subscribe("attempt:a1", { onFrame: () => {} });
+    await vi.runAllTicks();
+    await Promise.resolve();
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(last().protocols).toEqual(["erg", "bearer.t1"]);
+    last().open();
+    last().drop();
+    vi.advanceTimersByTime(100);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(last().protocols).toEqual(["erg", "bearer.t2"]);
   });
 });
