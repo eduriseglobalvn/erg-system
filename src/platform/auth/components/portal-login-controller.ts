@@ -15,7 +15,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { rateLimitMessage } from "@/lib/api-client/errors";
 import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 import { canonicalWorkspaceForPath } from "@/platform/workspaces/workspace-route";
-import type { Workspace } from "@/platform/workspaces/workspace-domain";
+import { resolveWorkspaceLocation, type Workspace } from "@/platform/workspaces/workspace-domain";
 import type { TeacherAccount } from "@/platform/auth/types/auth-types";
 
 type PortalKey = NonNullable<StoredAuthSession["portal"]>;
@@ -210,10 +210,6 @@ function preferredWorkspaceForLogin(
   if (portal === "lcms" || portal === "admin") return "ADMIN";
   if (portal === "elearning") return "STUDENT";
 
-  const adminLike = account?.role === "admin" || hasAdminLikeClaims(session?.permissions);
-
-  if (adminLike) return "ADMIN";
-
   const workspaces = projectVerifiedWorkspaces({
     workspaces: session?.workspaces,
     roles: session?.roles,
@@ -221,6 +217,15 @@ function preferredWorkspaceForLogin(
     deniedPermissions: session?.deniedPermissions,
     portals: session?.portals,
   });
+  // On the ams host, anyone who may use AMS lands there, admins included.
+  if (workspaces.includes("AMS") && typeof window !== "undefined") {
+    const here = resolveWorkspaceLocation(window.location);
+    if (here.kind === "workspace" && here.workspace === "AMS") return "AMS";
+  }
+
+  const adminLike = account?.role === "admin" || hasAdminLikeClaims(session?.permissions);
+
+  if (adminLike) return "ADMIN";
   // An account with the admin gate lands there first (super admin has only "*", PDT also holds teacher access).
   if (workspaces.includes("ADMIN")) return "ADMIN";
   if (workspaces.includes("TEACHER")) return "TEACHER";

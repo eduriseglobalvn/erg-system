@@ -8,7 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { useTimekeepingMonth } from "../../api/timekeeping-query";
 import { MyCongTabs } from "../../teaching/components/my-cong-tabs";
 import { PunchCard } from "../punch/punch-card";
@@ -34,8 +34,9 @@ type MyTimesheetPageProps = { period: string; currentPeriod: string };
 /** G04: month picker, stats, calendar and the latest missing day. The month lives in `?period=`, the day in `?date=` (G05). */
 export function MyTimesheetPage({ period, currentPeriod }: MyTimesheetPageProps) {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const { data, isLoading, isError, refetch } = useTimekeepingMonth(period);
-  const go = (path: string, replace = false) => void navigate({ href: teacherPath(path), replace });
+  const go = (path: string, replace = false) => void navigate({ href: toPath(path), replace });
   const setPeriod = (next: string) => go(`/timekeeping/timesheet?period=${next}`, true);
 
   const days = data?.days ?? [];

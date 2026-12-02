@@ -14,6 +14,7 @@ export const WORKSPACE_PORTAL_MAPPINGS: readonly WorkspacePortalMapping[] = [
   { workspace: "TEACHER", legacy: "lms", publicPath: "/teacher" },
   { workspace: "STUDENT", legacy: "elearning", publicPath: "/student" },
   { workspace: "CRM", legacy: "crm", publicPath: "/" },
+  { workspace: "AMS", legacy: "lms", publicPath: "/ams" },
 ] as const;
 
 export function workspaceFromLegacyPortal(portal: string | undefined): Workspace | undefined {
