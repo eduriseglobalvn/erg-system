@@ -13,6 +13,7 @@ import {
   lmsReadPersistMeta,
   useCreateLmsAssignmentMutation,
 } from "@/features/lms/api/lms-assignment-command-query";
+import { loadReassignPreview } from "@/features/lms/api/lms-assignment-command-api";
 import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import { buildAvailableSubjects } from "@/features/lms/components/assign-homework-controller/build-available-subjects";
 import { useAssignHomeworkSubmit } from "@/features/lms/components/assign-homework-controller/use-assign-homework-submit";
@@ -22,6 +23,7 @@ import { useGradeTargeting } from "@/features/lms/components/assign-homework-con
 import { useGroupTargeting } from "@/features/lms/components/assign-homework-controller/use-group-targeting";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { type AssignmentKind, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 
@@ -304,16 +306,20 @@ export function useAssignHomeworkController({
         .filter((item) => selectedResourceIds.has(item.id))
         .map((item) => item.kind),
     );
-  // shortcut: only the class's active assignments (first 50) are checked, the server still numbers every earlier one.
-  const earlierAssignmentTitles = useMemo(
-    () =>
-      targetType === "class"
-        ? (classWorkspaceQuery.data?.assignments.items ?? [])
-            .filter((assignment) => assignment.quizId && selectedResourceIds.has(assignment.quizId))
-            .map((assignment) => assignment.title)
-        : [],
-    [classWorkspaceQuery.data, selectedResourceIds, targetType],
-  );
+  // The server numbers a create by its first quiz (quizIds = the picked set in pick order) against every visible assignment.
+  const previewQuizId = [...selectedResourceIds][0] ?? "";
+  const previewClassId = assignmentClass?.id ?? "";
+  const previewTitle = useDebouncedValue(title.trim(), 400);
+  const reassignPreviewQuery = useQuery({
+    queryKey: lmsAssignmentReadQueryKeys.reassignPreview(previewClassId, previewQuizId, previewTitle),
+    queryFn: ({ signal }) => loadReassignPreview(previewClassId, previewQuizId, previewTitle, signal),
+    enabled: apiBacked && targetType === "class" && Boolean(previewClassId && previewQuizId && previewTitle),
+    placeholderData: keepPreviousData,
+    staleTime: QUERY_POLICIES.transactional.staleTime,
+    meta: { silent: true },
+    refetchOnWindowFocus: false,
+  });
+  const reassignPreview = targetType === "class" && previewQuizId ? reassignPreviewQuery.data : undefined;
   const selectedResourceLabel = formatSelectedResourceLabel(selectedResourceCount);
 
   const handleSubjectChange = (subjectId: string) => {
@@ -385,7 +391,7 @@ export function useAssignHomeworkController({
     setTargetType,
     kind,
     setKind,
-    earlierAssignmentTitles,
+    reassignPreview,
     supplementary,
     setSupplementary,
     maxDurationMinutes,

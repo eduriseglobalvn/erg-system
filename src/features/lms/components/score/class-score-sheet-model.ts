@@ -55,7 +55,8 @@ export function scoreSheetRows(sheet: ScoreSheetExport): Cell[][] {
       ...(sheet.attendance?.marksOf(student.id) ?? []),
       ...sheet.columns.flatMap((column) => {
         const cell = sheet.cellOf(student.id, column.key);
-        return [sheetScore(cell?.best), column.testing ? "" : sheetScore(cell?.latest)];
+        // Kiểm tra counts its latest hand-in: old data can hold several (owner rule 02/12/2026).
+        return column.testing ? [sheetScore(cell?.latest), ""] : [sheetScore(cell?.best), sheetScore(cell?.latest)];
       }),
       safeText(sheet.remarkOf(student.id)),
     ]),

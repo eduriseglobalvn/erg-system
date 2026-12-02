@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -45,6 +46,8 @@ export function AttemptLogDialog({ onClose, target }: { onClose: () => void; tar
     >
       {target ? (
         <Stack spacing={1.5}>
+          {/* 390px phones: the five columns scroll inside the dialog instead of overflowing it */}
+          <Box sx={{ overflowX: "auto" }}>
           <Table size="small" aria-label="Các lần làm">
             <TableHead>
               <TableRow>
@@ -76,6 +79,7 @@ export function AttemptLogDialog({ onClose, target }: { onClose: () => void; tar
               })}
             </TableBody>
           </Table>
+          </Box>
           <Typography variant="caption" sx={{ color: "text.secondary" }}>Lần đang làm dở chưa nộp thì không tính điểm.</Typography>
         </Stack>
       ) : null}

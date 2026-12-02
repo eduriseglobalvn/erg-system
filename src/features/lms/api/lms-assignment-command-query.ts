@@ -62,6 +62,9 @@ export const lmsAssignmentReadQueryKeys = {
     tenantId?: string;
     usage: string;
   }) => [...lmsAssignmentReadQueryKeys.classWorkspaceAccountRoot(tenantId, accountId ?? "anonymous"), usage, schoolId ?? "", classId ?? ""] as const,
+  // Under the class workspace root, so an assignment write refreshes it.
+  reassignPreview: (classId: string, quizId: string, title: string, tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>
+    [...lmsAssignmentReadQueryKeys.classWorkspaceAccountRoot(tenantId, accountId), "reassign-preview", classId, quizId, title] as const,
   studentGroupsRoot: ["lms", "student-groups"] as const,
   studentGroupsTenantRoot: (tenantId: string = getDefaultTenantId()) => [...lmsAssignmentReadQueryKeys.studentGroupsRoot, tenantId] as const,
   studentGroupsAccountRoot: (tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>

@@ -3,7 +3,7 @@ import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId, type GraphQlPortal, graphQlRequest } from "@/lib/graphql-client";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { isNonEmptyString, isObject, validateResponse } from "@/lib/validate-response";
-import type { AssignmentKind } from "@/features/lms/components/assignment-kind";
+import type { AssignmentKind, ReassignPreview } from "@/features/lms/components/assignment-kind";
 
 export type CreateLmsAssignmentInput = {
   title: string;
@@ -140,6 +140,11 @@ export async function createLmsAssignment(input: CreateLmsAssignmentInput): Prom
     portal: "lms",
   });
   return validateResponse(response, isAssignmentResult, "lms.assignment.create");
+}
+
+export async function loadReassignPreview(classId: string, quizId: string, title: string, signal?: AbortSignal): Promise<ReassignPreview> {
+  const response = await apiRequest<ReassignPreview>(API_ENDPOINTS.lms.assignmentReassignPreview(classId, quizId, title), { portal: "lms", signal });
+  return validateResponse(response, (value): value is ReassignPreview => isObject(value) && typeof value.earlierCount === "number", "lms.assignment.reassign-preview");
 }
 
 export async function updateLmsAssignment(input: UpdateLmsAssignmentInput): Promise<void> {
