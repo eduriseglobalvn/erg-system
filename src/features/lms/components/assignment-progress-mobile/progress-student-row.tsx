@@ -6,6 +6,7 @@ import Typography from "@mui/material/Typography";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import type { LivePresence } from "@/features/lms/components/assignment-progress-live";
+import { QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type ProgressRowStatus = "completed" | "inprogress" | "notstarted";
@@ -24,6 +25,10 @@ export type ProgressMobileRow = {
   presence?: LivePresence;
   /** Live only: "Câu 3/10 · 2 đúng · 1 sai". */
   detail?: string;
+  /** Live only: per-question codes (assignment-progress-marks). */
+  marks?: string;
+  /** Live only: 0-based question on the student's screen. */
+  current?: number;
 };
 
 const badge: Record<ProgressRowStatus, { label: string; tone: "success" | "info" | "warning" }> = {
@@ -60,7 +65,7 @@ function noteOf(row: ProgressMobileRow) {
 export function ProgressStudentRow({ onGrade, row }: { onGrade?: () => void; row: ProgressMobileRow }) {
   const { label, tone } = row.status === "inprogress" && row.presence ? presenceBadge[row.presence] : badge[row.status];
   return (
-    <Box component="li" sx={{ alignItems: "center", display: "flex", gap: 1.5, minHeight: 56, px: 2, py: 1, "& + &": { borderTop: 1, borderColor: "divider" } }}>
+    <Box component="li" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, minHeight: 56, px: 2, py: 1, "& + &": { borderTop: 1, borderColor: "divider" } }}>
       <Avatar sx={{ bgcolor: t.color.primarySofter, color: "primary.main", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>
         {initialsOf(row.name)}
       </Avatar>
@@ -73,6 +78,12 @@ export function ProgressStudentRow({ onGrade, row }: { onGrade?: () => void; row
       ) : (
         <ErgStatusChip dot={false} label={label} sx={{ flexShrink: 0 }} tone={tone} />
       )}
+      {row.marks ? (
+        // Under the row, aligned with the name (avatar 36 + gap 12).
+        <Box sx={{ flexBasis: "100%", mt: -0.5, pl: 6 }}>
+          <QuestionMarksStrip current={row.current} marks={row.marks} />
+        </Box>
+      ) : null}
     </Box>
   );
 }

@@ -20,6 +20,9 @@ describe("mergeLiveFrame", () => {
     const next = mergeLiveFrame(current, { type: "row", data: { studentId: "s1", connected: true, index: 4 } });
     expect(next.s1).toEqual({ studentId: "s1", status: "in_progress", answered: 2, total: 10, connected: true, index: 4 });
     expect(mergeLiveFrame(current, { type: "row", data: {} })).toBe(current);
+    // A presence row carries no marks: the ones from the last save stay.
+    const marked = mergeLiveFrame(current, { type: "row", data: { studentId: "s1", marks: "cw-" } });
+    expect(mergeLiveFrame(marked, { type: "row", data: { studentId: "s1", connected: false } }).s1.marks).toBe("cw-");
     expect(mergeLiveFrame(current, { type: "error", data: { code: "FORBIDDEN" } })).toBe(current);
   });
 });

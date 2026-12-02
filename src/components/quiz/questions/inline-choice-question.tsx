@@ -2,6 +2,7 @@ import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import Box from "@mui/material/Box";
 import { Fragment, useEffect, useState } from "react";
 
+import { qp } from "@/components/quiz/player-fluid-size";
 import { InlineChoiceSegment, InlineChoiceSelect, QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
@@ -93,7 +94,7 @@ export function InlineChoiceQuestion({
   return (
     <QuestionBodyWithImage question={question}>
       <Box className="quiz-answer-region" sx={{ display: "flex", flexDirection: "column", gap: 1.5, position: "relative" }}>
-        <Box component="p" sx={{ typography: "h5", fontWeight: "fontWeightRegular", lineHeight: 2.1, m: 0 }}>
+        <Box component="p" sx={{ typography: "h5", fontWeight: "fontWeightRegular", lineHeight: 2.1, m: 0, maxWidth: qp("measure", "none") }}>
           {blanks.map((blank, index) => {
             const select = (
               <InlineChoiceSelect

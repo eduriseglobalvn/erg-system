@@ -139,6 +139,19 @@ describe("live progress over the snapshot", () => {
     expect(withLiveProgress(done, { s1: { studentId: "s1", status: "in_progress", connected: true } }, now)).toBe(done);
   });
 
+  test("per-question marks reach running and handed-in rows; the outlined question only while connected", () => {
+    const running = withLiveProgress(base, {
+      s1: { studentId: "s1", status: "in_progress", marks: "cw-", index: 2, connected: true, lastActivityAt: new Date(now - 1000).toISOString() },
+    }, now);
+    expect(running).toMatchObject({ marks: "cw-", current: 2 });
+    const closed = withLiveProgress(base, {
+      s1: { studentId: "s1", status: "in_progress", marks: "cw-", index: 2, connected: false, lastActivityAt: new Date(now - 1000).toISOString() },
+    }, now);
+    expect(closed.current).toBeUndefined();
+    const done = { ...base, status: "completed" as const };
+    expect(withLiveProgress(done, { s1: { studentId: "s1", status: "submitted", marks: "cc" } }, now)).toMatchObject({ status: "completed", marks: "cc" });
+  });
+
   test("Sĩ số is the recipient total; rows are counted once the whole roster is loaded", () => {
     const rows = [base, { ...base, id: "s2", status: "completed" as const }, { ...base, id: "s3", status: "notstarted" as const }];
     const workspace = (totalItems: number) => ({
