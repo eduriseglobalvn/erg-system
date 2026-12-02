@@ -3166,6 +3166,22 @@ export interface paths {
         readonly patch: operations["update_2"];
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/assignments/{assignmentId}/attempts/handed-in": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["handedInAttempts"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/assignments/{assignmentId}/attempts/latest-submitted": {
         readonly parameters: {
             readonly query?: never;
@@ -5956,6 +5972,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseAttemptLogResponse: {
+            readonly data?: components["schemas"]["AttemptLogResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseAttemptResponse: {
             readonly data?: components["schemas"]["AttemptResponse"];
             readonly errors?: unknown;
@@ -8669,6 +8696,7 @@ export interface components {
             /** Format: date-time */
             readonly dueAt?: string;
             readonly id?: string;
+            readonly kind?: string;
             readonly offlineAllowed?: boolean;
             readonly quizId?: string;
             readonly recipientMode?: string;
@@ -8744,6 +8772,39 @@ export interface components {
             readonly operationId?: string;
             readonly packageHash?: string;
             readonly quizVersion?: string;
+        };
+        readonly AttemptLogEntry: {
+            readonly attemptId?: string;
+            readonly best?: boolean;
+            /** Format: int64 */
+            readonly correctCount?: number;
+            /** Format: int32 */
+            readonly durationSeconds?: number;
+            readonly latest?: boolean;
+            /** Format: double */
+            readonly maxScore?: number;
+            /** Format: int32 */
+            readonly number?: number;
+            /** Format: double */
+            readonly percent?: number;
+            /** Format: double */
+            readonly score?: number;
+            /** Format: date-time */
+            readonly submittedAt?: string;
+            /** Format: int32 */
+            readonly totalQuestions?: number;
+        };
+        readonly AttemptLogResponse: {
+            readonly assignmentId?: string;
+            /** Format: int32 */
+            readonly attemptCount?: number;
+            readonly attempts?: readonly components["schemas"]["AttemptLogEntry"][];
+            /** Format: double */
+            readonly bestPercent?: number;
+            readonly kind?: string;
+            /** Format: double */
+            readonly latestPercent?: number;
+            readonly studentId?: string;
         };
         readonly AttemptPolicySnapshotResponse: {
             readonly assignmentId?: string;
@@ -9646,6 +9707,7 @@ export interface components {
             /** Format: date-time */
             readonly dueAt?: string;
             readonly groupId?: string;
+            readonly kind?: string;
             /** Format: int32 */
             readonly maxDurationMinutes?: number;
             readonly offlineAllowed?: boolean;
@@ -12888,6 +12950,7 @@ export interface components {
             readonly attemptLimit?: number;
             /** Format: date-time */
             readonly dueAt?: string;
+            readonly kind?: string;
             /** Format: int32 */
             readonly maxDurationMinutes?: number;
             readonly offlineAllowed?: boolean;
@@ -19028,6 +19091,30 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    readonly handedInAttempts: {
+        readonly parameters: {
+            readonly query?: {
+                readonly studentId?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly assignmentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAttemptLogResponse"];
                 };
             };
         };

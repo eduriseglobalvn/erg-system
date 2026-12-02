@@ -47,7 +47,7 @@ export function scoreSheetRows(sheet: ScoreSheetExport): Cell[][] {
     ...sheet.info.map((line) => [safeText(line)]),
     [],
     ["STT", "Họ và tên", "Lớp", ...periods.map((p) => ddmm(p.date)), ...sheet.columns.flatMap((c) => [safeText(`${columnLabel(c)}: ${c.title}`), ""]), "Nhận xét"],
-    ["", "", "", ...periods.map((p) => `T${p.periodNo}`), ...sheet.columns.flatMap(() => ["Cao nhất", "Gần nhất"]), ""],
+    ["", "", "", ...periods.map((p) => `T${p.periodNo}`), ...sheet.columns.flatMap((c) => (c.testing ? ["Kiểm tra", ""] : ["Cao nhất", "Gần nhất"])), ""],
     ...sheet.students.map((student, index): Cell[] => [
       index + 1,
       safeText(studentName(student)),
@@ -55,7 +55,7 @@ export function scoreSheetRows(sheet: ScoreSheetExport): Cell[][] {
       ...(sheet.attendance?.marksOf(student.id) ?? []),
       ...sheet.columns.flatMap((column) => {
         const cell = sheet.cellOf(student.id, column.key);
-        return [sheetScore(cell?.best), sheetScore(cell?.latest)];
+        return [sheetScore(cell?.best), column.testing ? "" : sheetScore(cell?.latest)];
       }),
       safeText(sheet.remarkOf(student.id)),
     ]),

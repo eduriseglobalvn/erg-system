@@ -140,6 +140,18 @@ export function shortDateTime(value: string | undefined): string {
 export const shortDue = (a: StudentDashboardAssignment) => shortDateTime(a.dueAt);
 
 export const score10 = (a: StudentDashboardAssignment) => (a.score !== null && a.maxScore ? scoreOutOf10(a.score, a.maxScore) : "");
+
+/** The score that counts, out of 10: the best hand-in for practice, the only one for a test (owner rule 02/12/2026). */
+export function countedTen(a: StudentDashboardAssignment): number | null {
+  if (a.kind === "PRACTICE" && a.bestScorePercent != null) return a.bestScorePercent / 10;
+  return a.score !== null && a.maxScore ? (a.score / a.maxScore) * 10 : null;
+}
+
+/** "8,5" for the counted score, "" when there is none. */
+export const countedScore10 = (a: StudentDashboardAssignment) => {
+  const ten = countedTen(a);
+  return ten === null ? "" : scoreOutOf10(ten, 10);
+};
 export const rawScoreLabel = (a: StudentDashboardAssignment) => (a.score !== null && a.maxScore ? `${formatViNumber(a.score)}/${formatViNumber(a.maxScore)} điểm` : "");
 
 export type SubmittedStats = {
@@ -151,11 +163,11 @@ export type SubmittedStats = {
 };
 
 export function submittedStats(items: StudentDashboardAssignment[]): SubmittedStats {
-  const scored = items.filter((a) => a.score !== null && a.maxScore);
-  const tens = scored.map((a) => (a.score! / a.maxScore!) * 10);
+  const scored = items.filter((a) => countedTen(a) !== null);
+  const tens = scored.map((a) => countedTen(a)!);
   const withCorrect = items.filter((a) => a.correctCount != null && a.totalQuestions);
   const stamped = items.filter((a) => a.onTime !== null && a.onTime !== undefined);
-  const best = scored.reduce<StudentDashboardAssignment | null>((top, a) => (top && top.score! / top.maxScore! >= a.score! / a.maxScore! ? top : a), null);
+  const best = scored.reduce<StudentDashboardAssignment | null>((top, a) => (top && countedTen(top)! >= countedTen(a)! ? top : a), null);
   return {
     averageTen: tens.length ? formatViNumber(Math.round((tens.reduce((s, v) => s + v, 0) / tens.length) * 10) / 10) : "",
     best,

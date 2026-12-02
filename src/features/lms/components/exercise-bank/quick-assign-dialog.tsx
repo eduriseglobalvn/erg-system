@@ -7,7 +7,9 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useCreateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
-import { createAssignmentIdempotencyKey } from "@/features/lms/components/assign-homework-recipient";
+import { createAssignFormNonce, createAssignmentIdempotencyKey } from "@/features/lms/components/assign-homework-recipient";
+import { type AssignmentKind, DURATION_HINT, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
+import { AssignmentKindField } from "@/features/lms/components/assignment-kind-field";
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
 import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
@@ -50,9 +52,12 @@ export function QuickAssignDialog({
   const classId = pickedClassId || preferredClassId || (classes[0]?.id ?? "");
   const [due, setDue] = useState(() => defaultQuickAssignDueInput());
   const [minutes, setMinutes] = useState("");
+  const [kind, setKind] = useState<AssignmentKind>(() => packageAssignmentKind([exercise.type === "exam" ? "test" : "train"]));
+  // A second quick-assign of the same exercise must be a new assignment, not a replay of the first one.
+  const [formNonce, setFormNonce] = useState(createAssignFormNonce);
   const mutation = useCreateLmsAssignmentMutation({ offline: {} });
   const parsedMinutes = minutes.trim() === "" ? 0 : Number(minutes);
-  const minutesValid = Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240;
+  const minutesValid = kind === "training" || (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240);
   const dueAt = dueInputToIso(due);
   const canSubmit = Boolean((classId || !apiBacked) && dueAt) && minutesValid && !mutation.isPending;
 
@@ -62,18 +67,19 @@ export function QuickAssignDialog({
     try {
       if (apiBacked) {
         await mutation.mutateAsync({
-          attemptLimit: 1,
           classId,
           dueAt,
           idempotencyKey: createAssignmentIdempotencyKey({
             dueAt,
+            formNonce,
             quizIds: [exercise.id],
             recipient: { classId, recipientMode: "class" },
             startAt: due,
             title: exercise.title,
           }),
-          // null = không giới hạn thời gian làm.
-          maxDurationMinutes: parsedMinutes > 0 ? parsedMinutes : null,
+          kind,
+          // null = không giới hạn thời gian làm; chỉ bài Kiểm tra mới có giới hạn.
+          maxDurationMinutes: kind === "testing" && parsedMinutes > 0 ? parsedMinutes : null,
           quizIds: [exercise.id],
           recipientMode: "class",
           startAt,
@@ -81,6 +87,8 @@ export function QuickAssignDialog({
           title: exercise.title,
         });
       }
+      // The dialog may stay mounted after a success: the next submit is a new assignment.
+      setFormNonce(createAssignFormNonce());
       setPersistedJsonValue(LAST_CLASS_KEY, classId);
       onDone(exercise.title);
     } catch {
@@ -118,19 +126,22 @@ export function QuickAssignDialog({
         type="date"
         value={due}
       />
+      <AssignmentKindField kind={kind} onChange={setKind} />
+      {kind === "testing" ? (
       <ErgTextField
         error={!minutesValid}
-        helperText={!minutesValid ? "Nhập số phút từ 1 đến 240." : parsedMinutes > 0 ? "Hết giờ thì bài tự nộp." : "Chưa đặt thời gian: học sinh làm không giới hạn đến hạn nộp."}
-        label="Thời gian làm bài"
+        helperText={!minutesValid ? "Nhập số phút từ 1 đến 240." : parsedMinutes > 0 ? "Hết giờ thì bài tự nộp." : DURATION_HINT}
+        label="Thời gian làm bài (phút)"
         onChange={(event) => setMinutes(event.target.value)}
         slotProps={{
-          formHelperText: { sx: { color: minutesValid && parsedMinutes === 0 ? "warning.main" : undefined } },
           htmlInput: { max: 240, min: 0 },
           input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> },
         }}
         type="number"
+        sx={{ mt: 2 }}
         value={minutes}
       />
+      ) : null}
     </ErgDialog>
   );
 }

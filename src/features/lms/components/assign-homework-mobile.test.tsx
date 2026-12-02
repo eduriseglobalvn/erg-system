@@ -135,6 +135,10 @@ describe("AssignHomeworkMobile (N8)", () => {
     await waitFor(() => expect(mobile.onCreateAssignment).toHaveBeenCalledWith("Bài so sánh", expect.any(String)));
 
     expect(wizardPayload).toBeDefined();
-    expect(vi.mocked(createLmsAssignment).mock.calls[1]?.[0]).toEqual(wizardPayload);
+    // each form has its own idempotency nonce, so a re-assign is never replayed as the earlier one
+    const { idempotencyKey: wizardKey, ...wizardRest } = wizardPayload!;
+    const { idempotencyKey: mobileKey, ...mobileRest } = vi.mocked(createLmsAssignment).mock.calls[1]![0];
+    expect(mobileRest).toEqual(wizardRest);
+    expect(mobileKey).not.toBe(wizardKey);
   });
 });
