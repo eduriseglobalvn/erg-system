@@ -20,6 +20,7 @@ export const enMessages2 = {
   "quiz.hotspot": "Hotspot",
   "quiz.dragAndDrop": "Drag and Drop",
   "quiz.likertScale": "Likert Scale",
+  "quiz.judgementMatrix": "Judgement Matrix",
   "quiz.essay": "Essay",
   "quiz.questionGroupCanvasTitle": "Question Group",
   "quiz.feedbackDisabled": "(Feedback is disabled)",

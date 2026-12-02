@@ -21,7 +21,8 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
     case "multiple_response": {
       // Readiness only: blanks stay in the data because the teacher may still be typing.
       const choices = (question.choices ?? []).filter((choice) => filled(choice.label, choice.image));
-      const correct = choices.filter((choice) => choice.correct).length;
+      // A tick on a still-blank option counts at once, so "Chưa chọn đáp án đúng" clears on the click (E6); blank-option still blocks.
+      const correct = (question.choices ?? []).filter((choice) => choice.correct).length;
       if (choices.length < 2) add("min-options", "Cần ít nhất 2 phương án có chữ");
       if (choices.length < (question.choices ?? []).length) add("blank-option", "Xoá phương án trống hoặc điền chữ");
       if (correct === 0) add("no-correct", "Chưa chọn đáp án đúng");
@@ -44,6 +45,21 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
         add("scale-label", "Mọi mức cần có nhãn");
       }
       if (scale.length > 7) add("scale-max", "Thang chỉ có tối đa 7 mức");
+      break;
+    }
+    case "judgement_matrix": {
+      const rows = question.judgementRows ?? [];
+      const columns = question.judgementColumns ?? [];
+      const columnIds = new Set(columns.map((column) => column.id));
+      if (!rows.some((row) => row.label.trim())) add("no-rows", "Cần ít nhất 1 nhận định");
+      else if (rows.some((row) => !row.label.trim())) add("blank-row", "Xoá nhận định trống hoặc điền chữ");
+      if (rows.some((row) => !row.correctColumnId || !columnIds.has(row.correctColumnId))) {
+        add("no-correct", "Mỗi nhận định cần chọn 1 cột đúng");
+      }
+      if (columns.length < 2 || columns.some((column) => !column.label.trim())) {
+        add("column-label", "Cần ít nhất 2 cột và cột nào cũng có nhãn");
+      }
+      if (columns.length > 7) add("column-max", "Chỉ có tối đa 7 cột");
       break;
     }
     case "fill_blank": {
@@ -165,15 +181,43 @@ function answerIssues(question: Question, context: { hasQuestionImage: boolean }
   return issues;
 }
 
+// "hình 1", "hình bên dưới", "ảnh sau đây"… but not "màn hình". No lookbehind: Safari 15 cannot parse it.
+const IMAGE_REFERENCE = /(^|[^\p{L}])(màn\s+)?(?:hình(?:\s+ảnh)?|ảnh)\s+(?:\d|số\s*\d|bên|dưới|trên|sau\s+đây|minh\s+h)/giu;
+
+const answerImages = (question: Question) => [
+  ...(question.choices ?? []).map((choice) => choice.image),
+  ...(question.sequenceItems ?? []).map((item) => item.image),
+  ...(question.dragDropItems ?? []).map((item) => item.image),
+  ...(question.matching ?? []).flatMap((pair) => [pair.promptImage, pair.responseImage]),
+  ...(question.matchingResponses ?? []).map((response) => response.responseImage),
+];
+
+/** An image whose upload failed is saved with an empty url: the learner would get a broken picture. */
+const hasEmptyImage = (question: Question) =>
+  [question.contentImage, question.hotspotImage, ...answerImages(question)].some((image) => image && !image.url?.trim());
+
+/** The title points at a picture the question does not have (B3): typed from a paper test, the picture was left out. */
+function missingReferencedImage(question: Question, hasQuestionImage: boolean): boolean {
+  if (hasQuestionImage || question.contentImage || question.kind === "hotspot") return false;
+  if (answerImages(question).some(Boolean)) return false;
+  return [...question.title.normalize("NFC").matchAll(IMAGE_REFERENCE)].some((match) => !match[2]);
+}
+
 export function assessQuestionReadiness(
   question: Question | null,
-  context: { hasQuestionImage: boolean },
+  context: { hasQuestionImage: boolean; hasEmptySlideImage?: boolean },
 ): QuestionReadiness {
   if (!question) {
     return { ready: false, issues: [{ code: "empty", area: "answers", message: "Câu hỏi chưa có nội dung" }] };
   }
   const issues: ReadinessIssue[] = [];
   if (!question.title.trim()) issues.push({ code: "title", area: "title", message: "Chưa có đề bài" });
+  if (missingReferencedImage(question, context.hasQuestionImage)) {
+    issues.push({ code: "referenced-image", area: "image", message: "Đề bài nhắc tới hình nhưng chưa có ảnh" });
+  }
+  if (context.hasEmptySlideImage || hasEmptyImage(question)) {
+    issues.push({ code: "empty-image", area: "image", message: "Có ảnh chưa tải lên" });
+  }
   issues.push(...answerIssues(question, context));
   return { ready: issues.length === 0, issues };
 }

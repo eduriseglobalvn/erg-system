@@ -15,6 +15,7 @@ export type QuestionType =
   | "hotspot"
   | "drag-and-drop"
   | "likert-scale"
+  | "judgement-matrix"
   | "essay";
 
 export type IntroSlideKind = "intro-slide" | "user-info" | "instruction-slide";
@@ -304,6 +305,7 @@ export const questionTypeLabelKeys: Record<QuestionType, MessageKey> = {
   hotspot: "quiz.hotspot",
   "drag-and-drop": "quiz.dragAndDrop",
   "likert-scale": "quiz.likertScale",
+  "judgement-matrix": "quiz.judgementMatrix",
   essay: "quiz.essay",
 };
 

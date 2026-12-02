@@ -3,6 +3,7 @@ import AdsClickIcon from "@mui/icons-material/AdsClick";
 import ArrowDropDownCircleOutlinedIcon from "@mui/icons-material/ArrowDropDownCircleOutlined";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import CheckBoxOutlinedIcon from "@mui/icons-material/CheckBoxOutlined";
+import ChecklistIcon from "@mui/icons-material/Checklist";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
@@ -28,6 +29,7 @@ const TYPE_ICONS: Record<QuestionType, ElementType> = {
   "multiple-response": CheckBoxOutlinedIcon,
   "true-false": ToggleOnOutlinedIcon,
   "likert-scale": LinearScaleIcon,
+  "judgement-matrix": ChecklistIcon,
   "fill-in-the-blanks": EditNoteIcon,
   "select-from-lists": ArrowDropDownCircleOutlinedIcon,
   "drag-the-words": DragIndicatorIcon,

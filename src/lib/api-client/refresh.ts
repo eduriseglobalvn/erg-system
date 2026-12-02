@@ -65,7 +65,8 @@ export function shouldRefreshAfterResponse(error: ApiClientError, path: string, 
   return isUnauthorizedSessionError(error.status, error.code, error.message);
 }
 
-export async function refreshStoredAuthSession(portal?: StoredAuthSession["portal"]) {
+/** `rejectedAccessToken` is the token a 401 came back for: if this tab already holds a newer one, that is used instead of rotating again. */
+export async function refreshStoredAuthSession(portal?: StoredAuthSession["portal"], rejectedAccessToken?: string) {
   const session = readStoredRefreshSession(portal);
   if (!session?.refreshToken) return null;
 
@@ -73,7 +74,10 @@ export async function refreshStoredAuthSession(portal?: StoredAuthSession["porta
   const inFlight = inFlightRefreshRequests.get(key);
   if (inFlight) return inFlight;
 
-  const request = withRefreshLock(() => refreshStoredAuthSessionOnce(portal));
+  const request = withRefreshLock(() => {
+    const current = getStoredAccessToken(portal);
+    return rejectedAccessToken && current && current !== rejectedAccessToken ? Promise.resolve(current) : refreshStoredAuthSessionOnce(portal);
+  });
   inFlightRefreshRequests.set(key, request);
   request.finally(() => inFlightRefreshRequests.delete(key));
   return request;
@@ -82,8 +86,46 @@ export async function refreshStoredAuthSession(portal?: StoredAuthSession["porta
 /** One refresh at a time across tabs: the backend treats a reused rotated refresh token as theft and revokes every session of the account. */
 export function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  // shortcut: Safari < 15.4 has no Web Locks, so two tabs there can still race; fine while iOS 15.8 is the floor.
-  return locks ? locks.request("erg-auth-refresh", run) : run();
+  return locks ? locks.request("erg-auth-refresh", run) : withStorageLease(run);
+}
+
+const REFRESH_LEASE_KEY = "erg-auth-refresh-lease";
+const REFRESH_LEASE_MS = 15_000;
+
+/** Fallback for browsers without Web Locks (Safari < 15.4): a short localStorage lease, so tabs take turns. */
+async function withStorageLease<T>(run: () => Promise<T>): Promise<T> {
+  const id = createRequestId();
+  const readLease = (): { id: string; until: number } | null => {
+    try {
+      return JSON.parse(window.localStorage.getItem(REFRESH_LEASE_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  };
+  const giveUpAt = Date.now() + REFRESH_LEASE_MS;
+  try {
+    while (Date.now() < giveUpAt) {
+      const lease = readLease();
+      if (!lease || lease.until < Date.now()) {
+        window.localStorage.setItem(REFRESH_LEASE_KEY, JSON.stringify({ id, until: Date.now() + REFRESH_LEASE_MS }));
+        // Two tabs can write at once; whoever's write survived owns the lease.
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        if (readLease()?.id === id) break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 100));
+    }
+  } catch {
+    // Storage blocked: run unguarded rather than never refreshing.
+  }
+  try {
+    return await run();
+  } finally {
+    try {
+      if (readLease()?.id === id) window.localStorage.removeItem(REFRESH_LEASE_KEY);
+    } catch {
+      // ignore
+    }
+  }
 }
 
 async function refreshStoredAuthSessionOnce(portal?: StoredAuthSession["portal"]) {

@@ -133,6 +133,31 @@ describe("QuestionTable", () => {
     expect(screen.queryByText(/Đã chọn/)).toBeNull();
   });
 
+  it("deletes the checked rows only after the confirm (C2)", async () => {
+    const onDelete = vi.fn();
+    renderTable({ onDelete });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn câu 1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn câu 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá 2 câu" }));
+    expect(onDelete).toHaveBeenCalledWith(topicRows);
+    expect(screen.queryByText(/Đã chọn/)).toBeNull();
+  });
+
+  it("in Tất cả, rows of different topics can be deleted together", async () => {
+    const rows: QuestionListRow[] = [
+      { slide: ready, number: 1, groupId: "g1", topic: null, onServer: true },
+      { slide: { ...ready, id: "s9" }, number: 2, groupId: null, topic: topic("t2", "Hình học"), onServer: true },
+    ];
+    const onDelete = vi.fn();
+    renderTable({ rows, topicLabel: null, onDelete });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn tất cả câu đang hiện" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá 2 câu" }));
+    expect(onDelete).toHaveBeenCalledWith(rows);
+  });
+
   it("in Tất cả, rows can be checked for a package but not moved", () => {
     const rows: QuestionListRow[] = [{ slide: ready, number: 1, groupId: null, topic: topic("t1", "Phân số"), onServer: true }];
     renderTable({ rows, topicLabel: null, onMove: vi.fn(), onCreatePackage: vi.fn() });

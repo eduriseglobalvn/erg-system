@@ -4,7 +4,7 @@ import type { QuizEditorDraftDocument, QuizEditorSummary } from "@/features/lcms
 import { createNewQuizProjectSettings } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-project-defaults";
 import type { QuizEditorSlide } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { recordPublished } from "./quiz-publish-state";
-import { BANK_PACKAGE_SUBTITLE, buildTopicRail, unassignedQuizId } from "./topic-rail";
+import { BANK_PACKAGE_SUBTITLE, buildTopicRail, countAllQuestions, unassignedQuizId } from "./topic-rail";
 
 const topics = [{ id: "t1", label: "Phân số" }, { id: "t2", label: "Hình học" }];
 const summary = (id: string, over: Partial<QuizEditorSummary> = {}): QuizEditorSummary => ({
@@ -79,5 +79,25 @@ describe("unassignedQuizId", () => {
       summary("loose", { categoryId: undefined, updatedAt: "2026-01-01T00:00:00Z" }),
       summary("package", { categoryId: undefined, subtitle: BANK_PACKAGE_SUBTITLE, updatedAt: "2026-02-01T00:00:00Z" }),
     ])).toBe("loose");
+  });
+});
+
+describe("countAllQuestions (B1/B4)", () => {
+  const blank = (id: string): QuizEditorSlide => ({ id, title: "  ", kind: "multiple-choice" });
+  const summaries = [summary("q1"), summary("loose", { categoryId: null, questionCount: 4 })];
+
+  it("adds the topicless quiz to the topic counts and skips blank questions", () => {
+    const drafts = { q1: draft("q1", [slide("a"), blank("b")]) };
+    const rows = buildTopicRail(topics, summaries, drafts);
+    expect(rows[0]!.questionCount).toBe(1);
+    expect(countAllQuestions(rows, summaries, drafts)).toBe(5);
+    expect(countAllQuestions(rows, summaries, { ...drafts, loose: draft("loose", [slide("x"), slide("y"), blank("z")]) })).toBe(3);
+  });
+
+  it("reads the open topicless quiz live", () => {
+    const rows = buildTopicRail(topics, summaries, {});
+    const openQuiz = { quizId: "loose", topicId: "all", settings: createNewQuizProjectSettings(), slides: [slide("x"), blank("z")] };
+    expect(countAllQuestions(rows, summaries, {}, openQuiz)).toBe(8);
+    expect(countAllQuestions(buildTopicRail(topics, [], {}), [], {}, { ...openQuiz, quizId: "new" })).toBe(1);
   });
 });

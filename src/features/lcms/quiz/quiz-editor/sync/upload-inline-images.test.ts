@@ -78,12 +78,13 @@ describe("uploadInlineImages", () => {
     expect(() => dataUrlToBlob("data:image/svg+xml,%E0%A4%A")).toThrow("Ảnh không hợp lệ");
   });
 
-  it.each(["presign", "put", "commit"] as const)("rejects when %s fails and does not mutate the input", async (step) => {
+  it.each(["presign", "put", "commit"] as const)("reports the image when %s fails, without throwing or mutating the input", async (step) => {
     const uploader = makeUploader();
     uploader[step].mockRejectedValue(new Error("boom"));
     const doc = docWith(img);
     const before = structuredClone(doc);
-    await expect(uploadInlineImages(doc, uploader, async () => "sha", size)).rejects.toThrow("boom");
+    const out = await uploadInlineImages(doc, uploader, async () => "sha", size);
+    expect(out.failedImages).toEqual([img]);
     expect(doc).toEqual(before);
   });
 
@@ -142,5 +143,23 @@ describe("createQuizImageUploader.put", () => {
       method: "PUT",
       headers: { "Content-Type": "image/png", "x-amz-checksum-sha256": btoa("«".repeat(32)), "x-amz-sdk-checksum-algorithm": "SHA256" },
     }));
+  });
+
+  it("leaves out an image whose upload fails (R2 CORS) and reports it, while the others still upload (A1)", async () => {
+    const uploader = makeUploader();
+    uploader.put.mockRejectedValueOnce(new ApiClientError("Failed to fetch", "NETWORK_ERROR", 0));
+    const other = "data:image/jpeg;base64,/9j/4AAQ";
+    const doc = { ...base, tree: [{ id: "g", slides: [{ id: "s", media: { src: img } }, { id: "t", media: { src: other } }] }] } as unknown as QuizEditorDraftDocument;
+    let n = 0;
+    const out = await uploadInlineImages(doc, uploader, async () => `sha${(n += 1)}`, size);
+    expect(out.failedImages).toEqual([img]);
+    expect(JSON.stringify(out.tree)).not.toContain("data:image");
+    expect(JSON.stringify(out.tree)).toContain("https://cdn/x.png");
+  });
+
+  it("still fails the whole save when signed out, so it waits for re-login", async () => {
+    const uploader = makeUploader();
+    uploader.presign.mockRejectedValueOnce(new ApiClientError("x", "HTTP_401", 401));
+    await expect(uploadInlineImages(docWith(img), uploader, async () => "sha", size)).rejects.toMatchObject({ status: 401 });
   });
 });

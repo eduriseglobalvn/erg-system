@@ -125,6 +125,16 @@ describe("SequenceAuthoring", () => {
   });
 });
 
+describe("SequenceAuthoring paste (E7)", () => {
+  it("a multi-line paste into an empty step makes one step per line, in order", () => {
+    const start = base(2);
+    start.sequenceItems![1] = { id: "s2", label: "" };
+    render(<Harness start={start} />);
+    fireEvent.paste(screen.getByRole("textbox", { name: "Nội dung bước 2" }), { clipboardData: { getData: () => "Mở\nĐóng" } });
+    expect(screen.getAllByRole("textbox", { name: /^Nội dung bước/ }).map((input) => (input as HTMLTextAreaElement).value)).toEqual(["L1", "Mở", "Đóng"]);
+  });
+});
+
 describe("SequenceAuthoring add button", () => {
   it("looks like the other add buttons (dashed, left aligned) and still adds a step", () => {
     const { last } = setup(base());

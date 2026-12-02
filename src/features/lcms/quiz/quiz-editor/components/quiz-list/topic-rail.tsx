@@ -58,8 +58,10 @@ function RailItem({ label, count, lifecycle, selected, disabled, onClick }: {
 }
 
 /** The Level's topics; "Tất cả" (row null) only views. Topics are managed in the question bank, never added here. */
-export function TopicRail({ rows, selectedTopicId, loading = false, onSelect }: {
+export function TopicRail({ rows, allCount, selectedTopicId, loading = false, onSelect }: {
   rows: TopicRow[];
+  /** Questions "Tất cả" lists: every topic's plus the topicless quiz's. */
+  allCount: number;
   selectedTopicId: string;
   /** The Level's quizzes are still loading: a topic picked now would look quizless and start a second quiz. */
   loading?: boolean;
@@ -75,7 +77,7 @@ export function TopicRail({ rows, selectedTopicId, loading = false, onSelect }: 
       {rows.length ? (
         <>
           <RailItem
-            count={rows.reduce((sum, row) => sum + row.questionCount, 0)}
+            count={allCount}
             label="Tất cả"
             onClick={() => onSelect(null)}
             selected={selectedTopicId === "all"}

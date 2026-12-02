@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  loadAllQuestionBankData,
   loadQuestionBankData,
   type QuestionBankApiData,
   updateQuizBankMeta,
@@ -19,6 +20,8 @@ export const questionBankQueryKeys = {
     tenantId: string = getDefaultTenantId(),
     filters: Omit<QuestionBankWorkspaceInput, "tenantId"> = {},
   ) => [...questionBankQueryKeys.root(tenantId), "workspace", normalizeQuestionBankWorkspaceFilters(filters)] as const,
+  allQuestions: (tenantId: string = getDefaultTenantId()) =>
+    [...questionBankQueryKeys.root(tenantId), "all-questions"] as const,
 };
 
 export function questionBankWorkspaceQueryOptions(
@@ -40,6 +43,17 @@ export function useQuestionBankWorkspaceQuery(
   filters: Omit<QuestionBankWorkspaceInput, "tenantId"> = {},
 ) {
   return useQuery(questionBankWorkspaceQueryOptions(tenantId, filters));
+}
+
+/** The whole bank, all pages: for pickers that filter by level/topic on the client. */
+export function useAllQuestionBankQuestionsQuery(tenantId: string = getDefaultTenantId()) {
+  return useQuery({
+    gcTime: QUESTION_BANK_WORKSPACE_GC_TIME_MS,
+    queryFn: ({ signal }) => loadAllQuestionBankData(tenantId, signal),
+    queryKey: questionBankQueryKeys.allQuestions(tenantId),
+    refetchOnWindowFocus: false,
+    staleTime: QUESTION_BANK_WORKSPACE_STALE_TIME_MS,
+  });
 }
 
 export function useUpdateQuizBankMetaMutation(tenantId: string = getDefaultTenantId()) {

@@ -337,6 +337,23 @@ describe("QuizDraftSyncEngine", () => {
     expect((await store.get(scope, "q1"))?.document).toEqual(uploaded);
   });
 
+  it("an image that fails to upload does not hold back the draft; it stays on the device and Thử lại sends it (A1)", async () => {
+    api.uploadImages.mockResolvedValueOnce({ ...doc("no-image"), failedImages: ["data:image/png;base64,x"] });
+    await engine.edit(doc("data-url"));
+    await engine.flushNow();
+    expect(titleOf(api.saveDraft.mock.calls[0][0])).toBe("no-image");
+    expect(api.saveDraft.mock.calls[0][0]).not.toHaveProperty("failedImages");
+    expect(engine.status).toMatchObject({ kind: "error", message: expect.stringContaining("Không tải được 1 ảnh") });
+    expect(await store.get(scope, "q1")).toMatchObject({ dirty: true, baseDocVersion: 4, document: doc("data-url") });
+
+    api.uploadImages.mockResolvedValueOnce(doc("uploaded"));
+    api.saveDraft.mockResolvedValueOnce({ docVersion: 5 });
+    await engine.flushNow();
+    expect(api.saveDraft.mock.calls[1][0]).toMatchObject({ docVersion: 4 });
+    expect(engine.status).toMatchObject({ kind: "saved" });
+    expect(await store.get(scope, "q1")).toMatchObject({ dirty: false, document: doc("uploaded") });
+  });
+
   it("treats the UI's pre-upload copy as unchanged after its images were uploaded", async () => {
     api.uploadImages.mockResolvedValue(doc("uploaded"));
     await engine.edit(doc("data-url"));

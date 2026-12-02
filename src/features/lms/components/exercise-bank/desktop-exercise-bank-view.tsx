@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
-import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
+import { useAllQuestionBankQuestionsQuery } from "@/features/question-bank/api/question-bank-query";
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
 import { CreateExerciseDialog } from "./create-exercise-dialog";
 import { ExerciseQuestionDetailDialog } from "./exercise-question-detail-dialog";
@@ -28,10 +28,7 @@ export function DesktopExerciseBankView({
   const [detailModalOpen, setDetailModalOpen] = useState(false);
 
   // Lấy dữ liệu câu hỏi từ Ngân hàng câu hỏi hệ thống ERG
-  const { data: qbData } = useQuestionBankWorkspaceQuery(undefined, {
-    includeQuestions: true,
-    size: 100,
-  });
+  const { data: qbData } = useAllQuestionBankQuestionsQuery();
 
   const allQuestions: QuestionBankQuestion[] = useMemo(() => {
     return qbData?.questions ?? [];

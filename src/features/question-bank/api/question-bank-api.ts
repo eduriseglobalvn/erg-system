@@ -161,7 +161,26 @@ export async function loadQuestionBankData(
   return mapWorkspace(raw);
 }
 
-export type QuizBankMetaInput = { quizId: string; title?: string; kind?: QuizBankKind };
+/** Page cap: 40 × 50 = 2000 questions. shortcut: past that a picker misses questions; then filter on the server instead. */
+const MAX_ALL_QUESTION_PAGES = 40;
+
+/** Every question page in turn: the server serves at most 50 per page, and the exercise picker filters the whole bank. */
+export async function loadAllQuestionBankData(
+  tenantId: string = getDefaultTenantId(),
+  signal?: AbortSignal,
+): Promise<QuestionBankApiData> {
+  const first = await loadQuestionBankData(tenantId, { includeQuestions: true, page: 0, size: 50 }, signal);
+  const questions = [...first.questions];
+  let page = first.questionPage;
+  while (page.hasNext && page.page + 1 < MAX_ALL_QUESTION_PAGES) {
+    const next = await loadQuestionBankData(tenantId, { includeQuestions: true, page: page.page + 1, size: 50 }, signal);
+    questions.push(...next.questions);
+    page = next.questionPage;
+  }
+  return { ...first, questions, questionPage: page };
+}
+
+export type QuizBankMetaInput ={ quizId: string; title?: string; kind?: QuizBankKind };
 export type QuizBankMetaResult = { quizId: string; title: string; kind: QuizBankKind; updatedAt?: string | null };
 
 /** Renames a quiz or changes its kind (the list reads these from the quiz, not from its draft). */

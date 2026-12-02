@@ -19,13 +19,14 @@ export function normalizeQuestionKind(value: unknown): QuestionKind | null {
     hotspot: "hotspot",
     "drag-and-drop": "drag_drop",
     "likert-scale": "likert_scale",
+    "judgement-matrix": "judgement_matrix",
     essay: "essay",
   };
   const normalized = map[kind] ?? kind;
   return [
     "single_choice", "multiple_response", "true_false", "short_answer", "numeric", "sequence",
     "matching", "fill_blank", "inline_choice", "select_from_lists", "drag_words", "hotspot",
-    "drag_drop", "likert_scale", "essay",
+    "drag_drop", "likert_scale", "judgement_matrix", "essay",
   ].includes(normalized) ? normalized as QuestionKind : null;
 }
 

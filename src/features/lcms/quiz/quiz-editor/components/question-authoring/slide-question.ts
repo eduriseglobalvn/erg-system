@@ -19,5 +19,12 @@ export function writeSlideQuestion(slide: QuizEditorSlide, question: Question): 
 
 export function readSlideReadiness(slide: QuizEditorSlide, t: Translate): QuestionReadiness {
   const hasQuestionImage = Boolean(slide.media?.src) && !isHotspotPlaceholder(slide.media?.src);
-  return assessQuestionReadiness(readSlideQuestion(slide, t), { hasQuestionImage });
+  // The question built for the learner drops a slide image with no src, so look at the slide too. A hotspot without
+  // its picture already reads "Chưa có ảnh".
+  const hasEmptySlideImage = [
+    ...(slide.kind === "hotspot" ? [] : [slide.media]),
+    ...(slide.choices ?? []).map((choice) => choice.media),
+    ...(slide.dragDropItems ?? []).flatMap((item) => [item.media, item.targetMedia]),
+  ].some((media) => media && !media.src?.trim());
+  return assessQuestionReadiness(readSlideQuestion(slide, t), { hasQuestionImage, hasEmptySlideImage });
 }

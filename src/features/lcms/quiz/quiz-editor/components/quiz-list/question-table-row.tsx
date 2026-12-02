@@ -6,7 +6,7 @@ import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
@@ -79,8 +79,14 @@ export function QuestionTableRow({ row, readiness, showTopic, onOpen, selected, 
 }) {
   const { slide } = row;
   const cloud = row.onServer ? "Đã lên máy chủ" : "Chưa lên máy chủ";
+  const rowRef = useRef<HTMLTableRowElement>(null);
+  // A new question lands at the end of a long list: bring it into view once.
+  useEffect(() => {
+    if (highlighted) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [highlighted]);
   return (
     <TableRow
+      ref={rowRef}
       aria-label={`Mở câu ${row.number}: ${questionTitleText(slide.title)}`}
       hover
       onClick={onOpen}

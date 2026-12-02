@@ -9,7 +9,7 @@ import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { moveChoice } from "./move-choice";
 import { readQuizImage } from "./read-quiz-image";
 import { SequenceStepRow } from "./sequence-step-row";
-import { moveRowBy, newRowId, usePendingFocus, useRowSensors, verticalOnly } from "./sortable-rows";
+import { moveRowBy, newRowId, spreadLines, usePendingFocus, useRowSensors, verticalOnly } from "./sortable-rows";
 
 const MIN_STEPS = 2;
 
@@ -71,6 +71,7 @@ export function SequenceAuthoring({ question, onUpdate }: {
             onEnter={() => { if (index === items.length - 1) append(); }}
             onMove={(delta) => move(item.id, delta)}
             onPatch={(change) => update((list) => list.map((i) => (i.id === item.id ? { ...i, ...change } : i)))}
+            onPasteLines={(lines) => update((list) => spreadLines(list, item.id, lines, (label) => ({ id: newRowId("step"), label })))}
             onPickImage={(file) => void pickImage(item.id, file)}
           />
         ))}

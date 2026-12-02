@@ -40,7 +40,7 @@ describe("useQuizList", () => {
     expect(hook.result.current.rows.map((row) => [row.number, row.slide.id, row.groupId, row.onServer])).toEqual([[1, "a", "g1", true], [2, "b", "g2", false]]);
   });
 
-  it("a topic click changes the topic and opens its quiz; a topic without one only changes the topic", () => {
+  it("a topic click changes the topic and opens its quiz; a topic without one, or Tất cả, leaves the open quiz so the URL drops it (B5)", () => {
     topics.rows = [topic("t1", "q1"), topic("t2", null)];
     const { hook, handleTopicChange, openQuiz } = setup("all", []);
     act(() => hook.result.current.selectTopic(topics.rows[0]!));
@@ -48,9 +48,10 @@ describe("useQuizList", () => {
     expect(openQuiz).toHaveBeenCalledWith("q1");
     act(() => hook.result.current.selectTopic(topics.rows[1]!));
     expect(handleTopicChange).toHaveBeenLastCalledWith("t2");
-    expect(openQuiz).toHaveBeenCalledTimes(1);
+    expect(openQuiz).toHaveBeenLastCalledWith("");
     act(() => hook.result.current.selectTopic(null));
     expect(handleTopicChange).toHaveBeenLastCalledWith("all");
+    expect(openQuiz).toHaveBeenLastCalledWith("");
   });
 
   it("in Tất cả, a row opens its topic's quiz, then the editor at that question once the quiz has loaded", () => {

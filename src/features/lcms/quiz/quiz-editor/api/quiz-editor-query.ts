@@ -113,8 +113,8 @@ export function quizEditorVersionsQueryOptions(quizId: string, tenantId: string 
   };
 }
 
-export function useQuizEditorWorkspaceQuery(input: QuizEditorWorkspaceInput = {}) {
-  return useQuery(quizEditorWorkspaceQueryOptions(input));
+export function useQuizEditorWorkspaceQuery(input: QuizEditorWorkspaceInput = {}, enabled = true) {
+  return useQuery({ ...quizEditorWorkspaceQueryOptions(input), enabled });
 }
 
 export function useQuizEditorDraftQuery(quizId: string, tenantId: string = getDefaultTenantId()) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  prependSlideToGroups,
+  insertSlideInGroups,
   copySlideAs,
   getFirstNode,
   markSlidesPublished,
@@ -34,13 +34,23 @@ describe("getFirstNode", () => {
 });
 
 describe("insertion", () => {
-  it("puts the new slide first in the first group, creates group-1 when empty", () => {
-    const r1 = prependSlideToGroups(sample(), slide("n"));
+  it("puts the new slide after the last question, creates group-1 when empty", () => {
+    const r1 = insertSlideInGroups(sample(), slide("n"));
     expect(r1.groupId).toBe("g1");
-    expect(r1.groups[0]!.slides.map((s) => s.id)[0]).toBe("n");
-    const r3 = prependSlideToGroups([], slide("n"));
+    expect(r1.groups[0]!.slides.map((s) => s.id)).toEqual(["a", "b", "n"]);
+    const r3 = insertSlideInGroups([], slide("n"));
     expect(r3.groupId).toBe("group-1");
     expect(r3.groups[0]!.slides).toHaveLength(1);
+  });
+  it("puts the new slide right after the open question", () => {
+    const r = insertSlideInGroups(sample(), slide("n"), "a");
+    expect(r.groupId).toBe("g1");
+    expect(r.groups[0]!.slides.map((s) => s.id)).toEqual(["a", "n", "b"]);
+  });
+  it("falls back to the end when the anchor is gone, and keeps a group without questions untouched", () => {
+    const r = insertSlideInGroups([group("g0", [slide("i", "Intro", "intro-slide")]), ...sample()], slide("n"), "missing");
+    expect(r.groups[0]!.slides.map((s) => s.id)).toEqual(["i"]);
+    expect(r.groups[1]!.slides.map((s) => s.id)).toEqual(["a", "b", "n"]);
   });
 });
 
