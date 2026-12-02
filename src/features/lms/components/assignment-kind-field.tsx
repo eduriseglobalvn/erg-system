@@ -7,7 +7,7 @@ import FormLabel from "@mui/material/FormLabel";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import Typography from "@mui/material/Typography";
-import { ASSIGNMENT_KIND_OPTIONS, type AssignmentKind, reassignNotice } from "@/features/lms/components/assignment-kind";
+import { ASSIGNMENT_KIND_OPTIONS, type AssignmentKind, type ReassignPreview, reassignNotice } from "@/features/lms/components/assignment-kind";
 
 /** "Loại bài": Luyện tập / Kiểm tra, each with its one-line rule so the teacher knows what students get. */
 export function AssignmentKindField({ kind, onChange }: { kind: AssignmentKind; onChange: (kind: AssignmentKind) => void }) {
@@ -25,7 +25,7 @@ export function AssignmentKindField({ kind, onChange }: { kind: AssignmentKind; 
                 <Typography color="text.secondary" variant="caption">{option.description}</Typography>
               </Box>
             }
-            sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 0.75 } }}
+            sx={{ alignItems: "flex-start", mr: 0, "& .MuiRadio-root": { pt: 0.75 } }}
             value={option.value}
           />
         ))}
@@ -35,8 +35,8 @@ export function AssignmentKindField({ kind, onChange }: { kind: AssignmentKind; 
 }
 
 /** Warns that re-assigning a package to the same class makes a separate, numbered assignment (owner rule 02/12/2026). */
-export function ReassignNotice({ classLabel, earlierTitles, title }: { classLabel: string; earlierTitles: ReadonlyArray<string | null | undefined>; title: string }) {
-  const notice = reassignNotice(earlierTitles, title, classLabel);
+export function ReassignNotice({ classLabel, preview }: { classLabel: string; preview: ReassignPreview | null | undefined }) {
+  const notice = reassignNotice(preview, classLabel);
   if (!notice) return null;
   return (
     <Alert severity="info" sx={{ gridColumn: "1 / -1" }}>

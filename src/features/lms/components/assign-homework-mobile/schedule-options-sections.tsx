@@ -57,7 +57,7 @@ export function OptionsSection({ model: m }: { model: AssignHomeworkController }
           <AssignQuizThemeSlot selectedQuizIds={m.selectedResourceIds} />
         </Box>
         <Box sx={{ display: "grid", gap: 1.5, px: 2, py: 1.5 }}>
-          <ReassignNotice classLabel={m.assignmentClass?.className ?? ""} earlierTitles={m.earlierAssignmentTitles} title={m.title} />
+          <ReassignNotice classLabel={m.assignmentClass?.className ?? ""} preview={m.reassignPreview} />
           <AssignmentKindField kind={m.kind} onChange={m.setKind} />
         </Box>
         {m.kind === "testing" ? (
