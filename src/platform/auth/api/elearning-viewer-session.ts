@@ -1,10 +1,16 @@
 import { getAuthScope, getCurrentAccount, logoutAccount } from "@/platform/auth/api/auth-storage";
 import { getCurrentStudentSession, logoutStudentSession, type StudentSession } from "@/platform/auth/api/student-auth-storage";
+import { isStudentOnlySession } from "@/platform/auth/permissions/student-only";
 
 export type ElearningViewerSession = StudentSession & {
   schoolName?: string;
   title?: string;
   viewerKind: "student" | "teacher";
+  /**
+   * A learner who signed in on the staff login page and was sent here: viewerKind stays "teacher" (the session lives
+   * in that portal's storage), but the account is a student's and may change its own password. Holds that portal.
+   */
+  learnerPortal?: "lms" | "lcms";
 };
 
 export function getCurrentElearningViewerSession(): ElearningViewerSession | null {
@@ -19,7 +25,10 @@ export function getCurrentElearningViewerSession(): ElearningViewerSession | nul
   const teacherAccount = getCurrentAccount();
   if (!teacherAccount) return null;
 
-  const teacherSession = getAuthScope("lms").session ?? getAuthScope("lcms").session ?? getAuthScope().session;
+  const lms = getAuthScope("lms").session;
+  const lcms = lms ? null : getAuthScope("lcms").session;
+  const teacherSession = lms ?? lcms ?? getAuthScope().session;
+  const staffLogin = lms ?? lcms;
 
   return {
     accessToken: teacherSession?.accessToken,
@@ -34,6 +43,7 @@ export function getCurrentElearningViewerSession(): ElearningViewerSession | nul
     schoolName: teacherAccount.department,
     title: teacherAccount.title,
     viewerKind: "teacher",
+    ...(staffLogin && isStudentOnlySession(staffLogin.workspaces ?? []) ? { learnerPortal: lms ? ("lms" as const) : ("lcms" as const) } : {}),
   };
 }
 
