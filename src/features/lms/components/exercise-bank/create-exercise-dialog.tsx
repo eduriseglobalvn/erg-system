@@ -8,7 +8,7 @@ import {
   emptyQuestionBankData,
   type QuestionBankApiData,
 } from "@/features/question-bank/api/question-bank-api";
-import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
+import { useAllQuestionBankQuestionsQuery } from "@/features/question-bank/api/question-bank-query";
 import {
   type Exercise,
   type ExerciseDifficulty,
@@ -40,11 +40,8 @@ export function CreateExerciseDialog({
   initialExercise,
   onUpdate,
 }: CreateExerciseDialogProps) {
-  // Lấy dữ liệu thật từ Ngân hàng câu hỏi của hệ thống ERG
-  const { data: qbData, isLoading: isQuestionsLoading } = useQuestionBankWorkspaceQuery(undefined, {
-    includeQuestions: true,
-    size: 100,
-  });
+  // The whole bank: one 50-question page left whole levels/topics out of the filters below.
+  const { data: qbData, isLoading: isQuestionsLoading } = useAllQuestionBankQuestionsQuery();
 
   const emptyData = useMemo(() => emptyQuestionBankData(), []);
   const activeQbData: QuestionBankApiData = qbData ?? emptyData;

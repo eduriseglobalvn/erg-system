@@ -2,7 +2,37 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { apiRequest } from "@/lib/api-client";
 import { graphQlRequest } from "@/lib/graphql-client";
-import { loadQuestionBankData } from "@/features/question-bank/api/question-bank-api";
+import { loadAllQuestionBankData, loadQuestionBankData } from "@/features/question-bank/api/question-bank-api";
+
+describe("loadAllQuestionBankData", () => {
+  beforeEach(() => graphQlRequestMock.mockReset());
+
+  test("reads every page so later levels and topics reach the picker", async () => {
+    const page = (n: number, hasNext: boolean) =>
+      workspace({
+        questions: {
+          items: [{ id: `q-${n}`, subjectId: "s", levelId: `l-${n}`, topicId: `t-${n}`, title: `Q${n}`, type: "multiple_choice" }],
+          page: n,
+          size: 50,
+          totalItems: 3,
+          totalPages: 3,
+          hasNext,
+          hasPrevious: n > 0,
+        },
+      }) as never;
+    graphQlRequestMock
+      .mockResolvedValueOnce(page(0, true))
+      .mockResolvedValueOnce(page(1, true))
+      .mockResolvedValueOnce(page(2, false));
+
+    const data = await loadAllQuestionBankData("tenant-a");
+
+    expect(data.questions.map((question) => question.id)).toEqual(["q-0", "q-1", "q-2"]);
+    expect(
+      graphQlRequestMock.mock.calls.map(([request]) => (request.variables as { input: { page: number } }).input.page),
+    ).toEqual([0, 1, 2]);
+  });
+});
 
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
