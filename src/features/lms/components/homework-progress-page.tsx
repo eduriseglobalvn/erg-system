@@ -62,6 +62,7 @@ import {
 } from "@/features/lms/components/live-progress/progress-row";
 import { StudentProgressDrawer, type ClassWrong } from "@/features/lms/components/live-progress/student-progress-drawer";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
+import { ASSIGNMENT_KIND_OPTIONS, assignmentKindOf } from "@/features/lms/components/assignment-kind";
 import { AssignmentProgressExportControl } from "@/features/reporting/components/assignment-progress-export-control";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -341,7 +342,10 @@ export function HomeworkProgressPage({
 
         <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, minWidth: 0, flexDirection: "column" }}>
           <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", px: 2, pt: 1.5, pb: 1 }}>
-            <Typography variant="subtitle1" component="h2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+              <Typography variant="subtitle1" component="h2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
+              {selectedRun ? <AssignmentKindChip kind={selectedRun.kind} /> : null}
+            </Stack>
             {runMeta || needsReviewCount > 0 ? (
               <Typography variant="body2" sx={{ color: "text.secondary" }}>
                 {runMeta}
@@ -676,4 +680,11 @@ function ProgressStat({ label, value, hint }: { label: string; value: string; hi
 function LiveBadge({ status }: { status: RealtimeStatus }) {
   const [label, tone] = status === "open" ? ["Trực tiếp", "success"] as const : status === "connecting" ? ["Đang kết nối", "neutral"] as const : ["Mất kết nối", "error"] as const;
   return <ErgStatusChip tone={tone} label={label} sx={{ flexShrink: 0 }} />;
+}
+
+/** Luyện tập / Kiểm tra, as the teacher chose when assigning; anything not marked testing is training (server default). */
+export function AssignmentKindChip({ kind }: { kind?: string | null }) {
+  const value = assignmentKindOf(kind);
+  const label = ASSIGNMENT_KIND_OPTIONS.find((option) => option.value === value)?.label ?? "";
+  return <ErgStatusChip tone={value === "testing" ? "info" : "success"} label={label} sx={{ flexShrink: 0 }} />;
 }

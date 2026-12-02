@@ -40,6 +40,8 @@ export type LmsAssignment = {
   recipientMode?: string | null;
   recipientCount?: number | null;
   submittedCount?: number | null;
+  /** training | testing (teacher homework list only). */
+  kind?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };

@@ -53,8 +53,8 @@ test("maps LMS assignments into assignment runs", () => {
 });
 
 test("uses submitted and recipient counts from the homework list", () => {
-  const [run] = mapAssignmentsToRuns([{ id: "asg-2", academicClassId: "class-1", recipientCount: 4, submittedCount: 1 }]);
-  expect(run).toMatchObject({ recipientCount: 4, submittedCount: 1, completionRate: 25 });
+  const [run] = mapAssignmentsToRuns([{ id: "asg-2", academicClassId: "class-1", recipientCount: 4, submittedCount: 1, kind: "testing" }]);
+  expect(run).toMatchObject({ recipientCount: 4, submittedCount: 1, completionRate: 25, kind: "testing" });
 });
 
 test("maps class workspace students into classroom students", () => {

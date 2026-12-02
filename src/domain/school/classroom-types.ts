@@ -50,6 +50,8 @@ export type AssignmentRun = {
   inProgressCount: number;
   needsReviewCount: number;
   dueLabel: string;
+  /** training | testing; null when the source does not carry it. */
+  kind?: string | null;
 };
 
 export type StudentStatus = "ahead" | "steady" | "support";
