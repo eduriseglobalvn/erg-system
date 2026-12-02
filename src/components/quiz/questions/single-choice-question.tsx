@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
 
+import { qp } from "@/components/quiz/player-fluid-size";
 import { ChoiceOption, choiceReviewTag } from "@/components/quiz/questions/choice-option";
 import { flushAnswerRegionSx, QuestionContentImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
@@ -45,12 +46,16 @@ export function SingleChoiceQuestion({
   );
 }
 
-/** Options stack on phones and sit two per row on wide screens (one column next to a question image). */
+/** Above this many characters an option reads better on its own full-width line. */
+export const SHORT_CHOICE_CHARS = 60;
+
+/** Options stack on phones; on wide screens short text-only options sit two per row (one column next to a question image). */
 export function choiceGridSx(question: Question, twoColumnsOnPhone = false) {
-  const wide = question.contentImage ? "1fr" : "repeat(2, minmax(0, 1fr))";
+  const short = (question.choices ?? []).every((choice) => !choice.image && choice.label.length <= SHORT_CHOICE_CHARS);
+  const wide = question.contentImage || !short ? "1fr" : "repeat(2, minmax(0, 1fr))";
   return {
     display: "grid",
-    gap: { xs: 1, md: 1.5 },
+    gap: { xs: 1, md: qp("gap", 12) },
     gridTemplateColumns: { xs: twoColumnsOnPhone ? "repeat(2, minmax(0, 1fr))" : "1fr", md: wide },
   } as const;
 }

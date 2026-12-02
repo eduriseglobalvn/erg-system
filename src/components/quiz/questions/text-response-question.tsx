@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import InputBase from "@mui/material/InputBase";
 import { Fragment, useId } from "react";
 
+import { qp } from "@/components/quiz/player-fluid-size";
 import { blankSx, QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -126,7 +127,7 @@ function TextBlankQuestion({
       <QuestionBodyWithImage question={question}>
         <Box className="quiz-answer-region" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           {/* The blanks sit inside the running text, each with its own prefix and suffix. */}
-          <Box component="p" sx={{ typography: "h5", fontWeight: "fontWeightRegular", lineHeight: 2.1, m: 0 }}>
+          <Box component="p" sx={{ typography: "h5", fontWeight: "fontWeightRegular", lineHeight: 2.1, m: 0, maxWidth: qp("measure", "none") }}>
             {blanks.map((blank, index) => {
               const currentValue = value.textResponses?.[blank.id] ?? "";
               const { correctValue, state } = review(blank.id, currentValue);

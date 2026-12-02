@@ -3,6 +3,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import { useTheme } from "@mui/material/styles";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { qp } from "@/components/quiz/player-fluid-size";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 import { DRAG_HANDLE_ATTR } from "./non-touch-pointer-sensor";
@@ -67,7 +68,7 @@ export function PuzzlePiece({
       sx={[
         {
           position: "relative",
-          minHeight: PUZZLE.minHeight,
+          minHeight: qp("optionHeight", PUZZLE.minHeight),
           maxWidth,
           overflowWrap: "anywhere",
           py: 1.25,
@@ -75,6 +76,7 @@ export function PuzzlePiece({
           alignItems: "center",
           gap: 1,
           typography: "body2",
+          fontSize: qp("text", theme.typography.body2.fontSize ?? 14),
           lineHeight: 1.4,
           fontWeight: "fontWeightMedium",
           "& img": { maxWidth: 150, maxHeight: 84, borderRadius: `${tokens.radius.xs}px`, objectFit: "cover" },

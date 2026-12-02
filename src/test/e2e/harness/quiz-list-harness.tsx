@@ -11,6 +11,7 @@ import { PlayerDesktopLayout } from "@/components/quiz/player-shell-runtime/play
 import { PlayerQuestionAside } from "@/components/quiz/player-shell-runtime/player-question-aside";
 import { buildTakingCells } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
 import { MatchingQuestion } from "@/components/quiz/questions/matching-question";
+import { SingleChoiceQuestion } from "@/components/quiz/questions/single-choice-question";
 import { QuestionListPanel } from "@/components/quiz/question-list-panel";
 import type { QuestionCell } from "@/components/quiz/question-navigator";
 import { createInitialAnswer } from "@/domain/quiz/quiz";
@@ -63,12 +64,49 @@ function MatchingHarness() {
   );
 }
 
+// view=player&q=choice|choice-long|matching: the full desktop player around a real question, for sizing screenshots.
+const choiceQuestion: Question = {
+  id: "qc", kind: "single_choice", points: 1, feedback: { correct: "", incorrect: "", partial: "" },
+  title: "Trong Microsoft Word, tổ hợp phím nào dùng để lưu tài liệu đang mở?",
+  choices: [
+    { id: "a", label: "Ctrl + S", correct: true },
+    { id: "b", label: "Ctrl + P", correct: false },
+    { id: "c", label: "Ctrl + O", correct: false },
+    { id: "d", label: "Ctrl + N", correct: false },
+  ],
+};
+const longChoiceQuestion: Question = {
+  ...choiceQuestion,
+  id: "ql",
+  title: "Khi trình bày một báo cáo nhiều trang, cách nào giúp người đọc tìm nhanh từng phần nhất?",
+  choices: [
+    { id: "a", label: "Tạo mục lục tự động từ các kiểu Heading và cập nhật lại mục lục mỗi khi thêm hoặc bớt phần.", correct: true },
+    { id: "b", label: "Gõ tay số trang của từng phần vào trang đầu tiên của báo cáo.", correct: false },
+    { id: "c", label: "Đặt tất cả tiêu đề bằng chữ in hoa, cỡ chữ lớn hơn phần nội dung.", correct: false },
+    { id: "d", label: "Chèn ngắt trang trước mỗi phần để phần mới luôn bắt đầu ở trang mới.", correct: false },
+  ],
+};
+const playerMatching: Question = {
+  ...matchingQuestion,
+  title: "Ghép mỗi tổ hợp phím với thao tác tương ứng",
+  matching: matchingQuestion.matching?.map((pair, index) => (index === 0 ? { ...pair, response: "Sao chép" } : pair)),
+};
+
+function PlayerHarness() {
+  const kind = params.get("q") ?? "choice";
+  const ready = kind === "matching" ? playerMatching : kind === "choice-long" ? longChoiceQuestion : choiceQuestion;
+  const [value, setValue] = useState(() => createInitialAnswer(ready));
+  const onChange = (next: Partial<typeof value>) => setValue((prev) => ({ ...prev, ...next }));
+  const body = ready.kind === "matching"
+    ? <MatchingQuestion question={ready} value={value} onChange={onChange} />
+    : <SingleChoiceQuestion question={ready} value={value} onChange={onChange} />;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return <div style={{ height: "100vh" }}><PlayerDesktopLayout {...(desktopProps as any)} questionBody={body} quizTitle="Kiểm tra Tin học 7" quizMeta="Tin học 7 · Kiểm tra" readyQuestion={ready} /></div>;
+}
+
 function Harness() {
   if (view === "matching") return <MatchingHarness />;
-  if (view === "player") {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return <div style={{ padding: 12 }}><PlayerDesktopLayout {...(desktopProps as any)} /></div>;
-  }
+  if (view === "player") return <PlayerHarness />;
   if (view === "web") {
     return (
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "340px 340px", height: 640, padding: 12 }}>

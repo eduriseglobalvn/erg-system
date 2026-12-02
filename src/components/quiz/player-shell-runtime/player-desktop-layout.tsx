@@ -8,6 +8,7 @@ import type { ComponentProps, CSSProperties, ReactNode, Ref, RefObject } from "r
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { PlayerCountdown } from "@/components/quiz/player-countdown";
+import { playerFluid } from "@/components/quiz/player-fluid-size";
 import { FinalResultScreen } from "@/components/quiz/final-result-screen";
 import { QuestionFeedbackPanel } from "@/components/quiz/player-shell-parts";
 import { PlayerTimerText } from "@/components/quiz/player-status";
@@ -79,7 +80,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
     >
       {/* The answering card takes all the width the question list leaves and the full height; long bodies scroll inside it. */}
       <Box component="section" sx={{ ...webColumnSx, flex: "1 1 0", maxWidth: "none" }}>
-        <Box component="article" sx={{ ...webCardSx, ...canvasStyle, display: "flex", flex: 1, flexDirection: "column", gap: 2, minHeight: 0, p: 3, position: "relative" }}>
+        <Box component="article" sx={{ ...webCardSx, ...canvasStyle, display: "flex", flex: 1, flexDirection: "column", gap: playerFluid.gap, minHeight: 0, p: playerFluid.cardPad, position: "relative" }}>
           {showResult ? null : (
             <>
               <Box sx={{ alignItems: "center", color: tk.color.textMuted, display: "flex", flexWrap: "wrap", gap: 1, typography: "caption" }}>
@@ -103,13 +104,13 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
                   <Box component="span" sx={{ ml: 0.75 }}><Kbd>F</Kbd></Box>
                 </Button>
               </Box>
-              <Typography component="h2" sx={{ color: tk.color.text, overflowWrap: "anywhere" }} variant="h2">
+              <Typography component="h2" sx={{ color: tk.color.text, fontSize: playerFluid.title, maxWidth: playerFluid.measure, overflowWrap: "anywhere" }} variant="h2">
                 {readyQuestion.title}
               </Typography>
             </>
           )}
 
-          <Box ref={questionBodyRef} className="quiz-player-question-body" sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 2, minHeight: 0, overflowY: "auto", pb: lastResult && !isTrainingMode ? 16 : 0 }}>
+          <Box ref={questionBodyRef} className="quiz-player-question-body" sx={{ display: "flex", flex: 1, flexDirection: "column", gap: playerFluid.gap, minHeight: 0, overflowY: "auto", pb: lastResult && !isTrainingMode ? 16 : 0 }}>
             {showResult ? (
               <FinalResultScreen
                 attempt={readyAttempt} questions={questions} resultDisplay={resultDisplay}
