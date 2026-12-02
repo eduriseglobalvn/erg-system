@@ -25,7 +25,7 @@ function friendlyError(caught: unknown) {
   return "Chưa đổi được mật khẩu. Em thử lại sau ít phút.";
 }
 
-export function StudentChangePasswordDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function StudentChangePasswordDialog({ open, onClose, portal = "elearning" }: { open: boolean; onClose: () => void; /** Where this session's token lives: the staff portal for a learner who signed in there. */ portal?: "lms" | "lcms" | "elearning" }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -54,7 +54,7 @@ export function StudentChangePasswordDialog({ open, onClose }: { open: boolean; 
     setError("");
     try {
       // The server keeps this device's session and signs out the others.
-      await changeMyPassword({ currentPassword: current, newPassword: next }, "elearning");
+      await changeMyPassword({ currentPassword: current, newPassword: next }, portal);
       toast.success("Đã đổi mật khẩu. Lần sau em đăng nhập bằng mật khẩu mới.");
       setBusy(false);
       setCurrent("");
