@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import DevicesRoundedIcon from "@mui/icons-material/DevicesRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
@@ -15,7 +16,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useLocation } from "@tanstack/react-router";
 
-import type { Workspace } from "@/platform/workspaces/workspace-domain";
+import { isAmsHost, type Workspace } from "@/platform/workspaces/workspace-domain";
 import {
   canonicalCrmWorkspaceHostForRuntime,
   canonicalLmsWorkspaceHostForRuntime,
@@ -50,6 +51,7 @@ function workspaceFromPath(
   if (host === "crm.erg.edu.local" || host === "crm.erg.edu.vn") return "CRM";
   if (host === "lcms.erg.edu.local") return "ADMIN";
   if (segment === "crm") return "CRM";
+  if (segment === "ams" || isAmsHost(host)) return "AMS";
   return "TEACHER";
 }
 
@@ -72,9 +74,14 @@ export const WORKSPACE_META: Record<
   TEACHER: { label: "Giáo viên", subtitle: "Không gian giảng dạy", icon: <SchoolRoundedIcon />, localPath: "/teacher/home" },
   STUDENT: { label: "Học sinh", subtitle: "Cổng học tập & bài tập", icon: <MenuBookRoundedIcon />, localPath: "/student" },
   CRM: { label: "CRM Tuyển sinh", subtitle: "Quản lý khách hàng", icon: <BusinessRoundedIcon />, localPath: "/" },
+  AMS: { label: "Thiết bị (AMS)", subtitle: "Quản lý tài sản CNTT", icon: <DevicesRoundedIcon />, localPath: "/ams" },
 };
 
 function WorkspaceTile({ workspace, size }: { workspace: Workspace; size: number }) {
+  // AMS has its own brand mark (same file as its PWA icon).
+  if (workspace === "AMS") {
+    return <Box alt="" component="img" src="/ams-icon-192.png" sx={{ borderRadius: NAV_ITEM_RADIUS, display: "block", flexShrink: 0, height: size, width: size }} />;
+  }
   return (
     <Box sx={{ ...brandTileSx(size), "& .MuiSvgIcon-root": { fontSize: NAV_ICON_SIZE } }}>
       {WORKSPACE_META[workspace].icon}

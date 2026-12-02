@@ -11,7 +11,7 @@ import { useEffect } from "react";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { useTimekeepingToday } from "../../api/timekeeping-query";
 import type { TodayView } from "../../api/timekeeping-types";
@@ -66,6 +66,7 @@ function StatusLine({ text, tone }: { text: string; tone: TkTone }) {
 /** G01: today's punch status and the entry to G02. */
 export function PunchTodayPage() {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const online = useOnline();
   const clock = useServerClock();
   const serverNow = useServerNow(clock.now);
@@ -77,7 +78,7 @@ export function PunchTodayPage() {
     if (needsGps) requestGps();
   }, [needsGps, requestGps]);
 
-  const go = (path: string) => void navigate({ href: teacherPath(path) });
+  const go = (path: string) => void navigate({ href: toPath(path) });
   const blocked = blockedReason(today, online);
   const status = blocked && (today || !online)
     ? { text: blocked, tone: (online ? "neutral" : "error") as TkTone }

@@ -9,7 +9,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { todayInput } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import type { MyTeachingMonth } from "../../api/timekeeping-teaching-api";
 import { useMyTeachingMonth } from "../api/teaching-hours-query";
 import { myBanner } from "../domain/teaching-copy";
@@ -58,10 +58,11 @@ function MobileTotal({ data, missingPeriods }: { data: MyTeachingMonth; missingP
 /** «Công của tôi» · tab «Tiết dạy» (6.3 desktop, 6.4 phone): the month's periods, what is missing a report, confirm or report an issue. */
 export function MyTeachingPage({ period }: { period: string }) {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const mobile = useMediaQuery(useTheme().breakpoints.down("md"), { noSsr: true });
   const { data, isLoading, isError, refetch } = useMyTeachingMonth(period);
   const [showPeriods, setShowPeriods] = useState(false);
-  const setPeriod = (next: string) => void navigate({ href: teacherPath(`/timekeeping/timesheet?tab=periods&period=${next}`), replace: true });
+  const setPeriod = (next: string) => void navigate({ href: toPath(`/timekeeping/timesheet?tab=periods&period=${next}`), replace: true });
   const state = data ? myMonthState(data, period, todayInput()) : "COLLECTING";
   const missing = data?.missingReports ?? [];
   const rows = data?.rows ?? [];

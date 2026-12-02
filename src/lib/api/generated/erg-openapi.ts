@@ -430,6 +430,694 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/ams/activity-log": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listActivityLog"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/assets": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listAssets"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/assets/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getAsset"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["deleteAsset"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["patchAsset"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/assets/{id}/events": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["assetEvents"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/assets/{id}/photos": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["assetPhotos"];
+        readonly put?: never;
+        readonly post: operations["addAssetPhoto"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/assets/bulk": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["bulkUpdateAssets"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/audit-rounds": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listAuditRounds"];
+        readonly put?: never;
+        readonly post: operations["createAuditRound"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/audit-rounds/{id}/finish": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["finishAuditRound"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/audit-scans": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["recordAuditScan"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/capture-sessions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["createCaptureSession"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/capture-sessions/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getCaptureSession"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/capture-sessions/{id}/rows": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["reportCaptureRow"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/categories": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listCategories"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/contracts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listContracts"];
+        readonly put?: never;
+        readonly post: operations["createContract"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/contracts/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getContract"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["deleteContract"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["patchContract"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/contracts/{id}/document": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["attachContractDocument"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/dashboard": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getDashboard"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/depreciation/{period}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getDepreciation"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/depreciation/{period}/close": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["closeDepreciation"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/incidents": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listIncidents"];
+        readonly put?: never;
+        readonly post: operations["reportIncident"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/incidents/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getIncident"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["patchIncident"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/labels/pair": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["pairLabel"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/lots": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listLots"];
+        readonly put?: never;
+        readonly post: operations["createLot"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/lots/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getLot"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/minutes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listMinutes"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/movements": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listMovements"];
+        readonly put?: never;
+        readonly post: operations["createMovement"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/movements/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getMovement"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/movements/{id}/sign": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["signMovement"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/movements/{id}/status": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["changeMovementStatus"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/onboard": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["onboardAssets"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/print-jobs": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listPrintJobs"];
+        readonly put?: never;
+        readonly post: operations["createPrintJob"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/print-jobs/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getPrintJob"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/public/qr/{token}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["scanPublicQr"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/qr/{token}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getAssetByQr"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/role-users": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listRoleUsers"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/rooms/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getRoom"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["deleteRoom"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["patchRoom"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/schools": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listSchools"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/schools/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getSchool"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/schools/{id}/rooms": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listRooms"];
+        readonly put?: never;
+        readonly post: operations["addMachineRoom"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/sheet-links": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listSheetLinks"];
+        readonly put?: never;
+        readonly post: operations["addSheetLink"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/sheet-links/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["deleteSheetLink"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/tasks": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listTasks"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/tasks/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["patchTask"];
+        readonly trace?: never;
+    };
     readonly "/api/v1/audit/events": {
         readonly parameters: {
             readonly query?: never;
@@ -4981,9 +5669,25 @@ export interface components {
             readonly userId?: string;
             readonly userName?: string;
         };
+        readonly ActivityEntry: {
+            readonly action?: string;
+            readonly actorId?: string;
+            readonly actorName?: string;
+            /** Format: date-time */
+            readonly at?: string;
+            readonly id?: string;
+            readonly summary?: string;
+            readonly targetId?: string;
+            readonly targetType?: string;
+        };
         readonly ActivityListResponse: {
             readonly items?: readonly components["schemas"]["ActivityResponse"][];
             readonly meta?: components["schemas"]["Meta"];
+        };
+        readonly ActivityPage: {
+            readonly items?: readonly components["schemas"]["ActivityEntry"][];
+            /** Format: int64 */
+            readonly total?: number;
         };
         readonly ActivityResponse: {
             readonly action?: string;
@@ -5099,6 +5803,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseActivityPage: {
+            readonly data?: components["schemas"]["ActivityPage"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseAdminSendResponse: {
             readonly data?: components["schemas"]["AdminSendResponse"];
             readonly errors?: unknown;
@@ -5156,6 +5871,17 @@ export interface components {
         };
         readonly ApiResponseArchiveResponse: {
             readonly data?: components["schemas"]["ArchiveResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseAsset: {
+            readonly data?: components["schemas"]["Asset"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -5244,6 +5970,17 @@ export interface components {
         };
         readonly ApiResponseAuditPage: {
             readonly data?: components["schemas"]["AuditPage"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseAuditRound: {
+            readonly data?: components["schemas"]["AuditRound"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -5451,6 +6188,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseCaptureSession: {
+            readonly data?: components["schemas"]["CaptureSession"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseCertificateResponse: {
             readonly data?: components["schemas"]["CertificateResponse"];
             readonly errors?: unknown;
@@ -5563,6 +6311,17 @@ export interface components {
         };
         readonly ApiResponseContentItemResponse: {
             readonly data?: components["schemas"]["ContentItemResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseContract: {
+            readonly data?: components["schemas"]["Contract"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -5726,6 +6485,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseDashboard: {
+            readonly data?: components["schemas"]["Dashboard"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseDayDetailView: {
             readonly data?: components["schemas"]["DayDetailView"];
             readonly errors?: unknown;
@@ -5772,6 +6542,17 @@ export interface components {
         };
         readonly ApiResponseDeleteQuizResponse: {
             readonly data?: components["schemas"]["DeleteQuizResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseDepreciationReport: {
+            readonly data?: components["schemas"]["DepreciationReport"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6001,6 +6782,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseIncident: {
+            readonly data?: components["schemas"]["Incident"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseIpSecurityStatusResponse: {
             readonly data?: components["schemas"]["IpSecurityStatusResponse"];
             readonly errors?: unknown;
@@ -6111,6 +6903,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListAssetEvent: {
+            readonly data?: readonly components["schemas"]["AssetEvent"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListAttainmentResponse: {
             readonly data?: readonly components["schemas"]["AttainmentResponse"][];
             readonly errors?: unknown;
@@ -6133,8 +6936,30 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListAuditRound: {
+            readonly data?: readonly components["schemas"]["AuditRound"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListCalendarRoomOptionResponse: {
             readonly data?: readonly components["schemas"]["CalendarRoomOptionResponse"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListCategory: {
+            readonly data?: readonly components["schemas"]["Category"][];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6188,8 +7013,30 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListContract: {
+            readonly data?: readonly components["schemas"]["Contract"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListHolidayConfig: {
             readonly data?: readonly components["schemas"]["HolidayConfig"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListIncident: {
+            readonly data?: readonly components["schemas"]["Incident"][];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6212,6 +7059,39 @@ export interface components {
         };
         readonly ApiResponseListLoginAttemptResponse: {
             readonly data?: readonly components["schemas"]["LoginAttemptResponse"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListLot: {
+            readonly data?: readonly components["schemas"]["Lot"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListMinutes: {
+            readonly data?: readonly components["schemas"]["Minutes"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListMovement: {
+            readonly data?: readonly components["schemas"]["Movement"][];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6265,6 +7145,28 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListPhotoView: {
+            readonly data?: readonly components["schemas"]["PhotoView"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListPrintJob: {
+            readonly data?: readonly components["schemas"]["PrintJob"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListRecipientCard: {
             readonly data?: readonly components["schemas"]["RecipientCard"][];
             readonly errors?: unknown;
@@ -6298,6 +7200,28 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListRoleUser: {
+            readonly data?: readonly components["schemas"]["RoleUser"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListRoom: {
+            readonly data?: readonly components["schemas"]["Room"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListRoomSummary: {
             readonly data?: readonly components["schemas"]["RoomSummary"][];
             readonly errors?: unknown;
@@ -6311,6 +7235,28 @@ export interface components {
         };
         readonly ApiResponseListSaturdayModeView: {
             readonly data?: readonly components["schemas"]["SaturdayModeView"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListSchool: {
+            readonly data?: readonly components["schemas"]["School"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListSheetLink: {
+            readonly data?: readonly components["schemas"]["SheetLink"][];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6353,8 +7299,30 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListTask: {
+            readonly data?: readonly components["schemas"]["Task"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListTopicContentItemResponse: {
             readonly data?: readonly components["schemas"]["TopicContentItemResponse"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseLot: {
+            readonly data?: components["schemas"]["Lot"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6480,6 +7448,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseMovement: {
+            readonly data?: components["schemas"]["Movement"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseMyTeachingMonth: {
             readonly data?: components["schemas"]["MyTeachingMonth"];
             readonly errors?: unknown;
@@ -6513,6 +7492,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseOnboardResult: {
+            readonly data?: components["schemas"]["OnboardResult"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseOpportunityResponse: {
             readonly data?: components["schemas"]["OpportunityResponse"];
             readonly errors?: unknown;
@@ -6537,6 +7527,17 @@ export interface components {
         };
         readonly ApiResponsePackageResponse: {
             readonly data?: components["schemas"]["PackageResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponsePageAsset: {
+            readonly data?: components["schemas"]["PageAsset"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6656,6 +7657,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponsePhotoView: {
+            readonly data?: components["schemas"]["PhotoView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponsePolicyConfig: {
             readonly data?: components["schemas"]["PolicyConfig"];
             readonly errors?: unknown;
@@ -6689,8 +7701,30 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponsePrintJob: {
+            readonly data?: components["schemas"]["PrintJob"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseProfileResponse: {
             readonly data?: components["schemas"]["ProfileResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponsePublicAsset: {
+            readonly data?: components["schemas"]["PublicAsset"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -6887,6 +7921,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseRoom: {
+            readonly data?: components["schemas"]["Room"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseRoomSummary: {
             readonly data?: components["schemas"]["RoomSummary"];
             readonly errors?: unknown;
@@ -6922,6 +7967,17 @@ export interface components {
         };
         readonly ApiResponseSaveQuestionResponse: {
             readonly data?: components["schemas"]["SaveQuestionResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseSchool: {
+            readonly data?: components["schemas"]["School"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -7021,6 +8077,17 @@ export interface components {
         };
         readonly ApiResponseSessionScopeResponse: {
             readonly data?: components["schemas"]["SessionScopeResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseSheetLink: {
+            readonly data?: components["schemas"]["SheetLink"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -7131,6 +8198,17 @@ export interface components {
         };
         readonly ApiResponseSyncRunResponse: {
             readonly data?: components["schemas"]["SyncRunResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseTask: {
+            readonly data?: components["schemas"]["Task"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -7401,6 +8479,71 @@ export interface components {
         readonly ArchiveResponse: {
             readonly archived?: boolean;
         };
+        readonly Asset: {
+            /** Format: date */
+            readonly acceptanceDate?: string;
+            readonly boardUuid?: string;
+            /** Format: int64 */
+            readonly bookValue?: number;
+            readonly categoryId?: string;
+            readonly categoryName?: string;
+            readonly code?: string;
+            readonly contractCode?: string;
+            readonly contractId?: string;
+            /** Format: int64 */
+            readonly cost?: number;
+            readonly id?: string;
+            readonly labelState?: string;
+            readonly lotCode?: string;
+            readonly lotId?: string;
+            readonly model?: string;
+            readonly note?: string;
+            readonly ownership?: string;
+            readonly ownerUserName?: string;
+            /** Format: date */
+            readonly purchaseDate?: string;
+            readonly qrToken?: string;
+            readonly roomId?: string;
+            readonly roomName?: string;
+            readonly schoolId?: string;
+            readonly schoolName?: string;
+            /** Format: int32 */
+            readonly seatNo?: number;
+            readonly serial?: string;
+            readonly status?: string;
+            /** Format: date */
+            readonly warrantyUntil?: string;
+        };
+        readonly AssetEvent: {
+            readonly actorName?: string;
+            readonly assetId?: string;
+            /** Format: date-time */
+            readonly at?: string;
+            readonly id?: string;
+            readonly kind?: string;
+            readonly refCode?: string;
+            readonly title?: string;
+        };
+        readonly AssetPatch: {
+            /** Format: date */
+            readonly acceptanceDate?: string;
+            readonly boardUuid?: string;
+            readonly contractId?: string;
+            /** Format: int64 */
+            readonly cost?: number;
+            /** Format: int32 */
+            readonly depreciationMonths?: number;
+            readonly model?: string;
+            readonly note?: string;
+            readonly ownership?: string;
+            readonly ownerUserName?: string;
+            /** Format: date */
+            readonly purchaseDate?: string;
+            readonly serial?: string;
+            readonly status?: string;
+            /** Format: date */
+            readonly warrantyUntil?: string;
+        };
         readonly AssignableRole: {
             readonly code?: string;
             readonly exclusive?: boolean;
@@ -7670,6 +8813,33 @@ export interface components {
             /** Format: int32 */
             readonly totalPages?: number;
         };
+        readonly AuditRound: {
+            readonly code?: string;
+            /** Format: date */
+            readonly dueDate?: string;
+            /** Format: int32 */
+            readonly expected?: number;
+            /** Format: int32 */
+            readonly extra?: number;
+            /** Format: int32 */
+            readonly found?: number;
+            readonly id?: string;
+            /** Format: int32 */
+            readonly missing?: number;
+            readonly schoolId?: string;
+            readonly schoolName?: string;
+            readonly status?: string;
+        };
+        readonly AuditRoundInput: {
+            /** Format: date */
+            readonly dueDate?: string;
+            readonly schoolId?: string;
+        };
+        readonly AuditScanInput: {
+            readonly assetCode?: string;
+            readonly roomId?: string;
+            readonly roundId?: string;
+        };
         readonly AuthResponse: {
             readonly accessLevel?: string;
             readonly accessToken?: string;
@@ -7701,6 +8871,18 @@ export interface components {
         readonly BulkAssignRoleRequest: {
             readonly roleId: string;
             readonly userIds: readonly string[];
+        };
+        readonly BulkChanges: {
+            readonly contractId?: string;
+            /** Format: int64 */
+            readonly cost?: number;
+            /** Format: int32 */
+            readonly depreciationMonths?: number;
+            readonly note?: string;
+            readonly ownership?: string;
+            readonly ownerUserName?: string;
+            /** Format: date */
+            readonly warrantyUntil?: string;
         };
         readonly BulkDeleteRequest: {
             readonly user_ids: readonly string[];
@@ -7739,6 +8921,10 @@ export interface components {
             readonly replayedStudentIds?: readonly string[];
             /** Format: int32 */
             readonly requested?: number;
+        };
+        readonly BulkUpdate: {
+            readonly assetIds?: readonly string[];
+            readonly changes?: components["schemas"]["BulkChanges"];
         };
         readonly CalendarBatchDetailResponse: {
             readonly academicYear?: string;
@@ -8127,6 +9313,40 @@ export interface components {
             /** Format: int32 */
             readonly periodStart?: number;
         };
+        readonly CaptureRow: {
+            readonly assetCode?: string;
+            readonly boardUuid?: string;
+            readonly hostName?: string;
+            readonly model?: string;
+            readonly result?: string;
+            /** Format: int32 */
+            readonly seatNo?: number;
+            readonly serial?: string;
+        };
+        readonly CaptureRowInput: {
+            readonly boardUuid?: string;
+            readonly hostName?: string;
+            readonly model?: string;
+            /** Format: int32 */
+            readonly seatNo?: number;
+            readonly serial?: string;
+        };
+        readonly CaptureSession: {
+            readonly code?: string;
+            /** Format: date-time */
+            readonly expiresAt?: string;
+            readonly id?: string;
+            readonly roomName?: string;
+            readonly rows?: readonly components["schemas"]["CaptureRow"][];
+            readonly schoolName?: string;
+        };
+        readonly Category: {
+            readonly code?: string;
+            /** Format: int32 */
+            readonly depreciationMonths?: number;
+            readonly id?: string;
+            readonly name?: string;
+        };
         readonly CertificateResponse: {
             readonly certificateNumber?: string;
             readonly evidenceRef?: string;
@@ -8307,6 +9527,35 @@ export interface components {
             readonly schoolId?: string;
             readonly type?: string;
         };
+        readonly Contract: {
+            /** Format: int64 */
+            readonly assetCount?: number;
+            readonly code?: string;
+            readonly documentName?: string;
+            readonly documentUrl?: string;
+            /** Format: date */
+            readonly endDate?: string;
+            readonly id?: string;
+            readonly kind?: string;
+            /** Format: int64 */
+            readonly monthlyFee?: number;
+            readonly schoolId?: string;
+            readonly schoolName?: string;
+            /** Format: date */
+            readonly startDate?: string;
+            readonly status?: string;
+        };
+        readonly ContractInput: {
+            /** Format: date */
+            readonly endDate?: string;
+            readonly kind?: string;
+            /** Format: int64 */
+            readonly monthlyFee?: number;
+            readonly schoolId?: string;
+            /** Format: date */
+            readonly startDate?: string;
+            readonly status?: string;
+        };
         readonly CostLine: {
             readonly category: string;
             readonly description: string;
@@ -8350,6 +9599,10 @@ export interface components {
             /** Format: int32 */
             readonly recipientCount?: number;
             readonly resources?: readonly components["schemas"]["AssignmentResourceResponse"][];
+        };
+        readonly CreateCaptureSession: {
+            readonly roomId?: string;
+            readonly schoolId?: string;
         };
         readonly CreateClassRequest: {
             readonly academicYear?: string;
@@ -8440,6 +9693,13 @@ export interface components {
             readonly educationUnitId?: string;
             readonly title: string;
         };
+        readonly CreateLot: {
+            readonly invoiceNo?: string;
+            readonly lines?: readonly components["schemas"]["LotLine"][];
+            /** Format: date */
+            readonly purchaseDate?: string;
+            readonly supplier?: string;
+        };
         readonly CreateLtiRegistrationRequest: {
             readonly allowedTargetHost: string;
             readonly clientId: string;
@@ -8467,6 +9727,11 @@ export interface components {
             readonly packageVersion: string;
             readonly standard: string;
             readonly title: string;
+        };
+        readonly CreatePrintJob: {
+            readonly assetIds?: readonly string[];
+            readonly order?: string;
+            readonly title?: string;
         };
         readonly CreateProfileRequest: {
             readonly address?: string;
@@ -8778,6 +10043,25 @@ export interface components {
         readonly CurriculumTreeResponse: {
             readonly subjects?: readonly components["schemas"]["CurriculumSubjectTree"][];
         };
+        readonly Dashboard: {
+            /** Format: int64 */
+            readonly assetTotal?: number;
+            /** Format: int64 */
+            readonly bookValue?: number;
+            /** Format: int64 */
+            readonly deployed?: number;
+            /** Format: int64 */
+            readonly inRepair?: number;
+            /** Format: int64 */
+            readonly inStock?: number;
+            /** Format: int64 */
+            readonly openIncidents?: number;
+            readonly recentEvents?: readonly components["schemas"]["AssetEvent"][];
+            /** Format: int64 */
+            readonly schoolsOnboarded?: number;
+            /** Format: int64 */
+            readonly schoolsTotal?: number;
+        };
         readonly DayCell: {
             readonly code?: string;
             /** Format: int32 */
@@ -8835,6 +10119,36 @@ export interface components {
             readonly schoolIds?: readonly string[];
             readonly teacherUserId?: string;
             readonly tenantId?: string;
+        };
+        readonly DepreciationReport: {
+            readonly rows?: readonly components["schemas"]["DepreciationRow"][];
+            readonly summary?: components["schemas"]["DepreciationSummary"];
+        };
+        readonly DepreciationRow: {
+            /** Format: int64 */
+            readonly accumulated?: number;
+            readonly assetCode?: string;
+            readonly assetId?: string;
+            /** Format: int64 */
+            readonly bookValue?: number;
+            readonly categoryName?: string;
+            /** Format: int64 */
+            readonly cost?: number;
+            /** Format: int64 */
+            readonly monthly?: number;
+            readonly schoolName?: string;
+        };
+        readonly DepreciationSummary: {
+            /** Format: int64 */
+            readonly accumulated?: number;
+            /** Format: int64 */
+            readonly bookValue?: number;
+            readonly closed?: boolean;
+            readonly period?: string;
+            /** Format: int64 */
+            readonly thisMonth?: number;
+            /** Format: int64 */
+            readonly totalCost?: number;
         };
         readonly DeprovisionRequest: {
             /** Format: int64 */
@@ -9177,6 +10491,34 @@ export interface components {
             };
             readonly checksum: string;
         };
+        readonly Incident: {
+            readonly assetCode?: string;
+            readonly assetId?: string;
+            readonly assigneeName?: string;
+            readonly code?: string;
+            readonly id?: string;
+            /** Format: date-time */
+            readonly reportedAt?: string;
+            readonly reporterName?: string;
+            readonly schoolName?: string;
+            readonly severity?: string;
+            readonly source?: string;
+            readonly status?: string;
+            readonly title?: string;
+        };
+        readonly IncidentInput: {
+            readonly assetId?: string;
+            /** Format: int32 */
+            readonly photoCount?: number;
+            readonly severity?: string;
+            readonly source?: string;
+            readonly title?: string;
+        };
+        readonly IncidentPatch: {
+            readonly assigneeName?: string;
+            readonly severity?: string;
+            readonly status?: string;
+        };
         readonly IpSecurityStatusResponse: {
             readonly allowlisted?: boolean;
             readonly blocked?: boolean;
@@ -9430,6 +10772,29 @@ export interface components {
             readonly portal?: string;
             readonly rememberMe?: boolean;
         };
+        readonly Lot: {
+            readonly code?: string;
+            readonly id?: string;
+            readonly invoiceNo?: string;
+            /** Format: int32 */
+            readonly lineCount?: number;
+            readonly lines?: readonly components["schemas"]["LotLine"][];
+            /** Format: date */
+            readonly purchaseDate?: string;
+            readonly supplier?: string;
+            /** Format: int64 */
+            readonly totalCost?: number;
+        };
+        readonly LotLine: {
+            readonly categoryId?: string;
+            readonly model?: string;
+            /** Format: int32 */
+            readonly quantity?: number;
+            /** Format: int64 */
+            readonly unitCost?: number;
+            /** Format: int32 */
+            readonly warrantyMonths?: number;
+        };
         readonly LtiLaunchRequest: {
             readonly nonce: string;
             readonly signedToken: string;
@@ -9526,6 +10891,16 @@ export interface components {
             /** Format: int64 */
             readonly totalPages?: number;
         };
+        readonly Minutes: {
+            readonly code?: string;
+            readonly fileUrl?: string;
+            readonly id?: string;
+            readonly movementId?: string;
+            /** Format: date-time */
+            readonly signedAt?: string;
+            readonly signerName?: string;
+            readonly title?: string;
+        };
         readonly MissingReport: {
             readonly className?: string;
             /** Format: date */
@@ -9571,6 +10946,34 @@ export interface components {
             /** Format: date */
             readonly reviewUntil?: string;
             readonly standardUnits?: number;
+        };
+        readonly Movement: {
+            /** Format: int32 */
+            readonly assetCount?: number;
+            readonly code?: string;
+            /** Format: date-time */
+            readonly createdAt?: string;
+            readonly createdByName?: string;
+            readonly fromLabel?: string;
+            readonly id?: string;
+            readonly kind?: string;
+            readonly minutesId?: string;
+            readonly schoolId?: string;
+            readonly signatureUrl?: string;
+            readonly status?: string;
+            readonly toLabel?: string;
+        };
+        readonly MovementInput: {
+            readonly assetIds?: readonly string[];
+            readonly contractId?: string;
+            readonly kind?: string;
+            readonly note?: string;
+            readonly roomId?: string;
+            readonly schoolId?: string;
+            readonly toName?: string;
+        };
+        readonly MovementStatusChange: {
+            readonly status?: string;
         };
         readonly MyTeachingMonth: {
             readonly assistantRows?: readonly components["schemas"]["TeachingRow"][];
@@ -9631,6 +11034,13 @@ export interface components {
                 readonly [key: string]: string;
             };
         };
+        readonly Onboard: {
+            /** Format: date */
+            readonly handoverDate?: string;
+            readonly roomId?: string;
+            readonly rows?: readonly components["schemas"]["OnboardRow"][];
+            readonly schoolId?: string;
+        };
         readonly OnboardingRequest: {
             readonly address?: string;
             readonly bio?: string;
@@ -9649,6 +11059,21 @@ export interface components {
             readonly fullName?: string;
             readonly id?: string;
             readonly isProfileCompleted?: boolean;
+        };
+        readonly OnboardResult: {
+            /** Format: int32 */
+            readonly created?: number;
+            /** Format: int32 */
+            readonly skipped?: number;
+        };
+        readonly OnboardRow: {
+            readonly categoryId?: string;
+            /** Format: int64 */
+            readonly cost?: number;
+            readonly model?: string;
+            /** Format: int32 */
+            readonly seatNo?: number;
+            readonly serial?: string;
         };
         readonly OpportunityResponse: {
             readonly academicYear?: string;
@@ -9697,6 +11122,15 @@ export interface components {
             readonly title?: string;
             /** Format: date-time */
             readonly updatedAt?: string;
+        };
+        readonly PageAsset: {
+            readonly items?: readonly components["schemas"]["Asset"][];
+            /** Format: int32 */
+            readonly page?: number;
+            /** Format: int32 */
+            readonly size?: number;
+            /** Format: int64 */
+            readonly total?: number;
         };
         readonly PageResponseAttemptResponse: {
             readonly hasNext?: boolean;
@@ -9749,6 +11183,10 @@ export interface components {
             readonly totalItems?: number;
             /** Format: int32 */
             readonly totalPages?: number;
+        };
+        readonly PairLabel: {
+            readonly assetCode?: string;
+            readonly serial?: string;
         };
         readonly PasswordChangeResponse: {
             readonly lifecycle?: components["schemas"]["AccountLifecycleResponse"];
@@ -9844,6 +11282,12 @@ export interface components {
             /** Format: int32 */
             readonly userCount?: number;
         };
+        readonly PhotoView: {
+            /** Format: date-time */
+            readonly createdAt?: string;
+            readonly id?: string;
+            readonly url?: string;
+        };
         readonly PlaceContentItemRequest: {
             readonly contentItemId?: string;
             readonly contentRole?: string;
@@ -9922,6 +11366,20 @@ export interface components {
             };
             readonly simulated_permissions?: readonly string[];
         };
+        readonly PrintJob: {
+            readonly code?: string;
+            /** Format: int32 */
+            readonly damagedCount?: number;
+            readonly id?: string;
+            /** Format: int32 */
+            readonly labelCount?: number;
+            readonly order?: string;
+            /** Format: int32 */
+            readonly pairedCount?: number;
+            /** Format: date-time */
+            readonly printedAt?: string;
+            readonly title?: string;
+        };
         readonly ProfileResponse: {
             readonly address?: string;
             readonly avatar_url?: string;
@@ -9950,6 +11408,13 @@ export interface components {
             readonly fullName?: string;
             readonly id?: string;
             readonly primaryEmail?: string;
+            readonly status?: string;
+        };
+        readonly PublicAsset: {
+            readonly categoryName?: string;
+            readonly code?: string;
+            readonly model?: string;
+            readonly schoolName?: string;
             readonly status?: string;
         };
         readonly PublishLearningPathRequest: {
@@ -10376,6 +11841,34 @@ export interface components {
             /** Format: int32 */
             readonly userCount?: number;
         };
+        readonly RoleUser: {
+            readonly email?: string;
+            readonly id?: string;
+            readonly name?: string;
+            readonly role?: string;
+            readonly schoolNames?: readonly string[];
+        };
+        readonly Room: {
+            /** Format: int32 */
+            readonly cols?: number;
+            readonly id?: string;
+            readonly name?: string;
+            /** Format: int32 */
+            readonly rows?: number;
+            readonly schoolId?: string;
+            /** Format: int32 */
+            readonly seatCount?: number;
+            readonly seats?: readonly components["schemas"]["Seat"][];
+        };
+        readonly RoomInput: {
+            /** Format: int32 */
+            readonly cols?: number;
+            readonly name?: string;
+            /** Format: int32 */
+            readonly rows?: number;
+            /** Format: int32 */
+            readonly seatCount?: number;
+        };
         readonly RoomSummary: {
             /** Format: double */
             readonly accuracy?: number;
@@ -10496,6 +11989,22 @@ export interface components {
              */
             readonly scheduledAt: string;
         };
+        readonly School: {
+            readonly address?: string;
+            /** Format: int64 */
+            readonly assetCount?: number;
+            /** Format: int64 */
+            readonly bookValue?: number;
+            /** Format: int32 */
+            readonly contractCount?: number;
+            readonly id?: string;
+            readonly name?: string;
+            readonly onboardState?: string;
+            /** Format: int64 */
+            readonly openIncidents?: number;
+            /** Format: int32 */
+            readonly roomCount?: number;
+        };
         readonly SchoolContactResponse: {
             readonly email?: string;
             readonly id?: string;
@@ -10543,6 +12052,12 @@ export interface components {
             readonly scopeType?: string;
             readonly tenantId?: string;
             readonly userId?: string;
+        };
+        readonly Seat: {
+            readonly assetIds?: readonly string[];
+            /** Format: int32 */
+            readonly seatNo?: number;
+            readonly state?: string;
         };
         readonly SecurityEventPageResponse: {
             readonly items?: readonly components["schemas"]["SecurityEventResponse"][];
@@ -10720,6 +12235,22 @@ export interface components {
             readonly size?: number;
             /** Format: int64 */
             readonly totalItems?: number;
+        };
+        readonly SheetLink: {
+            readonly id?: string;
+            /** Format: date-time */
+            readonly lastRunAt?: string;
+            readonly lastStatus?: string;
+            readonly schedule?: string;
+            readonly tabs?: readonly string[];
+            readonly title?: string;
+            readonly url?: string;
+        };
+        readonly SheetLinkInput: {
+            readonly schedule?: string;
+            readonly tabs?: readonly string[];
+            readonly title?: string;
+            readonly url?: string;
         };
         readonly ShiftCommand: {
             readonly active?: boolean;
@@ -10999,6 +12530,19 @@ export interface components {
             readonly updated?: number;
             /** Format: date-time */
             readonly updatedAt?: string;
+        };
+        readonly Task: {
+            /** Format: date-time */
+            readonly dueAt?: string;
+            readonly id?: string;
+            readonly kind?: string;
+            readonly refId?: string;
+            readonly schoolName?: string;
+            readonly status?: string;
+            readonly title?: string;
+        };
+        readonly TaskPatch: {
+            readonly status?: string;
         };
         readonly TeachingConfirmationView: {
             /** Format: int32 */
@@ -12239,6 +13783,1368 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseSecurityFeedPageResponse"];
+                };
+            };
+        };
+    };
+    readonly listActivityLog: {
+        readonly parameters: {
+            readonly query?: {
+                readonly actor?: string;
+                readonly from?: string;
+                readonly page?: number;
+                readonly size?: number;
+                readonly to?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseActivityPage"];
+                };
+            };
+        };
+    };
+    readonly listAssets: {
+        readonly parameters: {
+            readonly query?: {
+                readonly categoryId?: string;
+                readonly lotId?: string;
+                readonly ownership?: string;
+                readonly page?: number;
+                readonly q?: string;
+                readonly roomId?: string;
+                readonly schoolId?: string;
+                readonly size?: number;
+                readonly status?: string;
+                readonly warranty?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePageAsset"];
+                };
+            };
+        };
+    };
+    readonly getAsset: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAsset"];
+                };
+            };
+        };
+    };
+    readonly deleteAsset: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description No Content */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly patchAsset: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AssetPatch"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAsset"];
+                };
+            };
+        };
+    };
+    readonly assetEvents: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListAssetEvent"];
+                };
+            };
+        };
+    };
+    readonly assetPhotos: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListPhotoView"];
+                };
+            };
+        };
+    };
+    readonly addAssetPhoto: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** Format: binary */
+                    readonly photo: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePhotoView"];
+                };
+            };
+        };
+    };
+    readonly bulkUpdateAssets: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["BulkUpdate"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    readonly listAuditRounds: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListAuditRound"];
+                };
+            };
+        };
+    };
+    readonly createAuditRound: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AuditRoundInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAuditRound"];
+                };
+            };
+        };
+    };
+    readonly finishAuditRound: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAuditRound"];
+                };
+            };
+        };
+    };
+    readonly recordAuditScan: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AuditScanInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAuditRound"];
+                };
+            };
+        };
+    };
+    readonly createCaptureSession: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateCaptureSession"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCaptureSession"];
+                };
+            };
+        };
+    };
+    readonly getCaptureSession: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCaptureSession"];
+                };
+            };
+        };
+    };
+    readonly reportCaptureRow: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CaptureRowInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCaptureSession"];
+                };
+            };
+        };
+    };
+    readonly listCategories: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListCategory"];
+                };
+            };
+        };
+    };
+    readonly listContracts: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListContract"];
+                };
+            };
+        };
+    };
+    readonly createContract: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ContractInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseContract"];
+                };
+            };
+        };
+    };
+    readonly getContract: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseContract"];
+                };
+            };
+        };
+    };
+    readonly deleteContract: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description No Content */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly patchContract: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ContractInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseContract"];
+                };
+            };
+        };
+    };
+    readonly attachContractDocument: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** Format: binary */
+                    readonly file: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseContract"];
+                };
+            };
+        };
+    };
+    readonly getDashboard: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseDashboard"];
+                };
+            };
+        };
+    };
+    readonly getDepreciation: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly period: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseDepreciationReport"];
+                };
+            };
+        };
+    };
+    readonly closeDepreciation: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly period: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseDepreciationReport"];
+                };
+            };
+        };
+    };
+    readonly listIncidents: {
+        readonly parameters: {
+            readonly query?: {
+                readonly status?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListIncident"];
+                };
+            };
+        };
+    };
+    readonly reportIncident: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["IncidentInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseIncident"];
+                };
+            };
+        };
+    };
+    readonly getIncident: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseIncident"];
+                };
+            };
+        };
+    };
+    readonly patchIncident: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["IncidentPatch"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseIncident"];
+                };
+            };
+        };
+    };
+    readonly pairLabel: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PairLabel"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    readonly listLots: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListLot"];
+                };
+            };
+        };
+    };
+    readonly createLot: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateLot"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseLot"];
+                };
+            };
+        };
+    };
+    readonly getLot: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseLot"];
+                };
+            };
+        };
+    };
+    readonly listMinutes: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListMinutes"];
+                };
+            };
+        };
+    };
+    readonly listMovements: {
+        readonly parameters: {
+            readonly query?: {
+                readonly kind?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListMovement"];
+                };
+            };
+        };
+    };
+    readonly createMovement: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["MovementInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseMovement"];
+                };
+            };
+        };
+    };
+    readonly getMovement: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseMovement"];
+                };
+            };
+        };
+    };
+    readonly signMovement: {
+        readonly parameters: {
+            readonly query: {
+                readonly signerName: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** Format: binary */
+                    readonly minutes?: string;
+                    /** Format: binary */
+                    readonly signature: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseMovement"];
+                };
+            };
+        };
+    };
+    readonly changeMovementStatus: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["MovementStatusChange"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseMovement"];
+                };
+            };
+        };
+    };
+    readonly onboardAssets: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["Onboard"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseOnboardResult"];
+                };
+            };
+        };
+    };
+    readonly listPrintJobs: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListPrintJob"];
+                };
+            };
+        };
+    };
+    readonly createPrintJob: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreatePrintJob"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePrintJob"];
+                };
+            };
+        };
+    };
+    readonly getPrintJob: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePrintJob"];
+                };
+            };
+        };
+    };
+    readonly scanPublicQr: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly token: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePublicAsset"];
+                };
+            };
+        };
+    };
+    readonly getAssetByQr: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly token: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAsset"];
+                };
+            };
+        };
+    };
+    readonly listRoleUsers: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListRoleUser"];
+                };
+            };
+        };
+    };
+    readonly getRoom: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoom"];
+                };
+            };
+        };
+    };
+    readonly deleteRoom: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description No Content */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly patchRoom: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RoomInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoom"];
+                };
+            };
+        };
+    };
+    readonly listSchools: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListSchool"];
+                };
+            };
+        };
+    };
+    readonly getSchool: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchool"];
+                };
+            };
+        };
+    };
+    readonly listRooms: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListRoom"];
+                };
+            };
+        };
+    };
+    readonly addMachineRoom: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RoomInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoom"];
+                };
+            };
+        };
+    };
+    readonly listSheetLinks: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListSheetLink"];
+                };
+            };
+        };
+    };
+    readonly addSheetLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SheetLinkInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSheetLink"];
+                };
+            };
+        };
+    };
+    readonly deleteSheetLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description No Content */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly listTasks: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListTask"];
+                };
+            };
+        };
+    };
+    readonly patchTask: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["TaskPatch"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseTask"];
                 };
             };
         };

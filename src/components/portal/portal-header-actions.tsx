@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import DevicesRoundedIcon from "@mui/icons-material/DevicesRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
@@ -41,6 +42,7 @@ function workspaceFromPath(pathname: string): Workspace {
   if (segment === "admin") return "ADMIN";
   if (segment === "student") return "STUDENT";
   if (segment === "crm") return "CRM";
+  if (segment === "ams") return "AMS";
   return "TEACHER";
 }
 
@@ -49,6 +51,7 @@ const WORKSPACE_ICONS: Record<Workspace, ReactNode> = {
   TEACHER: <SchoolRoundedIcon sx={{ fontSize: 17, color: "success.main" }} />,
   STUDENT: <MenuBookRoundedIcon sx={{ fontSize: 17, color: "info.main" }} />,
   CRM: <BusinessRoundedIcon sx={{ fontSize: 17, color: "warning.main" }} />,
+  AMS: <DevicesRoundedIcon color="secondary" fontSize="small" />,
 };
 
 const WORKSPACE_LOCAL_PATHS: Record<Workspace, string> = {
@@ -56,6 +59,7 @@ const WORKSPACE_LOCAL_PATHS: Record<Workspace, string> = {
   TEACHER: "/teacher/home",
   STUDENT: "/student",
   CRM: "/",
+  AMS: "/ams",
 };
 
 type PortalHeaderActionsProps = {

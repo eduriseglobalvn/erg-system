@@ -15,6 +15,7 @@ const labels: Record<Workspace, string> = {
   TEACHER: "Teacher",
   STUDENT: "Student",
   CRM: "CRM",
+  AMS: "Thiết bị (AMS)",
 };
 
 export function workspaceCapabilities(

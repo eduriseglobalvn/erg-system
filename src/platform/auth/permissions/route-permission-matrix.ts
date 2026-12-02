@@ -56,7 +56,12 @@ export type RoutePermission =
   | "learning.standards.launch"
   | "enterprise.connectors.read"
   | "enterprise.connectors.manage"
-  | "enterprise.connectors.sync";
+  | "enterprise.connectors.sync"
+  | "ams.read"
+  | "ams.manage"
+  | "ams.delete"
+  | "ams.finance"
+  | "ams.admin";
 
 export type RoutePermissionEntry = {
   readonly path: string;
@@ -160,6 +165,23 @@ function crmEntry(path: string): RoutePermissionEntry {
 
 const STUDENT_PREVIEW_ALTERNATES: readonly RoutePermission[] = ["elearning.student.preview"];
 
+// AMS (IT asset portal). Longest path wins, so the narrower rows below override the /ams base row.
+const amsEntry = (path: string, permission: RoutePermission, resource: string, action: PermissionAction = "read"): RoutePermissionEntry =>
+  ({ path, workspace: "AMS", resource, action, permission, matchChildren: true });
+const AMS_ENTRIES: readonly RoutePermissionEntry[] = [
+  amsEntry("/ams", "ams.read", "ams"),
+  amsEntry("/ams/depreciation", "ams.finance", "ams-finance"),
+  amsEntry("/ams/sheets", "ams.finance", "ams-finance"),
+  amsEntry("/ams/roles", "ams.admin", "ams-admin", "manage"),
+  amsEntry("/ams/catalog", "ams.admin", "ams-admin", "manage"),
+  amsEntry("/ams/timekeeping", "timekeeping.self", "timekeeping", "self"),
+  amsEntry("/ams/activity-log", "ams.admin", "ams-admin", "read"),
+  amsEntry("/ams/lots", "ams.manage", "ams-asset", "create"),
+  amsEntry("/ams/assets/bulk-edit", "ams.manage", "ams-asset", "update"),
+  amsEntry("/ams/handover", "ams.manage", "ams-movement", "create"),
+  amsEntry("/ams/onboard", "ams.manage", "ams-asset", "create"),
+];
+
 export const ROUTE_PERMISSION_MATRIX: readonly RoutePermissionEntry[] = [
   { path: "/admin", workspace: "ADMIN", resource: "admin", action: "manage", permission: "lms.admin" },
   { path: "/admin/profile", workspace: "ADMIN", resource: "account.self", action: "read", permission: "lms.admin" },
@@ -191,6 +213,7 @@ export const ROUTE_PERMISSION_MATRIX: readonly RoutePermissionEntry[] = [
   { path: "/teacher/learning-outcomes", workspace: "TEACHER", resource: "learning-outcomes", action: "read", permission: "learning.outcomes.read" },
   { path: "/student/learning-outcomes", workspace: "STUDENT", resource: "learning-outcomes", action: "read", permission: "learning.outcomes.read" },
   ...crmPaths.map(crmEntry),
+  ...AMS_ENTRIES,
   // Help guide: anyone who can open the portal's home can read its guide.
   { path: "/admin/help", workspace: "ADMIN", resource: "help", action: "read", permission: "lms.admin" },
   { path: "/teacher/help", workspace: "TEACHER", resource: "help", action: "read", permission: "lms.dashboard.read" },
@@ -207,7 +230,7 @@ const nestedRoutePrefixes = new Set(
 
 export function routePermissionForPath(pathname: string, workspace: Workspace): RoutePermissionEntry | undefined {
   const rawPath = normalizePath(pathname);
-  const explicitWorkspace = rawPath.match(/^\/(admin|teacher|student|crm)(?:\/|$)/)?.[1];
+  const explicitWorkspace = rawPath.match(/^\/(admin|teacher|student|crm|ams)(?:\/|$)/)?.[1];
   const expectedWorkspacePrefix = workspace.toLowerCase();
   if (explicitWorkspace && explicitWorkspace !== expectedWorkspacePrefix) return undefined;
   const path = workspace === "ADMIN"

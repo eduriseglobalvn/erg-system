@@ -8,7 +8,7 @@ import { legacyPortalFromWorkspace } from "@/platform/workspaces/legacy-portal-c
 
 export type AccessDeniedWorkspaceTarget = {
   workspace: Workspace;
-  path: "/admin" | "/teacher" | "/student" | "/";
+  path: "/admin" | "/teacher" | "/student" | "/ams" | "/";
   label: string;
   description: string;
   permission: string;
@@ -52,6 +52,13 @@ const WORKSPACE_TARGETS: readonly AccessDeniedWorkspaceTarget[] = [
     description: "Điều hành cơ hội và hoạt động trung tâm",
     permission: "crm.workspace.access",
   },
+  {
+    workspace: "AMS",
+    path: "/ams",
+    label: "Cổng thiết bị (AMS)",
+    description: "Thiết bị, cấp phát, kiểm kê và chấm công",
+    permission: "ams.read",
+  },
 ] as const;
 
 const WORKSPACE_LABELS: Record<Workspace, string> = {
@@ -59,6 +66,7 @@ const WORKSPACE_LABELS: Record<Workspace, string> = {
   TEACHER: "Cổng giáo viên",
   STUDENT: "Cổng học sinh",
   CRM: "Cổng điều hành trung tâm",
+  AMS: "Cổng thiết bị (AMS)",
 };
 
 export function workspaceFromAccessDeniedPortal(value: string | null | undefined): Workspace | undefined {

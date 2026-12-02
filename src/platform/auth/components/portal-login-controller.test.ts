@@ -56,6 +56,18 @@ describe("post-login workspace redirect", () => {
     expect(resolveDefaultPostLoginRedirect(adminAccount, "lcms", session({ workspaces: ["ADMIN"] }))).toBe("/admin");
   });
 
+  it("lands an AMS user, admins included, in AMS on the ams host and nowhere else", () => {
+    const amsAdmin = session({ permissions: ["*"], roles: ["system.super_admin"], workspaces: ["ADMIN", "AMS", "TEACHER"] });
+    vi.stubGlobal("location", new URL("https://ams.erg.edu.vn/login"));
+    try {
+      expect(resolveDefaultPostLoginRedirect(adminAccount, "lms", amsAdmin)).toBe("/ams");
+      expect(resolveDefaultPostLoginRedirect(teacherAccount, "lms", session())).toBe("/teacher");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(resolveDefaultPostLoginRedirect(adminAccount, "lms", amsAdmin)).toBe("/admin");
+  });
+
   it("keeps a teacher-only account in Teacher and a student-only account in Student", () => {
     expect(resolveDefaultPostLoginRedirect(teacherAccount, "lms", session())).toBe("/teacher");
     expect(resolveDefaultPostLoginRedirect(

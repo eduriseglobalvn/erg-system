@@ -24,4 +24,5 @@ export const HELP_PATHS: Record<Workspace, string> = {
   TEACHER: "/teacher/help",
   STUDENT: "/student/help",
   CRM: "/seo/help",
+  AMS: "/ams",
 };
