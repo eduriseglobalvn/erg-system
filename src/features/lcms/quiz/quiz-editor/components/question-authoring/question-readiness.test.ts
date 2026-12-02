@@ -34,6 +34,16 @@ describe("assessQuestionReadiness", () => {
     expect(codes(q({ kind: "single_choice", title: "Chọn hình 2", choices: [ch("a", "", true, img), ch("b", "B")] }), false)).toEqual([]);
   });
 
+  it("flags an image whose upload failed (empty url), in the stem or an answer", () => {
+    const blank = { url: "" };
+    expect(codes(q({ kind: "essay", contentImage: blank } as Partial<Question>))).toEqual(["empty-image"]);
+    expect(codes(q({ kind: "single_choice", choices: [ch("a", "A", true, blank), ch("b", "B")] }))).toEqual(["empty-image"]);
+    expect(codes(q({ kind: "essay" }), true)).toEqual([]);
+    expect(assessQuestionReadiness(q({ kind: "essay" }), { hasQuestionImage: true, hasEmptySlideImage: true }).issues).toEqual([
+      { code: "empty-image", area: "image", message: "Có ảnh chưa tải lên" },
+    ]);
+  });
+
   describe("single_choice", () => {
     const k = { kind: "single_choice" as const };
     it("ready, image-only option counts", () => {
@@ -294,7 +304,7 @@ describe("assessQuestionReadiness", () => {
     it("blank-item and image-only item", () => {
       const blank = { id: "j", label: "", correctTargetId: "t1" };
       expect(codes(q({ ...k, dropTargets: targets, dragDropItems: [items[0], blank] }))).toEqual(["blank-item"]);
-      const withImage = { ...blank, image: { src: "data:image/png;base64,AA==" } as never };
+      const withImage = { ...blank, image: { url: "data:image/png;base64,AA==" } };
       expect(codes(q({ ...k, dropTargets: targets, dragDropItems: [withImage] }))).toEqual([]);
     });
     it("item-group: item points at a group that is gone", () => {
