@@ -14,7 +14,7 @@ const pillSx = { borderRadius: 1, px: 1.5, py: 0.5, fontWeight: "fontWeightMediu
 
 export function ResourceSelectionStep({ model }: { model: AssignHomeworkController }) {
   const {
-    attemptLimit,
+    kind,
     maxDurationMinutes,
     setSelectedLevelId,
     selectedResourceIds,
@@ -40,8 +40,8 @@ export function ResourceSelectionStep({ model }: { model: AssignHomeworkControll
             </Typography>
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-            <Typography component="span" variant="body2" sx={{ ...pillSx, bgcolor: ergEnterpriseTokens.color.primarySofter }}>{attemptLimit} lần làm</Typography>
-            <Typography component="span" variant="body2" sx={{ ...pillSx, border: 1, borderColor: "primary.main" }}>{maxDurationMinutes > 0 ? `${maxDurationMinutes} phút tối đa` : "Không giới hạn thời gian"}</Typography>
+            <Typography component="span" variant="body2" sx={{ ...pillSx, bgcolor: ergEnterpriseTokens.color.primarySofter }}>{kind === "testing" ? "Kiểm tra · 1 lần làm" : "Luyện tập · làm lại thoải mái"}</Typography>
+            {kind === "testing" ? <Typography component="span" variant="body2" sx={{ ...pillSx, border: 1, borderColor: "primary.main" }}>{maxDurationMinutes > 0 ? `${maxDurationMinutes} phút tối đa` : "Không giới hạn thời gian"}</Typography> : null}
           </Box>
         </Box>
       </Box>

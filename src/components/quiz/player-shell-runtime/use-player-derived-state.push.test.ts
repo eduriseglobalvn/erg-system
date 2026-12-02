@@ -52,7 +52,7 @@ describe("usePlayerDerivedState pushed deadline", () => {
     send.mockClear();
     const loadState = practice();
     const { rerender } = renderHook(({ index }) => usePlayerDerivedState({ currentIndex: index, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }), { initialProps: { index: 0 } });
-    expect(topics.at(-1)!.subscribeData?.()).toEqual({ index: 0, hidden: false });
+    expect(topics.at(-1)!.subscribeData?.()).toEqual({ index: 0, hidden: false, openId: expect.any(String) });
     expect(send).toHaveBeenLastCalledWith("presence", { index: 0, hidden: false });
 
     rerender({ index: 1 });

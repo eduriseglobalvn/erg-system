@@ -171,7 +171,7 @@ function mapAssignment(
 ): StudentDashboardAssignment {
   const status = normalizeStatus(assignment, dashboard.summary?.generatedAt);
   const focusNote = dashboard.nextActions?.find((action) => action.targetId === assignment.id)?.label;
-  // Latest handed-in attempt, 0-100: the same score the dashboard average is built from.
+  // Latest handed-in attempt, 0-100. Practice counts the best one (bestScorePercent); a test has only one.
   const scorePercent = typeof assignment.scorePercent === "number" ? Math.round(assignment.scorePercent) : null;
   const submittedLabel = assignment.submittedAt ? formatDateTimeVi(assignment.submittedAt) : "";
 
@@ -191,6 +191,7 @@ function mapAssignment(
     ...(assignment.kind === "PRACTICE" || assignment.kind === "TEST" ? { kind: assignment.kind } : {}),
     estimatedMinutes: assignment.estimatedMinutes ?? null,
     attemptCount: assignment.attemptCount,
+    bestScorePercent: typeof assignment.bestScorePercent === "number" ? Math.round(assignment.bestScorePercent) : null,
     onTime: assignment.onTime ?? null,
     minutesBeforeDue: assignment.minutesBeforeDue ?? null,
     xpReward: assignment.xpReward,

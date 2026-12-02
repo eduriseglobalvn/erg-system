@@ -47,6 +47,12 @@ const PILL = {
 } as const;
 export type PillTone = keyof typeof PILL;
 
+/** Loại bài chip: Kiểm tra on the primary tint, Luyện tập on the success tint. */
+export function KindPill({ assignment }: { assignment: Pick<StudentDashboardAssignment, "kind"> }) {
+  if (!assignment.kind) return null;
+  return <Pill tone={assignment.kind === "TEST" ? "info" : "ok"}>{assignment.kind === "TEST" ? "Kiểm tra" : "Luyện tập"}</Pill>;
+}
+
 /** Rounded status pill: due chip, XP reward, "Không còn XP". */
 export function Pill({ children, icon, tone, block = false }: { children: ReactNode; icon?: ReactNode; tone: PillTone; block?: boolean }) {
   return (

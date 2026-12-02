@@ -130,7 +130,7 @@ describe("live progress over the snapshot", () => {
     const row = withLiveProgress(base, {
       s1: { studentId: "s1", status: "in_progress", answered: 3, total: 10, correct: 2, wrong: 1, index: 4, connected: true, hidden: true, lastActivityAt: new Date(now - 1000).toISOString() },
     }, now);
-    expect(row).toMatchObject({ status: "inprogress", presence: "idle", detail: "Câu 5/10 · 2 đúng · 1 sai", progress: 30 });
+    expect(row).toMatchObject({ status: "inprogress", presence: "away", detail: "Câu 5/10 · 2 đúng · 1 sai", progress: 30 });
   });
 
   test("a hand-in turns the row Đã nộp and a live frame never downgrades one", () => {

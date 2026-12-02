@@ -49,7 +49,14 @@ describe("AssignmentsView", () => {
     expect(container.querySelectorAll(".MuiButton-contained")).toHaveLength(0);
     expect(screen.getByText("Trước hạn 4 ngày")).toBeTruthy();
     expect(screen.getAllByText("9,5").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Xem bài làm" })).toBeTruthy();
+    // training: redo freely (owner rule 02/12/2026)
+    expect(screen.getByRole("button", { name: "Làm lại" })).toBeTruthy();
+  });
+
+  it("submitted Kiểm tra: no redo, only a review", () => {
+    render(<AssignmentsView assignments={[{ ...items[3], kind: "TEST" }]} copy={viCopy} initialFilter="submitted" onOpenAssignment={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Xem lại bài làm" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Làm lại" })).toBeNull();
   });
 
   it("overdue: closed work offers Hỏi cô, not Nộp muộn", () => {

@@ -1,5 +1,8 @@
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
+import { getRequestAccessToken } from "@/lib/api-client/refresh";
 import { getApiBase } from "@/lib/platform";
+import { resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
+import { isBffAuthEnabled } from "@/platform/auth/bff/auth-mode";
 
 export type RealtimeStatus = "connecting" | "open" | "reconnecting" | "failed";
 
@@ -29,9 +32,15 @@ export type RealtimeClientOptions = {
   maxRetries?: number;
   backoffMs?: (attempt: number) => number;
   pingMs?: number;
+  /**
+   * Subprotocols for each connect, read fresh every time. A browser cannot put `Authorization` on a WebSocket
+   * upgrade, so the access token travels as `bearer.<token>` next to `erg` (the protocol the server answers).
+   */
+  protocols?: () => Promise<string[] | undefined>;
 };
 
 export const REALTIME_MAX_RETRIES = 5;
+export const REALTIME_PROTOCOL = "erg";
 // Cloudflare closes a tunnel connection idle for 100 s; a ping keeps it open.
 const PING_MS = 25_000;
 const FAILED_RETRY_MS = 30_000;
@@ -58,6 +67,9 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
   let pingTimer: ReturnType<typeof setInterval> | null = null;
   let attempt = 0;
   let status: RealtimeStatus = "connecting";
+  /** Bumped by every connect/disconnect so a slow `protocols()` from an older connect is dropped. */
+  let generation = 0;
+  let opening = false;
 
   function setStatus(next: RealtimeStatus) {
     status = next;
@@ -83,7 +95,21 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
 
   function connect() {
     setStatus(attempt === 0 ? "connecting" : status === "failed" ? "failed" : "reconnecting");
-    const current = new Impl(options.url);
+    if (!options.protocols) return open(undefined);
+    const mine = ++generation;
+    opening = true;
+    void options
+      .protocols()
+      .catch(() => undefined)
+      .then((protocols) => {
+        if (mine !== generation) return;
+        opening = false;
+        if (topics.size > 0) open(protocols);
+      });
+  }
+
+  function open(protocols: string[] | undefined) {
+    const current = protocols?.length ? new Impl(options.url, protocols) : new Impl(options.url);
     socket = current;
     let heard = true;
     current.onopen = () => {
@@ -137,6 +163,8 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
 
   function disconnect() {
     stopTimers();
+    generation += 1;
+    opening = false;
     const current = socket;
     socket = null;
     attempt = 0;
@@ -146,7 +174,7 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
   return {
     subscribe(topic: string, handlers: TopicHandlers): TopicSubscription {
       topics.set(topic, handlers);
-      if (!socket && !retryTimer) connect();
+      if (!socket && !retryTimer && !opening) connect();
       else {
         if (status === "open") sub(topic, handlers);
         handlers.onStatus?.(status, attempt);
@@ -172,10 +200,20 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
 
 let shared: ReturnType<typeof createRealtimeClient> | null = null;
 
+/** `erg` + `bearer.<token>`: refreshed first when the stored access token expired (it lives 15 minutes). */
+async function socketProtocols(): Promise<string[] | undefined> {
+  if (isBffAuthEnabled()) return undefined; // the cookie session rides on the upgrade by itself
+  const token = await getRequestAccessToken(resolveCurrentPortal(), API_ENDPOINTS.realtime.socket, { auth: "required" });
+  return token ? [REALTIME_PROTOCOL, `bearer.${token}`] : undefined;
+}
+
 /** The tab's shared socket to `/ws`, created on first use. */
 export function realtimeClient() {
   if (!shared) {
-    const client = createRealtimeClient({ url: toWebSocketUrl(getApiBase(), API_ENDPOINTS.realtime.socket) });
+    const client = createRealtimeClient({
+      url: toWebSocketUrl(getApiBase(), API_ENDPOINTS.realtime.socket),
+      protocols: socketProtocols,
+    });
     // Back on the network: reconnect now instead of waiting out the backoff.
     window.addEventListener("online", () => client.retryNow());
     shared = client;

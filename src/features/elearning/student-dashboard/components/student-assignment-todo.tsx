@@ -7,7 +7,7 @@ import Typography from "@mui/material/Typography";
 
 import { formatTimeVi } from "@/domain/formatters/format-date";
 import { formatViNumber } from "@/domain/student-tier/tiers";
-import { Pill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx, type PillTone } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
+import { KindPill, Pill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx, type PillTone } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
   dueChip, dueClock, dueShort, groupSummary, groupTodo, pickResume, progressPercent, type BoardGroup,
@@ -16,12 +16,12 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 84px 120px";
 const CHIP_TONE: Record<"warn" | "muted" | "error", PillTone> = { error: "error", muted: "muted", warn: "warn" };
-const actionLabel = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? "Làm tiếp" : "Bắt đầu");
+const actionLabel = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? "Làm tiếp" : a.kind === "TEST" ? "Bắt đầu làm bài" : "Bắt đầu");
 
 function metaLine(a: StudentDashboardAssignment, mobile: boolean): string {
   const test = a.kind === "TEST";
   const minutes = a.estimatedMinutes ? (test ? `${a.estimatedMinutes} phút` : `khoảng ${a.estimatedMinutes} phút`) : "";
-  return [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : "", mobile ? "" : minutes, test ? "làm 1 lần" : ""].filter(Boolean).join(" · ");
+  return [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : "", mobile ? "" : minutes, test ? "Chỉ được làm 1 lần" : ""].filter(Boolean).join(" · ");
 }
 
 function RowAction({ a, contained, onOpen }: { a: StudentDashboardAssignment; contained: boolean; onOpen: (id: string) => void }) {
@@ -87,7 +87,10 @@ function WebRow({ a, now, contained, onOpen }: { a: StudentDashboardAssignment; 
         <Typography color="textSecondary" sx={{ mt: 0.25 }} variant="caption">{dueClock(a, now)}</Typography>
       </Box>
       <Box>
-        <Typography sx={t.type.small}>{doing ? `Đang làm ${a.answeredCount}/${a.totalQuestions}` : "Chưa làm"}</Typography>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+          <KindPill assignment={a} />
+          <Typography sx={t.type.small}>{doing ? `Đang làm ${a.answeredCount}/${a.totalQuestions}` : "Chưa làm"}</Typography>
+        </Box>
         <Box sx={{ mt: 0.75 }}><ProgressBar label="Tiến độ" percent={progressPercent(a)} /></Box>
       </Box>
       <Box>{a.xpReward ? <Pill tone="info">{`+${formatViNumber(a.xpReward)} XP`}</Pill> : null}</Box>
@@ -109,6 +112,7 @@ function MobileCard({ a, now, contained, onOpen }: { a: StudentDashboardAssignme
         </Box>
       </Box>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1, mt: 0.75 }}>
+        <KindPill assignment={a} />
         {chip ? <Pill icon={<ScheduleRoundedIcon sx={{ fontSize: t.size.iconSm }} />} tone={today ? "warn" : "muted"}>{today ? chip.text : dueShort(a, now)}</Pill> : null}
         {a.xpReward ? <Pill tone="info">{`+${formatViNumber(a.xpReward)} XP`}</Pill> : null}
         <Box sx={{ ml: "auto" }}><RowAction a={a} contained={contained} onOpen={onOpen} /></Box>
@@ -159,7 +163,7 @@ export function TodoBoard({ items, now, mobile, onOpen }: { items: StudentDashbo
       )}
       {!mobile ? (
         <Typography color="textSecondary" variant="caption">
-          Nộp trước hạn được thêm +10 XP. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại được nhưng chỉ tính XP lần nộp đầu.
+          Nộp trước hạn được thêm +10 XP. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất nhưng chỉ tính XP lần nộp đầu.
         </Typography>
       ) : null}
     </>

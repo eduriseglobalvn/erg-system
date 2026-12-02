@@ -3166,6 +3166,22 @@ export interface paths {
         readonly patch: operations["update_2"];
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/assignments/{assignmentId}/attempts/handed-in": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["handedInAttempts"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/assignments/{assignmentId}/attempts/latest-submitted": {
         readonly parameters: {
             readonly query?: never;
@@ -3190,6 +3206,38 @@ export interface paths {
             readonly cookie?: never;
         };
         readonly get: operations["assignmentProgress_1"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/assignments/{assignmentId}/progress/questions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["questions"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/assignments/{assignmentId}/progress/students/{studentId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["student"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -5924,6 +5972,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseAttemptLogResponse: {
+            readonly data?: components["schemas"]["AttemptLogResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseAttemptResponse: {
             readonly data?: components["schemas"]["AttemptResponse"];
             readonly errors?: unknown;
@@ -7321,6 +7380,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseLiveProgressQuestions: {
+            readonly data?: components["schemas"]["LiveProgressQuestions"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseLot: {
             readonly data?: components["schemas"]["Lot"];
             readonly errors?: unknown;
@@ -8119,6 +8189,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseStudentActivity: {
+            readonly data?: components["schemas"]["StudentActivity"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseStudentAssignmentListResponse: {
             readonly data?: components["schemas"]["StudentAssignmentListResponse"];
             readonly errors?: unknown;
@@ -8615,6 +8696,7 @@ export interface components {
             /** Format: date-time */
             readonly dueAt?: string;
             readonly id?: string;
+            readonly kind?: string;
             readonly offlineAllowed?: boolean;
             readonly quizId?: string;
             readonly recipientMode?: string;
@@ -8657,6 +8739,15 @@ export interface components {
             readonly status?: string;
             readonly tenantId?: string;
         };
+        readonly AttemptActivityEntry: {
+            readonly at?: string;
+            readonly mark?: string;
+            /** Format: int64 */
+            readonly ms?: number;
+            /** Format: int32 */
+            readonly question?: number;
+            readonly type?: string;
+        };
         readonly AttemptAnswer: {
             readonly answer?: unknown;
             /** Format: date-time */
@@ -8681,6 +8772,39 @@ export interface components {
             readonly operationId?: string;
             readonly packageHash?: string;
             readonly quizVersion?: string;
+        };
+        readonly AttemptLogEntry: {
+            readonly attemptId?: string;
+            readonly best?: boolean;
+            /** Format: int64 */
+            readonly correctCount?: number;
+            /** Format: int32 */
+            readonly durationSeconds?: number;
+            readonly latest?: boolean;
+            /** Format: double */
+            readonly maxScore?: number;
+            /** Format: int32 */
+            readonly number?: number;
+            /** Format: double */
+            readonly percent?: number;
+            /** Format: double */
+            readonly score?: number;
+            /** Format: date-time */
+            readonly submittedAt?: string;
+            /** Format: int32 */
+            readonly totalQuestions?: number;
+        };
+        readonly AttemptLogResponse: {
+            readonly assignmentId?: string;
+            /** Format: int32 */
+            readonly attemptCount?: number;
+            readonly attempts?: readonly components["schemas"]["AttemptLogEntry"][];
+            /** Format: double */
+            readonly bestPercent?: number;
+            readonly kind?: string;
+            /** Format: double */
+            readonly latestPercent?: number;
+            readonly studentId?: string;
         };
         readonly AttemptPolicySnapshotResponse: {
             readonly assignmentId?: string;
@@ -9583,6 +9707,7 @@ export interface components {
             /** Format: date-time */
             readonly dueAt?: string;
             readonly groupId?: string;
+            readonly kind?: string;
             /** Format: int32 */
             readonly maxDurationMinutes?: number;
             readonly offlineAllowed?: boolean;
@@ -10746,6 +10871,10 @@ export interface components {
             /** Format: int64 */
             readonly version?: number;
         };
+        readonly LiveProgressQuestions: {
+            readonly attempts?: readonly components["schemas"]["StudentAnswers"][];
+            readonly versions?: readonly components["schemas"]["VersionQuestions"][];
+        };
         readonly LoginAttemptResponse: {
             readonly attemptedEmail?: string;
             readonly continentCode?: string;
@@ -11470,6 +11599,20 @@ export interface components {
             readonly correct?: boolean;
             readonly id?: string;
             readonly label?: string;
+        };
+        readonly QuestionDigest: {
+            readonly answerKey?: {
+                readonly [key: string]: unknown;
+            };
+            readonly body?: {
+                readonly [key: string]: unknown;
+            };
+            readonly gradingPolicy?: string;
+            readonly kind?: string;
+            /** Format: int32 */
+            readonly number?: number;
+            readonly points?: number;
+            readonly questionId?: string;
         };
         readonly QuestionOutcome: {
             /** Format: double */
@@ -12373,6 +12516,32 @@ export interface components {
             readonly packageId: string;
             readonly quizId: string;
         };
+        readonly StudentActivity: {
+            readonly attemptId?: string;
+            /** Format: int64 */
+            readonly awayMs?: number;
+            readonly lastClosedAt?: string;
+            readonly lastOpenedAt?: string;
+            readonly leftAt?: string;
+            readonly log?: readonly components["schemas"]["AttemptActivityEntry"][];
+            /** Format: int32 */
+            readonly opens?: number;
+            readonly startedAt?: string;
+            readonly status?: string;
+            readonly studentId?: string;
+            readonly submittedAt?: string;
+            /** Format: int32 */
+            readonly tabLeaves?: number;
+        };
+        readonly StudentAnswers: {
+            readonly answers?: {
+                readonly [key: string]: unknown;
+            };
+            readonly attemptId?: string;
+            readonly quizVersionId?: string;
+            readonly status?: string;
+            readonly studentId?: string;
+        };
         readonly StudentAssignmentListResponse: {
             readonly hasNext?: boolean;
             readonly items?: readonly components["schemas"]["AssignmentResponse"][];
@@ -12781,6 +12950,7 @@ export interface components {
             readonly attemptLimit?: number;
             /** Format: date-time */
             readonly dueAt?: string;
+            readonly kind?: string;
             /** Format: int32 */
             readonly maxDurationMinutes?: number;
             readonly offlineAllowed?: boolean;
@@ -13011,6 +13181,10 @@ export interface components {
         readonly ValidationResultResponse: {
             readonly errors?: readonly components["schemas"]["ValidationErrorResponse"][];
             readonly valid?: boolean;
+        };
+        readonly VersionQuestions: {
+            readonly questions?: readonly components["schemas"]["QuestionDigest"][];
+            readonly quizVersionId?: string;
         };
         readonly VersionRequest: {
             /** Format: int64 */
@@ -18921,6 +19095,30 @@ export interface operations {
             };
         };
     };
+    readonly handedInAttempts: {
+        readonly parameters: {
+            readonly query?: {
+                readonly studentId?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly assignmentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAttemptLogResponse"];
+                };
+            };
+        };
+    };
     readonly latestSubmittedAttempt: {
         readonly parameters: {
             readonly query?: never;
@@ -18961,6 +19159,51 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseAssignmentProgressResponse"];
+                };
+            };
+        };
+    };
+    readonly questions: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly assignmentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseLiveProgressQuestions"];
+                };
+            };
+        };
+    };
+    readonly student: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly assignmentId: string;
+                readonly studentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseStudentActivity"];
                 };
             };
         };

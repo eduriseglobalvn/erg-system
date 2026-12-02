@@ -1,19 +1,15 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
-import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
@@ -22,6 +18,7 @@ import {
   type LmsAssignmentProgressWorkspace,
 } from "@/features/lms/api/lms-assignment-progress-api";
 import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/api/lms-assignment-command-query";
+import { useLiveProgressQuestions } from "@/features/lms/api/lms-live-progress-api";
 import {
   useAssignmentReportQuery,
   useQuizQuestionAnalyticsQuery,
@@ -36,7 +33,6 @@ import { getDefaultTenantId } from "@/lib/graphql-client";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
-import { ErgTable } from "@/components/erg-mui/erg-table";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
@@ -46,55 +42,31 @@ import { AssignmentProgressMobile } from "@/features/lms/components/assignment-p
 import {
   livePresence,
   useAssignmentLiveProgress,
-  type LivePresence,
   type LiveProgressRow,
   type LiveRows,
 } from "@/features/lms/components/assignment-progress-live";
 import { ManualGradingDialog } from "@/features/lms/components/manual-grading-dialog";
 import { QuestionMarksMatrix, QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
+import { useRemindPending } from "@/features/lms/components/assignment-progress-mobile/use-remind-pending";
+import { reviewsByStudent, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
+import { LiveQuestionsView } from "@/features/lms/components/live-progress/live-questions-view";
+import { activityNote, LiveStudentsTable, ProgressStatusBadge } from "@/features/lms/components/live-progress/live-students-table";
+import {
+  byAttention,
+  matchesFilter,
+  needsAttention,
+  type ProgressFilter,
+  type ProgressStatus,
+  type StudentProgressRow,
+} from "@/features/lms/components/live-progress/progress-row";
+import { StudentProgressDrawer, type ClassWrong } from "@/features/lms/components/live-progress/student-progress-drawer";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
+import { ASSIGNMENT_KIND_OPTIONS, assignmentKindOf } from "@/features/lms/components/assignment-kind";
 import { AssignmentProgressExportControl } from "@/features/reporting/components/assignment-progress-export-control";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-type ProgressStatus = "completed" | "inprogress" | "notstarted";
-
-type StudentProgressRow = {
-  id: string;
-  name: string;
-  /** Account id for notifications; absent when the source has none. */
-  userId?: string;
-  className: string;
-  progress: number;
-  score: number | null;
-  scoreMax?: number;
-  status: ProgressStatus;
-  timestamp: string;
-  /** Live only, while the attempt runs: working / tab idle or hidden / player closed. */
-  presence?: LivePresence;
-  /** Live only: "Câu 3/10 · 2 đúng · 1 sai". */
-  detail?: string;
-  /** Live only: per-question codes in quiz order (assignment-progress-marks). */
-  marks?: string;
-  /** Live only: 0-based question the player shows while connected. */
-  current?: number;
-};
-
 type ProgressView = "students" | "questions";
-
-const allStatusValue = "all";
-
-const progressStatusCopy: Record<ProgressStatus, string> = {
-  completed: "Đã nộp",
-  inprogress: "Đang làm",
-  notstarted: "Chưa mở",
-};
-
-const presenceCopy: Record<LivePresence, { label: string; tone: "warning" | "neutral" | "error" }> = {
-  active: { label: "Đang làm", tone: "warning" },
-  idle: { label: "Đang treo", tone: "neutral" },
-  left: { label: "Đã thoát", tone: "error" },
-};
 
 export function HomeworkProgressPage({
   selectedClass,
@@ -111,7 +83,7 @@ export function HomeworkProgressPage({
 }) {
   const [selectedRunId, setSelectedRunId] = useState(initialRunId || runs[0]?.id || "");
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ProgressStatus | typeof allStatusValue>(allStatusValue);
+  const [statusFilter, setStatusFilter] = useState<ProgressFilter>("all");
   const apiBacked = hasApiBase();
   const isMobile = useLmsMobileBreakpoint("(max-width: 767px)");
   const tenantId = getDefaultTenantId();
@@ -134,6 +106,8 @@ export function HomeworkProgressPage({
   const assignmentReportQuery = useAssignmentReportQuery(apiBacked ? selectedRunId : "");
   // Live frames go on top of the snapshot above; "Làm mới" stays for scores (graded server-side, cached 30 s).
   const live = useAssignmentLiveProgress(apiBacked && selectedRunId ? selectedRunId : null);
+  // Answers behind the marks (teacher only, with keys): desktop chips, the drawer and "Theo câu hỏi".
+  const answersQuery = useLiveProgressQuestions(apiBacked && selectedRunId && !isMobile ? selectedRunId : null);
 
   const selectedRun = runs.find((run) => run.id === selectedRunId) ?? runs[0];
   const selectedQuizVersionId = resolveSelectedQuizVersionId(selectedRun, progressQuery.data);
@@ -175,25 +149,35 @@ export function HomeworkProgressPage({
     () => (apiBacked ? snapshotRows.map((row) => withLiveProgress(row, live.rows, live.now)) : fallbackRows),
     [apiBacked, snapshotRows, live.rows, live.now, fallbackRows],
   );
+  const reviews = useMemo(() => reviewsByStudent(answersQuery.data), [answersQuery.data]);
+  const questionSummaries = useMemo(() => summarizeQuestions(reviews), [reviews]);
+  const classWrong: ClassWrong = useMemo(
+    () => new Map(questionSummaries.map((question) => [question.questionId, { wrong: question.wrong, answered: question.answered }])),
+    [questionSummaries],
+  );
+  const reviewsOf = (row: StudentProgressRow) => reviews.get(row.id) ?? (row.userId ? reviews.get(row.userId) : undefined);
   // Essay answers wait for the teacher: the row of such a hand-in opens the grading dialog (BUG-D-004).
   const reviewAttempts = useMemo(() => reviewAttemptsByStudent(progressQuery.data), [progressQuery.data]);
-  const reviewAttemptOf = (row: StudentProgressRow) => reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
   const [grading, setGrading] = useState<{ attemptId: string; studentName: string } | null>(null);
+  const gradeAction = (row: Pick<StudentProgressRow, "id" | "name" | "userId">) => {
+    const attemptId = reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
+    return attemptId ? () => setGrading({ attemptId, studentName: row.name }) : undefined;
+  };
   const [editingTiming, setEditingTiming] = useState(false);
   const [view, setView] = useState<ProgressView>("students");
+  const [openStudentId, setOpenStudentId] = useState<string | null>(null);
+  const openRow = openStudentId ? progressRows.find((row) => row.id === openStudentId || row.userId === openStudentId) : undefined;
   const hasMarks = progressRows.some((row) => row.marks);
+  const canViewQuestions = hasMarks || questionSummaries.length > 0;
+  const attentionCount = progressRows.filter(needsAttention).length;
   const filteredRows = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return progressRows.filter((row) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        row.name.toLowerCase().includes(normalizedSearch) ||
-        row.className.toLowerCase().includes(normalizedSearch);
-
-      return matchesSearch && (statusFilter === allStatusValue || row.status === statusFilter);
-    });
+    return byAttention(progressRows.filter((row) =>
+      (!normalizedSearch || row.name.toLowerCase().includes(normalizedSearch) || row.className.toLowerCase().includes(normalizedSearch))
+      && matchesFilter(row, statusFilter)));
   }, [progressRows, searchTerm, statusFilter]);
+  const pendingRows = useMemo(() => progressRows.filter((row) => row.status !== "completed"), [progressRows]);
+  const reminder = useRemindPending(pendingRows, selectedRun?.title ?? "");
   const { total, completed, inProgress, notStarted } = progressCounts(
     progressRows,
     progressQuery.data,
@@ -222,10 +206,7 @@ export function HomeworkProgressPage({
       <AssignmentProgressMobile
         classLabel={selectedClass?.className}
         counts={{ completed, inProgress, needsReview: needsReviewCount, notStarted, total }}
-        gradeAction={(row) => {
-          const attemptId = reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
-          return attemptId ? () => setGrading({ attemptId, studentName: row.name }) : undefined;
-        }}
+        gradeAction={gradeAction}
         liveBadge={liveBadge}
         onBack={onBack}
         onRefresh={refresh}
@@ -251,6 +232,7 @@ export function HomeworkProgressPage({
     selectedRun?.dueLabel,
     questionAnalyticsSummary ? `${questionAnalyticsSummary.questionCount} câu · đúng TB ${questionAnalyticsSummary.averageCorrectRate}%` : "",
   ].filter(Boolean).join(" · ");
+  const names = new Map(progressRows.flatMap((row) => [[row.id, row.name], ...(row.userId ? [[row.userId, row.name]] : [])] as Array<[string, string]>));
 
   return (
     // The page title comes from TeacherPageFrame (route); this strip keeps the numbers and actions.
@@ -264,21 +246,24 @@ export function HomeworkProgressPage({
           studentName={grading.studentName}
         />
       ) : null}
+      {openRow && selectedRunId ? (
+        <StudentProgressDrawer
+          assignmentId={selectedRunId}
+          assignmentTitle={selectedRun?.title ?? ""}
+          classWrong={classWrong}
+          key={openRow.id}
+          onClose={() => setOpenStudentId(null)}
+          reviews={reviewsOf(openRow)}
+          row={openRow}
+        />
+      ) : null}
       <Paper component="section" variant="outlined" sx={{ ...panelSx, flexShrink: 0, px: 2, py: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Box component="dl" sx={{ m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 } }}>
-            <ProgressStat label="Sĩ số" value={String(total)} />
-            <ProgressStat label="Đã nộp" value={`${completed}/${total}`} hint={total ? `${completedPct}%` : undefined} />
-            <ProgressStat label="Đang làm" value={String(inProgress)} />
-            <ProgressStat label="Chưa mở" value={String(notStarted)} />
-          </Box>
-          <LinearProgress
-            variant="determinate"
-            value={completedPct}
-            color="success"
-            aria-label={`Đã nộp ${completedPct}%`}
-            sx={{ mt: 0.75, height: 6, maxWidth: 480, borderRadius: 0.75, bgcolor: "action.hover" }}
-          />
+        <Box component="dl" sx={{ flex: 1, minWidth: 0, m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 } }}>
+          <ProgressStat label="Sĩ số" value={String(total)} />
+          <ProgressStat label="Đã nộp" value={`${completed}/${total}`} hint={total ? `${completedPct}%` : undefined} />
+          <ProgressStat label="Đang làm" value={String(inProgress)} />
+          <ProgressStat label="Chưa mở" value={String(notStarted)} />
+          {attentionCount ? <ProgressStat label="Cần chú ý" value={String(attentionCount)} /> : null}
         </Box>
         <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", gap: 1 }}>
           {liveBadge}
@@ -304,6 +289,15 @@ export function HomeworkProgressPage({
           <Button variant="text" size="small" onClick={onBack}>
             Về trang bài tập
           </Button>
+          {apiBacked && pendingRows.length ? (
+            <Tooltip title={reminder.disabledReason} disableHoverListener={!reminder.disabledReason}>
+              <span>
+                <ErgButton disabled={Boolean(reminder.disabledReason)} loading={reminder.isPending} onClick={reminder.remind} size="small" startIcon={<NotificationsActiveOutlinedIcon />} variant="contained">
+                  {`Nhắc ${pendingRows.length} em chưa nộp`}
+                </ErgButton>
+              </span>
+            </Tooltip>
+          ) : null}
         </Box>
       </Paper>
 
@@ -348,7 +342,10 @@ export function HomeworkProgressPage({
 
         <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, minWidth: 0, flexDirection: "column" }}>
           <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", px: 2, pt: 1.5, pb: 1 }}>
-            <Typography variant="subtitle1" component="h2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+              <Typography variant="subtitle1" component="h2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
+              {selectedRun ? <AssignmentKindChip kind={selectedRun.kind} /> : null}
+            </Stack>
             {runMeta || needsReviewCount > 0 ? (
               <Typography variant="body2" sx={{ color: "text.secondary" }}>
                 {runMeta}
@@ -360,20 +357,7 @@ export function HomeworkProgressPage({
               </Typography>
             ) : null}
             <Box sx={{ mt: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-              <Tabs
-                value={statusFilter}
-                onChange={(_, value: ProgressStatus | typeof allStatusValue) => setStatusFilter(value)}
-                variant="scrollable"
-                scrollButtons={false}
-                aria-label="Lọc theo trạng thái"
-                sx={{ ...ergChipTabsSx, flex: "0 1 auto" }}
-              >
-                <Tab value={allStatusValue} label="Tất cả" />
-                <Tab value="completed" label="Đã nộp" />
-                <Tab value="inprogress" label="Đang làm" />
-                <Tab value="notstarted" label="Chưa mở" />
-              </Tabs>
-              {hasMarks ? (
+              {canViewQuestions ? (
                 <Tabs
                   value={view}
                   onChange={(_, value: ProgressView) => setView(value)}
@@ -386,6 +370,22 @@ export function HomeworkProgressPage({
                   <Tab value="questions" label="Theo câu hỏi" />
                 </Tabs>
               ) : null}
+              {view === "students" || !canViewQuestions ? (
+                <Tabs
+                  value={statusFilter}
+                  onChange={(_, value: ProgressFilter) => setStatusFilter(value)}
+                  variant="scrollable"
+                  scrollButtons={false}
+                  aria-label="Lọc theo trạng thái"
+                  sx={{ ...ergChipTabsSx, flex: "0 1 auto" }}
+                >
+                  <Tab value="all" label="Tất cả" />
+                  <Tab value="attention" label={`Cần chú ý (${attentionCount})`} />
+                  <Tab value="inprogress" label="Đang làm" />
+                  <Tab value="completed" label="Đã nộp" />
+                  <Tab value="notstarted" label="Chưa mở" />
+                </Tabs>
+              ) : null}
               <ErgSearchField
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
@@ -395,69 +395,36 @@ export function HomeworkProgressPage({
             </Box>
           </Box>
 
-          {hasMarks && view === "questions" ? (
+          {canViewQuestions && view === "questions" ? (
             <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
-              <QuestionMarksMatrix rows={filteredRows} />
+              {questionSummaries.length
+                ? <LiveQuestionsView names={names} onOpenStudent={setOpenStudentId} questions={questionSummaries} />
+                : <QuestionMarksMatrix rows={filteredRows} />}
             </Box>
           ) : (
           <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
             <Box component="ul" sx={{ m: 0, listStyle: "none", display: { xs: "grid", lg: "none" }, gap: 1, p: 1.5 }}>
-              {filteredRows.map((row) => (
-                <Box component="li" key={row.id} sx={{ border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.control}px`, bgcolor: "background.paper", p: 1.5 }}>
-                  <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" noWrap sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</Typography>
-                      <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>{[row.className, row.detail, row.timestamp].filter(Boolean).join(" · ")}</Typography>
-                    </Box>
-                    <ProgressStatusBadge row={row} />
-                  </Box>
-                  <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1 }}>
-                    <ProgressBar row={row} />
-                    <Typography variant="body2" sx={{ width: 64, textAlign: "right", fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
-                  </Box>
-                  {row.marks ? <Box sx={{ mt: 1 }}><QuestionMarksStrip current={row.current} marks={row.marks} /></Box> : null}
-                </Box>
-              ))}
-            </Box>
-            <ErgTable sx={{ display: { xs: "none", lg: "table" }, minWidth: 760 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Học sinh</TableCell>
-                  <TableCell>Lớp</TableCell>
-                  <TableCell>Tiến độ</TableCell>
-                  <TableCell align="center">Điểm</TableCell>
-                  <TableCell>Trạng thái</TableCell>
-                  <TableCell>Hoạt động cuối</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filteredRows.map((row) => (
-                  <TableRow key={row.id} hover>
-                    <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{row.name}</TableCell>
-                    <TableCell sx={{ color: "text.secondary" }}>{row.className}</TableCell>
-                    <TableCell>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <ProgressBar row={row} />
+              {filteredRows.map((row) => {
+                const note = activityNote(row);
+                return (
+                  <Box component="li" key={row.id} sx={{ border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.control}px`, bgcolor: "background.paper", p: 1.5 }}>
+                    <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Button onClick={() => setOpenStudentId(row.id)} size="small" variant="text" sx={{ fontWeight: "fontWeightMedium", minWidth: 0, px: 0.5 }}>{row.name}</Button>
+                        <Typography variant="body2" noWrap sx={{ color: "text.secondary", px: 0.5 }}>{[row.className, row.detail ?? `${row.progress}%`, row.timestamp].filter(Boolean).join(" · ")}</Typography>
+                        {note ? <Typography variant="caption" component="p" sx={{ color: "error.main", px: 0.5 }}>{note}</Typography> : null}
                       </Box>
-                      {row.detail ? <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>{row.detail}</Typography> : null}
-                      {row.marks ? <Box sx={{ mt: 0.5, maxWidth: 420 }}><QuestionMarksStrip current={row.current} marks={row.marks} size={12} /></Box> : null}
-                    </TableCell>
-                    <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row)}</TableCell>
-                    <TableCell>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
                         <ProgressStatusBadge row={row} />
-                        {reviewAttemptOf(row) ? (
-                          <Button size="small" variant="outlined" onClick={() => setGrading({ attemptId: reviewAttemptOf(row) ?? "", studentName: row.name })}>
-                            Chấm bài
-                          </Button>
-                        ) : null}
+                        <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
                       </Box>
-                    </TableCell>
-                    <TableCell sx={{ color: "text.secondary" }}>{row.timestamp}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </ErgTable>
+                    </Box>
+                    {row.marks ? <Box sx={{ mt: 1 }}><QuestionMarksStrip current={row.current} marks={row.marks} /></Box> : null}
+                  </Box>
+                );
+              })}
+            </Box>
+            <LiveStudentsTable classWrong={classWrong} onGrade={gradeAction} onOpen={(row) => setOpenStudentId(row.id)} reviewsOf={reviewsOf} rows={filteredRows} />
             {filteredRows.length === 0 ? (
               <Typography variant="body2" sx={{ p: 4, textAlign: "center", color: "text.secondary" }}>
                 {progressRows.length ? "Không có học sinh khớp bộ lọc." : "Chưa có học sinh nào trong bài này."}
@@ -587,6 +554,8 @@ export function withLiveProgress(row: StudentProgressRow, liveRows: LiveRows, no
     ...row,
     status: "inprogress",
     presence,
+    opens: live.opens,
+    tabLeaves: live.tabLeaves,
     detail: [position, tally].filter(Boolean).join(" · ") || undefined,
     progress: total ? Math.round(Math.min(answered / total, 1) * 100) : row.progress,
     timestamp,
@@ -707,30 +676,15 @@ function ProgressStat({ label, value, hint }: { label: string; value: string; hi
   );
 }
 
-function ProgressStatusBadge({ row }: { row: Pick<StudentProgressRow, "presence" | "status"> }) {
-  const { label, tone } = row.status === "inprogress" && row.presence
-    ? presenceCopy[row.presence]
-    : { label: progressStatusCopy[row.status], tone: row.status === "completed" ? "success" : row.status === "inprogress" ? "warning" : "neutral" } as const;
-  return <ErgStatusChip dot={false} tone={tone} label={label} sx={{ flexShrink: 0 }} />;
-}
-
 /** Whether the rows follow the students live; when not, "Làm mới" is the way to update them. */
 function LiveBadge({ status }: { status: RealtimeStatus }) {
   const [label, tone] = status === "open" ? ["Trực tiếp", "success"] as const : status === "connecting" ? ["Đang kết nối", "neutral"] as const : ["Mất kết nối", "error"] as const;
   return <ErgStatusChip tone={tone} label={label} sx={{ flexShrink: 0 }} />;
 }
 
-function ProgressBar({ row }: { row: StudentProgressRow }) {
-  return (
-    <>
-      <LinearProgress
-        variant="determinate"
-        value={row.progress}
-        color={row.status === "completed" ? "success" : "warning"}
-        aria-label={`Tiến độ ${row.name}`}
-        sx={{ height: 8, flex: 1, borderRadius: 0.75, bgcolor: "action.hover" }}
-      />
-      <Typography variant="body2" sx={{ width: 40, textAlign: "right", color: "text.secondary", fontWeight: "fontWeightBold" }}>{row.progress}%</Typography>
-    </>
-  );
+/** Luyện tập / Kiểm tra, as the teacher chose when assigning; anything not marked testing is training (server default). */
+export function AssignmentKindChip({ kind }: { kind?: string | null }) {
+  const value = assignmentKindOf(kind);
+  const label = ASSIGNMENT_KIND_OPTIONS.find((option) => option.value === value)?.label ?? "";
+  return <ErgStatusChip tone={value === "testing" ? "info" : "success"} label={label} sx={{ flexShrink: 0 }} />;
 }

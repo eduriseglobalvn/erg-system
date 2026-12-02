@@ -160,6 +160,10 @@ export const API_ENDPOINTS = {
     assignments: "/api/v1/lms/assignments" satisfies ContractPath,
     assignment: (assignmentId: string) => path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}`),
     assignmentRecipients: (assignmentId: string) => path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/recipients`),
+    // Teacher only: carries answer keys.
+    assignmentProgressQuestions: (assignmentId: string) => path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/questions`),
+    assignmentProgressStudent: (assignmentId: string, studentId: string) =>
+      path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/students/${encodeApiPathSegment(studentId)}`),
     attempts: "/api/v1/lms/attempts" satisfies ContractPath,
     attemptAnswer: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}`),
     attemptAnswerGrade: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}/grade`),
@@ -176,6 +180,8 @@ export const API_ENDPOINTS = {
     },
     attemptLatestSubmitted: (assignmentId: string) =>
       path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/attempts/latest-submitted`),
+    assignmentHandedInAttempts: (assignmentId: string, studentId: string) =>
+      `${path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/attempts/handed-in`)}?studentId=${encodeURIComponent(studentId)}` as ContractPath,
     quizStudents: (quizId: string) => path(`/api/v1/lms/quizzes/${encodeApiPathSegment(quizId)}/students`),
     studentCredentialReset: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/reset-credential`),
     studentLoginLock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-lock`),

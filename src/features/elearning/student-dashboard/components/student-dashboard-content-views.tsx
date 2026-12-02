@@ -122,6 +122,7 @@ export function AccountView({ account, className, copy, profile, onHelpOpen, onS
   const isGuest = !account;
   const name = nameWithoutTags(account?.name ?? profile.name);
   const isStudentSession = account?.viewerKind === "student";
+  const canChangePassword = isStudentSession || Boolean(account?.learnerPortal);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const classLine = [className ||(isStudentSession ? profile.className : ""), isStudentSession ? account?.schoolName : ""].filter(Boolean).join(" · ");
   const lastLogin = account ? formatDateTimeVi(account.loggedInAt) : "";
@@ -159,10 +160,10 @@ export function AccountView({ account, className, copy, profile, onHelpOpen, onS
         <Paper sx={accountCardSx}>
           <Typography variant="subtitle1">Mật khẩu</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-            {isStudentSession ? "Em có thể tự đổi mật khẩu (ít nhất 6 ký tự). Quên mật khẩu thì báo giáo viên để được cấp lại." : "Quên mật khẩu thì báo giáo viên để được cấp lại."}
+            {canChangePassword ? "Em có thể tự đổi mật khẩu (ít nhất 6 ký tự). Quên mật khẩu thì báo giáo viên để được cấp lại." : "Quên mật khẩu thì báo giáo viên để được cấp lại."}
           </Typography>
-          {isStudentSession ? <Button variant="outlined" startIcon={<KeyIcon />} onClick={() => setPasswordOpen(true)} sx={{ mt: 1.5 }}>Đổi mật khẩu</Button> : null}
-          <StudentChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
+          {canChangePassword ? <Button variant="outlined" startIcon={<KeyIcon />} onClick={() => setPasswordOpen(true)} sx={{ mt: 1.5 }}>Đổi mật khẩu</Button> : null}
+          <StudentChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} portal={account?.learnerPortal} />
         </Paper>
       )}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ flexWrap: "wrap" }}>

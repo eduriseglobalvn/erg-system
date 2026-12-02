@@ -8,10 +8,10 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { formatViNumber } from "@/domain/student-tier/tiers";
-import { ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
+import { KindPill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
-  beforeDueLabel, percentBand, rawScoreLabel, score10, scoreBand, scorePercent, shortDateTime, submittedStats, type ScoreBand,
+  beforeDueLabel, countedScore10, countedTen, percentBand, rawScoreLabel, score10, scoreBand, scorePercent, shortDateTime, submittedStats, type ScoreBand,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -26,6 +26,18 @@ const BAND_TILE: Record<ScoreBand, { bg: string; fg: string }> = {
 const BAR_COLOR = { ok: t.color.success, primary: t.color.primary, warning: t.color.warning } as const;
 
 const attemptsLabel = (a: StudentDashboardAssignment) => `${a.attemptCount && a.attemptCount > 0 ? a.attemptCount : 1} lần`;
+// Owner rule 02/12/2026: practice is redone freely and counts the best; a test is one attempt and only reviewed.
+const practice = (a: StudentDashboardAssignment) => a.kind !== "TEST";
+const actionText = (a: StudentDashboardAssignment) => (practice(a) ? "Làm lại" : "Xem lại bài làm");
+const actionNote = (a: StudentDashboardAssignment) => (practice(a) ? "Làm lại bao nhiêu lần cũng được" : "Bài kiểm tra không làm lại được");
+const countedBand = (a: StudentDashboardAssignment) => {
+  const ten = countedTen(a);
+  return ten === null ? null : scoreBand(ten, 10);
+};
+/** Practice with more than one hand-in: "Cao nhất 8,5 · Gần nhất 7". */
+const practiceScores = (a: StudentDashboardAssignment) =>
+  practice(a) && a.bestScorePercent != null && score10(a) ? `Cao nhất ${countedScore10(a)} · Gần nhất ${score10(a)}` : "";
+const attemptsText = (a: StudentDashboardAssignment) => (practice(a) ? `Đã làm ${attemptsLabel(a)}` : "Đã nộp");
 const meta = (a: StudentDashboardAssignment) => [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : ""].filter(Boolean).join(" · ");
 const correctText = (a: StudentDashboardAssignment) => (a.correctCount != null && a.totalQuestions ? `${a.correctCount}/${a.totalQuestions}` : "");
 
@@ -69,7 +81,7 @@ function WebKpis({ average, items }: { average: BoardAverage; items: StudentDash
         <Box sx={{ display: "grid", gap: 0.5, minWidth: 0 }}>
           <Typography color="textSecondary" variant="caption">Điểm trung bình</Typography>
           <Box sx={{ alignItems: "baseline", display: "flex", gap: 0.25 }}><Big>{avg.averageTen}</Big><Unit>/10</Unit></Box>
-          <Typography color="textSecondary" variant="caption">{`${avg.count} bài · lần nộp gần nhất`}</Typography>
+          <Typography color="textSecondary" variant="caption">{`${avg.count} bài · luyện tập lấy điểm cao nhất`}</Typography>
         </Box>
       </Box>
       {s.correct ? (
@@ -79,7 +91,7 @@ function WebKpis({ average, items }: { average: BoardAverage; items: StudentDash
       ) : null}
       {best ? (
         <Kpi note={<Typography color="textSecondary" noWrap variant="caption">{`${best.title}${bestCorrect}`}</Typography>} title="Bài cao nhất">
-          <Big color={BAND_COLOR[scoreBand(best.score!, best.maxScore!)]}>{score10(best)}</Big><Unit>/10</Unit>
+          <Big color={BAND_COLOR[countedBand(best)!]}>{countedScore10(best)}</Big><Unit>/10</Unit>
         </Kpi>
       ) : null}
       {s.onTime ? (
@@ -93,7 +105,7 @@ function WebKpis({ average, items }: { average: BoardAverage; items: StudentDash
 
 function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: string) => void }) {
   const percent = scorePercent(a);
-  const band = a.score !== null && a.maxScore ? scoreBand(a.score, a.maxScore) : null;
+  const band = countedBand(a);
   const before = beforeDueLabel(a);
   return (
     <Box data-design="submitted-row" sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", columnGap: 2, display: "grid", gridTemplateColumns: WEB_COLUMNS, px: 2, py: 1.5 }}>
@@ -121,29 +133,37 @@ function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: str
         {band ? (
           <>
             <Box sx={{ alignItems: "baseline", display: "flex", gap: 0.25, justifyContent: "flex-end" }}>
-              <Typography component="span" sx={{ color: BAND_COLOR[band], fontVariantNumeric: "tabular-nums", lineHeight: 1 }} variant="h2">{score10(a)}</Typography>
+              <Typography component="span" sx={{ color: BAND_COLOR[band], fontVariantNumeric: "tabular-nums", lineHeight: 1 }} variant="h2">{countedScore10(a)}</Typography>
               <Unit>/10</Unit>
             </Box>
-            <Typography color="textSecondary" noWrap variant="caption">{rawScoreLabel(a)}</Typography>
+            <Typography color="textSecondary" noWrap variant="caption">{practiceScores(a) || rawScoreLabel(a)}</Typography>
           </>
         ) : null}
       </Box>
-      <Typography sx={t.type.small}>{attemptsLabel(a)}</Typography>
-      <Box sx={{ textAlign: "right" }}><Button disabled={!a.quizId} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant="outlined">Xem bài làm</Button></Box>
+      <Box sx={{ display: "grid", gap: 0.5, justifyItems: "start" }}>
+        <KindPill assignment={a} />
+        <Typography sx={t.type.small}>{attemptsText(a)}</Typography>
+      </Box>
+      <Box sx={{ textAlign: "right" }}>
+        <Button disabled={!a.quizId} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} title={actionNote(a)} variant="outlined">{actionText(a)}</Button>
+      </Box>
     </Box>
   );
 }
 
 function MobileCard({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: string) => void }) {
   const percent = scorePercent(a);
-  const band = a.score !== null && a.maxScore ? scoreBand(a.score, a.maxScore) : null;
-  const done = [shortDateTime(a.submittedAt) ? `Nộp ${shortDateTime(a.submittedAt)}` : "", rawScoreLabel(a)].filter(Boolean).join(" · ");
+  const band = countedBand(a);
+  const done = [shortDateTime(a.submittedAt) ? `Nộp ${shortDateTime(a.submittedAt)}` : "", practiceScores(a) || rawScoreLabel(a)].filter(Boolean).join(" · ");
   return (
     <ButtonBase data-design="submitted-card" disabled={!a.quizId} onClick={() => onOpen(a.id)} sx={{ ...boardCardSx, display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)", justifyContent: "stretch", p: 2, textAlign: "left", width: "100%" }}>
       <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5, justifyContent: "space-between" }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle1">{a.title}</Typography>
-          <Typography color="textSecondary" sx={t.type.small}>{`${meta(a)} · ${attemptsLabel(a).replace("lần", "lần làm")}`}</Typography>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+            <KindPill assignment={a} />
+            <Typography color="textSecondary" sx={t.type.small}>{`${meta(a)} · ${attemptsText(a)}`}</Typography>
+          </Box>
           {a.correctCount != null && a.totalQuestions ? (
             <Box sx={{ alignItems: "center", color: "success.main", display: "flex", gap: 0.75, mt: 1 }}>
               <CheckCircleRoundedIcon sx={{ fontSize: t.size.iconMd }} />
@@ -155,7 +175,7 @@ function MobileCard({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id:
         </Box>
         {band ? (
           <Box sx={{ alignSelf: "stretch", bgcolor: BAND_TILE[band].bg, borderRadius: `${t.radius.lg}px`, color: BAND_TILE[band].fg, display: "grid", flexShrink: 0, minWidth: 64, placeContent: "center", px: 1.5, textAlign: "center" }}>
-            <Typography component="p" variant="caption">{score10(a)}</Typography>
+            <Typography component="p" variant="caption">{countedScore10(a)}</Typography>
             <Typography component="p" variant="caption">/10</Typography>
           </Box>
         ) : null}
@@ -164,7 +184,7 @@ function MobileCard({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id:
         <Typography color="textSecondary" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }} variant="caption">
           <ScheduleRoundedIcon sx={{ fontSize: t.size.iconSm }} />{done}
         </Typography>
-        <Typography color="primary" sx={{ alignItems: "center", display: "inline-flex" }} variant="subtitle2">Xem bài làm<ChevronRightRoundedIcon sx={{ fontSize: t.size.iconMd }} /></Typography>
+        <Typography color="primary" sx={{ alignItems: "center", display: "inline-flex" }} title={actionNote(a)} variant="subtitle2">{actionText(a)}<ChevronRightRoundedIcon sx={{ fontSize: t.size.iconMd }} /></Typography>
       </Box>
     </ButtonBase>
   );
@@ -186,7 +206,7 @@ export function SubmittedBoard({ average, items, mobile, onOpen }: { average?: B
                 <Box sx={{ alignItems: "baseline", display: "flex", gap: 0.25 }}><Big>{avg.averageTen}</Big><Unit>/10</Unit></Box>
                 {s.correct ? <Box component="span" sx={{ bgcolor: t.statusTint.success.bg, borderRadius: `${t.radius.chip}px`, color: t.statusTint.success.color, px: 1.25, py: 0.25, typography: "subtitle2" }}>{`Đúng ${formatViNumber(s.correct.right)}/${formatViNumber(s.correct.total)} câu`}</Box> : null}
               </Box>
-              <Typography color="textSecondary" variant="body2">Mỗi bài lấy lần nộp gần nhất</Typography>
+              <Typography color="textSecondary" variant="body2">Luyện tập lấy điểm cao nhất, kiểm tra lấy lần làm duy nhất</Typography>
             </Box>
           </Box>
         ) : null}

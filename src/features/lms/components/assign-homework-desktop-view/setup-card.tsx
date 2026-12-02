@@ -10,6 +10,8 @@ import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
+import { DURATION_HINT } from "@/features/lms/components/assignment-kind";
+import { AssignmentKindField, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 
 const ASSIGN_DATE_FORMAT = "DD/MM/YYYY HH:mm:ss";
@@ -30,8 +32,10 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
     setEndDate,
     targetType,
     setTargetType,
-    attemptLimit,
-    setAttemptLimit,
+    kind,
+    setKind,
+    earlierAssignmentTitles,
+    assignmentClass,
     supplementary,
     setSupplementary,
     maxDurationMinutes,
@@ -63,34 +67,29 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             value={targetType}
           />
           <ErgTextField
-            label="Tên bài tập"
+            label="Tên bài học sinh sẽ thấy"
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Nhập tên bài tập..."
             required
             size="small"
             value={title}
           />
+          <ReassignNotice classLabel={assignmentClass?.className ?? ""} earlierTitles={earlierAssignmentTitles} title={title} />
+          <AssignmentKindField kind={kind} onChange={setKind} />
+          {kind === "testing" ? (
           <ErgTextField
-            label="Số lần làm"
-            onChange={(event) => setAttemptLimit(Math.max(1, Number(event.target.value) || 1))}
-            size="small"
-            slotProps={{ htmlInput: { max: 20, min: 1 }, input: { endAdornment: <InputAdornment position="end">lần</InputAdornment> } }}
-            type="number"
-            value={attemptLimit}
-          />
-          <ErgTextField
-            helperText={maxDurationMinutes > 0 ? undefined : "Để trống: không giới hạn"}
-            label="Thời gian tối đa"
+            helperText={DURATION_HINT}
+            label="Thời gian làm bài (phút)"
             onChange={(event) => setMaxDurationMinutes(Math.min(240, Math.max(0, Math.round(Number(event.target.value)) || 0)))}
             size="small"
             slotProps={{
-              formHelperText: { sx: { color: "warning.main" } },
               htmlInput: { max: 240, min: 0 },
               input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> },
             }}
             type="number"
             value={maxDurationMinutes || ""}
           />
+          ) : null}
           <DateTimePicker
             ampm={false}
             format="DD/MM/YYYY HH:mm"

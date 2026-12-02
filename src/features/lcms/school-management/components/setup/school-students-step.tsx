@@ -1,3 +1,4 @@
+import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Box from "@mui/material/Box";
@@ -15,10 +16,12 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { SchoolStepSurface } from "@/features/lcms/school-management/components/setup/school-step-surface";
+import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
 import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
 import {
   StudentPasswordResetFlow,
@@ -33,6 +36,7 @@ const PAGE_SIZE = 50;
 export function SchoolStudentsStep() {
   const { selectedSchool } = useSchoolManagementContext();
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts();
+  const { downloadAccounts, exporting } = useStudentAccountsDownload(selectedSchool?.id);
   const [importOpen, setImportOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -73,14 +77,26 @@ export function SchoolStudentsStep() {
     <>
       <SchoolStepSurface
         action={
-          <Button
-            disabled={!selectedSchool.classes.length}
-            onClick={() => setImportOpen(true)}
-            startIcon={<FileUploadRoundedIcon />}
-            variant="contained"
-          >
-            Nhập {meta.learnerLabel.toLowerCase()}
-          </Button>
+          <>
+            {/* The import dialog shows the logins once; this gets the same list again at any time. */}
+            <ErgButton
+              disabled={!selectedSchool.studentCount}
+              leadingIcon={<FileDownloadRoundedIcon />}
+              loading={exporting}
+              onClick={() => void downloadAccounts()}
+              variant="outlined"
+            >
+              Tải danh sách tài khoản
+            </ErgButton>
+            <Button
+              disabled={!selectedSchool.classes.length}
+              onClick={() => setImportOpen(true)}
+              startIcon={<FileUploadRoundedIcon />}
+              variant="contained"
+            >
+              Nhập {meta.learnerLabel.toLowerCase()}
+            </Button>
+          </>
         }
         eyebrow="Bước 4"
         title={`Danh sách ${meta.learnerLabel.toLowerCase()}`}

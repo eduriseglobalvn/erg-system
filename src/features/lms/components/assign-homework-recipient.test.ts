@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildAssignmentRecipientInput, createAssignmentIdempotencyKey } from "./assign-homework-recipient";
+import { buildAssignmentRecipientInput, createAssignFormNonce, createAssignmentIdempotencyKey } from "./assign-homework-recipient";
 
 const base = {
   dueAt: "2026-11-16T16:59:00.000Z",
+  formNonce: "form-1",
   quizIds: ["01a1bc36-485d-7ecf-b0d0-28dac866f6cf", "0b2c4d58-1111-7222-8333-944455556666"],
   recipient: { groupId: "group-gioi", recipientMode: "group" as const },
   startAt: "2026-11-09T01:00:00.000Z",
@@ -23,6 +24,12 @@ describe("createAssignmentIdempotencyKey", () => {
     expect(createAssignmentIdempotencyKey({ ...base, quizIds: [base.quizIds[0]] })).not.toBe(key);
     expect(createAssignmentIdempotencyKey({ ...base, supplementary: false })).toBe(key);
     expect(createAssignmentIdempotencyKey({ ...base, supplementary: true })).not.toBe(key);
+  });
+
+  it("re-assigning the same package to the same class from a new form is a new assignment, not a replay", () => {
+    const key = createAssignmentIdempotencyKey(base);
+    expect(createAssignmentIdempotencyKey({ ...base, formNonce: "form-2" })).not.toBe(key);
+    expect(createAssignFormNonce()).not.toBe(createAssignFormNonce());
   });
 
   it("gives a second group or student set its own key instead of replaying the first assignment", () => {

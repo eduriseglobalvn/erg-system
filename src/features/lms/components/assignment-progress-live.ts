@@ -19,9 +19,15 @@ export type LiveProgressRow = {
   index?: number | null;
   /** One code per question in quiz order: c đúng, w sai, p chờ chấm, - chưa làm (see assignment-progress-marks). */
   marks?: string;
+  /** Times the player was opened (one per page load) and times the student switched away from its tab. */
+  opens?: number;
+  tabLeaves?: number;
+  /** Since when the tab is hidden; null while it is in front. */
+  leftAt?: string | null;
 };
 
-export type LivePresence = "active" | "idle" | "left";
+/** "away": the player is open but its tab is hidden (the student switched tab or app). */
+export type LivePresence = "active" | "away" | "idle" | "left";
 export type LiveRows = Record<string, LiveProgressRow>;
 
 /** No save, question change or tab switch for this long: the student is "Đang treo". */
@@ -59,7 +65,8 @@ export function livePresence(row: LiveProgressRow | undefined, nowMs: number): L
   const last = row.lastActivityAt ? Date.parse(row.lastActivityAt) : Number.NaN;
   const quiet = !Number.isFinite(last) || nowMs - last > LIVE_IDLE_AFTER_MS;
   if (!row.connected) return quiet ? "left" : "active";
-  return row.hidden || quiet ? "idle" : "active";
+  if (row.hidden) return "away";
+  return quiet ? "idle" : "active";
 }
 
 /**

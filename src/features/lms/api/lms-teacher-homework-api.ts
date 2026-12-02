@@ -105,6 +105,7 @@ query LmsTeacherHomeworkWorkspace($input: TeacherHomeworkWorkspaceInput) {
           recipientMode
           recipientCount
           submittedCount
+          kind
           resources {
             quizId
             quizVersionId
@@ -235,6 +236,7 @@ export function mapAssignmentsToRuns(
       inProgressCount,
       needsReviewCount: progress?.needsReviewCount ?? 0,
       dueLabel: formatDueLabel(assignment.dueAt),
+      kind: assignment.kind ?? null,
     };
   });
 }
