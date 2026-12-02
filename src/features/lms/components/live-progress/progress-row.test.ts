@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+
+import { byAttention, matchesFilter, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
+
+const row = (name: string, status: StudentProgressRow["status"], presence?: StudentProgressRow["presence"]) => ({ name, status, presence });
+
+describe("needs attention first", () => {
+  it("orders closed, stuck, away, working, handed in, never opened; by name within a group", () => {
+    const rows = [
+      row("Bình", "notstarted"),
+      row("An", "completed"),
+      row("Chi", "inprogress", "active"),
+      row("Dũng", "inprogress", "away"),
+      row("Em", "inprogress", "idle"),
+      row("Giang", "inprogress", "left"),
+      row("Ánh", "inprogress", "left"),
+    ];
+    expect(byAttention(rows).map((item) => item.name)).toEqual(["Ánh", "Giang", "Em", "Dũng", "Chi", "An", "Bình"]);
+  });
+
+  it("the Cần chú ý filter keeps only the running attempts that need a look", () => {
+    const rows = [row("A", "inprogress", "left"), row("B", "inprogress", "away"), row("C", "inprogress", "active"), row("D", "completed"), row("E", "notstarted")];
+    expect(rows.filter((item) => matchesFilter(item, "attention")).map((item) => item.name)).toEqual(["A", "B"]);
+    expect(rows.filter((item) => matchesFilter(item, "notstarted")).map((item) => item.name)).toEqual(["E"]);
+  });
+});

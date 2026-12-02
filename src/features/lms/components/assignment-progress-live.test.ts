@@ -32,9 +32,10 @@ describe("livePresence", () => {
     expect(livePresence({ studentId: "s", status: "graded", connected: true }, NOW)).toBeNull();
   });
 
-  it("tells working, idle/hidden and closed apart", () => {
+  it("tells working, away (tab hidden), idle and closed apart", () => {
     expect(livePresence({ studentId: "s", status: "in_progress", connected: true, lastActivityAt: ago(10_000) }, NOW)).toBe("active");
-    expect(livePresence({ studentId: "s", connected: true, hidden: true, lastActivityAt: ago(10_000) }, NOW)).toBe("idle");
+    expect(livePresence({ studentId: "s", connected: true, hidden: true, lastActivityAt: ago(10_000) }, NOW)).toBe("away");
+    expect(livePresence({ studentId: "s", connected: true, hidden: true, lastActivityAt: ago(LIVE_IDLE_AFTER_MS + 1) }, NOW)).toBe("away");
     expect(livePresence({ studentId: "s", connected: true, lastActivityAt: ago(LIVE_IDLE_AFTER_MS + 1) }, NOW)).toBe("idle");
     expect(livePresence({ studentId: "s", connected: false, lastActivityAt: ago(LIVE_IDLE_AFTER_MS + 1) }, NOW)).toBe("left");
     // A save just now but no socket on this node: still working.

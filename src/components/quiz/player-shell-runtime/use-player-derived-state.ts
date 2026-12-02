@@ -57,7 +57,9 @@ export function usePlayerDerivedState({
   const liveAttemptId = activeSession?.serverStarted && !portableOffline && hasApiBase() ? activeSession.attemptId : null;
   const [pushed, setPushed] = useState<{ attemptId: string; deadlineMs: number | null } | null>(null);
   // The open subscription is also the student's presence for the teacher's live view: which question, tab hidden.
-  const presence = () => ({ index: currentIndex, hidden: document.visibilityState === "hidden" });
+  // One id per page load: a reconnect of the same page is not counted as a new open on the teacher's view.
+  const [openId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+  const presence = () => ({ index: currentIndex, hidden: document.visibilityState === "hidden", openId });
   const { send } = useRealtimeTopic(liveAttemptId ? `attempt:${liveAttemptId}` : null, (frame) => {
     if (frame.type !== "deadline" || !liveAttemptId) return;
     const raw = (frame.data as { deadlineAt?: string | null } | undefined)?.deadlineAt;
@@ -67,9 +69,15 @@ export function usePlayerDerivedState({
   useEffect(() => {
     if (!liveAttemptId) return;
     const report = () => send("presence", { index: currentIndex, hidden: document.visibilityState === "hidden" });
+    // pagehide, not unload (Safari / bfcache): the page says it is closing, so its hide is not a tab leave.
+    const leave = () => send("presence", { index: currentIndex, hidden: true, leaving: true });
     report();
     document.addEventListener("visibilitychange", report);
-    return () => document.removeEventListener("visibilitychange", report);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", report);
+      window.removeEventListener("pagehide", leave);
+    };
   }, [currentIndex, liveAttemptId, send]);
   const push = pushed && pushed.attemptId === liveAttemptId ? pushed : null;
   const startedDeadline = timed && activeSession && (activeSession.serverStarted || portableOffline)
