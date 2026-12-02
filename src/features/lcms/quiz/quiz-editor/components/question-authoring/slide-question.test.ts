@@ -33,6 +33,13 @@ describe("slide question adapter", () => {
     expect(next.runtimeQuestion?.points).toBe(7);
   });
 
+  it("is not ready while a slide image has no src (upload failed)", () => {
+    const codes = (next: QuizEditorSlide) => readSlideReadiness(next, t).issues.map((issue) => issue.code);
+    expect(codes(slide)).not.toContain("empty-image");
+    expect(codes({ ...slide, media: { type: "image", src: "", alt: "" } })).toContain("empty-image");
+    expect(codes({ ...slide, choices: [{ ...slide.choices![0], media: { type: "image", src: "", alt: "" } }, slide.choices![1]] })).toContain("empty-image");
+  });
+
   it("keeps a choice image across the round trip", () => {
     const next = writeSlideQuestion(slide, readSlideQuestion(slide, t)!);
     expect(next.choices?.[0].media?.src).toBe(img.src);
