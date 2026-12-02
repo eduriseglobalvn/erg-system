@@ -6,6 +6,7 @@ import {
   getEmployee,
   listEmployeeSecurityFeed,
   listEmployees,
+  purgeEmployee,
   resetEmployeeCredential,
   revokeEmployeeSession,
   updateEmployee,
@@ -99,6 +100,7 @@ export function useEmployeeCommands(tenantId: string) {
     roles: useMutation({ mutationFn: ({ userId, roles }: { userId: string; roles: string[] }) => assignEmployeeRoles(userId, roles), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
     resetCredential: useMutation({ mutationFn: ({ userId, delivery }: { userId: string; delivery: "EMAIL_INVITE" | "ONE_TIME_PASSWORD" }) => resetEmployeeCredential(userId, delivery), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
     revokeSession: useMutation({ mutationFn: ({ userId, sessionId }: { userId: string; sessionId: string }) => revokeEmployeeSession(userId, sessionId), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.revokeSession(tenantId, userId)) }),
+    purge: useMutation({ mutationFn: ({ userId }: { userId: string }) => purgeEmployee(userId), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
   };
 }
 

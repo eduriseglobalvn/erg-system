@@ -25,6 +25,8 @@ import { useLmsTeacherShellModel } from "@/features/lms/components/lms-teacher-s
 import { TeacherLearningHub } from "@/features/lms/learning-hub/teacher-learning-hub";
 import { LmsHomeDashboard } from "@/features/lms/components/lms-home-dashboard";
 import { classroomStudents } from "@/features/lms/classroom/api/classroom-defaults";
+import { RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { ResourcesComingSoon } from "@/components/learning-resources/resources-coming-soon";
 import { LearningResourceDashboardScopeProvider } from "@/features/lms/learning-resources/hooks/use-learning-resource-dashboard-scope";
 import { canNavigateToLmsPath } from "@/features/lms/navigation/lms-navigation";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
@@ -218,7 +220,7 @@ export function TeacherScoreRoute() {
     <TeacherPageFrame description={classScopeLine(m.selectedSchoolName, m.selectedClass)} title={m.selectedClass ? `Bảng điểm · ${m.selectedClass.className}` : "Bảng điểm"}>
       <Suspense fallback={null}>
         <TeacherClassRoster selectedClass={m.selectedClass}>
-          {(students) => <ClassScoreBoard classId={m.selectedClass?.id} manual={<ScoreSheetPanel selectedClass={m.selectedClass} selectedSchoolName={m.selectedSchoolName} students={students} />} />}
+          {(students) => <ClassScoreBoard classId={m.selectedClass?.id} info={{ schoolName: m.selectedSchoolName, teacherName: m.teacherName }} manual={<ScoreSheetPanel selectedClass={m.selectedClass} selectedSchoolName={m.selectedSchoolName} students={students} />} />}
         </TeacherClassRoster>
       </Suspense>
     </TeacherPageFrame>
@@ -235,6 +237,7 @@ export function TeacherAttendanceRoute() {
 
 export function TeacherResourcesRoute() {
   const { learningResourceScope } = useLmsTeacherShellModel();
+  if (!RESOURCES_ENABLED) return <ResourcesComingSoon homePath={teacherPath("/home")} />;
   return (
     <LearningResourceDashboardScopeProvider value={learningResourceScope}>
       <Suspense fallback={null}>

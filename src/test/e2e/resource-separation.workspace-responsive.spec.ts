@@ -27,20 +27,13 @@ test("keeps Admin resources and course structure as separate workspaces", async 
 
     await page.goto("/admin/content/resources", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/admin\/content\/resources(?:[/?#]|$)/);
-    if (viewport.width >= 1280) {
-      await expect(page.getByLabel("Tìm trong tài nguyên", { exact: true })).toBeVisible({ timeout: contentReadyTimeout });
-      await expect(page.getByLabel("Tìm trong cấu trúc môn học", { exact: true })).toHaveCount(0);
-    } else {
-      await expect(page.getByPlaceholder("Tìm học liệu", { exact: true })).toBeVisible({ timeout: contentReadyTimeout });
-    }
+    // RESOURCES_ENABLED is false: both resource routes show the placeholder, not the explorer.
+    await expect(page.getByText("Tài nguyên đang được hoàn thiện", { exact: true })).toBeVisible({ timeout: contentReadyTimeout });
+    await expect(page.getByLabel("Tìm trong tài nguyên", { exact: true })).toHaveCount(0);
 
     await page.goto("/teacher/resources", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/teacher\/resources(?:[/?#]|$)/);
-    if (viewport.width >= 1280) {
-      await expect(page.getByLabel("Tìm trong tài nguyên", { exact: true })).toBeVisible({ timeout: contentReadyTimeout });
-    } else {
-      await expect(page.getByPlaceholder("Tìm học liệu", { exact: true })).toBeVisible({ timeout: contentReadyTimeout });
-    }
+    await expect(page.getByText("Tài nguyên đang được hoàn thiện", { exact: true })).toBeVisible({ timeout: contentReadyTimeout });
 
     const metrics = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,

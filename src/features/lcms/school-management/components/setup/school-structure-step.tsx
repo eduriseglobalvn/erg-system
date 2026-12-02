@@ -29,11 +29,11 @@ export function SchoolStructureStep() {
   const { addClasses, selectedSchool, updateClassGrade } = useSchoolManagementContext();
   const location = useLocation();
   const navigate = useNavigate();
-  // Step 3 (Danh sách học sinh) opens only after the new logins were seen: leaving at once would close their dialog.
+  // Step 4 (Danh sách học sinh) opens only after the new logins were seen: leaving at once would close their dialog.
   const goToStudents = () => {
     const search = new URLSearchParams(location.searchStr);
     search.set("schoolId", selectedSchool!.id);
-    search.set("step", "2");
+    search.set("step", "3");
     void navigate({ href: `${location.pathname}?${search.toString()}` });
   };
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts(goToStudents);
@@ -72,7 +72,7 @@ export function SchoolStructureStep() {
     <SchoolStepSurface
       action={<Button onClick={() => setDialogOpen(true)} startIcon={<AddRoundedIcon />} variant="contained">Tạo / nhập {meta.classLabel.toLowerCase()}</Button>}
       description={usesGrades ? "Khối được sinh tự động theo loại trường; tạo lớp ngay bên dưới trong cùng một mạch công việc." : `${meta.label} không dùng khối; tạo ${meta.classLabel.toLowerCase()} trực tiếp.`}
-      eyebrow="Bước 2"
+      eyebrow="Bước 3"
       title="Cơ cấu đào tạo"
     >
       <Paper sx={{ bgcolor: "primary.50", border: "1px solid", borderColor: "primary.100", mb: 2.5, p: 2 }} variant="outlined">

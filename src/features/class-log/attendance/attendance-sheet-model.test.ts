@@ -38,4 +38,9 @@ describe("attendance sheet", () => {
     expect(sheet.rows[0]).toMatchObject({ absentUnexcused: 1, marks: ["K", "x", ""] });
     expect(sheet.rows[1]).toMatchObject({ absentExcused: 1, marks: ["x", "P", ""] });
   });
+
+  it("takes every subject's periods when no subject is named", () => {
+    const sheet = buildAttendanceSheet([p("2026-11-04", 1), p("2026-11-05", 3, { subjectId: "other", subjectName: "STEM" })], [], { from: "2026-11-01", to: "2026-11-30" });
+    expect(sheet.columns.map((c) => c.date)).toEqual(["2026-11-04", "2026-11-05"]);
+  });
 });

@@ -23,7 +23,7 @@ import FileText from "@mui/icons-material/Description";
 import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
 import type { ErgMobileDockItem } from "@/components/portal/erg-mobile-dock";
 import type { ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-parts";
-import { LEARNING_RESOURCE_WORKSPACE_LABEL } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_COMING_SOON_BADGE, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
@@ -126,6 +126,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
         label: LEARNING_RESOURCE_WORKSPACE_LABEL,
         icon: <FolderRoundedIcon sx={{ fontSize: 24 }} />,
         path: teacherPath("/resources"),
+        ...(RESOURCES_ENABLED ? {} : { badge: RESOURCES_COMING_SOON_BADGE }),
       },
     ],
   },

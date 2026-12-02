@@ -8,3 +8,10 @@ export function can(permission: string): boolean {
   const session = getAuthScope("lcms").session;
   return evaluatePermission({ permission, grantedPermissions: session?.permissions ?? [], deniedPermissions: session?.deniedPermissions ?? [] });
 }
+
+/** Quản trị toàn hệ thống: role system.super_admin plus "*", the same test the backend uses for platform-wide actions. */
+export function isPlatformAdmin(): boolean {
+  if (AUTH_BYPASS_ENABLED) return true;
+  const { roles, permissions } = getAuthScope("lcms");
+  return roles.some((role) => role.trim().toLowerCase() === "system.super_admin") && permissions.includes("*");
+}

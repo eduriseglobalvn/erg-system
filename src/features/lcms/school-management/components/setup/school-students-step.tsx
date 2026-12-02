@@ -82,7 +82,7 @@ export function SchoolStudentsStep() {
             Nhập {meta.learnerLabel.toLowerCase()}
           </Button>
         }
-        eyebrow="Bước 3"
+        eyebrow="Bước 4"
         title={`Danh sách ${meta.learnerLabel.toLowerCase()}`}
       >
         {!selectedSchool.classes.length ? (

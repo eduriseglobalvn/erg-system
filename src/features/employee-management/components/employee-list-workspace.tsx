@@ -8,7 +8,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgContentBand, ErgPageSurface } from "@/components/erg-mui/erg-layout";
-import { can } from "@/features/rbac/lib/can";
+import { can, isPlatformAdmin } from "@/features/rbac/lib/can";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ErgDataTableShell } from "@/components/erg-mui/erg-table";
 import { CreateEmployeeDialog } from "@/features/employee-management/components/create-employee-dialog";
@@ -17,6 +17,7 @@ import { EmployeeActionMenu } from "@/features/employee-management/components/em
 import { EmployeeMobileList } from "@/features/employee-management/components/employee-list/employee-mobile-list";
 import { EmployeeTable } from "@/features/employee-management/components/employee-list/employee-table";
 import { EmployeeListToolbar } from "@/features/employee-management/components/employee-list/list-toolbar";
+import { PurgeEmployeeDialog } from "@/features/employee-management/components/employee-list/purge-employee-dialog";
 import { RoleAssignDialog } from "@/features/employee-management/components/employee-list/role-assign-dialog";
 import {
   useEmployeeCommands,
@@ -42,6 +43,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [roleName, setRoleName] = useState("");
   const [statusTarget, setStatusTarget] = useState<EmployeeItem>();
+  const [purgeTarget, setPurgeTarget] = useState<EmployeeItem>();
 
   const commands = useEmployeeCommands(tenantId);
   const rolesQuery = useEmployeeRoleOptions(tenantId);
@@ -160,6 +162,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
         anchorEl={menuAnchor}
         onAssignRole={() => { setRoleName(""); setRoleDialogOpen(true); closeMenu(); }}
         onClose={closeMenu}
+        onPurge={isPlatformAdmin() ? () => { if (actionEmployee) setPurgeTarget(actionEmployee); closeMenu(); } : undefined}
         onToggleStatus={() => { if (actionEmployee) setStatusTarget(actionEmployee); closeMenu(); }}
         onView={() => { if (actionEmployee) setSelectedUserId(actionEmployee.id); closeMenu(); }}
         status={actionEmployee?.status}
@@ -182,6 +185,13 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
         }}
         open={Boolean(statusTarget)}
         title={locking ? "Khoá tài khoản" : "Mở khoá tài khoản"}
+      />
+
+      <PurgeEmployeeDialog
+        onClose={() => setPurgeTarget(undefined)}
+        onDeleted={() => { if (purgeTarget?.id === selectedUserId) setSelectedUserId(undefined); }}
+        target={purgeTarget}
+        tenantId={tenantId}
       />
 
       <RoleAssignDialog

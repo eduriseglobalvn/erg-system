@@ -28,9 +28,14 @@ export default function SchoolClassTeachersScreen() {
   const { clear, query } = useSchoolClassTeachers(selectedSchool?.id, true);
   const [editing, setEditing] = useState<{ teacherId?: string } | null>(null);
   const [removing, setRemoving] = useState<TeacherSchool | null>(null);
+  const [search, setSearch] = useState("");
+  const [schoolFilter, setSchoolFilter] = useState("");
   const names = new Map((query.data?.candidates ?? []).map((candidate) => [candidate.id, candidate.fullName]));
   const nameOf = (teacherId: string) => names.get(teacherId) ?? "Giáo viên không còn hoạt động";
-  const rows = [...(query.data?.teacherSchools ?? [])].sort((a, b) => nameOf(a.teacherUserId).localeCompare(nameOf(b.teacherUserId), "vi") || a.schoolName.localeCompare(b.schoolName, "vi"));
+  const allRows = query.data?.teacherSchools ?? [];
+  const rowSchools = [...new Map(allRows.map((row) => [row.schoolId, row.schoolName])).entries()].sort((a, b) => a[1].localeCompare(b[1], "vi"));
+  const needle = search.trim().toLocaleLowerCase("vi-VN");
+  const rows = allRows.filter((row) => (!schoolFilter || row.schoolId === schoolFilter) && (!needle || nameOf(row.teacherUserId).toLocaleLowerCase("vi-VN").includes(needle))).sort((a, b) => nameOf(a.teacherUserId).localeCompare(nameOf(b.teacherUserId), "vi") || a.schoolName.localeCompare(b.schoolName, "vi"));
 
   function edit(schoolId: string | undefined, teacherId?: string) {
     if (schoolId) selectSchool(schoolId);
@@ -39,8 +44,11 @@ export default function SchoolClassTeachersScreen() {
 
   async function remove() {
     if (!removing) return;
-    // A failed save shows the global mutation toast and leaves the confirm open.
-    await clear.mutateAsync({ schoolId: removing.schoolId, teacherUserId: removing.teacherUserId });
+    try {
+      await clear.mutateAsync({ schoolId: removing.schoolId, teacherUserId: removing.teacherUserId });
+    } catch {
+      return; // the global mutation toast reports it; the confirm stays open
+    }
     toast.success(`Đã gỡ ${nameOf(removing.teacherUserId)} khỏi ${removing.schoolName}`);
     setRemoving(null);
   }
@@ -52,7 +60,18 @@ export default function SchoolClassTeachersScreen() {
       title="Giáo viên phụ trách"
       unscoped
     >
-      <ErgDataTableShell scrollLabel="Danh sách giáo viên phụ trách">
+      <ErgDataTableShell
+        scrollLabel="Danh sách giáo viên phụ trách"
+        toolbar={(
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, p: 2 }}>
+            <ErgTextField label="Tìm giáo viên" onChange={(event) => setSearch(event.target.value)} size="small" sx={{ minWidth: 220 }} value={search} />
+            <ErgTextField label="Trường" onChange={(event) => setSchoolFilter(event.target.value)} select size="small" sx={{ minWidth: 220 }} value={schoolFilter}>
+              <MenuItem value="">Tất cả trường</MenuItem>
+              {rowSchools.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+            </ErgTextField>
+          </Box>
+        )}
+      >
         <ErgTable aria-label="Giáo viên phụ trách">
           <TableHead>
             <TableRow><TableCell>Giáo viên</TableCell><TableCell>Trường</TableCell><TableCell>Lớp phụ trách</TableCell><TableCell align="right">Thao tác</TableCell></TableRow>
@@ -75,7 +94,7 @@ export default function SchoolClassTeachersScreen() {
               </TableRow>
             ))}
             {!query.isPending && !rows.length ? (
-              <TableRow><TableCell colSpan={4}><Typography color="text.secondary" sx={{ py: 2, textAlign: "center" }} variant="body2">Chưa có giáo viên nào phụ trách lớp. Bấm «Gán giáo viên» để bắt đầu.</Typography></TableCell></TableRow>
+              <TableRow><TableCell colSpan={4}><Typography color="text.secondary" sx={{ py: 2, textAlign: "center" }} variant="body2">{allRows.length ? "Không có giáo viên khớp bộ lọc." : "Chưa có giáo viên nào phụ trách lớp. Bấm «Gán giáo viên» để bắt đầu."}</Typography></TableCell></TableRow>
             ) : null}
           </TableBody>
         </ErgTable>

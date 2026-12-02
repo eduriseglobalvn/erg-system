@@ -12,7 +12,6 @@ import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
-import { SchoolAcademicYearPanel } from "@/features/lcms/school-management/components/school-academic-year-panel";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolStepSurface } from "@/features/lcms/school-management/components/setup/school-step-surface";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
@@ -99,8 +98,6 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
         <TextField label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
       </Paper>
-      {/* Saved on its own (not with the form above): the school update API does not carry the year. */}
-      <SchoolAcademicYearPanel />
     </SchoolStepSurface>
     <Dialog maxWidth="sm" onClose={() => { if (!saving) setPendingLeave(null); }} open={pendingLeave !== null}>
       <DialogTitle sx={{ alignItems: "center", display: "flex", gap: 1 }}>{typeChanged && hasOperationalData ? <WarningAmberRoundedIcon color="warning" /> : null}Lưu thay đổi thông tin trường?</DialogTitle>
