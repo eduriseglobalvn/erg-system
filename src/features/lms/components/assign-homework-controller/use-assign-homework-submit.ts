@@ -63,7 +63,7 @@ export function useAssignHomeworkSubmit(params: {
     onCreateAssignment,
   } = params;
   // One nonce per open form: retries of this submit replay, a later assign of the same package is a new assignment.
-  const [formNonce] = useState(() => createAssignFormNonce());
+  const [formNonce, setFormNonce] = useState(() => createAssignFormNonce());
 
   const handleFinish = async () => {
     if (!title.trim()) {
@@ -136,6 +136,8 @@ export function useAssignHomeworkSubmit(params: {
         }
       }
       setValidationError("");
+      // Confirmed (or local) create: if the form stays mounted, the next submit is a new assignment, not a replay.
+      setFormNonce(createAssignFormNonce());
       onCreateAssignment(title, selectedSubject?.label ?? subject);
     } catch (error) {
       setValidationError(error instanceof Error ? error.message : "Không thể giao bài. Vui lòng thử lại.");

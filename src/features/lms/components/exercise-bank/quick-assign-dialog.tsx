@@ -8,7 +8,7 @@ import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useCreateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import { createAssignFormNonce, createAssignmentIdempotencyKey } from "@/features/lms/components/assign-homework-recipient";
-import { type AssignmentKind, DURATION_HINT } from "@/features/lms/components/assignment-kind";
+import { type AssignmentKind, DURATION_HINT, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
 import { AssignmentKindField } from "@/features/lms/components/assignment-kind-field";
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
 import { hasApiBase } from "@/lib/api-client";
@@ -52,9 +52,9 @@ export function QuickAssignDialog({
   const classId = pickedClassId || preferredClassId || (classes[0]?.id ?? "");
   const [due, setDue] = useState(() => defaultQuickAssignDueInput());
   const [minutes, setMinutes] = useState("");
-  const [kind, setKind] = useState<AssignmentKind>("training");
+  const [kind, setKind] = useState<AssignmentKind>(() => packageAssignmentKind([exercise.type === "exam" ? "test" : "train"]));
   // A second quick-assign of the same exercise must be a new assignment, not a replay of the first one.
-  const [formNonce] = useState(createAssignFormNonce);
+  const [formNonce, setFormNonce] = useState(createAssignFormNonce);
   const mutation = useCreateLmsAssignmentMutation({ offline: {} });
   const parsedMinutes = minutes.trim() === "" ? 0 : Number(minutes);
   const minutesValid = kind === "training" || (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240);
@@ -87,6 +87,8 @@ export function QuickAssignDialog({
           title: exercise.title,
         });
       }
+      // The dialog may stay mounted after a success: the next submit is a new assignment.
+      setFormNonce(createAssignFormNonce());
       setPersistedJsonValue(LAST_CLASS_KEY, classId);
       onDone(exercise.title);
     } catch {

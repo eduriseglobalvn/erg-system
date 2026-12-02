@@ -21,6 +21,12 @@ export function assignmentKindOf(kind?: string | null): AssignmentKind {
   return kind?.trim().toLowerCase() === "testing" ? "testing" : "training";
 }
 
+/** Default kind for the picked packages: Kiểm tra only when every one is a test package (quiz kind "test"/"testing"). */
+export function packageAssignmentKind(packageKinds: ReadonlyArray<string | null | undefined>): AssignmentKind {
+  const isTest = (k: string | null | undefined) => ["test", "testing"].includes(k?.trim().toLowerCase() ?? "");
+  return packageKinds.length > 0 && packageKinds.every(isTest) ? "testing" : "training";
+}
+
 /**
  * Same numbering as the server (AssignmentReassignNaming): the 2nd assign of a package to a class renames an
  * untouched first one to "<base> 1" and takes "<base> 2"; later ones take "<base> n+1".
@@ -29,14 +35,17 @@ export function reassignNotice(earlierTitles: ReadonlyArray<string | null | unde
   const base = title.trim();
   if (earlierTitles.length === 0 || !base) return null;
   const count = earlierTitles.length;
-  const nextTitle = `${base} ${count + 1}`;
+  // Like the server: a number left by an archived assignment is never reused.
+  const numbers = earlierTitles.map((t) => (t ?? "").trim()).filter((t) => t.startsWith(`${base} `)).map((t) => t.slice(base.length + 1));
+  const next = Math.max(count, ...numbers.filter((n) => /^[0-9]{1,6}$/.test(n)).map(Number)) + 1;
+  const nextTitle = `${base} ${next}`;
   const renamesFirst = count === 1 && (earlierTitles[0] ?? "").trim() === base;
   const lines = [`Lần giao này sẽ là một bài riêng, tên ${nextTitle}.`];
   if (renamesFirst) lines.push(`Bài đã giao trước đổi tên thành ${base} 1.`);
   lines.push(
     count === 1
-      ? `Điểm và lượt làm của hai bài tách riêng, học sinh đã làm bài 1 vẫn phải làm bài ${count + 1}.`
-      : `Điểm và lượt làm của các bài tách riêng, học sinh đã làm bài trước vẫn phải làm bài ${count + 1}.`,
+      ? `Điểm và lượt làm của hai bài tách riêng, học sinh đã làm bài 1 vẫn phải làm bài ${next}.`
+      : `Điểm và lượt làm của các bài tách riêng, học sinh đã làm bài trước vẫn phải làm bài ${next}.`,
   );
   return {
     heading: `Gói này đã giao cho lớp ${className} ${count === 1 ? "một" : count} lần`,

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { assignmentKindOf, reassignNotice } from "./assignment-kind";
+import { assignmentKindOf, packageAssignmentKind, reassignNotice } from "./assignment-kind";
+
+describe("packageAssignmentKind", () => {
+  it("defaults to Kiểm tra only when every picked package is a test", () => {
+    expect(packageAssignmentKind(["test"])).toBe("testing");
+    expect(packageAssignmentKind(["TESTING", "test"])).toBe("testing");
+    expect(packageAssignmentKind(["test", "train"])).toBe("training");
+    expect(packageAssignmentKind([])).toBe("training");
+  });
+});
 
 describe("assignmentKindOf", () => {
   it("treats anything but testing as training, like the server", () => {
@@ -26,5 +35,9 @@ describe("reassignNotice", () => {
   it("keeps a renamed first assignment and numbers the third assign 3", () => {
     expect(reassignNotice(["Ôn tập"], "Bài tập 9A9", "9A9")?.body).not.toContain("đổi tên");
     expect(reassignNotice(["Bài tập 9A9 1", "Bài tập 9A9 2"], "Bài tập 9A9", "9A9")?.nextTitle).toBe("Bài tập 9A9 3");
+  });
+
+  it("never reuses a number left by an archived assignment, like the server", () => {
+    expect(reassignNotice(["Bài tập 9A9 2"], "Bài tập 9A9", "9A9")?.nextTitle).toBe("Bài tập 9A9 3");
   });
 });
