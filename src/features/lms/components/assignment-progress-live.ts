@@ -16,7 +16,9 @@ export type LiveProgressRow = {
   connected?: boolean;
   hidden?: boolean;
   /** 0-based question the player shows. */
-  index?: number;
+  index?: number | null;
+  /** One code per question in quiz order: c đúng, w sai, p chờ chấm, - chưa làm (see assignment-progress-marks). */
+  marks?: string;
 };
 
 export type LivePresence = "active" | "idle" | "left";
@@ -29,8 +31,9 @@ const EMPTY: LiveRows = {};
 const running = (row: LiveProgressRow) => !row.status || row.status === "in_progress";
 
 /**
- * A `snapshot` (sent on every subscribe, also after a reconnect) replaces the running rows and keeps rows that
- * already ended live; a `row` merges into that student's row (presence rows carry no counts).
+ * A `snapshot` (sent on every subscribe, also after a reconnect; running attempts plus every other student's latest
+ * hand-in) replaces the running rows and keeps rows that already ended live; a `row` merges into that student's row
+ * (presence rows carry no counts or marks).
  */
 export function mergeLiveFrame(current: LiveRows, frame: RealtimeFrame): LiveRows {
   const data = frame.data as { rows?: LiveProgressRow[] } | LiveProgressRow | undefined;

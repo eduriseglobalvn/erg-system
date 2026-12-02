@@ -13,10 +13,11 @@ import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { qp } from "@/components/quiz/player-fluid-size";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 import { puzzleAnnouncements } from "./matching-board";
-import { PUZZLE, isStackedBoard, pieceMaxWidthFor, rowAtPoint } from "./puzzle-geometry";
+import { PUZZLE, isStackedBoard, pieceMaxWidthFor, pieceMinWidthFor, rowAtPoint } from "./puzzle-geometry";
 import { NonTouchPointerSensor } from "./non-touch-pointer-sensor";
 import { GripDots, GripHandle, PuzzlePiece } from "./puzzle-piece";
 import { useReorderSlide } from "../use-reorder-slide";
@@ -175,7 +176,9 @@ export function MatchingPuzzle({ rows, mode, locked = false, onDrop }: Props) {
   // The verdict column only exists once some row has a verdict, so a plain learner board gets the width back.
   const hasTrailing = rows.some((row) => row.trailing) && (boxWidth === 0 || boxWidth >= TRAILING_MIN_BOARD);
   const stacked = isStackedBoard(boxWidth);
-  const maxWidth = stacked ? Math.min(PUZZLE.maxWidth, boxWidth - PUZZLE.numberColumn) : boxWidth > 0 ? pieceMaxWidthFor(boxWidth - PUZZLE.numberColumn - (hasTrailing ? 72 : 0)) : PUZZLE.maxWidth;
+  const pairWidth = boxWidth - PUZZLE.numberColumn - (hasTrailing ? 72 : 0);
+  const maxWidth = stacked ? Math.min(PUZZLE.maxWidth, boxWidth - PUZZLE.numberColumn) : boxWidth > 0 ? pieceMaxWidthFor(pairWidth) : PUZZLE.maxWidth;
+  const minWidth = stacked || boxWidth === 0 ? 0 : pieceMinWidthFor(pairWidth);
 
   // A move swaps content under fixed rows, so focus follows the piece once the next rows render; a rejected move matches nothing.
   useEffect(() => {
@@ -240,7 +243,7 @@ export function MatchingPuzzle({ rows, mode, locked = false, onDrop }: Props) {
       <Box ref={scrollRef} sx={{ overflowX: "auto" }}>
         <Box
           ref={gridRef}
-          sx={{ display: "grid", gridTemplateColumns: stacked ? `${PUZZLE.numberColumn}px minmax(0, 1fr)` : `${PUZZLE.numberColumn}px max-content max-content${hasTrailing ? " auto" : ""}`, rowGap: 1.75, alignItems: "stretch", width: stacked ? "100%" : "max-content", mx: "auto" }}
+          sx={{ display: "grid", gridTemplateColumns: stacked ? `${PUZZLE.numberColumn}px minmax(0, 1fr)` : `${PUZZLE.numberColumn}px max-content max-content${hasTrailing ? " auto" : ""}`, rowGap: qp("gap", 14), alignItems: "stretch", width: stacked ? "100%" : "max-content", mx: "auto", "& [data-piece]": { minWidth } }}
         >
           {rows.map((row, index) => (
             <Fragment key={row.id}>

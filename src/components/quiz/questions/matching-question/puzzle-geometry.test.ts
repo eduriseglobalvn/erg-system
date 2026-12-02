@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { PUZZLE, pathLeft, pathRight, pieceMaxWidthFor, rowAtPoint, isStackedBoard } from "./puzzle-geometry";
+import { PUZZLE, pathLeft, pathRight, pieceMaxWidthFor, pieceMinWidthFor, rowAtPoint, isStackedBoard } from "./puzzle-geometry";
 
 describe("puzzle sizes", () => {
   test("apart pieces sit 48 px from each other and a piece is at most 480 px wide", () => {
@@ -24,6 +24,19 @@ describe("pieceMaxWidthFor", () => {
 
   test("never goes below 120 px", () => {
     expect(pieceMaxWidthFor(200)).toBe(120);
+  });
+
+  test("past a 1200 px card the cap grows with the card (40%)", () => {
+    expect(pieceMaxWidthFor(1600)).toBe(640);
+    expect(pieceMaxWidthFor(2000)).toBe(800);
+  });
+});
+
+describe("pieceMinWidthFor", () => {
+  test("a side-by-side piece takes at least 28% of the board, never more than the widest", () => {
+    expect(pieceMinWidthFor(900)).toBe(252);
+    expect(pieceMinWidthFor(2000)).toBe(560);
+    expect(pieceMinWidthFor(200)).toBe(56);
   });
 });
 

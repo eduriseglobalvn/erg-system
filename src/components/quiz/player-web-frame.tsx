@@ -4,6 +4,7 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { Fragment, type ReactNode } from "react";
 
+import { playerFluid, playerFluidVars } from "@/components/quiz/player-fluid-size";
 import type { QuestionKind } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
@@ -19,16 +20,14 @@ export const webCardSx = {
 } as const;
 
 export const webColumnSx = { display: "flex", flex: "1 1 560px", flexDirection: "column", gap: 2, maxWidth: 820, minWidth: 0 } as const;
-// 320px holds the 7 x 36px question grid plus card padding; wide screens give the list a little more room.
-export const webSideSx = { display: "flex", flex: "0 1 clamp(320px, 22vw, 380px)", flexDirection: "column", gap: 2, minWidth: 280 } as const;
-// Side padding of the playing area: 16–40px with the width, growing so the content stays at most 1600px wide and centred on big screens.
-const webGutter = "max(clamp(16px, 2.5vw, 40px), calc((100% - 1600px) / 2))";
-// Playing: spacing follows the height too, so 600–650px tall laptops keep room for the question.
+// The question grid follows the same fluid sizes, so the list narrows with the screen (a rail below 1100px, see the aside).
+export const webSideSx = { display: "flex", flex: `0 1 ${playerFluid.sideWidth}`, flexDirection: "column", gap: 2, minWidth: 300 } as const;
+// Side padding of the playing area: 16–40px with the width, growing so the content stays at most 1600px (72vw on 2K+) wide and centred.
+const webGutter = "max(clamp(16px, 2.5vw, 40px), calc((100% - max(1600px, 72vw)) / 2))";
+// Playing: every size below follows width and height (player-fluid-size); the vars reach the card, the list and the answers.
 const fillMainSx = {
-  alignItems: "stretch", display: "flex", flex: 1, gap: "clamp(12px, 1.2vw, 24px)", minHeight: 0, overflow: "hidden", px: webGutter, py: "clamp(12px, 2.2vh, 24px)",
-  // The answering card and its title live in player-desktop-layout; they are sized here so the whole frame scales from one place.
-  "& > section > article": { padding: "clamp(16px, min(1.6vw, 3.2vh), 32px)" },
-  "& > section > article > h2": { fontSize: "clamp(20px, min(calc(12px + 0.75vw), 3.6vh), 26px)" },
+  ...playerFluidVars,
+  alignItems: "stretch", display: "flex", flex: 1, gap: playerFluid.gap, minHeight: 0, overflow: "hidden", position: "relative", px: webGutter, py: playerFluid.mainPadY,
 } as const;
 
 type PlayerWebPageProps = {
@@ -58,7 +57,7 @@ export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progres
         width: "100%",
       }}
     >
-      <Box component="header" sx={{ alignItems: "center", bgcolor: tk.color.surface, borderBottom: "1px solid", borderColor: tk.color.border, display: "flex", flexShrink: 0, gap: 1.5, px: 3, py: "clamp(6px, 1.4vh, 12px)" }}>
+      <Box component="header" sx={{ alignItems: "center", bgcolor: tk.color.surface, borderBottom: "1px solid", borderColor: tk.color.border, display: "flex", flexShrink: 0, gap: 1.5, px: 3, py: playerFluid.headerPadY }}>
         <Button startIcon={<ArrowBackRounded />} sx={{ color: quizAccent, flexShrink: 0, px: 1.25 }} variant="text" onClick={onBack}>{backLabel}</Button>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ color: tk.color.text }} variant="subtitle1">{title}</Typography>

@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 
+import { qp } from "@/components/quiz/player-fluid-size";
 import { blankSx, QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -66,7 +67,7 @@ export function DragWordsQuestion({
   return (
     <QuestionBodyWithImage question={question}>
       <Box className="quiz-answer-region-wide" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <Box component="p" sx={{ typography: "h5", fontWeight: "fontWeightRegular", lineHeight: 2.1, m: 0 }}>
+        <Box component="p" sx={{ typography: "h5", fontWeight: "fontWeightRegular", lineHeight: 2.1, m: 0, maxWidth: qp("measure", "none") }}>
           {slots.map((slot, index) => {
             const selectedWordId = placements[slot.id];
             const selectedWord = wordBank.find((word) => word.id === selectedWordId);

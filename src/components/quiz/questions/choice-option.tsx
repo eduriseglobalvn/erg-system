@@ -2,6 +2,7 @@ import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import type { QuestionImage } from "@/domain/quiz/types";
+import { qp } from "@/components/quiz/player-fluid-size";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ReactNode } from "react";
 
@@ -104,9 +105,9 @@ export function ChoiceOption(props: ChoiceOptionProps) {
         display: "flex",
         gap: 1.5,
         justifyContent: "flex-start",
-        minHeight: 56,
-        px: 1.75,
-        py: 1.5,
+        minHeight: qp("optionHeight", 56),
+        px: qp("optionPadX", 14),
+        py: qp("optionPadY", 12),
         textAlign: "left",
         transition: theme.transitions.create(["background-color", "border-color"], { duration: ergEnterpriseTokens.motion.duration.fast }),
         width: "100%",
@@ -131,16 +132,17 @@ export function ChoiceOption(props: ChoiceOptionProps) {
           flex: "none",
           fontVariantNumeric: "tabular-nums",
           fontWeight: "fontWeightBold",
-          height: 30,
+          height: qp("optionKey", 30),
           justifyContent: "center",
-          width: 30,
+          width: qp("optionKey", 30),
         })}
       >
         {showCheck ? <CheckRoundedIcon data-testid="choice-check-badge" aria-hidden sx={{ fontSize: ergEnterpriseTokens.size.iconMd }} /> : letter}
       </Box>
 
-      <Box component="span" sx={{ typography: "h6", color: selected && themed ? "var(--quiz-highlight-contrast, inherit)" : "text.primary", flex: 1, fontWeight: "fontWeightMedium", lineHeight: 1.45, minWidth: 0, overflowWrap: "anywhere" }}>
-        {image ? <Box component="img" src={image.url} alt={image.alt ?? ""} sx={{ borderRadius: `${ergEnterpriseTokens.radius.xs}px`, display: "block", maxHeight: 160, maxWidth: "100%", mb: 1, objectFit: "contain" }} /> : null}
+      <Box component="span" sx={(theme) => ({ typography: "h6", color: selected && themed ? "var(--quiz-highlight-contrast, inherit)" : "text.primary", flex: 1, fontSize: qp("text", theme.typography.h6.fontSize ?? 15), fontWeight: "fontWeightMedium", lineHeight: 1.45, minWidth: 0, overflowWrap: "anywhere" })}>
+        {/* An option image gets a share of the screen height, so four of them still fit on a short laptop. */}
+        {image ? <Box component="img" src={image.url} alt={image.alt ?? ""} sx={{ borderRadius: `${ergEnterpriseTokens.radius.xs}px`, display: "block", maxHeight: `min(160px, calc(${qp("imageHeight", "420px")} / 2))`, maxWidth: "100%", mb: 1, objectFit: "contain" }} /> : null}
         {children}
       </Box>
       {tag ? <Box component="span" sx={{ typography: "caption", color: tag.color, flex: "none", fontWeight: "fontWeightBold", ml: "auto" }}>{tag.label}</Box> : null}

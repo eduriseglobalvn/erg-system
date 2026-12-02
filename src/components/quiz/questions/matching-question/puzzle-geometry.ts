@@ -1,9 +1,18 @@
 // maxWidth 480: wide screens (question card ~1200px at 1920) gave long answers 380px columns that wrapped into tall pieces.
 export const PUZZLE = { gap: 48, knob: 18, maxWidth: 480, minHeight: 54, numberColumn: 26 } as const;
 
-/** Widest a piece may be: the web cap, or on a phone half of what is left once the gap and the knob are taken out (never below 120). */
+/** Share of the board a piece may take: 480 px up to a 1200 px card, then it grows with the card (1920/2560 screens). */
+const PIECE_SHARE = 0.4;
+/** Narrowest share of a side-by-side board a piece takes, so one-word answers are not tiny tags on a big screen. */
+const PIECE_MIN_SHARE = 0.28;
+
+/** Widest a piece may be: 40% of a wide card (at least 480 px), or on a phone half of what is left once the gap and the knob are taken out (never below 120). */
 export const pieceMaxWidthFor = (containerWidth: number): number =>
-  Math.min(PUZZLE.maxWidth, Math.max(120, Math.floor((containerWidth - PUZZLE.gap - PUZZLE.knob) / 2)));
+  Math.min(Math.max(PUZZLE.maxWidth, Math.floor(containerWidth * PIECE_SHARE)), Math.max(120, Math.floor((containerWidth - PUZZLE.gap - PUZZLE.knob) / 2)));
+
+/** Narrowest a side-by-side piece is: a fraction of the board, never more than the widest. */
+export const pieceMinWidthFor = (containerWidth: number): number =>
+  Math.min(pieceMaxWidthFor(containerWidth), Math.floor(containerWidth * PIECE_MIN_SHARE));
 
 /** Left piece: rounded box with the notch cut into the right edge, drawn at its real size so the notch never stretches. */
 export function pathLeft(w: number, h: number): string {

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { playerFluid } from "@/components/quiz/player-fluid-size";
 import { KeyHintRow, PlayerWebPage, questionKindLabel } from "@/components/quiz/player-web-frame";
 
 describe("KeyHintRow", () => {
@@ -24,7 +25,7 @@ describe("PlayerWebPage", () => {
     expect(container.querySelector("header + [aria-hidden]")).not.toBeNull();
   });
 
-  it("while playing, sizes the answering card and its title from both the width and the height (no dvh, Safari 15)", () => {
+  it("while playing, hands the fluid sizes down as custom properties and styles no descendant (no dvh, Safari 15)", () => {
     const { container } = render(
       <PlayerWebPage fill backLabel="Thoát" title="Bài 1" onBack={vi.fn()}>
         <section><article><h2>Câu hỏi</h2></article></section>
@@ -32,10 +33,18 @@ describe("PlayerWebPage", () => {
     );
     const main = container.querySelector("main")!;
     const css = [...document.querySelectorAll("style")].map((style) => style.textContent).join("");
-    const mainRules = css.split("}").filter((rule) => main.className.split(" ").some((name) => name.startsWith("css-") && rule.includes(`.${name}`)));
-    expect(mainRules.join("}")).toMatch(/>\s*section\s*>\s*article\s*\{[^}]*padding:\s*clamp\(16px, min\(1\.6vw, 3\.2vh\), 32px\)/);
-    expect(mainRules.join("}")).toMatch(/article\s*>\s*h2\s*\{[^}]*font-size:\s*clamp\(20px, min\(calc\(12px \+ 0\.75vw\), 3\.6vh\), 26px\)/);
+    const mainRules = css.split("}").filter((rule) => main.className.split(" ").some((name) => name.startsWith("css-") && rule.includes(`.${name}`))).join("}");
+    expect(mainRules.replace(/\s/g, "")).toContain(`--qp-card-pad:${playerFluid.cardPad}`.replace(/\s/g, ""));
+    expect(mainRules).not.toMatch(/>\s*section/);
     expect(css).not.toContain("dvh");
+    expect(css).not.toMatch(/cq[whib]|@container/);
+  });
+
+  it("every fluid size is a clamp() bounded by width and height", () => {
+    for (const [name, value] of Object.entries(playerFluid)) {
+      if (name === "measure") continue;
+      expect(value, name).toMatch(/^clamp\(\d+px, (min\(.*vw.*vh\)|\d+(\.\d+)?v[wh]), \d+px\)$/);
+    }
   });
 
   it("labels every question kind", () => {

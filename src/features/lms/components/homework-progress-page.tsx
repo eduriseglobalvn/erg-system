@@ -51,6 +51,7 @@ import {
   type LiveRows,
 } from "@/features/lms/components/assignment-progress-live";
 import { ManualGradingDialog } from "@/features/lms/components/manual-grading-dialog";
+import { QuestionMarksMatrix, QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { AssignmentProgressExportControl } from "@/features/reporting/components/assignment-progress-export-control";
@@ -73,7 +74,13 @@ type StudentProgressRow = {
   presence?: LivePresence;
   /** Live only: "Câu 3/10 · 2 đúng · 1 sai". */
   detail?: string;
+  /** Live only: per-question codes in quiz order (assignment-progress-marks). */
+  marks?: string;
+  /** Live only: 0-based question the player shows while connected. */
+  current?: number;
 };
+
+type ProgressView = "students" | "questions";
 
 const allStatusValue = "all";
 
@@ -173,6 +180,8 @@ export function HomeworkProgressPage({
   const reviewAttemptOf = (row: StudentProgressRow) => reviewAttempts.get(row.id) ?? (row.userId ? reviewAttempts.get(row.userId) : undefined);
   const [grading, setGrading] = useState<{ attemptId: string; studentName: string } | null>(null);
   const [editingTiming, setEditingTiming] = useState(false);
+  const [view, setView] = useState<ProgressView>("students");
+  const hasMarks = progressRows.some((row) => row.marks);
   const filteredRows = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
 
@@ -364,6 +373,19 @@ export function HomeworkProgressPage({
                 <Tab value="inprogress" label="Đang làm" />
                 <Tab value="notstarted" label="Chưa mở" />
               </Tabs>
+              {hasMarks ? (
+                <Tabs
+                  value={view}
+                  onChange={(_, value: ProgressView) => setView(value)}
+                  variant="scrollable"
+                  scrollButtons={false}
+                  aria-label="Cách xem kết quả"
+                  sx={{ ...ergChipTabsSx, flex: "0 1 auto" }}
+                >
+                  <Tab value="students" label="Theo học sinh" />
+                  <Tab value="questions" label="Theo câu hỏi" />
+                </Tabs>
+              ) : null}
               <ErgSearchField
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
@@ -373,6 +395,11 @@ export function HomeworkProgressPage({
             </Box>
           </Box>
 
+          {hasMarks && view === "questions" ? (
+            <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
+              <QuestionMarksMatrix rows={filteredRows} />
+            </Box>
+          ) : (
           <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
             <Box component="ul" sx={{ m: 0, listStyle: "none", display: { xs: "grid", lg: "none" }, gap: 1, p: 1.5 }}>
               {filteredRows.map((row) => (
@@ -388,6 +415,7 @@ export function HomeworkProgressPage({
                     <ProgressBar row={row} />
                     <Typography variant="body2" sx={{ width: 64, textAlign: "right", fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
                   </Box>
+                  {row.marks ? <Box sx={{ mt: 1 }}><QuestionMarksStrip current={row.current} marks={row.marks} /></Box> : null}
                 </Box>
               ))}
             </Box>
@@ -412,6 +440,7 @@ export function HomeworkProgressPage({
                         <ProgressBar row={row} />
                       </Box>
                       {row.detail ? <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>{row.detail}</Typography> : null}
+                      {row.marks ? <Box sx={{ mt: 0.5, maxWidth: 420 }}><QuestionMarksStrip current={row.current} marks={row.marks} size={12} /></Box> : null}
                     </TableCell>
                     <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row)}</TableCell>
                     <TableCell>
@@ -435,6 +464,7 @@ export function HomeworkProgressPage({
               </Typography>
             ) : null}
           </Box>
+          )}
         </Paper>
       </Box>
     </Box>
@@ -542,11 +572,13 @@ function statusFromRecipient(recipient: AssignmentProgressRecipient): ProgressSt
 /** Live frame over a snapshot row: an ended attempt turns it "Đã nộp"; a running one adds presence and counts. */
 export function withLiveProgress(row: StudentProgressRow, liveRows: LiveRows, nowMs: number): StudentProgressRow {
   const live: LiveProgressRow | undefined = liveRows[row.id] ?? (row.userId ? liveRows[row.userId] : undefined);
-  if (!live || row.status === "completed") return row;
+  if (!live) return row;
+  const marks = live.marks || undefined;
+  if (row.status === "completed") return marks ? { ...row, marks } : row;
   const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
   const presence = livePresence(live, nowMs);
   // Scores stay on the snapshot: they come with the next "Làm mới".
-  if (!presence) return { ...row, status: "completed", progress: 100, timestamp };
+  if (!presence) return { ...row, status: "completed", progress: 100, timestamp, marks };
   const total = live.total ?? 0;
   const answered = live.answered ?? 0;
   const position = typeof live.index === "number" && total ? `Câu ${Math.min(live.index + 1, total)}/${total}` : total ? `Đã làm ${answered}/${total}` : "";
@@ -558,6 +590,8 @@ export function withLiveProgress(row: StudentProgressRow, liveRows: LiveRows, no
     detail: [position, tally].filter(Boolean).join(" · ") || undefined,
     progress: total ? Math.round(Math.min(answered / total, 1) * 100) : row.progress,
     timestamp,
+    marks,
+    current: live.connected === true && typeof live.index === "number" ? live.index : undefined,
   };
 }
 
