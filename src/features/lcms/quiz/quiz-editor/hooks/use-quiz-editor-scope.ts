@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import type { QuizEditorWorkspaceData } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-api";
+import { useQuizEditorWorkspaceQuery } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-query";
 import {
   courseScopeOptions,
   emptyCourseScopeOption,
@@ -138,11 +139,14 @@ type ScopeState = Pick<
 export function useQuizEditorScopeSync({
   scope,
   effectiveQuizId,
-  quizItems,
+  quizItems: firstPage,
+  quizTitle,
 }: {
   scope: ScopeState;
   effectiveQuizId: string;
   quizItems: QuizEditorWorkspaceData["quizzes"]["items"] | undefined;
+  /** Title of the open draft: finds a quiz outside the first page, so a new tab reopens its topic (B5). */
+  quizTitle: string;
 }) {
   const {
     selectedCourseId,
@@ -174,6 +178,12 @@ export function useQuizEditorScopeSync({
       setSelectedTopicId("all");
     }
   }, [questionBankSubjects, selectedCourseId, selectedLevelId, selectedTopicId, setSelectedCourseId, setSelectedLevelId, setSelectedTopicId]);
+
+  // The workspace list is one unsorted page; look the open quiz up by its title when that page misses it.
+  const missing = Boolean(effectiveQuizId && firstPage && !firstPage.some((q) => q.id === effectiveQuizId));
+  const search = missing ? quizTitle.trim() : "";
+  const found = useQuizEditorWorkspaceQuery({ search, size: 50 }, Boolean(search)).data?.quizzes.items;
+  const quizItems = useMemo(() => (found ? [...(firstPage ?? []), ...found] : firstPage), [firstPage, found]);
 
   useEffect(() => {
     if (!effectiveQuizId || !quizItems) return;

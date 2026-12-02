@@ -136,7 +136,8 @@ function normalizeQuizEditorGroup(value: unknown, index: number): QuizEditorGrou
 
 function normalizeQuizEditorSlide(value: unknown, index: number) {
   const source = asRecord(value);
-  const normalizedStatus = source.status === "published" ? "published" : source.status === "unsaved" ? "unsaved" : "draft";
+  // This parses the server draft, so every slide in it is on the server: an "unsaved" sent before the save landed is stale (B2).
+  const normalizedStatus = source.status === "published" ? "published" : "draft";
 
   return {
     ...source,
@@ -144,7 +145,7 @@ function normalizeQuizEditorSlide(value: unknown, index: number) {
     // A blank title stays blank: readiness flags it, and an invented one would count as authored.
     title: typeof source.title === "string" ? source.title : "",
     kind: stringValue(source.kind, "multiple-choice"),
-    status: normalizedStatus as "unsaved" | "draft" | "published",
+    status: normalizedStatus as "draft" | "published",
   } as QuizEditorGroup["slides"][number];
 }
 

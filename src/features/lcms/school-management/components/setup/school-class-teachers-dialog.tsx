@@ -4,7 +4,7 @@ import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { SchoolClassTeachers } from "@/features/lcms/school-management/api/school-management-api";
@@ -13,21 +13,37 @@ import type { SchoolClass } from "@/features/lcms/school-management/types/school
 
 type Candidate = SchoolClassTeachers["candidates"][number];
 
-/** "Gán lớp phụ trách": pick a teacher, tick the classes they are in charge of; saving replaces that teacher's classes in this school. */
-export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { classes: SchoolClass[]; onClose: () => void; schoolId: string }) {
+/**
+ * "Gán lớp phụ trách": pick a teacher, tick the classes they are in charge of; saving replaces that teacher's classes in this school.
+ * schoolPicker: a school field above the teacher (the teacher list page); the school is then switched by the caller.
+ */
+export function SchoolClassTeachersDialog({ classes, initialTeacherId, onClose, schoolId, schoolPicker }: { classes: SchoolClass[]; initialTeacherId?: string; onClose: () => void; schoolId: string; schoolPicker?: ReactNode }) {
   const { query, save } = useSchoolClassTeachers(schoolId, true);
-  const [teacher, setTeacher] = useState<Candidate | null>(null);
-  const [classIds, setClassIds] = useState<string[]>([]);
+  const [teacherId, setTeacherId] = useState<string | null>(initialTeacherId ?? null);
+  // null = the classes the teacher already has in this school (they load after the dialog opens)
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [seenSchoolId, setSeenSchoolId] = useState(schoolId);
+  if (seenSchoolId !== schoolId) {
+    setSeenSchoolId(schoolId);
+    setPicked(null);
+  }
   const assignments = query.data?.assignments ?? [];
+  const teacher = query.data?.candidates.find((candidate) => candidate.id === teacherId) ?? null;
+  const classIds = picked ?? (teacher ? assignments.filter((item) => item.teacherUserId === teacher.id).map((item) => item.classId) : []);
+  const teacherSchools = query.data?.teacherSchools ?? [];
+  /** "THCS A (6A, 7A) · THCS B (9A1)": every school this teacher is in charge of. */
+  const schoolsOf = (teacherId: string) => teacherSchools.filter((item) => item.teacherUserId === teacherId)
+    .map((item) => `${item.schoolName} (${item.classNames.join(", ")})`).join(" · ");
+  const teachersInCharge = (query.data?.candidates ?? []).filter((candidate) => teacherSchools.some((item) => item.teacherUserId === candidate.id));
   const grades = [...new Set(classes.map((classroom) => classroom.grade))];
 
   function pickTeacher(next: Candidate | null) {
-    setTeacher(next);
-    setClassIds(next ? assignments.filter((item) => item.teacherUserId === next.id).map((item) => item.classId) : []);
+    setTeacherId(next?.id ?? null);
+    setPicked(null);
   }
 
   function toggle(classId: string) {
-    setClassIds((current) => (current.includes(classId) ? current.filter((id) => id !== classId) : [...current, classId]));
+    setPicked(classIds.includes(classId) ? classIds.filter((id) => id !== classId) : [...classIds, classId]);
   }
 
   async function handleSave() {
@@ -50,6 +66,7 @@ export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { clas
       title="Gán lớp phụ trách"
     >
       <Stack spacing={2.5}>
+        {schoolPicker}
         <Autocomplete<Candidate>
           getOptionKey={(option) => option.id}
           getOptionLabel={(option) => option.fullName}
@@ -70,6 +87,7 @@ export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { clas
           )}
           value={teacher}
         />
+        {teacher ? <Typography color="text.secondary" variant="body2">{schoolsOf(teacher.id) ? `Đang phụ trách: ${schoolsOf(teacher.id)}` : "Chưa phụ trách trường nào."}</Typography> : null}
         {teacher ? grades.map((grade) => (
           <Box key={grade}>
             <Typography color="text.secondary" variant="subtitle2">{grade ? `Khối ${grade}` : "Chưa gán khối"}</Typography>
@@ -83,7 +101,18 @@ export function SchoolClassTeachersDialog({ classes, onClose, schoolId }: { clas
               ))}
             </Box>
           </Box>
-        )) : <Typography color="text.secondary" variant="body2">Chọn giáo viên để gán lớp.</Typography>}
+        )) : (
+          <Box>
+            <Typography color="text.secondary" variant="body2">Chọn giáo viên để gán lớp.</Typography>
+            {teachersInCharge.length ? (
+              <Box aria-label="Trường mỗi giáo viên phụ trách" component="ul" sx={{ m: 0, mt: 1.5, pl: 2.5 }}>
+                {teachersInCharge.map((candidate) => (
+                  <Typography component="li" key={candidate.id} variant="body2"><strong>{candidate.fullName}</strong>: {schoolsOf(candidate.id)}</Typography>
+                ))}
+              </Box>
+            ) : null}
+          </Box>
+        )}
       </Stack>
     </ErgDialog>
   );

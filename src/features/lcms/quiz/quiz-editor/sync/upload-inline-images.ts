@@ -97,31 +97,41 @@ export async function uploadInlineImages(
   readSize: (dataUrl: string) => Promise<{ width: number; height: number }> = readImageSize,
   /** Long-lived data URL → server URL map, so a later save skips images already uploaded. */
   cache?: Map<string, string>,
-): Promise<QuizEditorDraftDocument> {
+): Promise<QuizEditorDraftDocument & { failedImages?: string[] }> {
   const inline = new Set<string>();
   collect(doc, inline);
   if (inline.size === 0) return doc;
 
   const urls = new Map<string, string>();
   const bySha = new Map<string, string>(); // identical bytes under different strings upload once
+  const failedImages: string[] = [];
   for (const dataUrl of inline) {
     const cached = cache?.get(dataUrl);
     if (cached) {
       urls.set(dataUrl, cached);
       continue;
     }
-    const blob = dataUrlToBlob(dataUrl);
-    const sha256 = await digest(blob);
-    let url = bySha.get(sha256);
-    if (!url) {
-      const presigned = await uploader.presign({ sha256, mimeType: blob.type, byteSize: blob.size });
-      if (!presigned.deduped && presigned.uploadUrl) await uploader.put(presigned.uploadUrl, blob, blob.type, sha256);
-      const { width, height } = await readSize(dataUrl);
-      url = (await uploader.commit({ mediaId: presigned.mediaId, width, height })).url;
-      bySha.set(sha256, url);
+    try {
+      const blob = dataUrlToBlob(dataUrl);
+      const sha256 = await digest(blob);
+      let url = bySha.get(sha256);
+      if (!url) {
+        const presigned = await uploader.presign({ sha256, mimeType: blob.type, byteSize: blob.size });
+        if (!presigned.deduped && presigned.uploadUrl) await uploader.put(presigned.uploadUrl, blob, blob.type, sha256);
+        const { width, height } = await readSize(dataUrl);
+        url = (await uploader.commit({ mediaId: presigned.mediaId, width, height })).url;
+        bySha.set(sha256, url);
+      }
+      urls.set(dataUrl, url);
+      cache?.set(dataUrl, url);
+    } catch (error) {
+      // Signed out: the whole save waits for re-login. Any other image failure (R2 CORS, a bad file) must not hold
+      // back the rest of the draft (A1): the image is left out of this save and stays on the device for a retry.
+      if (error instanceof ApiClientError && error.status === 401) throw error;
+      failedImages.push(dataUrl);
+      urls.set(dataUrl, "");
     }
-    urls.set(dataUrl, url);
-    cache?.set(dataUrl, url);
   }
-  return replace(doc, urls) as QuizEditorDraftDocument;
+  const sent = replace(doc, urls) as QuizEditorDraftDocument;
+  return failedImages.length ? { ...sent, failedImages } : sent;
 }

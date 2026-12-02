@@ -79,6 +79,11 @@ const demos: Omit<QuestionTypeDemo, "label" | "shortLabel">[] = [
     readiness: "mock-only",
   },
   {
+    kind: "judgement-matrix",
+    description: "Mỗi nhận định chọn Đúng/Sai hoặc Có/Không, chấm theo từng dòng.",
+    readiness: "player-ready",
+  },
+  {
     kind: "essay",
     description: "Câu trả lời dài, chấm theo rubric hoặc giáo viên.",
     readiness: "mock-only",

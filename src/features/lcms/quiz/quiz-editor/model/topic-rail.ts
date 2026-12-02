@@ -41,6 +41,32 @@ export function unassignedQuizId(summaries: readonly QuizEditorSummary[]) {
   return latest?.id ?? null;
 }
 
+/** A blank question ("(Chưa có đề bài)") is not counted: it is a row the teacher has not written yet. */
+const countAuthored = (slides: readonly QuizEditorSlide[]) => slides.filter((slide) => slide.title.trim()).length;
+
+/**
+ * "Tất cả": every topic's questions plus the Level's topicless quiz, which the list shows there too.
+ * The topicless quiz is read live when it is the open one, else from its draft, else from the server's count.
+ */
+export function countAllQuestions(
+  rows: readonly TopicRow[],
+  summaries: readonly QuizEditorSummary[],
+  drafts: Readonly<Record<string, QuizEditorDraftDocument | undefined>>,
+  openQuiz: OpenQuiz | null = null,
+): number {
+  const topics = rows.reduce((sum, row) => sum + row.questionCount, 0);
+  const looseId = unassignedQuizId(summaries);
+  // "all" topicId: the topicless quiz this tab just created, before the workspace refetch lists it.
+  if (openQuiz && (openQuiz.quizId === looseId || (openQuiz.topicId === "all" && !rows.some((row) => row.quizId === openQuiz.quizId)))) {
+    return topics + countAuthored(fingerprintedSlides(openQuiz.slides));
+  }
+  if (!looseId) return topics;
+  const draft = drafts[looseId];
+  return topics + (draft
+    ? countAuthored(fingerprintedSlides(draft.tree.flatMap((group) => group.slides)))
+    : (summaries.find((summary) => summary.id === looseId)?.questionCount ?? 0));
+}
+
 export function buildTopicRail(
   topics: readonly { id: string; label: string }[],
   summaries: readonly QuizEditorSummary[],
@@ -60,7 +86,7 @@ export function buildTopicRail(
       id,
       label,
       quizId,
-      questionCount: open || draft ? slides.length : (summary?.questionCount ?? 0),
+      questionCount: open || draft ? countAuthored(slides) : (summary?.questionCount ?? 0),
       // Before the draft loads, the server status is all there is.
       lifecycle: quizLifecycle({ quizId, serverStatus: summary?.status ?? null, settings: open?.settings ?? draft?.settings ?? {}, slides }),
       slides,

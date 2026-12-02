@@ -65,6 +65,12 @@ describe("QuestionEditorShell", () => {
     expect(screen.getByText("Câu 2 / 3")).toBeInTheDocument();
   });
 
+  it("the save chip sits in a slot that takes the free space and can shrink, so a longer label never wraps the bar (bug 9)", () => {
+    renderShell();
+    const slot = getComputedStyle(screen.getByText("sync-chip").parentElement!);
+    expect([slot.flexBasis, slot.flexGrow, slot.minWidth]).toEqual(["0px", "1", "0px"]);
+  });
+
   it("shows the readiness chip and a missing rail dot for a blank multiple-choice slide", () => {
     renderShell();
     expect(screen.getByText("Chưa có đề bài · còn 3 chỗ khác")).toBeInTheDocument();
@@ -205,6 +211,15 @@ describe("QuestionEditorShell", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Soạn câu hỏi" }), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Esc in the Dạng popover closes only the popover (E2)", async () => {
+    const { onClose } = renderShell();
+    fireEvent.click(screen.getByRole("button", { name: /^Dạng câu hỏi: / }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Lọc dạng câu hỏi" }), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Đổi dạng câu hỏi" })).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: "Soạn câu hỏi" })).toBeInTheDocument();
   });
 
   it("writes the correct-answer message into feedbackRows without changing the points", () => {

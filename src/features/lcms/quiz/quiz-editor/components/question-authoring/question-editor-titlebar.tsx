@@ -43,14 +43,16 @@ export function QuestionEditorTitlebar({ position, type, readiness, syncChip, vi
         Danh sách câu hỏi
       </Button>
       <Divider flexItem orientation="vertical" sx={{ my: 0.5 }} />
-      <Typography component="h2" variant="subtitle2">{position}</Typography>
+      {/* Fixed width: "Câu 9 / 30" → "Câu 10 / 30" must not shift the type button and its popover. */}
+      <Typography component="h2" sx={{ fontVariantNumeric: "tabular-nums", minWidth: "12ch" }} variant="subtitle2">{position}</Typography>
       {type ? <QuestionTypeMenu onChange={onChangeType} value={type} /> : null}
       {readiness.ready ? (
         <ErgStatusChip label={readinessLabel(readiness)} tone="success" />
       ) : (
         <ErgStatusChip icon={<WarningAmberIcon sx={{ color: "inherit !important", fontSize: tokens.size.iconSm }} />} label={readinessLabel(readiness)} tone="warning" />
       )}
-      {syncChip}
+      {/* Takes the free space and never wraps the bar: "Đang lưu…" ↔ "Đã lưu lên máy chủ · 14:32" pushed the editor down ~30px on every save. */}
+      <Box sx={{ display: "flex", flexBasis: 0, flexGrow: 1, minWidth: 0, overflow: "hidden", "& > *, & .MuiChip-root": { minWidth: 0, flexShrink: 1 } }}>{syncChip}</Box>
       {/* The view toggle and its menu wrap together, so a narrow bar never strands the menu on its own line. */}
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, ml: "auto" }}>
         <QuestionViewToggle onChange={onViewChange} value={view} />

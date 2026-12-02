@@ -5,6 +5,8 @@ import { isObject, validateResponse } from "@/lib/validate-response";
 export type SchoolClassTeachers = {
   assignments: Array<{ classId: string; teacherUserId: string; teacherName: string }>;
   candidates: Array<{ id: string; fullName: string; email?: string | null }>;
+  /** Every school a teacher is in charge of classes in (schools the signed-in manager may see). */
+  teacherSchools: Array<{ teacherUserId: string; schoolId: string; schoolName: string; classNames: string[] }>;
 };
 
 const CLASS_TEACHERS_QUERY = `
@@ -13,6 +15,7 @@ const CLASS_TEACHERS_QUERY = `
       schoolClassTeachers(input: $input) {
         assignments { classId teacherUserId teacherName }
         candidates { id fullName email }
+        teacherSchools { teacherUserId schoolId schoolName classNames }
       }
     }
   }
@@ -46,5 +49,6 @@ export async function setSchoolTeacherClasses(schoolId: string, teacherUserId: s
 
 function isClassTeachersResponse(value: unknown): value is { lcms: { schoolClassTeachers: SchoolClassTeachers } } {
   return isObject(value) && isObject(value.lcms) && isObject(value.lcms.schoolClassTeachers) &&
-    Array.isArray(value.lcms.schoolClassTeachers.assignments) && Array.isArray(value.lcms.schoolClassTeachers.candidates);
+    Array.isArray(value.lcms.schoolClassTeachers.assignments) && Array.isArray(value.lcms.schoolClassTeachers.candidates) &&
+    Array.isArray(value.lcms.schoolClassTeachers.teacherSchools);
 }

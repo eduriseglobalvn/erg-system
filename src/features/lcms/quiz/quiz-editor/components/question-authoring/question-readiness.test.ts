@@ -22,6 +22,36 @@ describe("assessQuestionReadiness", () => {
     expect(codes(q({ kind: "essay" }))).toEqual([]);
   });
 
+  it("flags a title that points at a picture the question lacks, but not \"màn hình\"", () => {
+    const essay = (title: string, extra: Partial<Question> = {}) => codes(q({ kind: "essay", title, ...extra }), false);
+    expect(essay("Tham khảo hình bên dưới rồi trả lời")).toEqual(["referenced-image"]);
+    expect(essay("Hình 1 là biểu tượng gì?")).toEqual(["referenced-image"]);
+    expect(essay("Nhìn ảnh sau đây")).toEqual(["referenced-image"]);
+    expect(essay("Màn hình 1 hiện gì?")).toEqual([]);
+    expect(essay("Nút nào trên màn hình bên dưới")).toEqual([]);
+    expect(essay("Quan sát hình ở trên. Nút nào?")).toEqual(["referenced-image"]);
+    expect(essay("Dựa vào hình bên, chọn đáp án")).toEqual(["referenced-image"]);
+    expect(essay("Hình trên đây là gì?")).toEqual(["referenced-image"]);
+    // Real LV3 stems that were flagged although they never had a picture.
+    expect(essay("Bạn đang tìm kiếm hình ảnh trên Google.")).toEqual([]);
+    expect(essay("Thêm Alt Text vào hình ảnh trên trang Web của mình.")).toEqual([]);
+    expect(essay("Kéo từng tùy chọn chỉnh sửa hình ảnh bên phải phù hợp với mục đích bên trái.")).toEqual([]);
+    expect(essay("Vô hiệu hóa quyền truy cập vào máy ảnh trên thiết bị hiện tại.")).toEqual([]);
+    expect(essay("Hình 1 là gì?", { contentImage: img } as Partial<Question>)).toEqual([]);
+    expect(codes(q({ kind: "essay", title: "Hình 1 là gì?" }), true)).toEqual([]);
+    expect(codes(q({ kind: "single_choice", title: "Chọn hình 2", choices: [ch("a", "", true, img), ch("b", "B")] }), false)).toEqual([]);
+  });
+
+  it("flags an image whose upload failed (empty url), in the stem or an answer", () => {
+    const blank = { url: "" };
+    expect(codes(q({ kind: "essay", contentImage: blank } as Partial<Question>))).toEqual(["empty-image"]);
+    expect(codes(q({ kind: "single_choice", choices: [ch("a", "A", true, blank), ch("b", "B")] }))).toEqual(["empty-image"]);
+    expect(codes(q({ kind: "essay" }), true)).toEqual([]);
+    expect(assessQuestionReadiness(q({ kind: "essay" }), { hasQuestionImage: true, hasEmptySlideImage: true }).issues).toEqual([
+      { code: "empty-image", area: "image", message: "Có ảnh chưa tải lên" },
+    ]);
+  });
+
   describe("single_choice", () => {
     const k = { kind: "single_choice" as const };
     it("ready, image-only option counts", () => {
@@ -52,11 +82,8 @@ describe("assessQuestionReadiness", () => {
     it("min-options and no-correct", () => {
       expect(codes(q({ ...k, choices: [ch("a", "A")] }))).toEqual(["min-options", "no-correct"]);
     });
-    it("a blank option marked correct does not count as correct", () => {
-      expect(codes(q({ ...k, choices: [ch("a", "A"), ch("b", "B"), ch("c", " ", true)] }))).toEqual([
-        "blank-option",
-        "no-correct",
-      ]);
+    it("a blank option marked correct clears no-correct at once but stays blocked as blank (E6)", () => {
+      expect(codes(q({ ...k, choices: [ch("a", "A"), ch("b", "B"), ch("c", " ", true)] }))).toEqual(["blank-option"]);
     });
   });
 
@@ -285,7 +312,7 @@ describe("assessQuestionReadiness", () => {
     it("blank-item and image-only item", () => {
       const blank = { id: "j", label: "", correctTargetId: "t1" };
       expect(codes(q({ ...k, dropTargets: targets, dragDropItems: [items[0], blank] }))).toEqual(["blank-item"]);
-      const withImage = { ...blank, image: { src: "data:image/png;base64,AA==" } as never };
+      const withImage = { ...blank, image: { url: "data:image/png;base64,AA==" } };
       expect(codes(q({ ...k, dropTargets: targets, dragDropItems: [withImage] }))).toEqual([]);
     });
     it("item-group: item points at a group that is gone", () => {
@@ -312,6 +339,25 @@ describe("assessQuestionReadiness", () => {
     });
     it("no-correct-area", () => {
       expect(codes(q({ ...k, hotspotAreas: [{ ...area, correct: false }] }))).toEqual(["no-correct-area"]);
+    });
+  });
+
+  describe("judgement_matrix", () => {
+    const cols = [{ id: "t", label: "Đúng" }, { id: "f", label: "Sai" }];
+    const k = { kind: "judgement_matrix" as const, judgementColumns: cols };
+    it("ready when every statement has text and a correct column", () => {
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A", correctColumnId: "t" }, { id: "b", label: "B", correctColumnId: "f" }] }))).toEqual([]);
+    });
+    it("no-rows, blank-row, no-correct", () => {
+      expect(codes(q({ ...k, judgementRows: [] }))).toEqual(["no-rows"]);
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A", correctColumnId: "t" }, { id: "b", label: " ", correctColumnId: "t" }] }))).toEqual(["blank-row"]);
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A" }] }))).toEqual(["no-correct"]);
+      expect(codes(q({ ...k, judgementRows: [{ id: "a", label: "A", correctColumnId: "gone" }] }))).toEqual(["no-correct"]);
+    });
+    it("needs at least 2 labelled columns", () => {
+      const rows = [{ id: "a", label: "A", correctColumnId: "t" }];
+      expect(codes(q({ ...k, judgementColumns: [cols[0]], judgementRows: rows }))).toEqual(["column-label"]);
+      expect(codes(q({ ...k, judgementColumns: [cols[0], { id: "f", label: "" }], judgementRows: rows }))).toEqual(["column-label"]);
     });
   });
 

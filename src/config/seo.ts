@@ -63,6 +63,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/calendar": "Lịch giảng dạy",
   "/admin/schools": "Quản lý trường học",
   "/admin/schools/list": "Danh sách trường",
+  "/admin/schools/academic-years": "Năm học & học kỳ",
+  "/admin/schools/class-teachers": "Giáo viên phụ trách",
   "/admin/schools/students": "Người học theo khối/lớp",
   "/admin/schools/reports": "Giám sát đào tạo",
   "/admin/schools/scores": "Bảng điểm lớp",

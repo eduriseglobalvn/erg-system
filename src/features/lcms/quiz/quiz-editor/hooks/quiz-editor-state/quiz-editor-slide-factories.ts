@@ -1,5 +1,6 @@
 import { defaultQuizTextStyle } from "@/features/lcms/quiz/quiz-editor/components/quiz-editor-text-style";
 import type { Question } from "@/domain/quiz/types";
+import { judgementTrueFalseColumns } from "@/features/lcms/quiz/quiz-editor/components/question-authoring/judgement-columns";
 import { likertPresetLabels } from "@/features/lcms/quiz/quiz-editor/components/question-authoring/likert-presets";
 import {
   createMockChoice,
@@ -44,8 +45,9 @@ export function buildQuestionSlide(
       : { ...row, score: quizProject.questionDefaults.negativePoints },
   );
 
-  // A new question starts empty so placeholder text can never count as authored content.
-  const choiceLabels = type === "true-false" ? ["Đúng", "Sai"] : ["", "", ""];
+  // A new question starts empty so placeholder text can never count as authored content. Choice questions get 4 options
+  // (IC3 items have 4-5), a sequence 3 steps.
+  const choiceLabels = type === "true-false" ? ["Đúng", "Sai"] : Array<string>(type === "sequence" ? 3 : 4).fill("");
   // A sequence slide mirrors its steps as choices (all "correct"), matching what the runtime sync writes back.
   const choices = type === "sequence"
     ? choiceLabels.map((label) => createChoice(createId("step"), label, true))
@@ -54,9 +56,9 @@ export function buildQuestionSlide(
   const isMatchQuestion = type === "matching" || type === "drag-and-drop";
   const id = createId("slide");
   const runtimeQuestion = buildRuntimeQuestion(type, id, choices, quizProject.questionDefaults.positivePoints, createId);
-  // Mirrors the pairs as mapRuntimeDragDropItems writes them; classification starts with no items.
-  const matchItems: QuizEditorDragDropItem[] = (runtimeQuestion?.matching ?? []).map((pair) => ({
-    id: pair.id,
+  // Mirrors the pairs and classification items as mapRuntimeDragDropItems writes them (every label is still empty).
+  const matchItems: QuizEditorDragDropItem[] = [...(runtimeQuestion?.matching ?? []), ...(runtimeQuestion?.dragDropItems ?? [])].map((item) => ({
+    id: item.id,
     label: "",
     emoji: "",
     target: "",
@@ -111,6 +113,8 @@ export function buildRuntimeQuestion(
         likertScale: likertPresetLabels("agree", 5).map((label, index) => ({ id: `scale-${index + 1}`, label, value: index + 1 })),
         likertRows: [{ id: createId("row"), label: "" }],
       };
+    case "judgement-matrix":
+      return { ...base, kind: "judgement_matrix", judgementColumns: judgementTrueFalseColumns(), judgementRows: [{ id: createId("row"), label: "" }] };
     case "sequence": {
       const sequenceItems = choices.map(({ id: stepId, label }) => ({ id: stepId, label }));
       return { ...base, kind: "sequence", sequenceItems, sequenceCorrectOrder: sequenceItems.map((item) => item.id) };
@@ -129,15 +133,14 @@ export function buildRuntimeQuestion(
       return {
         ...base,
         kind: "matching",
-        matching: [1, 2].map(() => ({ id: createId("pair"), prompt: "", response: "" })),
+        matching: [1, 2, 3].map(() => ({ id: createId("pair"), prompt: "", response: "" })),
       };
-    case "drag-and-drop":
-      return {
-        ...base,
-        kind: "drag_drop",
-        dropTargets: [1, 2].map(() => ({ id: createId("group"), label: "" })),
-        dragDropItems: [],
-      };
+    case "drag-and-drop": {
+      // Each group starts with one empty item, so the teacher types straight into it (E5).
+      const dropTargets = [1, 2].map(() => ({ id: createId("group"), label: "" }));
+      const dragDropItems = dropTargets.map((target) => ({ id: createId("item"), label: "", correctTargetId: target.id }));
+      return { ...base, kind: "drag_drop", dropTargets, dragDropItems };
+    }
     case "hotspot":
       return { ...base, kind: "hotspot", hotspotAreas: [] };
     case "essay":

@@ -147,6 +147,9 @@ function buildLearnerQuestion(slide: QuizEditorSlide): Question | null {
         kind: "essay",
         essayRubric: buildEssayRubric(slide),
       };
+    // Judgement slides are born with a runtimeQuestion; an older bare slide has no rows to read.
+    case "judgement-matrix":
+      return { ...base, kind: "judgement_matrix", judgementColumns: [], judgementRows: [] };
     case "likert-scale":
       return {
         ...base,

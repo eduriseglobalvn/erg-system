@@ -29,7 +29,8 @@ export type QuizDraftSyncApi = {
   createQuiz: (input: QuizEditorCreateInput) => Promise<QuizEditorCreateResult>;
   saveDraft: (input: QuizEditorSaveDraftInput) => Promise<QuizEditorSaveDraftResult>;
   loadDraft: (quizId: string) => Promise<QuizEditorDraftDocument>;
-  uploadImages: (doc: QuizEditorDraftDocument) => Promise<QuizEditorDraftDocument>;
+  /** `failedImages`: images that could not be uploaded and were left out of the returned document. */
+  uploadImages: (doc: QuizEditorDraftDocument) => Promise<QuizEditorDraftDocument & { failedImages?: string[] }>;
 };
 
 export type QuizDraftSyncDeps = {
@@ -308,7 +309,7 @@ export class QuizDraftSyncEngine {
         quizId = created.quizId;
         baseDocVersion = created.docVersion;
       }
-      const sent = await api.uploadImages(record.document);
+      const { failedImages = [], ...sent } = await api.uploadImages(record.document);
       if (this.disposed) return false;
       const result = await api.saveDraft({
         quizId,
@@ -320,8 +321,13 @@ export class QuizDraftSyncEngine {
       });
       if (!this.disposed) this.retryIndex = 0;
       // Runs after dispose too (compare-and-set), so the next engine does not resend a stale docVersion.
-      await this.serial(() => this.markSynced(record.revision, result.docVersion, sent));
+      // A save without some images keeps the device copy (with them) dirty, so the next save retries the upload.
+      await this.serial(() => this.markSynced(record.revision, result.docVersion, sent, failedImages.length > 0));
       if (this.disposed) return false;
+      if (failedImages.length > 0) {
+        this.setStatus({ kind: "error", message: `Không tải được ${failedImages.length} ảnh. Phần còn lại đã lưu; ảnh vẫn giữ trên máy, bấm Thử lại.` });
+        return false;
+      }
       this.setStatus(this.idleStatus());
       return true;
     } catch (error) {
@@ -359,21 +365,21 @@ export class QuizDraftSyncEngine {
     if (stored) await this.deps.store.remove(this.deps.scope, oldKey);
   }
 
-  private async markSynced(revision: number, docVersion: number, sent: QuizEditorDraftDocument): Promise<void> {
+  private async markSynced(revision: number, docVersion: number, sent: QuizEditorDraftDocument, partial = false): Promise<void> {
     const synced = { baseDocVersion: docVersion, syncedRevision: revision, syncedAt: this.nowIso() };
     if (this.disposed) {
       // Compare-and-set on this tab's record: newer edits stay dirty, but must rebase on the version just saved.
       const { store, scope, writerId } = this.deps;
       const stored = await store.get(scope, this.key);
       if (stored?.writerId !== writerId || stored.syncedRevision >= revision || revision > stored.revision) return;
-      const caughtUp = stored.revision === revision;
+      const caughtUp = stored.revision === revision && !partial;
       await store.put(scope, { ...stored, ...synced, ...(caughtUp ? { dirty: false, document: sent } : {}) });
       return;
     }
     const current = this.record;
     if (!current) return;
     const stored = await this.deps.store.get(this.deps.scope, this.key);
-    const caughtUp = current.revision === revision;
+    const caughtUp = current.revision === revision && !partial;
     // Server image URLs replace data URLs locally too, unless a newer edit arrived meanwhile. recordJson keeps the
     // pre-upload JSON, because the UI still holds the data URLs and would otherwise never match again.
     const next = { ...current, ...synced, dirty: !caughtUp, document: caughtUp ? sent : current.document };

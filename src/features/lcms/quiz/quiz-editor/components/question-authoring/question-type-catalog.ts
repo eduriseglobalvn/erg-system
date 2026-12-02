@@ -16,6 +16,7 @@ export const QUESTION_TYPE_CATALOG: ReadonlyArray<QuestionTypeEntry> = [
   { type: "multiple-response", label: "Nhiều đáp án", description: "Chọn mọi phương án đúng", group: "choose" },
   { type: "true-false", label: "Đúng / Sai", description: "Hoặc Có / Không", group: "choose" },
   { type: "likert-scale", label: "Thang đánh giá", description: "2–7 mức, nhãn tự đặt", group: "choose" },
+  { type: "judgement-matrix", label: "Nhận định", description: "Mỗi dòng chọn 1 cột đúng", group: "choose" },
   { type: "fill-in-the-blanks", label: "Điền chỗ trống", description: "Bôi đen từ để tạo ô", group: "fill" },
   { type: "select-from-lists", label: "Chọn từ danh sách", description: "Mỗi ô một danh sách", group: "fill" },
   { type: "drag-the-words", label: "Kéo từ vào câu", description: "Khay từ và từ gây nhiễu", group: "fill" },

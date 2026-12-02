@@ -37,3 +37,15 @@ export function usePendingFocus() {
   }, [pending]);
   return { rootRef, focusLater: (selector: string) => setPending({ selector }) };
 }
+
+/** The lines of a multi-line paste into an empty row field, or null when the paste should go in as typed (E7). */
+export function pastedLines(current: string, text: string): string[] | null {
+  if (current) return null;
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  return lines.length > 1 ? lines : null;
+}
+
+/** Row `id` takes the first line; every other line becomes a new row right after it. */
+export function spreadLines<T extends { id: string; label: string }>(list: T[], id: string, lines: string[], make: (label: string, row: T) => T): T[] {
+  return list.flatMap((row) => (row.id === id ? [{ ...row, label: lines[0] }, ...lines.slice(1).map((label) => make(label, row))] : [row]));
+}

@@ -168,6 +168,11 @@ function getAnswerKeyLines(question: Question): string[] {
         const target = question.dropTargets?.find((candidate) => candidate.id === item.correctTargetId);
         return `${index + 1}. ${item.label} -> ${target?.label ?? ""}`;
       });
+    case "judgement_matrix":
+      return (question.judgementRows ?? []).map((row, index) => {
+        const column = question.judgementColumns?.find((candidate) => candidate.id === row.correctColumnId);
+        return `${index + 1}. ${row.label} -> ${column?.label ?? ""}`;
+      });
     case "likert_scale":
       return ["Câu khảo sát ghi nhận mức độ lựa chọn, không có đáp án đúng sai tuyệt đối."];
     case "essay":

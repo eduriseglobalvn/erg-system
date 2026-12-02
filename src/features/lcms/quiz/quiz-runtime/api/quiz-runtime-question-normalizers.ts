@@ -55,6 +55,8 @@ export function normalizeBackendQuestion(
     dragDropItems: normalizeDragDropItems(value.dragDropItems, key),
     likertRows: normalizeList(value.likertRows),
     likertScale: normalizeList(value.likertScale),
+    judgementColumns: normalizeList(value.judgementColumns),
+    judgementRows: normalizeJudgementRows(value.judgementRows, key),
     essayRubric: normalizeList(value.essayRubric),
     hotspotImage: isRecord(value.hotspotImage) ? value.hotspotImage as Question["hotspotImage"] : undefined,
     hotspotAreas: normalizeHotspotAreas(value.hotspotAreas ?? value.regions, key),
@@ -152,6 +154,17 @@ function normalizeDragDropItems(value: unknown, key?: Record<string, unknown>): 
       correctTargetId: stringValue(record.correctTargetId ?? targetMap.get(id), ""),
       ...imageField(record),
     };
+  });
+}
+
+function normalizeJudgementRows(value: unknown, key?: Record<string, unknown>): Question["judgementRows"] {
+  const columnMap = pairMap(key?.judgements);
+  if (!Array.isArray(value)) return undefined;
+  return value.map((item, index) => {
+    const record = isRecord(item) ? item : {};
+    const id = stringValue(record.id, `row-${index + 1}`);
+    const correctColumnId = stringValue(record.correctColumnId ?? columnMap.get(id), "");
+    return { id, label: stringValue(record.label, ""), ...(correctColumnId && { correctColumnId }) };
   });
 }
 

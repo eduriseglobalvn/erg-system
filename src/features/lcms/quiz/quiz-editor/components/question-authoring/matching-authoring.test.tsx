@@ -16,7 +16,8 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 let n = 0;
 const slide = () => buildQuestionSlide("matching", createNewQuizProjectSettings(), (p) => `${p}-${++n}`);
-const fresh = () => readSlideQuestion(slide(), ((key: string) => key) as never)!;
+// These tests count from two pairs, the fewest a question keeps; a new question starts with three (E5).
+const fresh = () => { const q = readSlideQuestion(slide(), ((key: string) => key) as never)!; return { ...q, matching: q.matching!.slice(0, 2) }; };
 
 let latest: Question;
 function Harness({ start }: { start: Question }) {
