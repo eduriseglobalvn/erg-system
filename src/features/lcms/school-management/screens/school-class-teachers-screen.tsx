@@ -1,0 +1,108 @@
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import MenuItem from "@mui/material/MenuItem";
+import Skeleton from "@mui/material/Skeleton";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Typography from "@mui/material/Typography";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
+import { ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
+import type { SchoolClassTeachers } from "@/features/lcms/school-management/api/school-management-api";
+import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
+import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { SchoolClassTeachersDialog } from "@/features/lcms/school-management/components/setup/school-class-teachers-dialog";
+import { useSchoolClassTeachers } from "@/features/lcms/school-management/hooks/use-school-class-teachers";
+
+type TeacherSchool = SchoolClassTeachers["teacherSchools"][number];
+
+/** Every teacher in charge of classes, one row per school: change their classes, take them off a school, or give them another school. */
+export default function SchoolClassTeachersScreen() {
+  const { schools, selectSchool, selectedSchool } = useSchoolManagementContext();
+  // The teacher → schools list is tenant-wide; it is read through whichever school is selected.
+  const { clear, query } = useSchoolClassTeachers(selectedSchool?.id, true);
+  const [editing, setEditing] = useState<{ teacherId?: string } | null>(null);
+  const [removing, setRemoving] = useState<TeacherSchool | null>(null);
+  const names = new Map((query.data?.candidates ?? []).map((candidate) => [candidate.id, candidate.fullName]));
+  const nameOf = (teacherId: string) => names.get(teacherId) ?? "Giáo viên không còn hoạt động";
+  const rows = [...(query.data?.teacherSchools ?? [])].sort((a, b) => nameOf(a.teacherUserId).localeCompare(nameOf(b.teacherUserId), "vi") || a.schoolName.localeCompare(b.schoolName, "vi"));
+
+  function edit(schoolId: string | undefined, teacherId?: string) {
+    if (schoolId) selectSchool(schoolId);
+    setEditing({ teacherId });
+  }
+
+  async function remove() {
+    if (!removing) return;
+    // A failed save shows the global mutation toast and leaves the confirm open.
+    await clear.mutateAsync({ schoolId: removing.schoolId, teacherUserId: removing.teacherUserId });
+    toast.success(`Đã gỡ ${nameOf(removing.teacherUserId)} khỏi ${removing.schoolName}`);
+    setRemoving(null);
+  }
+
+  return (
+    <SchoolPageShell
+      action={<Button disabled={!selectedSchool} onClick={() => edit(undefined)} startIcon={<AddRoundedIcon />} variant="contained">Gán giáo viên</Button>}
+      description="Giáo viên phụ trách lớp ở từng trường. Giáo viên thấy trường và các lớp này trong cổng giáo viên."
+      title="Giáo viên phụ trách"
+      unscoped
+    >
+      <ErgDataTableShell scrollLabel="Danh sách giáo viên phụ trách">
+        <ErgTable aria-label="Giáo viên phụ trách">
+          <TableHead>
+            <TableRow><TableCell>Giáo viên</TableCell><TableCell>Trường</TableCell><TableCell>Lớp phụ trách</TableCell><TableCell align="right">Thao tác</TableCell></TableRow>
+          </TableHead>
+          <TableBody>
+            {query.isPending ? Array.from({ length: 3 }, (_, index) => (
+              <TableRow key={index}><TableCell colSpan={4}><Skeleton /></TableCell></TableRow>
+            )) : rows.map((row) => (
+              <TableRow key={`${row.teacherUserId}-${row.schoolId}`}>
+                <TableCell>{nameOf(row.teacherUserId)}</TableCell>
+                <TableCell>{row.schoolName}</TableCell>
+                <TableCell>{row.classNames.join(", ")}</TableCell>
+                <TableCell align="right">
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, justifyContent: "flex-end" }}>
+                    <Button onClick={() => edit(row.schoolId, row.teacherUserId)} size="small" variant="text">Sửa lớp</Button>
+                    <Button onClick={() => edit(undefined, row.teacherUserId)} size="small" variant="text">Gán thêm trường</Button>
+                    <Button color="error" onClick={() => setRemoving(row)} size="small" variant="text">Gỡ khỏi trường</Button>
+                  </Box>
+                </TableCell>
+              </TableRow>
+            ))}
+            {!query.isPending && !rows.length ? (
+              <TableRow><TableCell colSpan={4}><Typography color="text.secondary" sx={{ py: 2, textAlign: "center" }} variant="body2">Chưa có giáo viên nào phụ trách lớp. Bấm «Gán giáo viên» để bắt đầu.</Typography></TableCell></TableRow>
+            ) : null}
+          </TableBody>
+        </ErgTable>
+      </ErgDataTableShell>
+      {editing && selectedSchool ? (
+        <SchoolClassTeachersDialog
+          classes={selectedSchool.classes}
+          initialTeacherId={editing.teacherId}
+          onClose={() => setEditing(null)}
+          schoolId={selectedSchool.id}
+          schoolPicker={(
+            <ErgTextField label="Trường" onChange={(event) => selectSchool(event.target.value)} select value={selectedSchool.id}>
+              {schools.map((school) => <MenuItem key={school.id} value={school.id}>{school.name}</MenuItem>)}
+            </ErgTextField>
+          )}
+        />
+      ) : null}
+      <ErgConfirmDialog
+        confirmLabel="Gỡ khỏi trường"
+        description={removing ? `${nameOf(removing.teacherUserId)} sẽ không còn phụ trách lớp ${removing.classNames.join(", ")} của ${removing.schoolName}.` : undefined}
+        destructive
+        loading={clear.isPending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => void remove()}
+        open={removing !== null}
+        title="Gỡ giáo viên khỏi trường?"
+      />
+    </SchoolPageShell>
+  );
+}

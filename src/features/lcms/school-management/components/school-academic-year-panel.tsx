@@ -1,0 +1,127 @@
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
+import { useState } from "react";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgDialog } from "@/components/erg-mui/erg-overlays";
+import { formatDateVi } from "@/domain/formatters/format-date";
+import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+
+type Dates = { endsOn: string; startsOn: string };
+
+/** Backend statuses are CURRENT / PLANNED / CLOSED. */
+function yearStatusLabel(status: string) {
+  return status === "CURRENT" ? "Hiện hành" : status === "PLANNED" ? "Chưa kích hoạt" : "Đã khóa";
+}
+
+/** dd/MM/yyyy field over a yyyy-MM-dd value ("" = no date); native type=date follows the browser locale and showed mm/dd. */
+function DateField({ error, label, onChange, value }: { error?: string; label: string; onChange: (value: string) => void; value: string }) {
+  return (
+    <DatePicker
+      format="DD/MM/YYYY"
+      label={label}
+      onChange={(next) => onChange(next?.isValid() ? next.format("YYYY-MM-DD") : "")}
+      slotProps={{ field: { clearable: true }, textField: { error: Boolean(error), fullWidth: true, helperText: error, size: "small" } }}
+      value={value ? dayjs(value) : null}
+    />
+  );
+}
+
+const endBeforeStart = (dates: Dates) => Boolean(dates.startsOn && dates.endsOn && dates.endsOn < dates.startsOn);
+const toInput = (dates: Dates) => ({ endsOn: dates.endsOn || undefined, startsOn: dates.startsOn || undefined });
+
+/**
+ * The selected school's academic year, set up inside the school itself: dates of the current year,
+ * and "Sang năm học mới" which creates the next year with its own dates and closes the current one.
+ */
+export function SchoolAcademicYearPanel() {
+  const { selectedSchool } = useSchoolManagementContext();
+  const years = selectedSchool?.academicYears ?? [];
+  const current = years.find((year) => year.status.toUpperCase() === "CURRENT");
+  // Remount on a saved version so the date fields drop edits that are now stored.
+  return <YearPanel current={current} key={`${current?.id ?? "none"}-${current?.version ?? 0}`} years={years} />;
+}
+
+type Year = NonNullable<NonNullable<ReturnType<typeof useSchoolManagementContext>["selectedSchool"]>["academicYears"]>[number];
+
+function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
+  const { activateYear, closeYear, createYear, isSaving, updateYear } = useSchoolManagementContext();
+  const saved: Dates = { endsOn: current?.endsOn ?? "", startsOn: current?.startsOn ?? "" };
+  const [dates, setDates] = useState<Dates>(saved);
+  const [next, setNext] = useState<(Dates & { startYear: number }) | null>(null);
+  const changed = dates.startsOn !== saved.startsOn || dates.endsOn !== saved.endsOn;
+  const others = years.filter((year) => year.id !== current?.id);
+
+  async function createNext() {
+    if (!next) return;
+    // A failed save shows the global mutation toast; the dialog stays open for another try.
+    await createYear({ activate: true, startYear: next.startYear, ...toInput(next) });
+    setNext(null);
+  }
+
+  return (
+    <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
+      <Paper aria-label="Năm học của trường" component="section" variant="outlined" sx={{ display: "grid", gap: 2, mt: 2, p: 2 }}>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between" }}>
+          <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+            <Typography variant="subtitle1">{current ? `Năm học ${current.displayName}` : "Chưa có năm học hiện hành"}</Typography>
+            {current ? <Chip color="success" label="Hiện hành" size="small" /> : null}
+          </Box>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            {current ? <Button color="warning" disabled={isSaving} onClick={() => void closeYear(current.id, current.version)} variant="text">Khóa năm học</Button> : null}
+            <Button disabled={isSaving} onClick={() => setNext({ endsOn: "", startYear: current ? current.startYear + 1 : new Date().getFullYear(), startsOn: "" })} variant="outlined">
+              {current ? "Sang năm học mới" : "Tạo năm học"}
+            </Button>
+          </Box>
+        </Box>
+        {current ? (
+          <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr auto" } }}>
+            <DateField label="Ngày bắt đầu năm học" onChange={(startsOn) => setDates({ ...dates, startsOn })} value={dates.startsOn} />
+            <DateField error={endBeforeStart(dates) ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(endsOn) => setDates({ ...dates, endsOn })} value={dates.endsOn} />
+            <Button disabled={!changed || endBeforeStart(dates) || isSaving} onClick={() => void updateYear(current.id, current.version, toInput(dates))} variant="outlined">Lưu ngày</Button>
+          </Box>
+        ) : null}
+        <Typography color="text.secondary" variant="caption">
+          Tuần 1 của sổ đầu bài, báo giảng và lịch dạy là tuần chứa ngày bắt đầu năm học{current?.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
+        </Typography>
+        {others.length ? (
+          <Box aria-label="Năm học khác" component="ul" sx={{ display: "grid", gap: 0.5, m: 0, pl: 2.5 }}>
+            {others.map((year) => (
+              <Typography component="li" key={year.id} variant="body2">
+                {year.displayName} · {formatDateVi(year.startsOn) || "chưa đặt ngày"} — {formatDateVi(year.endsOn) || "chưa đặt ngày"} · {yearStatusLabel(year.status.toUpperCase())}
+                {year.status.toUpperCase() === "PLANNED" ? <Button disabled={isSaving} onClick={() => void activateYear(year.id, year.version)} size="small" sx={{ ml: 1 }} variant="text">Kích hoạt</Button> : null}
+              </Typography>
+            ))}
+          </Box>
+        ) : null}
+      </Paper>
+      {next ? (
+        <ErgDialog
+          actions={<>
+            <ErgButton onClick={() => setNext(null)} variant="text">Hủy</ErgButton>
+            <ErgButton disabled={endBeforeStart(next) || next.startYear < 2000 || next.startYear > 2200} loading={isSaving} onClick={() => void createNext()}>{current ? "Sang năm học mới" : "Tạo năm học"}</ErgButton>
+          </>}
+          description={current ? `Năm học ${current.displayName} sẽ được khóa; lớp và học sinh vẫn giữ nguyên.` : undefined}
+          maxWidth="xs"
+          onClose={() => setNext(null)}
+          open
+          title={`Năm học ${next.startYear}–${next.startYear + 1}`}
+        >
+          <Box sx={{ display: "grid", gap: 2, pt: 1 }}>
+            <ErgTextField label="Năm bắt đầu" onChange={(event) => setNext({ ...next, startYear: Number(event.target.value) })} slotProps={{ htmlInput: { max: 2200, min: 2000 } }} type="number" value={next.startYear} />
+            <DateField label="Ngày bắt đầu năm học" onChange={(startsOn) => setNext({ ...next, startsOn })} value={next.startsOn} />
+            <DateField error={endBeforeStart(next) ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(endsOn) => setNext({ ...next, endsOn })} value={next.endsOn} />
+          </Box>
+        </ErgDialog>
+      ) : null}
+    </LocalizationProvider>
+  );
+}
