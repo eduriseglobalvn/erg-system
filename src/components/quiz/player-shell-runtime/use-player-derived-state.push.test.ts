@@ -52,15 +52,15 @@ describe("usePlayerDerivedState pushed deadline", () => {
     send.mockClear();
     const loadState = practice();
     const { rerender } = renderHook(({ index }) => usePlayerDerivedState({ currentIndex: index, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }), { initialProps: { index: 0 } });
-    expect(topics.at(-1)!.subscribeData?.()).toEqual({ index: 0, hidden: false, openId: expect.any(String) });
-    expect(send).toHaveBeenLastCalledWith("presence", { index: 0, hidden: false });
+    expect(topics.at(-1)!.subscribeData?.()).toEqual({ index: 0, question: "q1", hidden: false, openId: expect.any(String), device: expect.any(String) });
+    expect(send).toHaveBeenLastCalledWith("presence", { index: 0, question: "q1", hidden: false });
 
     rerender({ index: 1 });
-    expect(send).toHaveBeenLastCalledWith("presence", { index: 1, hidden: false });
+    expect(send).toHaveBeenLastCalledWith("presence", expect.objectContaining({ index: 1, hidden: false }));
 
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     act(() => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(send).toHaveBeenLastCalledWith("presence", { index: 1, hidden: true });
+    expect(send).toHaveBeenLastCalledWith("presence", expect.objectContaining({ index: 1, hidden: true }));
     visibility.mockRestore();
   });
 });

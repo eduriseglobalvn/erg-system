@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AnswerPayload } from "@/domain/quiz/types";
 import type { LiveQuestionDigest } from "@/features/lms/api/lms-live-progress-api";
-import { packageQuestions, reviewAnswer, reviewsByStudent, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
+import { packageQuestions, reviewAnswer, reviewsByStudent, reviewsOfAttempt, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
 
 const one = (digest: LiveQuestionDigest, answer: AnswerPayload | undefined) => reviewAnswer(packageQuestions([digest])[0], answer);
 const digest = (kind: string, body: Record<string, unknown>, answerKey: Record<string, unknown> = {}): LiveQuestionDigest =>
@@ -108,6 +108,12 @@ describe("class view of the answers", () => {
     const reviews = reviewsByStudent(data);
     expect([...reviews.keys()]).toEqual(["s1", "s2", "s3"]);
     expect(reviews.get("s1")?.map((review) => [review.number, review.mark])).toEqual([[1, "w"], [2, "c"]]);
+  });
+
+  it("reviews one attempt from the log in package order, whatever order the answers came in", () => {
+    const reviews = reviewsOfAttempt(version.questions, { q2: { choiceId: "b" }, q1: { choiceId: "a" } });
+    expect(reviews.map((review) => [review.number, review.questionId, review.mark])).toEqual([[1, "q1", "c"], [2, "q2", "w"]]);
+    expect(reviewsOfAttempt(undefined, undefined)).toEqual([]);
   });
 
   it("counts who answered and who got each question wrong, with the common wrong answer", () => {

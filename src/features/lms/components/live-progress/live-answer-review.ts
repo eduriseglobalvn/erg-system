@@ -1,7 +1,7 @@
 import { questionKindLabel } from "@/components/quiz/player-web-frame";
 import { getMatchingKey, getSequenceCorrectOrder, isAnswerComplete, matchingRowOrder, scoreQuestion } from "@/domain/quiz/quiz";
 import type { AnswerPayload, HotspotArea, HotspotImage, HotspotPoint, Question } from "@/domain/quiz/types";
-import { normalizeBackendQuestion } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-question-normalizers";
+import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type { LiveProgressQuestions, LiveQuestionDigest } from "@/features/lms/api/lms-live-progress-api";
 
 /** c đúng, w sai (or partly right), p chờ chấm, - chưa làm: the same codes as the live marks. */
@@ -169,6 +169,23 @@ export function reviewAnswer(item: PackageQuestion, answer: AnswerPayload | unde
       ? { image: question.hotspotImage, point: given.hotspotPoint, areas: question.hotspotAreas?.filter((area) => area.correct) ?? [] }
       : undefined,
   };
+}
+
+/** One attempt's reviews in package order (the drawer's "Xem bài làm", any attempt from the log). */
+export function reviewsOfAttempt(questions: readonly LiveQuestionDigest[] | undefined, answers: Record<string, unknown> | undefined): AnswerReview[] {
+  const given = (answers ?? {}) as Record<string, AnswerPayload | undefined>;
+  return packageQuestions(questions ?? []).map((item) => reviewAnswer(item, given[item.question.id]));
+}
+
+/** Runtime question id → 0-based package position, over every version on screen (ids are unique per version). */
+export function packageIndexOf(data: LiveProgressQuestions | undefined): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const version of data?.versions ?? []) {
+    for (const item of version.questions ?? []) {
+      if (item.questionId && typeof item.number === "number") out.set(item.questionId, item.number - 1);
+    }
+  }
+  return out;
 }
 
 /** Each student's reviews in package order, from the digest of the version that student is on. */

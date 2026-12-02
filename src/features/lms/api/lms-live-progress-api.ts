@@ -1,5 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { LiveRows } from "@/features/lms/components/assignment-progress-live";
 import { apiRequest } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import type { components } from "@/lib/api/generated/erg-openapi";
@@ -10,37 +12,103 @@ export type LiveQuestionDigest = Schemas["QuestionDigest"];
 export type LiveStudentAnswers = Schemas["StudentAnswers"];
 export type LiveStudentActivity = Schemas["StudentActivity"];
 export type LiveActivityEntry = Schemas["AttemptActivityEntry"];
+export type ReminderResponse = Schemas["ReminderResponse"];
+export type RetakeGrant = Schemas["RetakeGrant"];
 
 export const liveProgressKeys = {
+  all: (assignmentId: string) => ["lms", "live-progress", assignmentId] as const,
   questions: (assignmentId: string) => ["lms", "live-progress", assignmentId, "questions"] as const,
-  student: (assignmentId: string, studentId: string) => ["lms", "live-progress", assignmentId, "student", studentId] as const,
+  student: (assignmentId: string, studentId: string, attemptId?: string | null) =>
+    ["lms", "live-progress", assignmentId, "student", studentId, attemptId ?? "latest"] as const,
+  reminders: (assignmentId: string) => ["lms", "live-progress", assignmentId, "reminders"] as const,
 };
 
 /**
  * Questions with answer keys (teacher only) and every student's latest answers. Never persisted (no `persist` meta):
- * answer keys stay out of IndexedDB. The live marks colour the chips at once; the answers behind them follow every
- * 20 s (one payload for the class, not one per save).
+ * answer keys stay out of IndexedDB. The live marks colour the chips at once; the answers behind them are fetched
+ * again when the live topic says they changed (useInvalidateOnLiveAnswers), not on a timer.
  */
 export function useLiveProgressQuestions(assignmentId: string | null) {
   return useQuery({
     queryKey: liveProgressKeys.questions(assignmentId ?? ""),
     queryFn: ({ signal }) => apiRequest<LiveProgressQuestions>(API_ENDPOINTS.lms.assignmentProgressQuestions(assignmentId ?? ""), { signal }),
     enabled: Boolean(assignmentId),
-    refetchInterval: 20_000,
     staleTime: 15_000,
     refetchOnWindowFocus: false,
   });
 }
 
-/** One student's latest attempt with its activity log; refetched while the drawer is open. */
-export function useLiveStudentActivity(assignmentId: string | null, studentId: string | null) {
+/** Pause after the last live change before the answers are fetched again: a class answering at once is one fetch. */
+export const LIVE_ANSWERS_DEBOUNCE_MS = 3_000;
+
+/** What in a live row means the stored answers (or the hand-in) changed: marks and status, not presence. */
+export function liveAnswersSignature(rows: LiveRows) {
+  return Object.values(rows).map((row) => `${row.studentId}:${row.status ?? ""}:${row.marks ?? ""}:${row.answered ?? ""}`).sort().join("|");
+}
+
+/** Marks the answer reads stale after live answer changes, debounced; the open ones refetch, the rest on next use. */
+export function useInvalidateOnLiveAnswers(assignmentId: string | null, rows: LiveRows) {
+  const client = useQueryClient();
+  const signature = liveAnswersSignature(rows);
+  useEffect(() => {
+    if (!assignmentId || !signature) return;
+    const timer = setTimeout(() => {
+      void client.invalidateQueries({ queryKey: liveProgressKeys.questions(assignmentId) });
+      void client.invalidateQueries({ queryKey: [...liveProgressKeys.all(assignmentId), "student"] });
+    }, LIVE_ANSWERS_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [assignmentId, client, signature]);
+}
+
+/**
+ * One student's attempt with its activity log: the latest, or `attemptId` from the attempt log (Luyện tập).
+ * Kept fresh by useInvalidateOnLiveAnswers, not by a timer.
+ */
+export function useLiveStudentActivity(assignmentId: string | null, studentId: string | null, attemptId?: string | null) {
   return useQuery({
-    queryKey: liveProgressKeys.student(assignmentId ?? "", studentId ?? ""),
+    queryKey: liveProgressKeys.student(assignmentId ?? "", studentId ?? "", attemptId),
     queryFn: ({ signal }) =>
-      apiRequest<LiveStudentActivity>(API_ENDPOINTS.lms.assignmentProgressStudent(assignmentId ?? "", studentId ?? ""), { signal }),
+      apiRequest<LiveStudentActivity>(attemptId
+        ? API_ENDPOINTS.lms.assignmentProgressStudentAttempt(assignmentId ?? "", studentId ?? "", attemptId)
+        : API_ENDPOINTS.lms.assignmentProgressStudent(assignmentId ?? "", studentId ?? ""), { signal }),
     enabled: Boolean(assignmentId && studentId),
-    refetchInterval: 20_000,
     refetchOnWindowFocus: false,
     retry: false,
+  });
+}
+
+/** When each student was last reminded (ISO), for "Đã nhắc lúc HH:mm". */
+export function useLiveReminders(assignmentId: string | null) {
+  return useQuery({
+    queryKey: liveProgressKeys.reminders(assignmentId ?? ""),
+    queryFn: ({ signal }) =>
+      apiRequest<Schemas["Reminders"]>(API_ENDPOINTS.lms.assignmentProgressReminders(assignmentId ?? ""), { signal }),
+    enabled: Boolean(assignmentId),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Sends the reminder (in-app + push) to students who have not handed in; the server skips the rest and rate-limits. */
+export function useSendReminders(assignmentId: string | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (studentIds: string[]) =>
+      apiRequest<ReminderResponse>(API_ENDPOINTS.lms.assignmentProgressReminders(assignmentId ?? ""), {
+        body: JSON.stringify({ studentIds }),
+        method: "POST",
+        portal: "lms",
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: liveProgressKeys.reminders(assignmentId ?? "") }),
+  });
+}
+
+/** Kiểm tra only: one more attempt for a student who used theirs; the latest hand-in then counts. */
+export function useGrantRetake(assignmentId: string | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (studentId: string) =>
+      apiRequest<RetakeGrant>(API_ENDPOINTS.lms.assignmentProgressRetake(assignmentId ?? "", studentId), { method: "POST", portal: "lms" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: liveProgressKeys.all(assignmentId ?? "") }),
   });
 }

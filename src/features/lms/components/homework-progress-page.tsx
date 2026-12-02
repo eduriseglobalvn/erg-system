@@ -18,7 +18,7 @@ import {
   type LmsAssignmentProgressWorkspace,
 } from "@/features/lms/api/lms-assignment-progress-api";
 import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/api/lms-assignment-command-query";
-import { useLiveProgressQuestions } from "@/features/lms/api/lms-live-progress-api";
+import { useInvalidateOnLiveAnswers, useLiveProgressQuestions } from "@/features/lms/api/lms-live-progress-api";
 import {
   useAssignmentReportQuery,
   useQuizQuestionAnalyticsQuery,
@@ -48,8 +48,7 @@ import {
 import { ManualGradingDialog } from "@/features/lms/components/manual-grading-dialog";
 import { QuestionMarksMatrix, QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
-import { useRemindPending } from "@/features/lms/components/assignment-progress-mobile/use-remind-pending";
-import { reviewsByStudent, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
+import { packageIndexOf, reviewsByStudent, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
 import { LiveQuestionsView } from "@/features/lms/components/live-progress/live-questions-view";
 import { activityNote, LiveStudentsTable, ProgressStatusBadge } from "@/features/lms/components/live-progress/live-students-table";
 import {
@@ -61,6 +60,7 @@ import {
   type StudentProgressRow,
 } from "@/features/lms/components/live-progress/progress-row";
 import { StudentProgressDrawer, type ClassWrong } from "@/features/lms/components/live-progress/student-progress-drawer";
+import { useLiveRemind } from "@/features/lms/components/live-progress/use-live-remind";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { ASSIGNMENT_KIND_OPTIONS, assignmentKindOf } from "@/features/lms/components/assignment-kind";
 import { AssignmentProgressExportControl } from "@/features/reporting/components/assignment-progress-export-control";
@@ -107,7 +107,9 @@ export function HomeworkProgressPage({
   // Live frames go on top of the snapshot above; "Làm mới" stays for scores (graded server-side, cached 30 s).
   const live = useAssignmentLiveProgress(apiBacked && selectedRunId ? selectedRunId : null);
   // Answers behind the marks (teacher only, with keys): desktop chips, the drawer and "Theo câu hỏi".
-  const answersQuery = useLiveProgressQuestions(apiBacked && selectedRunId && !isMobile ? selectedRunId : null);
+  const answersQuery = useLiveProgressQuestions(apiBacked && selectedRunId ? selectedRunId : null);
+  useInvalidateOnLiveAnswers(apiBacked && selectedRunId ? selectedRunId : null, live.rows);
+  const packageIndex = useMemo(() => packageIndexOf(answersQuery.data), [answersQuery.data]);
 
   const selectedRun = runs.find((run) => run.id === selectedRunId) ?? runs[0];
   const selectedQuizVersionId = resolveSelectedQuizVersionId(selectedRun, progressQuery.data);
@@ -146,8 +148,8 @@ export function HomeworkProgressPage({
   // The roster (every recipient, every page) first: the report can be a partial list.
   const snapshotRows = graphQlRows.length ? graphQlRows : reportRows;
   const progressRows = useMemo(
-    () => (apiBacked ? snapshotRows.map((row) => withLiveProgress(row, live.rows, live.now)) : fallbackRows),
-    [apiBacked, snapshotRows, live.rows, live.now, fallbackRows],
+    () => (apiBacked ? snapshotRows.map((row) => withLiveProgress(row, live.rows, live.now, packageIndex)) : fallbackRows),
+    [apiBacked, snapshotRows, live.rows, live.now, fallbackRows, packageIndex],
   );
   const reviews = useMemo(() => reviewsByStudent(answersQuery.data), [answersQuery.data]);
   const questionSummaries = useMemo(() => summarizeQuestions(reviews), [reviews]);
@@ -177,7 +179,7 @@ export function HomeworkProgressPage({
       && matchesFilter(row, statusFilter)));
   }, [progressRows, searchTerm, statusFilter]);
   const pendingRows = useMemo(() => progressRows.filter((row) => row.status !== "completed"), [progressRows]);
-  const reminder = useRemindPending(pendingRows, selectedRun?.title ?? "");
+  const reminder = useLiveRemind(apiBacked ? selectedRunId || null : null, pendingRows);
   const { total, completed, inProgress, notStarted } = progressCounts(
     progressRows,
     progressQuery.data,
@@ -195,6 +197,18 @@ export function HomeworkProgressPage({
   const needsReviewCount = assignmentReportQuery.data?.needsReviewCount ?? progressQuery.data?.summary.needsReviewCount ?? selectedRun?.needsReviewCount ?? 0;
   const liveBadge = live.status && !live.rejected ? <LiveBadge status={live.status} /> : null;
 
+  const drawer = openRow && selectedRunId ? (
+    <StudentProgressDrawer
+      assignmentId={selectedRunId}
+      assignmentKind={selectedRun?.kind}
+      classWrong={classWrong}
+      key={openRow.id}
+      onClose={() => setOpenStudentId(null)}
+      reviews={reviewsOf(openRow)}
+      row={openRow}
+    />
+  ) : null;
+
   if (isMobile) {
     const loading = apiBacked && (progressQuery.isLoading || assignmentReportQuery.isLoading) && !progressRows.length;
     const failed = apiBacked && progressQuery.isError && assignmentReportQuery.isError && !progressRows.length;
@@ -209,15 +223,18 @@ export function HomeworkProgressPage({
         gradeAction={gradeAction}
         liveBadge={liveBadge}
         onBack={onBack}
+        onOpen={(row) => setOpenStudentId(row.id)}
         onRefresh={refresh}
         onSelectRun={setSelectedRunId}
         refreshing={refreshing}
+        reminder={reminder}
         rows={progressRows}
         run={selectedRun}
         runs={runs}
         status={failed ? "error" : loading ? "loading" : "ready"}
         updatedLabel={updatedLabel}
       />
+      {drawer}
       </>
     );
   }
@@ -246,17 +263,7 @@ export function HomeworkProgressPage({
           studentName={grading.studentName}
         />
       ) : null}
-      {openRow && selectedRunId ? (
-        <StudentProgressDrawer
-          assignmentId={selectedRunId}
-          assignmentTitle={selectedRun?.title ?? ""}
-          classWrong={classWrong}
-          key={openRow.id}
-          onClose={() => setOpenStudentId(null)}
-          reviews={reviewsOf(openRow)}
-          row={openRow}
-        />
-      ) : null}
+      {drawer}
       <Paper component="section" variant="outlined" sx={{ ...panelSx, flexShrink: 0, px: 2, py: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
         <Box component="dl" sx={{ flex: 1, minWidth: 0, m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 } }}>
           <ProgressStat label="Sĩ số" value={String(total)} />
@@ -537,7 +544,12 @@ function statusFromRecipient(recipient: AssignmentProgressRecipient): ProgressSt
 }
 
 /** Live frame over a snapshot row: an ended attempt turns it "Đã nộp"; a running one adds presence and counts. */
-export function withLiveProgress(row: StudentProgressRow, liveRows: LiveRows, nowMs: number): StudentProgressRow {
+export function withLiveProgress(
+  row: StudentProgressRow,
+  liveRows: LiveRows,
+  nowMs: number,
+  packageIndex?: ReadonlyMap<string, number>,
+): StudentProgressRow {
   const live: LiveProgressRow | undefined = liveRows[row.id] ?? (row.userId ? liveRows[row.userId] : undefined);
   if (!live) return row;
   const marks = live.marks || undefined;
@@ -560,8 +572,17 @@ export function withLiveProgress(row: StudentProgressRow, liveRows: LiveRows, no
     progress: total ? Math.round(Math.min(answered / total, 1) * 100) : row.progress,
     timestamp,
     marks,
-    current: live.connected === true && typeof live.index === "number" ? live.index : undefined,
+    current: live.connected === true ? currentInPackage(live, packageIndex) : undefined,
   };
+}
+
+/**
+ * The grid is in package order; the player's index is in the student's (maybe shuffled) order. The runtime question
+ * id places it; an old player sends no id, and only then the index is used (right for an unshuffled quiz).
+ */
+function currentInPackage(live: LiveProgressRow, packageIndex: ReadonlyMap<string, number> | undefined) {
+  if (live.question) return packageIndex?.get(live.question);
+  return typeof live.index === "number" ? live.index : undefined;
 }
 
 /**

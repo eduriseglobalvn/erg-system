@@ -164,6 +164,11 @@ export const API_ENDPOINTS = {
     assignmentProgressQuestions: (assignmentId: string) => path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/questions`),
     assignmentProgressStudent: (assignmentId: string, studentId: string) =>
       path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/students/${encodeApiPathSegment(studentId)}`),
+    assignmentProgressStudentAttempt: (assignmentId: string, studentId: string, attemptId: string) =>
+      `${path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/students/${encodeApiPathSegment(studentId)}`)}?attemptId=${encodeURIComponent(attemptId)}` as ContractPath,
+    assignmentProgressReminders: (assignmentId: string) => path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/reminders`),
+    assignmentProgressRetake: (assignmentId: string, studentId: string) =>
+      path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/students/${encodeApiPathSegment(studentId)}/retake`),
     attempts: "/api/v1/lms/attempts" satisfies ContractPath,
     attemptAnswer: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}`),
     attemptAnswerGrade: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}/grade`),
