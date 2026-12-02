@@ -3,15 +3,19 @@ import { describe, expect, test } from "vitest";
 import { PUZZLE, pathLeft, pathRight, pieceMaxWidthFor, rowAtPoint, isStackedBoard } from "./puzzle-geometry";
 
 describe("puzzle sizes", () => {
-  test("apart pieces sit 48 px from each other and a piece is at most 380 px wide", () => {
+  test("apart pieces sit 48 px from each other and a piece is at most 480 px wide", () => {
     expect(PUZZLE.gap).toBe(48);
-    expect(PUZZLE.maxWidth).toBe(380);
+    expect(PUZZLE.maxWidth).toBe(480);
   });
 });
 
 describe("pieceMaxWidthFor", () => {
-  test("keeps the 380 px cap on the web", () => {
-    expect(pieceMaxWidthFor(1200)).toBe(380);
+  test("keeps the 480 px cap on a wide web card", () => {
+    expect(pieceMaxWidthFor(1200)).toBe(480);
+  });
+
+  test("a 1024px laptop card splits its width instead of hitting the cap", () => {
+    expect(pieceMaxWidthFor(566)).toBe(250); // floor((566 - 48 - 18) / 2)
   });
 
   test("a phone splits what is left after the gap and the knob between two pieces", () => {

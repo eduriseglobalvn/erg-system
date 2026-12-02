@@ -54,6 +54,7 @@ describe("Teacher workspace navigation state", () => {
     expect(resolveMobileTitle("/teacher/homework/exercise-bank", "learning", "Bài tập")).toBe("Kho luyện tập");
     expect(resolveMobileTitle("/teacher/homework/progress", "learning", "Bài tập")).toBe("Tiến độ học tập");
     expect(resolveMobileTitle("/teacher/homework/student-groups", "learning", "Bài tập")).toBe("Nhóm học sinh");
+    expect(resolveMobileTitle("/teacher/homework", "learning", "Bài tập")).toBe("Danh sách hoạt động");
     expect(resolveMobileTitle("/teacher/attendance", null, "Điểm danh & KCT")).toBe("Điểm danh");
     expect(resolveMobileTitle("/teacher/reports", "learning", "Báo cáo")).toBe("Báo cáo lớp học");
     expect(resolveMobileTitle("/teacher/calendar", "calendar", "Lịch làm việc")).toBe("Lịch");

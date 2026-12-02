@@ -7,10 +7,14 @@ import type { LocalQuizAttemptSession } from "@/domain/quiz/quiz-runtime-types";
 import type { Attempt, QuizPackage } from "@/domain/quiz/types";
 import type { RealtimeFrame } from "@/lib/realtime/realtime-client";
 
-const topics: { topic: string | null; onFrame: (frame: RealtimeFrame) => void }[] = [];
+const topics: { topic: string | null; onFrame: (frame: RealtimeFrame) => void; subscribeData?: () => unknown }[] = [];
+const send = vi.fn(() => true);
 vi.mock("@/lib/api-client", () => ({ hasApiBase: () => true }));
 vi.mock("@/lib/realtime/use-realtime-topic", () => ({
-  useRealtimeTopic: (topic: string | null, onFrame: (frame: RealtimeFrame) => void) => { topics.push({ topic, onFrame }); },
+  useRealtimeTopic: (topic: string | null, onFrame: (frame: RealtimeFrame) => void, options?: { subscribeData?: () => unknown }) => {
+    topics.push({ topic, onFrame, subscribeData: options?.subscribeData });
+    return { send, status: "open" };
+  },
 }));
 
 const START = Date.parse("2026-11-04T10:00:00.000Z");
@@ -42,5 +46,21 @@ describe("usePlayerDerivedState pushed deadline", () => {
     act(() => latest().onFrame({ topic: "attempt:att-1", type: "deadline", data: { deadlineAt: null } }));
     expect(result.current.deadlineAt).toBeNull();
     expect(result.current.attemptExpired).toBe(false);
+  });
+
+  it("reports presence (question index, tab hidden) on subscribe, question change and tab switch", () => {
+    send.mockClear();
+    const loadState = practice();
+    const { rerender } = renderHook(({ index }) => usePlayerDerivedState({ currentIndex: index, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }), { initialProps: { index: 0 } });
+    expect(topics.at(-1)!.subscribeData?.()).toEqual({ index: 0, hidden: false });
+    expect(send).toHaveBeenLastCalledWith("presence", { index: 0, hidden: false });
+
+    rerender({ index: 1 });
+    expect(send).toHaveBeenLastCalledWith("presence", { index: 1, hidden: false });
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(send).toHaveBeenLastCalledWith("presence", { index: 1, hidden: true });
+    visibility.mockRestore();
   });
 });

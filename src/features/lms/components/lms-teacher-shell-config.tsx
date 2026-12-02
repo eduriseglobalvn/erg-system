@@ -182,6 +182,7 @@ export type LmsMobileMoreItem = ErgSheetTileItem & { group: "Giảng dạy" | "C
 
 /** Account-sheet tiles (design N2), grouped; keeps screens off the dock reachable on mobile. */
 export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
+  { group: "Giảng dạy", icon: <AssignmentRoundedIcon />, label: "Danh sách hoạt động", path: teacherPath("/homework") },
   { group: "Giảng dạy", icon: <CalendarMonthRoundedIcon />, label: "Lịch dạy", path: teacherPath("/calendar") },
   { group: "Giảng dạy", icon: <EventAvailableRoundedIcon />, label: "Điểm danh", path: teacherPath("/attendance") },
   { group: "Giảng dạy", icon: <MenuBookRoundedIcon />, label: "Sổ đầu bài", path: teacherPath("/class-log") },
@@ -229,6 +230,8 @@ const MOBILE_TITLES: Array<[string, string]> = [
   ["/notifications", "Thông báo"],
   ["/account", "Tài khoản"],
   ["/help", "Hướng dẫn"],
+  // Last: it prefixes the /homework/* screens above.
+  ["/homework", "Danh sách hoạt động"],
 ];
 
 /** Top-bar title on mobile: specific screen name first, then the dock label, then the desktop section label. */
