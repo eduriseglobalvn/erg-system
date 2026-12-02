@@ -8,7 +8,7 @@ import { mockQuestionBankData } from "@/test/fixtures/mock-question-bank";
 
 function seededQueryClient() {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(questionBankQueryKeys.workspace(undefined, { includeQuestions: true, size: 100 }), mockQuestionBankData());
+  queryClient.setQueryData(questionBankQueryKeys.allQuestions(), mockQuestionBankData());
   return queryClient;
 }
 
