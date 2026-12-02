@@ -17,6 +17,8 @@ const base = { quizId: "quiz-kt", subjectName: "Toán", teacherName: "cô Trần
 const studentAssignments = [
   { ...base, id: "kt-1", title: "Kiểm tra 15 phút: Đơn thức 1", kind: "TEST", status: "submitted", handedIn: true, submittedAt: "2026-11-11T08:15:00+07:00", dueAt: "2026-11-11T09:00:00+07:00", scorePercent: 80, score: 8, maxScore: 10, attemptCount: 1, onTime: true, minutesBeforeDue: 45 },
   { ...base, id: "kt-2", title: "Kiểm tra 15 phút: Đơn thức 2", kind: "TEST", status: "not_started", handedIn: false, submittedAt: null, dueAt: "2026-11-12T20:00:00+07:00", scorePercent: null, score: null, maxScore: null, attemptCount: 0 },
+  // Long pill row (kind + due + XP): at 390px it used to push the button out of the card.
+  { ...base, id: "lt-2", quizId: "quiz-lt2", title: "Trắc nghiệm: Từ loại tiếng Việt", subjectName: "Ngữ văn", kind: "PRACTICE", status: "not_started", handedIn: false, submittedAt: null, dueAt: "2026-11-13T21:00:00+07:00", scorePercent: null, score: null, maxScore: null, attemptCount: 0, xpReward: 30 },
   { ...base, id: "lt-1", quizId: "quiz-lt", title: "Luyện tập: Phân số", kind: "PRACTICE", status: "submitted", handedIn: true, submittedAt: "2026-11-10T19:00:00+07:00", dueAt: "2026-11-13T20:00:00+07:00", scorePercent: 70, score: 7, maxScore: 10, attemptCount: 3, bestScorePercent: 90, onTime: true, minutesBeforeDue: 60 },
 ];
 
@@ -41,6 +43,12 @@ async function openStudentBoard(page: Page, viewport: { width: number; height: n
 }
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
+// Buttons that stick out of their board card (todo-card, submitted card, ...): a clipped card hides them without page scroll.
+const buttonsOutsideCard = (page: Page) => page.evaluate(() => [...document.querySelectorAll("main [data-design] button")].filter((b) => {
+  const card = b.closest("[data-design]")!.getBoundingClientRect();
+  const box = b.getBoundingClientRect();
+  return box.width > 0 && box.right > card.right + 0.5;
+}).map((b) => b.textContent));
 
 for (const viewport of VIEWPORTS) {
   test(`student board: re-assigned Kiểm tra is numbered, a handed-in Kiểm tra has no second try, Luyện tập can be redone (${viewport.width}px)`, async ({ page }) => {
@@ -49,6 +57,7 @@ for (const viewport of VIEWPORTS) {
 
     await expect(main.getByText("Kiểm tra 15 phút: Đơn thức 2").first()).toBeVisible();
     await expect(main.getByRole("button", { name: /Bắt đầu làm bài/ }).first()).toBeVisible();
+    expect(await buttonsOutsideCard(page)).toEqual([]);
 
     await page.getByRole("tab", { name: /Đã nộp/ }).click();
     await expect(main.getByText("Kiểm tra 15 phút: Đơn thức 1").first()).toBeVisible();
