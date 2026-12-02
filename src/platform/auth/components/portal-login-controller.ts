@@ -13,7 +13,7 @@ import { resolveWorkspaceLandingTarget } from "@/platform/auth/utils/access-deni
 import { canAccessPortal } from "@/platform/auth/utils/portal-access";
 import { ApiClientError } from "@/lib/api-client";
 import { rateLimitMessage } from "@/lib/api-client/errors";
-import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { canonicalWorkspaceForPath } from "@/platform/workspaces/workspace-route";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
 import type { TeacherAccount } from "@/platform/auth/types/auth-types";
@@ -164,7 +164,7 @@ export function sanitizeRedirect(value: string | null, fallback = "/") {
 }
 
 export function defaultPortalRedirect(portal: PortalKey) {
-  if (portal === "lcms") return adminPath("/content/resources");
+  if (portal === "lcms") return "/admin";
   if (portal === "lms") return teacherPath("/home");
   return "/";
 }

@@ -13,6 +13,7 @@ import Stepper from "@mui/material/Stepper";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
+import { SchoolAcademicYearStep } from "@/features/lcms/school-management/components/setup/school-academic-year-step";
 import { SchoolArchiveAction } from "@/features/lcms/school-management/components/school-archive-action";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
@@ -29,6 +30,7 @@ import { useCallback, useRef } from "react";
 
 const baseStepMeta = [
   { label: "Thông tin & loại hình", helper: "Định danh đơn vị" },
+  { label: "Năm học", helper: "Ngày bắt đầu và kết thúc" },
   { label: "Cơ cấu đào tạo", helper: "Khối và lớp trong một bước" },
   { label: "Danh sách người học", helper: "Nhập dữ liệu hàng loạt" },
   { label: "Môn học & ghi danh", helper: "Chương trình đào tạo" },
@@ -62,12 +64,13 @@ export default function SchoolDetailFlowScreen() {
 
   const usesGrades = schoolTypeUsesGrades(selectedSchool.schoolType);
   const labels = schoolTypeMeta[selectedSchool.schoolType];
-  const stepMeta = baseStepMeta.map((step, index) => index === 2 ? { ...step, label: `Danh sách ${labels.learnerLabel.toLowerCase()}` } : index === 3 ? { ...step, label: `${labels.subjectLabel} & ghi danh` } : step);
+  const stepMeta = baseStepMeta.map((step, index) => index === 3 ? { ...step, label: `Danh sách ${labels.learnerLabel.toLowerCase()}` } : index === 4 ? { ...step, label: `${labels.subjectLabel} & ghi danh` } : step);
   const structureReady = selectedSchool.classes.length > 0 && (!usesGrades || selectedSchool.classes.every((classroom) => selectedSchool.grades.includes(classroom.grade)));
-  const completion = [Boolean(selectedSchool.name && selectedSchool.id), structureReady, (selectedSchool.studentCount ?? 0) > 0, selectedSchool.subjects.length > 0, structureReady && (selectedSchool.studentCount ?? 0) > 0 && selectedSchool.subjects.length > 0];
+  const hasCurrentYear = (selectedSchool.academicYears ?? []).some((year) => year.status.toUpperCase() === "CURRENT");
+  const completion = [Boolean(selectedSchool.name && selectedSchool.id), hasCurrentYear, structureReady, (selectedSchool.studentCount ?? 0) > 0, selectedSchool.subjects.length > 0, structureReady && (selectedSchool.studentCount ?? 0) > 0 && selectedSchool.subjects.length > 0];
   const completedCount = completion.filter(Boolean).length;
   const stepCount = completion.length;
-  const content = [<SchoolInformationStep key="information" onLeaveGuard={setLeaveGuard} />, <SchoolStructureStep key="structure" />, <SchoolStudentsStep key="students" />, <SchoolCurriculumStep key="curriculum" />, <SchoolReviewStep key="review" />][activeStep];
+  const content = [<SchoolInformationStep key="information" onLeaveGuard={setLeaveGuard} />, <SchoolAcademicYearStep key="academic-year" />, <SchoolStructureStep key="structure" />, <SchoolStudentsStep key="students" />, <SchoolCurriculumStep key="curriculum" />, <SchoolReviewStep key="review" />][activeStep];
 
   function goStep(step: number) {
     if (step === activeStep) return;
@@ -161,7 +164,7 @@ export default function SchoolDetailFlowScreen() {
         {content}
         <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between", mt: 2 }}>
           <Button variant="contained" disabled={activeStep === 0} onClick={() => goStep(activeStep - 1)} startIcon={<ArrowBackRoundedIcon />}>Quay lại</Button>
-          {activeStep < stepMeta.length - 1 ? <Button onClick={() => goStep(activeStep + 1)} endIcon={<ArrowForwardRoundedIcon />} variant="contained">Tiếp theo: {stepMeta[activeStep + 1].label}</Button> : <Button color="success" disabled={!completion[4]} onClick={() => void navigate({ href: adminPath("/schools/list") })} startIcon={<CheckCircleRoundedIcon />} variant="contained">Hoàn tất thiết lập</Button>}
+          {activeStep < stepMeta.length - 1 ? <Button onClick={() => goStep(activeStep + 1)} endIcon={<ArrowForwardRoundedIcon />} variant="contained">Tiếp theo: {stepMeta[activeStep + 1].label}</Button> : <Button color="success" disabled={!completion[stepCount - 1]} onClick={() => void navigate({ href: adminPath("/schools/list") })} startIcon={<CheckCircleRoundedIcon />} variant="contained">Hoàn tất thiết lập</Button>}
         </Box>
       </Box>
     </Box>

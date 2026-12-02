@@ -27,16 +27,17 @@ export function weekStartsBetween(from: string, to: string) {
   return starts;
 }
 
-/** Columns = this subject's periods of the class inside [from, to], grouped by week; rows = roster with K/P counts. */
+/** Columns = this subject's periods (every subject when none is named) of the class inside [from, to], grouped by week; rows = roster with K/P counts. */
 export function buildAttendanceSheet(
   periods: readonly SheetPeriod[],
   students: readonly AttendanceStudent[],
-  filter: { from: string; subjectId?: string | null; subjectName: string; to: string },
+  filter: { from: string; subjectId?: string | null; subjectName?: string; to: string },
 ) {
   const byKey = new Map<string, SheetColumn>();
   for (const p of periods) {
     if (p.date < filter.from || p.date > filter.to) continue;
-    if (filter.subjectId && p.subjectId ? p.subjectId !== filter.subjectId : p.subjectName !== filter.subjectName) continue;
+    const named = Boolean(filter.subjectId) || filter.subjectName !== undefined;
+    if (named && (filter.subjectId && p.subjectId ? p.subjectId !== filter.subjectId : p.subjectName !== filter.subjectName)) continue;
     const key = `${p.eventId}:${p.date}:${p.periodNo}`;
     if (!byKey.has(key)) byKey.set(key, { date: p.date, key, period: p, periodNo: p.periodNo });
   }

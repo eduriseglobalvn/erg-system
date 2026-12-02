@@ -17,6 +17,8 @@ import Stack from "@mui/material/Stack";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 import Typography from "@mui/material/Typography";
 
+import { TeacherNotificationSettings } from "@/features/notifications/components/teacher-notification-settings";
+
 import { MobileBottomSheet } from "./mobile-bottom-sheet";
 
 type InstallPromptState = {
@@ -163,6 +165,14 @@ export function LmsPwaSetupSheet({
           <NotificationStatus notifications={notifications} />
         </SetupCard>
 
+        {!isStudent && open ? (
+          <SetupCard description="Chọn việc nào được gửi thông báo đẩy tới máy của bạn." icon={NotificationsActiveRoundedIcon} title="Cài đặt thông báo">
+            <Box sx={{ mt: 2 }}>
+              <TeacherNotificationSettings />
+            </Box>
+          </SetupCard>
+        ) : null}
+
         {/* Platform-specific footer tip */}
         <Paper sx={{ bgcolor: "background.default", border: "1px solid", borderColor: "divider", borderRadius: 2, p: 2 }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
@@ -202,7 +212,7 @@ function SetupCard({ children, description, icon: Icon, title }: { children: Rea
   );
 }
 
-function NotificationStatus({ notifications }: { notifications: NotificationSetupState }) {
+export function NotificationStatus({ notifications }: { notifications: NotificationSetupState }) {
   if (notifications.state === "enabled") return <StatusLine label="Đã bật thông báo trên thiết bị này." tone="success" />;
   if (notifications.state === "blocked") return <StatusLine label="Trình duyệt đang chặn thông báo. Hãy mở Cài đặt của trang để cấp quyền lại." tone="error" />;
   if (notifications.state === "unsupported") return <StatusLine label="Máy này chưa nhận được thông báo đẩy. Thông báo mới vẫn hiện ở biểu tượng chuông khi mở ERG." tone="warning" />;

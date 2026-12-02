@@ -24,7 +24,7 @@ export function SchoolReviewStep() {
   const complete = checks.filter((item) => item.done).length;
   const percent = Math.round((complete / checks.length) * 100);
 
-  return <SchoolStepSurface description="Kiểm tra toàn bộ dữ liệu đầu vào trước khi chuyển đơn vị sang vận hành chính thức." eyebrow="Bước 5" title="Rà soát & hoàn tất">
+  return <SchoolStepSurface description="Kiểm tra toàn bộ dữ liệu đầu vào trước khi chuyển đơn vị sang vận hành chính thức." eyebrow="Bước 6" title="Rà soát & hoàn tất">
     <Paper variant="outlined" sx={{ mb: 2, p: 2.25 }}><Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", mb: 1 }}><Box><Typography sx={{ fontWeight: 600 }}>Mức độ sẵn sàng</Typography><Typography color="text.secondary" variant="body2">{complete}/{checks.length} hạng mục đã hoàn thành</Typography></Box><Typography color={percent === 100 ? "success.main" : "primary.main"} sx={{ fontSize: 26, fontWeight: 600 }}>{percent}%</Typography></Box><LinearProgress color={percent === 100 ? "success" : "primary"} value={percent} variant="determinate" /></Paper>
     <Box sx={{ display: "grid", gap: 1 }}>{checks.map((item) => <Paper key={item.label} variant="outlined" sx={{ alignItems: "center", borderColor: item.done ? "success.200" : "divider", display: "flex", gap: 1.5, p: 1.75 }}>
       {item.done ? <CheckCircleRoundedIcon color="success" /> : <RadioButtonUncheckedRoundedIcon color="disabled" />}

@@ -1,11 +1,13 @@
 import { lazy, Suspense } from "react";
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { DashboardContent } from "@/layouts/dashboard/components/dashboard-content";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import type { ContentScope, ManagementScope } from "@/types/scope-types";
-import { adminContentPathForSection } from "@/features/lcms/admin-content/admin-content-route";
+import { RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { ResourcesComingSoon } from "@/components/learning-resources/resources-coming-soon";
+import { adminContentPathForSection, adminContentSectionForPath } from "@/features/lcms/admin-content/admin-content-route";
 import { AdminContentOverview } from "@/features/lcms/admin-content/components/admin-content-overview";
 import { useAdminShellModel } from "@/features/lcms/admin-shell-context";
 
@@ -91,6 +93,8 @@ export function AdminSchoolsRoute() {
 export function AdminContentWorkspaceRoute() {
   const navigate = useNavigate();
   const model = useAdminShellModel();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  if (!RESOURCES_ENABLED && adminContentSectionForPath(pathname)?.key === "resources") return <ResourcesComingSoon homePath="/admin" />;
   if (!model.isPreservedWorkspace || !model.activeLeaf) return null;
   return (
     <Box sx={{ height: "100%", minHeight: 0, overflow: "hidden" }}>

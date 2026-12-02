@@ -14,6 +14,12 @@ const hooks = vi.hoisted(() => ({
 
 vi.mock("@/features/employee-management/hooks/use-employee-management", () => hooks);
 
+const access = vi.hoisted(() => ({ platformAdmin: false }));
+vi.mock("@/features/rbac/lib/can", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/rbac/lib/can")>()),
+  isPlatformAdmin: () => access.platformAdmin,
+}));
+
 import { EmployeeListWorkspace } from "@/features/employee-management/components/employee-list-workspace";
 import { EmployeeSecurityTimeline } from "@/features/employee-management/components/employee-security-timeline";
 import { EmployeeAccessLogWorkspace } from "@/features/employee-management/components/employee-access-log-workspace";
@@ -30,7 +36,7 @@ describe("employee management workspace", () => {
     hooks.useAssignableRoles.mockReturnValue({ data: [{ id: "role_pdt_operator", label: "Phòng đào tạo", code: "pdt_operator" }], isPending: false, isError: false });
     hooks.useEmployeeSchoolOptions.mockReturnValue({ schools: [], classes: [], isPending: false });
     const command = { mutateAsync: vi.fn(), isPending: false };
-    hooks.useEmployeeCommands.mockReturnValue({ create: command, update: command, status: command, roles: command, resetCredential: command, revokeSession: command });
+    hooks.useEmployeeCommands.mockReturnValue({ create: command, update: command, status: command, roles: command, resetCredential: command, revokeSession: command, purge: command });
   });
 
   test("renders employee identity roles status and last login from the server", () => {
@@ -66,7 +72,7 @@ describe("employee management workspace", () => {
     hooks.useEmployeeCommands.mockReturnValue({
       create: { mutateAsync: vi.fn(), isPending: false }, update: { mutateAsync: vi.fn(), isPending: false },
       status: { mutateAsync: vi.fn(), isPending: false }, roles: { mutateAsync: roles, isPending: false },
-      resetCredential: { mutateAsync: vi.fn(), isPending: false }, revokeSession: { mutateAsync: vi.fn(), isPending: false },
+      resetCredential: { mutateAsync: vi.fn(), isPending: false }, revokeSession: { mutateAsync: vi.fn(), isPending: false }, purge: { mutateAsync: vi.fn(), isPending: false },
     });
     hooks.useEmployees.mockReturnValue({
       isPending: false, isError: false,
@@ -157,7 +163,7 @@ describe("employee management workspace", () => {
     hooks.useEmployeeCommands.mockReturnValue({
       create: { mutateAsync: vi.fn(), isPending: false }, update: { mutateAsync: update, isPending: false },
       status: { mutateAsync: vi.fn(), isPending: false }, roles: { mutateAsync: vi.fn(), isPending: false },
-      resetCredential: { mutateAsync: vi.fn(), isPending: false }, revokeSession: { mutateAsync: vi.fn(), isPending: false },
+      resetCredential: { mutateAsync: vi.fn(), isPending: false }, revokeSession: { mutateAsync: vi.fn(), isPending: false }, purge: { mutateAsync: vi.fn(), isPending: false },
     });
     hooks.useEmployeeDetail.mockReturnValue({
       isPending: false,
@@ -185,7 +191,7 @@ describe("employee management workspace", () => {
 
   const commandsWith = (over: Record<string, unknown>) => {
     const c = () => ({ mutateAsync: vi.fn(), isPending: false });
-    hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: c(), status: c(), roles: c(), resetCredential: c(), revokeSession: c(), ...over });
+    hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: c(), status: c(), roles: c(), resetCredential: c(), revokeSession: c(), purge: c(), ...over });
   };
 
   test("row status toggle only fires after confirming", async () => {
@@ -201,6 +207,43 @@ describe("employee management workspace", () => {
     expect(status).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Khoá" }));
     await waitFor(() => expect(status).toHaveBeenCalledWith({ userId: "user-1", status: "INACTIVE" }));
+  });
+
+  const oneTeacher = () => hooks.useEmployees.mockReturnValue({
+    isPending: false, isError: false,
+    data: { users: [{ id: "user-1", email: "teacher@erg.edu.vn", fullName: "Teacher One", status: "ACTIVE", roles: ["lms_teacher"], isProfileCompleted: true, createdAt: "2026-01-01T00:00:00Z" }], meta: { page: 1, limit: 25, total: 1, totalPages: 1 } },
+  });
+
+  test("permanent delete is hidden from anyone but the platform admin", () => {
+    access.platformAdmin = false;
+    oneTeacher();
+    render(<EmployeeListWorkspace tenantId="tenant-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác cho Teacher One" }));
+    expect(screen.getByText("Gán nhóm quyền")).toBeInTheDocument();
+    expect(screen.queryByText("Xoá vĩnh viễn tài khoản")).not.toBeInTheDocument();
+  });
+
+  test("permanent delete unlocks only after typing the person's e-mail or name", async () => {
+    access.platformAdmin = true;
+    const purge = vi.fn().mockResolvedValue({});
+    commandsWith({ purge: { mutateAsync: purge, isPending: false } });
+    oneTeacher();
+    render(<EmployeeListWorkspace tenantId="tenant-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác cho Teacher One" }));
+    fireEvent.click(screen.getByText("Xoá vĩnh viễn tài khoản"));
+
+    expect(screen.getByText(/không thể hoàn tác/)).toBeInTheDocument();
+    expect(screen.getByText(/lịch sử điểm danh, bài đã giao, nhật ký/)).toBeInTheDocument();
+    const confirm = screen.getByRole("button", { name: "Xoá vĩnh viễn" });
+    expect(confirm).toBeDisabled();
+    const input = screen.getByLabelText("Nhập e-mail hoặc họ tên để xác nhận");
+    fireEvent.change(input, { target: { value: "someone else" } });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(input, { target: { value: " TEACHER@erg.edu.vn " } });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(purge).toHaveBeenCalledWith({ userId: "user-1" }));
+    access.platformAdmin = false;
   });
 
   test("detail drawer reset credential and session revoke need confirmation", async () => {

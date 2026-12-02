@@ -1,5 +1,6 @@
 import BlockRoundedIcon from "@mui/icons-material/BlockRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import DeleteForeverRoundedIcon from "@mui/icons-material/DeleteForeverRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import LockResetRoundedIcon from "@mui/icons-material/LockResetRounded";
 import Box from "@mui/material/Box";
@@ -12,11 +13,14 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 export function EmployeeActionBar({
   account,
   onEdit,
+  onPurge,
   onResetCredential,
   onToggleStatus,
 }: {
   account: EmployeeAccount;
   onEdit: () => void;
+  /** Only passed for Quản trị. */
+  onPurge?: () => void;
   onResetCredential: () => void;
   onToggleStatus: () => void;
 }) {
@@ -82,6 +86,18 @@ export function EmployeeActionBar({
       >
         Reset credential
       </Button>
+      {onPurge ? (
+        <Button
+          color="error"
+          onClick={() => onPurge()}
+          size="small"
+          startIcon={<DeleteForeverRoundedIcon fontSize="small" />}
+          sx={{ borderRadius: `${ergEnterpriseTokens.radius.md}px`, textTransform: "none" }}
+          variant="outlined"
+        >
+          Xoá vĩnh viễn tài khoản
+        </Button>
+      ) : null}
     </Box>
   );
 }

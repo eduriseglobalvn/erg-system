@@ -17,6 +17,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { ErgTextField } from "@/components/erg-mui";
+import { NotificationStatus } from "@/features/lms/mobile/components/lms-pwa-setup-sheet";
+import { usePwaNotifications } from "@/features/lms/mobile/hooks/use-pwa-notifications";
+import { TeacherNotificationSettings } from "@/features/notifications/components/teacher-notification-settings";
 import {
   changeMyPassword,
   requestRecoveryEmailChallenge,
@@ -55,6 +58,7 @@ export function LmsAccountPage({ onLoginLogs, onSignedOut }: { onLoginLogs: () =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const pushDevice = usePwaNotifications("lms");
 
   useEffect(() => {
     setAccount(auth.account);
@@ -231,6 +235,14 @@ export function LmsAccountPage({ onLoginLogs, onSignedOut }: { onLoginLogs: () =
             </Stack>
           </Paper>
         </Box>
+
+        <Paper variant="outlined">
+          <SectionTitle title="Cài đặt thông báo" description="Chọn việc nào được gửi thông báo đẩy tới thiết bị của bạn." />
+          <Box sx={{ p: 2.5 }}>
+            <NotificationStatus notifications={pushDevice} />
+            <Box sx={{ mt: 2 }}><TeacherNotificationSettings /></Box>
+          </Box>
+        </Paper>
 
         <Paper variant="outlined" sx={{ p: 2.5 }}>
           <Typography component="h2" sx={{ fontWeight: 600 }} variant="subtitle1">Chức năng được phép sử dụng</Typography>

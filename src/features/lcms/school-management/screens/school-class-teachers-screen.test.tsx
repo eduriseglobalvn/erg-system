@@ -47,3 +47,15 @@ it("opens a teacher's classes in that school", () => {
   expect(hook.selectSchool).toHaveBeenCalledWith("s2");
   expect(screen.getByRole("dialog").textContent).toBe("u-lan@s1"); // the mock context keeps s1 selected
 });
+
+it("finds a teacher by name and narrows the list to one school", () => {
+  render(<SchoolClassTeachersScreen />);
+  const cells = () => screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td")?.textContent);
+  fireEvent.change(screen.getByLabelText("Tìm giáo viên"), { target: { value: "THẦY" } });
+  expect(cells()).toEqual(["Thầy An"]);
+  fireEvent.change(screen.getByLabelText("Tìm giáo viên"), { target: { value: "" } });
+
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Trường" }));
+  fireEvent.click(screen.getByRole("option", { name: "THCS B" }));
+  expect(cells()).toEqual(["Cô Lan"]);
+});

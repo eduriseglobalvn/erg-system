@@ -63,6 +63,7 @@ describe("Teacher workspace navigation state", () => {
 
   it("uses the shared resource label for the resource workspace", () => {
     expect(lmsNavItems.find((item) => item.id === "resources")?.label).toBe(LEARNING_RESOURCE_WORKSPACE_LABEL);
+    expect(LMS_MENU_GROUPS.flatMap((group) => group.items).find((item) => item.id === "resources")?.badge).toBe("Sắp ra mắt");
     expect(LMS_MENU_GROUPS.find((group) => group.items.some((item) => item.id === "resources"))?.label).toBe("Học liệu");
     expect(LMS_MENU_GROUPS.flatMap((group) => group.items).find((item) => item.id === "resources")?.label).toBe(LEARNING_RESOURCE_WORKSPACE_LABEL);
   });

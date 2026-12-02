@@ -4,6 +4,7 @@ import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 
 import { ADMIN_CONTENT_SECTIONS } from "./admin-content-route";
+import { RESOURCES_COMING_SOON_BADGE, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { LCMS_MENU_GROUPS } from "@/features/lcms/admin-menu";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 
@@ -27,6 +28,7 @@ const contentMenuItem: MenuItem = {
     path: section.canonicalPath,
     description: `Quản lý ${section.label.toLocaleLowerCase("vi-VN")} trong Admin.`,
     variant: section.variant,
+    ...(section.key === "resources" && !RESOURCES_ENABLED ? { badge: RESOURCES_COMING_SOON_BADGE } : {}),
   })),
 };
 

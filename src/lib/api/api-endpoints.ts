@@ -26,6 +26,7 @@ export const API_ENDPOINTS = {
   adminUsers: {
     root: adminUsersRoot,
     detail: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}`),
+    permanent: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/permanent`),
     activity: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/activity`),
     resetCredential: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/reset-credential`),
     roles: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/roles`),
