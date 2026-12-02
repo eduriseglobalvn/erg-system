@@ -1,5 +1,6 @@
 import GradeIcon from "@mui/icons-material/GradeOutlined";
 import HelpIcon from "@mui/icons-material/HelpOutlineRounded";
+import KeyIcon from "@mui/icons-material/KeyRounded";
 import StairsIcon from "@mui/icons-material/StairsRounded";
 import Bell from "@mui/icons-material/NotificationsNoneRounded";
 import LogIn from "@mui/icons-material/LoginRounded";
@@ -23,6 +24,7 @@ import { score10, submittedStats, todoHeadline } from "@/features/elearning/stud
 import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
+import { StudentChangePasswordDialog } from "@/features/elearning/student-dashboard/components/student-change-password-dialog";
 import { PageHeader, SectionCard, MetricCard, AssignmentListItem, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 
 /** Desktop overview (mockup hoc-sinh-tong-quan): to-do first, border-only cards, one contained button (the most urgent row). */
@@ -115,11 +117,12 @@ export function AnnouncementsView({ announcements, copy, selectedAnnouncementId 
 
 const accountCardSx = { border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, boxShadow: "none", p: { xs: 2, md: 3 } };
 
-/** Student account (mockup hoc-sinh-tai-khoan): one narrow column, school-issued facts only; students never change their own password. */
+/** Student account (mockup hoc-sinh-tai-khoan): one narrow column, school-issued facts; a student may change the password here (never forced to). */
 export function AccountView({ account, className, copy, profile, onHelpOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: { account: ElearningViewerSession | null; /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */ className: string; copy: DashboardCopy; profile: StudentDashboardProfile; /** Phones reach the help guide from here (the bottom nav stays as it is). */ onHelpOpen?: () => void; /** Phones reach "Điểm số" from here (no dock slot). */ onScoresOpen?: () => void; onSignIn: () => void; onSignOut: () => void; /** Phones reach the tier page (H15m) from here. */ onTierOpen?: () => void; }) {
   const isGuest = !account;
   const name = nameWithoutTags(account?.name ?? profile.name);
   const isStudentSession = account?.viewerKind === "student";
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const classLine = [className ||(isStudentSession ? profile.className : ""), isStudentSession ? account?.schoolName : ""].filter(Boolean).join(" · ");
   const lastLogin = account ? formatDateTimeVi(account.loggedInAt) : "";
   const facts = [
@@ -155,7 +158,11 @@ export function AccountView({ account, className, copy, profile, onHelpOpen, onS
       {isGuest ? null : (
         <Paper sx={accountCardSx}>
           <Typography variant="subtitle1">Mật khẩu</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>Em không tự đổi mật khẩu được. Quên mật khẩu thì báo giáo viên để được cấp lại.</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+            {isStudentSession ? "Em có thể tự đổi mật khẩu (ít nhất 6 ký tự). Quên mật khẩu thì báo giáo viên để được cấp lại." : "Quên mật khẩu thì báo giáo viên để được cấp lại."}
+          </Typography>
+          {isStudentSession ? <Button variant="outlined" startIcon={<KeyIcon />} onClick={() => setPasswordOpen(true)} sx={{ mt: 1.5 }}>Đổi mật khẩu</Button> : null}
+          <StudentChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </Paper>
       )}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ flexWrap: "wrap" }}>

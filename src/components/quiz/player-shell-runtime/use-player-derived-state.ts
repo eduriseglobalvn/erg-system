@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
 import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-utils";
@@ -56,12 +56,21 @@ export function usePlayerDerivedState({
   // The teacher may change the time while the attempt runs: the server pushes the deadline in force (null = no limit).
   const liveAttemptId = activeSession?.serverStarted && !portableOffline && hasApiBase() ? activeSession.attemptId : null;
   const [pushed, setPushed] = useState<{ attemptId: string; deadlineMs: number | null } | null>(null);
-  useRealtimeTopic(liveAttemptId ? `attempt:${liveAttemptId}` : null, (frame) => {
+  // The open subscription is also the student's presence for the teacher's live view: which question, tab hidden.
+  const presence = () => ({ index: currentIndex, hidden: document.visibilityState === "hidden" });
+  const { send } = useRealtimeTopic(liveAttemptId ? `attempt:${liveAttemptId}` : null, (frame) => {
     if (frame.type !== "deadline" || !liveAttemptId) return;
     const raw = (frame.data as { deadlineAt?: string | null } | undefined)?.deadlineAt;
     const ms = raw ? Date.parse(raw) : Number.NaN;
     setPushed({ attemptId: liveAttemptId, deadlineMs: Number.isFinite(ms) ? ms : null });
-  });
+  }, { subscribeData: presence });
+  useEffect(() => {
+    if (!liveAttemptId) return;
+    const report = () => send("presence", { index: currentIndex, hidden: document.visibilityState === "hidden" });
+    report();
+    document.addEventListener("visibilitychange", report);
+    return () => document.removeEventListener("visibilitychange", report);
+  }, [currentIndex, liveAttemptId, send]);
   const push = pushed && pushed.attemptId === liveAttemptId ? pushed : null;
   const startedDeadline = timed && activeSession && (activeSession.serverStarted || portableOffline)
     ? attemptDeadlineMs(activeSession, testingDurationSeconds, portableOffline)

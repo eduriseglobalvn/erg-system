@@ -5,6 +5,7 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import type { LivePresence } from "@/features/lms/components/assignment-progress-live";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type ProgressRowStatus = "completed" | "inprogress" | "notstarted";
@@ -19,12 +20,22 @@ export type ProgressMobileRow = {
   scoreMax?: number;
   status: ProgressRowStatus;
   timestamp: string;
+  /** Live only, while the attempt runs. */
+  presence?: LivePresence;
+  /** Live only: "Câu 3/10 · 2 đúng · 1 sai". */
+  detail?: string;
 };
 
 const badge: Record<ProgressRowStatus, { label: string; tone: "success" | "info" | "warning" }> = {
   completed: { label: "Đã nộp", tone: "success" },
   inprogress: { label: "Đang làm", tone: "info" },
   notstarted: { label: "Chưa nộp", tone: "warning" },
+};
+
+const presenceBadge: Record<LivePresence, { label: string; tone: "info" | "neutral" | "error" }> = {
+  active: { label: "Đang làm", tone: "info" },
+  idle: { label: "Đang treo", tone: "neutral" },
+  left: { label: "Đã thoát", tone: "error" },
 };
 
 /** "800/1000": the score on the scale the server graded it, so teacher and student read the same figure. */
@@ -41,13 +52,13 @@ function noteOf(row: ProgressMobileRow) {
   if (row.status === "completed") {
     return [row.score !== null ? `${scoreLabel(row)} điểm` : "Chưa có điểm", time && `nộp ${time}`].filter(Boolean).join(" · ");
   }
-  if (row.status === "inprogress") return time ? `Đang làm · cập nhật ${time}` : "Đang làm bài";
+  if (row.status === "inprogress") return [row.detail || "Đang làm bài", time && `lúc ${time}`].filter(Boolean).join(" · ");
   return "Chưa mở bài";
 }
 
 /** Canvas `.li`: avatar initials, name, one-line note, status pill. */
 export function ProgressStudentRow({ onGrade, row }: { onGrade?: () => void; row: ProgressMobileRow }) {
-  const { label, tone } = badge[row.status];
+  const { label, tone } = row.status === "inprogress" && row.presence ? presenceBadge[row.presence] : badge[row.status];
   return (
     <Box component="li" sx={{ alignItems: "center", display: "flex", gap: 1.5, minHeight: 56, px: 2, py: 1, "& + &": { borderTop: 1, borderColor: "divider" } }}>
       <Avatar sx={{ bgcolor: t.color.primarySofter, color: "primary.main", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>

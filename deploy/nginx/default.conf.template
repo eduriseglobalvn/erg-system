@@ -59,6 +59,20 @@ server {
         try_files $uri =404;
     }
 
+    location = /ams-manifest.webmanifest {
+        expires -1;
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        include /etc/nginx/security-headers.conf;
+        try_files $uri =404;
+    }
+
+    location = /ams-host.js {
+        expires -1;
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        include /etc/nginx/security-headers.conf;
+        try_files $uri =404;
+    }
+
     location = /pwa-push.js {
         expires -1;
         add_header Cache-Control "no-cache, no-store, must-revalidate" always;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -9,6 +9,7 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 
+import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
@@ -27,22 +28,27 @@ type Segment = "pending" | "inprogress" | "completed";
 type Props = {
   classLabel?: string;
   /** Server totals for the header (the list below may be one page of them). */
-  counts: { completed: number; needsReview: number; total: number };
+  counts: { completed: number; inProgress: number; needsReview: number; notStarted: number; total: number };
+  /** "Trực tiếp" / "Mất kết nối" while the rows follow the students live. */
+  liveBadge?: ReactNode;
   onBack: () => void;
   /** Opens essay grading for a row whose hand-in waits for the teacher; absent for the other rows. */
   gradeAction?: (row: ProgressMobileRow) => (() => void) | undefined;
   /** Absent when there is nothing to reload (no server, no assignment). */
   onRefresh?: () => void;
+  /** Switches the assignment shown; the picker appears with more than one run. */
+  onSelectRun?: (runId: string) => void;
   refreshing?: boolean;
   rows: ProgressMobileRow[];
   run?: AssignmentRun;
+  runs?: AssignmentRun[];
   status: "loading" | "error" | "ready";
   /** "Cập nhật lúc …" for the data on screen; "" before the first load. */
   updatedLabel?: string;
 };
 
 /** Phone "Tiến độ học tập" (canvas N10) on the desktop page's queries: ring, counts, segmented list, sticky "Nhắc". */
-export function AssignmentProgressMobile({ classLabel, counts, gradeAction, onBack, onRefresh, refreshing, rows, run, status, updatedLabel }: Props) {
+export function AssignmentProgressMobile({ classLabel, counts, gradeAction, liveBadge, onBack, onRefresh, onSelectRun, refreshing, rows, run, runs = [], status, updatedLabel }: Props) {
   const [segment, setSegment] = useState<Segment>("pending");
   const pending = rows.filter((row) => row.status !== "completed");
   const inProgress = rows.filter((row) => row.status === "inprogress");
@@ -68,12 +74,13 @@ export function AssignmentProgressMobile({ classLabel, counts, gradeAction, onBa
             <Typography color="text.secondary" variant="caption" component="p">{[classLabel, run.dueLabel].filter(Boolean).join(" · ")}</Typography>
             {updatedLabel ? <Typography color="text.secondary" variant="caption" component="p">{updatedLabel}</Typography> : null}
           </Box>
+          {liveBadge ? <Box>{liveBadge}</Box> : null}
           <Box sx={{ alignItems: "center", display: "flex", gap: 2 }}>
             <ProgressRing percent={percent} />
             <Box sx={{ display: "grid", flex: 1, gap: 1, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
               <Stat label="Đã nộp" value={`${counts.completed} / ${counts.total}`} />
-              <Stat label="Đang làm" value={inProgress.length} />
-              <Stat label="Chưa mở" value={pending.length - inProgress.length} />
+              <Stat label="Đang làm" value={counts.inProgress} />
+              <Stat label="Chưa mở" value={counts.notStarted} />
               <Stat label="Cần chấm" tone={counts.needsReview ? "error.main" : undefined} value={counts.needsReview} />
             </Box>
           </Box>
@@ -107,6 +114,11 @@ export function AssignmentProgressMobile({ classLabel, counts, gradeAction, onBa
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pb: showFooter ? `${FOOTER_RESERVE}px` : 2, pt: 0.5, px: 2 }}>
+        {onSelectRun && runs.length > 1 && run ? (
+          <AppSelect aria-label="Chọn bài đã giao" onChange={(event) => onSelectRun(event.target.value)} style={{ width: "100%" }} value={run.id}>
+            {runs.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </AppSelect>
+        ) : null}
         {body}
       </Box>
 

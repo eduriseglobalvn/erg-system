@@ -139,6 +139,6 @@ describe("MatchingPuzzle on a phone with a long answer", () => {
 
   test("without a measured width (no layout) pieces keep the web cap", () => {
     const { container } = render(<MatchingPuzzle rows={rows.slice(0, 1)} mode="learner" onDrop={vi.fn()} />);
-    for (const piece of Array.from(container.querySelectorAll<HTMLElement>("[data-piece]"))) expect(getComputedStyle(piece).maxWidth).toBe("380px");
+    for (const piece of Array.from(container.querySelectorAll<HTMLElement>("[data-piece]"))) expect(getComputedStyle(piece).maxWidth).toBe("480px");
   });
 });

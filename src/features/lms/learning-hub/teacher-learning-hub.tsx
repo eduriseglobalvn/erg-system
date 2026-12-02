@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import AddTaskRoundedIcon from "@mui/icons-material/AddTaskRounded";
+import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import Diversity3RoundedIcon from "@mui/icons-material/Diversity3Rounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
@@ -24,6 +25,7 @@ type HubEntry = { icon: ReactNode; label: string; path: string; primary?: boolea
 // Design N7: 3 × 2 tiles; "Giao bài" is the page's one solid action.
 const ENTRIES: HubEntry[] = [
   { icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign"), primary: true },
+  { icon: <AssignmentRoundedIcon />, label: "Danh sách hoạt động", path: teacherPath("/homework") },
   { icon: <LibraryBooksRoundedIcon />, label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
   { icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
   { icon: <InsightsRoundedIcon />, label: "Tiến độ học tập", path: teacherPath("/homework/progress") },

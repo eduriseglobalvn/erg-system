@@ -3,7 +3,7 @@ import { legacyPortalFromWorkspace } from "@/platform/workspaces/legacy-portal-c
 import type { LegacyPortal } from "@/platform/workspaces/legacy-portal-compat";
 import { getDesktopRuntime } from "@/platform/desktop";
 
-export type CanonicalLmsWorkspace = Exclude<Workspace, "CRM">;
+export type CanonicalLmsWorkspace = Exclude<Workspace, "CRM" | "AMS">;
 
 export type CanonicalLmsWorkspaceRoute = {
   path: "/admin" | "/teacher" | "/student";

@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { useFaceConsentMutation, useTimekeepingToday } from "../../api/timekeeping-query";
 import type { PunchInput, PunchResult } from "../../api/timekeeping-types";
 import { useCameraCapture, type CameraFacing } from "../../hooks/use-camera-capture";
@@ -29,6 +29,7 @@ import { usePunchAttempt } from "./use-punch-attempt";
 /** G02: camera + checks, then the punch. G03 replaces the page body once it succeeds. */
 export function PunchVerifyPage() {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const online = useOnline();
   const clock = useServerClock();
   const serverNow = useServerNow(clock.now);
@@ -52,7 +53,7 @@ export function PunchVerifyPage() {
   const needsFace = today?.requireFace !== false;
   const needsConsent = consentGiven === null ? Boolean(today) && needsFace && !today?.faceConsented : !consentGiven;
   const liveCamera = Boolean(today) && needsFace && supported && !needsConsent && !result && !cameraFailed;
-  const goHome = () => void navigate({ href: teacherPath("/timekeeping") });
+  const goHome = () => void navigate({ href: toPath("/timekeeping") });
   const go = (href: string) => void navigate({ href });
   const needsGps = Boolean(today) && !today?.remote;
 
@@ -156,7 +157,7 @@ export function PunchVerifyPage() {
       <ErgButton disabled={blocked} fullWidth loading={attempt.pending || submitting} onClick={() => void onPunch()} size="large" startIcon={liveCamera ? <PhotoCameraIcon /> : undefined} variant="contained">
         {liveCamera ? `Chụp & chấm ${verb}` : `Chấm ${verb}`}
       </ErgButton>
-      <Button onClick={() => go(`${teacherPath("/timekeeping/requests")}?new=explanation`)} variant="text">
+      <Button onClick={() => go(`${toPath("/timekeeping/requests")}?new=explanation`)} variant="text">
         Không chấm được? Gửi giải trình
       </Button>
       <FaceConsentDialog

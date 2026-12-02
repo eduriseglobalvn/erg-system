@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 
+import type { LmsAssignmentProgressWorkspace } from "@/features/lms/api/lms-assignment-progress-api";
 import {
   mapAssignmentReportRows,
+  progressCounts,
+  withLiveProgress,
   resolveSelectedQuizVersionId,
   summarizeQuestionAnalytics,
 } from "@/features/lms/components/homework-progress-page";
@@ -116,5 +119,33 @@ describe("quiz analytics helpers", () => {
         ],
       }),
     ).toEqual({ averageCorrectRate: 80, questionCount: 2 });
+  });
+});
+
+describe("live progress over the snapshot", () => {
+  const now = Date.parse("2026-12-02T08:00:00Z");
+  const base = { id: "s1", name: "A", className: "7A", progress: 50, score: null, status: "inprogress" as const, timestamp: "—" };
+
+  test("a running attempt shows question, tally and presence", () => {
+    const row = withLiveProgress(base, {
+      s1: { studentId: "s1", status: "in_progress", answered: 3, total: 10, correct: 2, wrong: 1, index: 4, connected: true, hidden: true, lastActivityAt: new Date(now - 1000).toISOString() },
+    }, now);
+    expect(row).toMatchObject({ status: "inprogress", presence: "idle", detail: "Câu 5/10 · 2 đúng · 1 sai", progress: 30 });
+  });
+
+  test("a hand-in turns the row Đã nộp and a live frame never downgrades one", () => {
+    expect(withLiveProgress(base, { s1: { studentId: "s1", status: "submitted" } }, now).status).toBe("completed");
+    const done = { ...base, status: "completed" as const };
+    expect(withLiveProgress(done, { s1: { studentId: "s1", status: "in_progress", connected: true } }, now)).toBe(done);
+  });
+
+  test("Sĩ số is the recipient total; rows are counted once the whole roster is loaded", () => {
+    const rows = [base, { ...base, id: "s2", status: "completed" as const }, { ...base, id: "s3", status: "notstarted" as const }];
+    const workspace = (totalItems: number) => ({
+      recipients: { totalItems },
+      summary: { submittedCount: 30, inProgressCount: 5 },
+    }) as unknown as LmsAssignmentProgressWorkspace;
+    expect(progressCounts(rows, workspace(3), undefined, true)).toEqual({ total: 3, completed: 1, inProgress: 1, notStarted: 1 });
+    expect(progressCounts(rows, workspace(45), undefined, true)).toEqual({ total: 45, completed: 30, inProgress: 5, notStarted: 10 });
   });
 });

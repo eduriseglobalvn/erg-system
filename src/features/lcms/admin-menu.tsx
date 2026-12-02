@@ -27,7 +27,7 @@ const schoolManagementMenuItem = item({
   description: "Quản lý trường liên kết, khối lớp, môn học, học sinh, đánh giá và dữ liệu nhập hàng loạt.",
   children: [
     { label: "Danh sách trường", path: "/schools/list" },
-    { label: "Năm học & học kỳ", path: "/schools/academic-years" },
+    { label: "Giáo viên phụ trách", path: "/schools/class-teachers" },
     { label: "Người học theo khối/lớp", path: "/schools/students" },
     { label: "Giám sát đào tạo", path: "/schools/reports" },
     { label: "Bảng điểm lớp", path: "/schools/scores" },

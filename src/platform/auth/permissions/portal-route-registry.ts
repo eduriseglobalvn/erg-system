@@ -5,6 +5,7 @@ export const lcmsWorkspacePaths = [
   "schools/overview",
   "schools/profile",
   "schools/academic-years",
+  "schools/class-teachers",
   "schools/grades",
   "schools/classes",
   "schools/students",

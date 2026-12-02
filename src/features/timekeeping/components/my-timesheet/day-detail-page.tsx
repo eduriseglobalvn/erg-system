@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { usePendingExplanation } from "../../api/timekeeping-request-query";
 import { useTimekeepingDay, useTimekeepingMonth } from "../../api/timekeeping-query";
 import type { DayDetailView } from "../../api/timekeeping-types";
@@ -71,10 +71,11 @@ type DayDetailBodyProps = DayProps & {
 /** G05 content below the title: punches, teaching summary, evidence and the explanation entry. */
 export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailBodyProps) {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const { data: day, isError, refetch } = useTimekeepingDay(date);
   const { data: month, isPending: monthPending } = useTimekeepingMonth(date.slice(0, 7));
   const pending = usePendingExplanation(date);
-  const go = (path: string) => void navigate({ href: teacherPath(path) });
+  const go = (path: string) => void navigate({ href: toPath(path) });
 
   const explainable = day?.status === "MISSING_PUNCH";
   const locked = Boolean(month?.locked);
@@ -120,10 +121,11 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
 /** G05 as a page (tablet/desktop). Back returns to the month of that day. */
 export function DayDetailPage({ date }: DayProps) {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 480, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
       <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1, ml: -1 }}>
-        <ErgIconButton label="Quay lại bảng công" onClick={() => void navigate({ href: teacherPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`) })}><ArrowBackIcon /></ErgIconButton>
+        <ErgIconButton label="Quay lại bảng công" onClick={() => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`) })}><ArrowBackIcon /></ErgIconButton>
         <Box sx={{ flex: 1, minWidth: 0, pt: 0.75 }}>
           <Typography component="h1" variant="h4">{longDate(date)}</Typography>
           <DayStatusLine date={date} />
@@ -137,7 +139,8 @@ export function DayDetailPage({ date }: DayProps) {
 /** G05 on phones: the same content as a bottom sheet over G04; closing returns to that day's month. */
 export function DayDetailSheet({ date }: DayProps) {
   const navigate = useNavigate();
-  const close = () => void navigate({ href: teacherPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`), replace: true });
+  const toPath = useTimekeepingPath();
+  const close = () => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`), replace: true });
   return (
     <MobileBottomSheet description={<DayStatusLine date={date} />} onOpenChange={(open) => { if (!open) close(); }} open title={longDate(date)}>
       <DayDetailBody date={date} explainVariant="outlined" />

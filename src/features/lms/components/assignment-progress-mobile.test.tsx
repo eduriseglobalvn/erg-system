@@ -16,6 +16,7 @@ vi.mock("@/features/notification-campaigns/api/campaign-query", () => ({
   useCreateCampaign: () => ({ isPending: false, mutate }),
 }));
 vi.mock("@/features/notification-campaigns/model/can-send-campaigns", () => ({ canSendCampaigns: vi.fn(() => true) }));
+vi.mock("@/lib/realtime/use-realtime-topic", () => ({ useRealtimeTopic: () => ({ send: vi.fn(), status: null }) }));
 
 const run = { id: "a1", title: "Luyện tập: Phương trình bậc nhất", dueLabel: "Hạn 20:00 hôm nay" } as AssignmentRun;
 
@@ -26,15 +27,18 @@ const rows: ProgressMobileRow[] = [
   { id: "s4", name: "Đỗ Hải Nam", userId: "u4", score: 70, status: "completed", timestamp: "08/11 18:30" },
 ];
 
-function renderView(list = rows) {
+const countOf = (list: ProgressMobileRow[], status: ProgressMobileRow["status"]) => list.filter((r) => r.status === status).length;
+
+function renderView(list = rows, extra: Partial<Parameters<typeof AssignmentProgressMobile>[0]> = {}) {
   return render(
     <AssignmentProgressMobile
       classLabel="7A"
-      counts={{ completed: list.filter((r) => r.status === "completed").length, needsReview: 1, total: list.length }}
+      counts={{ completed: countOf(list, "completed"), inProgress: countOf(list, "inprogress"), needsReview: 1, notStarted: countOf(list, "notstarted"), total: list.length }}
       onBack={vi.fn()}
       rows={list}
       run={run}
       status="ready"
+      {...extra}
     />,
   );
 }
@@ -93,6 +97,23 @@ describe("AssignmentProgressMobile (N10)", () => {
     vi.mocked(canSendCampaigns).mockReturnValue(true);
     renderView(rows.map((r) => (r.id === "s1" ? { ...r, userId: undefined } : r)));
     expect((screen.getByRole("button", { name: "Nhắc 2 học sinh chưa nộp" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the live state of a running attempt: question, tally and presence", () => {
+    renderView(rows.map((r) => (r.id === "s2" ? { ...r, presence: "idle" as const, detail: "Câu 3/10 · 2 đúng · 0 sai" } : r)));
+    fireEvent.click(screen.getByRole("tab", { name: "Đang làm 1" }));
+    const [item] = listNames();
+    expect(item).toContain("Câu 3/10 · 2 đúng · 0 sai");
+    expect(item).toContain("Đang treo");
+  });
+
+  it("switches the assignment with a picker when the class has several", () => {
+    const onSelectRun = vi.fn();
+    const other = { id: "a2", title: "Hệ phương trình" } as AssignmentRun;
+    renderView(rows, { onSelectRun, runs: [run, other] });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Chọn bài đã giao" }));
+    fireEvent.click(screen.getByRole("option", { name: "Hệ phương trình" }));
+    expect(onSelectRun).toHaveBeenCalledWith("a2");
   });
 
   it("is what HomeworkProgressPage renders on a phone", () => {

@@ -19,9 +19,17 @@ export const webCardSx = {
 } as const;
 
 export const webColumnSx = { display: "flex", flex: "1 1 560px", flexDirection: "column", gap: 2, maxWidth: 820, minWidth: 0 } as const;
-export const webSideSx = { display: "flex", flex: "0 1 320px", flexDirection: "column", gap: 2, minWidth: 280 } as const;
-// Side padding of the playing area: 24px, growing so the content stays at most 1600px wide and centred on big screens.
-const webGutter = "max(24px, calc((100% - 1600px) / 2))";
+// 320px holds the 7 x 36px question grid plus card padding; wide screens give the list a little more room.
+export const webSideSx = { display: "flex", flex: "0 1 clamp(320px, 22vw, 380px)", flexDirection: "column", gap: 2, minWidth: 280 } as const;
+// Side padding of the playing area: 16–40px with the width, growing so the content stays at most 1600px wide and centred on big screens.
+const webGutter = "max(clamp(16px, 2.5vw, 40px), calc((100% - 1600px) / 2))";
+// Playing: spacing follows the height too, so 600–650px tall laptops keep room for the question.
+const fillMainSx = {
+  alignItems: "stretch", display: "flex", flex: 1, gap: "clamp(12px, 1.2vw, 24px)", minHeight: 0, overflow: "hidden", px: webGutter, py: "clamp(12px, 2.2vh, 24px)",
+  // The answering card and its title live in player-desktop-layout; they are sized here so the whole frame scales from one place.
+  "& > section > article": { padding: "clamp(16px, min(1.6vw, 3.2vh), 32px)" },
+  "& > section > article > h2": { fontSize: "clamp(20px, min(calc(12px + 0.75vw), 3.6vh), 26px)" },
+} as const;
 
 type PlayerWebPageProps = {
   backLabel: string;
@@ -50,7 +58,7 @@ export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progres
         width: "100%",
       }}
     >
-      <Box component="header" sx={{ alignItems: "center", bgcolor: tk.color.surface, borderBottom: "1px solid", borderColor: tk.color.border, display: "flex", flexShrink: 0, gap: 1.5, px: 3, py: 1.5 }}>
+      <Box component="header" sx={{ alignItems: "center", bgcolor: tk.color.surface, borderBottom: "1px solid", borderColor: tk.color.border, display: "flex", flexShrink: 0, gap: 1.5, px: 3, py: "clamp(6px, 1.4vh, 12px)" }}>
         <Button startIcon={<ArrowBackRounded />} sx={{ color: quizAccent, flexShrink: 0, px: 1.25 }} variant="text" onClick={onBack}>{backLabel}</Button>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ color: tk.color.text }} variant="subtitle1">{title}</Typography>
@@ -66,7 +74,7 @@ export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progres
       <Box
         component="main"
         sx={fill
-          ? { alignItems: "stretch", display: "flex", flex: 1, gap: 2, minHeight: 0, overflow: "hidden", py: 2, px: webGutter }
+          ? fillMainSx
           : { alignContent: "flex-start", alignItems: alignTop ? "flex-start" : "stretch", display: "flex", flex: 1, flexWrap: "wrap", gap: 3, justifyContent: "center", minHeight: 0, overflowY: "auto", py: 3, px: webGutter }}
       >
         {children}

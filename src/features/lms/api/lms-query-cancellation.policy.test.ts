@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const cancellationCallSites = [
   ["components/use-lms-teacher-shell-controller.ts", "loadLmsTeacherHomeworkWorkspace"],
-  ["components/homework-progress-page.tsx", "loadLmsAssignmentProgressWorkspace"],
+  ["components/homework-progress-page.tsx", "loadLmsAssignmentProgressRoster"],
   ["components/use-assign-homework-controller.ts", "loadLmsClassWorkspace"],
   ["classroom/components/class-management-page.tsx", "loadLmsClassWorkspace"],
   ["classroom/components/class-students-workspace.tsx", "loadLmsClassWorkspace"],

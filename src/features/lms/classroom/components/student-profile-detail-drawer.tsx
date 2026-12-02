@@ -24,6 +24,8 @@ export type StudentProfileStatusOption<TValue extends string = string> = {
 };
 
 type StudentProfileDetailDrawerProps<TValue extends string = StudentStatus> = {
+  /** Login controls under «Tài khoản học sinh» (e.g. «Mở khóa đăng nhập»); shown only when the student has a login. */
+  accountActions?: ReactNode;
   draft: StudentProfileDetailDraft;
   onClose: () => void;
   /** Shown as «Cấp lại mật khẩu» in the footer when given. */
@@ -39,6 +41,7 @@ type StudentProfileDetailDrawerProps<TValue extends string = StudentStatus> = {
 const twoColumnGrid = { display: "grid", gap: 1.5, gridTemplateColumns: { sm: "repeat(2, minmax(0, 1fr))" }, mt: 1.5 } as const;
 
 export function StudentProfileDetailDrawer<TValue extends string = StudentStatus>({
+  accountActions,
   draft,
   onClose,
   onResetPassword,
@@ -116,6 +119,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
               <ReadOnlyField label="Cập nhật hồ sơ" value={student.lastActivity} />
               <ReadOnlyField label="Thiết bị thường dùng" value={profile.device} />
             </Box>
+            {student.username ? accountActions : null}
           </DetailSection>
 
           <DetailSection title="Theo dõi học tập">

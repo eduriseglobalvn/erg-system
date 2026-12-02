@@ -13,6 +13,7 @@ const GUIDE_LOADERS: Record<Workspace, () => Promise<{ default: HelpGuide }>> = 
   TEACHER: () => import("@/features/help/guides/teacher-guide"),
   STUDENT: () => import("@/features/help/guides/student-guide"),
   CRM: () => import("@/features/help/guides/crm-guide"),
+  AMS: () => import("@/features/help/guides/admin-guide"),
 };
 
 function requestPortal(workspace: Workspace) {
