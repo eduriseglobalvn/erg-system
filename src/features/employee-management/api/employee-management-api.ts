@@ -74,6 +74,11 @@ export function updateEmployeeStatus(userId: string, status: EmployeeStatusInput
   return client().request<unknown>(API_ENDPOINTS.adminUsers.status(userId), { method: "PUT", body: JSON.stringify({ status }) });
 }
 
+/** Delete and anonymise now, no restore. Backend admits only Quản trị (platform-wide). */
+export function purgeEmployee(userId: string) {
+  return client().request<unknown>(API_ENDPOINTS.adminUsers.permanent(userId), { method: "DELETE" });
+}
+
 export function assignEmployeeRoles(userId: string, roles: string[]) {
   return client().request<unknown>(API_ENDPOINTS.adminUsers.roles(userId), { method: "POST", body: JSON.stringify({ roles }) });
 }

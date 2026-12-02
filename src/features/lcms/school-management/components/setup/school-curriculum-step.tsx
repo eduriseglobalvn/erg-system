@@ -179,7 +179,7 @@ export function SchoolCurriculumStep() {
           </Box>
         }
         description="Chọn môn học và module từ danh mục chuẩn, sau đó phân bổ theo từng lớp."
-        eyebrow="Bước 4"
+        eyebrow="Bước 5"
         title={`${meta.subjectLabel} & ghi danh`}
       >
         {allocationQuery.isPending ? (

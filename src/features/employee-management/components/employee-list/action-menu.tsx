@@ -5,6 +5,7 @@ export function EmployeeActionMenu({
   anchorEl,
   onAssignRole,
   onClose,
+  onPurge,
   onToggleStatus,
   onView,
   status,
@@ -12,6 +13,8 @@ export function EmployeeActionMenu({
   anchorEl: HTMLElement | null;
   onAssignRole: () => void;
   onClose: () => void;
+  /** Only passed for Quản trị; the backend refuses everyone else. */
+  onPurge?: () => void;
   onToggleStatus: () => void;
   onView: () => void;
   status?: string;
@@ -22,6 +25,7 @@ export function EmployeeActionMenu({
       <MenuItem onClick={onAssignRole}>Gán nhóm quyền</MenuItem>
       {/* An invited account is not locked, so there is nothing to unlock. */}
       {status === "INVITED" ? null : <MenuItem onClick={onToggleStatus}>{status === "ACTIVE" ? "Khoá tài khoản" : "Mở khoá tài khoản"}</MenuItem>}
+      {onPurge ? <MenuItem onClick={onPurge} sx={{ color: "error.main" }}>Xoá vĩnh viễn tài khoản</MenuItem> : null}
     </Menu>
   );
 }

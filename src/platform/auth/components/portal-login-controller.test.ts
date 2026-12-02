@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { StoredAuthSession } from "@/platform/auth/api/auth-token-storage";
 import {
+  defaultPortalRedirect,
   redirectAfterAuth,
   resolveDefaultPostLoginRedirect,
 } from "@/platform/auth/components/portal-login-controller";
@@ -48,6 +49,11 @@ describe("post-login workspace redirect", () => {
       "lms",
       session({ permissions: ["*"], roles: ["system.super_admin"], workspaces: ["ADMIN", "CRM", "STUDENT", "TEACHER"] }),
     )).toBe("/admin");
+  });
+
+  it("lands the content portal on the Admin home, not the unfinished resources page", () => {
+    expect(defaultPortalRedirect("lcms")).toBe("/admin");
+    expect(resolveDefaultPostLoginRedirect(adminAccount, "lcms", session({ workspaces: ["ADMIN"] }))).toBe("/admin");
   });
 
   it("lands an AMS user, admins included, in AMS on the ams host and nowhere else", () => {

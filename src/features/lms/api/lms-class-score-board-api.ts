@@ -23,12 +23,18 @@ export type ScoreBoardAttempt = {
   durationSeconds?: number | null;
 };
 
+/** A curriculum topic of the class, in curriculum order, listed before anyone attempts it. */
+export type ScoreBoardTopic = { id: string; code?: string | null; name: string };
+export type StudentRemark = { studentId: string; remark: string; version: number; updatedAt: string };
+
 export type ClassScoreBoard = {
   classId: string;
   className?: string | null;
   students: ScoreBoardStudent[];
   attempts: ScoreBoardAttempt[];
   truncated: boolean;
+  topics: ScoreBoardTopic[];
+  remarks: StudentRemark[];
 };
 
 const LmsClassScoreBoardDocument = `
@@ -39,6 +45,8 @@ query LmsClassScoreBoard($input: ClassScoreBoardInput!) {
       className
       truncated
       students { id studentCode fullName }
+      topics { id code name }
+      remarks { studentId remark version updatedAt }
       attempts {
         id studentId assignmentId assignmentTitle quizId quizTitle topicId topicName
         score maxScore percent status startedAt submittedAt durationSeconds
@@ -66,7 +74,32 @@ export async function loadClassScoreBoard(classId: string, signal?: AbortSignal)
   ).lms.classScoreBoard;
 }
 
-export type ScoreBoardColumn = { key: string; title: string; byTopic: boolean; maxScore: number | null };
+const LmsUpsertClassStudentRemarkDocument = `
+mutation LmsUpsertClassStudentRemark($input: UpsertClassStudentRemarkInput!) {
+  upsertClassStudentRemark(input: $input) { studentId remark version updatedAt }
+}
+`;
+
+type RemarkInput = { classId: string; studentId: string; remark: string; expectedVersion: number; tenantId?: string };
+
+/** Saves the teacher's remark on one student; `expectedVersion` 0 when the student has none yet. */
+export async function upsertClassStudentRemark(input: RemarkInput) {
+  const response = await graphQlRequest<{ upsertClassStudentRemark: StudentRemark }, { input: RemarkInput }>({
+    operationName: "LmsUpsertClassStudentRemark",
+    portal: "lms",
+    query: LmsUpsertClassStudentRemarkDocument,
+    tenantId: getDefaultTenantId(),
+    variables: { input: withTenant<RemarkInput>(input) },
+  });
+  return validateResponse(
+    response,
+    (value): value is { upsertClassStudentRemark: StudentRemark } => isObject(value) && isObject(value.upsertClassStudentRemark),
+    "lms.class-student-remark-upsert",
+  ).upsertClassStudentRemark;
+}
+
+/** `topicNo`: the topic's place in the curriculum ("Chủ đề n"), for the class's curriculum topics only. */
+export type ScoreBoardColumn = { key: string; title: string; byTopic: boolean; maxScore: number | null; topicNo?: number };
 /** `fasterByMinutes`: set when the best attempt won a tie on score by being quicker; the minutes it took. */
 export type ScoreBoardCell = { best: ScoreBoardAttempt; latest: ScoreBoardAttempt; attempts: number; tieMinutes: number | null };
 
@@ -79,13 +112,25 @@ const columnKey = (attempt: ScoreBoardAttempt) => (attempt.topicId ? `topic:${at
 const time = (value?: string | null) => (value ? Date.parse(value) || 0 : 0);
 const seconds = (attempt: ScoreBoardAttempt) => attempt.durationSeconds ?? Number.POSITIVE_INFINITY;
 
+/** The attempt's score on the 0–100 scale every column shares, so quizzes with different maximums compare. */
+export function percentOf(attempt: ScoreBoardAttempt): number | null {
+  if (attempt.percent !== null && attempt.percent !== undefined) return attempt.percent;
+  if (attempt.score === null || attempt.score === undefined || !attempt.maxScore) return null;
+  return (attempt.score / attempt.maxScore) * 100;
+}
+
 /**
  * The "by topic" board (owner rule 18/11): one column per topic, or per quiz when the quiz is not of a single topic.
- * A cell keeps the highest score and the most recent attempt; equal highest scores go to the quicker attempt.
+ * The class's curriculum topics come first, in curriculum order, even before anyone attempts them.
+ * A cell keeps the highest score (on the 0–100 scale) and the most recent attempt; equal highest scores go to the quicker attempt.
  */
-export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts">) {
+export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts"> & { topics?: readonly ScoreBoardTopic[] }) {
   const columns = new Map<string, ScoreBoardColumn>();
   const cells = new Map<string, ScoreBoardCell>();
+  (board.topics ?? []).forEach((topic, index) => {
+    columns.set(`topic:${topic.id}`, { key: `topic:${topic.id}`, byTopic: true, maxScore: null, title: topic.name, topicNo: index + 1 });
+  });
+  const seen = new Set<string>();
   // oldest first, so columns appear in the order the class first met them
   for (const attempt of [...board.attempts].sort((a, b) => time(a.submittedAt) - time(b.submittedAt))) {
     const key = columnKey(attempt);
@@ -93,9 +138,12 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts">) {
     const maxScore = attempt.maxScore ?? null;
     if (!column) {
       columns.set(key, { key, byTopic: Boolean(attempt.topicId), maxScore, title: (attempt.topicId ? attempt.topicName : null) || attempt.quizTitle || attempt.assignmentTitle || "Bài tập" });
+    } else if (!seen.has(key)) {
+      column.maxScore = maxScore; // a curriculum column learns its scale from its first attempt
     } else if (column.maxScore !== maxScore) {
       column.maxScore = null; // attempts on different scales: the header cannot name one
     }
+    seen.add(key);
     const cellKey = `${attempt.studentId}|${key}`;
     const cell = cells.get(cellKey);
     if (!cell) {
@@ -104,8 +152,8 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts">) {
     }
     cell.attempts += 1;
     if (time(attempt.submittedAt) >= time(cell.latest.submittedAt)) cell.latest = attempt;
-    const score = attempt.score ?? 0;
-    const bestScore = cell.best.score ?? 0;
+    const score = percentOf(attempt) ?? 0;
+    const bestScore = percentOf(cell.best) ?? 0;
     if (score > bestScore) {
       cell.best = attempt;
       cell.tieMinutes = null;

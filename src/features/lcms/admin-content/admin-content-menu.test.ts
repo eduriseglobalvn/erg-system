@@ -15,7 +15,8 @@ describe("Admin information architecture", () => {
 
     expect(ADMIN_CONTENT_MENU_ITEM.path).toBe("/admin/content");
     expect(ADMIN_CONTENT_MENU_ITEM.children?.[0]).toMatchObject({ label: COURSE_STRUCTURE_WORKSPACE_LABEL });
-    expect(ADMIN_CONTENT_MENU_ITEM.children?.[1]).toMatchObject({ label: LEARNING_RESOURCE_WORKSPACE_LABEL });
+    expect(ADMIN_CONTENT_MENU_ITEM.children?.[1]).toMatchObject({ badge: "Sắp ra mắt", label: LEARNING_RESOURCE_WORKSPACE_LABEL });
+    expect(ADMIN_CONTENT_MENU_ITEM.children?.filter((item) => item.badge)).toHaveLength(1);
     expect(ADMIN_CONTENT_MENU_ITEM.children?.map((item) => item.path)).toEqual([
       "/admin/content/structure",
       "/admin/content/resources",

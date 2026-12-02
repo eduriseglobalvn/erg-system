@@ -1,5 +1,4 @@
 import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
@@ -20,13 +19,16 @@ import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import {
-  attemptMinutes, awaitsGrading, buildTopicBoard, loadClassScoreBoard, scoreText,
-  type ClassScoreBoard as Board, type ScoreBoardAttempt, type ScoreBoardStudent,
+  attemptMinutes, awaitsGrading, loadClassScoreBoard, scoreText,
+  type ClassScoreBoard as Board, type ScoreBoardAttempt,
 } from "@/features/lms/api/lms-class-score-board-api";
+
+import { studentName } from "./class-score-sheet-model";
+import { ClassScoreSheet, type ScoreSheetInfo } from "./class-score-sheet";
+import { classScoreBoardKey } from "./score-remark-cell";
 
 type View = "topic" | "all" | "manual";
 
-const studentName = (student: ScoreBoardStudent) => student.fullName || student.studentCode || "Học sinh";
 const containerSx = { border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, bgcolor: "background.paper", maxHeight: "70vh" } as const;
 // Pinned name column; narrower on the phone so the score columns get room to scroll.
 const stickySx = { position: "sticky", left: 0, bgcolor: "background.paper", zIndex: 1, minWidth: { sm: 180, xs: 128 } } as const;
@@ -35,60 +37,6 @@ const minutesText = (attempt: ScoreBoardAttempt) => {
   if (seconds === null || seconds === undefined) return "";
   return seconds < 60 ? `${Math.max(1, Math.round(seconds))} giây` : `${attemptMinutes(attempt)} phút`;
 };
-
-function Score({ attempt, note }: { attempt: ScoreBoardAttempt; note?: string }) {
-  const sub = awaitsGrading(attempt) ? "Chờ chấm" : note;
-  return (
-    <Box title={`${attempt.quizTitle ?? attempt.assignmentTitle ?? ""} · nộp ${formatDateTimeVi(attempt.submittedAt)}${minutesText(attempt) ? ` · làm ${minutesText(attempt)}` : ""}`}>
-      <Typography component="span" variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{scoreText(attempt.score)}</Typography>
-      {sub ? <Typography component="div" variant="caption" sx={{ color: "text.secondary" }}>{sub}</Typography> : null}
-    </Box>
-  );
-}
-
-/** Board 2: one pair «Cao nhất | Gần nhất» per topic (or per quiz when the quiz is not of one topic). */
-function TopicBoard({ board }: { board: Board }) {
-  const model = buildTopicBoard(board);
-  return (
-    <TableContainer sx={containerSx}>
-      <Table stickyHeader size="small" aria-label="Bảng điểm theo chủ đề">
-        <TableHead>
-          <TableRow>
-            <TableCell rowSpan={2} sx={{ ...stickySx, zIndex: 3 }}>Học sinh</TableCell>
-            {model.columns.map((column) => (
-              <TableCell key={column.key} align="center" colSpan={2} sx={{ borderLeft: 1, borderLeftColor: "divider", minWidth: 150 }}>
-                {column.title}
-                {column.maxScore === null ? null : <Typography component="span" variant="caption" sx={{ color: "text.secondary" }}> · tối đa {scoreText(column.maxScore)} điểm</Typography>}
-              </TableCell>
-            ))}
-          </TableRow>
-          <TableRow>
-            {model.columns.flatMap((column) => [
-              <TableCell key={`${column.key}-best`} align="center" sx={{ top: 37, borderLeft: 1, borderLeftColor: "divider" }}>Cao nhất</TableCell>,
-              <TableCell key={`${column.key}-latest`} align="center" sx={{ top: 37 }}>Gần nhất</TableCell>,
-            ])}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {board.students.map((student) => (
-            <TableRow key={student.id} hover>
-              <TableCell component="th" scope="row" sx={stickySx}>{studentName(student)}</TableCell>
-              {model.columns.flatMap((column) => {
-                const cell = model.cellOf(student.id, column.key);
-                return [
-                  <TableCell key={`${column.key}-best`} align="center" sx={{ borderLeft: 1, borderLeftColor: "divider" }}>
-                    {cell ? <Score attempt={cell.best} note={cell.tieMinutes === null ? undefined : `${cell.tieMinutes} phút`} /> : "–"}
-                  </TableCell>,
-                  <TableCell key={`${column.key}-latest`} align="center">{cell ? <Score attempt={cell.latest} /> : "–"}</TableCell>,
-                ];
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  );
-}
 
 /** Board 1: every handed-in attempt, newest first, optionally of one student. */
 function AllAttempts({ board }: { board: Board }) {
@@ -134,13 +82,16 @@ function AllAttempts({ board }: { board: Board }) {
   );
 }
 
-/** Scores of the work the class handed in. `manual` adds the hand-entered sheet as a third tab (teachers only). */
-export function ClassScoreBoard({ classId, manual }: { classId?: string; manual?: ReactNode }) {
+/**
+ * Scores of the work the class handed in. `manual` adds the hand-entered sheet as a third tab and `info` the sheet heading,
+ * term attendance and editable remarks (teachers only).
+ */
+export function ClassScoreBoard({ classId, info, manual }: { classId?: string; info?: ScoreSheetInfo; manual?: ReactNode }) {
   const [view, setView] = useState<View>("topic");
   const query = useQuery({
     enabled: Boolean(classId),
     queryFn: ({ signal }) => loadClassScoreBoard(classId ?? "", signal),
-    queryKey: ["lms", "class-score-board", classId],
+    queryKey: classScoreBoardKey(classId),
   });
   const board = query.data;
 
@@ -149,8 +100,9 @@ export function ClassScoreBoard({ classId, manual }: { classId?: string; manual?
   else if (!classId) body = <ErgEmptyState title="Chọn một lớp để xem điểm" />;
   else if (query.isPending) body = <ErgLoadingSkeleton rows={6} />;
   else if (query.isError || !board) body = <ErgErrorState title="Không tải được bảng điểm" description="Kiểm tra kết nối rồi thử lại." />;
+  else if (view === "topic") body = board.students.length ? <ClassScoreSheet board={board} info={info} /> : <ErgEmptyState title="Lớp chưa có học sinh" />;
   else if (!board.attempts.length) body = <ErgEmptyState title="Chưa có bài nào được nộp" description="Điểm sẽ hiện ở đây ngay khi học sinh nộp bài." />;
-  else body = view === "topic" ? <TopicBoard board={board} /> : <AllAttempts board={board} />;
+  else body = <AllAttempts board={board} />;
 
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
@@ -159,11 +111,6 @@ export function ClassScoreBoard({ classId, manual }: { classId?: string; manual?
         <Tab label="Tất cả lượt làm" value="all" />
         {manual ? <Tab label="Sổ điểm nhập tay" value="manual" /> : null}
       </Tabs>
-      {view === "topic" && board?.attempts.length ? (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
-          «Cao nhất» là lượt điểm cao nhất; nếu nhiều lượt bằng điểm thì lấy lượt làm nhanh hơn và ghi số phút. «Gần nhất» là lượt nộp sau cùng.
-        </Typography>
-      ) : null}
       {board?.truncated && view !== "manual" ? <Alert severity="warning">Lớp có quá nhiều lượt làm, bảng chỉ tính trên các lượt gần đây nhất.</Alert> : null}
       {body}
     </Stack>

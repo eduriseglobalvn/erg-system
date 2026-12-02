@@ -21,6 +21,8 @@ import { EmployeeInfoTab } from "@/features/employee-management/components/emplo
 import { EmployeeProfileHeader } from "@/features/employee-management/components/employee-detail/profile-header";
 import { EmployeeRolesTab } from "@/features/employee-management/components/employee-detail/roles-tab";
 import { EmployeeSessionsTab } from "@/features/employee-management/components/employee-detail/sessions-tab";
+import { PurgeEmployeeDialog } from "@/features/employee-management/components/employee-list/purge-employee-dialog";
+import { isPlatformAdmin } from "@/features/rbac/lib/can";
 import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -41,6 +43,7 @@ export function EmployeeDetailDrawer({
   const [editing, setEditing] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [sessionToRevoke, setSessionToRevoke] = useState<string>();
+  const [purging, setPurging] = useState(false);
   const [temporaryCredential, setTemporaryCredential] = useState<string>();
   const [form, setForm] = useState({
     departmentId: "",
@@ -231,6 +234,7 @@ export function EmployeeDetailDrawer({
               <EmployeeActionBar
                 account={account}
                 onEdit={() => setEditing(true)}
+                onPurge={isPlatformAdmin() ? () => setPurging(true) : undefined}
                 onResetCredential={() => setConfirmAction("RESET")}
                 onToggleStatus={() => setConfirmAction("STATUS")}
               />
@@ -316,6 +320,13 @@ export function EmployeeDetailDrawer({
         onConfirm={() => void confirm()}
         open={Boolean(confirmAction)}
         title={confirmAction === "RESET" ? "Reset credential an toàn" : "Xác nhận đổi trạng thái"}
+      />
+
+      <PurgeEmployeeDialog
+        onClose={() => setPurging(false)}
+        onDeleted={onClose}
+        target={purging && userId ? { email: account?.email, fullName: account?.fullName, id: userId } : undefined}
+        tenantId={tenantId}
       />
 
       <ErgConfirmDialog
