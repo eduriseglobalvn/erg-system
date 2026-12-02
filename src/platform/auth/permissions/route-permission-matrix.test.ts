@@ -122,3 +122,16 @@ function canonicalAdminRoutePath(pathname: string) {
   if (contentSegment) return `/admin/content/${contentSegment}${normalized.slice(contentSegment.length + 1)}`;
   return normalized === "/admin" || normalized.startsWith("/admin/") ? normalized : `/admin${normalized}`;
 }
+
+describe("AMS permission rows", () => {
+  it.each([
+    ["/ams/assets", "ams.read"],
+    ["/ams/depreciation", "ams.finance"],
+    ["/ams/roles", "ams.admin"],
+    ["/ams/activity-log", "ams.admin"],
+    ["/ams/timekeeping/requests", "timekeeping.self"],
+    ["/ams/assets/bulk-edit", "ams.manage"],
+  ])("maps %s to %s", (path, permission) => {
+    expect(routePermissionForPath(path, "AMS")?.permission).toBe(permission);
+  });
+});

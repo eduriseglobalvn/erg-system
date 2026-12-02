@@ -3,7 +3,7 @@ import Tabs from "@mui/material/Tabs";
 import { useNavigate } from "@tanstack/react-router";
 
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { useMyTeachingMonth } from "../api/teaching-hours-query";
 import { hasTeaching } from "../domain/teaching-model";
 
@@ -15,13 +15,14 @@ const tab = { color: t.color.textSecondary, fontWeight: "fontWeightRegular", min
  *  Desktop board: tabs hug their text on the left; phone board: two equal tabs 44 high. */
 export function MyCongTabs({ mobile = false, period, tab: active }: { mobile?: boolean; period: string; tab: MyCongTab }) {
   const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
   const { data } = useMyTeachingMonth(period);
   if (active === "days" && !hasTeaching(data)) return null;
   const height = mobile ? 44 : t.size.controlMd;
   return (
     <Tabs
       aria-label="Công của tôi"
-      onChange={(_, next: MyCongTab) => void navigate({ href: teacherPath(`/timekeeping/timesheet?tab=${next}&period=${period}`), replace: true })}
+      onChange={(_, next: MyCongTab) => void navigate({ href: toPath(`/timekeeping/timesheet?tab=${next}&period=${period}`), replace: true })}
       sx={{ borderBottom: 1, borderColor: "divider", minHeight: height, "& .MuiTab-root": { ...tab, minHeight: height, ...(mobile ? { flex: 1, maxWidth: "none" } : null) } }}
       value={active}
     >

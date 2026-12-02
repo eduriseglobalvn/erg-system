@@ -9,6 +9,7 @@ const usersRoot = "/api/v1/users";
 const curriculumRoot = "/api/v1/curriculum";
 const notificationCampaignsRoot = "/api/v1/notification-campaigns" satisfies ContractPath;
 const timekeepingRoot = "/api/v1/timekeeping";
+const amsRoot = "/api/v1/ams";
 
 export const API_ENDPOINTS = {
   access: {
@@ -112,6 +113,47 @@ export const API_ENDPOINTS = {
     roomJoin: path("/api/v1/lms/games/rooms/join"),
     sources: path("/api/v1/lms/games/sources"),
     room: (roomId: string) => path(`/api/v1/lms/games/rooms/${encodeApiPathSegment(roomId)}`),
+  },
+  // AMS (IT asset portal): backend module not built yet, see ALLOWED_OUTSIDE_CONTRACT.
+  ams: {
+    dashboard: path(`${amsRoot}/dashboard`),
+    assets: path(`${amsRoot}/assets`),
+    asset: (id: string) => path(`${amsRoot}/assets/${encodeApiPathSegment(id)}`),
+    assetEvents: (id: string) => path(`${amsRoot}/assets/${encodeApiPathSegment(id)}/events`),
+    qr: (token: string) => path(`${amsRoot}/qr/${encodeApiPathSegment(token)}`),
+    categories: path(`${amsRoot}/categories`),
+    schools: path(`${amsRoot}/schools`),
+    school: (id: string) => path(`${amsRoot}/schools/${encodeApiPathSegment(id)}`),
+    rooms: (schoolId: string) => path(`${amsRoot}/schools/${encodeApiPathSegment(schoolId)}/rooms`),
+    room: (id: string) => path(`${amsRoot}/rooms/${encodeApiPathSegment(id)}`),
+    lots: path(`${amsRoot}/lots`),
+    lot: (id: string) => path(`${amsRoot}/lots/${encodeApiPathSegment(id)}`),
+    contracts: path(`${amsRoot}/contracts`),
+    contract: (id: string) => path(`${amsRoot}/contracts/${encodeApiPathSegment(id)}`),
+    contractDocument: (id: string) => path(`${amsRoot}/contracts/${encodeApiPathSegment(id)}/document`),
+    movements: path(`${amsRoot}/movements`),
+    movement: (id: string) => path(`${amsRoot}/movements/${encodeApiPathSegment(id)}`),
+    movementStatus: (id: string) => path(`${amsRoot}/movements/${encodeApiPathSegment(id)}/status`),
+    movementSign: (id: string) => path(`${amsRoot}/movements/${encodeApiPathSegment(id)}/sign`),
+    minutes: path(`${amsRoot}/minutes`),
+    incidents: path(`${amsRoot}/incidents`),
+    incident: (id: string) => path(`${amsRoot}/incidents/${encodeApiPathSegment(id)}`),
+    auditRounds: path(`${amsRoot}/audit-rounds`),
+    auditRoundFinish: (id: string) => path(`${amsRoot}/audit-rounds/${encodeApiPathSegment(id)}/finish`),
+    depreciation: (period: string) => path(`${amsRoot}/depreciation/${encodeApiPathSegment(period)}`),
+    depreciationClose: (period: string) => path(`${amsRoot}/depreciation/${encodeApiPathSegment(period)}/close`),
+    printJobs: path(`${amsRoot}/print-jobs`),
+    printJob: (id: string) => path(`${amsRoot}/print-jobs/${encodeApiPathSegment(id)}`),
+    captureSession: (id: string) => path(`${amsRoot}/capture-sessions/${encodeApiPathSegment(id)}`),
+    tasks: path(`${amsRoot}/tasks`),
+    sheetLinks: path(`${amsRoot}/sheet-links`),
+    sheetLink: (id: string) => path(`${amsRoot}/sheet-links/${encodeApiPathSegment(id)}`),
+    roleUsers: path(`${amsRoot}/role-users`),
+    activityLog: path(`${amsRoot}/activity-log`),
+    assetsBulk: path(`${amsRoot}/assets/bulk`),
+    labelPair: path(`${amsRoot}/labels/pair`),
+    auditScan: path(`${amsRoot}/audit-scans`),
+    onboard: path(`${amsRoot}/onboard`),
   },
   lms: {
     assignments: "/api/v1/lms/assignments" satisfies ContractPath,

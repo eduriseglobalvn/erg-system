@@ -42,7 +42,7 @@ export const DEFAULT_BYPASS_SESSION = (import.meta.env.DEV
     accessToken: "dev-bypass-access-token",
     permissions: ["*"],
     portals: ["lms", "lcms", "crm", "elearning"],
-    workspaces: ["ADMIN", "TEACHER", "STUDENT", "CRM"],
+    workspaces: ["ADMIN", "TEACHER", "STUDENT", "CRM", "AMS"],
     expiresAt: "2099-12-31T23:59:59.000Z",
     loggedInAt: "2026-01-01T00:00:00.000Z",
     rememberMe: true,

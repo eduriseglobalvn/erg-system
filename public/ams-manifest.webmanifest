@@ -1,0 +1,39 @@
+{
+  "id": "/ams",
+  "name": "ERG AMS – Quản lý thiết bị",
+  "short_name": "ERG AMS",
+  "description": "Quản lý thiết bị CNTT của ERG: quét QR, kiểm kê, bàn giao, sự cố và chấm công.",
+  "lang": "vi-VN",
+  "dir": "ltr",
+  "start_url": "/ams/m?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0071e3",
+  "background_color": "#f8fafc",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/ams-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ams-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ams-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "prefer_related_applications": false
+}
