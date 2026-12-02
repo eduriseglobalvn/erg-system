@@ -3422,6 +3422,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/classes/{classId}/assignments/reassign-preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["reassignPreview"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/classes/{classId}/students/{studentId}/login-lock": {
         readonly parameters: {
             readonly query?: never;
@@ -7859,6 +7875,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseReassignPreview: {
+            readonly data?: components["schemas"]["ReassignPreview"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseRecentPunch: {
             readonly data?: components["schemas"]["RecentPunch"];
             readonly errors?: unknown;
@@ -11673,6 +11700,12 @@ export interface components {
         readonly QuizSharingResponse: {
             readonly quizId?: string;
             readonly shared?: boolean;
+        };
+        readonly ReassignPreview: {
+            /** Format: int32 */
+            readonly earlierCount?: number;
+            readonly firstRenamedTo?: string;
+            readonly nextTitle?: string;
         };
         readonly RecentPunch: {
             readonly code?: string;
@@ -19496,6 +19529,31 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseClassesBySchoolResponse"];
+                };
+            };
+        };
+    };
+    readonly reassignPreview: {
+        readonly parameters: {
+            readonly query: {
+                readonly quizId: string;
+                readonly title?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly classId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseReassignPreview"];
                 };
             };
         };

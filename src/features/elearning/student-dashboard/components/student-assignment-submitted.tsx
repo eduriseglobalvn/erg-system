@@ -180,8 +180,8 @@ function MobileCard({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id:
           </Box>
         ) : null}
       </Box>
-      <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}>
-        <Typography color="textSecondary" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }} variant="caption">
+      <Box sx={{ alignItems: "center", columnGap: 1, display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
+        <Typography color="textSecondary" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5, minWidth: 0 }} variant="caption">
           <ScheduleRoundedIcon sx={{ fontSize: t.size.iconSm }} />{done}
         </Typography>
         <Typography color="primary" sx={{ alignItems: "center", display: "inline-flex" }} title={actionNote(a)} variant="subtitle2">{actionText(a)}<ChevronRightRoundedIcon sx={{ fontSize: t.size.iconMd }} /></Typography>

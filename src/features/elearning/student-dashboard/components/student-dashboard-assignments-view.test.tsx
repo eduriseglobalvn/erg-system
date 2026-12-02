@@ -59,6 +59,33 @@ describe("AssignmentsView", () => {
     expect(screen.queryByRole("button", { name: "Làm lại" })).toBeNull();
   });
 
+  it("Kiểm tra not started: marked Kiểm tra and opened with 'Bắt đầu làm bài'", () => {
+    render(<AssignmentsView assignments={[make("kt", "not_started", { dueAt: at(30), kind: "TEST" })]} copy={viCopy} onOpenAssignment={vi.fn()} />);
+    expect(screen.getAllByText("Kiểm tra").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Bắt đầu làm bài" }).length).toBeGreaterThan(0);
+  });
+
+  it("Luyện tập with several hand-ins: counts the best, shows the latest, offers a redo", () => {
+    const practice = make("lt", "submitted", { kind: "PRACTICE", attemptCount: 3, bestScorePercent: 90, score: 7, maxScore: 10 });
+    render(<AssignmentsView assignments={[practice]} copy={viCopy} initialFilter="submitted" onOpenAssignment={vi.fn()} />);
+    expect(screen.getByText("Cao nhất 9 · Gần nhất 7")).toBeTruthy();
+    expect(screen.getByText("Đã làm 3 lần")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Làm lại" })).toBeTruthy();
+  });
+
+  // Old data: a Kiểm tra handed in several times before the one-attempt rule. `score` is the latest hand-in.
+  for (const mobile of [false, true]) {
+    it(`old Kiểm tra with several hand-ins shows the latest score and no redo (${mobile ? "mobile" : "web"})`, () => {
+      const old = make("old", "submitted", { kind: "TEST", attemptCount: 3, bestScorePercent: 90, score: 6, maxScore: 10, attempts: [] });
+      render(<AssignmentsView assignments={[old]} copy={viCopy} initialFilter="submitted" mobile={mobile} onOpenAssignment={vi.fn()} />);
+      expect(screen.getAllByText("6").length).toBeGreaterThan(0);
+      expect(screen.queryByText("9")).toBeNull();
+      expect(screen.queryByText(/Cao nhất/)).toBeNull();
+      expect(screen.queryByText("Làm lại")).toBeNull();
+      expect(screen.getAllByText("Xem lại bài làm").length).toBeGreaterThan(0);
+    });
+  }
+
   it("overdue: closed work offers Hỏi cô, not Nộp muộn", () => {
     const onAsk = vi.fn();
     render(<AssignmentsView assignments={items} copy={viCopy} initialFilter="overdue" onAskTeacher={onAsk} onOpenAssignment={vi.fn()} />);

@@ -34,7 +34,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
     setTargetType,
     kind,
     setKind,
-    earlierAssignmentTitles,
+    reassignPreview,
     assignmentClass,
     supplementary,
     setSupplementary,
@@ -74,7 +74,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             size="small"
             value={title}
           />
-          <ReassignNotice classLabel={assignmentClass?.className ?? ""} earlierTitles={earlierAssignmentTitles} title={title} />
+          <ReassignNotice classLabel={assignmentClass?.className ?? ""} preview={reassignPreview} />
           <AssignmentKindField kind={kind} onChange={setKind} />
           {kind === "testing" ? (
           <ErgTextField

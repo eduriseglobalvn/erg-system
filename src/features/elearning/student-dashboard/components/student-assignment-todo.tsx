@@ -111,11 +111,12 @@ function MobileCard({ a, now, contained, onOpen }: { a: StudentDashboardAssignme
           <Typography color="textSecondary" variant="caption">{metaLine(a, true)}</Typography>
         </Box>
       </Box>
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1, mt: 0.75 }}>
+      {/* Wraps at 390px so the button keeps one line and stays inside the card. */}
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mt: 0.75 }}>
         <KindPill assignment={a} />
         {chip ? <Pill icon={<ScheduleRoundedIcon sx={{ fontSize: t.size.iconSm }} />} tone={today ? "warn" : "muted"}>{today ? chip.text : dueShort(a, now)}</Pill> : null}
         {a.xpReward ? <Pill tone="info">{`+${formatViNumber(a.xpReward)} XP`}</Pill> : null}
-        <Box sx={{ ml: "auto" }}><RowAction a={a} contained={contained} onOpen={onOpen} /></Box>
+        <Box sx={{ ml: "auto", whiteSpace: "nowrap" }}><RowAction a={a} contained={contained} onOpen={onOpen} /></Box>
       </Box>
     </Box>
   );
