@@ -2,15 +2,13 @@ import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
 import Button from "@mui/material/Button";
 import { useState } from "react";
-import { toast } from "sonner";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { getSchoolStudentAccounts } from "@/features/lcms/school-management/api/school-management-api";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { SchoolStudentDirectoryWorkspace } from "@/features/lcms/school-management/components/students/school-student-directory-workspace";
 import { StudentImportDialog } from "@/features/lcms/school-management/components/student-import-dialog";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
 import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
-import { downloadCredentialsCsv } from "@/features/lcms/school-management/utils/student-account-credentials";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { alpha } from "@mui/material/styles";
 
@@ -18,23 +16,9 @@ export default function SchoolStudentsScreen() {
   const { selectedSchool } = useSchoolManagementContext();
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts();
   const [importOpen, setImportOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const { downloadAccounts, exporting } = useStudentAccountsDownload(selectedSchool?.id);
 
   if (!selectedSchool) return null;
-  const schoolId = selectedSchool.id;
-
-  async function downloadAccounts() {
-    setExporting(true);
-    try {
-      const rows = await getSchoolStudentAccounts(schoolId);
-      if (rows.length) downloadCredentialsCsv(rows);
-      else toast.info("Trường chưa có học sinh nào có tài khoản.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể tải danh sách tài khoản");
-    } finally {
-      setExporting(false);
-    }
-  }
 
   return (
     <SchoolPageShell
