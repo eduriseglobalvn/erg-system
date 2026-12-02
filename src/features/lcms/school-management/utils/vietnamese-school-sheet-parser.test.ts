@@ -118,4 +118,20 @@ describe("vietnamese-school-sheet-parser", () => {
     expect(students[2].fullName).toBe("Lê Hà Hồng Ánh");
     expect(students[2].code).toBe("");
   });
+
+  it("reads the roster when gviz blanked both STT and LỚP (class names like 6/1 read as dates)", () => {
+    const matrix: Array<Array<string | number>> = [
+      ["ĐIỂM DANH TIN HỌC QUỐC TẾ - LỚP 6A1 ", "CÔNG TY TNHH EDURISE GLOBAL Trung tâm tin học ERG Gv phụ trách: ", "Ngô Xuân Trúc"],
+      ["", "Số tiết đã dạy:", "24", "", "1"],
+      ["", "HỌ VÀ TÊN", "", "", "08/09", "08/09"],
+      ["", "Hồ Ngọc Minh", "An", "6/1", "x", "x"],
+      ["2", "Nguyễn Hoàng Minh", "Anh", "6/1", "x", "2"],
+    ];
+
+    const students = extractStudentsFromRosterMatrix(matrix, { defaultClassName: "6/1" });
+    expect(students.map((s) => [s.fullName, s.className, s.grade, s.valid])).toEqual([
+      ["Hồ Ngọc Minh An", "6/1", "6", true],
+      ["Nguyễn Hoàng Minh Anh", "6/1", "6", true],
+    ]);
+  });
 });

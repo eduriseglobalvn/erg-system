@@ -104,7 +104,9 @@ export function findRosterHeaderMapping(matrix: Array<Array<string | number>>): 
 
     // Check if this row is the header row
     const hasNameCol = hoVaTenIndex >= 0 || (hoIndex >= 0 && tenIndex >= 0);
-    if ((sttIndex >= 0 || classIndex >= 0) && hasNameCol) {
+    // The name header alone is enough: Google's gviz export blanks "STT" (number column) and "LỚP" when class
+    // names like 6/1 make it a date column.
+    if (hasNameCol) {
       // Determine if name is split across 2 columns (e.g. Họ đệm + Tên)
       let isSplitNameColumns = false;
       let familyNameIndex = -1;
