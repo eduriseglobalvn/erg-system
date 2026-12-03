@@ -15,7 +15,9 @@ export const MIN_SUBMISSIONS = 3;
 
 /** "Nộp thêm 2 bài để được xếp bậc". */
 export function submitMoreLabel(submittedCount: number): string {
-  return `Nộp thêm ${Math.max(1, MIN_SUBMISSIONS - submittedCount)} bài để được xếp bậc`;
+  // The tier job runs at 0:00 Monday, so a student with enough hand-ins waits for it.
+  if (submittedCount >= MIN_SUBMISSIONS) return "Đã đủ bài, bậc sẽ được xếp lúc 0 giờ thứ Hai";
+  return `Nộp thêm ${MIN_SUBMISSIONS - submittedCount} bài để được xếp bậc`;
 }
 
 /** Monday of last week as yyyy-MM-dd (local zone), for the "Tuần trước" tier table. */

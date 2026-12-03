@@ -50,6 +50,13 @@ describe("MyTierPage (H15)", () => {
     api.loadMyTier.mockResolvedValue({ ...MINH_ANH, eligible: false, tierKey: null, division: null, submittedCount: 1 });
     renderWithQuery(<MyTierPage accountId="a2" studentName="Nguyễn Minh Anh" />);
     expect(await screen.findByText("Nộp thêm 2 bài để được xếp bậc")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "8 bậc trong mùa" })).toBeTruthy();
+  });
+
+  it("says the tier comes on Monday once the hand-ins are enough", async () => {
+    api.loadMyTier.mockResolvedValue({ ...MINH_ANH, eligible: false, tierKey: null, division: null, submittedCount: 4 });
+    renderWithQuery(<MyTierPage accountId="a4" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Đã đủ bài, bậc sẽ được xếp lúc 0 giờ thứ Hai")).toBeTruthy();
   });
 
   it("shows an error with a retry", async () => {

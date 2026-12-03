@@ -341,7 +341,7 @@ export function StudentDashboardWorkspaceRuntime() {
           className={boardClass}
           copy={copy}
           profile={dashboardProfile}
-          onHelpOpen={openHelp} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={sidebarData.tier ? () => openTierView("tier") : undefined}
+          onHelpOpen={openHelp} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView("tier")}
           onSignOut={handleSignOut}
         />
       ) : null}
