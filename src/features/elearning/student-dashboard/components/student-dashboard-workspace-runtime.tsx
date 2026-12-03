@@ -260,7 +260,8 @@ export function StudentDashboardWorkspaceRuntime() {
   const backToDashboard = () => setViewState({ type: "dashboard" });
 
   // A ?tab=ranking link or a switched-off leaderboard falls back to the overview.
-  const shownPage: StudentPageKey = activePage === "ranking" && !leaderboardEnabled ? "overview" : activePage;
+  // Tiers do not depend on the class board, so the tier pages stay open when the teacher turns "Thi đua" off.
+  const shownPage: StudentPageKey = activePage === "ranking" && !leaderboardEnabled && !tierView ? "overview" : activePage;
   usePageTitle(viewState.type === "quiz" ? "Làm bài" : STUDENT_PAGE_TITLES[shownPage]);
   if (studentTab.replaced) return <StudentTabReplaced onUseHere={studentTab.claim} />;
 
