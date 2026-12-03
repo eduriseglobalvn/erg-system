@@ -41,8 +41,8 @@ describe("help guide entry points", () => {
     const onHelpOpen = vi.fn();
     render(
       <StudentSidebar
-        activePage="overview" initials="HS" name="Học sinh" rankingEnabled={false} signedIn todoCount={0} unreadCount={0}
-        data={{ className: "", division: null, rank: null, streakDays: null, streakNudge: null, tier: null, xp: null }}
+        activePage="overview" initials="HS" name="Học sinh" signedIn todoCount={0} unreadCount={0}
+        data={{ className: "", division: null, lp: null, placementRemaining: null, rank: null, streakDays: null, streakNudge: null, tier: null }}
         onAccountOpen={vi.fn()} onHelpOpen={onHelpOpen} onPageChange={vi.fn()} onSignOut={vi.fn()}
       />,
     );

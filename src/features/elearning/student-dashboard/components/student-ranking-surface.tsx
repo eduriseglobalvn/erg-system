@@ -1,19 +1,28 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
+
+import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import type { LeaderboardPeriod } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassFullBoardPage } from "@/features/elearning/class-leaderboard/components/class-full-board-page";
 import { RankingView } from "@/features/elearning/student-dashboard/components/student-dashboard-ranking-view";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { FramePickerPage } from "@/features/elearning/student-tier/components/frame-picker-page";
-import { MyTierPage } from "@/features/elearning/student-tier/components/my-tier-page";
-import { TierTablePage } from "@/features/elearning/student-tier/components/tier-table-page";
+import { GradeRankBoardPage } from "@/features/elearning/student-tier/components/grade-rank-board-page";
+import { RankPage } from "@/features/elearning/student-tier/components/rank-page";
 
-export type TierView = "tier" | "table" | "frames" | "board";
+/** null = "Rank của bạn"; "grade" = Bảng rank khối; "class" = the class XP board (H08), "board" its whole list (H14); "frames" = H17. */
+export type TierView = "grade" | "class" | "board" | "frames";
 
-/** Thi đua and its sub-pages (tier H15, tier table H18, frames H17, whole class H14); `view` null = the board itself. */
-export function StudentRankingSurface({ accountId, copy, name, openAssignments, profile, view, onDoAssignments, onView }: {
+type Tabbed = "rank" | "grade" | "class";
+
+/** The "Rank" area: own rank, the grade rank board and, while the teacher keeps it on, the class XP board. */
+export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, name, openAssignments, profile, view, onDoAssignments, onView }: {
   accountId: string;
   copy: DashboardCopy;
+  leaderboardEnabled: boolean;
   name: string;
   openAssignments: StudentDashboardAssignment[];
   profile: StudentDashboardProfile;
@@ -23,25 +32,25 @@ export function StudentRankingSurface({ accountId, copy, name, openAssignments, 
 }) {
   const [boardPeriod, setBoardPeriod] = useState<LeaderboardPeriod>("WEEK");
   const gradeLabel = profile.gradeLabel || "khối";
-  if (view === "tier") {
-    return (
-      <MyTierPage
-        accountId={accountId} gradeLabel={gradeLabel} studentName={name}
-        openAssignments={openAssignments.length ? { count: openAssignments.length, xp: openAssignments.reduce((sum, a) => sum + (a.xpReward ?? 0), 0) } : null}
-        onBack={() => onView(null)} onDoAssignments={onDoAssignments} onOpenFrames={() => onView("frames")}
-        onOpenLeaderboard={() => onView(null)} onOpenTable={() => onView("table")}
-      />
-    );
-  }
-  if (view === "table") return <TierTablePage accountId={accountId} gradeLabel={gradeLabel} onBack={() => onView(null)} />;
-  if (view === "frames") return <FramePickerPage accountId={accountId} className={profile.className} studentName={name} onBack={() => onView("tier")} onDone={() => onView("tier")} />;
-  if (view === "board") return <ClassFullBoardPage accountId={accountId} classId={profile.classId ?? ""} gradeLabel={profile.gradeLabel || undefined} initialPeriod={boardPeriod} onBack={() => onView(null)} />;
+  if (view === "frames") return <FramePickerPage accountId={accountId} className={profile.className} studentName={name} onBack={() => onView(null)} onDone={() => onView(null)} />;
+  if (view === "board" && leaderboardEnabled) return <ClassFullBoardPage accountId={accountId} classId={profile.classId ?? ""} initialPeriod={boardPeriod} onBack={() => onView("class")} />;
+  const tab: Tabbed = view === "grade" ? "grade" : view === "class" && leaderboardEnabled ? "class" : "rank";
   return (
-    <RankingView
-      accountId={accountId} classId={profile.classId ?? ""} copy={copy} gradeLabel={profile.gradeLabel || undefined}
-      onOpenFullBoard={(period) => { setBoardPeriod(period); onView("board"); }}
-      onOpenTierTable={() => onView("table")}
-      openAssignments={openAssignments.filter((a) => a.status === "not_started" || a.status === "in_progress")} onDoAssignments={onDoAssignments}
-    />
+    <Box sx={{ display: "grid", gap: 2 }}>
+      <Tabs aria-label="Rank" value={tab} variant="fullWidth" onChange={(_, next: Tabbed) => onView(next === "rank" ? null : next)} sx={{ ...ergSegmentedTabsSx, justifySelf: { md: "start" }, width: { xs: "100%", md: leaderboardEnabled ? 420 : 280 } }}>
+        <Tab value="rank" label="Rank của bạn" />
+        <Tab value="grade" label="Bảng rank khối" />
+        {leaderboardEnabled ? <Tab value="class" label="Thi đua lớp" /> : null}
+      </Tabs>
+      {tab === "grade" ? <GradeRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "class" ? (
+        <RankingView
+          accountId={accountId} classId={profile.classId ?? ""} copy={copy} gradeLabel={profile.gradeLabel || undefined}
+          onOpenFullBoard={(period) => { setBoardPeriod(period); onView("board"); }}
+          openAssignments={openAssignments.filter((a) => a.status === "not_started" || a.status === "in_progress")} onDoAssignments={onDoAssignments}
+        />
+      ) : (
+        <RankPage accountId={accountId} gradeLabel={gradeLabel} studentName={name} onDoAssignments={onDoAssignments} onOpenFrames={() => onView("frames")} />
+      )}
+    </Box>
   );
 }

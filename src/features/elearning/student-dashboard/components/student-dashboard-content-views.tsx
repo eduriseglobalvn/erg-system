@@ -118,7 +118,7 @@ export function AnnouncementsView({ announcements, copy, selectedAnnouncementId 
 const accountCardSx = { border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, boxShadow: "none", p: { xs: 2, md: 3 } };
 
 /** Student account (mockup hoc-sinh-tai-khoan): one narrow column, school-issued facts; a student may change the password here (never forced to). */
-export function AccountView({ account, className, copy, profile, onHelpOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: { account: ElearningViewerSession | null; /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */ className: string; copy: DashboardCopy; profile: StudentDashboardProfile; /** Phones reach the help guide from here (the bottom nav stays as it is). */ onHelpOpen?: () => void; /** Phones reach "Điểm số" from here (no dock slot). */ onScoresOpen?: () => void; onSignIn: () => void; onSignOut: () => void; /** Phones reach the tier page (H15m) from here. */ onTierOpen?: () => void; }) {
+export function AccountView({ account, className, copy, profile, onHelpOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: { account: ElearningViewerSession | null; /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */ className: string; copy: DashboardCopy; profile: StudentDashboardProfile; /** Phones reach the help guide from here (the bottom nav stays as it is). */ onHelpOpen?: () => void; /** Phones reach "Điểm số" from here (no dock slot). */ onScoresOpen?: () => void; onSignIn: () => void; onSignOut: () => void; /** Phones reach "Rank của bạn" (H15m) from here. */ onTierOpen?: () => void; }) {
   const isGuest = !account;
   const name = nameWithoutTags(account?.name ?? profile.name);
   const isStudentSession = account?.viewerKind === "student";
@@ -172,7 +172,7 @@ export function AccountView({ account, className, copy, profile, onHelpOpen, onS
         ) : (
           <>
             {onScoresOpen ? <Button variant="outlined" startIcon={<GradeIcon />} onClick={onScoresOpen}>Điểm số</Button> : null}
-            {onTierOpen ? <Button variant="outlined" startIcon={<StairsIcon />} onClick={onTierOpen}>Bậc của tôi</Button> : null}
+            {onTierOpen ? <Button variant="outlined" startIcon={<StairsIcon />} onClick={onTierOpen}>Rank của tôi</Button> : null}
             {onHelpOpen ? <Button variant="outlined" startIcon={<HelpIcon />} onClick={onHelpOpen}>Hướng dẫn sử dụng</Button> : null}
             {/* The theme paints every outlined button in text colour; sign-out keeps the danger colour. */}
             <Button variant="outlined" color="error" startIcon={<LogOut />} onClick={onSignOut} sx={{ borderColor: "error.main", color: "error.main" }}>{copy.signOut}</Button>

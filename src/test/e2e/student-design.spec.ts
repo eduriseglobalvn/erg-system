@@ -6,7 +6,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { seedAuthenticatedPortal } from "./fixtures/portal-smoke-fixtures";
 import { setupPortalNetwork } from "./fixtures/portal-smoke-network";
 import { inboxGraphQlFixtures, notificationFeed, notificationUnread } from "./fixtures/student-design-inbox-fixtures";
-import { DESIGN_NOW, LEVEL_UP_NOW, graphQlFixtures, leaderboardFor, myTier } from "./fixtures/student-design-fixtures";
+import { DESIGN_NOW, LEVEL_UP_NOW, graphQlFixtures, leaderboardFor, myRank } from "./fixtures/student-design-fixtures";
 
 // Design: docs/design/student-portal/baseline-by-id/<ArtboardId>.png (2x); app: docs/design/student-portal/app-baseline/<ArtboardId>.png. Spec: docs/superpowers/specs/2026-11-12-student-portal-gamification-design.md section 9.
 // Viewport = artboard size: width fixed per device, height = baseline PNG height / 2 (read from the IHDR chunk).
@@ -46,7 +46,7 @@ async function openStudent(page: Page, viewport: { width: number; height: number
   });
   await page.goto("/");
   // The level-up gate (H16) is a modal that hides the shell from the accessibility tree.
-  await expect(page.getByRole("button", { name: "Thi đua" }).first().or(page.getByText("Cập nhật bậc"))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Rank" }).first().or(page.getByRole("dialog"))).toBeVisible({ timeout: 30_000 });
   // Frozen only after load: setFixedTime before navigation stalls the app boot (route bar never clears).
   await page.clock.setFixedTime(new Date(DESIGN_NOW));
 }
@@ -76,8 +76,11 @@ async function compare(page: Page, id: string) {
   await expect(page).toHaveScreenshot(["app-baseline", `${id}.png`], { ...options, maxDiffPixelRatio: 0.001 });
 }
 
+// Nav "Rank" opens "Rank của bạn" (H15); the class board (H08) is its "Thi đua lớp" tab.
+const openRank = (page: Page) => page.getByRole("button", { name: "Rank" }).first().click();
 const openRanking = async (page: Page) => {
-  await page.getByRole("button", { name: "Thi đua" }).first().click();
+  await openRank(page);
+  await page.getByRole("tab", { name: "Thi đua lớp" }).first().click();
   await expect(page.getByRole("button", { name: "Xem cả lớp" })).toBeVisible();
 };
 
@@ -90,28 +93,19 @@ test("H08 Thi dua (web)", async ({ page }) => {
 test("H14 Ca lop (web)", async ({ page }) => {
   await openStudent(page, web("H14"));
   await openRanking(page);
-  await page.getByRole("tab", { name: "Cả khóa" }).click();
   await page.getByRole("button", { name: "Xem cả lớp" }).click();
   await compare(page, "H14");
 });
 
-test("H18 Bang bac (web)", async ({ page }) => {
-  await openStudent(page, web("H18"));
-  await openRanking(page);
-  await page.getByRole("button", { name: "Bảng bậc & cấp" }).click();
-  await compare(page, "H18");
-});
-
-// H15 and H17 need the tier page: reached through the sidebar tier chip (onTierOpen), then the frames button.
-test("H15 Bac (web)", async ({ page }) => {
+test("H15 Rank (web)", async ({ page }) => {
   await openStudent(page, web("H15"));
-  await page.getByRole("button", { name: "Mở hồ sơ" }).click();
+  await openRank(page);
   await compare(page, "H15");
 });
 
 test("H17 Khung (web)", async ({ page }) => {
   await openStudent(page, web("H17"));
-  await page.getByRole("button", { name: "Mở hồ sơ" }).click();
+  await openRank(page);
   await page.getByRole("button", { name: "Đổi khung" }).click();
   await compare(page, "H17");
 });
@@ -134,15 +128,11 @@ function mobileTest(id: string, title: string, drive: (page: Page) => Promise<vo
   });
 }
 
-mobileTest("H03b", "Thi dua", (page) => dock(page, "Thi đua"));
+const classBoardOnPhone = async (page: Page) => { await dock(page, "Rank"); await page.getByRole("tab", { name: "Thi đua lớp" }).first().click(); };
+mobileTest("H03b", "Thi dua", classBoardOnPhone);
 mobileTest("H14m", "Ca lop", async (page) => {
-  await dock(page, "Thi đua");
-  await page.getByRole("tab", { name: "Cả khóa" }).click();
+  await classBoardOnPhone(page);
   await page.getByRole("button", { name: "Xem cả lớp" }).click();
-});
-mobileTest("H18m", "Bang bac", async (page) => {
-  await dock(page, "Thi đua");
-  await page.getByRole("button", { name: "Bảng bậc & cấp" }).click();
 });
 
 // Assignment board: tab = filter tab of "Lọc bài tập".
@@ -157,11 +147,11 @@ mobileTest("H02c", "Can lam", async (page) => { await dock(page, "Bài tập"); 
 mobileTest("H02b", "Da nop", async (page) => { await dock(page, "Bài tập"); await page.getByRole("tab", { name: /Đã nộp/ }).click(); });
 mobileTest("H02d", "Qua han", async (page) => { await dock(page, "Bài tập"); await page.getByRole("tab", { name: /Quá hạn/ }).click(); });
 
-// H16: level-up screen. Needs myTier.pendingPromotion and the clock moved to Monday 16/11 07:00.
-const PROMOTION = { weekStart: "2026-11-16", fromKey: "dong", fromDivision: 1, toKey: "bac", toDivision: 5, studentsPassed: 11, gradePercentile: 63 };
+// H16: promotion into a new tier (Đồng 1 -> Bạc 4). Needs myRank.pendingMove and the clock moved to Monday 16/11 07:00.
+const PROMOTION = { id: "move-1", kind: "PROMOTED", fromKey: "dong", fromDivision: 1, toKey: "bac", toDivision: 4, at: "2026-11-16T07:00:00+07:00" };
 async function levelUp(page: Page, viewport: { width: number; height: number }) {
-  const tier = { ...myTier, tierKey: "bac", division: 5, gradeRank: 80, courseXp: 1490, pendingPromotion: PROMOTION };
-  await openStudent(page, viewport, { ElearningMyTier: { elearning: { myTier: tier } } });
+  const rank = { ...myRank, tierKey: "bac", division: 4, lp: 0, shieldRemaining: 3, pendingMove: PROMOTION };
+  await openStudent(page, viewport, { ElearningMyRank: { elearning: { myRank: rank } } });
   await page.clock.setFixedTime(new Date(LEVEL_UP_NOW));
 }
 test("H16 Len bac (web)", async ({ page }) => { await levelUp(page, web("H16")); await compare(page, "H16"); });
@@ -202,14 +192,15 @@ mobileTest("H13m2", "Thao luan chu de", async (page) => {
   await expect(page.getByText("Chủ đề")).toBeVisible();
 });
 
-// Tier pages on the phone: dock Ho so (account page) -> "Bậc của tôi" -> "Đổi khung".
-const openTierOnPhone = async (page: Page) => { await dock(page, "Hồ sơ"); await page.getByRole("button", { name: "Bậc của tôi" }).click(); };
-mobileTest("H15m", "Bac", openTierOnPhone);
-mobileTest("H17m", "Khung", async (page) => { await openTierOnPhone(page); await page.getByRole("button", { name: "Đổi khung" }).click(); });
+// Rank pages on the phone: dock "Rank" -> "Đổi khung".
+mobileTest("H15m", "Rank", (page) => dock(page, "Rank"));
+mobileTest("H17m", "Khung", async (page) => { await dock(page, "Rank"); await page.getByRole("button", { name: "Đổi khung" }).click(); });
 
 // Not driven yet.
 const FIXME: Record<string, string> = {
   N14: "No baseline PNG yet (baseline-by-id/README.md)",
+  H18: "XP tier table retired by the LP rank; the rank page (H15) replaces it",
+  H18m: "XP tier table retired by the LP rank; the rank page (H15m) replaces it",
 };
 for (const [id, reason] of Object.entries(FIXME)) {
   test.fixme(`${id} not driven yet`, async () => { void reason; });
