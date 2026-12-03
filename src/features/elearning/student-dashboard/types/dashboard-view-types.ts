@@ -16,7 +16,7 @@ export const STUDENT_PAGE_TITLES: Record<StudentPageKey, string> = {
   overview: "Tổng quan",
   assignments: "Bài tập",
   scores: "Điểm số",
-  ranking: "Thi đua",
+  ranking: "Rank",
   discussion: "Thảo luận",
   announcements: "Hộp thư",
   account: "Tài khoản",

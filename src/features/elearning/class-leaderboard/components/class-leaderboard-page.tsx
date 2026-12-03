@@ -27,7 +27,7 @@ import {
   type LeaderboardPeriod,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
-import { TEACHER_LEADERBOARD_PERIODS, leaderboardPeriodLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { LEADERBOARD_PERIODS, leaderboardPeriodLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
@@ -99,7 +99,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               value={classId}
             />
             <Tabs aria-label="Kỳ thi đua" value={period} onChange={(_, value: LeaderboardPeriod) => setPeriod(value)} sx={ergSegmentedTabsSx}>
-              {TEACHER_LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={leaderboardPeriodLabel(value)} />)}
+              {LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={leaderboardPeriodLabel(value)} />)}
             </Tabs>
             <FormControlLabel
               control={(

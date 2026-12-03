@@ -6,7 +6,7 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
 import type { TierKey } from "@/domain/student-tier/tiers";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
@@ -64,8 +64,4 @@ export function TierLoading() {
 
 export function TierError({ onRetry }: { onRetry?: () => void }) {
   return <ErgErrorState title="Không tải được dữ liệu bậc" description="Kiểm tra kết nối rồi thử lại." action={onRetry ? <ErgButton variant="outlined" onClick={onRetry}>Thử lại</ErgButton> : undefined} />;
-}
-
-export function TierIneligible({ message }: { message: string }) {
-  return <ErgEmptyState title={message} description="Bậc được tính từ XP cả khóa, so với các bạn trong khối." />;
 }

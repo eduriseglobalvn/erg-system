@@ -3,41 +3,42 @@ import { render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { TIER_KEYS } from "@/domain/student-tier/tiers";
-import type { MyFrames, MyTier, TierTableRow } from "@/features/elearning/student-tier/api/student-tier-api";
+import type { MyFrames, MyRank, RankBoardEntry, RankMove } from "@/features/elearning/student-tier/api/student-tier-api";
 
-/** The design's sample student: Minh Anh, Đồng 2, 1.240 XP, #92 / 128 (canvas H15). */
-export const MINH_ANH: MyTier = {
-  tierKey: "dong",
-  division: 2,
-  gradeRank: 92,
+const SEASON = { key: "2026-HK1", label: "Mùa học kỳ I", startsOn: "2026-09-01", endsOn: "2027-01-15" };
+
+/** The design's sample student: Minh Anh, Bạc 3 · 47 LP, #12 / 128 in the grade, shield for 2 more hand-ins. */
+export const RANKED: MyRank = {
+  tierKey: "bac",
+  division: 3,
+  lp: 47,
+  placementRemaining: 0,
+  challenger: false,
+  gradeRank: 12,
   gradeSize: 128,
-  courseXp: 1240,
-  eligible: true,
-  submittedCount: 9,
-  protected: false,
-  nextDivision: { tierKey: "dong", division: 1, minXp: 1325, studentsToPass: 3 },
-  nextTier: { tierKey: "bac", division: 5, minXp: 1480, studentsToPass: 8 },
-  pendingPromotion: null,
+  shieldRemaining: 2,
+  season: SEASON,
+  recentChanges: [
+    { id: "c3", delta: 17, reasons: [{ reason: "SUBMIT", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3 },
+    { id: "c2", delta: -30, reasons: [{ reason: "SUBMIT", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "a2", assignmentTitle: "Hình học không gian", at: "2026-11-18T08:00:00Z", lpAfter: 30, tierKey: "bac", division: 3 },
+    { id: "c1", delta: -30, reasons: [{ reason: "MISSED", delta: -30 }], assignmentId: "a1", assignmentTitle: null, at: "2026-11-15T08:00:00Z", lpAfter: 60, tierKey: "bac", division: 3 },
+  ],
+  pendingMove: null,
 };
 
-export const PROMOTION = { weekStart: "2026-11-16", fromKey: "dong", fromDivision: 1, toKey: "bac", toDivision: 5, studentsPassed: 11, gradePercentile: 63 } as const;
+/** One placement game done, two to go. */
+export const PLACING: MyRank = { ...RANKED, tierKey: null, division: null, lp: 0, placementRemaining: 2, gradeRank: null, shieldRemaining: 0, recentChanges: [] };
 
-const SEATS = [7, 15, 22, 26, 25, 17, 12, 4];
-const DONG_MIN = [905, 990, 1085, 1185, 1325];
+/** Cao thủ in the grade's top 10 LP. */
+export const CHALLENGER: MyRank = { ...RANKED, tierKey: "ct", division: null, lp: 312, challenger: true, gradeRank: 3, shieldRemaining: 0 };
 
-export const TIER_TABLE: TierTableRow[] = TIER_KEYS.map((tierKey, i) => ({
-  tierKey,
-  share: "",
-  seats: SEATS[i],
-  divisions: tierKey === "ct"
-    ? [{ division: null, rankFrom: 1, rankTo: 4, minXp: 8795 }]
-    : [5, 4, 3, 2, 1].map((division, d) => ({
-      division,
-      rankFrom: tierKey === "dong" ? [103, 99, 95, 90, 85][d] : 1,
-      rankTo: tierKey === "dong" ? [106, 102, 98, 94, 89][d] : 1,
-      minXp: tierKey === "dong" ? DONG_MIN[d] : 100 * (i + 1) + d,
-    })),
-}));
+export const PROMOTED: RankMove = { id: "m1", kind: "PROMOTED", fromKey: "dong", fromDivision: 1, toKey: "bac", toDivision: 4, at: "2026-11-20T08:00:00Z" };
+
+export const RANK_BOARD: RankBoardEntry[] = [
+  { rank: 1, studentId: "s1", name: "Khánh Thy", tierKey: "ct", division: null, lp: 412, challenger: true, isViewer: false, frameKey: "ct" },
+  { rank: 2, studentId: "s2", name: "Gia Huy", tierKey: "kc", division: 1, lp: 80, challenger: false, isViewer: false, frameKey: null },
+  { rank: 12, studentId: "me", name: "Nguyễn Minh Anh", tierKey: "bac", division: 3, lp: 47, challenger: false, isViewer: true, frameKey: "bac" },
+];
 
 /** Gỗ, Sắt and Đồng unlocked; Bạch kim earned in an earlier course; the rest locked. */
 export const MY_FRAMES: MyFrames = {

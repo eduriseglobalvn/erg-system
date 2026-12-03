@@ -24,6 +24,7 @@ import {
 } from "@/features/lcms/quiz/quiz-runtime";
 import { createInitialAnswer, isAnswerComplete, normalizeAnswerForSubmission, scoreQuestion } from "@/domain/quiz/quiz";
 import { studentDashboardQueryKeys } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
+import { studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 import { quizReportQueryKeys } from "@/lib/quiz-report-query-keys";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import type { LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
@@ -181,6 +182,8 @@ export function usePlayerActions({
     void queryClient.invalidateQueries({ queryKey: quizReportQueryKeys.reportTenantRoot(tenantId) });
     // The student home counts handed-in work and is fresh for 30 s: drop it so going back shows this hand-in.
     void queryClient.invalidateQueries({ queryKey: studentDashboardQueryKeys.root });
+    // A hand-in moves LP: refetch the rank so the toast and sidebar chip show it.
+    void queryClient.invalidateQueries({ queryKey: studentRankKeys.root });
     setReviewingSubmittedAttempt(false);
     setCurrentIndex(0);
   }, [drafts, portableOffline, queryClient, questions, runtimePortal, setCurrentIndex, setDrafts, setLoadState, setReviewingSubmittedAttempt, setSubmitError]);

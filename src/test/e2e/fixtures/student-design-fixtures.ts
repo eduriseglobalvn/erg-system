@@ -58,21 +58,6 @@ const weekEntries = [
   ...Array.from({ length: 22 }, (_, i) => row(11 + i, `Bạn lớp ${11 + i}`, 140 - 6 * i, 1)),
 ];
 
-// Course board of H14: 14 students, tier by course XP (design tiers.js), "Hiện 14 / 32".
-const TIER_MIN: [string, number][] = [["ct", 9000], ["kc", 6000], ["bk", 4000], ["vang", 2500], ["bac", 1500], ["dong", 800], ["sat", 300], ["go", 0]];
-const COURSE: [string, number, number, number][] = [
-  ["Khánh Thy", 9420, 15, 0], ["Đức Huy", 6880, 9, 1], ["Gia Bảo", 4310, 6, -1], ["Thảo Linh", 2900, 9, 0], ["Quang Hải", 2620, 4, 2], ["Ngọc Vy", 1720, 15, 0],
-  ["Minh Anh", 1240, 12, 2], ["Tuấn Kiệt", 1010, 2, -1], ["Lan Chi", 860, 7, 1], ["Phương Anh", 640, 5, 0], ["Bảo Ngọc", 420, 1, -2],
-  ["Bạn ẩn tên", 310, 3, 0], ["Hoàng Minh", 180, 0, 0], ["Đăng Khoa", 90, 1, 1],
-];
-// Division inside the tier, as printed in the H14 canvas (rank order).
-const DIVISIONS = [null, 4, 5, 4, 5, 4, 2, 4, 5, 2, 4, 5, 2, 4];
-const courseEntries = COURSE.map(([name, xp, streak, delta], i) => {
-  const tierKey = TIER_MIN.find(([, min]) => xp >= min)![0];
-  const hidden = name === "Bạn ẩn tên";
-  return row(i + 1, name, xp, streak, { isViewer: name === "Minh Anh", rankDelta: delta, rankChange: delta, tierKey, division: DIVISIONS[i], frameKey: hidden ? null : tierKey, hidden });
-});
-
 export const leaderboard = {
   classId: "class-7a", className: "7A", enabled: true, period: "WEEK", scope: "CLASS",
   // Canvas countdown "2 ngày 14 giờ 32 phút" contradicts its own week label (10/11-16/11) and clock; the label wins, countdown is reported as a design inconsistency.
@@ -81,33 +66,28 @@ export const leaderboard = {
   entries: weekEntries,
 };
 
-export const courseLeaderboard = {
-  ...leaderboard, period: "COURSE", periodEndsAt: null,
-  me: { rank: 7, size: 32, xp: 1240, gradeRank: 92, gradeSize: 128, xpToNextRank: 85, nextRankName: "Tuấn Kiệt" },
-  entries: courseEntries,
-};
-
-export const myTier = {
-  tierKey: "dong", division: 2, gradeRank: 92, gradeSize: 128, courseXp: 1240, eligible: true, submittedCount: 9, protected: false,
-  nextDivision: { tierKey: "dong", division: 1, minXp: 1325, studentsToPass: 3 },
-  nextTier: { tierKey: "bac", division: 5, minXp: 1480, studentsToPass: 8 },
-  pendingPromotion: null,
-};
-
 const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct"]; // = src/domain/student-tier/tiers TIER_KEYS
-// Tier table of H18, computed once with docs/design/student-portal/generators/gen-extra.js (xpAt curve, grade of 128). [tier, seats, [division, rankFrom, rankTo, minXp][]]
-const TABLE: [string, number, [number | null, number, number, number][]][] = [
-  ["ct", 4, [[null, 1, 4, 8795]]],
-  ["kc", 12, [[1, 5, 7, 8225], [2, 8, 10, 7695], [3, 11, 12, 7360], [4, 13, 14, 7035], [5, 15, 16, 6730]]],
-  ["bk", 17, [[1, 17, 20, 6155], [2, 21, 24, 5630], [3, 25, 27, 5270], [4, 28, 30, 4930], [5, 31, 33, 4610]]],
-  ["vang", 25, [[1, 34, 38, 4125], [2, 39, 43, 3690], [3, 44, 48, 3300], [4, 49, 53, 2950], [5, 54, 58, 2640]]],
-  ["bac", 26, [[1, 59, 64, 2310], [2, 65, 69, 2065], [3, 70, 74, 1850], [4, 75, 79, 1655], [5, 80, 84, 1480]]],
-  ["dong", 22, [[1, 85, 89, 1325], [2, 90, 94, 1185], [3, 95, 98, 1085], [4, 99, 102, 990], [5, 103, 106, 905]]],
-  ["sat", 15, [[1, 107, 109, 780], [2, 110, 112, 660], [3, 113, 115, 535], [4, 116, 118, 410], [5, 119, 121, 290]]],
-  ["go", 7, [[1, 122, 123, 205], [2, 124, 125, 125], [3, 126, 126, 80], [4, 127, 127, 40], [5, 128, 128, 0]]],
+
+// "Rank của bạn" of the canvas sample: Bạc 3 · 47 LP, #12 / 128 in khối 7, shield for 2 more hand-ins.
+export const myRank = {
+  tierKey: "bac", division: 3, lp: 47, placementRemaining: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2,
+  season: { key: "2026-HK1", label: "Mùa học kỳ I", startsOn: "2026-09-01", endsOn: "2027-01-15" },
+  recentChanges: [
+    { id: "c3", delta: 17, reasons: [{ reason: "SUBMIT", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3 },
+    { id: "c2", delta: -30, reasons: [{ reason: "SUBMIT", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "d4", assignmentTitle: "KHTN: Nguyên tử và phân tử", at: "2026-11-08T15:30:00+07:00", lpAfter: 30, tierKey: "bac", division: 3 },
+    { id: "c1", delta: -30, reasons: [{ reason: "MISSED", delta: -30 }], assignmentId: "o2", assignmentTitle: "Kiểm tra 15 phút: Phân số", at: "2026-11-07T08:00:00+07:00", lpAfter: 60, tierKey: "bac", division: 3 },
+  ],
+  pendingMove: null,
+};
+
+// "Bảng rank khối": filler names, ordered by tier, division then LP as the server sends it.
+const RANK_ROWS: [string, string, number | null, number][] = [
+  ["Khánh Thy", "ct", null, 412], ["Đức Huy", "ct", null, 268], ["Gia Bảo", "kc", 1, 80], ["Thảo Linh", "kc", 3, 35], ["Quang Hải", "bk", 2, 66],
+  ["Ngọc Vy", "vang", 1, 90], ["Lan Chi", "vang", 4, 12], ["Tuấn Kiệt", "bac", 1, 75], ["Phương Anh", "bac", 2, 40], ["Bảo Ngọc", "bac", 2, 18], ["Hoàng Minh", "bac", 3, 52],
+  ["Nguyễn Minh Anh", "bac", 3, 47],
 ];
-export const tierTable = TABLE.map(([tierKey, seats, divisions]) => ({
-  tierKey, share: "", seats, divisions: divisions.map(([division, rankFrom, rankTo, minXp]) => ({ division, rankFrom, rankTo, minXp })),
+export const gradeRankBoard = RANK_ROWS.map(([name, tierKey, division, lp], i) => ({
+  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey,
 }));
 
 export const myFrames = {
@@ -115,14 +95,13 @@ export const myFrames = {
   frames: TIER_KEYS.map((tierKey) => ({ tierKey, unlocked: ["go", "sat", "dong", "bk"].includes(tierKey), unlockedAt: tierKey === "dong" ? "2026-09-07" : null, schoolYear: tierKey === "bk" ? "hè 2026" : "2026-2027", studentsToPass: null })),
 };
 
-/** Leaderboard variant by request input: the full-board page reads the course board. */
-export const leaderboardFor = (period: string | undefined) => (period === "COURSE" ? courseLeaderboard : leaderboard);
+/** Leaderboard variant by request input: the period tabs switch WEEK / MONTH / TERM on the same rows. */
+export const leaderboardFor = (period: string | undefined) => ({ ...leaderboard, period: period ?? "WEEK" });
 
 /** GraphQL operationName -> response `data`. Anything absent falls through to the shared smoke network. */
 export const graphQlFixtures: Record<string, unknown> = {
   ElearningStudentDashboard: { elearning: { studentDashboard: dashboard } },
-  
-  ElearningMyTier: { elearning: { myTier } },
-  ElearningTierTable: { elearning: { tierTable } },
+  ElearningMyRank: { elearning: { myRank } },
+  ElearningGradeRankBoard: { elearning: { gradeRankBoard } },
   ElearningMyFrames: { elearning: { myFrames } },
 };

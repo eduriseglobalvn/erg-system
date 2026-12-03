@@ -5,9 +5,9 @@ import { expect, it, vi } from "vitest";
 
 import { streakNudge, useStudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 
-const api = vi.hoisted(() => ({ board: vi.fn(), tier: vi.fn() }));
+const api = vi.hoisted(() => ({ board: vi.fn(), rank: vi.fn() }));
 vi.mock("@/features/elearning/class-leaderboard/api/class-leaderboard-api", async (original) => ({ ...(await original<object>()), loadStudentClassLeaderboard: api.board }));
-vi.mock("@/features/elearning/student-tier/api/student-tier-api", async (original) => ({ ...(await original<object>()), loadMyTier: api.tier }));
+vi.mock("@/features/elearning/student-tier/api/student-tier-api", async (original) => ({ ...(await original<object>()), loadMyRank: api.rank }));
 
 it("nudges only a live streak with no XP yet today", () => {
   expect(streakNudge(12, 0)).toBe(13);
@@ -17,12 +17,23 @@ it("nudges only a live streak with no XP yet today", () => {
 });
 
 it("fetches class, streak and rank itself as soon as the profile enables the leaderboard", async () => {
-  api.tier.mockResolvedValue({ tierKey: "dong", division: 2, courseXp: 1240 });
+  api.rank.mockResolvedValue({ tierKey: "dong", division: 2, lp: 47, placementRemaining: 0, gradeRank: 9 });
   api.board.mockResolvedValue({ enabled: true, className: "7A", me: { rank: 4 }, entries: [{ isViewer: true, streakDays: 12, xpToday: 0 }] });
   const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
   const { result } = renderHook(() => useStudentSidebarData({ accountId: "a1", classId: "class-7a", leaderboardEnabled: true }), { wrapper });
   await waitFor(() => expect(result.current.className).toBe("7A"));
-  expect(result.current).toMatchObject({ rank: 4, streakDays: 12, streakNudge: 13, tier: "dong", xp: 1240 });
+  await waitFor(() => expect(result.current.tier).toBe("dong"));
+  expect(result.current).toMatchObject({ division: 2, lp: 47, placementRemaining: 0, rank: 9, streakDays: 12, streakNudge: 13 });
   expect(api.board).toHaveBeenCalledWith("class-7a", "WEEK", "CLASS", expect.anything());
+});
+
+it("shows no tier while placing, only the placement count", async () => {
+  api.rank.mockResolvedValue({ tierKey: "go", division: 4, lp: 0, placementRemaining: 2, gradeRank: null });
+  api.board.mockResolvedValue({ enabled: false, entries: [] });
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  const { result } = renderHook(() => useStudentSidebarData({ accountId: "a2", classId: "c", leaderboardEnabled: false }), { wrapper });
+  await waitFor(() => expect(result.current.placementRemaining).toBe(2));
+  expect(result.current).toMatchObject({ division: null, lp: null, rank: null, tier: null });
 });

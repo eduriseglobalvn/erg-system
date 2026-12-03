@@ -1,43 +1,49 @@
 import type {
-  ElearningAcknowledgeTierPromotionMutation,
-  ElearningAcknowledgeTierPromotionMutationVariables,
+  ElearningAcknowledgeRankMoveMutation,
+  ElearningAcknowledgeRankMoveMutationVariables,
+  ElearningGradeRankBoardQuery,
+  ElearningGradeRankBoardQueryVariables,
   ElearningMyFramesQuery,
   ElearningMyFramesQueryVariables,
-  ElearningMyTierQuery,
-  ElearningMyTierQueryVariables,
+  ElearningMyRankQuery,
+  ElearningMyRankQueryVariables,
   ElearningSelectFrameMutation,
   ElearningSelectFrameMutationVariables,
-  ElearningTierTableQuery,
-  ElearningTierTableQueryVariables,
 } from "@/lib/api/generated/graphql";
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
 import TierDocument from "./student-tier.graphql?raw";
 
-export type MyTier = ElearningMyTierQuery["elearning"]["myTier"];
-export type TierTableRow = ElearningTierTableQuery["elearning"]["tierTable"][number];
+export type MyRank = ElearningMyRankQuery["elearning"]["myRank"];
+export type RankLpChange = MyRank["recentChanges"][number];
+export type RankMove = NonNullable<MyRank["pendingMove"]>;
+export type RankBoardEntry = ElearningGradeRankBoardQuery["elearning"]["gradeRankBoard"][number];
 export type MyFrames = ElearningMyFramesQuery["elearning"]["myFrames"];
 
 export const studentTierKeys = {
-  mine: (accountId: string) => ["student-tier", accountId, "mine"] as const,
-  table: (accountId: string, weekStart: string | null) => ["student-tier", accountId, "table", weekStart] as const,
   frames: (accountId: string) => ["student-tier", accountId, "frames"] as const,
+};
+
+export const studentRankKeys = {
+  root: ["student-rank"] as const,
+  mine: (accountId: string) => ["student-rank", accountId, "mine"] as const,
+  board: (accountId: string) => ["student-rank", accountId, "board"] as const,
 };
 
 const base = () => ({ portal: "elearning" as const, query: TierDocument, tenantId: getDefaultTenantId() });
 
-export async function loadMyTier(signal?: AbortSignal): Promise<MyTier> {
+export async function loadMyRank(signal?: AbortSignal): Promise<MyRank> {
   const { tenantId, ...rest } = base();
-  const response = await graphQlRequest<ElearningMyTierQuery, ElearningMyTierQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyTier", signal, variables: { tenantId } });
-  return validateResponse(response, (v): v is ElearningMyTierQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myTier), "elearning.my-tier").elearning.myTier;
+  const response = await graphQlRequest<ElearningMyRankQuery, ElearningMyRankQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyRank", signal, variables: { tenantId } });
+  return validateResponse(response, (v): v is ElearningMyRankQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myRank), "elearning.my-rank").elearning.myRank;
 }
 
-export async function loadTierTable(weekStart: string | null, signal?: AbortSignal): Promise<TierTableRow[]> {
+export async function loadGradeRankBoard(limit: number, signal?: AbortSignal): Promise<RankBoardEntry[]> {
   const { tenantId, ...rest } = base();
-  const response = await graphQlRequest<ElearningTierTableQuery, ElearningTierTableQueryVariables & Record<string, unknown>>({
-    ...rest, tenantId, operationName: "ElearningTierTable", signal, variables: { tenantId, weekStart },
+  const response = await graphQlRequest<ElearningGradeRankBoardQuery, ElearningGradeRankBoardQueryVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningGradeRankBoard", signal, variables: { tenantId, limit },
   });
-  return [...validateResponse(response, (v): v is ElearningTierTableQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.tierTable), "elearning.tier-table").elearning.tierTable];
+  return [...validateResponse(response, (v): v is ElearningGradeRankBoardQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.gradeRankBoard), "elearning.grade-rank-board").elearning.gradeRankBoard];
 }
 
 export async function loadMyFrames(signal?: AbortSignal): Promise<MyFrames> {
@@ -54,9 +60,9 @@ export async function selectFrame(tierKey: string | null) {
   });
 }
 
-export async function acknowledgeTierPromotion(weekStart: string) {
+export async function acknowledgeRankMove(id: string) {
   const { tenantId, ...rest } = base();
-  return graphQlRequest<ElearningAcknowledgeTierPromotionMutation, ElearningAcknowledgeTierPromotionMutationVariables & Record<string, unknown>>({
-    ...rest, tenantId, operationName: "ElearningAcknowledgeTierPromotion", variables: { tenantId, weekStart },
+  return graphQlRequest<ElearningAcknowledgeRankMoveMutation, ElearningAcknowledgeRankMoveMutationVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningAcknowledgeRankMove", variables: { tenantId, id },
   });
 }

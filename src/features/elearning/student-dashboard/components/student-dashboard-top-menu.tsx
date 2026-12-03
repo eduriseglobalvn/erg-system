@@ -78,8 +78,7 @@ export function TopMenuShell({
           <Box sx={{ mb: 1.5 }}><PortalSidebarWorkspaceHeader active collapsed={false} fluid portalInfo={{ name: "Học sinh", workspaceCapabilities: workspaces }} /></Box>
         ) : null}
         <StudentSidebar
-          activePage={activePage} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName}
-          rankingEnabled={copy.navItems.some((item) => item.key === "ranking")} signedIn={Boolean(account)}
+          activePage={activePage} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} signedIn={Boolean(account)}
           todoCount={todoCount} unreadCount={unreadAnnouncementCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>

@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { LEADERBOARD_PERIODS, TEACHER_LEADERBOARD_PERIODS, leaderboardClosesIn, leaderboardCountdown, leaderboardPeriodLabel, leaderboardWeekLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { LEADERBOARD_PERIODS, leaderboardClosesIn, leaderboardCountdown, leaderboardPeriodLabel, leaderboardWeekLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 
 describe("leaderboard period", () => {
-  it("keeps TERM on the teacher board and COURSE on the student board", () => {
-    expect(TEACHER_LEADERBOARD_PERIODS).toEqual(["WEEK", "MONTH", "TERM"]);
-    expect(LEADERBOARD_PERIODS).toEqual(["WEEK", "MONTH", "COURSE"]);
+  it("offers week, month and term on every class board", () => {
+    expect(LEADERBOARD_PERIODS).toEqual(["WEEK", "MONTH", "TERM"]);
   });
 
   it("names the period like the design", () => {
     const nov = new Date(2026, 10, 12, 9);
     expect(leaderboardPeriodLabel("WEEK", nov)).toBe("Tuần này");
     expect(leaderboardPeriodLabel("MONTH", nov)).toBe("Tháng 11");
-    expect(leaderboardPeriodLabel("COURSE", nov)).toBe("Cả khóa học");
     expect(leaderboardPeriodLabel("TERM", nov)).toBe("Học kỳ I");
     expect(leaderboardPeriodLabel("TERM", new Date(2027, 0, 15))).toBe("Học kỳ I");
     expect(leaderboardPeriodLabel("TERM", new Date(2027, 0, 16))).toBe("Học kỳ II");

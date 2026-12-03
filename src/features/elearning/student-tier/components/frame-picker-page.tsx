@@ -14,7 +14,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTierChip } from "@/components/erg-mui/erg-tier";
 import { TIER_KEYS, TIER_NAMES, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { TierAvatar, TierError, TierHeader, TierLoading, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
-import { useMyFrames, useMyTier, useSelectFrame } from "@/features/elearning/student-tier/components/use-student-tier";
+import { useMyFrames, useMyRank, useSelectFrame } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, currentFrameYear } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -66,7 +66,7 @@ function Tile({ selected, disabled, onPick, name, avatar, caption, note, lock }:
 export function FramePickerPage({ accountId, studentName, className = "", rank, xp, currentSchoolYear, onBack, onDone }: FramePickerPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("md"));
   const frames = useMyFrames(accountId);
-  const mine = useMyTier(accountId);
+  const mine = useMyRank(accountId);
   const save = useSelectFrame(accountId);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const saved = frames.data?.selected ?? null;

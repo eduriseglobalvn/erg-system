@@ -575,20 +575,20 @@ export type ElearningMarkQuestionThreadReadMutationVariables = Exact<{
 
 export type ElearningMarkQuestionThreadReadMutation = { readonly markStudentQuestionThreadRead: boolean };
 
-export type ElearningMyTierQueryVariables = Exact<{
+export type ElearningMyRankQueryVariables = Exact<{
   tenantId?: string | null | undefined;
 }>;
 
 
-export type ElearningMyTierQuery = { readonly elearning: { readonly myTier: { readonly tierKey: string | null, readonly division: number | null, readonly gradeRank: number | null, readonly gradeSize: number | null, readonly courseXp: number, readonly eligible: boolean, readonly submittedCount: number, readonly protected: boolean, readonly nextDivision: { readonly tierKey: string, readonly division: number | null, readonly minXp: number, readonly studentsToPass: number } | null, readonly nextTier: { readonly tierKey: string, readonly division: number | null, readonly minXp: number, readonly studentsToPass: number } | null, readonly pendingPromotion: { readonly weekStart: string, readonly fromKey: string, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly studentsPassed: number, readonly gradePercentile: number } | null } } };
+export type ElearningMyRankQuery = { readonly elearning: { readonly myRank: { readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly placementRemaining: number, readonly challenger: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly shieldRemaining: number, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly recentChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly pendingMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null } } };
 
-export type ElearningTierTableQueryVariables = Exact<{
-  weekStart?: string | null | undefined;
+export type ElearningGradeRankBoardQueryVariables = Exact<{
+  limit?: number | null | undefined;
   tenantId?: string | null | undefined;
 }>;
 
 
-export type ElearningTierTableQuery = { readonly elearning: { readonly tierTable: ReadonlyArray<{ readonly tierKey: string, readonly share: string, readonly seats: number, readonly divisions: ReadonlyArray<{ readonly division: number | null, readonly rankFrom: number, readonly rankTo: number, readonly minXp: number }> }> } };
+export type ElearningGradeRankBoardQuery = { readonly elearning: { readonly gradeRankBoard: ReadonlyArray<{ readonly rank: number, readonly studentId: string, readonly name: string, readonly tierKey: string, readonly division: number | null, readonly lp: number, readonly challenger: boolean, readonly isViewer: boolean, readonly frameKey: string | null }> } };
 
 export type ElearningMyFramesQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -605,13 +605,13 @@ export type ElearningSelectFrameMutationVariables = Exact<{
 
 export type ElearningSelectFrameMutation = { readonly selectFrame: { readonly selected: string | null, readonly frames: ReadonlyArray<{ readonly tierKey: string, readonly unlocked: boolean, readonly unlockedAt: string | null, readonly schoolYear: string | null, readonly studentsToPass: number | null }> } };
 
-export type ElearningAcknowledgeTierPromotionMutationVariables = Exact<{
-  weekStart: string;
+export type ElearningAcknowledgeRankMoveMutationVariables = Exact<{
+  id: string | number;
   tenantId?: string | null | undefined;
 }>;
 
 
-export type ElearningAcknowledgeTierPromotionMutation = { readonly acknowledgeTierPromotion: boolean };
+export type ElearningAcknowledgeRankMoveMutation = { readonly acknowledgeRankMove: boolean };
 
 export type LmsAttendanceWorkspaceQueryVariables = Exact<{
   input: AttendanceWorkspaceInput;

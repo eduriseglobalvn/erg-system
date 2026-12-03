@@ -1,28 +1,33 @@
-query ElearningMyTier($tenantId: String) {
+query ElearningMyRank($tenantId: String) {
   elearning {
-    myTier(tenantId: $tenantId) {
+    myRank(tenantId: $tenantId) {
       tierKey
       division
+      lp
+      placementRemaining
+      challenger
       gradeRank
       gradeSize
-      courseXp
-      eligible
-      submittedCount
-      protected
-      nextDivision { tierKey division minXp studentsToPass }
-      nextTier { tierKey division minXp studentsToPass }
-      pendingPromotion { weekStart fromKey fromDivision toKey toDivision studentsPassed gradePercentile }
+      shieldRemaining
+      season { key label startsOn endsOn }
+      recentChanges { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division }
+      pendingMove { id kind fromKey fromDivision toKey toDivision at }
     }
   }
 }
 
-query ElearningTierTable($weekStart: String, $tenantId: String) {
+query ElearningGradeRankBoard($limit: Int, $tenantId: String) {
   elearning {
-    tierTable(weekStart: $weekStart, tenantId: $tenantId) {
+    gradeRankBoard(limit: $limit, tenantId: $tenantId) {
+      rank
+      studentId
+      name
       tierKey
-      share
-      seats
-      divisions { division rankFrom rankTo minXp }
+      division
+      lp
+      challenger
+      isViewer
+      frameKey
     }
   }
 }
@@ -43,6 +48,6 @@ mutation ElearningSelectFrame($tierKey: String, $tenantId: String) {
   }
 }
 
-mutation ElearningAcknowledgeTierPromotion($weekStart: String!, $tenantId: String) {
-  acknowledgeTierPromotion(weekStart: $weekStart, tenantId: $tenantId)
+mutation ElearningAcknowledgeRankMove($id: ID!, $tenantId: String) {
+  acknowledgeRankMove(id: $id, tenantId: $tenantId)
 }
