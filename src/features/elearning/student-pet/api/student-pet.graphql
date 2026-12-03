@@ -1,0 +1,31 @@
+fragment StudentPetFields on StudentPet {
+  warmth
+  hatched
+  hatchedAt
+  species
+  name
+  growth
+  stage
+  stageFrom
+  nextStageAt
+  bonusPct
+  seeds
+  fullness
+  sad
+  hatchStats { onTime averageScore early }
+  recent { id kind assignmentTitle warmthDelta growthDelta seedsDelta bonusPct at }
+}
+
+query ElearningMyPet($tenantId: String) {
+  elearning {
+    myPet(tenantId: $tenantId) { ...StudentPetFields }
+  }
+}
+
+mutation ElearningChoosePet($species: String!, $name: String, $tenantId: String) {
+  choosePet(species: $species, name: $name, tenantId: $tenantId) { ...StudentPetFields }
+}
+
+mutation ElearningFeedPet($tenantId: String) {
+  feedPet(tenantId: $tenantId) { ...StudentPetFields }
+}

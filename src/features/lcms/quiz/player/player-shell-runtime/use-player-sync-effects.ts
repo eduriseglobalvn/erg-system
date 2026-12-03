@@ -9,6 +9,7 @@ import {
 } from "@/features/lcms/quiz/quiz-runtime";
 import type { DraftSyncState } from "@/components/quiz/player-status";
 import { studentDashboardQueryKeys } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
+import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 import type { LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { AnswerPayload, QuizPackage } from "@/domain/quiz/types";
@@ -155,6 +156,7 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
       void Promise.resolve(replayOfflineQuizAttemptQueue(offlineAttemptScope(attemptScope, runtimePortal), runtimePortal)).then(() => {
         void queryClient?.invalidateQueries({ queryKey: studentDashboardQueryKeys.root });
         void queryClient?.invalidateQueries({ queryKey: studentRankKeys.root });
+        void queryClient?.invalidateQueries({ queryKey: studentPetKeys.root });
       }, () => undefined);
       void syncAttemptAsync({
         attemptId: activeSession.attemptId,
