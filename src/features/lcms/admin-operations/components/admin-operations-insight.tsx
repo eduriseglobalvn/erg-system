@@ -206,5 +206,5 @@ export function unitRank(type?: string) {
 }
 
 export function sortEducationUnits(units: LmsEducationUnitDTO[]) {
-  return [...units].sort((a, b) => unitRank(a.type) - unitRank(b.type) || a.name.localeCompare(b.name, "vi"));
+  return [...units].sort((a, b) => unitRank(a.type) - unitRank(b.type) || a.name.localeCompare(b.name, "vi", { numeric: true }));
 }

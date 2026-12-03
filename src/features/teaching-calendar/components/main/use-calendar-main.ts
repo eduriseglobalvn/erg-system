@@ -77,7 +77,7 @@ export function useCalendarMain() {
       const entry = counts.get(teacher.userId) ?? { count: 0, id: teacher.userId, name: teacher.displayName };
       counts.set(teacher.userId, { ...entry, count: entry.count + 1 });
     }
-    return [...counts.values()].sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    return [...counts.values()].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
   }, [accounts.data, all]);
 
   // Danh sach rong = tat ca; bo chon 1 muc khi dang «tat ca» -> chon moi muc con lai (chuc nang cua hop kiem).
