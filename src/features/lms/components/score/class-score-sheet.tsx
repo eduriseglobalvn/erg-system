@@ -110,9 +110,9 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                   ))}
                   {model.columns.flatMap((column) => {
                     const value = model.cellOf(student.id, column.key);
-                    // Kiểm tra: one attempt, one score
+                    // Kiểm tra: one score, the latest hand-in (old data can hold several)
                     if (column.testing) {
-                      return [<Box component="td" colSpan={2} key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>{sheetScore(value?.best)}</Box>];
+                      return [<Box component="td" colSpan={2} key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>{sheetScore(value?.latest)}</Box>];
                     }
                     const openLog = () => value && setLogTarget({ cell: value, columnTitle: column.title, studentId: student.id, studentName: studentName(student) });
                     return [

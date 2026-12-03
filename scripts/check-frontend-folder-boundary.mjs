@@ -15,11 +15,7 @@ export const LAYER_RULES = [
   { from: "src/features/lms/", forbidden: "features/lcms", message: "lms must not import from lcms" },
 ];
 // Known exceptions as "file -> imported specifier". Keep empty; add a comment with the reason for each entry.
-export const LAYER_ALLOWLIST = new Set([
-  // The teacher's answer review must read a question exactly as the player does (same backend body + answer key
-  // mapping); the normalizer is a pure function owned by the lcms runtime API split. Remove when it moves to domain.
-  "src/features/lms/components/live-progress/live-answer-review.ts -> @/features/lcms/quiz/quiz-runtime/api/quiz-runtime-question-normalizers",
-]);
+export const LAYER_ALLOWLIST = new Set([]);
 
 const importSpecifierPattern = /(?:from\s*|import\s*\(?\s*|mock\(\s*)(["'])([^"']+)\1/g;
 

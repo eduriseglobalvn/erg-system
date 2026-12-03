@@ -2,6 +2,7 @@ import { nameInitials } from "@/domain/formatters/format-initials";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
@@ -63,16 +64,24 @@ function noteOf(row: ProgressMobileRow) {
 }
 
 /** Canvas `.li`: avatar initials, name, one-line note, status pill. */
-export function ProgressStudentRow({ onGrade, row }: { onGrade?: () => void; row: ProgressMobileRow }) {
+export function ProgressStudentRow({ onGrade, onOpen, row }: { onGrade?: () => void; onOpen?: () => void; row: ProgressMobileRow }) {
   const { label, tone } = row.status === "inprogress" && row.presence ? presenceBadge[row.presence] : badge[row.status];
   return (
     <Box component="li" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, minHeight: 56, px: 2, py: 1, "& + &": { borderTop: 1, borderColor: "divider" } }}>
-      <Avatar sx={{ bgcolor: t.color.primarySofter, color: "primary.main", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>
-        {initialsOf(row.name)}
-      </Avatar>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{row.name}</Typography>
-        <Typography color="text.secondary" noWrap variant="caption" component="p">{noteOf(row)}</Typography>
+      {/* A tap on the avatar or name opens the student's detail sheet. */}
+      <Box
+        aria-label={onOpen ? `Xem chi tiết ${row.name}` : undefined}
+        component={onOpen ? ButtonBase : "div"}
+        onClick={onOpen}
+        sx={{ alignItems: "center", borderRadius: `${t.radius.control}px`, display: "flex", flex: 1, gap: 1.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, textAlign: "left" }}
+      >
+        <Avatar sx={{ bgcolor: t.color.primarySofter, color: "primary.main", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>
+          {initialsOf(row.name)}
+        </Avatar>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{row.name}</Typography>
+          <Typography color="text.secondary" noWrap variant="caption" component="p">{noteOf(row)}</Typography>
+        </Box>
       </Box>
       {onGrade ? (
         <Button onClick={onGrade} sx={{ flexShrink: 0, minHeight: 44 }} variant="outlined">Chấm bài</Button>

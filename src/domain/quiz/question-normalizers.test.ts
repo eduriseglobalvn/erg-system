@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeBackendQuestion } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-question-normalizers";
+import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 
 const normalize = (raw: Record<string, unknown>) =>
   normalizeBackendQuestion({ id: "q", kind: "single_choice", title: "T", ...raw }, 0, {}, "client-first");

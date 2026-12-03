@@ -15,8 +15,10 @@ export type LiveProgressRow = {
   lastActivityAt?: string;
   connected?: boolean;
   hidden?: boolean;
-  /** 0-based question the player shows. */
+  /** 0-based question the player shows, in the student's order (shuffled or not). */
   index?: number | null;
+  /** Runtime id of that question: places it in package order for the grid. Absent from an old player. */
+  question?: string | null;
   /** One code per question in quiz order: c đúng, w sai, p chờ chấm, - chưa làm (see assignment-progress-marks). */
   marks?: string;
   /** Times the player was opened (one per page load) and times the student switched away from its tab. */

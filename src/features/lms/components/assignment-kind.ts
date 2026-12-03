@@ -27,21 +27,17 @@ export function packageAssignmentKind(packageKinds: ReadonlyArray<string | null 
   return packageKinds.length > 0 && packageKinds.every(isTest) ? "testing" : "training";
 }
 
-/**
- * Same numbering as the server (AssignmentReassignNaming): the 2nd assign of a package to a class renames an
- * untouched first one to "<base> 1" and takes "<base> 2"; later ones take "<base> n+1".
- */
-export function reassignNotice(earlierTitles: ReadonlyArray<string | null | undefined>, title: string, className: string) {
-  const base = title.trim();
-  if (earlierTitles.length === 0 || !base) return null;
-  const count = earlierTitles.length;
-  // Like the server: a number left by an archived assignment is never reused.
-  const numbers = earlierTitles.map((t) => (t ?? "").trim()).filter((t) => t.startsWith(`${base} `)).map((t) => t.slice(base.length + 1));
-  const next = Math.max(count, ...numbers.filter((n) => /^[0-9]{1,6}$/.test(n)).map(Number)) + 1;
-  const nextTitle = `${base} ${next}`;
-  const renamesFirst = count === 1 && (earlierTitles[0] ?? "").trim() === base;
+/** Server numbering preview (same rule as the create): `nextTitle` is null while the class has none of the quiz. */
+export type ReassignPreview = { earlierCount: number; nextTitle?: string | null; firstRenamedTo?: string | null };
+
+/** The notice above the form when the class already has the package; numbers come from the server (AssignmentReassignNaming). */
+export function reassignNotice(preview: ReassignPreview | null | undefined, className: string) {
+  if (!preview || preview.earlierCount === 0 || !preview.nextTitle) return null;
+  const count = preview.earlierCount;
+  const nextTitle = preview.nextTitle;
+  const next = nextTitle.slice(nextTitle.lastIndexOf(" ") + 1);
   const lines = [`Lần giao này sẽ là một bài riêng, tên ${nextTitle}.`];
-  if (renamesFirst) lines.push(`Bài đã giao trước đổi tên thành ${base} 1.`);
+  if (preview.firstRenamedTo) lines.push(`Bài đã giao trước đổi tên thành ${preview.firstRenamedTo}.`);
   lines.push(
     count === 1
       ? `Điểm và lượt làm của hai bài tách riêng, học sinh đã làm bài 1 vẫn phải làm bài ${next}.`

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizeQuizPackage, stripQuizAnswerKey } from "./quiz-runtime-package-normalizer";
-import { normalizeBackendQuestion } from "./quiz-runtime-question-normalizers";
+import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type { BackendQuizPackage } from "./quiz-runtime-package-api";
 import { canGradeLocally, getAllQuestions } from "@/domain/quiz/quiz";
 import type { Quiz } from "@/domain/quiz/types";

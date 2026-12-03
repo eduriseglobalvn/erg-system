@@ -8,7 +8,7 @@ import {
   pairMap,
   stringArray,
   stringValue,
-} from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-normalization-utils";
+} from "@/domain/quiz/quiz-value-normalizers";
 import type { Choice, Feedback, HotspotArea, InlineBlank, Question, QuizPackage } from "@/domain/quiz/types";
 
 export function normalizeBackendQuestion(

@@ -20,13 +20,14 @@ function HotspotReview({ hotspot }: { hotspot: NonNullable<AnswerReview["hotspot
   );
 }
 
-/** "Em chọn" against "Đáp án đúng", part by part; shared by the chip popover and the drawer. */
-export function AnswerReviewDetail({ review, classWrong }: { review: AnswerReview; classWrong?: { wrong: number; answered: number } }) {
+/** "Em chọn" against "Đáp án đúng", part by part; shared by the chip popover and the drawer. `meta`: e.g. time on the question. */
+export function AnswerReviewDetail({ review, classWrong, meta }: { review: AnswerReview; classWrong?: { wrong: number; answered: number }; meta?: string }) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>
         {`Câu ${review.number} · ${review.kindLabel}`}
         {classWrong ? ` · cả lớp ${classWrong.wrong}/${classWrong.answered} em sai` : ""}
+        {meta ? ` · ${meta}` : ""}
       </Typography>
       <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium", mb: 0.5 }}>{review.title}</Typography>
       {review.lines.length === 0 ? <Typography variant="body2" sx={{ color: "text.secondary" }}>Em chưa làm câu này.</Typography> : null}

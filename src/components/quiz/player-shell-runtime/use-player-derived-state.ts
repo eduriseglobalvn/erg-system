@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
 import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-utils";
+import { deviceKind } from "@/components/quiz/player-shell-runtime/device-kind";
 import { createInitialAnswer, getAllQuestions, isAnswerComplete } from "@/domain/quiz/quiz";
 import type { AnswerPayload } from "@/domain/quiz/types";
 import { hasApiBase } from "@/lib/api-client";
@@ -59,7 +60,9 @@ export function usePlayerDerivedState({
   // The open subscription is also the student's presence for the teacher's live view: which question, tab hidden.
   // One id per page load: a reconnect of the same page is not counted as a new open on the teacher's view.
   const [openId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
-  const presence = () => ({ index: currentIndex, hidden: document.visibilityState === "hidden", openId });
+  // `question`: the runtime id, so the teacher sees the original package number even when the order is shuffled.
+  const questionId = currentQuestion?.id;
+  const presence = () => ({ index: currentIndex, question: questionId, hidden: document.visibilityState === "hidden", openId, device: deviceKind() });
   const { send } = useRealtimeTopic(liveAttemptId ? `attempt:${liveAttemptId}` : null, (frame) => {
     if (frame.type !== "deadline" || !liveAttemptId) return;
     const raw = (frame.data as { deadlineAt?: string | null } | undefined)?.deadlineAt;
@@ -68,9 +71,9 @@ export function usePlayerDerivedState({
   }, { subscribeData: presence });
   useEffect(() => {
     if (!liveAttemptId) return;
-    const report = () => send("presence", { index: currentIndex, hidden: document.visibilityState === "hidden" });
+    const report = () => send("presence", { index: currentIndex, question: questionId, hidden: document.visibilityState === "hidden" });
     // pagehide, not unload (Safari / bfcache): the page says it is closing, so its hide is not a tab leave.
-    const leave = () => send("presence", { index: currentIndex, hidden: true, leaving: true });
+    const leave = () => send("presence", { index: currentIndex, question: questionId, hidden: true, leaving: true });
     report();
     document.addEventListener("visibilitychange", report);
     window.addEventListener("pagehide", leave);
@@ -78,7 +81,7 @@ export function usePlayerDerivedState({
       document.removeEventListener("visibilitychange", report);
       window.removeEventListener("pagehide", leave);
     };
-  }, [currentIndex, liveAttemptId, send]);
+  }, [currentIndex, liveAttemptId, questionId, send]);
   const push = pushed && pushed.attemptId === liveAttemptId ? pushed : null;
   const startedDeadline = timed && activeSession && (activeSession.serverStarted || portableOffline)
     ? attemptDeadlineMs(activeSession, testingDurationSeconds, portableOffline)
