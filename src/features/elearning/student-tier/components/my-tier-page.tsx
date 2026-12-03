@@ -104,8 +104,8 @@ function Hero({ phone, studentName, tier, me, gradeLabel, row, openAssignments, 
   );
 }
 
-function Ladder({ current, seats, studentName, wide }: { current: TierKey; seats: Map<string, number>; studentName: string; wide: boolean }) {
-  const at = TIER_KEYS.indexOf(current);
+function Ladder({ current, seats, studentName, wide }: { current: TierKey | null; seats: Map<string, number>; studentName: string; wide: boolean }) {
+  const at = current ? TIER_KEYS.indexOf(current) : -1;
   return (
     <Box component="section" aria-label="8 bậc trong mùa" sx={wide ? cardSx : undefined}>
       {wide ? (
@@ -115,7 +115,7 @@ function Ladder({ current, seats, studentName, wide }: { current: TierKey; seats
         </Box>
       ) : <Typography variant="overline" sx={{ color: "text.secondary", display: "block", mb: 1 }}>8 bậc trong mùa</Typography>}
       <Box component="ol" sx={{ ...(wide ? {} : { ...cardSx, overflow: "hidden", p: 0, "& > li:not(:first-of-type)": { borderBottom: 1, borderColor: t.color.divider } }), display: "flex", flexDirection: { xs: "column-reverse", md: "row" }, gap: { md: 1 }, listStyle: "none", m: 0, p: 0, position: "relative" }}>
-        <Box aria-hidden data-design="H15.connector" sx={{ background: `linear-gradient(90deg, ${t.tierLine[current]} 0 ${((at + 0.5) / TIER_KEYS.length) * 100}%, ${t.color.divider} 0)`, borderRadius: `${t.radius.chip}px`, display: { xs: "none", md: "block" }, height: 4, left: "6%", position: "absolute", right: "6%", top: 34 }} />
+        <Box aria-hidden data-design="H15.connector" sx={{ background: current ? `linear-gradient(90deg, ${t.tierLine[current]} 0 ${((at + 0.5) / TIER_KEYS.length) * 100}%, ${t.color.divider} 0)` : t.color.divider, borderRadius: `${t.radius.chip}px`, display: { xs: "none", md: "block" }, height: 4, left: "6%", position: "absolute", right: "6%", top: 34 }} />
         {TIER_KEYS.map((key, i) => {
           const past = i < at;
           const here = i === at;
@@ -209,7 +209,10 @@ export function MyTierPage({ accountId, studentName, gradeLabel = "khối", seas
         )}
       />
       {mine.isPending ? <TierLoading /> : mine.isError || !me ? <TierError onRetry={() => void mine.refetch()} /> : !me.eligible || !tier ? (
-        <TierIneligible message={submitMoreLabel(me.submittedCount)} />
+        <>
+          <TierIneligible message={submitMoreLabel(me.submittedCount)} />
+          <Ladder current={null} seats={seats} studentName={studentName} wide={!phone} />
+        </>
       ) : (
         <>
           <Hero phone={phone} studentName={studentName} tier={tier} me={me} gradeLabel={gradeLabel} row={table.data?.find((r) => r.tierKey === tier)} openAssignments={openAssignments} onDoAssignments={onDoAssignments} />

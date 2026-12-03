@@ -35,7 +35,7 @@ export function useRosterQuery(classId: string | undefined) {
       const workspace = await loadLmsClassWorkspace({ assignmentSize: 1, classId: classId!, size: 100 }, signal);
       return workspace.students.items
         .map((student) => ({ id: student.id, name: student.fullName || student.username || student.studentCode || student.id }))
-        .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+        .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
     },
     queryKey: attendanceQueryKeys.roster(classId ?? ""),
     staleTime: QUERY_POLICIES.reference.staleTime,

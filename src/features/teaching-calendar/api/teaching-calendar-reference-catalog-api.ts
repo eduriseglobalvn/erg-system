@@ -28,7 +28,7 @@ export async function loadTeachingCalendarReferenceCatalog(portal: GraphQlPortal
     const names = new Map(organizationUnits.map((unit) => [unit.id, unit.name?.trim() || unit.label?.trim() || unit.id]));
     return mapSchoolsToErgScheduleCatalog(scopedSchools
       .map((school) => ({ id: school.id, name: school.name === school.id ? names.get(school.id) ?? school.name : school.name }))
-      .sort((a, b) => a.name.localeCompare(b.name, "vi")));
+      .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })));
   }
   if (organizationSchools.length) return mapSchoolsToErgScheduleCatalog(organizationSchools);
   return loadTeachingCalendarSessionCatalog(portal, signal);
@@ -78,7 +78,7 @@ function mapEducationUnitsToScheduleSchools(units: EducationUnitDTO[]): ErgSched
   return uniqueById(fallbackUnits.map((unit) => ({
     id: unit.id,
     name: unit.name?.trim() || unit.label?.trim() || unit.id,
-  }))).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  }))).sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
 }
 
 function emptyErgScheduleCatalog(): ErgScheduleCatalog {
