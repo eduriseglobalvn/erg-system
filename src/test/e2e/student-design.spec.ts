@@ -199,6 +199,8 @@ mobileTest("H17m", "Khung", async (page) => { await dock(page, "Rank"); await pa
 // Not driven yet.
 const FIXME: Record<string, string> = {
   N14: "No baseline PNG yet (baseline-by-id/README.md)",
+  H18: "XP tier table retired by the LP rank; the rank page (H15) replaces it",
+  H18m: "XP tier table retired by the LP rank; the rank page (H15m) replaces it",
 };
 for (const [id, reason] of Object.entries(FIXME)) {
   test.fixme(`${id} not driven yet`, async () => { void reason; });
