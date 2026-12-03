@@ -75,6 +75,14 @@ function renderPage(phone: boolean) {
 }
 
 const sendButton = () => screen.getByRole("button", { name: /^Giao cho \d+ học sinh$/ });
+const quizCheckbox = { name: "Chọn Thiết bị và hệ điều hành" };
+// Nothing is pre-picked: open the "Đổi" sheet and pick the quiz.
+async function pickQuizOnMobile() {
+  fireEvent.click(screen.getByRole("button", { name: "Đổi" }));
+  const sheet = await screen.findByRole("dialog");
+  fireEvent.click(within(sheet).getByRole("checkbox", quizCheckbox));
+  fireEvent.click(within(sheet).getByRole("button", { name: "Đóng" }));
+}
 
 afterEach(() => {
   cleanup();
@@ -101,7 +109,10 @@ describe("AssignHomeworkMobile (N8)", () => {
     expect(screen.getByText("Vui lòng nhập tên bài tập.")).toBeDefined();
 
     fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập"), { target: { value: "Bài 15 phút" } });
-    expect(sendButton()).toHaveProperty("disabled", false);
+    // Still disabled: nothing is pre-picked, the teacher picks the package.
+    expect(sendButton()).toHaveProperty("disabled", true);
+    await pickQuizOnMobile();
+    await waitFor(() => expect(sendButton()).toHaveProperty("disabled", false));
     expect(screen.queryByText("Vui lòng nhập tên bài tập.")).toBeNull();
   });
 
@@ -123,6 +134,7 @@ describe("AssignHomeworkMobile (N8)", () => {
     fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập..."), { target: { value: "Bài so sánh" } });
     fireEvent.click(screen.getByRole("button", { name: "Tiếp theo" }));
     await screen.findByText("Chọn bài tập");
+    fireEvent.click(screen.getByRole("checkbox", quizCheckbox));
     fireEvent.click(screen.getByRole("button", { name: "Giao bài" }));
     await waitFor(() => expect(desktop.onCreateAssignment).toHaveBeenCalledWith("Bài so sánh", expect.any(String)));
     const wizardPayload = vi.mocked(createLmsAssignment).mock.calls[0]?.[0];
@@ -131,6 +143,8 @@ describe("AssignHomeworkMobile (N8)", () => {
     const mobile = renderPage(true);
     await waitFor(() => expect(sendButton().textContent).toBe("Giao cho 2 học sinh"));
     fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập"), { target: { value: "Bài so sánh" } });
+    await pickQuizOnMobile();
+    await waitFor(() => expect(sendButton()).toHaveProperty("disabled", false));
     fireEvent.click(sendButton());
     await waitFor(() => expect(mobile.onCreateAssignment).toHaveBeenCalledWith("Bài so sánh", expect.any(String)));
 

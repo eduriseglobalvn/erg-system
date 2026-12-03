@@ -13,6 +13,8 @@ import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 
 export type LmsTeacherHomeworkWorkspaceInput = {
   tenantId?: string;
+  /** Every assignment of this class, whoever gave it; omit for the teacher's own. */
+  academicClassId?: string;
   status?: string;
   page?: number;
   size?: number;

@@ -106,6 +106,8 @@ describe("AssignHomeworkPage user flow", () => {
     await waitFor(() => {
       expect(screen.getByText("Chọn bài tập")).toBeDefined();
     });
+    // Nothing is pre-picked: the teacher picks the package.
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Chọn Thiết bị và hệ điều hành" }));
 
     // Click Giao bài
     const submitBtn = screen.getByRole("button", { name: "Giao bài" });
@@ -135,6 +137,7 @@ describe("AssignHomeworkPage user flow", () => {
     await waitFor(() => {
       expect(screen.getByText("Chọn bài tập")).toBeDefined();
     });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Chọn Thiết bị và hệ điều hành" }));
 
     const submitBtn = screen.getByRole("button", { name: "Giao bài" });
     fireEvent.click(submitBtn);
