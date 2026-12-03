@@ -204,12 +204,10 @@ export function useAssignHomeworkController({
 
   const [selectedSubjectId, setSelectedSubjectId] = useState(() => availableSubjects[0]?.id ?? "");
   const [selectedLevelId, setSelectedLevelId] = useState(() => availableSubjects[0]?.levels[0]?.id ?? "");
-  const [pickedResourceIds, setSelectedResourceIds] = useState<Set<string>>(() => {
-    const firstItem = availableSubjects[0]?.levels[0]?.topics[0]?.items[0];
-    return firstItem ? new Set([firstItem.id]) : new Set();
-  });
+  // Nothing is picked until the teacher picks: a pre-picked first package rode along unseen and students got its questions too.
+  const [pickedResourceIds, setSelectedResourceIds] = useState<Set<string>>(() => new Set());
 
-  // The first render seeds a pick from the static demo catalog, before real quizzes load; ignore ids the list no longer has.
+  // Ignore ids the list no longer has.
   const selectedResourceIds = useMemo(() => {
     const known = new Set(
       availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items.map((i) => i.id)))),
@@ -221,14 +219,10 @@ export function useAssignHomeworkController({
     if (!selectedSubjectId && availableSubjects.length > 0) {
       const firstSubject = availableSubjects[0];
       const firstLevel = firstSubject?.levels[0];
-      const firstItem = firstLevel?.topics[0]?.items[0];
       setSelectedSubjectId(firstSubject?.id ?? "");
       setSelectedLevelId(firstLevel?.id ?? "");
-      if (firstItem && selectedResourceIds.size === 0) {
-        setSelectedResourceIds(new Set([firstItem.id]));
-      }
     }
-  }, [availableSubjects, selectedSubjectId, selectedResourceIds.size]);
+  }, [availableSubjects, selectedSubjectId]);
 
   const [resourceSearch, setResourceSearch] = useState("");
   // Assignment drafts use the shared adapter, but remain default-deny offline

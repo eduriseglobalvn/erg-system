@@ -43,8 +43,10 @@ export const lmsAssignmentReadQueryKeys = {
   homeworkTenantRoot: (tenantId: string = getDefaultTenantId()) => [...lmsAssignmentReadQueryKeys.homeworkRoot, tenantId] as const,
   homeworkAccountRoot: (tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>
     [...lmsAssignmentReadQueryKeys.homeworkTenantRoot(tenantId), normalizeLmsAssignmentReadAccountId(accountId)] as const,
-  homeworkWorkspace: (tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>
-    lmsAssignmentReadQueryKeys.homeworkAccountRoot(tenantId, accountId),
+  homeworkWorkspace: (tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId(), classId = "") =>
+    classId
+      ? ([...lmsAssignmentReadQueryKeys.homeworkAccountRoot(tenantId, accountId), classId] as const)
+      : lmsAssignmentReadQueryKeys.homeworkAccountRoot(tenantId, accountId),
   classWorkspaceRoot: ["lms", "class-workspace"] as const,
   classWorkspaceTenantRoot: (tenantId: string = getDefaultTenantId()) => [...lmsAssignmentReadQueryKeys.classWorkspaceRoot, tenantId] as const,
   classWorkspaceAccountRoot: (tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>

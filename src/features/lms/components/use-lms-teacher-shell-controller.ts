@@ -83,15 +83,6 @@ export function useLmsTeacherShellController() {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   });
-  const homeworkWorkspaceQuery = useQuery({
-    queryKey: lmsAssignmentReadQueryKeys.homeworkWorkspace(tenantId, account?.id),
-    meta: lmsReadPersistMeta(tenantId, account?.id),
-    queryFn: ({ signal }) => loadLmsTeacherHomeworkWorkspace({ page: 0, size: 50, status: "active", tenantId }, signal),
-    enabled: apiBacked && shouldLoadHomeworkWorkspace,
-    staleTime: QUERY_POLICIES.offlineCore.staleTime,
-    gcTime: QUERY_POLICIES.offlineCore.gcTime,
-    refetchOnWindowFocus: false,
-  });
   const schools = useMemo(
     () => bootstrapQuery.data?.schools.length ? bootstrapQuery.data.schools : apiBacked ? [] : classroomSchools,
     [apiBacked, bootstrapQuery.data?.schools],
@@ -99,17 +90,6 @@ export function useLmsTeacherShellController() {
   const classes = useMemo(
     () => bootstrapQuery.data?.classes.length ? bootstrapQuery.data.classes : apiBacked ? [] : classroomSnapshots,
     [apiBacked, bootstrapQuery.data?.classes],
-  );
-  const workspaceRuns = useMemo(
-    () =>
-      homeworkWorkspaceQuery.data
-        ? mapAssignmentsToRuns(homeworkWorkspaceQuery.data.assignments.items, homeworkWorkspaceQuery.data.classOptions)
-        : [],
-    [homeworkWorkspaceQuery.data],
-  );
-  const runs = useMemo(
-    () => resolveLmsTeacherRuns({ apiBacked, createdRuns, fallbackRuns: assignmentRuns, workspaceRuns }),
-    [apiBacked, createdRuns, workspaceRuns],
   );
   const bootstrapSelection = useMemo(() => {
     const stored = getPersistedJsonValue<StoredTeacherScope>(TEACHER_SCOPE_STORAGE_KEY, {});
@@ -146,6 +126,31 @@ export function useLmsTeacherShellController() {
     : selectedClassOptions.some((classroom) => classroom.id === bootstrapSelection.classId)
       ? bootstrapSelection.classId
       : selectedClassOptions[0]?.id ?? classes[0]?.id ?? (apiBacked ? "" : defaultClassId);
+  // The list follows the class picked in the bar: every assignment of that class, not only this teacher's.
+  const homeworkWorkspaceQuery = useQuery({
+    queryKey: lmsAssignmentReadQueryKeys.homeworkWorkspace(tenantId, account?.id, selectedClassId),
+    meta: lmsReadPersistMeta(tenantId, account?.id),
+    queryFn: ({ signal }) => loadLmsTeacherHomeworkWorkspace({ academicClassId: selectedClassId || undefined, page: 0, size: 50, status: "active", tenantId }, signal),
+    enabled: apiBacked && shouldLoadHomeworkWorkspace,
+    staleTime: QUERY_POLICIES.offlineCore.staleTime,
+    gcTime: QUERY_POLICIES.offlineCore.gcTime,
+    refetchOnWindowFocus: false,
+  });
+  const workspaceRuns = useMemo(
+    () =>
+      homeworkWorkspaceQuery.data
+        ? mapAssignmentsToRuns(homeworkWorkspaceQuery.data.assignments.items, [
+            ...homeworkWorkspaceQuery.data.classOptions,
+            // A class the teacher reaches through the school (no lesson or assignment yet) is only in the bar's list.
+            ...classes.map((classroom) => ({ id: classroom.id, name: classroom.className })),
+          ])
+        : [],
+    [classes, homeworkWorkspaceQuery.data],
+  );
+  const runs = useMemo(
+    () => resolveLmsTeacherRuns({ apiBacked, createdRuns, fallbackRuns: assignmentRuns, workspaceRuns }),
+    [apiBacked, createdRuns, workspaceRuns],
+  );
   const selectedClass = selectedClassOptions.find((classroom) => classroom.id === selectedClassId) ?? selectedClassOptions[0];
   const selectedSchool = schools.find((school) => school.id === selectedSchoolId) ?? schools[0] ?? (apiBacked ? undefined : classroomSchools[0]);
   const selectedSchoolName = selectedSchool?.name ?? "" // no published schedule, no school: never show the tenant name as a school;
