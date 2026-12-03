@@ -105,7 +105,7 @@ export function StudentSidebar({ activePage, data, initials, name, rankingEnable
         </Box>
         {notificationSlot}
       </Box>
-      <ButtonBase aria-label="Mở hồ sơ" data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, mb: 0.75, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
+      <ButtonBase aria-label="Mở hồ sơ" data-design="sidebar-profile" onClick={(data.tier || data.xp !== null) && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, mb: 0.75, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
           <ErgTierFrame size={36} tier={data.tier}>
             <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>
@@ -113,7 +113,9 @@ export function StudentSidebar({ activePage, data, initials, name, rankingEnable
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap variant="subtitle2">{name}</Typography>
             <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-              {data.tier ? <ErgTierChip tier={data.tier}>{tierLabel(data.tier, data.division)}</ErgTierChip> : null}
+              {data.tier ? <ErgTierChip tier={data.tier}>{tierLabel(data.tier, data.division)}</ErgTierChip> : data.xp !== null ? (
+                <Box component="span" data-design="sidebar-unranked" sx={{ border: 1, borderColor: "divider", borderRadius: `${t.radius.chip}px`, color: "text.secondary", flexShrink: 0, px: 1, typography: "caption" }}>Chưa xếp bậc</Box>
+              ) : null}
               {data.className ? <Typography color="text.secondary" noWrap variant="caption">{/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`}</Typography> : null}
             </Box>
           </Box>
