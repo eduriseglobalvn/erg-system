@@ -43,7 +43,7 @@ export function SchoolDirectoryMobile({ error, isLoading, onAdd, onOpen, onRetry
   const navigate = useNavigate();
   const { canAccess } = useAdminShellModel();
   const sections = SECTIONS.filter((section) => canAccess(section.path));
-  const sorted = [...schools].sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  const sorted = [...schools].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
 
   const failed = Boolean(error) && !totalCount;
   let body;

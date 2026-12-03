@@ -105,6 +105,19 @@ describe("LMS dashboard API", () => {
     expect(bootstrap.classes[0]?.id).toBe("class-1");
   });
 
+  test("orders classes by number, not by text", async () => {
+    mocks.hasApiBase.mockReturnValue(true);
+    mocks.apiRequest.mockResolvedValueOnce({
+      ...sessionBootstrap(),
+      manageableClasses: ["6/1", "6/10", "6/2", "7/1"].map((name) => ({ id: name, name, unitId: "school-1" })),
+    });
+    const { loadLmsDashboardBootstrap } = await loadModule();
+
+    const bootstrap = await loadLmsDashboardBootstrap();
+
+    expect(bootstrap.classes.map((item) => item.className)).toEqual(["6/1", "6/2", "6/10", "7/1"]);
+  });
+
   test("preserves roles, grants, and denies from the current session", async () => {
     mocks.hasApiBase.mockReturnValue(true);
     mocks.apiRequest.mockResolvedValueOnce({

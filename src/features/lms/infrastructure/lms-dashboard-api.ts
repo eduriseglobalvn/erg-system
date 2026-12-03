@@ -304,7 +304,8 @@ function unitsToSchools(units: LmsEducationUnitDTO[], snapshots: ClassroomSnapsh
 }
 
 function classesToSnapshots(classes: LmsClassDTO[], units: LmsEducationUnitDTO[]): ClassroomSnapshot[] {
-  return classes.map((classroom, index) => {
+  // Server sorts names as text (6/1, 6/10, 6/2); numeric puts 6/2 before 6/10.
+  return [...classes].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })).map((classroom, index) => {
     const unit = units.find((item) => item.id === classroom.centerId || item.id === classroom.unitId);
     const grade = classroom.grade?.replace(/^grade-?/i, "") || classroom.name.match(/\d+/)?.[0] || "6";
     return {
