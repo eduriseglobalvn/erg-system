@@ -6,7 +6,7 @@ import { FramePickerPage } from "@/features/elearning/student-tier/components/fr
 import { GradeRankBoardPage } from "@/features/elearning/student-tier/components/grade-rank-board-page";
 import { RankMoveDialog, RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
 import { RankPage } from "@/features/elearning/student-tier/components/rank-page";
-import { CHALLENGER, MY_FRAMES, PLACING, PROMOTED, RANKED, RANK_BOARD, renderWithQuery } from "@/features/elearning/student-tier/components/tier-fixtures";
+import { CHALLENGER, MY_FRAMES, PLACING, PROMOTED, RANKED, RANK_BOARD, renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
 import { setPersistedJsonValue } from "@/stores/persisted-store";
 
 const api = vi.hoisted(() => ({ loadMyRank: vi.fn(), loadGradeRankBoard: vi.fn(), loadMyFrames: vi.fn(), selectFrame: vi.fn(), acknowledgeRankMove: vi.fn() }));
@@ -49,7 +49,7 @@ describe("RankPage (H15)", () => {
     expect(within(items[0]).getByText("+17 LP")).toBeTruthy();
     expect(within(items[1]).getByText("Nộp trễ −20")).toBeTruthy();
     expect(within(items[1]).getByText("−30 LP")).toBeTruthy();
-    expect(within(items[2]).getByText("Bỏ bài −30")).toBeTruthy();
+    expect(within(items[2]).getByText("Bỏ bài −50")).toBeTruthy();
   });
 
   it("shows placement progress and no tier while placing", async () => {
@@ -57,7 +57,7 @@ describe("RankPage (H15)", () => {
     renderWithQuery(<RankPage accountId="r3" studentName="Nguyễn Minh Anh" />);
     expect(await screen.findByText("Đang định vị")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Đã làm 1 trên 3 bài định vị" })).toBeTruthy();
-    expect(screen.getByText("Còn 2 trận định vị")).toBeTruthy();
+    expect(screen.getByText("Còn 2 bài định vị")).toBeTruthy();
     expect(screen.queryByText(/· \d+ LP$/)).toBeNull();
     expect(screen.queryByText("Bạn ở đây")).toBeNull();
     expect(screen.getByText("Chưa có bài nào được tính LP trong mùa này.")).toBeTruthy();
@@ -71,6 +71,23 @@ describe("RankPage (H15)", () => {
     expect(screen.getByText("Thách đấu #3")).toBeTruthy();
     expect(screen.queryByText(/^Lên /)).toBeNull();
     expect(screen.getByText(/Cao thủ không còn cấp/)).toBeTruthy();
+  });
+
+  it("drops the down-a-division hint at the floor and names the shield at division 4", async () => {
+    api.loadMyRank.mockResolvedValue({ ...RANKED, tierKey: "go", division: 4, lp: 10, shieldRemaining: 0 });
+    const { unmount } = renderWithQuery(<RankPage accountId="r6" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Còn 90 LP")).toBeTruthy();
+    unmount();
+    api.loadMyRank.mockResolvedValue({ ...RANKED, division: 4 });
+    renderWithQuery(<RankPage accountId="r7" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Còn 53 LP · có khiên nên không rớt bậc")).toBeTruthy();
+  });
+
+  it("shows the error state for a placed rank with an unknown tier", async () => {
+    api.loadMyRank.mockResolvedValue({ ...RANKED, tierKey: "zz" });
+    renderWithQuery(<RankPage accountId="r8" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByRole("button", { name: "Thử lại" })).toBeTruthy();
+    expect(screen.queryByText(/định vị/)).toBeNull();
   });
 
   it("shows an error state with retry", async () => {
@@ -154,11 +171,12 @@ describe("RankMoveGate", () => {
 
 describe("FramePickerPage (H17)", () => {
   it("saves only after a change and keeps locked frames disabled", async () => {
-    renderWithQuery(<FramePickerPage accountId="c1" studentName="Nguyễn Minh Anh" className="Lớp 7A" currentSchoolYear="2026-2027" />);
+    renderWithQuery(<FramePickerPage accountId="c1" studentName="Nguyễn Minh Anh" className="Lớp 7A" />);
     expect(await screen.findByText("4 / 8 đã mở · khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới")).toBeTruthy();
     const save = screen.getByRole("button", { name: "Lưu khung Đồng" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
-    expect(screen.getByText("Lên Bạc để mở · còn vượt 8 bạn")).toBeTruthy();
+    expect(screen.getByText("Lên Bạc để mở")).toBeTruthy();
+    expect(screen.getByText("Lớp 7A")).toBeTruthy();
     expect(screen.getByText("Đã đạt ở khóa hè 2026")).toBeTruthy();
     expect(screen.getByRole("radio", { name: /Bạc Lên Bạc để mở/ }).getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: /Sắt/ }));

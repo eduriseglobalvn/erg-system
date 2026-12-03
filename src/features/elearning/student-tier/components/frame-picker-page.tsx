@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTierChip } from "@/components/erg-mui/erg-tier";
-import { TIER_KEYS, TIER_NAMES, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { TIER_KEYS, TIER_NAMES, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { TierAvatar, TierError, TierHeader, TierLoading, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyFrames, useMyRank, useSelectFrame } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, currentFrameYear } from "@/features/elearning/student-tier/tier-format";
@@ -20,25 +20,19 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
 
-type Frame = { tierKey: string; unlocked: boolean; schoolYear: string | null; studentsToPass: number | null };
+type Frame = { tierKey: string; unlocked: boolean; schoolYear: string | null };
 
 export type FramePickerPageProps = {
   accountId: string;
   studentName: string;
   className?: string;
-  /** Viewer's place on the class board, for the preview row. */
-  rank?: number | null;
-  xp?: number | null;
-  /** Frames unlocked in another school year read "Đã đạt ở khóa …". */
-  currentSchoolYear?: string;
   onBack?: () => void;
   onDone?: () => void;
 };
 
+/** Frames unlocked in another school year read "Đã đạt ở khóa …". */
 function tileNote(key: TierKey, frame: Frame | undefined, currentSchoolYear?: string) {
-  if (!frame?.unlocked) {
-    return `Lên ${TIER_NAMES[key]} để mở${frame?.studentsToPass ? ` · còn vượt ${frame.studentsToPass} bạn` : ""}`;
-  }
+  if (!frame?.unlocked) return `Lên ${TIER_NAMES[key]} để mở`;
   return frame.schoolYear && currentSchoolYear && frame.schoolYear !== currentSchoolYear ? `Đã đạt ở khóa ${frame.schoolYear}` : "Đã mở";
 }
 
@@ -63,7 +57,7 @@ function Tile({ selected, disabled, onPick, name, avatar, caption, note, lock }:
 }
 
 /** "Khung viền ảnh đại diện" (design H17 web, H17m phone): pick one unlocked frame or none, preview it, save. */
-export function FramePickerPage({ accountId, studentName, className = "", rank, xp, currentSchoolYear, onBack, onDone }: FramePickerPageProps) {
+export function FramePickerPage({ accountId, studentName, className = "", onBack, onDone }: FramePickerPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("md"));
   const frames = useMyFrames(accountId);
   const mine = useMyRank(accountId);
@@ -74,8 +68,8 @@ export function FramePickerPage({ accountId, studentName, className = "", rank, 
   const currentTier = asTier(current);
   const realTier = asTier(mine.data?.tierKey);
   const unlockedCount = frames.data?.frames.filter((f) => f.unlocked).length ?? 0;
-  const frameYear = currentFrameYear(frames.data?.frames ?? [], realTier, currentSchoolYear);
-  const classLabel = /^lớps/i.test(className) ? className : `Lớp ${className}`;
+  const frameYear = currentFrameYear(frames.data?.frames ?? [], realTier);
+  const classLabel = /^lớp\s/i.test(className) ? className : `Lớp ${className}`;
   const firstName = studentName.split(" ").slice(-2).join(" ");
 
   const onSave = () => save.mutate(current, {
@@ -92,7 +86,7 @@ export function FramePickerPage({ accountId, studentName, className = "", rank, 
     <Box sx={{ display: "grid", gap: phone ? 1.5 : 2.5, pb: { xs: 22, md: 0 } }}>
       <TierHeader
         title={phone ? "Khung viền" : "Khung viền ảnh đại diện"}
-        subtitle={phone ? `Hồ sơ › Khung viền · ${unlockedCount} / 8 đã mở` : "Mở từ menu tài khoản › Khung viền, hoặc từ trang Bậc của bạn. Đổi bất cứ lúc nào."}
+        subtitle={phone ? `Hồ sơ › Khung viền · ${unlockedCount} / 8 đã mở` : "Mở từ menu tài khoản › Khung viền, hoặc từ trang Rank của bạn. Đổi bất cứ lúc nào."}
         onBack={onBack}
         actions={phone ? undefined : (
           <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
@@ -111,14 +105,6 @@ export function FramePickerPage({ accountId, studentName, className = "", rank, 
               {realTier ? <ErgTierChip tier={realTier}>{tierLabel(realTier, mine.data?.division)}</ErgTierChip> : null}
               {className ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{classLabel}</Typography> : null}
             </Box>
-            {rank != null ? (
-              <Box sx={{ alignItems: "center", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, display: "flex", gap: 1.5, px: 1.5, py: 1, textAlign: "left", width: "100%" }}>
-                <Typography variant="subtitle2">{rank}</Typography>
-                <TierAvatar name={studentName} tier={currentTier} size={32} />
-                <Box sx={{ flex: 1 }}><Typography variant="subtitle2" sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>{firstName}<Box component="span" sx={{ bgcolor: "primary.main", borderRadius: `${t.radius.chip}px`, color: "primary.contrastText", px: 0.75, typography: "caption" }}>Bạn</Box></Typography><Typography variant="caption" sx={{ color: "text.secondary" }}>Bảng xếp hạng</Typography></Box>
-                {xp != null ? <Typography variant="subtitle2">{formatViNumber(xp)}</Typography> : null}
-              </Box>
-            ) : null}
             <Box sx={{ alignItems: "center", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, display: "flex", gap: 1.5, px: 1.5, py: 1, textAlign: "left", width: "100%" }}>
               <TierAvatar name={studentName} tier={currentTier} size={32} />
               <Box><Typography variant="subtitle2">{firstName}</Typography><Typography variant="caption" sx={{ color: "text.secondary" }}>Bài viết trong Thảo luận</Typography></Box>
@@ -158,7 +144,7 @@ export function FramePickerPage({ accountId, studentName, className = "", rank, 
               })}
             </Box>
             <Typography variant="caption" sx={{ alignItems: "center", color: "text.secondary", display: "flex", gap: 0.75, mt: 2 }}>
-              {phone ? "Khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới." : <><InfoOutlinedIcon sx={{ fontSize: t.size.iconSm }} />Khung chỉ là trang trí, không đổi bậc hay XP. Bậc thật luôn hiện ở nhãn cạnh tên.</>}
+              {phone ? "Khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới." : <><InfoOutlinedIcon sx={{ fontSize: t.size.iconSm }} />Khung chỉ là trang trí, không đổi bậc hay LP. Bậc thật luôn hiện ở nhãn cạnh tên.</>}
             </Typography>
           </Box>
         </Box>

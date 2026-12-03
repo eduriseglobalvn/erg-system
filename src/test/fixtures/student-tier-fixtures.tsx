@@ -21,7 +21,7 @@ export const RANKED: MyRank = {
   recentChanges: [
     { id: "c3", delta: 17, reasons: [{ reason: "SUBMIT", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3 },
     { id: "c2", delta: -30, reasons: [{ reason: "SUBMIT", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "a2", assignmentTitle: "Hình học không gian", at: "2026-11-18T08:00:00Z", lpAfter: 30, tierKey: "bac", division: 3 },
-    { id: "c1", delta: -30, reasons: [{ reason: "MISSED", delta: -30 }], assignmentId: "a1", assignmentTitle: null, at: "2026-11-15T08:00:00Z", lpAfter: 60, tierKey: "bac", division: 3 },
+    { id: "c1", delta: -50, reasons: [{ reason: "MISSED", delta: -50 }], assignmentId: "a1", assignmentTitle: null, at: "2026-11-15T08:00:00Z", lpAfter: 60, tierKey: "bac", division: 3 },
   ],
   pendingMove: null,
 };
@@ -47,8 +47,7 @@ export const MY_FRAMES: MyFrames = {
     tierKey,
     unlocked: ["go", "sat", "dong", "bk"].includes(tierKey),
     unlockedAt: null,
-    schoolYear: tierKey === "bk" ? "hè 2026" : null,
-    studentsToPass: tierKey === "bac" ? 8 : null,
+    schoolYear: tierKey === "bk" ? "hè 2026" : "2026-2027",
   })),
 };
 

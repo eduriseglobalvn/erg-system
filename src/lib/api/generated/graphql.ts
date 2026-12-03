@@ -595,7 +595,7 @@ export type ElearningMyFramesQueryVariables = Exact<{
 }>;
 
 
-export type ElearningMyFramesQuery = { readonly elearning: { readonly myFrames: { readonly selected: string | null, readonly frames: ReadonlyArray<{ readonly tierKey: string, readonly unlocked: boolean, readonly unlockedAt: string | null, readonly schoolYear: string | null, readonly studentsToPass: number | null }> } } };
+export type ElearningMyFramesQuery = { readonly elearning: { readonly myFrames: { readonly selected: string | null, readonly frames: ReadonlyArray<{ readonly tierKey: string, readonly unlocked: boolean, readonly unlockedAt: string | null, readonly schoolYear: string | null }> } } };
 
 export type ElearningSelectFrameMutationVariables = Exact<{
   tierKey?: string | null | undefined;
@@ -603,7 +603,7 @@ export type ElearningSelectFrameMutationVariables = Exact<{
 }>;
 
 
-export type ElearningSelectFrameMutation = { readonly selectFrame: { readonly selected: string | null, readonly frames: ReadonlyArray<{ readonly tierKey: string, readonly unlocked: boolean, readonly unlockedAt: string | null, readonly schoolYear: string | null, readonly studentsToPass: number | null }> } };
+export type ElearningSelectFrameMutation = { readonly selectFrame: { readonly selected: string | null, readonly frames: ReadonlyArray<{ readonly tierKey: string, readonly unlocked: boolean, readonly unlockedAt: string | null, readonly schoolYear: string | null }> } };
 
 export type ElearningAcknowledgeRankMoveMutationVariables = Exact<{
   id: string | number;

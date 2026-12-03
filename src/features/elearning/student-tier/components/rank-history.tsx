@@ -23,9 +23,9 @@ function ReasonChip({ reason }: { reason: RankLpChange["reasons"][number] }) {
 // The LP table as the backend computes it (spec "Mỗi bài tính một lần").
 const LP_RULES = [
   ["Nộp bài", "4 × điểm − 15, làm tròn: điểm 10 → +25, 8 → +17, 5 → +5; dưới 3,75 điểm bị trừ, thấp nhất −15", "−15 … +25"],
-  ["Nộp trễ", "nộp sau hạn", "−20"],
+  ["Nộp trễ", "nộp sau hạn của bài", "−20"],
   ["Nộp bừa", "làm quá nhanh (dưới 30% thời gian, hoặc dưới 15 giây/câu khi không giới hạn giờ) và dưới 8 điểm", "−10"],
-  ["Bỏ bài", "hết hạn mà chưa nộp", "−30"],
+  ["Bỏ bài", "hết hạn mà chưa nộp; luôn bị trừ nhiều nhất", "−50"],
 ] as const;
 
 export function RankRulesCard() {
@@ -44,7 +44,7 @@ export function RankRulesCard() {
         </tbody>
       </Box>
       <Typography sx={{ ...t.type.small, color: "text.secondary", mt: 1.5 }}>
-        Mỗi bài chỉ tính lần nộp đầu tiên. Đủ 100 LP lên cấp; dưới 0 LP xuống cấp và còn 75 LP. Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Đầu mùa có 3 bài định vị; sang mùa mới tụt 1 bậc, về cấp 4.
+        Mỗi bài chỉ tính lần nộp đầu tiên; bài cần giáo viên chấm được tính LP khi có điểm. Đủ 100 LP lên cấp; dưới 0 LP xuống cấp và còn 75 LP (Gỗ 4 thì giữ 0 LP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Học sinh mới làm 3 bài định vị; sang mùa mới tụt 1 bậc, về cấp 4, không định vị lại.
       </Typography>
     </Box>
   );

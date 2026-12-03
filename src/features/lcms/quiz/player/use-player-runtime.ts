@@ -121,7 +121,7 @@ export function usePlayerRuntime({
 
   usePlayerSyncEffects({
     activePackage, activeSession, attemptCompleted, attemptScope, currentIndex, drafts, networkOnline: network.online,
-    runtimePortal, saveAttemptDraftAsync, started, syncAttemptAsync, setDraftSync,
+    queryClient, runtimePortal, saveAttemptDraftAsync, started, syncAttemptAsync, setDraftSync,
   });
 
   const { phase: timeUpPhase, retry: retryTimeUpSubmit } = useTimeUpSubmit({

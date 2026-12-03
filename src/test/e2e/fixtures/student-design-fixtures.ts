@@ -92,7 +92,7 @@ export const gradeRankBoard = RANK_ROWS.map(([name, tierKey, division, lp], i) =
 
 export const myFrames = {
   selected: "dong",
-  frames: TIER_KEYS.map((tierKey) => ({ tierKey, unlocked: ["go", "sat", "dong", "bk"].includes(tierKey), unlockedAt: tierKey === "dong" ? "2026-09-07" : null, schoolYear: tierKey === "bk" ? "hè 2026" : "2026-2027", studentsToPass: null })),
+  frames: TIER_KEYS.map((tierKey) => ({ tierKey, unlocked: ["go", "sat", "dong", "bk"].includes(tierKey), unlockedAt: tierKey === "dong" ? "2026-09-07" : null, schoolYear: tierKey === "bk" ? "hè 2026" : "2026-2027" })),
 };
 
 /** Leaderboard variant by request input: the period tabs switch WEEK / MONTH / TERM on the same rows. */

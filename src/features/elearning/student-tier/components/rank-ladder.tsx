@@ -6,9 +6,10 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import visuallyHidden from "@mui/utils/visuallyHidden";
 
+import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgTierEmblem } from "@/components/erg-mui/erg-tier";
 import { TIER_DIVISIONS, TIER_KEYS, TIER_NAMES, type TierKey } from "@/domain/student-tier/tiers";
-import { TierAvatar, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
+import { TierAvatar, TierError, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyFrames } from "@/features/elearning/student-tier/components/use-student-tier";
 import { currentFrameYear } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -75,6 +76,7 @@ export function FramesCard({ accountId, studentName, tier, onOpenFrames }: { acc
         <Typography variant="h6">Khung viền của bạn</Typography>
         <Button endIcon={<ChevronRightRoundedIcon />} onClick={onOpenFrames} size="small" sx={{ mr: -1 }} variant="text">Đổi khung</Button>
       </Box>
+      {frames.isPending ? <ErgSkeleton aria-busy="true" height={200} /> : frames.isError ? <TierError onRetry={() => void frames.refetch()} /> : (
       <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
         {TIER_KEYS.map((key) => {
           const frame = frames.data?.frames.find((f) => f.tierKey === key);
@@ -88,6 +90,7 @@ export function FramesCard({ accountId, studentName, tier, onOpenFrames }: { acc
           );
         })}
       </Box>
+      )}
     </Box>
   );
 }

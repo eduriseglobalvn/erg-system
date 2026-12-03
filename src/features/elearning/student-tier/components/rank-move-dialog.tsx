@@ -49,13 +49,15 @@ type Props = {
   onClose: () => void;
   onUseFrame: () => void;
   onViewRank: () => void;
+  /** The frame is being saved: "Dùng khung" spins and cannot be pressed twice. */
+  framePending?: boolean;
 };
 
 /**
  * A rank move (design H16): PROMOTED and PLACED celebrate (and offer the new tier's frame when the tier changed),
  * DEMOTED is a calm note. A dialog on web, full screen on phones; shown once per move.
  */
-export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, onViewRank }: Props) {
+export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, onViewRank, framePending = false }: Props) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("sm"));
   const to = asTier(move.toKey);
@@ -67,7 +69,7 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
   // A frame unlocks on reaching a tier, so offer it for a placement or a promotion into a new tier.
   const newTier = !demoted && (placed || from !== to);
   const title = demoted ? `Bạn xuống ${toLabel}` : placed ? `Bạn được xếp ${toLabel}` : newTier ? `Lên bậc ${TIER_NAMES[to]}!` : `Lên ${toLabel}!`;
-  const lead = demoted ? "Làm thêm bài để lấy lại. Mỗi bài nộp đúng hạn đều cộng LP." : placed ? "Xong 3 bài định vị. Từ giờ mỗi bài sẽ cộng hoặc trừ LP." : "Đủ 100 LP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.";
+  const lead = demoted ? "Làm thêm bài để lấy lại: điểm cao được cộng LP; điểm thấp, nộp trễ hay bỏ bài bị trừ." : placed ? "Xong 3 bài định vị. Từ giờ mỗi bài sẽ cộng hoặc trừ LP." : "Đủ 100 LP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.";
   return (
     <Dialog
       aria-label={title}
@@ -110,7 +112,7 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
         <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "column-reverse", sm: "row" }, gap: 1, justifyContent: "flex-end", mt: { sm: 1.5 }, width: "100%" }}>
           <ErgButton variant="text" onClick={onClose} sx={{ width: { xs: "100%", sm: "auto" } }}>{newTier ? "Để sau" : "Đóng"}</ErgButton>
           {newTier ? <ErgButton variant="outlined" onClick={onViewRank} sx={{ display: { xs: "none", sm: "inline-flex" }, whiteSpace: "nowrap" }}>Xem rank của tôi</ErgButton> : null}
-          <ErgButton autoFocus variant="contained" onClick={newTier ? onUseFrame : onViewRank} sx={{ minHeight: { xs: 52, sm: 0 }, whiteSpace: "nowrap", width: { xs: "100%", sm: "auto" } }}>{newTier ? `Dùng khung ${TIER_NAMES[to]}` : "Xem rank của tôi"}</ErgButton>
+          <ErgButton autoFocus variant="contained" loading={newTier && framePending} onClick={newTier ? onUseFrame : onViewRank} sx={{ minHeight: { xs: 52, sm: 0 }, whiteSpace: "nowrap", width: { xs: "100%", sm: "auto" } }}>{newTier ? `Dùng khung ${TIER_NAMES[to]}` : "Xem rank của tôi"}</ErgButton>
         </Box>
       </Box>
     </Dialog>
@@ -157,6 +159,7 @@ export function RankMoveGate({ accountId, studentName, onViewRank }: { accountId
       onClose={done}
       onUseFrame={() => frame.mutate(move.toKey, { onSettled: done })}
       onViewRank={() => { done(); onViewRank(); }}
+      framePending={frame.isPending}
       open={seen !== move.id}
       studentName={studentName}
     />

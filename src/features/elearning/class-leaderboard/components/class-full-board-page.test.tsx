@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithQuery } from "@/features/elearning/student-tier/components/tier-fixtures";
+import { renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassFullBoardPage } from "./class-full-board-page";
 

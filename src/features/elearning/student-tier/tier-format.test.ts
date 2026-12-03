@@ -15,7 +15,7 @@ describe("LP formatting", () => {
   it("names every reason", () => {
     expect(reasonLabel({ reason: "LATE", delta: -20 })).toBe("Nộp trễ −20");
     expect(reasonLabel({ reason: "RUSHED", delta: -10 })).toBe("Nộp bừa −10");
-    expect(reasonLabel({ reason: "MISSED", delta: -30 })).toBe("Bỏ bài −30");
+    expect(reasonLabel({ reason: "MISSED", delta: -50 })).toBe("Bỏ bài −50");
     expect(reasonLabel({ reason: "SUBMIT", delta: 17 })).toBe("Điểm bài +17");
     expect(reasonLabel({ reason: "SEASON_RESET", delta: 0 })).toBe("Sang mùa mới");
   });
@@ -31,6 +31,7 @@ describe("nextRankStep", () => {
     expect(nextRankStep("bac", 1)).toEqual({ tier: "vang", division: 4 });
     expect(nextRankStep("kc", 1)).toEqual({ tier: "ct", division: null });
     expect(nextRankStep("ct", null)).toBeNull();
+    expect(nextRankStep("bac", null)).toEqual({ tier: "bac", division: 3 });
   });
 });
 

@@ -36,7 +36,7 @@ query ElearningMyFrames($tenantId: String) {
   elearning {
     myFrames(tenantId: $tenantId) {
       selected
-      frames { tierKey unlocked unlockedAt schoolYear studentsToPass }
+      frames { tierKey unlocked unlockedAt schoolYear }
     }
   }
 }
@@ -44,7 +44,7 @@ query ElearningMyFrames($tenantId: String) {
 mutation ElearningSelectFrame($tierKey: String, $tenantId: String) {
   selectFrame(tierKey: $tierKey, tenantId: $tenantId) {
     selected
-    frames { tierKey unlocked unlockedAt schoolYear studentsToPass }
+    frames { tierKey unlocked unlockedAt schoolYear }
   }
 }
 

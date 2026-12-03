@@ -5,12 +5,12 @@ export function asTier(key: string | null | undefined): TierKey | null {
   return (TIER_KEYS as readonly string[]).includes(key ?? "") ? (key as TierKey) : null;
 }
 
-/** School year of the frames earned now: the explicit one, else the year of the frame for the student's current tier. */
-export function currentFrameYear(frames: ReadonlyArray<{ tierKey: string; schoolYear: string | null }>, tierKey: string | null | undefined, explicit?: string): string | undefined {
-  return explicit ?? frames.find((f) => f.tierKey === tierKey)?.schoolYear ?? undefined;
+/** School year of the frames earned now: the year of the frame for the student's current tier. */
+export function currentFrameYear(frames: ReadonlyArray<{ tierKey: string; schoolYear: string | null }>, tierKey: string | null | undefined): string | undefined {
+  return frames.find((f) => f.tierKey === tierKey)?.schoolYear ?? undefined;
 }
 
-/** Hand-ins that place a student at the start of their first season. */
+/** Hand-ins that place a student with no rank yet (first season, or one never finished placing); placed students only soft-reset each season. */
 export const PLACEMENT_GAMES = 3;
 
 /** "Định vị 1/3": placement games played so far. */
@@ -30,8 +30,10 @@ export function lpProgress(lp: number): number {
 
 /** Where 100 LP takes the student: the next division up, or division 4 of the next tier (Kim cương 1 -> Cao thủ). */
 export function nextRankStep(tier: TierKey, division: number | null | undefined): { tier: TierKey; division: number | null } | null {
-  if (tier === "ct" || division == null) return null;
-  if (division > 1) return { tier, division: division - 1 };
+  if (tier === "ct") return null;
+  // Every tier below Cao thủ has a division; a missing one reads as the lowest (4) rather than as Cao thủ.
+  const at = division ?? 4;
+  if (at > 1) return { tier, division: at - 1 };
   const next = TIER_KEYS[TIER_KEYS.indexOf(tier) + 1];
   return { tier: next, division: next === "ct" ? null : 4 };
 }
