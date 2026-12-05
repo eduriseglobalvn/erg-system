@@ -236,7 +236,8 @@ describe("useQuizDraftSync", () => {
   });
 
   it("restoreBackup hydrates the backup and marks it as a new edit", async () => {
-    const createdAt = "2026-11-04T09:00:00.000Z";
+    // Relative to now: backups older than BACKUP_MAX_AGE_MS are pruned on load.
+    const createdAt = new Date(Date.now() - 60_000).toISOString();
     await store.addBackup(scope, { key: "q1", reason: "other-tab", document: doc("backup"), createdAt });
     const { result } = setup();
     await settle();
