@@ -49,6 +49,7 @@ const REASON_NAMES: Record<string, string> = {
   LATE: "Nộp trễ",
   RUSHED: "Nộp bừa",
   MISSED: "Bỏ bài",
+  PET_BONUS: "Thưởng PET",
   PLACEMENT: "Định vị",
   SEASON_RESET: "Sang mùa mới",
 };

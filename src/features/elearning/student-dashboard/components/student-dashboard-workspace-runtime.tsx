@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   useMutation,
   useQueryClient,
@@ -28,6 +28,8 @@ import { DiscussionView } from "@/features/elearning/student-dashboard/component
 import { ScoresView } from "@/features/elearning/student-dashboard/components/student-dashboard-scores-view";
 import { StudentRankingSurface, type TierView } from "@/features/elearning/student-dashboard/components/student-ranking-surface";
 import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
+// Own chunk: the PET art sprite stays out of the dashboard bundle.
+const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
 import {
@@ -324,6 +326,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
           {/* Signed-in viewers only: a guest has no inbox. Same portal as the quiz runtime (teacher preview reads lms). */}
