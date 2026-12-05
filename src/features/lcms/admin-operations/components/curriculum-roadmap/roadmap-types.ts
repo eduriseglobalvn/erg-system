@@ -7,6 +7,7 @@ import type {
 
 export type CurriculumRoadmapActions = {
   onCreateLevel: () => void;
+  onOpenTeachingPlan: (levelFolder: CurriculumFolder) => void;
   onCreateTopic: (levelFolder: CurriculumFolder) => void;
   onCreateLesson: (topicFolder: CurriculumFolder) => void;
   onAddExercise?: (lessonFolder: CurriculumFolder) => void;

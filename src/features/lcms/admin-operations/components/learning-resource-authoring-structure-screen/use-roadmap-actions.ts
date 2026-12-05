@@ -15,6 +15,7 @@ export function useRoadmapActions({
   onEditNodeSelection,
   onEditResource,
   onEditSubject,
+  onOpenTeachingPlan,
   onSelectNode,
   selectedSubject,
 }: {
@@ -27,12 +28,14 @@ export function useRoadmapActions({
   onEditNodeSelection: (node: StudioNode) => void;
   onEditResource: (resourceId: string) => void;
   onEditSubject: () => void;
+  onOpenTeachingPlan: (levelFolder: CurriculumFolder) => void;
   onSelectNode: (id: string) => void;
   selectedSubject?: StudioSubject;
 }): CurriculumRoadmapActions {
   return useMemo(
     () => ({
       onCreateLevel: onCreateRoot,
+      onOpenTeachingPlan,
       onCreateTopic: (levelFolder: CurriculumFolder) => {
         if (levelFolder.target.type === "node") {
           onSelectNode(levelFolder.target.id);
@@ -101,6 +104,7 @@ export function useRoadmapActions({
       onEditNodeSelection,
       onEditResource,
       onEditSubject,
+      onOpenTeachingPlan,
       onSelectNode,
       selectedSubject,
     ],

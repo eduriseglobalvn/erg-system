@@ -9,6 +9,7 @@ import type { CurriculumRoadmapStage } from "@/features/lcms/admin-operations/ut
 
 const mockActions: CurriculumRoadmapActions = {
   onCreateLevel: vi.fn(),
+  onOpenTeachingPlan: vi.fn(),
   onCreateTopic: vi.fn(),
   onCreateLesson: vi.fn(),
   onEditFolder: vi.fn(),
@@ -102,6 +103,10 @@ describe("CurriculumRoadmapView", () => {
     // Verify clicking add topic calls onCreateTopic with the level folder
     fireEvent.click(addTopicButtons[0]);
     expect(mockActions.onCreateTopic).toHaveBeenCalledWith(stages[0].level);
+
+    // Mỗi module có nút KCT riêng: không cần "chọn" module trước.
+    fireEvent.click(screen.getByRole("button", { name: /Khung chương trình của/ }));
+    expect(mockActions.onOpenTeachingPlan).toHaveBeenCalledWith(stages[0].level);
   });
 
   it("renders quick-add action buttons for exercises and resources when provided in actions", () => {
