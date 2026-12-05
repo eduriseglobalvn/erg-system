@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { studentDashboardQueryKeys } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
+import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 
 /** A push to the student (new assignment, announcement…) reloads the dashboard instead of waiting for focus or staleTime. */
@@ -19,6 +20,7 @@ export function useStudentPushRefresh() {
       void queryClient.invalidateQueries({ queryKey: studentDashboardQueryKeys.root });
       // A regrade or a missed-assignment sweep also moves LP.
       void queryClient.invalidateQueries({ queryKey: studentRankKeys.root });
+      void queryClient.invalidateQueries({ queryKey: studentPetKeys.root });
     };
 
     navigator.serviceWorker.addEventListener("message", handleMessage);
