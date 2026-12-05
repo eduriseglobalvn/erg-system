@@ -10,6 +10,7 @@ export function useRoadmapActions({
   onCreateRoot,
   onCreateTopic,
   onDeleteNodeSelection,
+  onDeleteResource,
   onDeleteSubject,
   onEditNodeSelection,
   onEditSubject,
@@ -20,6 +21,7 @@ export function useRoadmapActions({
   onCreateRoot: () => void;
   onCreateTopic: () => void;
   onDeleteNodeSelection: (node: StudioNode) => void;
+  onDeleteResource: (lesson: { id: string; title: string }) => void;
   onDeleteSubject: () => void;
   onEditNodeSelection: (node: StudioNode) => void;
   onEditSubject: () => void;
@@ -73,6 +75,11 @@ export function useRoadmapActions({
             return;
           }
         }
+        // Bài học tạo từ KCT là tài nguyên, không phải nút taxonomy: xoá bằng API tài nguyên.
+        if (folder.target.type === "resource") {
+          onDeleteResource({ id: folder.target.id, title: folder.title });
+          return;
+        }
         if (folder.target.type === "subject") {
           onDeleteSubject();
         }
@@ -83,6 +90,7 @@ export function useRoadmapActions({
       onCreateRoot,
       onCreateTopic,
       onDeleteNodeSelection,
+      onDeleteResource,
       onDeleteSubject,
       onEditNodeSelection,
       onEditSubject,

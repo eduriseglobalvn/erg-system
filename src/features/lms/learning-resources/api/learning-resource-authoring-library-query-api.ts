@@ -14,6 +14,8 @@ import type {
   LearningResourceLibraryGraphQlInput,
 } from "@/features/lms/learning-resources/api/learning-resource-authoring-transport-types";
 
+const STUDIO_PAGE_SIZE = 50;
+
 const LearningResourceLibraryDocument = `
 query LmsLearningResourceAuthoringLibrary($input: LearningResourceLibraryInput) {
   lms {
@@ -123,8 +125,17 @@ export async function loadLearningResourceTaxonomies() {
   return mapGraphQlLibraryToTaxonomies(library);
 }
 
-export async function loadLearningResourceStudioWorkspaceData(limit = 120, signal?: AbortSignal) {
-  const library = await loadLearningResourceLibraryGraphQl({ size: limit }, signal);
+export async function loadLearningResourceStudioWorkspaceData(limit = 2000, signal?: AbortSignal) {
+  // Backend trả tối đa 50 bài mỗi trang dù xin bao nhiêu: tải hết các trang, nếu không cấu trúc môn học hiện thiếu bài.
+  // shortcut: mỗi trang kéo lại cả cây taxonomy, tách query riêng khi số bài lên hàng nghìn.
+  const library = await loadLearningResourceLibraryGraphQl({ size: STUDIO_PAGE_SIZE }, signal);
+  const items = [...library.resources.items];
+  for (let page = 1; library.resources.hasNext && items.length < limit; page += 1) {
+    const next = await loadLearningResourceLibraryGraphQl({ size: STUDIO_PAGE_SIZE, page }, signal);
+    items.push(...next.resources.items);
+    if (!next.resources.hasNext || !next.resources.items.length) break;
+  }
+  library.resources = { ...library.resources, items };
   const taxonomy = mapGraphQlLibraryToTaxonomies(library);
   const resources = mapGraphQlLibraryToResources(library, { limit });
 

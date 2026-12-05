@@ -312,3 +312,19 @@ test("archives taxonomy through curriculum endpoint instead of hard deleting", a
   });
   expect(archived).toMatchObject({ id: "subject-1", status: "archived" });
 });
+
+test("the structure workspace loads every page of lessons, not only the first 50", async () => {
+  const card = (id: string) => ({ id, title: id, subjectId: "s", categoryId: "l", topicId: "t" });
+  const page = (ids: string[], hasNext: boolean) => ({
+    lms: { learningResourceLibrary: { taxonomyTree: [], resources: { items: ids.map(card), hasNext } } },
+  });
+  graphQlRequestMock
+    .mockResolvedValueOnce(page(["a", "b"], true))
+    .mockResolvedValueOnce(page(["c"], false));
+
+  const { loadLearningResourceStudioWorkspaceData } = await import("./learning-resource-authoring-api");
+  const data = await loadLearningResourceStudioWorkspaceData();
+
+  expect(data.resources.data.map((item) => item.id)).toEqual(["a", "b", "c"]);
+  expect(graphQlRequestMock.mock.calls[1][0].variables.input.page).toBe(1);
+});
