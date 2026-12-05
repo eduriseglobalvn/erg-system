@@ -196,6 +196,17 @@ export function RoadmapStage({
               Chủ đề
             </Button>
 
+            <Tooltip title={`Khung chương trình của ${stage.level.title}`}>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => actions.onOpenTeachingPlan(stage.level)}
+                sx={{ textTransform: "none", px: 1.25, py: 0.35, whiteSpace: "nowrap" }}
+              >
+                KCT
+              </Button>
+            </Tooltip>
+
             <Tooltip title="Chỉnh sửa module">
               <IconButton
                 size="small"

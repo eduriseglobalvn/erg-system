@@ -11,7 +11,7 @@ test("the lesson row's edit and delete buttons act on the lesson resource", () =
   const { result } = renderHook(() =>
     useRoadmapActions({
       onCreateChild: noop, onCreateRoot: noop, onCreateTopic: noop, onDeleteNodeSelection: noop, onDeleteResource,
-      onDeleteSubject: noop, onEditNodeSelection: noop, onEditResource, onEditSubject: noop, onSelectNode: noop,
+      onDeleteSubject: noop, onEditNodeSelection: noop, onEditResource, onEditSubject: noop, onOpenTeachingPlan: noop, onSelectNode: noop,
     }),
   );
 
