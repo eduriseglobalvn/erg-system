@@ -2,7 +2,8 @@ import { getMatchingKey } from "@/domain/quiz/quiz";
 import type { Question, QuestionImage } from "@/domain/quiz/types";
 
 export type ReadinessArea = "title" | "image" | "answers";
-export type ReadinessIssue = { code: string; area: ReadinessArea; message: string };
+/** warning: shown to the author but does not make the question unready (publish still allowed). */
+export type ReadinessIssue = { code: string; area: ReadinessArea; message: string; warning?: true };
 export type QuestionReadiness = { ready: boolean; issues: ReadinessIssue[] };
 
 const filled = (text: string | undefined, image?: QuestionImage) => Boolean(text?.trim()) || Boolean(image);
@@ -215,18 +216,19 @@ export function assessQuestionReadiness(
   const issues: ReadinessIssue[] = [];
   if (!question.title.trim()) issues.push({ code: "title", area: "title", message: "Chưa có đề bài" });
   if (missingReferencedImage(question, context.hasQuestionImage)) {
-    issues.push({ code: "referenced-image", area: "image", message: "Đề bài nhắc tới hình nhưng chưa có ảnh" });
+    // Only a guess from the wording: exam stems often say "như hình minh họa" with no picture needed, so it hints, never blocks publish.
+    issues.push({ code: "referenced-image", area: "image", message: "Đề bài nhắc tới hình nhưng chưa có ảnh", warning: true });
   }
   if (context.hasEmptySlideImage || hasEmptyImage(question)) {
     issues.push({ code: "empty-image", area: "image", message: "Có ảnh chưa tải lên" });
   }
   issues.push(...answerIssues(question, context));
-  return { ready: issues.length === 0, issues };
+  return { ready: issues.every((issue) => issue.warning), issues };
 }
 
 export function readinessLabel(readiness: QuestionReadiness): string {
   if (readiness.ready) return "Sẵn sàng";
-  const [first, ...rest] = readiness.issues;
+  const [first, ...rest] = readiness.issues.filter((issue) => !issue.warning);
   return rest.length ? `${first.message} · còn ${rest.length} chỗ khác` : first.message;
 }
 
