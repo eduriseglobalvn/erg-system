@@ -13,6 +13,7 @@ export function useRoadmapActions({
   onDeleteResource,
   onDeleteSubject,
   onEditNodeSelection,
+  onEditResource,
   onEditSubject,
   onSelectNode,
   selectedSubject,
@@ -24,6 +25,7 @@ export function useRoadmapActions({
   onDeleteResource: (lesson: { id: string; title: string }) => void;
   onDeleteSubject: () => void;
   onEditNodeSelection: (node: StudioNode) => void;
+  onEditResource: (resourceId: string) => void;
   onEditSubject: () => void;
   onSelectNode: (id: string) => void;
   selectedSubject?: StudioSubject;
@@ -63,6 +65,10 @@ export function useRoadmapActions({
             return;
           }
         }
+        if (folder.target.type === "resource") {
+          onEditResource(folder.target.id);
+          return;
+        }
         if (folder.target.type === "subject") {
           onEditSubject();
         }
@@ -93,6 +99,7 @@ export function useRoadmapActions({
       onDeleteResource,
       onDeleteSubject,
       onEditNodeSelection,
+      onEditResource,
       onEditSubject,
       onSelectNode,
       selectedSubject,
