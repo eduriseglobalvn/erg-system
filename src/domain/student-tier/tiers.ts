@@ -13,17 +13,8 @@ export const TIER_NAMES: Record<TierKey, string> = {
   ct: "Cao thủ",
 };
 
-// Share of the grade, from the top (spec 5.3).
-export const TIER_BANDS: Record<TierKey, string> = {
-  go: "6% cuối",
-  sat: "Top 82–94%",
-  dong: "Top 65–82%",
-  bac: "Top 45–65%",
-  vang: "Top 25–45%",
-  bk: "Top 12–25%",
-  kc: "Top 3–12%",
-  ct: "Top 3%",
-};
+/** Divisions of every tier but Cao thủ, lowest first (LoL style: 4 is the bottom, 1 the top). */
+export const TIER_DIVISIONS = [4, 3, 2, 1] as const;
 
 /** "Đồng 2"; Cao thủ has no divisions. */
 export function tierLabel(key: TierKey, division?: number | null): string {

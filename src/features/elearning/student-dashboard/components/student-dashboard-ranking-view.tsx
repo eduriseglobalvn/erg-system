@@ -1,5 +1,4 @@
 import { useState } from "react";
-import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 import Tab from "@mui/material/Tab";
@@ -7,17 +6,14 @@ import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
+import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import {
   classLeaderboardKeys,
   loadStudentClassLeaderboard,
   setMyLeaderboardHidden,
   type LeaderboardPeriod,
-  type LeaderboardScope,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ViewerRankStrip } from "@/features/elearning/class-leaderboard/components/viewer-rank-strip";
@@ -38,9 +34,9 @@ function dueText(a: StudentDashboardAssignment) {
   return clock.endsWith("hôm nay") ? `hạn ${clock}` : clock;
 }
 
-const PERIOD_WORD = { WEEK: "tuần", MONTH: "tháng", TERM: "học kỳ", COURSE: "cả khóa" } as const;
+const PERIOD_WORD = { WEEK: "tuần", MONTH: "tháng", TERM: "học kỳ" } as const;
 
-/** "Thi đua" (design H08 / H03b): XP board of the class or grade by week, month or course. Shown only while the teacher keeps it on. */
+/** "Thi đua lớp" (design H08 / H03b): the class XP board by week, month or term. Shown only while the teacher keeps it on. */
 type RankingViewProps = {
   accountId: string;
   classId: string;
@@ -49,22 +45,19 @@ type RankingViewProps = {
   gradeLabel?: string;
   /** "Xem cả lớp" (H14); receives the period picked here. */
   onOpenFullBoard?: (period: LeaderboardPeriod) => void;
-  /** The round "?" button (H18). */
-  onOpenTierTable?: () => void;
   /** Open assignments for "Kiếm XP ngay"; the card is hidden while the list is empty. */
   openAssignments?: readonly StudentDashboardAssignment[];
   /** Start button of the chase strip and of "Kiếm XP ngay" (goes to the assignments page). */
   onDoAssignments?: () => void;
 };
 
-export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, onOpenFullBoard, onOpenTierTable, openAssignments = [], onDoAssignments }: RankingViewProps) {
+export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, onOpenFullBoard, openAssignments = [], onDoAssignments }: RankingViewProps) {
   const queryClient = useQueryClient();
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
   const [period, setPeriod] = useState<LeaderboardPeriod>("WEEK");
-  const [scope, setScope] = useState<LeaderboardScope>("CLASS");
   const board = useQuery({
-    queryKey: classLeaderboardKeys.student(accountId, classId, period, scope),
-    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, period, scope, signal),
+    queryKey: classLeaderboardKeys.student(accountId, classId, period, "CLASS"),
+    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, period, "CLASS", signal),
   });
   const hide = useMutation({
     mutationFn: setMyLeaderboardHidden,
@@ -83,16 +76,9 @@ export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, o
 
   const periodTabs = (
     <Tabs aria-label="Kỳ thi đua" value={period} variant="fullWidth" onChange={(_, value: LeaderboardPeriod) => setPeriod(value)} sx={{ ...ergSegmentedTabsSx, width: { xs: "100%", md: 330 } }}>
-      {LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={phone && value === "COURSE" ? "Cả khóa" : leaderboardPeriodLabel(value)} />)}
+      {LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={leaderboardPeriodLabel(value)} />)}
     </Tabs>
   );
-  const scopeTabs = (
-    <Tabs aria-label="Phạm vi" value={scope} onChange={(_, value: LeaderboardScope) => setScope(value)} sx={ergChipTabsSx}>
-      <Tab value="CLASS" label={`Lớp ${className}`} />
-      <Tab value="GRADE" label={gradeLabel} />
-    </Tabs>
-  );
-  const help = onOpenTierTable ? <ErgIconButton label="Bảng bậc & cấp" onClick={onOpenTierTable} sx={phone ? { bgcolor: "background.paper", border: 1, borderColor: "divider", height: t.size.controlLg, width: t.size.controlLg } : undefined}><HelpOutlineRoundedIcon /></ErgIconButton> : null;
 
   return (
     <Stack spacing={phone ? 1.5 : 2.5}>
@@ -101,7 +87,7 @@ export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, o
           <Typography component="h1" variant="h1">{copy.ranking.title}</Typography>
           {phone ? null : <Typography variant="body2" sx={{ color: "text.secondary" }}>{subtitle}</Typography>}
         </div>
-        {phone ? help : <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>{periodTabs}{scopeTabs}{help}</Stack>}
+        {phone ? null : periodTabs}
       </Stack>
       {board.isPending ? (
         <Stack spacing={1.5}><SkeletonRow /><SkeletonRow /></Stack>
@@ -109,12 +95,12 @@ export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, o
         <EmptyPanel description={copy.ranking.errorDescription} title={copy.ranking.errorTitle} />
       ) : ranked ? (
         <>
-          <ViewerRankStrip entries={entries} grade={grade} label={scope === "CLASS" ? `lớp ${className}` : gradeLabel.toLowerCase()} />
-          {phone ? <>{periodTabs}{scopeTabs}</> : null}
+          <ViewerRankStrip entries={entries} grade={grade} label={`lớp ${className}`} />
+          {phone ? periodTabs : null}
           <PodiumArena
-            endsAt={period === "COURSE" ? undefined : board.data?.periodEndsAt}
+            endsAt={board.data?.periodEndsAt}
             entries={entries}
-            subtitle={period === "COURSE" ? "Xếp theo tổng XP cả khóa" : `Ai đứng trên bục lúc chốt bảng sẽ nhận huy hiệu ${PERIOD_WORD[period]}`}
+            subtitle={`Ai đứng trên bục lúc chốt bảng sẽ nhận huy hiệu ${PERIOD_WORD[period]}`}
             title={period === "WEEK" ? "Top 3 tuần này" : `Top 3 ${leaderboardPeriodLabel(period).toLowerCase()}`}
             onStart={onDoAssignments}
           />

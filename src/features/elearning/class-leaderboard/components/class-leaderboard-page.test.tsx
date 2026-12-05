@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithQuery } from "@/features/elearning/student-tier/components/tier-fixtures";
+import { renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { LmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 import { ClassLeaderboardPage } from "./class-leaderboard-page";

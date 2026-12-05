@@ -11,7 +11,7 @@ describe("student tier helpers", () => {
     expect(scoreOutOf10(72.5, 100)).toBe("7,25");
     expect(scoreOutOf10(19, 20)).toBe("9,5");
   });
-  it("labels tiers with 5-to-1 divisions; Cao thủ has none", () => {
+  it("labels tiers with 4-to-1 divisions; Cao thủ has none", () => {
     expect(tierLabel("dong", 2)).toBe("Đồng 2");
     expect(tierLabel("ct", 1)).toBe("Cao thủ");
   });

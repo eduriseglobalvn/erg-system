@@ -1,125 +1,182 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FramePickerPage } from "@/features/elearning/student-tier/components/frame-picker-page";
-import { MyTierPage } from "@/features/elearning/student-tier/components/my-tier-page";
-import { MINH_ANH, MY_FRAMES, PROMOTION, TIER_TABLE, renderWithQuery } from "@/features/elearning/student-tier/components/tier-fixtures";
-import { TierPromotionDialog } from "@/features/elearning/student-tier/components/tier-promotion-dialog";
-import { TierTablePage } from "@/features/elearning/student-tier/components/tier-table-page";
+import { GradeRankBoardPage } from "@/features/elearning/student-tier/components/grade-rank-board-page";
+import { RankMoveDialog, RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
+import { RankPage } from "@/features/elearning/student-tier/components/rank-page";
+import { CHALLENGER, MY_FRAMES, PLACING, PROMOTED, RANKED, RANK_BOARD, renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
+import { setPersistedJsonValue } from "@/stores/persisted-store";
 
-const api = vi.hoisted(() => ({ loadMyTier: vi.fn(), loadTierTable: vi.fn(), loadMyFrames: vi.fn(), selectFrame: vi.fn(), acknowledgeTierPromotion: vi.fn() }));
+const api = vi.hoisted(() => ({ loadMyRank: vi.fn(), loadGradeRankBoard: vi.fn(), loadMyFrames: vi.fn(), selectFrame: vi.fn(), acknowledgeRankMove: vi.fn() }));
 vi.mock("@/features/elearning/student-tier/api/student-tier-api", async (original) => ({ ...(await original<object>()), ...api }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn() } }));
 
 const contained = () => document.body.querySelectorAll(".MuiButton-contained").length;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.loadMyTier.mockResolvedValue(MINH_ANH);
-  api.loadTierTable.mockResolvedValue(TIER_TABLE);
+  localStorage.clear();
+  api.loadMyRank.mockResolvedValue(RANKED);
+  api.loadGradeRankBoard.mockResolvedValue(RANK_BOARD);
   api.loadMyFrames.mockResolvedValue(MY_FRAMES);
   api.selectFrame.mockResolvedValue({});
+  api.acknowledgeRankMove.mockResolvedValue(true);
 });
 
-describe("MyTierPage (H15)", () => {
-  it("shows the design sample", async () => {
-    renderWithQuery(<MyTierPage accountId="a1" studentName="Nguyễn Minh Anh" gradeLabel="khối 7" />);
-    expect(await screen.findByText("Đồng 2")).toBeTruthy();
-    expect(screen.getByText(/cả khóa · #92 \/ 128 khối 7 · top 72%/)).toBeTruthy();
-    expect(screen.getByText("Vượt 3 bạn trong khối lên Đồng 1")).toBeTruthy();
-    expect(screen.getByText("mốc tuần này 1.325 XP")).toBeTruthy();
-    expect(screen.getByText("Vượt 8 bạn lên Bạc, mở khung viền Bạc")).toBeTruthy();
-    expect(screen.getByText("mốc tuần này 1.480 XP")).toBeTruthy();
-    expect(screen.getByText("Bạn ở đây")).toBeTruthy();
-    expect(await screen.findByText(/Top 65–82% · 22 bạn/)).toBeTruthy();
+describe("RankPage (H15)", () => {
+  it("shows tier, division and LP with the bar to the next division", async () => {
+    renderWithQuery(<RankPage accountId="r1" studentName="Nguyễn Minh Anh" gradeLabel="khối 7" />);
+    expect(await screen.findByText("Bạc 3 · 47 LP")).toBeTruthy();
+    expect(screen.getByText("Mùa học kỳ I · kết thúc 15/01/2027")).toBeTruthy();
+    expect(screen.getByText("#12 / 128 khối 7")).toBeTruthy();
+    expect(screen.getByText("Khiên: còn 2 bài không rớt bậc")).toBeTruthy();
+    expect(screen.getByText("Lên Bạc 2")).toBeTruthy();
+    expect(screen.getByText("Còn 53 LP · dưới 0 LP thì xuống cấp")).toBeTruthy();
+    expect(screen.queryByText(/Thách đấu/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Làm bài lấy LP" })).toBeTruthy();
     expect(contained()).toBe(1);
   });
 
-  it("colours the tier name and fills the bars by cutoffs, not by XP over cutoff", async () => {
-    renderWithQuery(<MyTierPage accountId="a4" studentName="Nguyễn Minh Anh" gradeLabel="khối 7" />);
-    const name = await screen.findByText("Đồng 2");
-    expect(getComputedStyle(name).color).toBe("rgb(138, 67, 26)");
-    await screen.findByText(/Top 65–82% · 22 bạn/);
-    const fills = [...document.querySelectorAll("[data-design='H15.hero'] [aria-hidden='true'] > div")].map((el) => (el as HTMLElement).style.width || getComputedStyle(el).width);
-    expect(fills).toContain("39%");
-    expect(fills).toContain("58%");
-    expect(document.querySelector("[data-design='H15.connector']")).toBeTruthy();
+  it("lists LP history with reasons, newest first", async () => {
+    renderWithQuery(<RankPage accountId="r2" studentName="Nguyễn Minh Anh" />);
+    const history = await screen.findByRole("region", { name: "Lịch sử LP" });
+    const items = within(history).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByText("Phân số và số thập phân")).toBeTruthy();
+    expect(within(items[0]).getByText("Điểm bài +17")).toBeTruthy();
+    expect(within(items[0]).getByText("+17 LP")).toBeTruthy();
+    expect(within(items[1]).getByText("Nộp trễ −20")).toBeTruthy();
+    expect(within(items[1]).getByText("−30 LP")).toBeTruthy();
+    expect(within(items[2]).getByText("Bỏ bài −50")).toBeTruthy();
   });
 
-  it("asks for more hand-ins when not eligible", async () => {
-    api.loadMyTier.mockResolvedValue({ ...MINH_ANH, eligible: false, tierKey: null, division: null, submittedCount: 1 });
-    renderWithQuery(<MyTierPage accountId="a2" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByText("Nộp thêm 2 bài để được xếp bậc")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "8 bậc trong mùa" })).toBeTruthy();
+  it("shows placement progress and no tier while placing", async () => {
+    api.loadMyRank.mockResolvedValue(PLACING);
+    renderWithQuery(<RankPage accountId="r3" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Đang định vị")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Đã làm 1 trên 3 bài định vị" })).toBeTruthy();
+    expect(screen.getByText("Còn 2 bài định vị")).toBeTruthy();
+    expect(screen.queryByText(/· \d+ LP$/)).toBeNull();
+    expect(screen.queryByText("Bạn ở đây")).toBeNull();
+    expect(screen.getByText("Chưa có bài nào được tính LP trong mùa này.")).toBeTruthy();
+    expect(contained()).toBe(1);
   });
 
-  it("says the tier comes on Monday once the hand-ins are enough", async () => {
-    api.loadMyTier.mockResolvedValue({ ...MINH_ANH, eligible: false, tierKey: null, division: null, submittedCount: 4 });
-    renderWithQuery(<MyTierPage accountId="a4" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByText("Đã đủ bài, bậc sẽ được xếp lúc 0 giờ thứ Hai")).toBeTruthy();
+  it("shows Cao thủ with uncapped LP and the Thách đấu badge", async () => {
+    api.loadMyRank.mockResolvedValue(CHALLENGER);
+    renderWithQuery(<RankPage accountId="r4" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Cao thủ · 312 LP")).toBeTruthy();
+    expect(screen.getByText("Thách đấu #3")).toBeTruthy();
+    expect(screen.queryByText(/^Lên /)).toBeNull();
+    expect(screen.getByText(/Cao thủ không còn cấp/)).toBeTruthy();
   });
 
-  it("shows an error with a retry", async () => {
-    api.loadMyTier.mockRejectedValue(new Error("boom"));
-    renderWithQuery(<MyTierPage accountId="a3" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByRole("alert")).toBeTruthy();
+  it("drops the down-a-division hint at the floor and names the shield at division 4", async () => {
+    api.loadMyRank.mockResolvedValue({ ...RANKED, tierKey: "go", division: 4, lp: 10, shieldRemaining: 0 });
+    const { unmount } = renderWithQuery(<RankPage accountId="r6" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Còn 90 LP")).toBeTruthy();
+    unmount();
+    api.loadMyRank.mockResolvedValue({ ...RANKED, division: 4 });
+    renderWithQuery(<RankPage accountId="r7" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("Còn 53 LP · có khiên nên không rớt bậc")).toBeTruthy();
+  });
+
+  it("shows the error state for a placed rank with an unknown tier", async () => {
+    api.loadMyRank.mockResolvedValue({ ...RANKED, tierKey: "zz" });
+    renderWithQuery(<RankPage accountId="r8" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByRole("button", { name: "Thử lại" })).toBeTruthy();
+    expect(screen.queryByText(/định vị/)).toBeNull();
+  });
+
+  it("shows an error state with retry", async () => {
+    api.loadMyRank.mockRejectedValue(new Error("boom"));
+    renderWithQuery(<RankPage accountId="r5" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByRole("button", { name: "Thử lại" })).toBeTruthy();
   });
 });
 
-describe("TierTablePage (H18)", () => {
-  it("marks the viewer's cell Đồng 2 and lists the rank range", async () => {
-    renderWithQuery(<TierTablePage accountId="b1" gradeLabel="Khối 7" />);
-    const cell = (await screen.findAllByText("≥ 1.185 XP"))[0].closest("[aria-current]") as HTMLElement;
-    expect(within(cell).getByText("Bạn")).toBeTruthy();
-    expect(within(cell).getByText("hạng #90–94")).toBeTruthy();
-    expect(within(cell).getByText("1.185", { selector: "span" })).toBeTruthy();
-    expect(document.querySelectorAll("[data-design='H18m.cell']").length).toBeGreaterThan(0);
-    expect(screen.getByText("Không chia cấp · các bạn Cao thủ xếp theo XP")).toBeTruthy();
+describe("GradeRankBoardPage", () => {
+  it("lists the grade by rank with the viewer highlighted", async () => {
+    renderWithQuery(<GradeRankBoardPage accountId="g1" gradeLabel="khối 7" />);
+    const list = await screen.findByRole("list", { name: "Bảng rank khối" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    expect(within(rows[0]).getByText("Khánh Thy")).toBeTruthy();
+    expect(within(rows[0]).getByText("Thách đấu")).toBeTruthy();
+    expect(within(rows[0]).getByText("412 LP")).toBeTruthy();
+    expect(rows[2].getAttribute("aria-current")).toBe("true");
+    expect(within(rows[2]).getByText("Nguyễn Minh Anh (bạn)")).toBeTruthy();
+    expect(within(rows[2]).getByText("Bạc 3")).toBeTruthy();
   });
 
-  it("links back to Bậc của bạn and names the ISO week in the subtitle", async () => {
-    const onBack = vi.fn();
-    renderWithQuery(<TierTablePage accountId="b2" gradeLabel="Khối 7" onBack={onBack} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Bậc của bạn/ }));
-    expect(onBack).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/mốc XP của tuần \d+, tính lại 0 giờ thứ Hai/)).toBeTruthy();
+  it("shows an empty state before anyone is placed", async () => {
+    api.loadGradeRankBoard.mockResolvedValue([]);
+    renderWithQuery(<GradeRankBoardPage accountId="g2" />);
+    expect(await screen.findByText("Chưa có ai được xếp hạng")).toBeTruthy();
   });
 });
 
-describe("TierPromotionDialog (H16)", () => {
-  const props = { promotion: PROMOTION, studentName: "Nguyễn Minh Anh", gradeLabel: "khối 7", next: { tierKey: "bac", division: 4, minXp: 1655, studentsToPass: 2 }, open: true };
+describe("RankMoveDialog (H16)", () => {
+  const base = { studentName: "Nguyễn Minh Anh", open: true, onClose: vi.fn(), onUseFrame: vi.fn(), onViewRank: vi.fn() };
 
-  it("celebrates Đồng 1 -> Bạc 5", () => {
-    renderWithQuery(<TierPromotionDialog {...props} onClose={vi.fn()} onUseFrame={vi.fn()} onViewTier={vi.fn()} />);
+  it("celebrates a promotion into a new tier and offers its frame", () => {
+    renderWithQuery(<RankMoveDialog {...base} move={PROMOTED} />);
     expect(screen.getByText("Lên bậc Bạc!")).toBeTruthy();
-    expect(screen.getByText("11 bạn")).toBeTruthy();
-    expect(screen.getByText(/giờ ở top 63%/)).toBeTruthy();
     expect(screen.getByText("Đồng 1")).toBeTruthy();
-    expect(screen.getByText("Bạc 5")).toBeTruthy();
+    expect(screen.getAllByText("Bạc 4").length).toBeGreaterThan(0);
     expect(screen.getByText("Khung viền Bạc đã mở")).toBeTruthy();
-    expect(screen.getByText("Tiếp: Bạc 4")).toBeTruthy();
-    expect(screen.getByText("vượt 2 bạn")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dùng khung Bạc" })).toBeTruthy();
     expect(contained()).toBe(1);
   });
 
-  it("uses the frame or defers", () => {
-    const onClose = vi.fn();
-    const onUseFrame = vi.fn();
-    renderWithQuery(<TierPromotionDialog {...props} onClose={onClose} onUseFrame={onUseFrame} onViewTier={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Dùng khung Bạc" }));
-    fireEvent.click(screen.getByRole("button", { name: "Để sau" }));
-    expect(onUseFrame).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
+  it("names a promotion within the tier and a demotion calmly", () => {
+    const { unmount } = renderWithQuery(<RankMoveDialog {...base} move={{ ...PROMOTED, fromKey: "bac", fromDivision: 3, toDivision: 2 }} />);
+    expect(screen.getByText("Lên Bạc 2!")).toBeTruthy();
+    expect(screen.queryByText(/Khung viền/)).toBeNull();
+    unmount();
+    renderWithQuery(<RankMoveDialog {...base} move={{ ...PROMOTED, kind: "DEMOTED", fromKey: "bac", fromDivision: 3, toDivision: 4 }} />);
+    expect(screen.getByText("Bạn xuống Bạc 4")).toBeTruthy();
+    expect(document.querySelector("[data-design='H16.rays']")).toBeNull();
+  });
+
+  it("announces the placement result", () => {
+    renderWithQuery(<RankMoveDialog {...base} move={{ ...PROMOTED, kind: "PLACED", fromKey: null, fromDivision: null, toKey: "dong", toDivision: 4 }} />);
+    expect(screen.getByText("Bạn được xếp Đồng 4")).toBeTruthy();
+    expect(screen.getByText("Khung viền Đồng đã mở")).toBeTruthy();
+  });
+});
+
+describe("RankMoveGate", () => {
+  it("records history on the first visit without toasting, then toasts only new changes", async () => {
+    const { unmount } = renderWithQuery(<RankMoveGate accountId="t1" studentName="Minh Anh" onViewRank={vi.fn()} />);
+    await waitFor(() => expect(api.loadMyRank).toHaveBeenCalled());
+    await waitFor(() => expect(localStorage.getItem("erg-learning.rank-last-change.t1")).toContain("c3"));
+    expect(toast.success).not.toHaveBeenCalled();
+    unmount();
+    setPersistedJsonValue("erg-learning.rank-last-change.t2", "c1");
+    renderWithQuery(<RankMoveGate accountId="t2" studentName="Minh Anh" onViewRank={vi.fn()} />);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("+17 LP · Bạc 3", { description: "Phân số và số thập phân" }));
+    expect(toast.warning).toHaveBeenCalledWith("−30 LP · Bạc 3", { description: "Hình học không gian" });
+  });
+
+  it("shows the pending move once and acknowledges it", async () => {
+    api.loadMyRank.mockResolvedValue({ ...RANKED, pendingMove: PROMOTED });
+    renderWithQuery(<RankMoveGate accountId="t3" studentName="Minh Anh" onViewRank={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Để sau" }));
+    await waitFor(() => expect(api.acknowledgeRankMove).toHaveBeenCalledWith("m1"));
   });
 });
 
 describe("FramePickerPage (H17)", () => {
   it("saves only after a change and keeps locked frames disabled", async () => {
-    renderWithQuery(<FramePickerPage accountId="c1" studentName="Nguyễn Minh Anh" className="Lớp 7A" currentSchoolYear="2026-2027" />);
+    renderWithQuery(<FramePickerPage accountId="c1" studentName="Nguyễn Minh Anh" className="Lớp 7A" />);
     expect(await screen.findByText("4 / 8 đã mở · khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới")).toBeTruthy();
     const save = screen.getByRole("button", { name: "Lưu khung Đồng" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
-    expect(screen.getByText("Lên Bạc để mở · còn vượt 8 bạn")).toBeTruthy();
+    expect(screen.getByText("Lên Bạc để mở")).toBeTruthy();
+    expect(screen.getByText("Lớp 7A")).toBeTruthy();
     expect(screen.getByText("Đã đạt ở khóa hè 2026")).toBeTruthy();
     expect(screen.getByRole("radio", { name: /Bạc Lên Bạc để mở/ }).getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: /Sắt/ }));

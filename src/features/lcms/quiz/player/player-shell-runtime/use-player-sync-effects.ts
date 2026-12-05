@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import type { QueryClient } from "@tanstack/react-query";
 
 import { buildReconnectSignature, offlineAttemptScope } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
 import {
@@ -7,6 +8,8 @@ import {
   type useSyncAttemptMutation,
 } from "@/features/lcms/quiz/quiz-runtime";
 import type { DraftSyncState } from "@/components/quiz/player-status";
+import { studentDashboardQueryKeys } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
+import { studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 import type { LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { AnswerPayload, QuizPackage } from "@/domain/quiz/types";
 
@@ -21,6 +24,8 @@ export type UsePlayerSyncEffectsArgs = {
   currentIndex: number;
   drafts: Record<string, AnswerPayload>;
   networkOnline: boolean;
+  /** Refreshes rank and dashboard once offline hand-ins are replayed. */
+  queryClient?: QueryClient;
   runtimePortal: QuizRuntimePortal;
   saveAttemptDraftAsync: ReturnType<typeof useSaveAttemptDraftMutation>["mutateAsync"];
   started: boolean;
@@ -50,6 +55,7 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
     currentIndex,
     drafts,
     networkOnline,
+    queryClient,
     runtimePortal,
     started,
     syncAttemptAsync,
@@ -145,7 +151,11 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
       }
       lastReconnectSyncSignatureRef.current = eventSignature;
 
-      void replayOfflineQuizAttemptQueue(offlineAttemptScope(attemptScope, runtimePortal), runtimePortal);
+      // Hand-ins queued offline earn LP only once replayed, so the rank and dashboard refetch after it.
+      void Promise.resolve(replayOfflineQuizAttemptQueue(offlineAttemptScope(attemptScope, runtimePortal), runtimePortal)).then(() => {
+        void queryClient?.invalidateQueries({ queryKey: studentDashboardQueryKeys.root });
+        void queryClient?.invalidateQueries({ queryKey: studentRankKeys.root });
+      }, () => undefined);
       void syncAttemptAsync({
         attemptId: activeSession.attemptId,
         payload: {
@@ -182,5 +192,6 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
     started,
     syncAttemptAsync,
     networkOnline,
+    queryClient,
   ]);
 }
