@@ -42,6 +42,17 @@ describe("assessQuestionReadiness", () => {
     expect(codes(q({ kind: "single_choice", title: "Chọn hình 2", choices: [ch("a", "", true, img), ch("b", "B")] }), false)).toEqual([]);
   });
 
+  it("a referenced picture only warns: the question stays ready (BUG-C-018)", () => {
+    const stem = "Hiển thị từng người tham dự trên màn hình như hình minh họa. Bạn chọn Có khi…";
+    const r = assessQuestionReadiness(q({ kind: "essay", title: stem }), { hasQuestionImage: false });
+    expect(r.ready).toBe(true);
+    expect(r.issues).toEqual([expect.objectContaining({ code: "referenced-image", warning: true })]);
+    expect(readinessLabel(r)).toBe("Sẵn sàng");
+    const withError = assessQuestionReadiness(q({ kind: "single_choice", title: stem, choices: [] }), { hasQuestionImage: false });
+    expect(withError.ready).toBe(false);
+    expect(readinessLabel(withError)).toBe("Cần ít nhất 2 phương án có chữ · còn 1 chỗ khác");
+  });
+
   it("flags an image whose upload failed (empty url), in the stem or an answer", () => {
     const blank = { url: "" };
     expect(codes(q({ kind: "essay", contentImage: blank } as Partial<Question>))).toEqual(["empty-image"]);
