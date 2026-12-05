@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import AutoStories from "@mui/icons-material/AutoStories";
 
 import {
@@ -93,6 +95,8 @@ export function StructureScreen({
   const [teachingPlanOpen, setTeachingPlanOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<AttachedResourceItem | null>(null);
   const [selection, setSelection] = useState<StructureSelection>(null);
+  const [lessonToDelete, setLessonToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [deletingLesson, setDeletingLesson] = useState(false);
   const paceStateUpdate = usePacedStateBatch();
 
   const currentChildren = useMemo(() => selectedNode?.children ?? selectedSubject?.tree ?? [], [selectedNode?.children, selectedSubject?.tree]);
@@ -374,12 +378,28 @@ export function StructureScreen({
     onCreateRoot,
     onCreateTopic,
     onDeleteNodeSelection,
+    onDeleteResource: setLessonToDelete,
     onDeleteSubject,
     onEditNodeSelection,
     onEditSubject,
     onSelectNode,
     selectedSubject,
   });
+
+  const confirmDeleteLesson = async () => {
+    if (!lessonToDelete) return;
+    setDeletingLesson(true);
+    try {
+      await deleteLearningResourceResource(lessonToDelete.id);
+      await onRefreshData();
+      toast.success(`Đã xoá bài học «${lessonToDelete.title}».`);
+      setLessonToDelete(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không xoá được bài học.");
+    } finally {
+      setDeletingLesson(false);
+    }
+  };
 
   const _visibleItemCount = roadmapStages.reduce(
     (total, stage) => total + 1 + stage.topics.length + stage.topics.reduce((count, topic) => count + topic.lessons.length, 0),
@@ -455,6 +475,16 @@ export function StructureScreen({
           setEditingResource(null);
           await onRefreshData();
         }}
+      />
+      <ErgConfirmDialog
+        open={Boolean(lessonToDelete)}
+        title="Xoá bài học?"
+        description={`Bài học «${lessonToDelete?.title ?? ""}» và các tệp gắn với nó sẽ bị gỡ khỏi chủ đề.`}
+        confirmLabel="Xoá bài học"
+        destructive
+        loading={deletingLesson}
+        onConfirm={() => void confirmDeleteLesson()}
+        onCancel={() => setLessonToDelete(null)}
       />
       <CurriculumTeachingPlanDialog
         open={teachingPlanOpen && Boolean(teachingPlanStage)}

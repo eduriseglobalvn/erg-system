@@ -160,7 +160,7 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
       const staleTime = options.force ? 0 : 60_000;
       const workspaceData = await queryClient.fetchQuery({
         queryKey: queryKeys.adminOperations.learningResourcesWorkspace(120, tenantId, accountId),
-        queryFn: ({ signal }) => loadLearningResourceStudioWorkspaceData(120, signal),
+        queryFn: ({ signal }) => loadLearningResourceStudioWorkspaceData(undefined, signal),
         staleTime,
       });
 
