@@ -46,7 +46,9 @@ export function SchoolSubjectAssignDialog({
 
   const selectedSubject = catalog.find((item) => item.id === subjectId) ?? catalog[0];
   const availableLevels = selectedSubject?.levels ?? [];
-  const selectedLevel = availableLevels.find((item) => item.id === levelId) ?? availableLevels[0];
+  // Không mặc định module đầu tiên: mỗi module (level) là một KCT riêng, người dùng phải tự chọn.
+  const selectedLevel = availableLevels.find((item) => item.id === levelId);
+  const levelMissing = availableLevels.length > 0 && !selectedLevel;
 
   const selectedStudentCount = useMemo(() => {
     const classIdSet = new Set(selectedClassIds);
@@ -68,7 +70,7 @@ export function SchoolSubjectAssignDialog({
   }
 
   async function handleConfirm() {
-    if (!selectedSubject) return;
+    if (!selectedSubject || levelMissing) return;
     setSaving(true);
     setErrorMessage(null);
     try {
@@ -134,7 +136,7 @@ export function SchoolSubjectAssignDialog({
             label="1. Môn học chuẩn *"
             labelId="catalog-subject-label"
             disabled={!catalog.length}
-            onChange={(e) => setSubjectId(e.target.value)}
+            onChange={(e) => { setSubjectId(e.target.value); setLevelId(""); }}
             value={selectedSubject?.id ?? ""}
           >
             {catalog.map((sub) => (
@@ -247,7 +249,7 @@ export function SchoolSubjectAssignDialog({
           Hủy
         </Button>
         <Button
-          disabled={!selectedSubject || saving}
+          disabled={!selectedSubject || levelMissing || saving}
           onClick={() => void handleConfirm()}
           startIcon={saving ? <CircularProgress color="inherit" size={16} /> : null}
           variant="contained"

@@ -63,6 +63,8 @@ export function useTeachingPlanSync({
       setRows((current) => current.map((r) => ({ ...r, isNew: false })));
 
       const createdTopicMap = new Map<string, string>();
+      // Mục không tạo được: báo cho người dùng, không báo "thành công".
+      const failed: string[] = [];
 
       if (mode === "overwrite") {
         for (let i = 0; i < existingTopics.length; i++) {
@@ -71,8 +73,10 @@ export function useTeachingPlanSync({
           setSyncStatusText(`Đang xóa cấu trúc cũ (${i + 1}/${existingTopics.length}): ${et.title}…`);
           try {
             await deleteLearningResourceTaxonomy("topics", cleanId);
-          } catch {
-            // Ignore if already deleted
+          } catch (error) {
+            // Dừng ngay: tạo tiếp sẽ ra chủ đề trùng bên cạnh chủ đề chưa xoá được.
+            await onRefreshStructure?.();
+            throw new Error(`Không xoá được chủ đề «${et.title}» nên đã dừng, chưa tạo lại cấu trúc. Tải lại rồi thử lại.`, { cause: error });
           }
         }
 
@@ -101,7 +105,7 @@ export function useTeachingPlanSync({
               createdTopicMap.set(topicLabel.toLowerCase(), cleanTaxonomyId(created.id));
             }
           } catch {
-            // continue
+            failed.push(topicLabel);
           }
         }
 
@@ -111,7 +115,7 @@ export function useTeachingPlanSync({
           await Promise.all(
             chunk.map(async (row) => {
               const targetTopicId = createdTopicMap.get(row.topic.trim().toLowerCase());
-              if (!targetTopicId) return;
+              if (!targetTopicId) { failed.push(row.title); return; }
               try {
                 await createLearningResourceResource({
                   title: row.title,
@@ -124,7 +128,7 @@ export function useTeachingPlanSync({
                   items: [{ sortOrder: row.period, unitTitle: row.title }],
                 });
               } catch {
-                // Ignore single creation error
+                failed.push(row.title);
               }
             }),
           );
@@ -171,7 +175,7 @@ export function useTeachingPlanSync({
               createdTopicMap.set(topicLabel.trim().toLowerCase(), cleanTaxonomyId(createdTopic.id));
             }
           } catch {
-            // continue
+            failed.push(topicLabel);
           }
         }
 
@@ -181,7 +185,7 @@ export function useTeachingPlanSync({
           await Promise.all(
             chunk.map(async (lessonItem) => {
               const targetTopicId = createdTopicMap.get(lessonItem.topic.trim().toLowerCase());
-              if (!targetTopicId) return;
+              if (!targetTopicId) { failed.push(lessonItem.title); return; }
               const matchingRow = rows.find(
                 (r) =>
                   r.topic.trim().toLowerCase() === lessonItem.topic.trim().toLowerCase() &&
@@ -199,7 +203,7 @@ export function useTeachingPlanSync({
                   items: [{ sortOrder: matchingRow?.period || 1, unitTitle: lessonItem.title }],
                 });
               } catch {
-                // Ignore single creation error
+                failed.push(lessonItem.title);
               }
             }),
           );
@@ -211,6 +215,12 @@ export function useTeachingPlanSync({
         await onRefreshStructure();
       }
       await programQuery.refetch();
+
+      if (failed.length) {
+        // Giữ dialog mở để người dùng bấm đồng bộ lại (chế độ thêm chỉ tạo phần còn thiếu).
+        toast.error(`Đã lưu khung chương trình nhưng ${failed.length} mục chưa tạo được: ${failed.slice(0, 3).join(", ")}${failed.length > 3 ? "…" : ""}. Bấm đồng bộ lại để tạo phần còn thiếu.`);
+        return;
+      }
 
       toast.success(
         mode === "overwrite"

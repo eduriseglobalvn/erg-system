@@ -269,6 +269,14 @@ export function StructureScreen({
     [allAttachedResources, localContentItems, quizBankItems, selectedSubject, taxonomyTopics],
   );
 
+  // KCT thuộc về một level: level đang chọn, level cha của chủ đề đang chọn, hoặc level duy nhất của môn.
+  const teachingPlanStage = useMemo(
+    () =>
+      roadmapStages.find((stage) => selectedPath.some((node) => node.id === stage.level.target.id))
+      ?? (roadmapStages.length === 1 ? roadmapStages[0] : undefined),
+    [roadmapStages, selectedPath],
+  );
+
   const selectedTarget = useMemo<CurriculumTarget | null>(() => {
     if (selection?.type === "node") return { type: "node", id: selection.id };
     if (selection?.type === "local-content") return { type: "local-content", id: selection.id };
@@ -387,6 +395,7 @@ export function StructureScreen({
         selectedLabel={selectedLabel}
         canEdit={canEditSelection}
         canDelete={canDeleteSelection}
+        scheduleLevelLabel={teachingPlanStage?.level.title}
         onOpenSchedule={() => setTeachingPlanOpen(true)}
         onCommand={handleResourceCommand}
         searchValue={treeQuery}
@@ -448,10 +457,10 @@ export function StructureScreen({
         }}
       />
       <CurriculumTeachingPlanDialog
-        open={teachingPlanOpen}
+        open={teachingPlanOpen && Boolean(teachingPlanStage)}
         onClose={() => setTeachingPlanOpen(false)}
         subject={selectedSubject}
-        stages={roadmapStages}
+        stage={teachingPlanStage}
         onRefreshStructure={onRefreshData}
       />
     </div>
