@@ -379,6 +379,7 @@ export function StructureScreen({
     onCreateTopic,
     onDeleteNodeSelection,
     onDeleteResource: setLessonToDelete,
+    onEditResource: (id) => setEditingResource(allAttachedResources.find((resource) => resource.id === id) ?? null),
     onDeleteSubject,
     onEditNodeSelection,
     onEditSubject,
