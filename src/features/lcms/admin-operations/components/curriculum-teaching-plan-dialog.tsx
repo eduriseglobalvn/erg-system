@@ -7,11 +7,7 @@ import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
 import LinearProgress from "@mui/material/LinearProgress";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -37,25 +33,17 @@ export function CurriculumTeachingPlanDialog({
   open,
   onClose,
   subject,
-  stages,
+  stage: selectedStage,
   onRefreshStructure,
 }: {
   open: boolean;
   onClose: () => void;
   subject?: StudioSubject;
-  stages: CurriculumRoadmapStage[];
+  /** Module (level) đang chọn ở màn cấu trúc: mỗi module là một KCT riêng, không chọn lại trong dialog. */
+  stage?: CurriculumRoadmapStage;
   onRefreshStructure?: () => Promise<void>;
 }) {
-  const [selectedStageTargetId, setSelectedStageTargetId] = useState("");
   const [academicYear, setAcademicYear] = useState("2026-2027");
-
-  useEffect(() => {
-    if (!selectedStageTargetId && stages[0]) {
-      setSelectedStageTargetId(stages[0].level.target.id);
-    }
-  }, [selectedStageTargetId, stages]);
-
-  const selectedStage = stages.find((candidate) => candidate.level.target.id === selectedStageTargetId) || stages[0];
 
   const canonicalLevelId = useMemo(() => {
     if (!selectedStage) return "";
@@ -174,7 +162,7 @@ export function CurriculumTeachingPlanDialog({
       });
       setRows((current) => current.map((r) => ({ ...r, isNew: false })));
       await programQuery.refetch();
-      toast.success("Đã lưu khung chương trình môn học thành công!");
+      toast.success(`Đã lưu khung chương trình ${selectedStage?.level.title ?? ""}`.trim());
       setTimeout(() => {
         onClose();
       }, 500);
@@ -205,7 +193,7 @@ export function CurriculumTeachingPlanDialog({
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <CalendarMonth color="primary" />
             <Typography variant="h6" sx={{ fontSize: 18, fontWeight: 600 }}>
-              Khung chương trình môn học · {subject?.label ?? "Chưa chọn môn"}
+              Khung chương trình · {subject?.label ?? "Chưa chọn môn"} · {selectedStage?.level.title ?? "Chưa chọn module"}
             </Typography>
           </Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -224,17 +212,7 @@ export function CurriculumTeachingPlanDialog({
         </DialogTitle>
 
         <DialogContent dividers sx={{ display: "grid", gap: 2 }}>
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 1fr 1.5fr" }, gap: 1.5, alignItems: "center" }}>
-            <FormControl size="small">
-              <InputLabel>Module</InputLabel>
-              <Select label="Module" value={selectedStageTargetId} onChange={(event) => setSelectedStageTargetId(event.target.value)}>
-                {stages.map((stage) => (
-                  <MenuItem key={stage.level.target.id} value={stage.level.target.id}>
-                    {stage.level.title}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1.5fr" }, gap: 1.5, alignItems: "center" }}>
             <TextField size="small" label="Năm học" value={academicYear} onChange={(event) => setAcademicYear(event.target.value)} />
             <TeachingPlanSummary rows={rows} totalSessions={totalSessions} />
           </Box>
@@ -242,7 +220,7 @@ export function CurriculumTeachingPlanDialog({
           {programQuery.isLoading ? <Skeleton height={180} variant="rounded" /> : null}
           {!programQuery.isLoading && canonicalLevelId && !programQuery.data ? (
             <Alert severity="info" sx={{ fontSize: 13, py: 0.5 }}>
-              Level này chưa có khung chương trình riêng. Bạn có thể bấm <strong>&quot;Nhập nhanh từ Excel&quot;</strong> để dán toàn bộ khung chương trình hoặc nhập trực tiếp bên dưới.
+              Module này chưa có khung chương trình riêng. Bạn có thể bấm <strong>&quot;Nhập nhanh từ Excel&quot;</strong> để dán toàn bộ khung chương trình hoặc nhập trực tiếp bên dưới.
             </Alert>
           ) : null}
 

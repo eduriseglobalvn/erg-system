@@ -17,12 +17,15 @@ export function CurriculumActionBar({
   selectedLabel,
   canEdit,
   canDelete,
+  scheduleLevelLabel,
   onOpenSchedule,
   onCommand,
   searchValue,
   onSearchChange,
   onRefresh,
 }: {
+  /** Module (level) mà nút «Khung chương trình» sẽ mở; không có thì nút bị khoá. */
+  scheduleLevelLabel?: string;
   selectedKind: "none" | "subject" | "level" | "topic";
   selectedLabel: string;
   canEdit: boolean;
@@ -83,10 +86,10 @@ export function CurriculumActionBar({
           variant="outlined"
           size="small"
           startIcon={<CalendarMonth sx={{ fontSize: 16 }} />}
-          disabled={selectedKind === "none"}
+          disabled={!scheduleLevelLabel}
           onClick={onOpenSchedule}
-          aria-label="Mở khung chương trình môn học"
-          title={selectedKind === "none" ? "Chọn một môn học trước" : "Thiết lập khung chương trình và phân bổ số tiết môn học"}
+          aria-label={scheduleLevelLabel ? `Mở khung chương trình ${scheduleLevelLabel}` : "Khung chương trình: chọn một module trước"}
+          title={scheduleLevelLabel ? `Thiết lập khung chương trình và số tiết của ${scheduleLevelLabel}` : "Mỗi module có khung chương trình riêng. Chọn một module trước."}
           sx={{
             height: 32,
             fontSize: 12,
@@ -98,7 +101,7 @@ export function CurriculumActionBar({
             "&:hover": { borderColor: "#0071E3", bgcolor: "#EFF6FF" },
           }}
         >
-          Khung chương trình
+          {scheduleLevelLabel ? `Khung chương trình · ${scheduleLevelLabel}` : "Khung chương trình"}
         </Button>
         <Button
           variant="contained"

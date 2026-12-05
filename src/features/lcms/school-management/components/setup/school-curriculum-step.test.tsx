@@ -47,7 +47,12 @@ it("allocates the KCT subject with its level and keeps the level stored for anot
   await screen.findByText("8B (0) · Level 3");
   fireEvent.click(screen.getByRole("tab", { name: "Theo lớp học" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Gán môn & level" })[0]);
-  fireEvent.click(await screen.findByRole("button", { name: "Xác nhận môn học & lớp" }));
+  // No level is preselected: saving stays locked until one is picked.
+  const confirm = await screen.findByRole("button", { name: "Xác nhận môn học & lớp" });
+  expect(confirm.hasAttribute("disabled")).toBe(true);
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: /Module/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Level 1" }));
+  fireEvent.click(confirm);
 
   await waitFor(() => expect(apiRequest.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
   const put = apiRequest.mock.calls.find(([, init]) => init?.method === "PUT")!;
