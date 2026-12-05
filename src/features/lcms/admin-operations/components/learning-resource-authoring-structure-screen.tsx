@@ -93,6 +93,8 @@ export function StructureScreen({
 }) {
   const [treeQuery, setTreeQuery] = useState("");
   const [teachingPlanOpen, setTeachingPlanOpen] = useState(false);
+  // Module bấm nút KCT ở dòng của nó; nút trên thanh công cụ thì theo module đang chọn.
+  const [teachingPlanLevelId, setTeachingPlanLevelId] = useState<string | null>(null);
   const [editingResource, setEditingResource] = useState<AttachedResourceItem | null>(null);
   const [selection, setSelection] = useState<StructureSelection>(null);
   const [lessonToDelete, setLessonToDelete] = useState<{ id: string; title: string } | null>(null);
@@ -276,9 +278,10 @@ export function StructureScreen({
   // KCT thuộc về một level: level đang chọn, level cha của chủ đề đang chọn, hoặc level duy nhất của môn.
   const teachingPlanStage = useMemo(
     () =>
-      roadmapStages.find((stage) => selectedPath.some((node) => node.id === stage.level.target.id))
+      roadmapStages.find((stage) => stage.level.target.id === teachingPlanLevelId)
+      ?? roadmapStages.find((stage) => selectedPath.some((node) => node.id === stage.level.target.id))
       ?? (roadmapStages.length === 1 ? roadmapStages[0] : undefined),
-    [roadmapStages, selectedPath],
+    [roadmapStages, selectedPath, teachingPlanLevelId],
   );
 
   const selectedTarget = useMemo<CurriculumTarget | null>(() => {
@@ -383,6 +386,10 @@ export function StructureScreen({
     onDeleteSubject,
     onEditNodeSelection,
     onEditSubject,
+    onOpenTeachingPlan: (levelFolder) => {
+      setTeachingPlanLevelId(levelFolder.target.id);
+      setTeachingPlanOpen(true);
+    },
     onSelectNode,
     selectedSubject,
   });
@@ -489,7 +496,10 @@ export function StructureScreen({
       />
       <CurriculumTeachingPlanDialog
         open={teachingPlanOpen && Boolean(teachingPlanStage)}
-        onClose={() => setTeachingPlanOpen(false)}
+        onClose={() => {
+          setTeachingPlanOpen(false);
+          setTeachingPlanLevelId(null);
+        }}
         subject={selectedSubject}
         stage={teachingPlanStage}
         onRefreshStructure={onRefreshData}

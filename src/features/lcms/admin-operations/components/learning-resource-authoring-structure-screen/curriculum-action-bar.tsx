@@ -88,8 +88,8 @@ export function CurriculumActionBar({
           startIcon={<CalendarMonth sx={{ fontSize: 16 }} />}
           disabled={!scheduleLevelLabel}
           onClick={onOpenSchedule}
-          aria-label={scheduleLevelLabel ? `Mở khung chương trình ${scheduleLevelLabel}` : "Khung chương trình: chọn một module trước"}
-          title={scheduleLevelLabel ? `Thiết lập khung chương trình và số tiết của ${scheduleLevelLabel}` : "Mỗi module có khung chương trình riêng. Chọn một module trước."}
+          aria-label={scheduleLevelLabel ? `Mở khung chương trình ${scheduleLevelLabel}` : "Khung chương trình: bấm nút KCT ở dòng của module"}
+          title={scheduleLevelLabel ? `Thiết lập khung chương trình và số tiết của ${scheduleLevelLabel}` : "Mỗi module có khung chương trình riêng. Bấm nút KCT ở dòng của module."}
           sx={{
             height: 32,
             fontSize: 12,
