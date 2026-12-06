@@ -28,7 +28,7 @@ const OPERATIONS_QUERY = `
         }
         academicYears { id startYear endYear displayName status startsOn endsOn version }
         grades { id academicYearId gradeCode label sortOrder status source }
-        classes { id name grade homeroomTeacher studentCount status }
+        classes { id name grade homeroomTeacher studentCount status version }
         subjects { id name code studentCount teacherCount }
         permissions { canCreateSchool canUpdateSchool canArchiveSchool canManageClasses }
       }

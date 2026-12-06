@@ -93,10 +93,10 @@ export function findRosterHeaderMapping(matrix: Array<Array<string | number>>): 
     const norm = row.map(normalizeText);
 
     const sttIndex = norm.findIndex((c) => c === "stt" || c === "sott" || c === "no");
-    const hoVaTenIndex = norm.findIndex((c) => c === "hovaten" || c === "hoten");
+    const hoVaTenIndex = row.findIndex((c) => classifyStudentHeader(c) === "fullName");
     const hoIndex = norm.findIndex((c) => c === "ho" || c === "hodem" || c === "hovadendem" || c === "hovatenlot");
     const tenIndex = norm.findIndex((c) => c === "ten");
-    const classIndex = norm.findIndex((c) => c === "lop" || c === "tenlop");
+    const classIndex = row.findIndex((c) => classifyStudentHeader(c) === "className");
     const birthdayIndex = norm.findIndex((c) => c === "ngaysinh" || c === "ns" || c === "dob");
     const gradeIndex = norm.findIndex((c) => c === "khoi" || c === "khoilop");
     const codeIndex = norm.findIndex((c) => c === "ma" || c === "mahs" || c === "mahocsinh");

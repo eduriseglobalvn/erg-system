@@ -57,6 +57,8 @@ export function buildClassImportPreview(matrix: Array<Array<string | number>>, o
         };
       });
     }
+    // A student list without a class column is not a class list: reading it flat would turn every student into a "class".
+    if (students.length > 0) return [];
   }
 
   // Standard Flat Class List Parser
