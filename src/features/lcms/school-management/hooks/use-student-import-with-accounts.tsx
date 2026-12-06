@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getStudentDefaultPassword } from "@/features/lcms/school-management/api/school-management-api";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { StudentCredentialsDialog, type StudentCredentialsResult } from "@/features/lcms/school-management/components/setup/student-credentials-dialog";
-import type { StudentImportRow } from "@/features/lcms/school-management/types/school-management-types";
+import type { SchoolClass, StudentImportRow } from "@/features/lcms/school-management/types/school-management-types";
 import { buildStudentLogins } from "@/features/lcms/school-management/utils/student-account-credentials";
 
 /**
@@ -15,7 +15,7 @@ export function useStudentImportWithAccounts(onCredentialsClose?: () => void) {
   const [credentials, setCredentials] = useState<StudentCredentialsResult | null>(null);
 
   /** Returns true when the credentials dialog opened (some logins were created now). */
-  async function importStudents(rows: StudentImportRow[], classIdOf?: (row: StudentImportRow) => string | undefined) {
+  async function importStudents(rows: StudentImportRow[], classIdOf?: (row: StudentImportRow) => string | undefined, newClasses: Array<Omit<SchoolClass, "id" | "homeroomTeacher">> = []) {
     if (!selectedSchool || rows.length === 0) return false;
     const logins = buildStudentLogins(rows, selectedSchool.name);
     // A student already on the roster keeps the account it has: the backend returns it untouched (replayed), so no password is shown for it (BUG-X-004).
@@ -33,6 +33,7 @@ export function useStudentImportWithAccounts(onCredentialsClose?: () => void) {
         status: "studying" as const,
         account: logins[index],
       })),
+      newClasses,
     );
     // Only logins the backend confirms (same username, linked account) were created now; the rest already had one.
     // saved is in row order; the backend may number a login that another school already uses (BUG-A-003), so its username is the one shown.

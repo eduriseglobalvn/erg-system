@@ -39,6 +39,16 @@ describe("useStudentImportWithAccounts", () => {
     expect(shown).toEqual([expect.objectContaining({ code: "HS-1", username: sent[0]!.account!.username, password: "default-pw" })]);
   });
 
+  it("sends the new classes with the students, so a failed import leaves no class behind", async () => {
+    addStudents.mockResolvedValue([]);
+    const { result } = renderHook(() => useStudentImportWithAccounts());
+    const newClasses = [{ name: "6A9", grade: "6", academicYear: "2026-2027", status: "ACTIVE" }];
+    await act(async () => {
+      await result.current.importStudents([row("Nguyễn Văn A", "6A9")], undefined, newClasses as never);
+    });
+    expect(addStudents.mock.calls.at(-1)![1]).toBe(newClasses);
+  });
+
   it("opens no dialog when every student already had a login", async () => {
     addStudents.mockResolvedValue([{ studentCode: "HS-2", authUserId: "u2", username: "old.login", replayed: true }]);
     const { result } = renderHook(() => useStudentImportWithAccounts());

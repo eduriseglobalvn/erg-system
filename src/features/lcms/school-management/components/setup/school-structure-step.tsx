@@ -57,21 +57,13 @@ export function SchoolStructureStep() {
   const unassignedCount = usesGrades ? selectedSchool.classes.filter((classroom) => !selectedSchool.grades.includes(classroom.grade)).length : 0;
 
   async function handleImport(classes: Array<Omit<SchoolClass, "id" | "homeroomTeacher">>, students?: StudentImportRow[]) {
-    let createdClasses: Array<{ id: string; name: string }> = [];
-    if (classes.length > 0) {
-      createdClasses = (await addClasses(classes)) ?? [];
+    // With students, the new classes go in the same request: a failed import leaves no classes behind.
+    if (!students?.length) {
+      if (classes.length > 0) await addClasses(classes);
+      return;
     }
-    if (students && students.length > 0) {
-      const classMap = new Map<string, string>();
-      selectedSchool?.classes.forEach((c) => {
-        if (c.name) classMap.set(c.name.trim().toLowerCase(), c.id);
-      });
-      createdClasses.forEach((c) => {
-        if (c.name) classMap.set(c.name.trim().toLowerCase(), c.id);
-      });
-
-      if (!(await importStudents(students, (row) => classMap.get(row.className.trim().toLowerCase())))) goToStudents();
-    }
+    const classMap = new Map(selectedSchool?.classes.filter((c) => c.name).map((c) => [c.name.trim().toLowerCase(), c.id]));
+    if (!(await importStudents(students, (row) => classMap.get(row.className.trim().toLowerCase()), classes))) goToStudents();
   }
 
   return <>

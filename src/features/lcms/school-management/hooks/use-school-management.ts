@@ -197,37 +197,35 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     return created;
   }, [classCreateMutation, refreshSchoolData, selectedSchool, selectedSchoolId]);
 
-  const addStudents = useCallback(async (rows: Array<Omit<SchoolStudent, "id">>) => {
+  /** `newClasses` (from the import dialog) are created in the same request as the students, so a failed import leaves neither behind. */
+  const addStudents = useCallback(async (rows: Array<Omit<SchoolStudent, "id">>, newClasses: Array<Omit<SchoolClass, "id" | "homeroomTeacher">> = []) => {
     if (!selectedSchoolId) return [];
     const items = rows.map((row) => toStudentInput(row, selectedSchool));
     // A row naming a class the school does not have used to be saved with no class, silently (BUG-B-005, BUG-B-009).
-    // Now the class is created first (the import dialog lists them before the user confirms), so a sheet with new classes imports in one go.
-    const missing = [...new Map(rows.filter((row, index) => row.className.trim() && !items[index].academicClassId).map((row) => [row.className.trim().toLowerCase(), row])).values()];
-    const createdIds = new Map<string, string>();
-    for (const row of missing) {
-      const created = await classCreateMutation.mutateAsync({
-        schoolId: selectedSchoolId,
-        input: { name: row.className.trim(), grade: row.grade || parseClassNameAndGrade(row.className).grade || undefined, academicYear: selectedSchool?.academicYear || undefined, status: "ACTIVE" },
-      });
-      createdIds.set(row.className.trim().toLowerCase(), created.id);
+    // Now the class is created with the students (the import dialog lists them before the user confirms).
+    const classes = new Map<string, SchoolClassInput>();
+    for (const row of newClasses) {
+      classes.set(row.name.trim().toLowerCase(), { name: row.name.trim(), grade: row.grade || undefined, academicYear: row.academicYear || selectedSchool?.academicYear || undefined, homeroomTeacherId: row.homeroomTeacherId || undefined, status: row.status || "ACTIVE" });
     }
-    items.forEach((item, index) => { item.academicClassId ||= createdIds.get(rows[index].className.trim().toLowerCase()); });
+    rows.forEach((row, index) => {
+      const key = row.className.trim().toLowerCase();
+      if (!key || items[index].academicClassId || classes.has(key)) return;
+      classes.set(key, { name: row.className.trim(), grade: row.grade || parseClassNameAndGrade(row.className).grade || undefined, academicYear: selectedSchool?.academicYear || undefined, status: "ACTIVE" });
+    });
+    // The backend matches a row to a class of the same request by the exact name it was sent with.
+    items.forEach((item, index) => { item.academicClassId ||= classes.get(rows[index].className.trim().toLowerCase())?.name; });
     // Returned in row order: callers match a row to its saved student (and login) by index, since a blank code is issued by the backend.
     const saved: Array<{ studentCode: string; username?: string | null; authUserId?: string | null; replayed?: boolean }> = new Array(items.length);
-    // Rows that ask for a login go over REST (GraphQL variables must not carry passwords); the rest keep the old path.
-    const accountRows = items.flatMap((item, index) => ("password" in item ? [index] : []));
-    const plainRows = items.flatMap((item, index) => ("password" in item ? [] : [index]));
-    if (accountRows.length) {
-      const result = await importSchoolStudentsWithAccounts(selectedSchoolId, accountRows.map((index) => items[index] as SchoolStudentAccountInput));
+    // Rows that ask for a login, or new classes, go over REST in one transaction (GraphQL variables must not carry passwords).
+    if (classes.size || items.some((item) => "password" in item)) {
+      const result = await importSchoolStudentsWithAccounts(selectedSchoolId, items, [...classes.values()]);
       const replayed = new Set(result.replayedStudentIds);
-      result.items.forEach((item, i) => { saved[accountRows[i]] = { ...item, replayed: replayed.has(item.id) }; });
-    }
-    const plain = plainRows.map((index) => items[index]);
-    if (plain.length > 1) (await studentImportMutation.mutateAsync({ schoolId: selectedSchoolId, items: plain })).items.forEach((item, i) => { saved[plainRows[i]] = item; });
-    else if (plain[0]) saved[plainRows[0]] = await studentCreateMutation.mutateAsync({ schoolId: selectedSchoolId, input: plain[0] });
+      result.items.forEach((item, i) => { saved[i] = { ...item, replayed: replayed.has(item.id) }; });
+    } else if (items.length > 1) (await studentImportMutation.mutateAsync({ schoolId: selectedSchoolId, items })).items.forEach((item, i) => { saved[i] = item; });
+    else if (items[0]) saved[0] = await studentCreateMutation.mutateAsync({ schoolId: selectedSchoolId, input: items[0] });
     await refreshSchoolData(selectedSchoolId);
     return saved;
-  }, [classCreateMutation, refreshSchoolData, selectedSchool, selectedSchoolId, studentCreateMutation, studentImportMutation]);
+  }, [refreshSchoolData, selectedSchool, selectedSchoolId, studentCreateMutation, studentImportMutation]);
 
   const updateClassGrade = useCallback(async (classId: string, grade: string) => {
     if (!selectedSchoolId) return;
