@@ -12,7 +12,7 @@ const norm = (value: string | number | null | undefined) =>
 
 const HEADER_NAMES: Record<StudentColumnKind, string[]> = {
   code: ["ma", "mahs", "mahocsinh", "masv", "mahocvien", "studentcode", "code"],
-  fullName: ["hovaten", "hoten", "fullname", "tenhocsinh", "name"],
+  fullName: ["hovaten", "hoten", "fullname", "tenhocsinh", "hovatenhocsinh", "hotenhocsinh", "hotenhs", "name"],
   family: ["hodem", "ho", "hovadem"],
   given: ["ten"],
   birth: ["ngaysinh", "ns", "dob", "birthday", "birthdate"],
@@ -24,7 +24,8 @@ const HEADER_NAMES: Record<StudentColumnKind, string[]> = {
 
 /** Which known student field a header cell names, or null. */
 export function classifyStudentHeader(cell: string | number | null | undefined): StudentColumnKind | null {
-  const key = norm(cell);
+  // A school-year suffix ("Lớp 2627", "Lớp 2026-2027") still names the same column.
+  const key = norm(cell).replace(/^([a-z]+)\d{4,8}$/, "$1");
   if (!key) return null;
   return (Object.keys(HEADER_NAMES) as StudentColumnKind[]).find((kind) => HEADER_NAMES[kind].includes(key)) ?? null;
 }

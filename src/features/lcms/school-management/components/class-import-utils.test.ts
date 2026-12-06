@@ -59,4 +59,20 @@ describe("class import preview", () => {
       issues: [],
     });
   });
+
+  it("reads a class column named with the school year and never turns students into classes", () => {
+    const options = { existingClassNames: [], grades: ["6", "7", "8", "9"], usesGrades: true };
+    const roster = [
+      ["DANH SÁCH LỚP 2026 - 2027", "", "", ""],
+      ["STT", "Họ và tên", "Ngày sinh", "Lớp 2627"],
+      [1, "Nguyễn Khánh An", "19/12/2015", "6A1"],
+      [2, "Huỳnh Hồ Minh An", "19/03/2015", "6A1"],
+      [3, "Phan Ngọc Mỹ Anh", "13/03/2015", "7A2"],
+    ];
+    expect(buildClassImportPreview(roster, options).map((row) => [row.name, row.grade, row.studentCount, row.valid]))
+      .toEqual([["6A1", "6", 2, true], ["7A2", "7", 1, true]]);
+
+    const withoutClass = roster.map((row) => row.slice(0, 3));
+    expect(buildClassImportPreview(withoutClass, options)).toEqual([]);
+  });
 });

@@ -1,6 +1,7 @@
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import CloudDownloadRoundedIcon from "@mui/icons-material/CloudDownloadRounded";
+import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -79,6 +80,20 @@ export function ClassImportDialog({
     } else {
       setMessage(`Đã đọc ${rows.length} lớp từ ${name}. Kiểm tra preview trước khi xác nhận.`);
     }
+  }
+
+  /** The roster layout the reader understands: one row per student; classes and their sizes come from the Lớp column. */
+  async function downloadTemplate() {
+    const XLSX = await import("xlsx");
+    const workbook = XLSX.utils.book_new();
+    const rows = [
+      ["STT", "Họ và tên", "Ngày sinh", "Lớp", "Mã HS"],
+      [1, "Nguyễn Văn An", "05/09/2015", "6A1", ""],
+      [2, "Trần Thị Bình", "12/01/2015", "6A1", ""],
+      [3, "Lê Minh Châu", "23/04/2014", "7A1", ""],
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Danh sách");
+    XLSX.writeFile(workbook, "mau-nhap-lop-hoc-sinh.xlsx");
   }
 
   async function readExcel(event: ChangeEvent<HTMLInputElement>) {
@@ -251,7 +266,7 @@ export function ClassImportDialog({
         <Box sx={{ borderBottom: "1px solid", borderColor: "divider", px: 3 }}><Tabs onChange={(_, value) => { setSource(value); setMessage(""); setPreview([]); }} value={source} variant="scrollable"><Tab icon={<AddRoundedIcon />} iconPosition="start" label="Tạo tay" /><Tab icon={<FileUploadRoundedIcon />} iconPosition="start" label="Từ Excel" /><Tab icon={<CloudDownloadRoundedIcon />} iconPosition="start" label="Google Sheets" /></Tabs></Box>
         <DialogContent sx={{ display: "grid", gap: 2, minHeight: 260, overflow: "auto", pt: 3 }}>
           {source === 0 ? <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}><TextField label={`Tên ${classLabel.toLowerCase()}`} required value={manual.name} onChange={(event) => setManual({ ...manual, name: event.target.value })} />{usesGrades ? <TextField label="Khối" required select value={manual.grade} onChange={(event) => setManual({ ...manual, grade: event.target.value })}>{grades.map((grade) => <MenuItem key={grade} value={grade}>Khối {grade}</MenuItem>)}</TextField> : null}<TextField label="Sĩ số dự kiến" type="number" value={manual.studentCount} onChange={(event) => setManual({ ...manual, studentCount: Number(event.target.value) || 0 })} /></Box> : null}
-          {source === 1 ? <Paper sx={{ bgcolor: "background.default", borderStyle: "dashed", p: 3, textAlign: "center" }} variant="outlined"><input ref={fileRef} accept=".xlsx,.xls,.csv" hidden onChange={readExcel} type="file" /><FileUploadRoundedIcon color="primary" /><Typography sx={{ fontWeight: 600, mt: 1 }}>File gồm: {usesGrades ? "Tên lớp, Khối, Sĩ số" : "Tên lớp, Sĩ số"}</Typography><Typography color="text.secondary" variant="body2">Hệ thống tự nhận diện cột, hoặc tự động trích xuất các lớp từ sổ điểm danh nhiều sheet.</Typography><Button disabled={loading} onClick={() => fileRef.current?.click()} sx={{ mt: 2 }} variant="outlined">Chọn file lớp</Button></Paper> : null}
+          {source === 1 ? <Paper sx={{ bgcolor: "background.default", borderStyle: "dashed", p: 3, textAlign: "center" }} variant="outlined"><input ref={fileRef} accept=".xlsx,.xls,.csv" hidden onChange={readExcel} type="file" /><FileUploadRoundedIcon color="primary" /><Typography sx={{ fontWeight: 600, mt: 1 }}>Danh sách học sinh: STT, Họ và tên, Ngày sinh, Lớp (Mã HS nếu có)</Typography><Typography color="text.secondary" variant="body2">Lớp và sĩ số được lấy từ cột Lớp. Chỉ tạo lớp: file gồm {usesGrades ? "Tên lớp, Khối, Sĩ số" : "Tên lớp, Sĩ số"}. Để trống Mã HS thì hệ thống tự cấp.</Typography><Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "center", mt: 2 }}><Button disabled={loading} onClick={() => fileRef.current?.click()} variant="outlined">Chọn file lớp</Button><Button onClick={() => void downloadTemplate()} startIcon={<FileDownloadRoundedIcon />} variant="text">Tải file mẫu</Button></Box></Paper> : null}
           {source === 2 ? <Box sx={{ alignItems: { xs: "stretch", sm: "center" }, display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1.5 }}><TextField fullWidth label="Đường dẫn Google Sheets" value={url} onChange={(event) => setUrl(event.target.value)} /><Button disabled={loading || !url.trim()} onClick={readSheet} sx={{ minWidth: 150 }} variant="contained">Đọc dữ liệu</Button></Box> : null}
           {loading ? <PreviewSkeleton /> : null}
           {!loading && message ? (
