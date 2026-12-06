@@ -53,14 +53,15 @@ export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
     schoolType: fromApiSchoolType(workspace.school.schoolType),
     status: fromApiStatus(workspace.school.status),
     joinedAt: "",
-    classes: workspace.classes.map((classroom) => ({
+    // An archived class keeps its students on record but leaves the school's working list.
+    classes: workspace.classes.filter((classroom) => classroom.status?.toUpperCase() !== "ARCHIVED").map((classroom) => ({
       id: classroom.id,
       name: classroom.name,
       grade: classroom.grade ?? "",
       homeroomTeacher: classroom.homeroomTeacher ?? "Chưa phân công",
       studentCount: classroom.studentCount,
       status: classroom.status ?? "",
-      version: undefined,
+      version: classroom.version != null ? Number(classroom.version) : undefined,
     })),
     grades: workspace.grades.map((grade) => grade.gradeCode.replace(/^GRADE[-_]?/i, "")),
     subjects: workspace.subjects.map((subject) => ({

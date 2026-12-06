@@ -178,7 +178,7 @@ export type OperationsWorkspace = {
   };
   academicYears: Array<Omit<SchoolAcademicYearRecord, "version"> & { version: string | number }>;
   grades: SchoolGradeRecord[];
-  classes: Array<{ id: string; name: string; grade?: string | null; homeroomTeacher?: string | null; studentCount: number; status?: string | null }>;
+  classes: Array<{ id: string; name: string; grade?: string | null; homeroomTeacher?: string | null; studentCount: number; status?: string | null; version?: string | null }>;
   subjects: Array<{ id: string; name: string; code?: string | null; studentCount: number; teacherCount: number }>;
   permissions: SchoolPermissions;
 };
