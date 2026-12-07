@@ -10,9 +10,9 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const tone = (delta: number) => (delta > 0 ? t.statusTint.success : delta < 0 ? t.statusTint.error : t.statusTint.neutral);
 
-/** "+17 LP" in green, "−20 LP" in red. */
+/** "+17 XP" in green, "−20 XP" in red. */
 export function LpDelta({ delta }: { delta: number }) {
-  return <Typography component="span" variant="subtitle2" sx={{ color: tone(delta).dot, fontWeight: "fontWeightBold", whiteSpace: "nowrap" }}>{`${formatLpDelta(delta)} LP`}</Typography>;
+  return <Typography component="span" variant="subtitle2" sx={{ color: tone(delta).dot, fontWeight: "fontWeightBold", whiteSpace: "nowrap" }}>{`${formatLpDelta(delta)} XP`}</Typography>;
 }
 
 function ReasonChip({ reason }: { reason: RankLpChange["reasons"][number] }) {
@@ -20,18 +20,22 @@ function ReasonChip({ reason }: { reason: RankLpChange["reasons"][number] }) {
   return <Box component="span" sx={{ bgcolor: tint.bg, borderRadius: `${t.radius.chip}px`, color: tint.color, px: 1, typography: "caption", whiteSpace: "nowrap" }}>{reasonLabel(reason)}</Box>;
 }
 
-// The LP table as the backend computes it (spec "Mỗi bài tính một lần").
+// The XP table as the backend computes it (erg-spring RankEngine: ACCURACY_XP, SPEED_XP, ON_TIME, REDO, LATE, RUSHED, MISSED).
 const LP_RULES = [
-  ["Nộp bài", "4 × điểm − 15, làm tròn: điểm 10 → +25, 8 → +17, 5 → +5; dưới 3,75 điểm bị trừ, thấp nhất −15", "−15 … +25"],
+  ["Làm đúng", "50 × tỉ lệ câu đúng, làm tròn: đúng hết → +50, đúng một nửa → +25", "0 … +50"],
+  ["Làm nhanh", "đúng từ 80% và làm nhanh hơn thời gian dự kiến (thời gian làm bài, hoặc 1 phút/câu)", "0 … +15"],
+  ["Nộp đúng hạn", "nộp trước hạn của bài", "+10"],
+  ["Làm lại đúng hết", "bài luyện tập làm lại và đúng hết, một lần mỗi bài", "+10"],
   ["Nộp trễ", "nộp sau hạn của bài", "−20"],
-  ["Nộp bừa", "làm quá nhanh (dưới 30% thời gian, hoặc dưới 15 giây/câu khi không giới hạn giờ) và dưới 8 điểm", "−10"],
-  ["Bỏ bài", "hết hạn mà chưa nộp; luôn bị trừ nhiều nhất", "−50"],
+  ["Nộp vội", "làm quá nhanh (dưới 30% thời gian, hoặc dưới 15 giây/câu khi không giới hạn giờ) và dưới 8 điểm", "−10"],
+  ["Bỏ bài", "hết hạn mà chưa nộp", "−50"],
+  ["XP mỗi cấp", "Gỗ 100 · Sắt 150 · Đồng 200 · Bạc 300 · Vàng 400 · Bạch kim 500 · Kim cương 600", "100 … 600"],
 ] as const;
 
 export function RankRulesCard() {
   return (
     <Box sx={cardSx}>
-      <Typography variant="h6" sx={{ mb: 1.5 }}>Cách tính LP</Typography>
+      <Typography variant="h6" sx={{ mb: 1.5 }}>Cách tính XP</Typography>
       <Box component="table" sx={{ borderCollapse: "collapse", width: "100%", "& td": { borderTop: 1, borderColor: t.color.divider, py: 1, verticalAlign: "top" } }}>
         <tbody>
           {LP_RULES.map(([name, when, lp]) => (
@@ -44,18 +48,18 @@ export function RankRulesCard() {
         </tbody>
       </Box>
       <Typography sx={{ ...t.type.small, color: "text.secondary", mt: 1.5 }}>
-        Mỗi bài chỉ tính lần nộp đầu tiên; bài cần giáo viên chấm được tính LP khi có điểm. Đủ 100 LP lên cấp; dưới 0 LP xuống cấp và còn 75 LP (Gỗ 4 thì giữ 0 LP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Học sinh mới làm 3 bài định vị; sang mùa mới tụt 1 bậc, về cấp 4, không định vị lại.
+        Tính từ ngày 07/12/2026; mỗi bài chỉ tính lần nộp đầu tiên, bài cần giáo viên chấm được tính XP khi có điểm. Ai cũng bắt đầu từ Gỗ 4, 0 XP. Đủ XP của cấp thì lên cấp; ở cấp 1 đủ XP thì vào chuỗi thăng hạng: thắng 2 trong 3 bài (mỗi bài từ 8 điểm) để lên bậc mới, thua thì về nửa thanh XP. Dưới 0 XP xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Sang mùa mới tụt 1 bậc, về cấp 4, 0 XP.
       </Typography>
     </Box>
   );
 }
 
-/** "Lịch sử LP": the latest changes, newest first, each with its reasons. */
+/** "Lịch sử XP": the latest changes, newest first, each with its reasons. */
 export function RankHistoryCard({ changes }: { changes: readonly RankLpChange[] }) {
   return (
-    <Box component="section" aria-label="Lịch sử LP" sx={cardSx}>
-      <Typography variant="h6" sx={{ mb: 1 }}>Lịch sử LP</Typography>
-      {changes.length === 0 ? <Typography sx={{ ...t.type.small, color: "text.secondary" }}>Chưa có bài nào được tính LP trong mùa này.</Typography> : (
+    <Box component="section" aria-label="Lịch sử XP" sx={cardSx}>
+      <Typography variant="h6" sx={{ mb: 1 }}>Lịch sử XP</Typography>
+      {changes.length === 0 ? <Typography sx={{ ...t.type.small, color: "text.secondary" }}>Chưa có bài nào được tính XP trong mùa này.</Typography> : (
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
           {changes.map((change) => {
             const tier = asTier(change.tierKey);
@@ -64,7 +68,7 @@ export function RankHistoryCard({ changes }: { changes: readonly RankLpChange[] 
                 <Box sx={{ display: "grid", flex: 1, gap: 0.5, minWidth: 0 }}>
                   <Typography noWrap variant="subtitle2">{change.assignmentTitle ?? reasonLabel({ reason: change.reasons[0]?.reason ?? "", delta: 0 })}</Typography>
                   <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>{change.reasons.map((reason, i) => <ReasonChip key={`${reason.reason}-${i}`} reason={reason} />)}</Box>
-                  <Typography variant="caption" sx={{ color: "text.secondary" }}>{`${formatDateVi(change.at)}${tier ? ` · ${tierLabel(tier, change.division)} · ${change.lpAfter} LP` : ""}`}</Typography>
+                  <Typography variant="caption" sx={{ color: "text.secondary" }}>{`${formatDateVi(change.at)}${tier ? ` · ${tierLabel(tier, change.division)} · ${change.lpAfter} XP` : ""}`}</Typography>
                 </Box>
                 <LpDelta delta={change.delta} />
               </Box>

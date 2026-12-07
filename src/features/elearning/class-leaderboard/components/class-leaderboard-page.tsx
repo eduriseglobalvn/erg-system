@@ -27,6 +27,7 @@ import {
   type LeaderboardPeriod,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
+import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
 import { LEADERBOARD_PERIODS, leaderboardPeriodLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -47,6 +48,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const [picked, setPicked] = useState({ scopeKey, classId: "" });
   const pickedClassId = picked.scopeKey === scopeKey ? picked.classId : "";
   const [period, setPeriod] = useState<LeaderboardPeriod>("WEEK");
+  const [view, setView] = useState<"xp" | "rank">("xp");
 
   const allClasses = useQuery({
     queryKey: classLeaderboardKeys.classes(portal, schoolId),
@@ -98,9 +100,15 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               sx={{ maxWidth: 320, width: "100%" }}
               value={classId}
             />
-            <Tabs aria-label="Kỳ thi đua" value={period} onChange={(_, value: LeaderboardPeriod) => setPeriod(value)} sx={ergSegmentedTabsSx}>
-              {LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={leaderboardPeriodLabel(value)} />)}
+            <Tabs aria-label="Bảng" value={view} onChange={(_, value: "xp" | "rank") => setView(value)} sx={ergSegmentedTabsSx}>
+              <Tab value="xp" label="XP thi đua" />
+              <Tab value="rank" label="Bậc xếp hạng" />
             </Tabs>
+            {view === "xp" ? (
+              <Tabs aria-label="Kỳ thi đua" value={period} onChange={(_, value: LeaderboardPeriod) => setPeriod(value)} sx={ergSegmentedTabsSx}>
+                {LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={leaderboardPeriodLabel(value)} />)}
+              </Tabs>
+            ) : null}
             <FormControlLabel
               control={(
                 <Switch
@@ -122,11 +130,13 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
         </Stack>
       ) : !classId ? (
         <ErgEmptyState icon={<LeaderboardRoundedIcon />} title="Chưa có lớp nào" description="Bạn chưa phụ trách lớp nào." />
+      ) : view === "rank" ? (
+        <ClassRankSummary portal={portal} classId={classId} schoolId={schoolId} />
       ) : entries.length ? (
         <Stack spacing={1.5}>
           <ClassLeaderboardTable entries={entries} />
           {entries.some((entry) => entry.tierKey) ? null : (
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có học sinh nào được xếp bậc — bậc được cập nhật mỗi thứ Hai.</Typography>
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có học sinh nào được xếp bậc — bậc được cập nhật ngay sau mỗi lần nộp bài.</Typography>
           )}
         </Stack>
       ) : (

@@ -36,7 +36,7 @@ const studentGuide: HelpGuide = {
         { text: "Vào «Điểm số» để xem điểm các bài đã nộp." },
         { text: "Bài đã nộp cũng nằm ở mục «Bài tập», thẻ «Đã nộp»." },
         { text: "Nhấn vào một bài, rồi nhấn «Xem bài làm» để xem câu đúng, câu sai." },
-        { text: "Vào «Rank» để xem bậc, LP và thứ hạng của em trong khối." },
+        { text: "Vào «Rank» để xem bậc, XP và thứ hạng của em trong khối." },
       ],
     },
     {

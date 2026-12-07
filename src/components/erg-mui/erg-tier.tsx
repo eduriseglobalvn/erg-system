@@ -1,28 +1,11 @@
-import type { ReactNode } from "react";
-import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
-import DiamondRoundedIcon from "@mui/icons-material/DiamondRounded";
-import ForestRoundedIcon from "@mui/icons-material/ForestRounded";
-import HardwareRoundedIcon from "@mui/icons-material/HardwareRounded";
-import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
+import { useId, useMemo, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 
 import { TIER_NAMES, type TierKey } from "@/domain/student-tier/tiers";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { RANK_EMBLEM_ID_MARKER, rankEmblemMarkup, type RankEmblemTier } from "@/themes/erg-rank-emblem-art";
 
 const tk = ergEnterpriseTokens;
-
-const TIER_ICON = {
-  go: ForestRoundedIcon,
-  sat: HardwareRoundedIcon,
-  dong: ShieldRoundedIcon,
-  bac: ShieldRoundedIcon,
-  vang: StarRoundedIcon,
-  bk: AutoAwesomeRoundedIcon,
-  kc: DiamondRoundedIcon,
-  ct: WorkspacePremiumRoundedIcon, // spec Q2: no crown icon in MUI
-} as const;
 
 /**
  * Avatar ring for a tier. Drawn with padding + gradient + box-shadow (no `outline`),
@@ -52,28 +35,20 @@ export function ErgTierFrame({ tier, size, children }: { tier: TierKey | null; s
   );
 }
 
-/** Shield emblem. Height is 1.12x the width, as in the design. */
-export function ErgTierEmblem({ tier, size, label }: { tier: TierKey; size: number; label?: string }) {
-  const Icon = TIER_ICON[tier];
+/** Rank emblem (Rank v2 art): a shield per tier, "td" = Thách đấu. Height is 1.1x the width (viewBox 120x132). */
+export function ErgRankEmblem({ tier, size, label }: { tier: RankEmblemTier; size: number; label?: string }) {
+  // Gradient ids must be unique per instance; useId can hold characters url(#...) does not accept.
+  const uid = `re${useId().replace(/[^\w-]/g, "")}-`;
+  const markup = useMemo(() => rankEmblemMarkup(tier).split(RANK_EMBLEM_ID_MARKER).join(uid), [tier, uid]);
   return (
     <Box
-      aria-label={label ?? TIER_NAMES[tier]}
-      component="span"
+      aria-label={label ?? (tier === "td" ? "Thách đấu" : TIER_NAMES[tier])}
+      component="svg"
+      dangerouslySetInnerHTML={{ __html: markup }}
       role="img"
-      sx={{
-        background: tk.tier[tier].emblem,
-        clipPath: "polygon(50% 0,100% 16%,100% 60%,50% 100%,0 60%,0 16%)",
-        color: tk.tier[tier].ink,
-        display: "inline-grid",
-        height: Math.round(size * 1.12),
-        placeItems: "center",
-        position: "relative",
-        width: size,
-        "&::after": { background: "linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,0) 50%)", content: '""', inset: 0, pointerEvents: "none", position: "absolute" },
-      }}
-    >
-      <Icon sx={{ filter: "drop-shadow(0 1px 0 rgba(0,0,0,.25))", fontSize: Math.round(size * 0.46), position: "relative", zIndex: 1 }} />
-    </Box>
+      sx={{ display: "inline-block", filter: "drop-shadow(0 2px 3px rgba(16,24,40,.18))", flexShrink: 0, height: Math.round(size * 1.1), overflow: "visible", width: size }}
+      viewBox="0 0 120 132"
+    />
   );
 }
 

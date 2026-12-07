@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatLpDelta, lpProgress, nextRankStep, placementLabel, rankLpLabel, reasonLabel, unseenChanges } from "@/features/elearning/student-tier/tier-format";
+import { emblemOf, formatLpDelta, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel, reasonLabel, unseenChanges } from "@/features/elearning/student-tier/tier-format";
 
-describe("LP formatting", () => {
-  it("labels a rank with its LP", () => {
-    expect(rankLpLabel("bac", 3, 47)).toBe("Bạc 3 · 47 LP");
-    expect(rankLpLabel("ct", null, 312)).toBe("Cao thủ · 312 LP");
+describe("XP formatting", () => {
+  it("labels a rank with its XP", () => {
+    expect(rankLpLabel("bac", 3, 47)).toBe("Bạc 3 · 47 XP");
+    expect(rankLpLabel("ct", null, 312)).toBe("Cao thủ · 312 XP");
   });
   it("signs deltas with a true minus", () => {
     expect(formatLpDelta(17)).toBe("+17");
@@ -14,14 +14,27 @@ describe("LP formatting", () => {
   });
   it("names every reason", () => {
     expect(reasonLabel({ reason: "LATE", delta: -20 })).toBe("Nộp trễ −20");
-    expect(reasonLabel({ reason: "RUSHED", delta: -10 })).toBe("Nộp bừa −10");
+    expect(reasonLabel({ reason: "RUSHED", delta: -10 })).toBe("Nộp vội −10");
     expect(reasonLabel({ reason: "MISSED", delta: -50 })).toBe("Bỏ bài −50");
-    expect(reasonLabel({ reason: "SUBMIT", delta: 17 })).toBe("Điểm bài +17");
+    expect(reasonLabel({ reason: "ACCURACY", delta: 45 })).toBe("Làm đúng +45");
+    expect(reasonLabel({ reason: "SPEED", delta: 6 })).toBe("Làm nhanh +6");
+    expect(reasonLabel({ reason: "ON_TIME", delta: 10 })).toBe("Nộp đúng hạn +10");
+    expect(reasonLabel({ reason: "REDO", delta: 10 })).toBe("Làm lại đúng hết +10");
     expect(reasonLabel({ reason: "SEASON_RESET", delta: 0 })).toBe("Sang mùa mới");
   });
-  it("counts placement games played", () => {
-    expect(placementLabel(3)).toBe("Định vị 0/3");
-    expect(placementLabel(1)).toBe("Định vị 2/3");
+});
+
+describe("rankStatusLabel", () => {
+  const base = { inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0 };
+  it("shows tier, division and XP", () => {
+    expect(rankStatusLabel({ ...base, tierKey: "dong", division: 2, lp: 45 })).toBe("Đồng 2 · 45 XP");
+  });
+  it("shows the promotion series instead while one runs", () => {
+    expect(rankStatusLabel({ tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2 })).toBe("Chuỗi thăng hạng 1–0, còn 2 bài");
+  });
+  it("starts a new student at Gỗ 4 · 0 XP", () => {
+    expect(rankStatusLabel({ ...base, tierKey: "go", division: 4, lp: 0 })).toBe("Gỗ 4 · 0 XP");
+    expect(rankStatusLabel({ ...base, tierKey: null, division: null, lp: 0 })).toBe("Gỗ 4 · 0 XP");
   });
 });
 
@@ -36,10 +49,23 @@ describe("nextRankStep", () => {
 });
 
 describe("lpProgress", () => {
-  it("fills 0..100 LP and clamps", () => {
+  it("fills 0..100 XP and clamps", () => {
     expect(lpProgress(47)).toBeCloseTo(0.47);
     expect(lpProgress(-5)).toBe(0);
     expect(lpProgress(140)).toBe(1);
+  });
+  it("uses the tier's XP per division", () => {
+    expect(lpProgress(150, "bac")).toBeCloseTo(0.5);
+    expect(lpProgress(300, "kc")).toBeCloseTo(0.5);
+    expect(lpProgress(5000, "ct")).toBe(1);
+  });
+});
+
+describe("emblemOf", () => {
+  it("gives a challenger the Thách đấu emblem and drops unknown tiers", () => {
+    expect(emblemOf("ct", true)).toBe("td");
+    expect(emblemOf("bac")).toBe("bac");
+    expect(emblemOf("xyz", true)).toBeNull();
   });
 });
 

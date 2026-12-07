@@ -43,6 +43,8 @@ export type PlayerDesktopLayoutProps = {
   readyAttempt: Attempt;
   readyQuestion: Question;
   resultDisplay: QuizResultDisplay;
+  /** Shown under the score on the result screen. */
+  resultSummary?: ReactNode;
   reviewingSubmittedAttempt: boolean;
   saveIndicator: ReactNode;
   submitFailed: boolean;
@@ -64,7 +66,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
   const {
     attemptCompleted, canvasStyle, cells, countdownProps, currentIndex, footerMessage, goToInputRef, isCurrentQuestionBookmarked,
     isTestingMode, isTrainingMode, lastResult, questionBody, questionBodyRef, questions, quizTitle, quizMeta, readyAttempt, readyQuestion,
-    resultDisplay, reviewingSubmittedAttempt, saveIndicator, submitFailed, submitting, handleRequestSubmit, handleReviewQuiz,
+    resultDisplay, resultSummary, reviewingSubmittedAttempt, saveIndicator, submitFailed, submitting, handleRequestSubmit, handleReviewQuiz,
     onBackToList, onExit, onJumpToQuestion, onRetry, handleToggleBookmark, setCurrentIndex,
   } = props;
   const showResult = attemptCompleted && !reviewingSubmittedAttempt;
@@ -116,7 +118,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
                 attempt={readyAttempt} questions={questions} resultDisplay={resultDisplay}
                 onReview={handleReviewQuiz}
                 onReviewQuestion={(index) => { handleReviewQuiz(); setCurrentIndex(() => index); }}
-                onRetry={onRetry} onBackToList={onBackToList}
+                onRetry={onRetry} onBackToList={onBackToList} summary={resultSummary}
               />
             ) : questionBody}
           </Box>

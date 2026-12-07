@@ -68,27 +68,32 @@ export const leaderboard = {
 
 const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct"]; // = src/domain/student-tier/tiers TIER_KEYS
 
-// "Rank của bạn" of the canvas sample: Bạc 3 · 47 LP, #12 / 128 in khối 7, shield for 2 more hand-ins.
+// "Rank của bạn" of the canvas sample: Bạc 3 · 47 XP, #12 / 128 in khối 7, shield for 2 more hand-ins.
 export const myRank = {
-  tierKey: "bac", division: 3, lp: 47, placementRemaining: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2,
+  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2,
   season: { key: "2026-HK1", label: "Mùa học kỳ I", startsOn: "2026-09-01", endsOn: "2027-01-15" },
   recentChanges: [
-    { id: "c3", delta: 17, reasons: [{ reason: "SUBMIT", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3 },
-    { id: "c2", delta: -30, reasons: [{ reason: "SUBMIT", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "d4", assignmentTitle: "KHTN: Nguyên tử và phân tử", at: "2026-11-08T15:30:00+07:00", lpAfter: 30, tierKey: "bac", division: 3 },
+    { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3 },
+    { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "d4", assignmentTitle: "KHTN: Nguyên tử và phân tử", at: "2026-11-08T15:30:00+07:00", lpAfter: 30, tierKey: "bac", division: 3 },
     { id: "c1", delta: -30, reasons: [{ reason: "MISSED", delta: -30 }], assignmentId: "o2", assignmentTitle: "Kiểm tra 15 phút: Phân số", at: "2026-11-07T08:00:00+07:00", lpAfter: 60, tierKey: "bac", division: 3 },
   ],
   pendingMove: null,
 };
 
-// "Bảng rank khối": filler names, ordered by tier, division then LP as the server sends it.
+// "Bảng rank khối": filler names, ordered by tier, division then XP as the server sends it.
 const RANK_ROWS: [string, string, number | null, number][] = [
   ["Khánh Thy", "ct", null, 412], ["Đức Huy", "ct", null, 268], ["Gia Bảo", "kc", 1, 80], ["Thảo Linh", "kc", 3, 35], ["Quang Hải", "bk", 2, 66],
   ["Ngọc Vy", "vang", 1, 90], ["Lan Chi", "vang", 4, 12], ["Tuấn Kiệt", "bac", 1, 75], ["Phương Anh", "bac", 2, 40], ["Bảo Ngọc", "bac", 2, 18], ["Hoàng Minh", "bac", 3, 52],
   ["Nguyễn Minh Anh", "bac", 3, 47],
 ];
 export const gradeRankBoard = RANK_ROWS.map(([name, tierKey, division, lp], i) => ({
-  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey,
+  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey, schoolName: null, className: `7A${(i % 3) + 1}`,
 }));
+/** Cao thủ khối 7 across schools; the viewer (Bạc 3) is appended below them. */
+export const masterRankBoard = [
+  ...gradeRankBoard.filter((row) => row.tierKey === "ct").map((row, i) => ({ ...row, rank: i + 1, schoolName: ["THCS Nguyễn Du", "THCS Lê Lợi"][i % 2] })),
+  ...gradeRankBoard.filter((row) => row.isViewer).map((row) => ({ ...row, schoolName: "THCS Nguyễn Du" })),
+];
 
 export const myFrames = {
   selected: "dong",
@@ -103,5 +108,6 @@ export const graphQlFixtures: Record<string, unknown> = {
   ElearningStudentDashboard: { elearning: { studentDashboard: dashboard } },
   ElearningMyRank: { elearning: { myRank } },
   ElearningGradeRankBoard: { elearning: { gradeRankBoard } },
+  ElearningMasterRankBoard: { elearning: { masterRankBoard } },
   ElearningMyFrames: { elearning: { myFrames } },
 };
