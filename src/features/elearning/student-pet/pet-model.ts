@@ -45,8 +45,11 @@ export function petLine(mood: PetMood): string {
   }
 }
 
-/** Hand-ins still needed at the best rate (+20° each) to reach 100°. */
-export const handInsToHatch = (warmth: number) => Math.max(0, Math.ceil((100 - warmth) / 20));
+/** The egg hatches at this warmth (PetEngine.HATCH). */
+export const HATCH_WARMTH = 30;
+
+/** Hand-ins still needed at the best rate (+2° each) to hatch. */
+export const handInsToHatch = (warmth: number) => Math.max(0, Math.ceil((HATCH_WARMTH - warmth) / 2));
 
 /** Progress inside the current stage, 0..100 (100 at the last stage). */
 export function stageProgress(pet: Pick<StudentPet, "growth" | "stageFrom" | "nextStageAt">): number {

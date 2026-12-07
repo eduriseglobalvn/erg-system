@@ -7,16 +7,16 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui";
 import type { PetEvent, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { handInsToHatch, MOOD_LABELS, petLine, petMood, signed, speciesName, STAGE_NAMES, stageProgress } from "@/features/elearning/student-pet/pet-model";
+import { HATCH_WARMTH, handInsToHatch, MOOD_LABELS, petLine, petMood, signed, speciesName, STAGE_NAMES, stageProgress } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { pet: StudentPet; feeding: boolean; onFeed: () => void; onHideToday: () => void; onClose: () => void; onDoAssignments: () => void };
 
+// PetEngine: (8 on time + score×0.8 + 4 early) ÷ 10, rounded up.
 const WARMTH_RULES = [
-  ["Nộp đúng hạn", "+8°"],
-  ["Điểm cao (từ 8 điểm: đủ +8°)", "tới +8°"],
-  ["Nộp sớm trong 24 giờ đầu", "+4°"],
-  ["Bỏ bài: trứng nguội đi", "−10°"],
+  ["Nộp đúng hạn", "+2°"],
+  ["Đúng hạn nhưng dưới 3,2 điểm, hoặc nộp trễ", "+1°"],
+  ["Bỏ bài: trứng nguội đi", "−1°"],
 ] as const;
 
 const Bar = ({ value, label }: { value: number; label: string }) => (
@@ -66,9 +66,9 @@ export function PetPanel({ pet, feeding, onFeed, onHideToday, onClose, onDoAssig
             </>
           ) : (
             <>
-              <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}> / 100°</Box></Typography>
-              <Bar value={pet.warmth} label="Độ ấm của trứng" />
-              <Typography variant="body2" color="text.secondary">Đủ 100° trứng sẽ nở. Còn khoảng {handInsToHatch(pet.warmth)} bài.</Typography>
+              <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}> / {HATCH_WARMTH}°</Box></Typography>
+              <Bar value={(pet.warmth / HATCH_WARMTH) * 100} label="Độ ấm của trứng" />
+              <Typography variant="body2" color="text.secondary">Đủ {HATCH_WARMTH}° trứng sẽ nở. Còn khoảng {handInsToHatch(pet.warmth)} bài.</Typography>
             </>
           )}
         </Stack>
