@@ -15,6 +15,7 @@ import { buildFooterMessage, buildTakingCells, pickChoiceAnswer } from "@/compon
 import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player-shell-styles";
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
 import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
+import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
 import type { QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
@@ -166,10 +167,15 @@ export function PlayerReadyView({
     );
   }
 
+  const quizPet = attemptCompleted ? null : (
+    <QuizPet training={isTrainingMode} questionId={readyQuestion.id} result={lastResult} countdown={countdownProps} />
+  );
+
   if (isMobile) {
     return (
       <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell">
         <MobilePlayerShell {...mobileShellProps} />
+        {quizPet}
         {submitDialog}
         <TimeUpOverlay phase={timeUpPhase} onRetry={retryTimeUpSubmit} />
       </QuizThemeSurface>
@@ -194,6 +200,7 @@ export function PlayerReadyView({
         setCurrentIndex={setCurrentIndex} submitCurrentTrainingQuestion={submitCurrentTrainingQuestion}
       />
 
+      {quizPet}
       {submitDialog}
       <TimeUpOverlay phase={timeUpPhase} onRetry={retryTimeUpSubmit} />
     </QuizThemeSurface>

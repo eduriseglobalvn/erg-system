@@ -9,18 +9,29 @@ import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure, PetSprite } from "@/features/elearning/student-pet/components/pet-art";
 import { PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
+import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
+import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
-import { HATCH_WARMTH, hideToday, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
+import { HATCH_WARMTH, HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood } from "@/features/elearning/student-pet/pet-model";
+import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void };
 
-/** Mount once in the student shell: the floating PET (egg until the hatch), its care panel and the one-time species choice. */
+const SIZE = 96;
+const HEIGHT = SIZE + 26; // button + chip below it
+
+const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : `${pet.warmth}° / ${HATCH_WARMTH}°`);
+
+/** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
 export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(() => isHiddenToday(accountId));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [chooseDismissed, setChooseDismissed] = useState(false);
+  const [collection, setCollection] = useState(false);
+  const [leftClosed, setLeftClosed] = useState(false);
+  const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
   const feed = useMutation({ mutationFn: feedPet, onSuccess: store });
@@ -32,6 +43,9 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
   const data = pet.data;
   if (hidden || !data) return null;
   const close = () => setAnchor(null);
+  const doAssignments = () => { close(); setCollection(false); onDoAssignments(); };
+  const left = data.leftPet && !leftClosed && !leftSeen(accountId, data.leftPet.at) ? data.leftPet : null;
+  const closeLeft = () => { if (data.leftPet) markLeftSeen(accountId, data.leftPet.at); setLeftClosed(true); };
   const panel = (
     <PetPanel
       pet={data}
@@ -39,37 +53,72 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
       onFeed={() => feed.mutate()}
       onClose={close}
       onHideToday={() => { hideToday(accountId); close(); setHidden(true); }}
-      onDoAssignments={() => { close(); onDoAssignments(); }}
+      onDoAssignments={doAssignments}
+      onShowCollection={() => { close(); setCollection(true); }}
     />
   );
+  const hungry = data.hatched && data.fullness < HUNGRY_BELOW;
 
   return (
     <>
       <PetSprite />
-      <ButtonBase
-        aria-label={data.hatched ? "Mở PET của bạn" : `Mở trứng đang ấp, ${data.warmth} trên ${HATCH_WARMTH} độ`}
-        aria-haspopup="dialog"
-        // Until a species is chosen the button brings the choice back.
-        onClick={(e) => (data.hatched && !data.species ? setChooseDismissed(false) : setAnchor(e.currentTarget))}
+      <Box
+        {...handlers}
         sx={{
           position: "fixed",
-          right: { xs: 16, md: 24 },
-          bottom: mobile ? ergMobileDockClearance(12) : 24,
           zIndex: (theme) => theme.zIndex.speedDial,
-          width: 64,
-          height: 64,
-          borderRadius: "50%",
-          bgcolor: "background.paper",
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: tokens.shadow.float,
-          "@keyframes petBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },
-          animation: "petBob 2.4s ease-in-out infinite",
-          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 0.5,
+          width: SIZE,
+          touchAction: "none",
+          ...(position ? { left: position.x, top: position.y } : { right: { xs: 16, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
         }}
       >
-        <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={52} mood={petMood(data)} />
-      </ButtonBase>
+        <ButtonBase
+          aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${data.warmth} trên ${HATCH_WARMTH} độ`}
+          aria-haspopup="dialog"
+          onClick={(e) => {
+            if (consumeDrag()) return;
+            // Until a species is chosen the button brings the choice back.
+            if (data.hatched && !data.species) setChooseDismissed(false);
+            else setAnchor(e.currentTarget);
+          }}
+          sx={{
+            width: SIZE,
+            height: SIZE,
+            borderRadius: "50%",
+            bgcolor: "background.paper",
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: tokens.shadow.float,
+            cursor: "grab",
+            "@keyframes petBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },
+            animation: "petBob 2.4s ease-in-out infinite",
+            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+          }}
+        >
+          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} />
+        </ButtonBase>
+        <Box
+          component="span"
+          sx={{
+            ...tokens.type.smallStrong,
+            px: 1,
+            py: 0.25,
+            borderRadius: tokens.radius.chip,
+            border: "1px solid",
+            borderColor: hungry ? tokens.statusTint.warning.dot : "divider",
+            bgcolor: hungry ? tokens.statusTint.warning.bg : "background.paper",
+            color: hungry ? tokens.statusTint.warning.color : "text.primary",
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+          }}
+        >
+          {chipText(data)}
+        </Box>
+      </Box>
       {mobile ? (
         <Drawer anchor="bottom" open={Boolean(anchor)} onClose={close} slotProps={{ paper: { sx: { borderTopLeftRadius: `${tokens.radius.shell}px`, borderTopRightRadius: `${tokens.radius.shell}px`, maxHeight: "85vh" } } }}>
           <Box role="dialog" aria-label="PET">{panel}</Box>
@@ -79,14 +128,16 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
           open={Boolean(anchor)}
           anchorEl={anchor}
           onClose={close}
-          anchorOrigin={{ vertical: "top", horizontal: "right" }}
-          transformOrigin={{ vertical: "bottom", horizontal: "right" }}
-          slotProps={{ paper: { role: "dialog", "aria-label": "PET", sx: { mt: -1, borderRadius: `${tokens.radius.shell}px`, boxShadow: tokens.shadow.float } } }}
+          anchorOrigin={{ vertical: "top", horizontal: "center" }}
+          transformOrigin={{ vertical: "bottom", horizontal: "center" }}
+          slotProps={{ paper: { role: "dialog", "aria-label": "PET", sx: { mt: -1, maxHeight: "calc(100vh - 32px)", borderRadius: `${tokens.radius.shell}px`, boxShadow: tokens.shadow.float } } }}
         >
           {panel}
         </Popover>
       )}
-      {data.hatched && !data.species ? (
+      <PetCollectionDialog open={collection} warmth={data.warmth} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
+      {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
+      {!left && data.hatched && !data.species ? (
         <PetChooseDialog
           open={!chooseDismissed}
           pet={data}
