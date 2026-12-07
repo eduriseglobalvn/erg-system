@@ -10,7 +10,7 @@ import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "
 import { PetFigure, PetSprite } from "@/features/elearning/student-pet/components/pet-art";
 import { PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
-import { hideToday, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
+import { HATCH_WARMTH, hideToday, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void };
@@ -47,7 +47,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
     <>
       <PetSprite />
       <ButtonBase
-        aria-label={data.hatched ? "Mở PET của bạn" : `Mở trứng đang ấp, ${data.warmth} trên 100 độ`}
+        aria-label={data.hatched ? "Mở PET của bạn" : `Mở trứng đang ấp, ${data.warmth} trên ${HATCH_WARMTH} độ`}
         aria-haspopup="dialog"
         // Until a species is chosen the button brings the choice back.
         onClick={(e) => (data.hatched && !data.species ? setChooseDismissed(false) : setAnchor(e.currentTarget))}

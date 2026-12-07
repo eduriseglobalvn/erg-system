@@ -14,7 +14,7 @@ describe("pet model", () => {
   });
 
   it("counts hand-ins left, stage progress and signed deltas", () => {
-    expect([0, 62, 81, 100].map(handInsToHatch)).toEqual([5, 2, 1, 0]);
+    expect([0, 7, 28, 29, 30].map(handInsToHatch)).toEqual([15, 12, 1, 1, 0]);
     expect(stageProgress({ growth: 120, stageFrom: 60, nextStageAt: 180 })).toBe(50);
     expect(stageProgress({ growth: 1300, stageFrom: 1200, nextStageAt: null })).toBe(100);
     expect([signed(20, "°"), signed(-10, "°"), signed(8, " lớn")]).toEqual(["+20°", "−10°", "+8 lớn"]);
