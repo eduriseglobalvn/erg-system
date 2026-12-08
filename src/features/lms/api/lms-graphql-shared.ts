@@ -42,6 +42,8 @@ export type LmsAssignment = {
   submittedCount?: number | null;
   /** training | testing (teacher homework list only). */
   kind?: string | null;
+  /** When students may start (teacher homework list only); null = open from creation. */
+  startAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };

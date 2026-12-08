@@ -191,6 +191,8 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Giảng dạy", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
   { group: "Giảng dạy", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
   { group: "Giảng dạy", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
+  { group: "Giảng dạy", icon: <SportsEsportsRoundedIcon />, label: "Trò chơi", path: teacherPath("/games") },
+  { group: "Giảng dạy", icon: <FolderRoundedIcon />, label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { tag: RESOURCES_COMING_SOON_BADGE }) },
   { group: "Chấm công", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests"), tone: "success" },
   { group: "Chấm công", icon: <CalendarViewMonthRoundedIcon />, label: "Công của tôi", path: teacherPath("/timekeeping/timesheet"), tone: "success" },
   { group: "Trợ giúp", icon: <HelpOutlineRoundedIcon />, label: "Hướng dẫn", path: teacherPath("/help") },

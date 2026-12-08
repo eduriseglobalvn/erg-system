@@ -19,14 +19,6 @@ import type { ExerciseBankController } from "../use-exercise-bank-controller";
 import { FilterSelect } from "./filter-select";
 
 export function ExerciseListToolbar({ controller }: { controller: ExerciseBankController }) {
-  const hasActiveFilters =
-    controller.searchTerm.trim() !== "" ||
-    controller.subjectFilter !== allExerciseFilter ||
-    controller.levelFilter !== allExerciseFilter ||
-    controller.difficultyFilter !== allExerciseFilter ||
-    controller.typeFilter !== allExerciseFilter ||
-    controller.sourceFilter !== "all";
-
   const statusTabs: Array<{
     id: ExerciseStatus | typeof allExerciseFilter;
     label: string;
@@ -105,7 +97,25 @@ export function ExerciseListToolbar({ controller }: { controller: ExerciseBankCo
       </Box>
 
       {/* Hàng 2: Bộ lọc phân loại */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, pt: 1, borderTop: 1, borderColor: "divider" }}>
+      <Box sx={{ pt: 1, borderTop: 1, borderColor: "divider" }}>
+        <ExerciseFilterSelects controller={controller} />
+      </Box>
+    </Box>
+  );
+}
+
+/** Source, subject, level, type and difficulty selects plus «Đặt lại»; shared by the desktop toolbar and the phone list. */
+export function ExerciseFilterSelects({ controller }: { controller: ExerciseBankController }) {
+  const hasActiveFilters =
+    controller.searchTerm.trim() !== "" ||
+    controller.subjectFilter !== allExerciseFilter ||
+    controller.levelFilter !== allExerciseFilter ||
+    controller.difficultyFilter !== allExerciseFilter ||
+    controller.typeFilter !== allExerciseFilter ||
+    controller.sourceFilter !== "all";
+
+  return (
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25 }}>
         <FilterSelect
           value={controller.sourceFilter}
           onChange={(val) => controller.setSourceFilter(val as "all" | ExerciseSource)}
@@ -153,6 +163,5 @@ export function ExerciseListToolbar({ controller }: { controller: ExerciseBankCo
           </Button>
         ) : null}
       </Box>
-    </Box>
   );
 }

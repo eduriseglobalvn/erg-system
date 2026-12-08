@@ -1,3 +1,5 @@
+import { useMemo, useState } from "react";
+import FilterListIcon from "@mui/icons-material/FilterList";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import Box from "@mui/material/Box";
@@ -23,6 +25,10 @@ import {
 import type { ExerciseBankController } from "./use-exercise-bank-controller";
 import { CreateExerciseDialog } from "./create-exercise-dialog";
 import { ExerciseSharingSwitch } from "./exercise-sharing-switch";
+import { ExerciseQuestionDetailDialog } from "./exercise-question-detail-dialog";
+import { ExerciseFilterSelects } from "./desktop-view/exercise-list-toolbar";
+import { selectExerciseQuestions } from "./desktop-view/select-exercise-questions";
+import { useAllQuestionBankQuestionsQuery } from "@/features/question-bank/api/question-bank-query";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -42,6 +48,8 @@ export function MobileExerciseBankView({
     { id: "draft", label: "Nháp" },
     { id: "archived", label: "Lưu trữ" },
   ];
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [questionsOpen, setQuestionsOpen] = useState(false);
 
   return (
     <Box sx={{ minHeight: "100%", bgcolor: "background.default", px: 1.5, pb: 2, pt: 1.5, color: "text.primary" }}>
@@ -81,12 +89,22 @@ export function MobileExerciseBankView({
               </Button>
             );
           })}
+          <Button
+            variant="outlined"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+            startIcon={<FilterListIcon fontSize="small" />}
+            sx={{ flexShrink: 0, height: 36, borderRadius: 999, px: 2, borderColor: filtersOpen ? "primary.main" : "divider", color: filtersOpen ? "primary.main" : "text.secondary", fontWeight: "fontWeightBold" }}
+          >
+            Bộ lọc
+          </Button>
           {onOpenPortable ? (
             <Button variant="outlined" onClick={onOpenPortable} sx={{ flexShrink: 0, height: 36, borderRadius: 999, px: 2, borderColor: "divider", color: "text.secondary", fontWeight: "fontWeightBold" }}>
               Gói offline
             </Button>
           ) : null}
         </Box>
+        {filtersOpen ? <Box sx={{ mt: 1 }}><ExerciseFilterSelects controller={controller} /></Box> : null}
       </Box>
 
       <Box sx={{ mt: 1.5, display: "grid", gap: 1.5 }}>
@@ -144,6 +162,7 @@ export function MobileExerciseBankView({
             </Button>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 1 }}>
               <Button variant="text" size="small" disabled={controller.saving} onClick={() => void controller.duplicateExercise(controller.selectedExercise.id)} sx={{ minHeight: 36 }}>Nhân bản</Button>
+              <Button variant="text" size="small" onClick={() => setQuestionsOpen(true)} sx={{ minHeight: 36 }}>Xem câu hỏi</Button>
               <Button variant="text" size="small" onClick={() => controller.openEditDialog(controller.selectedExercise)} sx={{ minHeight: 36 }}>Sửa</Button>
               {controller.selectedExercise.source === "teacher" ? (
                 <Button variant="text" size="small" color="error" onClick={() => controller.setExerciseToDelete(controller.selectedExercise)} sx={{ minHeight: 36 }}>Xoá</Button>
@@ -154,6 +173,7 @@ export function MobileExerciseBankView({
         </Box>
       ) : null}
 
+      {questionsOpen ? <MobileQuestionViewer controller={controller} onAssign={onAssign} onClose={() => setQuestionsOpen(false)} /> : null}
       <CreateExerciseDialog
         open={controller.createDialogOpen}
         onClose={() => {
@@ -176,6 +196,13 @@ export function MobileExerciseBankView({
       />
     </Box>
   );
+}
+
+/** The desktop question viewer; mounted only when opened so a phone does not load the whole question bank up front. */
+function MobileQuestionViewer({ controller, onAssign, onClose }: { controller: ExerciseBankController; onAssign: (exerciseTitle: string) => void; onClose: () => void }) {
+  const { data } = useAllQuestionBankQuestionsQuery();
+  const questions = useMemo(() => selectExerciseQuestions(controller.selectedExercise, data?.questions ?? []), [controller.selectedExercise, data]);
+  return <ExerciseQuestionDetailDialog exercise={controller.selectedExercise} onAssign={onAssign} onClose={onClose} onEdit={controller.openEditDialog} open questions={questions} />;
 }
 
 // Cards are border-only (CLAUDE.md); radius.card = 14.

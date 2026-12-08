@@ -13,6 +13,7 @@ import {
   lmsReadPersistMeta,
   useCreateLmsAssignmentMutation,
 } from "@/features/lms/api/lms-assignment-command-query";
+import { useClassLevelIds } from "@/features/lms/api/class-subject-options";
 import { loadReassignPreview } from "@/features/lms/api/lms-assignment-command-api";
 import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import { buildAvailableSubjects } from "@/features/lms/components/assign-homework-controller/build-available-subjects";
@@ -23,6 +24,7 @@ import { useGradeTargeting } from "@/features/lms/components/assign-homework-con
 import { useGroupTargeting } from "@/features/lms/components/assign-homework-controller/use-group-targeting";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { type AssignmentKind, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
+import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
@@ -53,9 +55,14 @@ export function useAssignHomeworkController({
   const [step, setStep] = useState(1);
   const isMobile = useLmsMobileBreakpoint("(max-width: 767px)");
   const apiBacked = hasApiBase();
-  const [title, setTitle] = useState("");
+  // null = not typed yet: the name follows the class picked until the teacher edits it.
+  const [typedTitle, setTitle] = useState<string | null>(null);
   const subject = "Tiếng Anh";
-  const [startDate, setStartDate] = useState(() => formatAssignDateTime(new Date(), "08:00:00"));
+  // Open from now: a fixed 08:00 locked out classes assigned before 8 a.m. (issue #132).
+  const [startDate, setStartDate] = useState(() => {
+    const now = new Date();
+    return formatAssignDateTime(now, `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`);
+  });
   const [endDate, setEndDate] = useState(() => {
     const due = new Date();
     due.setDate(due.getDate() + 7);
@@ -71,6 +78,7 @@ export function useAssignHomeworkController({
   const [validationError, setValidationError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const assignmentClass = classes.find((classroom) => classroom.id === assignmentClassId) ?? selectedClass ?? classes[0];
+  const title = typedTitle ?? ["Bài tập", assignmentClass?.className, "ngày", formatDateVi(todayInput())].filter(Boolean).join(" ");
   const getFallbackStudentsForClass = (classId?: string, className?: string) => {
     const directStudents = getClassStudents(classId);
     if (directStudents.length > 0) return directStudents;
@@ -224,6 +232,21 @@ export function useAssignHomeworkController({
     }
   }, [availableSubjects, selectedSubjectId]);
 
+  // Open step 2 on the level the picked class studies; once per class, so a level the teacher picks afterwards stays.
+  const classLevelKey = useClassLevelIds(apiBacked ? assignmentClass?.schoolId : null, assignmentClass?.id).join("|");
+  const [autoLevelClassId, setAutoLevelClassId] = useState("");
+  useEffect(() => {
+    const classId = assignmentClass?.id ?? "";
+    if (!classLevelKey || autoLevelClassId === classId) return;
+    const levelIds = classLevelKey.split("|");
+    const subject = availableSubjects.find((item) => item.levels.some((level) => levelIds.includes(level.id)));
+    const level = subject?.levels.find((item) => levelIds.includes(item.id));
+    if (!subject || !level) return;
+    setAutoLevelClassId(classId);
+    setSelectedSubjectId(subject.id);
+    setSelectedLevelId(level.id);
+  }, [assignmentClass?.id, autoLevelClassId, availableSubjects, classLevelKey]);
+
   const [resourceSearch, setResourceSearch] = useState("");
   // Assignment drafts use the shared adapter, but remain default-deny offline
   // until BE publishes an explicit teacher capability for this operation.
@@ -274,6 +297,14 @@ export function useAssignHomeworkController({
     ? "Vui lòng nhập tên bài tập."
     : targetError || (selectedResourceIds.size === 0 ? "Vui lòng chọn ít nhất một bài tập." : "");
 
+  const kind =
+    pickedKind ??
+    packageAssignmentKind(
+      availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items)))
+        .filter((item) => selectedResourceIds.has(item.id))
+        .map((item) => item.kind),
+    );
+
   const handleNext = () => {
     if (!title.trim()) {
       setValidationError("Vui lòng nhập tên bài tập trước khi tiếp tục.");
@@ -284,22 +315,19 @@ export function useAssignHomeworkController({
       return;
     }
     setValidationError("");
+    // The kind shown on step 1 is what the teacher agreed to: picking a test package on step 2 must not flip it unseen.
+    if (pickedKind === null) setKind(kind);
     setStep((currentStep) => Math.min(2, currentStep + 1));
   };
 
   const selectedSubject = availableSubjects.find((item) => item.id === selectedSubjectId) ?? availableSubjects[0];
   const selectedLevel = selectedSubject?.levels.find((item) => item.id === selectedLevelId) ?? selectedSubject?.levels[0];
+  // The class has a KCT level and the teacher is browsing another one: allowed, but said out loud.
+  const levelMismatch = Boolean(classLevelKey && selectedLevel && !classLevelKey.split("|").includes(selectedLevel.id));
   const resourceSearchTerm = resourceSearch.trim().toLowerCase();
   const filteredResourceTopics = filterResourceTopics(selectedLevel?.topics, resourceSearchTerm);
   const filteredResourceCount = filteredResourceTopics.reduce((total, topic) => total + topic.items.length, 0);
   const selectedResourceCount = selectedResourceIds.size;
-  const kind =
-    pickedKind ??
-    packageAssignmentKind(
-      availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items)))
-        .filter((item) => selectedResourceIds.has(item.id))
-        .map((item) => item.kind),
-    );
   // The server numbers a create by its first quiz (quizIds = the picked set in pick order) against every visible assignment.
   const previewQuizId = [...selectedResourceIds][0] ?? "";
   const previewClassId = assignmentClass?.id ?? "";
@@ -318,9 +346,15 @@ export function useAssignHomeworkController({
 
   const handleSubjectChange = (subjectId: string) => {
     const nextSubject = availableSubjects.find((item) => item.id === subjectId) ?? availableSubjects[0];
+    setAutoLevelClassId(assignmentClass?.id ?? "");
     setSelectedSubjectId(nextSubject?.id ?? "");
     setSelectedLevelId(nextSubject?.levels[0]?.id ?? "");
     setResourceSearch("");
+  };
+  // A level picked by hand stays: the class's level arriving late must not replace it.
+  const pickLevel = (levelId: string) => {
+    setAutoLevelClassId(assignmentClass?.id ?? "");
+    setSelectedLevelId(levelId);
   };
 
   const toggleResourceSelection = (resourceId: string) => {
@@ -420,7 +454,7 @@ export function useAssignHomeworkController({
     selectedSubjectId,
     setSelectedSubjectId,
     selectedLevelId,
-    setSelectedLevelId,
+    setSelectedLevelId: pickLevel,
     selectedResourceIds,
     setSelectedResourceIds,
     resourceSearch,
@@ -483,6 +517,7 @@ export function useAssignHomeworkController({
     formError,
     selectedSubject,
     selectedLevel,
+    levelMismatch,
     resourceSearchTerm,
     filteredResourceTopics,
     filteredResourceCount,

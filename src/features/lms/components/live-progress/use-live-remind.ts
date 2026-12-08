@@ -27,8 +27,8 @@ export function useLiveRemind(assignmentId: string | null, rows: ReadonlyArray<{
   const pending = rows.filter((row) => row.status !== "completed");
   const remindedAt = (studentId: string) => reminders.data?.remindedAt?.[studentId];
 
-  const remind = () =>
-    send.mutate(pending.map((row) => row.id), {
+  const sendTo = (studentIds: string[]) =>
+    send.mutate(studentIds, {
       onError: () => toast.error("Không gửi được lời nhắc. Thử lại sau."),
       onSuccess: (response) => toast.success(reminderSummary(response)),
     });
@@ -36,7 +36,9 @@ export function useLiveRemind(assignmentId: string | null, rows: ReadonlyArray<{
   return {
     disabledReason: assignmentId && pending.length ? "" : "Không có học sinh nào chưa nộp.",
     isPending: send.isPending,
-    remind,
+    remind: () => sendTo(pending.map((row) => row.id)),
+    /** "Nhắc em" on one row of "Cả lớp". */
+    remindOne: (studentId: string) => sendTo([studentId]),
     /** "Đã nhắc lúc HH:mm", or "" when the student was not reminded. */
     remindedLabel: (studentId: string) => {
       const at = remindedAt(studentId);

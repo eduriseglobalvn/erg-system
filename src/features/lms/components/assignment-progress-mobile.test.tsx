@@ -113,6 +113,27 @@ describe("AssignmentProgressMobile (N10)", () => {
     expect(onSelectRun).toHaveBeenCalledWith("a2");
   });
 
+  it("searches students by name without changing the tab counts", () => {
+    renderView();
+    fireEvent.change(screen.getByPlaceholderText("Tìm học sinh"), { target: { value: "kiệt" } });
+    expect(listNames()).toEqual([expect.stringContaining("Lê Tuấn Kiệt")]);
+    expect(screen.getByRole("tab", { name: "Chưa nộp 2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nhắc 2 học sinh chưa nộp" })).toBeTruthy();
+  });
+
+  it("shows the run actions and switches to the questions view when given", () => {
+    renderView(rows, { actions: <button type="button">Đổi thời gian</button>, questionsView: <p>Câu 1 sai nhiều</p> });
+    expect(screen.getByRole("button", { name: "Đổi thời gian" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Theo câu hỏi" }));
+    expect(screen.getByText("Câu 1 sai nhiều")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Danh sách học sinh" })).toBeNull();
+  });
+
+  it("has no view switch without a questions view", () => {
+    renderView();
+    expect(screen.queryByRole("tab", { name: "Theo câu hỏi" })).toBeNull();
+  });
+
   it("is what HomeworkProgressPage renders on a phone", () => {
     Object.defineProperty(window, "matchMedia", {
       configurable: true,

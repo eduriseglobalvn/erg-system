@@ -1,3 +1,4 @@
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import Avatar from "@mui/material/Avatar";
 import AvatarGroup from "@mui/material/AvatarGroup";
@@ -5,6 +6,7 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { initialsOf } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import type { StudentGroup } from "@/features/lms/components/student-groups-parts";
@@ -32,7 +34,7 @@ export function ClassCard({ classroom }: { classroom: ClassroomSnapshot }) {
 }
 
 /** Canvas group card: tinted icon, name, note, member avatar stack and count (no auto-group rule/badge: groups are manual only). */
-export function GroupCard({ group, memberNames }: { group: StudentGroup; memberNames: string[] }) {
+export function GroupCard({ group, memberNames, onOpen }: { group: StudentGroup; memberNames: string[]; onOpen?: () => void }) {
   return (
     <Paper component="li" sx={cardSx} variant="outlined">
       <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5 }}>
@@ -54,6 +56,9 @@ export function GroupCard({ group, memberNames }: { group: StudentGroup; memberN
           </AvatarGroup>
         ) : null}
         <Typography sx={metaSx} variant="caption">{`${group.studentIds.length} HS`}</Typography>
+        {onOpen ? (
+          <ErgButton aria-label={`Sửa nhóm ${group.name}`} onClick={onOpen} size="small" startIcon={<EditOutlinedIcon />} sx={{ ml: "auto" }} variant="text">Sửa</ErgButton>
+        ) : null}
       </Box>
     </Paper>
   );

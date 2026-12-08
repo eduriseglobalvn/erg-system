@@ -1,4 +1,4 @@
-import { scoredMaxPoints } from "@/domain/quiz/quiz";
+import { canGradeLocally, getAllQuestions, scoredMaxPoints, scoreQuestion } from "@/domain/quiz/quiz";
 import type { LocalQuizAttemptSession } from "@/domain/quiz/quiz-runtime-types";
 import type {
   AnswerPayload,
@@ -70,6 +70,24 @@ export function applyTrainingQuestionResult({
     totalQuestions: questions.length,
     totalScore,
   };
+}
+
+/**
+ * Reopening an unfinished practice attempt (reload, closed tab): every question the student already checked comes back
+ * checked, with the answer and result it had. Without this the attempt restarted empty, so a student could check a
+ * question, read the right answer in the feedback, reload and answer it again for full marks.
+ */
+export function restoreCheckedAnswers(attempt: Attempt, quizPackage: QuizPackage, session: LocalQuizAttemptSession): Attempt {
+  const { quiz } = quizPackage;
+  const questions = getAllQuestions(quiz);
+  if (quiz.settings.mode !== "training" || !canGradeLocally(questions)) return attempt;
+  const checked = new Set((session.clientEvents ?? []).filter((event) => event.type === "answer_graded").map((event) => event.questionId));
+  return questions.reduce((restored, question) => {
+    const answer = session.answers[question.id];
+    return checked.has(question.id) && answer
+      ? applyTrainingQuestionResult({ answer, attempt: restored, question, questions, quiz, result: scoreQuestion(question, answer) })
+      : restored;
+  }, attempt);
 }
 
 export function isEditableKeyboardTarget(target: EventTarget | null, key?: string) {

@@ -49,10 +49,21 @@ afterEach(() => {
   reportRefetch.mockClear();
 });
 
-describe.each([["desktop", false], ["phone", true]])("HomeworkProgressPage freshness (%s)", (_, phone) => {
+describe("HomeworkProgressPage freshness (desktop)", () => {
+  it("says the figures are live with their age, opens on Cả lớp and shows no reload button", async () => {
+    renderPage(false);
+
+    expect(await screen.findByText(/^Trực tiếp · vừa cập nhật \d+ giây trước$/)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Cả lớp", selected: true })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Làm mới" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+  });
+});
+
+describe("HomeworkProgressPage freshness (phone)", () => {
   it("shows when the progress was loaded and reloads it on Làm mới", async () => {
     const before = Date.now();
-    renderPage(phone);
+    renderPage(true);
 
     const label = await screen.findByText(/^Cập nhật lúc /);
     expect([formatDateTimeVi(before), formatDateTimeVi(Date.now())]).toContain(label.textContent?.replace("Cập nhật lúc ", ""));

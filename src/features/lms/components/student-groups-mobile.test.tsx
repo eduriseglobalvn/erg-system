@@ -78,6 +78,19 @@ describe("StudentGroupsMobile (N11)", () => {
     expect(onCreate).toHaveBeenCalled();
   });
 
+  it("opens a group's editor from its card, only when the page wires it", () => {
+    const onOpenGroup = vi.fn();
+    render(
+      <StudentGroupsMobile classes={classes} createPending={false} groups={groups} onBack={vi.fn()} onCreate={vi.fn()} onOpenGroup={onOpenGroup} status="ready" studentNames={studentNames} subtitle="" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sửa nhóm Tổ 1" }));
+    expect(onOpenGroup).toHaveBeenCalledWith("g1");
+    expect(document.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
+    cleanup();
+    renderView();
+    expect(screen.queryByRole("button", { name: /^Sửa nhóm/ })).toBeNull();
+  });
+
   it("is what StudentGroupsPage renders on a phone", () => {
     Object.defineProperty(window, "matchMedia", {
       configurable: true,

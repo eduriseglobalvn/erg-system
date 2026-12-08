@@ -7,6 +7,8 @@ import { QUERY_POLICIES, shouldRetryQuery } from "@/lib/query-policy";
 // One toast however many requests hit the rate limit at once.
 const RATE_LIMIT_TOAST_ID = "rate-limited";
 const FORBIDDEN_TOAST_ID = "forbidden";
+const NETWORK_TOAST_ID = "network";
+const NETWORK_MESSAGE = "Mạng yếu hoặc mất kết nối, thao tác chưa gửi được. Vui lòng thử lại.";
 
 // Failures nobody handled must not vanish: mutations without their own onError
 // (and not flagged meta.silent) surface a toast instead of an unhandled rejection.
@@ -18,6 +20,9 @@ export function reportUnhandledMutationError(error: unknown, options: { onError?
   if (forbidden) return void toast.error(FORBIDDEN_MESSAGE, { id: FORBIDDEN_TOAST_ID });
   const busy = rateLimitMessage(error);
   if (busy) return void toast.error(busy, { id: RATE_LIMIT_TOAST_ID });
+  // transport.ts keeps the browser's own text ("Failed to fetch", "Load failed") as the message; never show it.
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "NETWORK_ERROR" || code === "REQUEST_TIMEOUT") return void toast.error(NETWORK_MESSAGE, { id: NETWORK_TOAST_ID });
   toast.error(error instanceof Error && error.message ? error.message : "Thao tác không thành công. Vui lòng thử lại.");
 }
 

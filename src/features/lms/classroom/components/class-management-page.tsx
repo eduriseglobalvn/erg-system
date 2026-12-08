@@ -180,6 +180,29 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     }));
   }
 
+  // Same control in the table (≥1200px) and in the list rows below it.
+  const classificationSelect = (student: (typeof visibleStudents)[number]) => {
+    const classification = getStudentClassification(student, manualClassifications);
+    return (
+      <NativeSelect
+        disableUnderline
+        value={classification}
+        onChange={(event) => setManualClassifications((current) => ({ ...current, [student.id]: event.target.value as Classification }))}
+        inputProps={{ "aria-label": `Xếp loại ${student.name}`, "data-classification-select": "true", "data-classification": classification } as object}
+        sx={[
+          classificationSx(classification),
+          { border: 1, borderRadius: 999, fontWeight: "fontWeightBold", height: 32, typography: "caption", width: "100%", "& select": { pr: "20px !important", textAlign: "center", textAlignLast: "center" } },
+        ]}
+      >
+        {classificationOptions.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </NativeSelect>
+    );
+  };
+
   return (
     <Box
       component="section"
@@ -256,10 +279,10 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
         <List disablePadding sx={{ display: { xs: "block", lg: "none" } }}>
           {visibleStudents.map((student) => (
-            <ListItem key={student.id} disablePadding divider>
+            <ListItem key={student.id} disablePadding divider sx={{ alignItems: "center", pr: 1.5 }}>
               <ButtonBase
                 type="button"
-                sx={{ display: "block", minHeight: 56, px: 1.5, py: 1.25, textAlign: "left", width: "100%" }}
+                sx={{ display: "block", flex: 1, minHeight: 56, minWidth: 0, px: 1.5, py: 1.25, textAlign: "left" }}
                 onClick={() => openStudentDetail(student)}
               >
                 <Stack component="span" direction="row" spacing={1} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
@@ -277,6 +300,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                   {student.hasProgressData === false ? "Tiến độ —" : `Tiến độ ${student.progressRate}%`} · Điểm TB {student.averageScore} · {student.completedAssignments} bài xong
                 </Typography>
               </ButtonBase>
+              <Box sx={{ flexShrink: 0, width: 72 }}>{classificationSelect(student)}</Box>
             </ListItem>
           ))}
           {visibleStudents.length === 0 ? (
@@ -309,7 +333,6 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
             </TableHead>
             <TableBody>
               {visibleStudents.map((student, index) => {
-                const classification = getStudentClassification(student, manualClassifications);
                 const status = student.status;
                 return (
                   <TableRow key={student.id} sx={{ "&:hover > td": { bgcolor: "background.default" } }}>
@@ -328,24 +351,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                     <TableCell sx={[stickyBodySx(304, 96), { color: "text.secondary", fontWeight: "fontWeightMedium" }]}>
                       {student.className}
                     </TableCell>
-                    <TableCell sx={stickyBodySx(400, 112)}>
-                      <NativeSelect
-                        disableUnderline
-                        value={classification}
-                        onChange={(event) => setManualClassifications((current) => ({ ...current, [student.id]: event.target.value as Classification }))}
-                        inputProps={{ "data-classification-select": "true", "data-classification": classification } as object}
-                        sx={[
-                          classificationSx(classification),
-                          { border: 1, borderRadius: 999, fontWeight: "fontWeightBold", height: 32, typography: "caption", width: "100%", "& select": { pr: "20px !important", textAlign: "center", textAlignLast: "center" } },
-                        ]}
-                      >
-                        {classificationOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </TableCell>
+                    <TableCell sx={stickyBodySx(400, 112)}>{classificationSelect(student)}</TableCell>
                     <TableCell sx={{ textAlign: "left !important", width: 340 }}>
                       <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{student.currentAssignment}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.5 }}>{student.currentStage}</Typography>

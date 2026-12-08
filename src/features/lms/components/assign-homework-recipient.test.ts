@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildAssignmentRecipientInput, createAssignFormNonce, createAssignmentIdempotencyKey } from "./assign-homework-recipient";
+import { buildAssignmentRecipientInput, createAssignFormNonce, createAssignmentIdempotencyKey, futureStartHint } from "./assign-homework-recipient";
+
+describe("futureStartHint", () => {
+  const now = new Date(2026, 11, 8, 6, 30).getTime();
+  it("warns only while the start is still ahead", () => {
+    expect(futureStartHint("08/12/2026 08:00:00", now)).toContain("Học sinh chỉ làm được từ");
+    expect(futureStartHint("08/12/2026 06:30:00", now)).toBe("");
+    expect(futureStartHint("08/12/2026 06:00:00", now)).toBe("");
+  });
+});
 
 const base = {
   dueAt: "2026-11-16T16:59:00.000Z",

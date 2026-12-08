@@ -11,20 +11,29 @@ import {
 const off = (eventType: string) => ({ eventType, pushEnabled: false, inboxEnabled: true, emailEnabled: false });
 
 describe("teacher notification settings", () => {
-  it("treats event types without a stored row as on", () => {
-    const state = teacherNotificationState([]);
-    expect(Object.values(state).every(Boolean)).toBe(true);
-    expect(activeTeacherNotificationPreset(state)).toBe("all");
+  it("treats event types without a stored row as on, except hand-ins", () => {
+    const { submissions, ...others } = teacherNotificationState([]);
+    expect(submissions).toBe(false);
+    expect(Object.values(others).every(Boolean)).toBe(true);
+    expect(activeTeacherNotificationPreset({ submissions, ...others })).toBe("all");
+  });
+
+  it("hand-ins are on only once switched on, and presets leave them alone", () => {
+    const saved = applyTeacherNotificationChanges([], topicChanges("submissions", true));
+    expect(saved).toEqual([{ eventType: "ATTEMPT_SUBMITTED", pushEnabled: true, inboxEnabled: true, emailEnabled: false }]);
+    expect(teacherNotificationState(saved).submissions).toBe(true);
+    expect(teacherNotificationState(applyTeacherNotificationChanges(saved, presetChanges("inbox"))).submissions).toBe(true);
+    expect(activeTeacherNotificationPreset(teacherNotificationState(saved))).toBe("all");
   });
 
   it("a topic is off when any of its event types is muted", () => {
     expect(teacherNotificationState([off("QUESTION_FOLLOW_UP")]).inbox).toBe(false);
   });
 
-  it("every submission includes the late ones", () => {
-    expect(teacherNotificationState([off("ATTEMPT_SUBMITTED_LATE")]).late).toBe(true);
-    expect(topicChanges("submissions", true)).toEqual({ submissions: true, late: true });
-    expect(topicChanges("submissions", false)).toEqual({ submissions: false });
+  it("late hand-ins are their own switch", () => {
+    expect(teacherNotificationState([off("ATTEMPT_SUBMITTED_LATE")]).late).toBe(false);
+    expect(teacherNotificationState([off("ATTEMPT_SUBMITTED")]).late).toBe(true);
+    expect(topicChanges("late", true)).toEqual({ late: true });
   });
 
   it("the important preset keeps late, overdue and inbox", () => {

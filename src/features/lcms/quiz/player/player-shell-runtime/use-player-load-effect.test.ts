@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createQuizPackage } from "@/domain/quiz/assessment-engine";
-import { getAllQuestions } from "@/domain/quiz/quiz";
+import { createInitialAnswer, getAllQuestions } from "@/domain/quiz/quiz";
 import { sampleQuiz } from "@/domain/quiz/sample-quiz";
 import type { LatestSubmittedAttempt, LocalQuizAttemptSession } from "@/domain/quiz/quiz-runtime-types";
 import { usePlayerLoadEffect, type UsePlayerLoadEffectArgs } from "./use-player-load-effect";
@@ -132,5 +132,22 @@ describe("player load with a matching local session", () => {
 
     expect(readyState(setLoadState).session.attemptId).toBe("local-2");
     expect(getLatestSubmittedAttempt).not.toHaveBeenCalled();
+  });
+
+  it("keeps a checked practice question checked after a reload, and leaves an unchecked draft editable", async () => {
+    const training = { ...quizPackage, quiz: { ...quizPackage.quiz, settings: { ...quizPackage.quiz.settings, mode: "training" as const } } };
+    const answer = createInitialAnswer(first);
+    getSession.mockResolvedValue({
+      attemptId: "local-3", status: "in_progress", packageHash: training.contentHash, quizVersion: training.quizVersion,
+      answers: { [first.id]: answer, [second.id]: createInitialAnswer(second) },
+      clientEvents: [{ type: "answer_graded", questionId: first.id }],
+    });
+    const { setLoadState } = setup({ quizPackageQuery: { isPending: false, data: training, error: null } as never });
+    await waitFor(() => expect(readyState(setLoadState)).toBeTruthy());
+
+    const { attempt } = readyState(setLoadState);
+    expect(Object.keys(attempt.answers)).toEqual([first.id]);
+    expect(attempt.answers[first.id]).toMatchObject({ input: answer, result: { correct: false } });
+    expect(attempt.submittedCount).toBe(1);
   });
 });

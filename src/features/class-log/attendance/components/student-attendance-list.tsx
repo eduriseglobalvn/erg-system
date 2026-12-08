@@ -5,7 +5,9 @@ import Typography from "@mui/material/Typography";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 import { markLabels } from "../attendance-copy";
-import { ATTENDANCE_MARKS, type AttendanceMark, type AttendanceStudent, type MarkMap } from "../attendance-model";
+import { ATTENDANCE_MARKS, splitStudentName, type AttendanceMark, type AttendanceStudent, type MarkMap } from "../attendance-model";
+
+const NAME_W = 120;
 
 type Props = {
   activeStudentId: string | null;
@@ -38,11 +40,13 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
     >
       <Box sx={{ bgcolor: color.surfaceMuted, borderBottom: `1px solid ${color.divider}`, color: color.textMuted, display: { md: "flex", xs: "none" }, px: 2, py: 1 }}>
         <Typography sx={{ width: 36 }} variant="caption">STT</Typography>
-        <Typography sx={{ flex: 1 }} variant="caption">Học sinh</Typography>
+        <Typography sx={{ flex: 1 }} variant="caption">Họ và tên đệm</Typography>
+        <Typography sx={{ width: NAME_W }} variant="caption">Tên</Typography>
         <Typography sx={{ width: 344 }} variant="caption">Trạng thái (mặc định Có mặt)</Typography>
       </Box>
       {students.map((student, index) => {
         const current = marks[student.id] ?? "present";
+        const name = splitStudentName(student.name);
         return (
           <Box
             key={student.id}
@@ -61,7 +65,8 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
           >
             <Box sx={{ alignItems: "center", display: "flex", flex: 1, minWidth: 0 }}>
               <Typography color="text.secondary" sx={{ width: { md: 36, xs: 26 } }} variant="caption">{index + 1}</Typography>
-              <Typography noWrap variant="body2">{student.name}</Typography>
+              <Typography noWrap sx={{ flex: { md: 1, xs: "none" }, mr: { md: 0, xs: 0.5 } }} variant="body2">{name.family}</Typography>
+              <Typography noWrap sx={{ width: { md: NAME_W, xs: "auto" } }} variant="subtitle2">{name.given}</Typography>
             </Box>
             <Box role="radiogroup" sx={{ display: "flex", gap: 0.5, pl: { md: 0, xs: "26px" }, width: { md: 344, xs: "auto" } }}>
               {ATTENDANCE_MARKS.map((mark) => {
