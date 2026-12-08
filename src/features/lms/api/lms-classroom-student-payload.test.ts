@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCreateClassStudentPayload } from "@/features/lms/api/lms-classroom-api";
+import { buildCreateClassStudentPayload } from "@/features/lms/api/lms-class-student-api";
 
 describe("buildCreateClassStudentPayload", () => {
   it("puts the student in the class and drops blank optional fields", () => {

@@ -6,7 +6,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
-import { createLmsClassStudent } from "@/features/lms/api/lms-classroom-api";
+import { createLmsClassStudent } from "@/features/lms/api/lms-class-student-api";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 

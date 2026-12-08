@@ -158,46 +158,6 @@ export async function loadLmsClassWorkspace(input: LmsClassWorkspaceInput, signa
   return validateResponse(response, isLmsClassWorkspaceResponse, "lms.class-workspace").lms.classWorkspace;
 }
 
-export type LmsCreateClassStudentInput = {
-  schoolId: string;
-  classId: string;
-  fullName: string;
-  studentCode?: string;
-  birthday?: string;
-  parentPhone?: string;
-};
-
-/** Payload of the existing createSchoolStudent mutation; blank optional fields are dropped (a blank code is issued by the backend). */
-export function buildCreateClassStudentPayload(input: LmsCreateClassStudentInput) {
-  return {
-    schoolId: input.schoolId,
-    academicClassId: input.classId,
-    fullName: input.fullName.trim(),
-    studentCode: input.studentCode?.trim() || undefined,
-    birthday: input.birthday?.trim() || undefined,
-    parentPhone: input.parentPhone?.trim() || undefined,
-    status: "ACTIVE",
-  };
-}
-
-const LmsCreateClassStudentDocument = `
-mutation LmsCreateClassStudent($input: CreateSchoolStudentInput!) {
-  createSchoolStudent(input: $input) { id studentCode fullName }
-}
-`;
-
-export async function createLmsClassStudent(input: LmsCreateClassStudentInput, signal?: AbortSignal) {
-  const response = await graphQlRequest<{ createSchoolStudent: { id: string } }, { input: Record<string, unknown> }>({
-    operationName: "LmsCreateClassStudent",
-    portal: "lms",
-    query: LmsCreateClassStudentDocument,
-    signal,
-    tenantId: getDefaultTenantId(),
-    variables: { input: withTenant(buildCreateClassStudentPayload(input)) },
-  });
-  return response.createSchoolStudent;
-}
-
 function isLmsClassWorkspaceResponse(
   value: unknown,
 ): value is { lms: { classWorkspace: LmsClassWorkspace } } {
