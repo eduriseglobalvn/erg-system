@@ -49,7 +49,7 @@ import { QuestionMarksMatrix, QuestionMarksStrip } from "@/features/lms/componen
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import { packageIndexOf, reviewsByStudent, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
 import { LiveQuestionsView } from "@/features/lms/components/live-progress/live-questions-view";
-import { activityNote, LiveStudentsTable, ProgressStatusBadge } from "@/features/lms/components/live-progress/live-students-table";
+import { activityNote, LetterGradeChip, LiveStudentsTable, ProgressStatusBadge } from "@/features/lms/components/live-progress/live-students-table";
 import {
   byAttention,
   matchesFilter,
@@ -429,7 +429,10 @@ export function HomeworkProgressPage({
                       </Box>
                       <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
                         <ProgressStatusBadge row={row} />
-                        <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                          <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
+                          <LetterGradeChip row={row} />
+                        </Box>
                       </Box>
                     </Box>
                     {row.marks ? <Box sx={{ mt: 1 }}><QuestionMarksStrip current={row.current} marks={row.marks} /></Box> : null}
