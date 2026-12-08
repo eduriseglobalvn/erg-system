@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { questionBankQueryKeys, useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
+import { allQuestionBankQuestionsQueryOptions, questionBankQueryKeys, useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import { viDateToInput } from "@/domain/formatters/format-date";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
@@ -143,13 +143,17 @@ export function useExerciseBankController() {
     if (source) {
       return runSave(() => copyQuizAsTeacherExercise({ sourceQuizId: source.id, title: exercise.title, kind, subjectId: source.subjectId, levelId: source.levelId }));
     }
-    const byId = new Map((qbData?.questions ?? []).map((question) => [question.id, question]));
-    const questions = ids.flatMap((id) => byId.get(id) ?? []);
-    if (!questions.length || questions.length !== ids.length) {
-      toast.error("Không tải được đủ câu hỏi của bài này. Tải lại trang rồi thử lại.");
-      return null;
-    }
-    return runSave(() => saveTeacherExercise({ quizId, title: exercise.title, kind, questions, timeLimitMinutes: 0 }));
+    // The picker chooses from the whole bank; the workspace query above holds one 50-question page, so a 45-question
+    // pick always missed some ids here and the save was refused. Same query as the picker: already cached after a pick.
+    // Loaded inside runSave so the buttons are disabled while the bank loads (a double tap made two copies), and with
+    // fetchQuery so a bank cached before the teacher added a question is refreshed once it is stale.
+    return runSave(async () => {
+      const bank = await queryClient.fetchQuery(allQuestionBankQuestionsQueryOptions()).catch(() => null);
+      const byId = new Map([...(qbData?.questions ?? []), ...(bank?.questions ?? [])].map((question) => [question.id, question]));
+      const questions = ids.flatMap((id) => byId.get(id) ?? []);
+      if (!questions.length || questions.length !== ids.length) throw new Error("Không tải được đủ câu hỏi của bài này. Tải lại trang rồi thử lại.");
+      return saveTeacherExercise({ quizId, title: exercise.title, kind, questions, timeLimitMinutes: 0 });
+    });
   }
 
   function closeDialog() {

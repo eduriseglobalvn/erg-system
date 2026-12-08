@@ -2,7 +2,7 @@ import { toast } from "sonner";
 
 import type { SheetMark } from "@/features/class-log";
 import {
-  percentOf, type ScoreBoardAttempt, type ScoreBoardCell, type ScoreBoardColumn, type ScoreBoardStudent,
+  awaitsGrading, percentOf, type ScoreBoardAttempt, type ScoreBoardCell, type ScoreBoardColumn, type ScoreBoardStudent,
 } from "@/features/lms/api/lms-class-score-board-api";
 
 /**
@@ -30,6 +30,8 @@ type Cell = string | number;
 const safeText = (value: string) => (/^[=+\-@]/.test(value) ? `'${value}` : value);
 
 export type ScoreSheetExport = {
+  /** Kiểm tra sheet: one score per column; else Luyện tập: «Cao nhất | Gần nhất». */
+  testing?: boolean;
   info: string[];
   className: string;
   students: readonly ScoreBoardStudent[];
@@ -46,8 +48,8 @@ export function scoreSheetRows(sheet: ScoreSheetExport): Cell[][] {
   return [
     ...sheet.info.map((line) => [safeText(line)]),
     [],
-    ["STT", "Họ và tên", "Lớp", ...periods.map((p) => ddmm(p.date)), ...sheet.columns.flatMap((c) => [safeText(`${columnLabel(c)}: ${c.title}`), ""]), "Nhận xét"],
-    ["", "", "", ...periods.map((p) => `T${p.periodNo}`), ...sheet.columns.flatMap((c) => (c.testing ? ["Kiểm tra", ""] : ["Cao nhất", "Gần nhất"])), ""],
+    ["STT", "Họ và tên", "Lớp", ...periods.map((p) => ddmm(p.date)), ...sheet.columns.flatMap((c) => [safeText(`${columnLabel(c)}: ${c.title}`), ...(sheet.testing ? [] : [""])]), "Nhận xét"],
+    ["", "", "", ...periods.map((p) => `T${p.periodNo}`), ...sheet.columns.flatMap(() => (sheet.testing ? ["Kiểm tra"] : ["Cao nhất", "Gần nhất"])), ""],
     ...sheet.students.map((student, index): Cell[] => [
       index + 1,
       safeText(studentName(student)),
@@ -56,18 +58,21 @@ export function scoreSheetRows(sheet: ScoreSheetExport): Cell[][] {
       ...sheet.columns.flatMap((column) => {
         const cell = sheet.cellOf(student.id, column.key);
         // Kiểm tra counts its latest hand-in: old data can hold several (owner rule 02/12/2026).
-        return column.testing ? [sheetScore(cell?.latest), ""] : [sheetScore(cell?.best), sheetScore(cell?.latest)];
+        if (!sheet.testing) return [sheetScore(cell?.best), sheetScore(cell?.latest)];
+        // as on screen: a provisional score of an essay still to grade is not a score yet
+        return [cell && awaitsGrading(cell.latest) ? "Chờ chấm" : sheetScore(cell?.latest)];
       }),
       safeText(sheet.remarkOf(student.id)),
     ]),
   ];
 }
 
-export async function exportScoreSheet(rows: Cell[][], fileName: string) {
+/** One workbook, one sheet per entry (sheet name → rows). */
+export async function exportScoreSheet(sheets: Record<string, Cell[][]>, fileName: string) {
   try {
     const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Bảng điểm");
+    for (const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), name);
     XLSX.writeFile(workbook, fileName);
   } catch {
     toast.error("Không xuất được file Excel, thử lại.");

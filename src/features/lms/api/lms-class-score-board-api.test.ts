@@ -14,7 +14,7 @@ test("a topic cell keeps the highest score and the most recent attempt, across t
     attempt("c", { score: 66, submittedAt: "2026-11-10T08:00:00+07:00" }),
   ] });
 
-  expect(board.columns).toEqual([{ key: "topic:t1", title: "Chủ đề 1", byTopic: true, maxScore: 90, testing: false }]);
+  expect(board.columns).toEqual([{ key: "topic:t1", title: "Chủ đề 1", byTopic: true, maxScore: 90 }]);
   const cell = board.cellOf("stu-1", "topic:t1");
   expect(cell?.best.id).toBe("b");
   expect(cell?.latest.id).toBe("c");
@@ -58,7 +58,7 @@ test("a quiz that is not of one topic gets its own column, titled with the quiz 
   expect(board.cellOf("stu-2", "topic:t1")).toBeUndefined();
 });
 
-test("a package re-assigned to the class is a separate column per assignment, and only all-Kiểm tra columns are testing", () => {
+test("a package re-assigned to the class is a separate column per assignment", () => {
   const noTopic = { topicId: null, topicName: null, quizId: "quiz-mix", quizTitle: "Ôn tập" };
   const board = buildTopicBoard({ attempts: [
     attempt("p1", { ...noTopic, assignmentId: "asg-a", assignmentTitle: "Ôn tập 1", assignmentKind: "training", score: 50 }),
@@ -66,7 +66,7 @@ test("a package re-assigned to the class is a separate column per assignment, an
     attempt("t1", { ...noTopic, assignmentId: "asg-b", assignmentTitle: "Ôn tập 2", assignmentKind: "testing", submittedAt: "2026-11-05T08:00:00+07:00" }),
   ] });
 
-  expect(board.columns.map((c) => [c.key, c.title, c.testing])).toEqual([["assignment:asg-a", "Ôn tập 1", false], ["assignment:asg-b", "Ôn tập 2", true]]);
+  expect(board.columns.map((c) => [c.key, c.title])).toEqual([["assignment:asg-a", "Ôn tập 1"], ["assignment:asg-b", "Ôn tập 2"]]);
   expect(board.cellOf("stu-1", "assignment:asg-a")?.list.map((a) => a.id)).toEqual(["p1", "p2"]);
   expect(board.cellOf("stu-1", "assignment:asg-b")?.attempts).toBe(1);
 });

@@ -55,8 +55,8 @@ export function QuestionNavigator({ cells, surface, onSelect, legend, ariaLabel 
   useEffect(() => {
     const box = scrollRef.current;
     const current = box?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (box && current && layout.scroll) box.scrollTop = Math.max(0, current.offsetTop - box.clientHeight / 2);
-  }, [currentIndex, layout.scroll]);
+    if (box && current && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, current.offsetTop - box.clientHeight / 2);
+  }, [currentIndex]);
 
   // From all cells, not just visible ones, so the legend doesn't jump while filtering.
   const legendStates = legend === "auto" ? STATE_ORDER.filter((state) => cells.some((cell) => cell.state === state)) : legend;
@@ -68,7 +68,9 @@ export function QuestionNavigator({ cells, surface, onSelect, legend, ariaLabel 
         ref={scrollRef}
         role="group"
         aria-label={ariaLabel}
-        sx={{ maxHeight: layout.scroll ? gridMaxHeight : undefined, minHeight: 0, overflowY: layout.scroll ? "auto" : "visible", p: 0.5, position: "relative" }}
+        // Web always scrolls: in a height-bound side panel (13" laptop, 97 questions) this box is the flex child that
+        // shrinks, and with overflow visible the cells spilled under the button below with no way to wheel to them.
+        sx={{ maxHeight: layout.scroll ? gridMaxHeight : undefined, minHeight: 0, overflowY: layout.scroll || surface === "web" ? "auto" : "visible", p: 0.5, position: "relative" }}
       >
         <Box sx={{ display: "grid", gap: `${layout.gap}px`, gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>
           {visible.map((cell) => (

@@ -105,6 +105,7 @@ describe("AssignHomeworkMobile (N8)", () => {
     renderPage(true);
     await waitFor(() => expect(sendButton().textContent).toBe("Giao cho 2 học sinh"));
 
+    fireEvent.change(screen.getByPlaceholderText("Nhập tên bài tập"), { target: { value: "" } });
     expect(sendButton()).toHaveProperty("disabled", true);
     expect(screen.getByText("Vui lòng nhập tên bài tập.")).toBeDefined();
 

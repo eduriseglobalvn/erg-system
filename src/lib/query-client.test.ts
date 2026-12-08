@@ -26,6 +26,14 @@ it("403 shows Vietnamese toast and refetches session", () => {
   window.removeEventListener("erg-auth-session-refresh-requested", refresh);
 });
 
+it("shows a Vietnamese toast instead of the browser's network error text", () => {
+  reportUnhandledMutationError(Object.assign(new Error("Failed to fetch"), { code: "NETWORK_ERROR", status: 0 }), {});
+  reportUnhandledMutationError(Object.assign(new Error("API request timed out after 15000ms."), { code: "REQUEST_TIMEOUT", status: 408 }), {});
+  expect(error).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenCalledWith(expect.stringContaining("Mạng yếu"), { id: "network" });
+  expect(error).not.toHaveBeenCalledWith("Failed to fetch");
+});
+
 it("stays quiet when the mutation handles its own error or is silent", () => {
   reportUnhandledMutationError(new Error("x"), { onError: () => {} });
   reportUnhandledMutationError(new Error("x"), { meta: { silent: true } });

@@ -23,6 +23,8 @@ type Props = {
   groups: StudentGroup[];
   onBack: () => void;
   onCreate: () => void;
+  /** Opens the desktop editor (name, note, colour, members, delete) for a group. */
+  onOpenGroup?: (groupId: string) => void;
   /** studentId → name, from the page's roster (empty until it loads). */
   studentNames: Map<string, string>;
   status: "loading" | "ready";
@@ -32,7 +34,7 @@ type Props = {
 const listSx = { display: "flex", flexDirection: "column", gap: 1.5, listStyle: "none", m: 0, p: 0 } as const;
 
 /** Phone "Lớp / Nhóm" (canvas N11) on StudentGroupsPage's state: segment, class cards, group cards, "Tạo nhóm". */
-export function StudentGroupsMobile({ classes, createPending, errorMessage, groups, onBack, onCreate, status, studentNames, subtitle }: Props) {
+export function StudentGroupsMobile({ classes, createPending, errorMessage, groups, onBack, onCreate, onOpenGroup, status, studentNames, subtitle }: Props) {
   const [segment, setSegment] = useState<Segment>("groups");
 
   let body;
@@ -60,6 +62,7 @@ export function StudentGroupsMobile({ classes, createPending, errorMessage, grou
                 group={group}
                 key={group.id}
                 memberNames={group.studentIds.flatMap((id) => studentNames.get(id) ?? [])}
+                onOpen={onOpenGroup ? () => onOpenGroup(group.id) : undefined}
               />
             ))}
           </Box>

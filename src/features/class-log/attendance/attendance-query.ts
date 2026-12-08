@@ -9,7 +9,7 @@ import { QUERY_POLICIES } from "@/lib/query-policy";
 
 import { loadLessonCurriculum, loadTeacherDayPeriods, saveAttendanceAndLog } from "./attendance-api";
 import { attendanceCommand, attendanceOfflinePolicy, classifyReplayError } from "./attendance-offline";
-import type { AttendanceStudent, LessonLogPeriod, SaveAttendanceAndLogInput } from "./attendance-model";
+import { compareByGivenName, type AttendanceStudent, type LessonLogPeriod, type SaveAttendanceAndLogInput } from "./attendance-model";
 
 export const attendanceQueryKeys = {
   curriculum: (classId: string, subjectId: string) => ["class-log", "curriculum", classId, subjectId] as const,
@@ -35,7 +35,7 @@ export function useRosterQuery(classId: string | undefined) {
       const workspace = await loadLmsClassWorkspace({ assignmentSize: 1, classId: classId!, size: 100 }, signal);
       return workspace.students.items
         .map((student) => ({ id: student.id, name: student.fullName || student.username || student.studentCode || student.id }))
-        .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+        .sort(compareByGivenName);
     },
     queryKey: attendanceQueryKeys.roster(classId ?? ""),
     staleTime: QUERY_POLICIES.reference.staleTime,

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { buildTopicBoard, type ScoreBoardAttempt } from "@/features/lms/api/lms-class-score-board-api";
+import { buildTopicBoard, isTestingAttempt, type ScoreBoardAttempt } from "@/features/lms/api/lms-class-score-board-api";
 
 import { columnLabel, scoreSheetRows, sheetScore, termStart } from "./class-score-sheet-model";
 
@@ -54,16 +54,22 @@ test("the spreadsheet carries info lines, two header rows and a row per student"
   expect(rows[4]).toEqual([1, "'=An", "6A1", "K", 67, 67, "Tiến bộ"]);
 });
 
-test("a Kiểm tra column exports one 'Kiểm tra' score: the latest hand-in, even when old data holds several", () => {
+test("the Kiểm tra sheet exports one score per column: the latest hand-in, even when old data holds several", () => {
   const testing = { assignmentKind: "testing", topicId: null, topicName: null, assignmentId: "asg-kt", assignmentTitle: "Kiểm tra 15 phút" };
   const board = buildTopicBoard({ attempts: [
     attempt("old-high", { ...testing, score: 90, maxScore: 100, submittedAt: "2026-11-03T08:00:00+07:00" }),
     attempt("old-mid", { ...testing, score: 70, maxScore: 100, submittedAt: "2026-11-04T08:00:00+07:00" }),
     attempt("newest", { ...testing, score: 50, maxScore: 100, submittedAt: "2026-11-05T08:00:00+07:00" }),
   ] });
-  expect(board.columns.map((c) => c.testing)).toEqual([true]);
-  const rows = scoreSheetRows({ info: [], className: "6A1", students: [{ id: "stu-1", fullName: "An" }], columns: board.columns, cellOf: board.cellOf, remarkOf: () => "" });
-  expect(rows[1]).toEqual(["STT", "Họ và tên", "Lớp", "Kiểm tra 15 phút: Kiểm tra 15 phút", "", "Nhận xét"]);
-  expect(rows[2]).toEqual(["", "", "", "Kiểm tra", "", ""]);
-  expect(rows[3]).toEqual([1, "An", "6A1", 50, "", ""]);
+  const rows = scoreSheetRows({ testing: true, info: [], className: "6A1", students: [{ id: "stu-1", fullName: "An" }], columns: board.columns, cellOf: board.cellOf, remarkOf: () => "" });
+  expect(rows[1]).toEqual(["STT", "Họ và tên", "Lớp", "Kiểm tra 15 phút: Kiểm tra 15 phút", "Nhận xét"]);
+  expect(rows[2]).toEqual(["", "", "", "Kiểm tra", ""]);
+  expect(rows[3]).toEqual([1, "An", "6A1", 50, ""]);
+});
+
+test("a topic with both kinds keeps them apart: practice and test attempts never share a cell", () => {
+  const attempts = [attempt("practice", { assignmentKind: "training", score: 90 }), attempt("exam", { assignmentKind: "testing", score: 45 })];
+  const of = (testing: boolean) => buildTopicBoard({ attempts: attempts.filter((a) => isTestingAttempt(a) === testing) }).cellOf("stu-1", "topic:t2");
+  expect(of(false)).toMatchObject({ attempts: 1, best: { id: "practice" } });
+  expect(of(true)).toMatchObject({ attempts: 1, latest: { id: "exam" } });
 });

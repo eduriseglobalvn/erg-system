@@ -147,11 +147,12 @@ export function PeriodAttendancePage() {
                 ))}
               </Box>
             ) : null}
-            <Box sx={{ alignItems: "center", borderBottom: `1px solid ${color.divider}`, display: { md: "flex", xs: "none" }, gap: 1, px: 2, py: 1 }}>
-              <Box sx={{ flex: 1 }}>
+            {/* Search and export on every width; phones keep «Áp dụng» under the list instead. */}
+            <Box sx={{ alignItems: "center", borderBottom: `1px solid ${color.divider}`, display: "flex", gap: 1, px: 2, py: 1 }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
                 <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
               </Box>
-              {m.nextPeriod ? <ErgButton onClick={m.applyToNext} variant="outlined">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
+              {m.nextPeriod && !isMobile ? <ErgButton onClick={m.applyToNext} variant="outlined">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
               <ErgButton onClick={m.exportExcel} variant="text">Xuất Excel</ErgButton>
             </Box>
             {roster}
@@ -187,7 +188,7 @@ export function PeriodAttendancePage() {
           <ErgButton aria-pressed={view === "sheet"} onClick={() => setView("sheet")} variant={view === "sheet" ? "outlined" : "text"}>Bảng tổng</ErgButton>
         </Box>
         <AttendanceDateField onChange={m.setDate} value={m.date} />
-        <ErgButton onClick={openLog} sx={{ borderColor: ergEnterpriseTokens.color.border, color: "primary.main", display: { md: "inline-flex", xs: "none" }, px: "14px" }} variant="outlined">Xem cả tuần</ErgButton>
+        <ErgButton onClick={openLog} sx={{ borderColor: ergEnterpriseTokens.color.border, color: "primary.main", px: "14px" }} variant="outlined">Xem cả tuần</ErgButton>
       </Box>
       {body}
     </Box>

@@ -46,14 +46,18 @@ export function useQuestionBankWorkspaceQuery(
 }
 
 /** The whole bank, all pages: for pickers that filter by level/topic on the client. */
-export function useAllQuestionBankQuestionsQuery(tenantId: string = getDefaultTenantId()) {
-  return useQuery({
+export function allQuestionBankQuestionsQueryOptions(tenantId: string = getDefaultTenantId()) {
+  return {
     gcTime: QUESTION_BANK_WORKSPACE_GC_TIME_MS,
-    queryFn: ({ signal }) => loadAllQuestionBankData(tenantId, signal),
+    queryFn: ({ signal }: { signal: AbortSignal }) => loadAllQuestionBankData(tenantId, signal),
     queryKey: questionBankQueryKeys.allQuestions(tenantId),
     refetchOnWindowFocus: false,
     staleTime: QUESTION_BANK_WORKSPACE_STALE_TIME_MS,
-  });
+  };
+}
+
+export function useAllQuestionBankQuestionsQuery(tenantId: string = getDefaultTenantId()) {
+  return useQuery(allQuestionBankQuestionsQueryOptions(tenantId));
 }
 
 export function useUpdateQuizBankMetaMutation(tenantId: string = getDefaultTenantId()) {

@@ -12,7 +12,8 @@ import Typography from "@mui/material/Typography";
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
-import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
+import { ErgSearchField } from "@/components/erg-mui/erg-form";
+import { ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { ProgressRing } from "@/features/lms/components/assignment-progress-mobile/progress-ring";
@@ -26,6 +27,8 @@ const FOOTER_RESERVE = 112;
 type Segment = "pending" | "inprogress" | "completed";
 
 type Props = {
+  /** The desktop strip's run actions ("Đổi thời gian", "Xuất CSV"), shown under the run card. */
+  actions?: ReactNode;
   classLabel?: string;
   /** Server totals for the header (the list below may be one page of them). */
   counts: { completed: number; inProgress: number; needsReview: number; notStarted: number; total: number };
@@ -40,6 +43,8 @@ type Props = {
   onRefresh?: () => void;
   /** Switches the assignment shown; the picker appears with more than one run. */
   onSelectRun?: (runId: string) => void;
+  /** The desktop "Theo câu hỏi" view; the view switch appears only when it is given. */
+  questionsView?: ReactNode;
   refreshing?: boolean;
   /** "Nhắc" for the students who have not handed in (the page owns it, so phone and desktop send the same way). */
   reminder: Pick<LiveRemind, "disabledReason" | "isPending" | "remind">;
@@ -52,12 +57,18 @@ type Props = {
 };
 
 /** Phone "Tiến độ học tập" (canvas N10) on the desktop page's queries: ring, counts, segmented list, sticky "Nhắc". */
-export function AssignmentProgressMobile({ classLabel, counts, gradeAction, liveBadge, onBack, onOpen, onRefresh, onSelectRun, refreshing, reminder, rows, run, runs = [], status, updatedLabel }: Props) {
+export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAction, liveBadge, onBack, onOpen, onRefresh, onSelectRun, questionsView, refreshing, reminder, rows, run, runs = [], status, updatedLabel }: Props) {
   const [segment, setSegment] = useState<Segment>("pending");
+  const [view, setView] = useState<"students" | "questions">("students");
+  const [search, setSearch] = useState("");
   const pending = rows.filter((row) => row.status !== "completed");
   const inProgress = rows.filter((row) => row.status === "inprogress");
   const completed = rows.filter((row) => row.status === "completed");
-  const visible = segment === "pending" ? pending : segment === "inprogress" ? inProgress : completed;
+  const term = search.trim().toLowerCase();
+  // Search narrows the list only: tab counts and "Nhắc" keep covering the whole class.
+  const visible = (segment === "pending" ? pending : segment === "inprogress" ? inProgress : completed)
+    .filter((row) => !term || row.name.toLowerCase().includes(term));
+  const showQuestions = Boolean(questionsView) && view === "questions";
   const showFooter = status === "ready" && Boolean(run) && pending.length > 0;
   const percent = counts.total ? Math.round((counts.completed / counts.total) * 100) : 0;
 
@@ -87,23 +98,41 @@ export function AssignmentProgressMobile({ classLabel, counts, gradeAction, live
               <Stat label="Cần chấm" tone={counts.needsReview ? "error.main" : undefined} value={counts.needsReview} />
             </Box>
           </Box>
+          {actions ? <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>{actions}</Box> : null}
         </Paper>
 
-        <Tabs aria-label="Lọc học sinh" onChange={(_, next: Segment) => setSegment(next)} sx={ergSegmentedTabsSx} value={segment} variant="fullWidth">
-          <Tab label={`Chưa nộp ${pending.length}`} value="pending" />
-          <Tab label={`Đang làm ${inProgress.length}`} value="inprogress" />
-          <Tab label={`Đã nộp ${completed.length}`} value="completed" />
-        </Tabs>
+        {questionsView ? (
+          <Tabs aria-label="Cách xem kết quả" onChange={(_, next: "students" | "questions") => setView(next)} scrollButtons={false} sx={ergChipTabsSx} value={view} variant="scrollable">
+            <Tab label="Theo học sinh" value="students" />
+            <Tab label="Theo câu hỏi" value="questions" />
+          </Tabs>
+        ) : null}
 
-        <Paper sx={{ overflow: "hidden" }} variant="outlined">
-          {visible.length ? (
-            <Box aria-label="Danh sách học sinh" component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-              {visible.map((row) => <ProgressStudentRow key={row.id} onGrade={gradeAction?.(row)} onOpen={onOpen ? () => onOpen(row) : undefined} row={row} />)}
-            </Box>
-          ) : (
-            <Typography color="text.secondary" sx={{ p: 2, textAlign: "center" }} variant="body2">Không có học sinh nào ở mục này.</Typography>
-          )}
-        </Paper>
+        {showQuestions ? (
+          <Paper sx={{ overflowX: "auto" }} variant="outlined">{questionsView}</Paper>
+        ) : (
+          <>
+            <Tabs aria-label="Lọc học sinh" onChange={(_, next: Segment) => setSegment(next)} sx={ergSegmentedTabsSx} value={segment} variant="fullWidth">
+              <Tab label={`Chưa nộp ${pending.length}`} value="pending" />
+              <Tab label={`Đang làm ${inProgress.length}`} value="inprogress" />
+              <Tab label={`Đã nộp ${completed.length}`} value="completed" />
+            </Tabs>
+
+            <ErgSearchField onChange={(event) => setSearch(event.target.value)} placeholder="Tìm học sinh" value={search} />
+
+            <Paper sx={{ overflow: "hidden" }} variant="outlined">
+              {visible.length ? (
+                <Box aria-label="Danh sách học sinh" component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+                  {visible.map((row) => <ProgressStudentRow key={row.id} onGrade={gradeAction?.(row)} onOpen={onOpen ? () => onOpen(row) : undefined} row={row} />)}
+                </Box>
+              ) : (
+                <Typography color="text.secondary" sx={{ p: 2, textAlign: "center" }} variant="body2">
+                  {term ? "Không có học sinh khớp tìm kiếm." : "Không có học sinh nào ở mục này."}
+                </Typography>
+              )}
+            </Paper>
+          </>
+        )}
       </>
     );
   }

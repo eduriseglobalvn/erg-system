@@ -1,12 +1,14 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { shortDateVi } from "@/features/class-log";
-import { buildTopicBoard, type ClassScoreBoard, type ScoreBoardCell } from "@/features/lms/api/lms-class-score-board-api";
+import { awaitsGrading, buildTopicBoard, isTestingAttempt, type ClassScoreBoard, type ScoreBoardCell } from "@/features/lms/api/lms-class-score-board-api";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 import { AttemptLogDialog, type AttemptLogTarget } from "./attempt-log-dialog";
@@ -35,7 +37,10 @@ const scoreTitle = (cellValue?: ScoreBoardCell) =>
 export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?: ScoreSheetInfo }) {
   const [showAttendance, setShowAttendance] = useState(false);
   const [logTarget, setLogTarget] = useState<AttemptLogTarget | null>(null);
-  const model = buildTopicBoard(board);
+  // Luyện tập and Kiểm tra are two separate sheets: a topic holding both kinds never mixes them in one cell.
+  const [testing, setTesting] = useState(false);
+  const modelOf = (kind: boolean) => buildTopicBoard({ attempts: board.attempts.filter((a) => isTestingAttempt(a) === kind), topics: board.topics });
+  const model = modelOf(testing);
   const attendance = useTermAttendance(board.classId, board.students, Boolean(info));
   const saveRemark = useSaveRemark(board.classId);
   const remarks = new Map(board.remarks.map((r) => [r.studentId, r]));
@@ -46,16 +51,24 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
     `Số tiết đã dạy: ${attendance.pending ? "…" : attendance.taught}`,
   ] : [];
 
-  const exportFile = () => void exportScoreSheet(scoreSheetRows({
-    attendance: info ? attendance : undefined, cellOf: model.cellOf, className, columns: model.columns, info: heading,
-    remarkOf: (id) => remarks.get(id)?.remark ?? "", students: board.students,
-  }), `Bang diem ${className || board.classId}.xlsx`);
+  const rowsOf = (kind: boolean) => {
+    const { cellOf, columns } = modelOf(kind);
+    return scoreSheetRows({
+      attendance: info ? attendance : undefined, cellOf, className, columns, info: heading,
+      remarkOf: (id) => remarks.get(id)?.remark ?? "", students: board.students, testing: kind,
+    });
+  };
+  const exportFile = () => void exportScoreSheet({ "Luyện tập": rowsOf(false), "Kiểm tra": rowsOf(true) }, `Bang diem ${className || board.classId}.xlsx`);
 
   return (
     <Stack spacing={1.5} sx={{ minWidth: 0 }}>
       <Stack direction={{ sm: "row", xs: "column" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
         <Typography component="div" variant="body2" sx={{ color: "text.secondary" }}>{heading.join(" · ")}</Typography>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+          <ToggleButtonGroup aria-label="Loại bài" exclusive onChange={(_, next: boolean | null) => next !== null && setTesting(next)} size="small" sx={{ "& .MuiToggleButton-root": { height: 32, textTransform: "none" } }} value={testing}>
+            <ToggleButton value={false}>Luyện tập</ToggleButton>
+            <ToggleButton value>Kiểm tra</ToggleButton>
+          </ToggleButtonGroup>
           {info ? (
             <ErgButton disabled={attendance.pending || attendance.failed} onClick={() => setShowAttendance((v) => !v)} size="small" variant="text">
               {attendance.failed ? "Không tải được điểm danh" : showAttendance ? "Ẩn điểm danh" : "Hiện điểm danh học kỳ"}
@@ -65,7 +78,7 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
         </Stack>
       </Stack>
       <Box sx={{ border: `1px solid ${color.border}`, borderRadius: `${ergEnterpriseTokens.radius.card}px`, maxHeight: "70vh", overflow: "auto" }}>
-        <Box component="table" aria-label="Bảng điểm theo chủ đề" sx={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%", typography: "body2" }}>
+        <Box component="table" aria-label={`Bảng điểm theo chủ đề: ${testing ? "Kiểm tra" : "Luyện tập"}`} sx={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%", typography: "body2" }}>
           <thead>
             <tr>
               <Box component="th" rowSpan={2} sx={{ ...head, ...pinned(0), bgcolor: color.surfaceMuted, minWidth: STT_W, top: 0, zIndex: 3 }}>STT</Box>
@@ -75,7 +88,7 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                 <Box component="th" colSpan={week.size} key={week.weekStart} sx={{ ...head, ...(i === 0 ? group : null), height: HEAD_H, top: 0 }}>{week.label}</Box>
               )) : null}
               {model.columns.map((column) => (
-                <Box component="th" colSpan={2} key={column.key} title={column.title} sx={{ ...head, ...group, height: HEAD_H, maxWidth: 200, top: 0 }}>
+                <Box component="th" colSpan={testing ? 1 : 2} key={column.key} title={column.title} sx={{ ...head, ...group, height: HEAD_H, maxWidth: 200, top: 0 }}>
                   <Box component="span" sx={{ color: "text.primary", fontWeight: "fontWeightMedium" }}>{columnLabel(column)}</Box>
                   {column.topicNo ? <Box component="span" sx={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>{column.title}</Box> : null}
                 </Box>
@@ -88,8 +101,8 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                   <Box component="span" sx={{ display: "block" }}>{shortDateVi(column.date)}</Box>T{column.periodNo}
                 </Box>
               ))}
-              {model.columns.flatMap((column) => column.testing ? [
-                <Box component="th" colSpan={2} key={`${column.key}-score`} sx={{ ...head, ...group, top: HEAD_H }}>Kiểm tra</Box>,
+              {model.columns.flatMap((column) => testing ? [
+                <Box component="th" key={`${column.key}-score`} sx={{ ...head, ...group, minWidth: 120, top: HEAD_H }}>Kiểm tra</Box>,
               ] : [
                 <Box component="th" key={`${column.key}-best`} sx={{ ...head, ...group, top: HEAD_H }}>Cao nhất</Box>,
                 <Box component="th" key={`${column.key}-latest`} sx={{ ...head, top: HEAD_H }}>Gần nhất</Box>,
@@ -111,8 +124,14 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                   {model.columns.flatMap((column) => {
                     const value = model.cellOf(student.id, column.key);
                     // Kiểm tra: one score, the latest hand-in (old data can hold several)
-                    if (column.testing) {
-                      return [<Box component="td" colSpan={2} key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>{sheetScore(value?.latest)}</Box>];
+                    if (testing) {
+                      return [
+                        <Box component="td" key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>
+                          {value && awaitsGrading(value.latest)
+                            ? <Box component="span" sx={{ color: "text.secondary", fontWeight: "fontWeightRegular", typography: "caption" }}>Chờ chấm</Box>
+                            : sheetScore(value?.latest)}
+                        </Box>,
+                      ];
                     }
                     const openLog = () => value && setLogTarget({ cell: value, columnTitle: column.title, studentId: student.id, studentName: studentName(student) });
                     return [
@@ -143,9 +162,10 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
         </Box>
       </Box>
       <Typography component="p" variant="caption" sx={{ color: "text.secondary" }}>
-        Điểm quy về thang 100, làm tròn. «Cao nhất» là lượt điểm cao nhất (bằng điểm thì lấy lượt làm nhanh hơn), «Gần nhất» là lượt nộp sau cùng; ô trống: chưa làm.
+        {testing
+          ? "Chỉ gồm bài Kiểm tra: mỗi học sinh làm 1 lần, mỗi ô là điểm của lần đó. Điểm quy về thang 100, làm tròn; ô trống: chưa làm."
+          : "Chỉ gồm bài Luyện tập. Điểm quy về thang 100, làm tròn. «Cao nhất» là lượt điểm cao nhất (bằng điểm thì lấy lượt làm nhanh hơn), «Gần nhất» là lượt nộp sau cùng; ô trống: chưa làm. Bấm vào ô để xem từng lần làm."}
         {showAttendance ? " Điểm danh: x có mặt · K vắng không phép · P vắng có phép." : ""}
-        {" Bài luyện tập tính điểm cao nhất vào trung bình; bấm vào ô để xem từng lần làm."}
       </Typography>
       <AttemptLogDialog onClose={() => setLogTarget(null)} target={logTarget} />
     </Stack>

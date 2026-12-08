@@ -231,6 +231,15 @@ export function HomeworkProgressPage({
       row={openRow}
     />
   ) : null;
+  const timingDialog = editingTiming && selectedRunId ? (
+    <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} startAt={selectedRun?.startAt} onClose={() => setEditingTiming(false)} />
+  ) : null;
+  const timingButton = apiBacked && selectedRunId ? (
+    <Button variant="outlined" size="small" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>
+      Đổi thời gian
+    </Button>
+  ) : null;
+  const names = new Map(progressRows.flatMap((row) => [[row.id, row.name], ...(row.userId ? [[row.userId, row.name]] : [])] as Array<[string, string]>));
 
   if (isMobile) {
     const loading = apiBacked && (progressQuery.isLoading || assignmentReportQuery.isLoading) && !progressRows.length;
@@ -240,7 +249,19 @@ export function HomeworkProgressPage({
       {grading ? (
         <ManualGradingDialog attemptId={grading.attemptId} key={grading.attemptId} onClose={() => setGrading(null)} onGraded={() => refresh?.()} studentName={grading.studentName} />
       ) : null}
+      {timingDialog}
       <AssignmentProgressMobile
+        actions={timingButton ? (
+          <>
+            {timingButton}
+            <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />
+          </>
+        ) : undefined}
+        questionsView={canViewQuestions ? (
+          questionSummaries.length
+            ? <LiveQuestionsView names={names} onOpenStudent={setOpenStudentId} questions={questionSummaries} />
+            : <QuestionMarksMatrix rows={progressRows} />
+        ) : undefined}
         classLabel={selectedClass?.className}
         counts={{ completed, inProgress, needsReview: needsReviewCount, notStarted, total }}
         gradeAction={gradeAction}
@@ -268,7 +289,6 @@ export function HomeworkProgressPage({
       ? "Cần kết nối máy chủ để xuất CSV."
       : "";
 
-  const names = new Map(progressRows.flatMap((row) => [[row.id, row.name], ...(row.userId ? [[row.userId, row.name]] : [])] as Array<[string, string]>));
   const questionCount = questionAnalyticsSummary?.questionCount || packageIndex.size;
   const dueAt = progressQuery.data?.assignment.dueAt ?? selectedRun?.dueAt;
   const runLine = [questionCount ? `${questionCount} câu` : "", dueLine(dueAt) || selectedRun?.dueLabel].filter(Boolean).join(" · ");
@@ -276,9 +296,7 @@ export function HomeworkProgressPage({
 
   const actions = (
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-      {editingTiming && selectedRunId ? (
-        <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} startAt={selectedRun?.startAt} onClose={() => setEditingTiming(false)} />
-      ) : null}
+      {timingDialog}
       {apiBacked && selectedRunId ? (
         <Button variant="outlined" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>Đổi thời gian</Button>
       ) : null}
