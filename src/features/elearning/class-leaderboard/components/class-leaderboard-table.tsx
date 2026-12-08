@@ -11,9 +11,9 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { ErgRankEmblem, ErgTierFrame } from "@/components/erg-mui/erg-tier";
 import { formatViNumber } from "@/domain/student-tier/tiers";
-import { asTier } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
@@ -71,6 +71,7 @@ const initialsSx = { bgcolor: t.color.primarySofter, color: t.statusTint.info.co
 function BoardRow({ entry, top }: { entry: ClassLeaderboardEntry; top: number }) {
   const name = entry.studentName || "Học sinh";
   const medal = medalColor(entry.rank);
+  const emblem = emblemOf(entry.tierKey, entry.challenger);
   return (
     <Box aria-current={entry.isViewer ? "true" : undefined} role="listitem" sx={{ ...rowSx(entry.isViewer), gap: 1.5, gridTemplateColumns: COLUMNS, minHeight: 62, px: 2, py: 1.25 }}>
       <Box sx={{ bgcolor: entry.isViewer ? "primary.main" : medal ?? t.color.surfaceSubtle, borderRadius: "50%", color: entry.isViewer || medal ? "primary.contrastText" : "text.primary", display: "grid", height: 32, placeItems: "center", typography: "subtitle2", width: 32 }}>{entry.rank ?? "—"}</Box>
@@ -78,6 +79,7 @@ function BoardRow({ entry, top }: { entry: ClassLeaderboardEntry; top: number })
       <Avatar sx={{ ...initialsSx, height: 36, width: 36 }}>{getInitials(name)}</Avatar>
       <Box sx={{ minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+          {emblem ? <ErgRankEmblem tier={emblem} size={18} /> : null}
           <Typography noWrap variant="subtitle2">{name}</Typography>
           {entry.isViewer ? <Box component="span" sx={{ bgcolor: "primary.main", borderRadius: `${t.radius.chip}px`, color: "primary.contrastText", px: 1, typography: "caption" }}>Bạn</Box> : null}
         </Stack>
@@ -95,15 +97,19 @@ function BoardRow({ entry, top }: { entry: ClassLeaderboardEntry; top: number })
 function PhoneRow({ entry }: { entry: ClassLeaderboardEntry }) {
   const name = `${entry.studentName || "Học sinh"}${entry.isViewer ? " (bạn)" : ""}`;
   const change = entry.rankChange ?? 0;
+  const emblem = emblemOf(entry.tierKey, entry.challenger);
   const Arrow = change > 0 ? ArrowUpwardRoundedIcon : change < 0 ? ArrowDownwardRoundedIcon : RemoveRoundedIcon;
   return (
     <Box aria-current={entry.isViewer ? "true" : undefined} role="listitem" sx={{ ...rowSx(entry.isViewer), gap: 1.5, gridTemplateColumns: "24px auto minmax(0,1fr) auto 20px", minHeight: 66, px: 1.5, py: 0.75 }}>
       <Typography component="span" variant="subtitle2" sx={{ fontVariantNumeric: "tabular-nums", textAlign: "center" }}>{entry.rank ?? "—"}</Typography>
-      <ErgTierFrame tier={asTier(entry.tierKey)} size={36}>
+      <ErgTierFrame tier={asTier(entry.frameKey)} size={36}>
         <Avatar sx={{ ...initialsSx, height: 36, width: 36 }}>{getInitials(entry.studentName || "Học sinh")}</Avatar>
       </ErgTierFrame>
       <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap variant="subtitle2">{name}</Typography>
+        <Box sx={{ alignItems: "center", display: "flex", gap: 0.5, minWidth: 0 }}>
+          {emblem ? <ErgRankEmblem tier={emblem} size={16} /> : null}
+          <Typography noWrap variant="subtitle2">{name}</Typography>
+        </Box>
         <StreakDays days={entry.streakDays} />
       </Box>
       <Typography component="span" variant="subtitle2" sx={{ fontVariantNumeric: "tabular-nums" }}>{formatViNumber(entry.xp)}</Typography>

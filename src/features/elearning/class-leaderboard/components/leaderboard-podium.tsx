@@ -8,7 +8,9 @@ import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, useTheme } from "@mui/material/styles";
 
+import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { formatViNumber } from "@/domain/student-tier/tiers";
+import { emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { medalColor } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
@@ -58,6 +60,7 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
         if (!entry) return <Box key={index} />;
         const color = medalColor(entry.rank) ?? t.color.border;
         const name = entry.studentName || "Học sinh";
+        const emblem = emblemOf(entry.tierKey, entry.challenger);
         const first = entry.rank === 1;
         const look = t.podium.ranks[(entry.rank ?? 1) - 1];
         const coin = phone ? 28 : 40;
@@ -67,6 +70,7 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
               <Box aria-hidden sx={{ background: `radial-gradient(circle at 32% 28%, ${t.color.surface} 0, ${alpha(color, 0.5)} 38%, ${color} 100%)`, borderRadius: "50%", boxShadow: `0 ${phone ? 3 : 4}px 0 ${alpha(color, 0.75)}`, color: t.color.surface, display: "grid", height: coin, mb: phone ? 0.75 : 1.25, placeItems: "center", typography: phone ? "caption" : "h5", width: coin }}>{entry.rank}</Box>
             )}
             <Avatar sx={{ bgcolor: alpha(color, 0.16), border: `${phone ? 2 : first ? 4 : 3}px solid ${t.color.surface}`, boxShadow: `0 0 0 ${phone ? 2 : first ? 4 : 3}px ${color}${first ? `, 0 0 0 ${phone ? 8 : 12}px ${alpha(t.podium.confetti.gold, 0.22)}` : ""}`, boxSizing: "border-box", color: look.ink, height: avatar, typography: first ? "h3" : "h5", width: avatar }}>{getInitials(name)}</Avatar>
+            {emblem ? <Box sx={{ mt: phone ? 0.5 : 0.75 }}><ErgRankEmblem tier={emblem} size={phone ? 20 : 28} /></Box> : null}
             <Typography noWrap variant={phone ? "subtitle2" : first ? "h5" : "h6"} sx={{ color: entry.isViewer ? "primary.main" : "text.primary", maxWidth: "100%", mt: phone ? 0.75 : 1.25 }}>{name}</Typography>
             <Typography component="p" variant={phone ? "h5" : first ? "h1" : "h2"} sx={{ fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>{formatViNumber(entry.xp)}{phone ? null : <Typography component="span" variant="caption" sx={{ color: "text.secondary", ml: 0.25 }}>XP</Typography>}</Typography>
             {phone ? null : <Note entry={entry} next={fourth} />}

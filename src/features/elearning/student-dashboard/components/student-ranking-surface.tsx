@@ -10,13 +10,14 @@ import { RankingView } from "@/features/elearning/student-dashboard/components/s
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { FramePickerPage } from "@/features/elearning/student-tier/components/frame-picker-page";
+import { MasterRankBoardPage } from "@/features/elearning/student-tier/components/master-rank-board-page";
 import { GradeRankBoardPage } from "@/features/elearning/student-tier/components/grade-rank-board-page";
 import { RankPage } from "@/features/elearning/student-tier/components/rank-page";
 
-/** null = "Rank của bạn"; "grade" = Bảng rank khối; "class" = the class XP board (H08), "board" its whole list (H14); "frames" = H17. */
-export type TierView = "grade" | "class" | "board" | "frames";
+/** null = "Rank của bạn"; "grade" = Bảng rank khối; "master" = Cao thủ of the grade system-wide; "class" = the class XP board (H08), "board" its whole list (H14); "frames" = H17. */
+export type TierView = "grade" | "master" | "class" | "board" | "frames";
 
-type Tabbed = "rank" | "grade" | "class";
+type Tabbed = "rank" | "grade" | "master" | "class";
 
 /** The "Rank" area: own rank, the grade rank board and, while the teacher keeps it on, the class XP board. */
 export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, name, openAssignments, profile, view, onDoAssignments, onView }: {
@@ -34,22 +35,23 @@ export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, nam
   const gradeLabel = profile.gradeLabel || "khối";
   if (view === "frames") return <FramePickerPage accountId={accountId} className={profile.className} studentName={name} onBack={() => onView(null)} onDone={() => onView(null)} />;
   if (view === "board" && leaderboardEnabled) return <ClassFullBoardPage accountId={accountId} classId={profile.classId ?? ""} initialPeriod={boardPeriod} onBack={() => onView("class")} />;
-  const tab: Tabbed = view === "grade" ? "grade" : view === "class" && leaderboardEnabled ? "class" : "rank";
+  const tab: Tabbed = view === "grade" || view === "master" ? view : view === "class" && leaderboardEnabled ? "class" : "rank";
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
-      <Tabs aria-label="Rank" value={tab} variant="fullWidth" onChange={(_, next: Tabbed) => onView(next === "rank" ? null : next)} sx={{ ...ergSegmentedTabsSx, justifySelf: { md: "start" }, width: { xs: "100%", md: leaderboardEnabled ? 420 : 280 } }}>
+      <Tabs aria-label="Rank" value={tab} variant="fullWidth" onChange={(_, next: Tabbed) => onView(next === "rank" ? null : next)} sx={{ ...ergSegmentedTabsSx, justifySelf: { md: "start" }, width: { xs: "100%", md: leaderboardEnabled ? 520 : 380 } }}>
         <Tab value="rank" label="Rank của bạn" />
         <Tab value="grade" label="Bảng rank khối" />
         {leaderboardEnabled ? <Tab value="class" label="Thi đua lớp" /> : null}
+        <Tab value="master" label="Cao thủ" />
       </Tabs>
-      {tab === "grade" ? <GradeRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "class" ? (
+      {tab === "grade" ? <GradeRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "master" ? <MasterRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "class" ? (
         <RankingView
           accountId={accountId} classId={profile.classId ?? ""} copy={copy} gradeLabel={profile.gradeLabel || undefined}
           onOpenFullBoard={(period) => { setBoardPeriod(period); onView("board"); }}
           openAssignments={openAssignments.filter((a) => a.status === "not_started" || a.status === "in_progress")} onDoAssignments={onDoAssignments}
         />
       ) : (
-        <RankPage accountId={accountId} gradeLabel={gradeLabel} studentName={name} onDoAssignments={onDoAssignments} onOpenFrames={() => onView("frames")} />
+        <RankPage accountId={accountId} classId={leaderboardEnabled ? profile.classId ?? "" : ""} className={profile.className} gradeLabel={gradeLabel} studentName={name} onOpenView={onView} onDoAssignments={onDoAssignments} onOpenFrames={() => onView("frames")} />
       )}
     </Box>
   );

@@ -23,7 +23,7 @@ describe("ClassLeaderboardPage school scope", () => {
     expect(await screen.findByText("Lớp 8B")).toBeTruthy();
     expect(screen.queryByText("Lớp 7A")).toBeNull();
     expect(api.board).toHaveBeenCalledWith("lms", "b1", "WEEK", expect.anything());
-    expect(await screen.findByText("Chưa có học sinh nào được xếp bậc — bậc được cập nhật mỗi thứ Hai.")).toBeTruthy();
+    expect(await screen.findByText("Chưa có học sinh nào được xếp bậc — bậc được cập nhật ngay sau mỗi lần nộp bài.")).toBeTruthy();
   });
 
   it("opens on the class picked in the top bar (BUG-UI-004)", async () => {

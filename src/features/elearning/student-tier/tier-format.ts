@@ -1,8 +1,15 @@
-import { TIER_KEYS, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { TIER_KEYS, divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
 
 /** Server tier key -> TierKey; null for anything unknown. */
 export function asTier(key: string | null | undefined): TierKey | null {
   return (TIER_KEYS as readonly string[]).includes(key ?? "") ? (key as TierKey) : null;
+}
+
+/** Emblem for a ranked student: Thách đấu ("td") replaces Cao thủ for the top 10 of the grade. */
+export function emblemOf(key: string | null | undefined, challenger = false): RankEmblemTier | null {
+  const tier = asTier(key);
+  return tier && challenger ? "td" : tier;
 }
 
 /** School year of the frames earned now: the year of the frame for the student's current tier. */
@@ -10,25 +17,26 @@ export function currentFrameYear(frames: ReadonlyArray<{ tierKey: string; school
   return frames.find((f) => f.tierKey === tierKey)?.schoolYear ?? undefined;
 }
 
-/** Hand-ins that place a student with no rank yet (first season, or one never finished placing); placed students only soft-reset each season. */
-export const PLACEMENT_GAMES = 3;
-
-/** "Định vị 1/3": placement games played so far. */
-export function placementLabel(placementRemaining: number): string {
-  return `Định vị ${PLACEMENT_GAMES - placementRemaining}/${PLACEMENT_GAMES}`;
-}
-
-/** "Bạc 3 · 47 LP"; Cao thủ shows its uncapped LP the same way. */
+/** "Bạc 3 · 47 XP"; Cao thủ shows its uncapped XP the same way. */
 export function rankLpLabel(tier: TierKey, division: number | null | undefined, lp: number): string {
-  return `${tierLabel(tier, division)} · ${lp} LP`;
+  return `${tierLabel(tier, division)} · ${lp} XP`;
 }
 
-/** Share of the 100 LP needed for the next division, 0..1. */
-export function lpProgress(lp: number): number {
-  return Math.min(1, Math.max(0, lp / 100));
+type RankStatus = { tierKey: string | null; division?: number | null; lp: number; inSeries: boolean; seriesWins: number; seriesLosses: number; seriesGamesLeft: number };
+
+/** Rank chip text: "Đồng 2 · 45 XP", or "Chuỗi thăng hạng 1–0, còn 2 bài" during a promotion series. A new student is Gỗ 4 · 0 XP. */
+export function rankStatusLabel(rank: RankStatus): string {
+  if (rank.inSeries) return `Chuỗi thăng hạng ${rank.seriesWins}–${rank.seriesLosses}, còn ${rank.seriesGamesLeft} bài`;
+  return rankLpLabel(asTier(rank.tierKey) ?? "go", rank.division ?? 4, rank.lp);
 }
 
-/** Where 100 LP takes the student: the next division up, or division 4 of the next tier (Kim cương 1 -> Cao thủ). */
+/** Share of the tier's XP per division (100 for Gỗ … 600 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
+export function lpProgress(lp: number, tier: TierKey = "go"): number {
+  const cap = divisionXp(tier);
+  return cap === null ? 1 : Math.min(1, Math.max(0, lp / cap));
+}
+
+/** Where a full division of XP takes the student: the next division up, or (after a promotion series) division 4 of the next tier (Kim cương 1 -> Cao thủ). */
 export function nextRankStep(tier: TierKey, division: number | null | undefined): { tier: TierKey; division: number | null } | null {
   if (tier === "ct") return null;
   // Every tier below Cao thủ has a division; a missing one reads as the lowest (4) rather than as Cao thủ.
@@ -44,24 +52,25 @@ export function formatLpDelta(delta: number): string {
 }
 
 const REASON_NAMES: Record<string, string> = {
-  SUBMIT: "Điểm bài",
-  LOW_SCORE: "Điểm thấp",
+  ACCURACY: "Làm đúng",
+  SPEED: "Làm nhanh",
+  ON_TIME: "Nộp đúng hạn",
   LATE: "Nộp trễ",
-  RUSHED: "Nộp bừa",
+  RUSHED: "Nộp vội",
   MISSED: "Bỏ bài",
+  REDO: "Làm lại đúng hết",
   PET_BONUS: "Thưởng PET",
-  PLACEMENT: "Định vị",
   SEASON_RESET: "Sang mùa mới",
 };
 
-/** Chip text for one LP reason: "Nộp trễ −20". */
+/** Chip text for one XP reason: "Nộp trễ −20". */
 export function reasonLabel(reason: { reason: string; delta: number }): string {
   const name = REASON_NAMES[reason.reason] ?? reason.reason;
   return reason.delta === 0 ? name : `${name} ${formatLpDelta(reason.delta)}`;
 }
 
 /**
- * LP changes the student has not been told about yet. `changes` is newest first; `lastSeenId` is the newest one already
+ * XP changes the student has not been told about yet. `changes` is newest first; `lastSeenId` is the newest one already
  * shown. With nothing stored (first visit) nothing is new, so old history does not flood the screen with toasts.
  */
 export function unseenChanges<T extends { id: string }>(changes: readonly T[], lastSeenId: string | null): T[] {

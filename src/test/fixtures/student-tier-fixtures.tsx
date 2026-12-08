@@ -7,37 +7,43 @@ import type { MyFrames, MyRank, RankBoardEntry, RankMove } from "@/features/elea
 
 const SEASON = { key: "2026-HK1", label: "Mùa học kỳ I", startsOn: "2026-09-01", endsOn: "2027-01-15" };
 
-/** The design's sample student: Minh Anh, Bạc 3 · 47 LP, #12 / 128 in the grade, shield for 2 more hand-ins. */
+/** The design's sample student: Minh Anh, Bạc 3 · 47 XP, #12 / 128 in the grade, shield for 2 more hand-ins. */
 export const RANKED: MyRank = {
   tierKey: "bac",
   division: 3,
   lp: 47,
-  placementRemaining: 0,
+  inSeries: false,
+  seriesWins: 0,
+  seriesLosses: 0,
+  seriesGamesLeft: 0,
   challenger: false,
   gradeRank: 12,
   gradeSize: 128,
   shieldRemaining: 2,
   season: SEASON,
   recentChanges: [
-    { id: "c3", delta: 17, reasons: [{ reason: "SUBMIT", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3 },
-    { id: "c2", delta: -30, reasons: [{ reason: "SUBMIT", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "a2", assignmentTitle: "Hình học không gian", at: "2026-11-18T08:00:00Z", lpAfter: 30, tierKey: "bac", division: 3 },
+    { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3 },
+    { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "a2", assignmentTitle: "Hình học không gian", at: "2026-11-18T08:00:00Z", lpAfter: 30, tierKey: "bac", division: 3 },
     { id: "c1", delta: -50, reasons: [{ reason: "MISSED", delta: -50 }], assignmentId: "a1", assignmentTitle: null, at: "2026-11-15T08:00:00Z", lpAfter: 60, tierKey: "bac", division: 3 },
   ],
   pendingMove: null,
 };
 
-/** One placement game done, two to go. */
-export const PLACING: MyRank = { ...RANKED, tierKey: null, division: null, lp: 0, placementRemaining: 2, gradeRank: null, shieldRemaining: 0, recentChanges: [] };
+/** A new student: everyone starts at Gỗ 4 with 0 XP. */
+export const NEW_STUDENT: MyRank = { ...RANKED, tierKey: "go", division: 4, lp: 0, gradeRank: null, shieldRemaining: 0, recentChanges: [] };
 
-/** Cao thủ in the grade's top 10 LP. */
+/** Đồng 1 at 100 XP, one win into the promotion series. */
+export const IN_SERIES: MyRank = { ...RANKED, tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2, shieldRemaining: 0 };
+
+/** Cao thủ in the grade's top 10 XP. */
 export const CHALLENGER: MyRank = { ...RANKED, tierKey: "ct", division: null, lp: 312, challenger: true, gradeRank: 3, shieldRemaining: 0 };
 
 export const PROMOTED: RankMove = { id: "m1", kind: "PROMOTED", fromKey: "dong", fromDivision: 1, toKey: "bac", toDivision: 4, at: "2026-11-20T08:00:00Z" };
 
 export const RANK_BOARD: RankBoardEntry[] = [
-  { rank: 1, studentId: "s1", name: "Khánh Thy", tierKey: "ct", division: null, lp: 412, challenger: true, isViewer: false, frameKey: "ct" },
-  { rank: 2, studentId: "s2", name: "Gia Huy", tierKey: "kc", division: 1, lp: 80, challenger: false, isViewer: false, frameKey: null },
-  { rank: 12, studentId: "me", name: "Nguyễn Minh Anh", tierKey: "bac", division: 3, lp: 47, challenger: false, isViewer: true, frameKey: "bac" },
+  { rank: 1, studentId: "s1", name: "Khánh Thy", tierKey: "ct", division: null, lp: 412, challenger: true, isViewer: false, frameKey: "ct", schoolName: null, className: "7A1", hidden: false },
+  { rank: 2, studentId: "s2", name: "Gia Huy", tierKey: "kc", division: 1, lp: 80, challenger: false, isViewer: false, frameKey: null, schoolName: null, className: "7A2", hidden: false },
+  { rank: 12, studentId: "me", name: "Nguyễn Minh Anh", tierKey: "bac", division: 3, lp: 47, challenger: false, isViewer: true, frameKey: "bac", schoolName: null, className: "7A1", hidden: false },
 ];
 
 /** Gỗ, Sắt and Đồng unlocked; Bạch kim earned in an earlier course; the rest locked. */

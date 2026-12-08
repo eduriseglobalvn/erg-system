@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
@@ -9,9 +10,9 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, useTheme } from "@mui/material/styles";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { ErgTierEmblem } from "@/components/erg-mui/erg-tier";
-import { TIER_NAMES, tierLabel } from "@/domain/student-tier/tiers";
-import type { RankLpChange, RankMove } from "@/features/elearning/student-tier/api/student-tier-api";
+import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
+import { TIER_NAMES, divisionXp, tierLabel } from "@/domain/student-tier/tiers";
+import { studentTierKeys, type RankLpChange, type RankMove } from "@/features/elearning/student-tier/api/student-tier-api";
 import { TierAvatar, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useAcknowledgeRankMove, useMyRank, useSelectFrame } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, formatLpDelta, unseenChanges } from "@/features/elearning/student-tier/tier-format";
@@ -54,7 +55,7 @@ type Props = {
 };
 
 /**
- * A rank move (design H16): PROMOTED and PLACED celebrate (and offer the new tier's frame when the tier changed),
+ * A rank move (design H16): PROMOTED celebrates (and offers the new tier's frame when the tier changed),
  * DEMOTED is a calm note. A dialog on web, full screen on phones; shown once per move.
  */
 export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, onViewRank, framePending = false }: Props) {
@@ -65,11 +66,10 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
   const from = asTier(move.fromKey);
   const toLabel = tierLabel(to, move.toDivision);
   const demoted = move.kind === "DEMOTED";
-  const placed = move.kind === "PLACED";
-  // A frame unlocks on reaching a tier, so offer it for a placement or a promotion into a new tier.
-  const newTier = !demoted && (placed || from !== to);
-  const title = demoted ? `Bạn xuống ${toLabel}` : placed ? `Bạn được xếp ${toLabel}` : newTier ? `Lên bậc ${TIER_NAMES[to]}!` : `Lên ${toLabel}!`;
-  const lead = demoted ? "Làm thêm bài để lấy lại: điểm cao được cộng LP; điểm thấp, nộp trễ hay bỏ bài bị trừ." : placed ? "Xong 3 bài định vị. Từ giờ mỗi bài sẽ cộng hoặc trừ LP." : "Đủ 100 LP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.";
+  // A frame unlocks on reaching a tier, so offer it for a promotion into a new tier.
+  const newTier = !demoted && from !== to;
+  const title = demoted ? `Bạn xuống ${toLabel}` : newTier ? `Lên bậc ${TIER_NAMES[to]}!` : `Lên ${toLabel}!`;
+  const lead = demoted ? "Làm thêm bài để lấy lại: làm đúng, nộp đúng hạn được cộng XP; nộp trễ, nộp vội hay bỏ bài bị trừ." : newTier ? "Bạn thắng chuỗi thăng hạng và lên bậc mới. Tiếp tục nộp bài đúng hạn nhé." : `Đủ ${divisionXp(from ?? to) ?? 100} XP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.`;
   return (
     <Dialog
       aria-label={title}
@@ -90,14 +90,14 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
       )}
       {!phone ? <ErgIconButton label="Đóng" onClick={onClose} sx={{ left: 12, position: "absolute", top: 12, zIndex: 1 }}><CloseRoundedIcon /></ErgIconButton> : null}
       <Box sx={{ display: "grid", gap: 2, justifyItems: "center", px: phone ? 3 : 5, pb: 3.5, pt: phone ? 16 : 3.5, position: "relative", textAlign: "center" }}>
-        <ErgTierEmblem tier={to} size={demoted ? 96 : 128} />
+        <ErgRankEmblem tier={to} size={demoted ? 96 : 128} />
         <Typography component="h2" variant="h1" data-design="H16.title" sx={{ ...t.type.display, letterSpacing: "-0.01em", lineHeight: 1.15 }}>{title}</Typography>
         <Typography sx={{ ...t.type.pageLead, color: "text.secondary", mb: 1 }}>{lead}</Typography>
-        {from && !placed ? (
+        {from ? (
           <Box sx={{ ...cardSx, alignItems: "center", display: "flex", gap: 1.75, justifyContent: "center", px: 2, py: 1.75, width: "100%" }}>
-            <Box sx={{ opacity: 0.8 }}><ErgTierEmblem tier={from} size={40} /><Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>{tierLabel(from, move.fromDivision)}</Typography></Box>
+            <Box sx={{ opacity: 0.8 }}><ErgRankEmblem tier={from} size={40} /><Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>{tierLabel(from, move.fromDivision)}</Typography></Box>
             <ArrowForwardRoundedIcon sx={{ color: "text.secondary" }} />
-            <Box><ErgTierEmblem tier={to} size={48} /><Typography variant="caption" sx={{ display: "block", fontWeight: "fontWeightBold" }}>{toLabel}</Typography></Box>
+            <Box><ErgRankEmblem tier={to} size={48} /><Typography variant="caption" sx={{ display: "block", fontWeight: "fontWeightBold" }}>{toLabel}</Typography></Box>
           </Box>
         ) : null}
         {newTier ? (
@@ -123,18 +123,19 @@ const lastChangeKey = (accountId: string) => `erg-learning.rank-last-change.${ac
 
 function toastChange(change: RankLpChange) {
   const tier = asTier(change.tierKey);
-  const message = `${formatLpDelta(change.delta)} LP${tier ? ` · ${tierLabel(tier, change.division)}` : ""}`;
+  const message = `${formatLpDelta(change.delta)} XP${tier ? ` · ${tierLabel(tier, change.division)}` : ""}`;
   const options = { description: change.assignmentTitle ?? undefined };
   if (change.delta < 0) toast.warning(message, options);
   else toast.success(message, options);
 }
 
 /**
- * Mount once in the student shell. Toasts LP changes not seen on this device yet (the first visit only records where
+ * Mount once in the student shell. Toasts XP changes not seen on this device yet (the first visit only records where
  * history stands) and shows the pending rank move once; any button or closing acknowledges it.
  */
 export function RankMoveGate({ accountId, studentName, onViewRank }: { accountId: string; studentName: string; onViewRank: () => void }) {
   const mine = useMyRank(accountId);
+  const queryClient = useQueryClient();
   const ack = useAcknowledgeRankMove(accountId);
   const frame = useSelectFrame(accountId);
   const [seen, setSeen] = useState<string | null>(null);
@@ -148,7 +149,12 @@ export function RankMoveGate({ accountId, studentName, onViewRank }: { accountId
     fresh.slice(0, 3).reverse().forEach(toastChange);
     // "" (no history yet) is stored too, so the very first change of the season is still toasted.
     setPersistedJsonValue(key, changes[0]?.id ?? "");
-  }, [accountId, changes]);
+    // A new ledger row means a hand-in landed: the player refetches rank + grade board; the frames and class boards follow here.
+    if (fresh.length) {
+      void queryClient.invalidateQueries({ queryKey: studentTierKeys.frames(accountId) });
+      void queryClient.invalidateQueries({ queryKey: ["class-leaderboard", "student", accountId] });
+    }
+  }, [accountId, changes, queryClient]);
 
   const move = mine.data?.pendingMove;
   if (!move) return null;

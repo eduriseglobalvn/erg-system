@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
@@ -13,8 +12,6 @@ import Typography from "@mui/material/Typography";
 
 import { ErgTierChip, ErgTierFrame } from "@/components/erg-mui/erg-tier";
 import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/portal-sidebar-styles";
-import { tierLabel } from "@/domain/student-tier/tiers";
-import { placementLabel } from "@/features/elearning/student-tier/tier-format";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
@@ -56,7 +53,7 @@ function NavGroup({ activePage, items, label, onPageChange }: { activePage: Stud
   );
 }
 
-const STAT_TONES = { info: { bg: t.statusTint.info.bg, color: t.statusTint.info.color }, fire: { bg: t.fireTint.chip, color: t.fireTint.ink } } as const;
+const STAT_TONES = { fire: { bg: t.fireTint.chip, color: t.fireTint.ink } } as const;
 
 function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; icon: ReactNode; children: string }) {
   return (
@@ -91,7 +88,7 @@ export function StudentSidebar({ activePage, data, initials, name, todoCount, un
     { key: "scores", label: "Điểm số" },
   ];
   const classItems: Item[] = [
-    // Rank is personal (LP from every hand-in), so it stays in the menu even when the class board is off.
+    // Rank is personal (XP from every hand-in), so it stays in the menu even when the class board is off.
     { key: "ranking", label: "Rank", badge: data.rank ? `#${data.rank}` : undefined },
     { key: "discussion", label: "Thảo luận" },
     { key: "announcements", label: "Hộp thư", badge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : undefined, badgeTone: "error" },
@@ -106,7 +103,7 @@ export function StudentSidebar({ activePage, data, initials, name, todoCount, un
         </Box>
         {notificationSlot}
       </Box>
-      <ButtonBase aria-label={data.placementRemaining !== null && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.placementRemaining !== null && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, mb: 0.75, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
+      <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, mb: 0.75, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
           <ErgTierFrame size={36} tier={data.tier}>
             <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>
@@ -114,16 +111,14 @@ export function StudentSidebar({ activePage, data, initials, name, todoCount, un
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap variant="subtitle2">{name}</Typography>
             <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-              {data.tier ? <ErgTierChip tier={data.tier}>{tierLabel(data.tier, data.division)}</ErgTierChip> : data.placementRemaining ? (
-                <Box component="span" data-design="sidebar-unranked" sx={{ border: 1, borderColor: "divider", borderRadius: `${t.radius.chip}px`, color: "text.secondary", flexShrink: 0, px: 1, typography: "caption", whiteSpace: "nowrap" }}>{placementLabel(data.placementRemaining)}</Box>
-              ) : null}
+              {data.tier && data.rankLabel ? <ErgTierChip tier={data.tier}>{data.rankLabel}</ErgTierChip> : null}
               {data.className ? <Typography color="text.secondary" noWrap variant="caption">{/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`}</Typography> : null}
             </Box>
           </Box>
         </Box>
-        {data.lp !== null || data.streakDays ? (
+        {/* XP now sits in the rank chip above, so this row only carries the streak. */}
+        {data.streakDays ? (
           <Box sx={{ display: "flex", gap: 0.5 }}>
-            {data.lp !== null ? <StatChip icon={<BoltRoundedIcon sx={{ fontSize: t.size.iconMd }} />} tone="info">{`${data.lp} LP`}</StatChip> : null}
             {data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconMd }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null}
           </Box>
         ) : null}

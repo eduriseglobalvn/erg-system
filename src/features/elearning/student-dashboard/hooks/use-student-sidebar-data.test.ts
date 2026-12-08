@@ -17,23 +17,27 @@ it("nudges only a live streak with no XP yet today", () => {
 });
 
 it("fetches class, streak and rank itself as soon as the profile enables the leaderboard", async () => {
-  api.rank.mockResolvedValue({ tierKey: "dong", division: 2, lp: 47, placementRemaining: 0, gradeRank: 9 });
+  api.rank.mockResolvedValue({ tierKey: "dong", division: 2, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, gradeRank: 9 });
   api.board.mockResolvedValue({ enabled: true, className: "7A", me: { rank: 4 }, entries: [{ isViewer: true, streakDays: 12, xpToday: 0 }] });
   const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
   const { result } = renderHook(() => useStudentSidebarData({ accountId: "a1", classId: "class-7a", leaderboardEnabled: true }), { wrapper });
   await waitFor(() => expect(result.current.className).toBe("7A"));
   await waitFor(() => expect(result.current.tier).toBe("dong"));
-  expect(result.current).toMatchObject({ division: 2, lp: 47, placementRemaining: 0, rank: 9, streakDays: 12, streakNudge: 13 });
+  expect(result.current).toMatchObject({ division: 2, rankLabel: "Đồng 2 · 47 XP", rank: 9, streakDays: 12, streakNudge: 13 });
   expect(api.board).toHaveBeenCalledWith("class-7a", "WEEK", "CLASS", expect.anything());
 });
 
-it("shows no tier while placing, only the placement count", async () => {
-  api.rank.mockResolvedValue({ tierKey: "go", division: 4, lp: 0, placementRemaining: 2, gradeRank: null });
+it("shows a new student as Gỗ 4 · 0 XP, and the series while one runs", async () => {
+  api.rank.mockResolvedValue({ tierKey: "go", division: 4, lp: 0, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, gradeRank: null });
   api.board.mockResolvedValue({ enabled: false, entries: [] });
   const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
   const { result } = renderHook(() => useStudentSidebarData({ accountId: "a2", classId: "c", leaderboardEnabled: false }), { wrapper });
-  await waitFor(() => expect(result.current.placementRemaining).toBe(2));
-  expect(result.current).toMatchObject({ division: null, lp: null, rank: null, tier: null });
+  await waitFor(() => expect(result.current.rankLabel).toBe("Gỗ 4 · 0 XP"));
+  expect(result.current).toMatchObject({ division: 4, rank: null, tier: "go" });
+
+  api.rank.mockResolvedValue({ tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2, gradeRank: null });
+  const series = renderHook(() => useStudentSidebarData({ accountId: "a3", classId: "c", leaderboardEnabled: false }), { wrapper });
+  await waitFor(() => expect(series.result.current.rankLabel).toBe("Chuỗi thăng hạng 1–0, còn 2 bài"));
 });

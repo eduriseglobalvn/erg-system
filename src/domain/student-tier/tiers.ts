@@ -13,6 +13,13 @@ export const TIER_NAMES: Record<TierKey, string> = {
   ct: "Cao thủ",
 };
 
+/** XP one division of a tier takes (Rank v2, same table as RankEngine.divisionXp); Cao thủ is uncapped. */
+export const TIER_DIVISION_XP: Record<Exclude<TierKey, "ct">, number> = { go: 100, sat: 150, dong: 200, bac: 300, vang: 400, bk: 500, kc: 600 };
+
+export function divisionXp(key: TierKey): number | null {
+  return key === "ct" ? null : TIER_DIVISION_XP[key];
+}
+
 /** Divisions of every tier but Cao thủ, lowest first (LoL style: 4 is the bottom, 1 the top). */
 export const TIER_DIVISIONS = [4, 3, 2, 1] as const;
 

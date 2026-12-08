@@ -9,10 +9,10 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgTierChip, ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { ErgRankEmblem, ErgTierFrame } from "@/components/erg-mui/erg-tier";
 import { formatViNumber, tierLabel } from "@/domain/student-tier/tiers";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
-import { asTier } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -30,7 +30,8 @@ type Grade = { label: string; rank: number | null; size: number };
 
 function MeAvatar({ me, size }: { me: ClassLeaderboardEntry; size: number }) {
   const avatar = <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: size, typography: size > 44 ? "h5" : "caption", width: size }}>{getInitials(me.studentName || "Học sinh")}</Avatar>;
-  const tier = asTier(me.frameKey) ?? asTier(me.tierKey);
+  // The server resolves frameKey: the chosen frame, else the current tier; null = "Không dùng khung".
+  const tier = asTier(me.frameKey);
   return tier ? <ErgTierFrame tier={tier} size={size}>{avatar}</ErgTierFrame> : avatar;
 }
 
@@ -85,7 +86,7 @@ export function ViewerRankStrip({ entries, label, grade }: { entries: readonly C
         <Box sx={{ display: "grid", flex: 1, gap: 0.25, minWidth: 0 }}>
           <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
             <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Thứ hạng tuần</Typography>
-            {tier ? <ErgTierChip tier={tier}>{tierLabel(tier, me.division)}</ErgTierChip> : null}
+            {tier ? <><ErgRankEmblem tier={emblemOf(tier, me.challenger) ?? tier} size={16} /><Typography variant="caption" sx={{ color: t.tierTitle[tier], fontWeight: "fontWeightBold" }}>{tierLabel(tier, me.division)}</Typography></> : null}
           </Box>
           <Box sx={{ alignItems: "baseline", display: "flex", gap: 1 }}>
             <Typography component="span" variant="h2" sx={{ color: "primary.main", fontVariantNumeric: "tabular-nums" }}>{`#${me.rank}`}</Typography>

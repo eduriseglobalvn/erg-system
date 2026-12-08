@@ -4,7 +4,10 @@ query ElearningMyRank($tenantId: String) {
       tierKey
       division
       lp
-      placementRemaining
+      inSeries
+      seriesWins
+      seriesLosses
+      seriesGamesLeft
       challenger
       gradeRank
       gradeSize
@@ -28,7 +31,51 @@ query ElearningGradeRankBoard($limit: Int, $tenantId: String) {
       challenger
       isViewer
       frameKey
+      schoolName
+      className
+      hidden
     }
+  }
+}
+
+query ElearningMasterRankBoard($limit: Int, $tenantId: String) {
+  elearning {
+    masterRankBoard(limit: $limit, tenantId: $tenantId) {
+      rank
+      studentId
+      name
+      tierKey
+      division
+      lp
+      challenger
+      isViewer
+      frameKey
+      schoolName
+      className
+      hidden
+    }
+  }
+}
+
+query ElearningAssignmentXpPreview($assignmentId: String!, $tenantId: String) {
+  elearning {
+    assignmentXpPreview(assignmentId: $assignmentId, tenantId: $tenantId) {
+      counts
+      accuracyXp
+      speedXp
+      speedMinAccuracyPct
+      timeLimitMinutes
+      secondsPerQuestion
+      deadlineXp
+      dueAt
+      maxXp
+    }
+  }
+}
+
+query ElearningAssignmentRankChanges($assignmentId: String!, $tenantId: String) {
+  elearning {
+    assignmentRankChanges(assignmentId: $assignmentId, tenantId: $tenantId) { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division }
   }
 }
 
