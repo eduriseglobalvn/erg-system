@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 
 import { toQuestionResults } from "@/components/quiz/review/review-model";
+import { letterGradeFromPercent } from "@/domain/quiz/letter-grade";
 import { canGradeLocally } from "@/domain/quiz/quiz";
 import type { Attempt, Question, QuizResultDisplay } from "@/domain/quiz/types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -51,7 +52,8 @@ export function FinalResultScreen({ attempt, questions, resultDisplay, onReview,
   // Keyless (server-authoritative) package: the submit returns only score/percent/passed, so no per-question claims.
   const gradable = canGradeLocally(questions);
   const showReview = gradable && resultDisplay.showReviewButton;
-  const answeredCount = results.filter((r) => !r.skipped).length;
+  const letter = letterGradeFromPercent(attempt.percent);
+  const answeredCount =results.filter((r) => !r.skipped).length;
   // While answers still await a teacher, "not passed" is not final: do not tell the learner to try again.
   const resultMessage = attempt.passed ? resultDisplay.passMessage : pendingCount > 0 ? "Bài làm đã được ghi nhận, còn câu đang chờ giáo viên chấm." : resultDisplay.failMessage;
 
@@ -67,6 +69,7 @@ export function FinalResultScreen({ attempt, questions, resultDisplay, onReview,
             ? `${Math.round(attempt.percent)}% · Đúng ${correctCount} · Sai ${wrongCount}${pendingCount ? ` · Chờ chấm ${pendingCount}` : ""} · Chưa làm ${rows.length - correctCount - wrongCount - pendingCount - surveyCount}`
             : `${Math.round(attempt.percent)}% · Đã làm ${answeredCount}/${rows.length} câu`}
         </Typography>
+        {letter ? <Typography color="text.secondary" variant="body2">Xếp loại: {letter}</Typography> : null}
       </Box>
 
       {summary}

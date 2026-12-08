@@ -2,7 +2,10 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { LiveRows } from "@/features/lms/components/assignment-progress-live";
+import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
 import { apiRequest } from "@/lib/api-client";
+import { getDefaultTenantId } from "@/lib/graphql-client";
+import { quizReportQueryKeys } from "@/lib/quiz-report-query-keys";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import type { components } from "@/lib/api/generated/erg-openapi";
 
@@ -55,6 +58,9 @@ export function useInvalidateOnLiveAnswers(assignmentId: string | null, rows: Li
     const timer = setTimeout(() => {
       void client.invalidateQueries({ queryKey: liveProgressKeys.questions(assignmentId) });
       void client.invalidateQueries({ queryKey: [...liveProgressKeys.all(assignmentId), "student"] });
+      // A hand-in changes the scores: the roster and the report behind the table (prefix match, any tenant).
+      void client.invalidateQueries({ queryKey: lmsAssignmentReadQueryKeys.assignmentProgress(assignmentId) });
+      void client.invalidateQueries({ queryKey: quizReportQueryKeys.assignmentReport(assignmentId, getDefaultTenantId()) });
     }, LIVE_ANSWERS_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [assignmentId, client, signature]);

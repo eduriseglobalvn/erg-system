@@ -49,7 +49,7 @@ import { QuestionMarksMatrix, QuestionMarksStrip } from "@/features/lms/componen
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import { packageIndexOf, reviewsByStudent, summarizeQuestions } from "@/features/lms/components/live-progress/live-answer-review";
 import { LiveQuestionsView } from "@/features/lms/components/live-progress/live-questions-view";
-import { activityNote, LiveStudentsTable, ProgressStatusBadge } from "@/features/lms/components/live-progress/live-students-table";
+import { activityNote, LetterGradeChip, LiveStudentsTable, ProgressStatusBadge } from "@/features/lms/components/live-progress/live-students-table";
 import {
   byAttention,
   matchesFilter,
@@ -429,7 +429,10 @@ export function HomeworkProgressPage({
                       </Box>
                       <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
                         <ProgressStatusBadge row={row} />
-                        <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                          <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row, "—")}</Typography>
+                          <LetterGradeChip row={row} />
+                        </Box>
                       </Box>
                     </Box>
                     {row.marks ? <Box sx={{ mt: 1 }}><QuestionMarksStrip current={row.current} marks={row.marks} /></Box> : null}
@@ -567,9 +570,17 @@ export function withLiveProgress(
   const live: LiveProgressRow | undefined = liveRows[row.id] ?? (row.userId ? liveRows[row.userId] : undefined);
   if (!live) return row;
   const marks = live.marks || undefined;
-  if (row.status === "completed") return marks ? { ...row, marks } : row;
-  const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
   const presence = livePresence(live, nowMs);
+  if (row.status === "completed") {
+    // A redo handed in again: the roster is cached server-side (30 s), so take the score from the ended live row.
+    // shortcut: the live row has no graded score, so it is correct/total (no essay weights); the higher of the two stays, as Luyện tập keeps the best.
+    const total = live.total ?? 0;
+    const liveScore = !presence && total > 0 && typeof live.correct === "number" ? Math.round((live.correct / total) * (row.scoreMax ?? 100)) : null;
+    const score = liveScore !== null && liveScore > (row.score ?? -1) ? liveScore : row.score;
+    const timestamp = !presence && live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
+    return marks || score !== row.score || timestamp !== row.timestamp ? { ...row, marks: marks ?? row.marks, score, timestamp } : row;
+  }
+  const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
   // Scores stay on the snapshot: they come with the next "Làm mới".
   if (!presence) return { ...row, status: "completed", progress: 100, timestamp, marks };
   const total = live.total ?? 0;

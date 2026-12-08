@@ -8,7 +8,10 @@ import { reminderSummary } from "@/features/lms/components/live-progress/use-liv
 
 const apiRequest = vi.fn();
 const loadAttemptLog = vi.fn();
-vi.mock("@/lib/api-client", () => ({ apiRequest: (...args: unknown[]) => apiRequest(...args) }));
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api-client")>()),
+  apiRequest: (...args: unknown[]) => apiRequest(...args),
+}));
 vi.mock("@/features/lms/api/lms-class-score-board-api", () => ({ loadAttemptLog: (...args: unknown[]) => loadAttemptLog(...args) }));
 
 const row = { id: "s1", name: "Lê Tuấn Kiệt", className: "7A", progress: 100, score: 4, scoreMax: 10, status: "completed" as const, timestamp: "—" };

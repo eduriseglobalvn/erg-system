@@ -172,8 +172,8 @@ export function StudentProgressDrawer({
           <Typography variant="subtitle2" component="h3">Từng câu</Typography>
           <Typography variant="caption" component="p" sx={{ color: "text.secondary", mb: 1 }}>Số câu trong gói gốc, không theo thứ tự trộn.</Typography>
           {list.length ? (
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-              {list.map((review) => <ReviewChip classWrong={classWrong.get(review.questionId)} key={review.questionId} review={review} />)}
+            <Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: "repeat(auto-fill, minmax(32px, 1fr))" }}>
+              {list.map((review) => <ReviewChip classWrong={classWrong.get(review.questionId)} key={review.questionId} review={review} square />)}
             </Box>
           ) : (
             <Typography variant="body2" sx={{ color: "text.secondary" }}>{activity.isLoading ? "Đang tải…" : "Chưa có bài làm."}</Typography>
