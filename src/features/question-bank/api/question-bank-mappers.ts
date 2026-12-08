@@ -140,10 +140,8 @@ export function mapWorkspace(workspace: QuestionBankWorkspaceDTO) {
   const questionItems = questionPage?.items ?? [];
   const subjects = buildWorkspaceSubjects(workspace, questionItems);
 
-  const questions = questionItems.map((question, index) => mapQuestion(question, subjects, index));
-  const quizzes = workspace.quizzes?.length
-    ? workspace.quizzes.map((quiz, index) => mapQuiz(quiz, subjects, questions, index))
-    : [];
+  const questions = sortByCourseStructure(questionItems.map((question, index) => mapQuestion(question, subjects, index)), subjects);
+  const quizzes = sortByCourseStructure((workspace.quizzes ?? []).map((quiz) => mapQuiz(quiz, subjects, questions)), subjects);
 
   return {
     questions,
@@ -158,6 +156,25 @@ export function mapWorkspace(workspace: QuestionBankWorkspaceDTO) {
     quizzes,
     subjects,
   };
+}
+
+/** Subject, then level, then topic, as the course structure orders them (the API sends them in that order); ties keep their place. */
+export function sortByCourseStructure<T extends { subjectId: string; levelId: string; categoryId?: string }>(items: T[], subjects: QuestionBankSubject[]) {
+  const rank = (item: T) => {
+    const subjectIndex = subjects.findIndex((subject) => subject.id === item.subjectId);
+    const subject = subjects[subjectIndex];
+    const position = (index: number | undefined) => (index === undefined || index < 0 ? Number.MAX_SAFE_INTEGER : index);
+    return [
+      position(subjectIndex),
+      position(subject?.levels.findIndex((level) => level.id === item.levelId)),
+      position(subject?.categories.findIndex((category) => category.id === item.categoryId)),
+    ];
+  };
+  return items
+    .map((item) => ({ item, key: rank(item) }))
+    // Array#sort is stable, so equal keys keep the API's order.
+    .sort((a, b) => a.key[0]! - b.key[0]! || a.key[1]! - b.key[1]! || a.key[2]! - b.key[2]!)
+    .map(({ item }) => item);
 }
 
 function buildWorkspaceSubjects(workspace: QuestionBankWorkspaceDTO, questions: QuestionBankQuestionDTO[]): QuestionBankSubject[] {
@@ -192,10 +209,19 @@ function buildWorkspaceSubjects(workspace: QuestionBankWorkspaceDTO, questions: 
         };
       })
     : fallbackSubject.levels;
+  // The API sends topics in course-structure order, so a topic's place among its level's topics is its number there.
+  const topicNumbers = new Map<string, number>();
+  const topicsPerLevel = new Map<string, number>();
+  topicOptions.forEach((topic) => {
+    if (!topic.levelId) return;
+    const number = (topicsPerLevel.get(topic.levelId) ?? 0) + 1;
+    topicsPerLevel.set(topic.levelId, number);
+    topicNumbers.set(topic.id, number);
+  });
   const categories = topicOptions.length
     ? topicOptions.map((topic) => ({
         id: topic.id,
-        label: topic.label,
+        label: numberedTopicLabel(topic.label, topicNumbers.get(topic.id)),
         levelId: topic.levelId ?? levels[0]?.id ?? "level",
         ...(topic.questionCount == null ? {} : { questionCount: topic.questionCount }),
       }))
@@ -264,7 +290,8 @@ function mapQuestion(question: QuestionBankQuestionDTO, subjects: QuestionBankSu
     levelId: level?.id ?? question.levelId ?? subject.levels[0]?.id ?? "level",
     levelLabel: readableLabel(question.levelLabel, question.levelId) || level?.label || template.levelLabel,
     categoryId: category?.id ?? question.topicId ?? subject.categories[0]?.id ?? "topic",
-    categoryLabel: readableLabel(question.categoryLabel, question.topicId) || category?.label || "Chủ đề",
+    // The bank's own topic label carries the "Chủ đề N:" number; the question's copy does not.
+    categoryLabel: (category && category.id === question.topicId ? category.label : "") || readableLabel(question.categoryLabel, question.topicId) || category?.label || "Chủ đề",
     gradeLabel: readableLabel(question.gradeLabel, question.levelId, question.subjectId) || level?.label || subject.label,
     type: mapQuestionType(question.type ?? template.type),
     difficulty: mapQuestionDifficulty(question.difficulty ?? template.difficulty),
@@ -297,6 +324,11 @@ function mapQuestion(question: QuestionBankQuestionDTO, subjects: QuestionBankSu
   };
 }
 
+/** "Chủ đề 3: Tên chủ đề", as the course structure numbers it; a name that already says "Chủ đề" is left alone. */
+function numberedTopicLabel(label: string, number: number | undefined) {
+  return number && !/^chủ đề\s/iu.test(label) ? `Chủ đề ${number}: ${label}` : label;
+}
+
 /** The API falls back to the id when a label is missing; an id is not a label. */
 function readableLabel(label: string | null | undefined, ...ids: (string | null | undefined)[]) {
   const value = label?.trim();
@@ -307,16 +339,17 @@ function mapQuiz(
   quiz: NonNullable<QuestionBankWorkspaceDTO["quizzes"]>[number],
   subjects: QuestionBankSubject[],
   questions: QuestionBankQuestion[],
-  index: number,
 ): QuizBankItem {
   const template = blankQuiz;
   const subject =
     subjects.find((item) => item.id === (quiz.subjectId ?? template.subjectId)) ??
-    subjects[index % Math.max(subjects.length, 1)] ??
+    subjects.find((item) => item.categories.some((category) => category.id === quiz.categoryId)) ??
+    subjects[0] ??
     emptySubject;
+  const categoryLevelId = subject.categories.find((category) => category.id === quiz.categoryId)?.levelId;
   const level =
     subject.levels.find((item) => item.id === (quiz.levelId ?? template.levelId)) ??
-    subject.levels[index % Math.max(subject.levels.length, 1)] ??
+    subject.levels.find((item) => item.id === categoryLevelId) ??
     subject.levels[0];
   const questionIds = Array.isArray(quiz.questionIds) ? quiz.questionIds.filter(Boolean) : [];
   const questionTopics = questions

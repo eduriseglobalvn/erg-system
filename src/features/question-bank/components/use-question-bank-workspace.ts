@@ -59,8 +59,10 @@ export function useQuestionBankWorkspaceController({ contentScope, copy }: { con
   const activeLevel = useMemo(() => findQuestionBankLevel(activeSubject, levelId), [activeSubject, levelId]);
   const searchedQuizzes = useMemo(() => quizzes.filter((quiz) => {
     const normalizedSearch = debouncedSearchValue.trim().toLowerCase();
-    return (!normalizedSearch || `${quiz.title} ${quiz.subjectLabel} ${quiz.levelLabel} ${quiz.topicLabels.join(" ")}`.toLowerCase().includes(normalizedSearch)) && canUseInScope(quiz.scope, contentScope);
-  }), [contentScope, debouncedSearchValue, quizzes]);
+    // The subject and level pickers narrow the list; before, they only changed the heading.
+    const inLevel = (!activeSubject.id || quiz.subjectId === activeSubject.id) && (!activeLevel.id || quiz.levelId === activeLevel.id);
+    return inLevel && (!normalizedSearch || `${quiz.title} ${quiz.subjectLabel} ${quiz.levelLabel} ${quiz.topicLabels.join(" ")}`.toLowerCase().includes(normalizedSearch)) && canUseInScope(quiz.scope, contentScope);
+  }), [activeLevel.id, activeSubject.id, contentScope, debouncedSearchValue, quizzes]);
   const visibleQuizzes = useMemo(() => searchedQuizzes.filter((quiz) => quizKind === "all" || quiz.kind === quizKind), [quizKind, searchedQuizzes]);
   const quizKindCounts = useMemo(() => ({ all: searchedQuizzes.length, train: searchedQuizzes.filter((quiz) => quiz.kind === "train").length, test: searchedQuizzes.filter((quiz) => quiz.kind === "test").length }), [searchedQuizzes]);
   const quizPackageEditQuestions = useMemo(() => quizPackageEdit ? getQuizPackageQuestions(quizPackageEdit.quiz, quizQuestionSlides(quizPackageEdit.doc.tree), questionCache) : [], [questionCache, quizPackageEdit]);

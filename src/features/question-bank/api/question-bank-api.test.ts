@@ -153,7 +153,8 @@ describe("loadQuestionBankData", () => {
       schoolsUsing: 6,
       subjectLabel: "BE IC3",
       levelLabel: "BE Level 1",
-      categoryLabel: "BE Topic 1",
+      // The catalog topic name wins over the label copied onto the question.
+      categoryLabel: "Topic 1",
       gradeLabel: "BE Grade 6",
       recommendedCluster: "BE Cluster",
       rationale: "BE rationale",
@@ -247,7 +248,7 @@ describe("loadQuestionBankData", () => {
         description: "BE Python subject",
         companyScopeLabel: "Company Python",
         levels: [expect.objectContaining({ id: "python-foundation", description: "BE Python Foundation", categoryIds: ["python-foundation-topic-1"] })],
-        categories: [expect.objectContaining({ id: "python-foundation-topic-1", label: "Variables", levelId: "python-foundation" })],
+        categories: [expect.objectContaining({ id: "python-foundation-topic-1", label: "Chủ đề 1: Variables", levelId: "python-foundation" })],
       }),
     ]);
   });
@@ -267,7 +268,7 @@ describe("loadQuestionBankData", () => {
 
     const [question] = (await loadQuestionBankData("tenant-a")).questions;
 
-    expect(question).toMatchObject({ subjectLabel: "Python", levelLabel: "Foundation", categoryLabel: "Variables", gradeLabel: "Foundation" });
+    expect(question).toMatchObject({ subjectLabel: "Python", levelLabel: "Foundation", categoryLabel: "Chủ đề 1: Variables", gradeLabel: "Foundation" });
   });
 
   test("passes scoped filters to the GraphQL question-bank workspace query", async () => {
