@@ -48,10 +48,13 @@ export async function loadMyRank(signal?: AbortSignal): Promise<MyRank> {
   return validateResponse(response, (v): v is ElearningMyRankQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myRank), "elearning.my-rank").elearning.myRank;
 }
 
-export async function loadGradeRankBoard(limit: number, signal?: AbortSignal): Promise<RankBoardEntry[]> {
+/** CLASS = the student's class, SCHOOL = their grade in their school, SYSTEM = their grade in every school. */
+export type RankBoardScope = "CLASS" | "SCHOOL" | "SYSTEM";
+
+export async function loadGradeRankBoard(limit: number, scope: RankBoardScope, signal?: AbortSignal): Promise<RankBoardEntry[]> {
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningGradeRankBoardQuery, ElearningGradeRankBoardQueryVariables & Record<string, unknown>>({
-    ...rest, tenantId, operationName: "ElearningGradeRankBoard", signal, variables: { tenantId, limit },
+    ...rest, tenantId, operationName: "ElearningGradeRankBoard", signal, variables: { tenantId, limit, scope },
   });
   return [...validateResponse(response, (v): v is ElearningGradeRankBoardQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.gradeRankBoard), "elearning.grade-rank-board").elearning.gradeRankBoard];
 }

@@ -14,11 +14,30 @@ export function filterRunsByPeriod(runs: AssignmentRun[], period: ReportPeriod, 
   });
 }
 
+const clampRate = (rate: number) => Math.round(Math.max(0, Math.min(100, rate)));
+
 export function buildSubmissionTrend(runs: AssignmentRun[]) {
   return runs.map((run) => ({
-    completionRate: Math.round(Math.max(0, Math.min(100, run.completionRate))),
+    completionRate: clampRate(run.completionRate),
+    id: run.id,
     name: run.title.length > 18 ? `${run.title.slice(0, 17)}…` : run.title,
   }));
+}
+
+/** Color band of a completion rate: good ≥ 80, fair 50–79, low < 50. */
+export function completionBand(rate: number): "good" | "fair" | "low" {
+  return rate >= 80 ? "good" : rate >= 50 ? "fair" : "low";
+}
+
+/** Header numbers of the report: run count, hand-ins, mean completion (null when no runs), runs ≥ 80%. */
+export function summarizeRuns(runs: AssignmentRun[]) {
+  const rates = runs.map((run) => clampRate(run.completionRate));
+  return {
+    average: rates.length ? Math.round(rates.reduce((sum, rate) => sum + rate, 0) / rates.length) : null,
+    count: runs.length,
+    good: rates.filter((rate) => completionBand(rate) === "good").length,
+    submitted: runs.reduce((sum, run) => sum + run.submittedCount, 0),
+  };
 }
 
 /** Students flagged "support" with real progress data, weakest first. */

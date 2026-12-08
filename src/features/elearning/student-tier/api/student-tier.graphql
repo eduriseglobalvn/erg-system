@@ -19,9 +19,9 @@ query ElearningMyRank($tenantId: String) {
   }
 }
 
-query ElearningGradeRankBoard($limit: Int, $tenantId: String) {
+query ElearningGradeRankBoard($limit: Int, $scope: String, $tenantId: String) {
   elearning {
-    gradeRankBoard(limit: $limit, tenantId: $tenantId) {
+    gradeRankBoard(limit: $limit, scope: $scope, tenantId: $tenantId) {
       rank
       studentId
       name

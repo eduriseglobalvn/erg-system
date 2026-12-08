@@ -1,5 +1,9 @@
 import { useContext, useState } from "react";
+import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
+import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
+import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import Box from "@mui/material/Box";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -15,7 +19,11 @@ import { toast } from "sonner";
 
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
+import { ErgLiveIndicator, useLiveRefresh } from "@/components/erg-mui/erg-live-indicator";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { ErgStatTile } from "@/components/erg-mui/erg-stat-tile";
+import { formatViNumber } from "@/domain/student-tier/tiers";
+import { PodiumArena } from "@/features/elearning/class-leaderboard/components/podium-arena";
 import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { GraphQlPortal } from "@/lib/graphql-client";
@@ -71,12 +79,19 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
     },
   });
 
+  const updatedAt = useLiveRefresh([["class-leaderboard", portal]]);
   const entries = board.data?.entries ?? [];
   const loading = allClasses.isPending || (Boolean(classId) && board.isPending);
+  const totalXp = entries.reduce((sum, entry) => sum + entry.xp, 0);
+  const withXp = entries.filter((entry) => entry.xp > 0).length;
+  const onStreak = entries.filter((entry) => entry.streakDays > 0).length;
+  const hasPodium = entries.some((entry) => entry.rank != null && entry.rank <= 3);
+  const className = classes?.find((item) => item.id === classId)?.name;
 
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
       <ErgPageHeader
+        primaryAction={<ErgLiveIndicator at={updatedAt} />}
         title="Thi đua"
         description={(
           <Box component="span" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }}>
@@ -127,8 +142,15 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
       ) : view === "rank" ? (
         <ClassRankSummary portal={portal} classId={classId} schoolId={schoolId} />
       ) : entries.length ? (
-        <Stack spacing={1.5}>
-          <ClassLeaderboardTable entries={entries} />
+        <Stack spacing={2}>
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
+            <ErgStatTile icon={<BoltRoundedIcon />} label="Tổng XP lớp" value={formatViNumber(totalXp)} />
+            <ErgStatTile icon={<GroupsRoundedIcon />} label="XP trung bình / bạn" value={formatViNumber(Math.round(totalXp / entries.length))} tone="success" />
+            <ErgStatTile icon={<LocalFireDepartmentRoundedIcon />} label="Đang giữ chuỗi" value={`${onStreak} / ${entries.length}`} progress={(onStreak / entries.length) * 100} tone="warning" />
+            <ErgStatTile icon={<HourglassEmptyRoundedIcon />} label="Chưa có XP" value={entries.length - withXp} hint="Chưa nộp bài nào trong năm học" tone={withXp === entries.length ? "success" : "danger"} />
+          </Box>
+          {hasPodium ? <PodiumArena entries={entries} subtitle={`XP cả ${leaderboardSeasonLabel().toLowerCase()}`} title={className ? `Top 3 lớp ${className}` : "Top 3 của lớp"} /> : null}
+          <ClassLeaderboardTable all entries={entries} skipPodium={hasPodium} total={entries.length} />
           {entries.some((entry) => entry.tierKey) ? null : (
             <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có học sinh nào được xếp bậc — bậc được cập nhật ngay sau mỗi lần nộp bài.</Typography>
           )}

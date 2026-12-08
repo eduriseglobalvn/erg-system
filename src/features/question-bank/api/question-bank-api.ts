@@ -1,6 +1,6 @@
 import { canonicalWorkspaceForPath } from "@/platform/workspaces/workspace-route";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
-import { mapWorkspace, type QuestionBankWorkspaceDTO } from "@/features/question-bank/api/question-bank-mappers";
+import { mapWorkspace, sortByCourseStructure, type QuestionBankWorkspaceDTO } from "@/features/question-bank/api/question-bank-mappers";
 import type {
   QuestionBankQuestion,
   QuestionBankSubject,
@@ -177,7 +177,8 @@ export async function loadAllQuestionBankData(
     questions.push(...next.questions);
     page = next.questionPage;
   }
-  return { ...first, questions, questionPage: page };
+  // Each page comes sorted on its own; sort the whole bank again so a topic is not split across pages.
+  return { ...first, questions: sortByCourseStructure(questions, first.subjects), questionPage: page };
 }
 
 export type QuizBankMetaInput ={ quizId: string; title?: string; kind?: QuizBankKind };

@@ -8,7 +8,7 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgRankEmblem, ErgTierFrame } from "@/components/erg-mui/erg-tier";
@@ -68,15 +68,24 @@ function TopThreeLine({ xp }: { xp: number }) {
 const rowSx = (viewer: boolean) => ({ alignItems: "center", bgcolor: viewer ? t.color.primarySofter : "transparent", borderLeft: `4px solid ${viewer ? t.color.primary : "transparent"}`, borderTop: 1, borderColor: t.color.divider, display: "grid" }) as const;
 const initialsSx = { bgcolor: t.color.primarySofter, color: t.statusTint.info.color, typography: "caption" } as const;
 
-function BoardRow({ entry, top }: { entry: ClassLeaderboardEntry; top: number }) {
+const XP_BAR = `linear-gradient(90deg, ${t.color.primarySoft}, ${t.color.primary})`;
+
+/** `vivid` (teacher board): medal-tinted top 3, tier ring, coloured XP bar; the student board keeps design H08. */
+function BoardRow({ entry, top, vivid }: { entry: ClassLeaderboardEntry; top: number; vivid: boolean }) {
   const name = entry.studentName || "Học sinh";
   const medal = medalColor(entry.rank);
   const emblem = emblemOf(entry.tierKey, entry.challenger);
+  const tint = vivid && medal && !entry.isViewer ? { bgcolor: alpha(medal, 0.08) } : null;
+  const avatar = <Avatar sx={{ ...initialsSx, height: 36, width: 36 }}>{getInitials(name)}</Avatar>;
   return (
-    <Box aria-current={entry.isViewer ? "true" : undefined} role="listitem" sx={{ ...rowSx(entry.isViewer), gap: 1.5, gridTemplateColumns: COLUMNS, minHeight: 62, px: 2, py: 1.25 }}>
+    <Box
+      aria-current={entry.isViewer ? "true" : undefined}
+      role="listitem"
+      sx={{ ...rowSx(entry.isViewer), ...tint, gap: 1.5, gridTemplateColumns: COLUMNS, minHeight: 62, px: 2, py: 1.25, transition: `background-color ${t.motion.duration.fast}ms`, "&:hover": { bgcolor: entry.isViewer ? t.color.primarySofter : t.color.surfaceSubtle } }}
+    >
       <Box sx={{ bgcolor: entry.isViewer ? "primary.main" : medal ?? t.color.surfaceSubtle, borderRadius: "50%", color: entry.isViewer || medal ? "primary.contrastText" : "text.primary", display: "grid", height: 32, placeItems: "center", typography: "subtitle2", width: 32 }}>{entry.rank ?? "—"}</Box>
       <RankChange change={entry.rankChange} />
-      <Avatar sx={{ ...initialsSx, height: 36, width: 36 }}>{getInitials(name)}</Avatar>
+      {vivid ? <ErgTierFrame tier={asTier(entry.frameKey)} size={36}>{avatar}</ErgTierFrame> : avatar}
       <Box sx={{ minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
           {emblem ? <ErgRankEmblem tier={emblem} size={18} /> : null}
@@ -85,10 +94,15 @@ function BoardRow({ entry, top }: { entry: ClassLeaderboardEntry; top: number })
         </Stack>
         <StreakDays days={entry.streakDays} />
       </Box>
-      <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, height: 8, overflow: "hidden" }}>
-        <Box sx={{ bgcolor: entry.isViewer ? "primary.main" : t.color.primarySoft, height: "100%", width: `${top > 0 ? Math.max(2, Math.round((entry.xp / top) * 100)) : 0}%` }} />
+      <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, height: vivid ? 10 : 8, overflow: "hidden" }}>
+        <Box sx={{ background: entry.isViewer ? t.color.primary : vivid ? medal ?? XP_BAR : t.color.primarySoft, borderRadius: "inherit", height: "100%", transition: `width ${t.motion.duration.slow}ms`, width: `${top > 0 ? Math.max(2, Math.round((entry.xp / top) * 100)) : 0}%` }} />
       </Box>
-      <Typography variant="subtitle2" sx={{ textAlign: "right" }}>{formatViNumber(entry.xp)}</Typography>
+      {vivid ? (
+        <Box sx={{ textAlign: "right" }}>
+          <Typography component="span" variant="subtitle1" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightBold" }}>{formatViNumber(entry.xp)}</Typography>
+          <Typography component="span" variant="caption" sx={{ color: "text.secondary", ml: 0.25 }}>XP</Typography>
+        </Box>
+      ) : <Typography variant="subtitle2" sx={{ textAlign: "right" }}>{formatViNumber(entry.xp)}</Typography>}
     </Box>
   );
 }
@@ -126,21 +140,23 @@ type TableProps = {
   skipPodium?: boolean;
   /** Adds the "Xem cả lớp" link to the footer. */
   onOpenAll?: () => void;
+  /** Every row, no top-10 / phone-5 cut (teacher view). */
+  all?: boolean;
 };
 
 /** XP board (design H08 / H03b): rank, change, avatar, name with streak, XP bar relative to rank 1, XP; the phone gets the compact list. */
-export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOpenAll }: TableProps) {
+export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOpenAll, all = false }: TableProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
   const top = entries.reduce((max, entry) => Math.max(max, entry.xp), 0);
   const viewerRank = entries.find((entry) => entry.isViewer)?.rank;
   const thirdXp = entries.find((entry) => entry.rank === 3)?.xp;
   const hasPodium = skipPodium && entries.some((entry) => entry.rank != null && entry.rank <= 3);
   // Top ten of the class; the viewer's own row stays visible when they rank lower.
-  const page = skipPodium ? entries.slice(0, WEB_ROWS) : entries;
+  const page = skipPodium && !all ? entries.slice(0, WEB_ROWS) : entries;
   const viewer = entries.find((entry) => entry.isViewer && entry.rank != null);
   const withViewer = viewer && !page.includes(viewer) ? [...page, viewer] : page;
   const shown = hasPodium ? withViewer.filter((entry) => entry.rank == null || entry.rank > 3) : withViewer;
-  const rows = phone ? shown.slice(0, PHONE_ROWS) : shown;
+  const rows = phone && !all ? shown.slice(0, PHONE_ROWS) : shown;
   const lineAt = !phone && viewerRank != null && viewerRank > 3 && thirdXp != null ? rows.findIndex((entry) => entry.rank != null && entry.rank > 3) : -1;
   return (
     <Box aria-label="Bảng thi đua" sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, overflow: "hidden" }}>
@@ -154,7 +170,7 @@ export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOp
         {rows.map((entry, index) => (
           <div key={entry.studentId || index}>
             {index === lineAt && thirdXp != null ? <TopThreeLine xp={thirdXp} /> : null}
-            {phone ? <PhoneRow entry={entry} /> : <BoardRow entry={entry} top={top} />}
+            {phone ? <PhoneRow entry={entry} /> : <BoardRow entry={entry} top={top} vivid={all} />}
           </div>
         ))}
       </Box>
