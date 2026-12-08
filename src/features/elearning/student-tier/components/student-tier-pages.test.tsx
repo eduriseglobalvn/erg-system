@@ -107,7 +107,7 @@ describe("RankPage (H15)", () => {
 describe("GradeRankBoardPage", () => {
   it("puts the top 3 on the podium and lists the rest with the viewer highlighted", async () => {
     renderWithQuery(<GradeRankBoardPage accountId="g1" gradeLabel="khối 7" />);
-    const list = await screen.findByRole("list", { name: "Bảng rank khối" });
+    const list = await screen.findByRole("list", { name: "Rank khối 7" });
     const podium = document.querySelector("[data-design='RankV2.podium']") as HTMLElement;
     expect(within(podium).getByText("Khánh Thy")).toBeTruthy();
     expect(within(podium).getByText("412 XP")).toBeTruthy();
@@ -117,6 +117,15 @@ describe("GradeRankBoardPage", () => {
     expect(rows[0].getAttribute("aria-current")).toBe("true");
     expect(within(rows[0]).getByText("Nguyễn Minh Anh (bạn)")).toBeTruthy();
     expect(within(rows[0]).getByText("Bạc 3 · 7A1")).toBeTruthy();
+  });
+
+  it("asks the server for the class or system board and names it", async () => {
+    renderWithQuery(<GradeRankBoardPage accountId="g3" gradeLabel="khối 7" scope="SYSTEM" />);
+    expect(await screen.findByRole("list", { name: "Xếp hạng hệ thống khối 7" })).toBeTruthy();
+    expect(api.loadGradeRankBoard).toHaveBeenLastCalledWith(50, "SYSTEM", expect.anything());
+    renderWithQuery(<GradeRankBoardPage accountId="g4" scope="CLASS" />);
+    expect(await screen.findByRole("list", { name: "Rank lớp" })).toBeTruthy();
+    expect(api.loadGradeRankBoard).toHaveBeenLastCalledWith(50, "CLASS", expect.anything());
   });
 
   it("shows an empty state before anyone is placed", async () => {
