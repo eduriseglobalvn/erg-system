@@ -49,6 +49,20 @@ export type LessonLogPeriod = {
 };
 
 export type AttendanceStudent = { id: string; name: string };
+
+/** Vietnamese names: the given name is the last word, everything before it is the family + middle name. */
+export function splitStudentName(name: string): { family: string; given: string } {
+  const trimmed = name.trim();
+  const cut = trimmed.lastIndexOf(" ");
+  return cut < 0 ? { family: "", given: trimmed } : { family: trimmed.slice(0, cut), given: trimmed.slice(cut + 1) };
+}
+
+/** Class-register order: by given name, then by family + middle name. */
+export function compareByGivenName(a: AttendanceStudent, b: AttendanceStudent): number {
+  const left = splitStudentName(a.name);
+  const right = splitStudentName(b.name);
+  return left.given.localeCompare(right.given, "vi", { numeric: true }) || left.family.localeCompare(right.family, "vi", { numeric: true });
+}
 export type MarkMap = Record<string, AttendanceMark>;
 
 export const periodKey = (period: Pick<LessonLogPeriod, "date" | "eventId" | "periodNo">) =>

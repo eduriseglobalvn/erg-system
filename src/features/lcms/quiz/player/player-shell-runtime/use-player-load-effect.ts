@@ -1,7 +1,7 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
 
 import { createFreshLocalSession, createReviewSession } from "@/features/lcms/quiz/player/player-shell-session";
-import type { PlayerLoadState, SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
+import { restoreCheckedAnswers, type PlayerLoadState, type SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
 import {
   buildAttemptFromLatestSubmitted,
   createEmptyAttempt,
@@ -144,7 +144,7 @@ export function usePlayerLoadEffect({
         const attempt = serverAttempt ??
           (session.status === "submitted"
             ? gradeFinalAttemptLocally(playablePackage, session.attemptId, session.answers)
-            : createEmptyAttempt(playablePackage, session.attemptId));
+            : restoreCheckedAnswers(createEmptyAttempt(playablePackage, session.attemptId), playablePackage, session));
 
         if (cancelled) {
           return;

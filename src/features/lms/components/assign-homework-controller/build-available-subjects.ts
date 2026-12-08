@@ -23,7 +23,8 @@ export function buildAvailableSubjects(allQuizzes: QuestionBankQuizzes | undefin
       return {
         id: subId,
         label: subLabel,
-        levels: Array.from(byLevel.entries()).map(([lvlLabel, lvlQuizzes]) => {
+        // Level 1, 2, 3 in order: the map kept whatever order the quizzes arrived in ("Level 3" came first).
+        levels: Array.from(byLevel.entries()).sort(([a], [b]) => a.localeCompare(b, "vi", { numeric: true })).map(([lvlLabel, lvlQuizzes]) => {
           const lvlId = lvlQuizzes[0]?.levelId || `lvl-${lvlLabel}`;
           const byTopic = new Map<string, typeof lvlQuizzes>();
           for (const q of lvlQuizzes) {

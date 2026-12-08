@@ -318,7 +318,7 @@ export default function SchoolDirectoryScreen() {
                   Lớp
                 </TableCell>
                 <TableCell align="right" sx={tableHeadCellSx}>
-                  Môn
+                  Lớp có lịch dạy
                 </TableCell>
                 <TableCell sx={tableHeadCellSx}>Trạng thái</TableCell>
                 <TableCell sx={{ ...tableHeadCellSx, width: 56 }} />
@@ -458,10 +458,10 @@ export default function SchoolDirectoryScreen() {
                         </Typography>
                       </TableCell>
 
-                      {/* Môn */}
+                      {/* Lớp có lịch dạy / tổng lớp của năm học hiện tại: shows what is still to set up, which a subject count never did. */}
                       <TableCell align="right">
-                        <Typography sx={{ color: school.subjects.length ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.85rem", fontWeight: 600 }}>
-                          {school.subjects.length || "—"}
+                        <Typography sx={{ color: school.scheduledClassCount ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.85rem", fontWeight: 600 }}>
+                          {school.scheduledClassCount === undefined ? "—" : `${school.scheduledClassCount}/${school.classCount ?? 0}`}
                         </Typography>
                       </TableCell>
 

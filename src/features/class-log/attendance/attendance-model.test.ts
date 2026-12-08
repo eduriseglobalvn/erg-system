@@ -7,6 +7,7 @@ import { attendanceRows } from "./attendance-export";
 import { attendanceCommand, attendanceOfflinePolicy, classifyReplayError } from "./attendance-offline";
 import {
   buildSaveInput,
+  compareByGivenName,
   countMarks,
   groupPeriods,
   initialMarks,
@@ -102,10 +103,15 @@ describe("attendance labels and export", () => {
   });
 
   it("exports one row per student with the board labels and neutralises formulas", () => {
-    const rows = attendanceRows([{ id: "a", name: "=cmd" }, { id: "b", name: "Bình" }], { a: "absentUnexcused" });
-    expect(rows[0]).toEqual(["STT", "Học sinh", "Trạng thái"]);
-    expect(rows[1]).toEqual([1, "'=cmd", "Vắng K"]);
-    expect(rows[2]).toEqual([2, "Bình", "Có mặt"]);
+    const rows = attendanceRows([{ id: "a", name: "=cmd" }, { id: "b", name: "Bùi Xuân Anh" }], { a: "absentUnexcused" });
+    expect(rows[0]).toEqual(["STT", "Họ và tên đệm", "Tên", "Trạng thái"]);
+    expect(rows[1]).toEqual([1, "", "'=cmd", "Vắng K"]);
+    expect(rows[2]).toEqual([2, "Bùi Xuân", "Anh", "Có mặt"]);
+  });
+
+  it("orders the register by given name, then by family name", () => {
+    const names = ["Đỗ Quỳnh Anh", "Bùi Lê Tri Giao", "Bùi Xuân Anh", "Đào Hoàng Nam"].map((name) => ({ id: name, name }));
+    expect(names.sort(compareByGivenName).map((s) => s.name)).toEqual(["Bùi Xuân Anh", "Đỗ Quỳnh Anh", "Bùi Lê Tri Giao", "Đào Hoàng Nam"]);
   });
 });
 

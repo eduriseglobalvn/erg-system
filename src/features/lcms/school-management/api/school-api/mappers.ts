@@ -27,6 +27,8 @@ export function mapDirectorySchool(item: DirectoryItem): PartnerSchool {
     version: Number(item.version),
     studentCount: Number(item.studentCount),
     classCount: Number(item.classCount),
+    // Missing only in cached/mocked data: a backend without the field rejects the whole query, so both ship together.
+    scheduledClassCount: item.scheduledClassCount == null ? undefined : Number(item.scheduledClassCount),
   };
 }
 

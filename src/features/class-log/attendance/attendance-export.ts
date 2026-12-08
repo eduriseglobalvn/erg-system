@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 
 import { markLabels } from "./attendance-copy";
-import type { AttendanceStudent, MarkMap } from "./attendance-model";
+import { splitStudentName, type AttendanceStudent, type MarkMap } from "./attendance-model";
 
 type Cell = string | number;
 
@@ -10,8 +10,11 @@ const safeText = (value: string): string => (/^[=+\-@]/.test(value) ? `'${value}
 
 export function attendanceRows(students: readonly AttendanceStudent[], marks: MarkMap): Cell[][] {
   return [
-    ["STT", "Học sinh", "Trạng thái"],
-    ...students.map((student, index): Cell[] => [index + 1, safeText(student.name), markLabels[marks[student.id] ?? "present"]]),
+    ["STT", "Họ và tên đệm", "Tên", "Trạng thái"],
+    ...students.map((student, index): Cell[] => {
+      const name = splitStudentName(student.name);
+      return [index + 1, safeText(name.family), safeText(name.given), markLabels[marks[student.id] ?? "present"]];
+    }),
   ];
 }
 

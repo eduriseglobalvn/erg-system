@@ -10,9 +10,12 @@ export const TEACHER_NOTIFICATION_TOPICS: ReadonlyArray<{
   eventTypes: readonly string[];
   key: TeacherNotificationTopic;
   label: string;
+  /** Off until switched on: the backend sends it only for a stored row with push on. Presets leave it alone. */
+  optIn?: boolean;
 }> = [
   { key: "inbox", label: "Hộp thư", description: "Câu hỏi riêng của học sinh và thông báo từ nhà trường.", eventTypes: ["QUESTION_ASKED", "QUESTION_FOLLOW_UP", "CAMPAIGN"] },
-  { key: "submissions", label: "Học sinh nộp bài", description: "Mọi lượt nộp bài, kể cả nộp trễ.", eventTypes: ["ATTEMPT_SUBMITTED"] },
+  // One notification per hand-in was spam, so the owner made it opt-in (07/12/2026).
+  { key: "submissions", label: "Học sinh nộp bài", description: "Mặc định tắt: không báo gì. Bật thì mỗi lượt nộp đúng hạn báo một lần.", eventTypes: ["ATTEMPT_SUBMITTED"], optIn: true },
   { key: "late", label: "Nộp bài trễ hạn", description: "Chỉ các lượt nộp sau hạn.", eventTypes: ["ATTEMPT_SUBMITTED_LATE"] },
   { key: "overdue", label: "Hết hạn còn học sinh chưa nộp", description: "Một lần cho mỗi bài khi đã qua hạn.", eventTypes: ["ASSIGNMENT_DEADLINE_PASSED"] },
   { key: "support", label: "Học sinh cần hỗ trợ (điểm thấp)", description: "Khi học sinh làm bài đạt điểm thấp.", eventTypes: ["SUPPORT_NEEDED_LOW_SCORE"] },
@@ -25,30 +28,33 @@ export const TEACHER_NOTIFICATION_PRESETS: ReadonlyArray<{ key: TeacherNotificat
   { key: "inbox", label: "Chỉ hộp thư", topics: ["inbox"] },
 ];
 
-/** Push state per topic; an event type without a stored row is on (the backend default). */
+const PRESET_TOPICS = TEACHER_NOTIFICATION_TOPICS.filter((topic) => !topic.optIn);
+
+/** Push state per topic; an event type without a stored row is on (the backend default), or off for an opt-in topic. */
 export function teacherNotificationState(preferences: readonly NotificationPreferenceResponse[]): TeacherNotificationState {
-  const pushOff = new Set(preferences.filter((item) => item.pushEnabled === false).map((item) => item.eventType));
-  const state = Object.fromEntries(
-    TEACHER_NOTIFICATION_TOPICS.map((topic) => [topic.key, topic.eventTypes.every((type) => !pushOff.has(type))]),
+  const push = new Map(preferences.map((item) => [item.eventType, item.pushEnabled]));
+  return Object.fromEntries(
+    TEACHER_NOTIFICATION_TOPICS.map((topic) => [
+      topic.key,
+      topic.eventTypes.every((type) => (topic.optIn ? push.get(type) === true : push.get(type) !== false)),
+    ]),
   ) as TeacherNotificationState;
-  // Late hand-ins are a separate event type, so "every submission" already includes them.
-  return { ...state, late: state.late || state.submissions };
 }
 
 export function activeTeacherNotificationPreset(state: TeacherNotificationState): TeacherNotificationPreset | null {
   const preset = TEACHER_NOTIFICATION_PRESETS.find(({ topics }) =>
-    TEACHER_NOTIFICATION_TOPICS.every(({ key }) => state[key] === topics.includes(key)),
+    PRESET_TOPICS.every(({ key }) => state[key] === topics.includes(key)),
   );
   return preset?.key ?? null;
 }
 
 export function presetChanges(preset: TeacherNotificationPreset): Partial<TeacherNotificationState> {
   const topics = TEACHER_NOTIFICATION_PRESETS.find((item) => item.key === preset)?.topics ?? [];
-  return Object.fromEntries(TEACHER_NOTIFICATION_TOPICS.map(({ key }) => [key, topics.includes(key)]));
+  return Object.fromEntries(PRESET_TOPICS.map(({ key }) => [key, topics.includes(key)]));
 }
 
 export function topicChanges(topic: TeacherNotificationTopic, enabled: boolean): Partial<TeacherNotificationState> {
-  return topic === "submissions" && enabled ? { submissions: true, late: true } : { [topic]: enabled };
+  return { [topic]: enabled };
 }
 
 /** The full preference list with push switched per change; other channels and event types stay as stored. */

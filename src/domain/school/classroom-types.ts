@@ -50,6 +50,9 @@ export type AssignmentRun = {
   inProgressCount: number;
   needsReviewCount: number;
   dueLabel: string;
+  /** ISO times from the teacher list; null = open from creation / no deadline. */
+  startAt?: string | null;
+  dueAt?: string | null;
   /** training | testing; null when the source does not carry it. */
   kind?: string | null;
 };

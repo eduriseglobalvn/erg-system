@@ -1,3 +1,4 @@
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
@@ -23,6 +24,8 @@ export function ResourceSelectionStep({ model }: { model: AssignHomeworkControll
     availableSubjects,
     selectedSubject,
     selectedLevel,
+    levelMismatch,
+    assignmentClass,
     filteredResourceTopics,
     filteredResourceCount,
     selectedResourceLabel,
@@ -89,6 +92,9 @@ export function ResourceSelectionStep({ model }: { model: AssignHomeworkControll
                   </ButtonBase>
                 );
               })}
+              {levelMismatch ? (
+                <Alert severity="warning" sx={{ py: 0 }}>Cấp độ này khác cấp độ lớp {assignmentClass?.className} đang học.</Alert>
+              ) : null}
             </Box>
           </Box>
         </Box>

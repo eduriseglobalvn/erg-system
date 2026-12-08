@@ -19,7 +19,7 @@ import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import {
-  attemptMinutes, awaitsGrading, loadClassScoreBoard, scoreText,
+  attemptMinutes, awaitsGrading, isTestingAttempt, loadClassScoreBoard, scoreText,
   type ClassScoreBoard as Board, type ScoreBoardAttempt,
 } from "@/features/lms/api/lms-class-score-board-api";
 
@@ -55,6 +55,7 @@ function AllAttempts({ board }: { board: Board }) {
             <TableRow>
               <TableCell sx={{ ...stickySx, zIndex: 3 }}>Học sinh</TableCell>
               <TableCell>Bài tập</TableCell>
+              <TableCell>Loại bài</TableCell>
               <TableCell>Chủ đề</TableCell>
               <TableCell align="right">Điểm</TableCell>
               <TableCell align="right">Thời gian làm</TableCell>
@@ -66,6 +67,7 @@ function AllAttempts({ board }: { board: Board }) {
               <TableRow key={attempt.id} hover>
                 <TableCell component="th" scope="row" sx={stickySx}>{names.get(attempt.studentId) ?? "Học sinh"}</TableCell>
                 <TableCell>{attempt.assignmentTitle || attempt.quizTitle || "Bài tập"}</TableCell>
+                <TableCell>{isTestingAttempt(attempt) ? "Kiểm tra" : "Luyện tập"}</TableCell>
                 <TableCell>{attempt.topicName || "–"}</TableCell>
                 <TableCell align="right">
                   {scoreText(attempt.score)}{attempt.maxScore === null || attempt.maxScore === undefined ? "" : ` / ${scoreText(attempt.maxScore)}`}

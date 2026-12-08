@@ -112,11 +112,10 @@ export async function loadAttemptLog(assignmentId: string, studentId: string) {
   return validateResponse(log, (value): value is AttemptLog => isObject(value) && Array.isArray(value.attempts), "lms.attempt-log");
 }
 
-/**
- * `topicNo`: the topic's place in the curriculum ("Chủ đề n"), for the class's curriculum topics only.
- * `testing`: every attempt in the column is of a Kiểm tra assignment, so a cell holds its one score.
- */
-export type ScoreBoardColumn = { key: string; title: string; byTopic: boolean; maxScore: number | null; topicNo?: number; testing: boolean };
+/** `topicNo`: the topic's place in the curriculum ("Chủ đề n"), for the class's curriculum topics only. */
+export type ScoreBoardColumn = { key: string; title: string; byTopic: boolean; maxScore: number | null; topicNo?: number };
+/** Kiểm tra (one attempt, one score) as opposed to Luyện tập; the sheet shows the two kinds apart (owner rule 07/12/2026). */
+export const isTestingAttempt = (attempt: ScoreBoardAttempt) => attempt.assignmentKind?.toLowerCase() === "testing";
 /** `tieMinutes`: set when the best attempt won a tie on score by being quicker; the minutes it took. `list`: oldest first. */
 export type ScoreBoardCell = {
   best: ScoreBoardAttempt; latest: ScoreBoardAttempt; attempts: number; tieMinutes: number | null; list: ScoreBoardAttempt[];
@@ -147,7 +146,7 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts"> & { top
   const columns = new Map<string, ScoreBoardColumn>();
   const cells = new Map<string, ScoreBoardCell>();
   (board.topics ?? []).forEach((topic, index) => {
-    columns.set(`topic:${topic.id}`, { key: `topic:${topic.id}`, byTopic: true, maxScore: null, testing: false, title: topic.name, topicNo: index + 1 });
+    columns.set(`topic:${topic.id}`, { key: `topic:${topic.id}`, byTopic: true, maxScore: null, title: topic.name, topicNo: index + 1 });
   });
   const seen = new Set<string>();
   // oldest first, so columns appear in the order the class first met them
@@ -155,17 +154,14 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts"> & { top
     const key = columnKey(attempt);
     const column = columns.get(key);
     const maxScore = attempt.maxScore ?? null;
-    const testing = attempt.assignmentKind?.toLowerCase() === "testing";
     if (!column) {
       // re-assigning a package makes a separate assignment "… 2" (owner rule 02/12/2026), so it gets its own column
       const title = (attempt.topicId ? attempt.topicName : attempt.assignmentTitle) || attempt.quizTitle || "Bài tập";
-      columns.set(key, { key, byTopic: Boolean(attempt.topicId), maxScore, testing, title });
+      columns.set(key, { key, byTopic: Boolean(attempt.topicId), maxScore, title });
     } else if (!seen.has(key)) {
       column.maxScore = maxScore; // a curriculum column learns its scale from its first attempt
-      column.testing = testing;
-    } else {
-      if (column.maxScore !== maxScore) column.maxScore = null; // attempts on different scales: the header cannot name one
-      column.testing &&= testing;
+    } else if (column.maxScore !== maxScore) {
+      column.maxScore = null; // attempts on different scales: the header cannot name one
     }
     seen.add(key);
     const cellKey = `${attempt.studentId}|${key}`;

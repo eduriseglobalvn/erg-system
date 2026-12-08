@@ -32,7 +32,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
       description={`${hatchSummary(pet.hatchStats)} Chọn bạn đồng hành, chọn rồi thì không đổi được.`}
       actions={<ErgButton loading={saving} onClick={() => onChoose(species, name.trim() || null)}>Chọn {chosen.name.toLowerCase()}</ErgButton>}
     >
-      <Box role="radiogroup" aria-label="Loài PET" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" }, gap: 1 }}>
+      <Box role="radiogroup" aria-label="Loài PET" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(5, minmax(0, 1fr))" }, gap: 1 }}>
         {PET_SPECIES.map((s) => {
           const selected = s.key === species;
           return (

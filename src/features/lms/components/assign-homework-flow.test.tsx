@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
 
 import { classroomSnapshots } from "@/test/fixtures/mock-classroom-data";
 import { AssignHomeworkPage } from "@/features/lms/components/assign-homework-page";
@@ -72,6 +73,11 @@ function renderAssignHomework() {
 describe("AssignHomeworkPage user flow", () => {
   it("validates empty title before advancing to step 2", () => {
     renderAssignHomework();
+
+    // The title starts as "Bài tập <lớp> ngày dd/MM/yyyy"; the teacher clears it.
+    const titleInput = screen.getByPlaceholderText("Nhập tên bài tập...") as HTMLInputElement;
+    expect(titleInput.value).toBe(`Bài tập ${classroomSnapshots[0].className} ngày ${formatDateVi(todayInput())}`);
+    fireEvent.change(titleInput, { target: { value: "" } });
 
     const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
     fireEvent.click(nextBtn);

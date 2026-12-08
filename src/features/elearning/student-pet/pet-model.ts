@@ -13,9 +13,17 @@ export const PET_SPECIES = [
   { key: "fox", name: "Cáo nhỏ", trait: "Lanh lợi, thích câu khó" },
   { key: "penguin", name: "Chim cánh cụt", trait: "Kiên trì, không bỏ bài" },
   { key: "hamster", name: "Hamster", trait: "Tích hạt, chăm luyện tập" },
-  { key: "turtle", name: "Rùa xanh", trait: "Chậm mà chắc" },
+  { key: "turtle", name: "Rùa con", trait: "Chậm mà chắc" },
   { key: "koala", name: "Koala", trait: "Hiền, ngủ đúng giờ" },
   { key: "tiger", name: "Hổ con", trait: "Mạnh mẽ, thích kiểm tra" },
+  { key: "elephant", name: "Voi con", trait: "Trí nhớ tốt, ôn bài kỹ" },
+  { key: "lion", name: "Sư tử con", trait: "Dũng cảm, dám thử câu khó" },
+  { key: "monkey", name: "Khỉ con", trait: "Nhanh tay, ham học hỏi" },
+  { key: "bear", name: "Gấu nâu", trait: "Khỏe, làm bài đều đặn" },
+  { key: "deer", name: "Hươu sao", trait: "Nhẹ nhàng, cẩn thận" },
+  { key: "frog", name: "Ếch xanh", trait: "Nhảy nhanh qua từng câu" },
+  { key: "duck", name: "Vịt con", trait: "Vui vẻ, đi học đúng giờ" },
+  { key: "dragon", name: "Rồng con", trait: "Hiếm, dành cho người bền bỉ" },
 ] as const;
 
 export const PET_NAME_MAX = 20;
@@ -56,7 +64,7 @@ export function petLine(mood: PetMood): string {
 }
 
 /** The egg hatches at this warmth (PetEngine.HATCH). */
-export const HATCH_WARMTH = 30;
+export const HATCH_WARMTH = 50;
 
 /** Days still needed to hatch when every day has a hand-in (+1°) that keeps the streak (+1°). */
 export const daysToHatch = (warmth: number) => Math.max(0, Math.ceil((HATCH_WARMTH - warmth) / 2));

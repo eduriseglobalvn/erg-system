@@ -158,7 +158,46 @@ export function createOfflineScopedJsonStore(collection?: string): OfflineScoped
   if (typeof indexedDB === "undefined" || !globalThis.crypto?.subtle) {
     return new MemoryScopedJsonStore();
   }
-  return new EncryptedIndexedDbScopedJsonStore(collection);
+  return new FallbackScopedJsonStore(new EncryptedIndexedDbScopedJsonStore(collection));
+}
+
+/**
+ * School lab PCs with a full disk or a broken browser profile reject every IndexedDB call ("Internal error.",
+ * "Encountered full disk while opening backing store"). That used to blank the quiz player; now a store whose
+ * IndexedDB never worked moves to memory for the rest of the page.
+ * shortcut: records written before the failure are not copied over and nothing survives a reload on such a device,
+ * retry IndexedDB later if drafts must outlive the tab there.
+ */
+export class FallbackScopedJsonStore implements OfflineScopedJsonStore {
+  private active: OfflineScopedJsonStore;
+  private worked = false;
+
+  constructor(primary: OfflineScopedJsonStore) {
+    this.active = primary;
+  }
+
+  private async run<T>(operation: (store: OfflineScopedJsonStore) => Promise<T>): Promise<T> {
+    try {
+      const result = await operation(this.active);
+      this.worked = true;
+      return result;
+    } catch (error) {
+      // Payload validation is the caller's bug, not a storage failure; memory has nothing further to fall back to.
+      // Once IndexedDB has worked, a later error is a passing one (iOS drops the connection in the background): switching
+      // then would strand the records already on disk, so it reaches the caller as it always did.
+      if (error instanceof OfflineStorageError || this.worked || this.active instanceof MemoryScopedJsonStore) throw error;
+      console.warn("[offline] IndexedDB unavailable, keeping offline records in memory", error);
+      this.active = new MemoryScopedJsonStore();
+      return operation(this.active);
+    }
+  }
+
+  get<T>(scopeKey: string, recordKey: string) { return this.run((store) => store.get<T>(scopeKey, recordKey)); }
+  set(scopeKey: string, recordKey: string, value: unknown) { return this.run((store) => store.set(scopeKey, recordKey, value)); }
+  remove(scopeKey: string, recordKey: string) { return this.run((store) => store.remove(scopeKey, recordKey)); }
+  list<T>(scopeKey: string) { return this.run((store) => store.list<T>(scopeKey)); }
+  clear(scopeKey: string) { return this.run((store) => store.clear(scopeKey)); }
+  clearAll() { return this.run((store) => store.clearAll()); }
 }
 
 export function assertOfflineSafeJson(value: unknown, path = "payload"): void {

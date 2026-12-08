@@ -13,6 +13,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { ErgSearchField, ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgDrawer } from "@/components/erg-mui/erg-overlays";
 import { classroomStudents } from "@/features/lms/classroom/api/classroom-defaults";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 import {
@@ -74,6 +75,7 @@ export function StudentGroupsPage({
   const [groups, setGroups] = useState<StudentGroup[]>(() => (apiBacked ? [] : initialStudentGroups()));
   const [selectedGroupId, setSelectedGroupId] = useState("g-1");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [classFilter, setClassFilter] = useState(selectedClass?.id ?? allClassesFilterValue);
   const studentGroupsQuery = useLmsStudentGroupsQuery(undefined, undefined, { enabled: apiBacked });
@@ -297,6 +299,122 @@ export function StudentGroupsPage({
     void commitGroup((group) => ({ ...group, studentIds: [] }));
   }
 
+  // One editor for both widths: inline on desktop, in a full-width sheet on a phone.
+  const groupEditor = currentGroup ? (
+    <Box component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xl: "minmax(0, 0.9fr) minmax(460px, 1.1fr)" }, minHeight: { lg: 0 }, overflow: { lg: "hidden" } }}>
+      <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column", p: 2 }}>
+        <Box sx={{ mb: 1.5, display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
+          <Box sx={{ minWidth: 0, flex: 1, maxWidth: 384 }}>
+            <ErgTextField
+              compact
+              label="Tên nhóm"
+              value={currentGroup.name}
+              onChange={(event) => updateGroup((group) => ({ ...group, name: event.target.value }))}
+              onBlur={() => void commitCurrentGroup()}
+            />
+          </Box>
+          <Button variant="outlined" onClick={() => { setGroupSheetOpen(false); void deleteGroup(); }} disabled={groups.length <= 1 || groupMutationPending} sx={{ height: 36, px: 1.5 }}>Xóa nhóm</Button>
+        </Box>
+
+        <GroupColorPicker
+          value={currentGroup.color}
+          onChange={(color) => void commitGroup((group) => ({ ...group, color }))}
+        />
+
+        <ErgTextField
+          label="Ghi chú"
+          multiline
+          minRows={2}
+          value={currentGroup.note}
+          onChange={(event) => updateGroup((group) => ({ ...group, note: event.target.value }))}
+          onBlur={() => void commitCurrentGroup()}
+          placeholder="Mục tiêu nhóm, lịch ôn tập, ghi chú khi giao bài..."
+          sx={{ mb: 1.5 }}
+        />
+
+        <Box sx={{ mb: 1, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
+          <Box>
+            <Typography variant="subtitle2" component="h3">Học sinh trong nhóm</Typography>
+            <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Bỏ chọn checkbox để đưa học sinh ra khỏi nhóm.</Typography>
+          </Box>
+          <Box component="span" sx={{ ...countPillSx, bgcolor: "info.light", color: "primary.main" }}>{groupStudents.length} học sinh</Box>
+        </Box>
+
+        <Box sx={{ mb: 1.5, display: "flex", maxHeight: 64, flexWrap: "wrap", gap: 1, overflowY: "auto", pr: 0.5 }}>
+          {groupSummaryByClass.map(({ classroom, count }) => (
+            <Box component="span" key={classroom.id} sx={{ ...countPillSx, border: 1, borderColor: "divider", bgcolor: "background.default" }}>
+              {classroom.className}: {count}
+            </Box>
+          ))}
+        </Box>
+
+        <StudentSelectionTable
+          students={groupStudents}
+          emptyLabel="Chưa có học sinh nào trong nhóm. Chọn học sinh từ danh sách bên cạnh."
+          getChecked={() => true}
+          onCheckedChange={(student, checked) => {
+            if (!checked) removeStudent(student.id);
+          }}
+          headerCheckbox={{
+            ariaLabel: "Bỏ chọn tất cả học sinh trong nhóm",
+            checked: allGroupStudentsSelected,
+            onCheckedChange: (checked) => {
+              if (!checked) clearGroupStudents();
+            },
+          }}
+          mode="members"
+        />
+      </Paper>
+
+      <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column" }}>
+        <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", p: 1.5 }}>
+          <Box sx={{ mb: 1.5, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
+            <Box>
+              <Typography variant="subtitle2" component="h3">Danh sách học sinh</Typography>
+              <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Chọn checkbox để thêm học sinh vào nhóm hiện tại.</Typography>
+            </Box>
+            <Box component="span" sx={{ ...countPillSx, border: 1, borderColor: "divider", bgcolor: "background.default" }}>
+              {visibleStudents.length} học sinh
+            </Box>
+          </Box>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
+            <ErgSelect
+              size="small"
+              value={classFilter}
+              onChange={(event) => setClassFilter(event.target.value)}
+              options={[
+                { value: allClassesFilterValue, label: "Tất cả lớp" },
+                ...classes.map((classroom) => ({ value: classroom.id, label: classroom.className })),
+              ]}
+              sx={{ width: "auto", minWidth: { xs: 0, sm: 220 }, flex: { xs: 1, sm: "none" } }}
+            />
+            <ErgSearchField
+              value={studentSearch}
+              onChange={(event) => setStudentSearch(event.target.value)}
+              placeholder="Tìm học sinh hoặc lớp..."
+              sx={{ minWidth: { xs: "100%", sm: 240 }, flex: 1 }}
+            />
+          </Box>
+        </Box>
+
+        <Box sx={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column", p: 1.5 }}>
+          <StudentSelectionTable
+            students={visibleStudents}
+            emptyLabel="Không tìm thấy học sinh phù hợp với bộ lọc hiện tại."
+            getChecked={(student) => currentGroup.studentIds.includes(student.id)}
+            onCheckedChange={(student, checked) => setStudentSelected(student.id, checked)}
+            headerCheckbox={{
+              ariaLabel: "Chọn tất cả học sinh đang hiển thị",
+              checked: allVisibleStudentsSelected || (someVisibleStudentsSelected && "indeterminate"),
+              onCheckedChange: (checked) => setVisibleStudentsSelected(Boolean(checked)),
+            }}
+            mode="available"
+          />
+        </Box>
+      </Paper>
+    </Box>
+  ) : null;
+
   const createDialog = (
     <CreateStudentGroupDialog
       onClose={() => setCreateDialogOpen(false)}
@@ -316,11 +434,15 @@ export function StudentGroupsPage({
           groups={groups}
           onBack={onBack}
           onCreate={() => setCreateDialogOpen(true)}
+          onOpenGroup={(id) => { setSelectedGroupId(id); setGroupSheetOpen(true); }}
           status={apiBacked && studentGroupsQuery.isPending ? "loading" : "ready"}
           studentNames={new Map(studentRoster.map((student) => [student.id, student.name]))}
           subtitle={selectedSchoolName}
         />
         {createDialog}
+        <ErgDrawer onClose={() => setGroupSheetOpen(false)} open={groupSheetOpen && Boolean(currentGroup)} title={currentGroup?.name ?? ""}>
+          {groupEditor}
+        </ErgDrawer>
       </>
     );
   }
@@ -413,120 +535,7 @@ export function StudentGroupsPage({
           </Box>
         </Paper>
 
-        {currentGroup ? (
-          <Box component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xl: "minmax(0, 0.9fr) minmax(460px, 1.1fr)" }, minHeight: { lg: 0 }, overflow: { lg: "hidden" } }}>
-            <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column", p: 2 }}>
-              <Box sx={{ mb: 1.5, display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
-                <Box sx={{ minWidth: 0, flex: 1, maxWidth: 384 }}>
-                  <ErgTextField
-                    compact
-                    label="Tên nhóm"
-                    value={currentGroup.name}
-                    onChange={(event) => updateGroup((group) => ({ ...group, name: event.target.value }))}
-                    onBlur={() => void commitCurrentGroup()}
-                  />
-                </Box>
-                <Button variant="outlined" onClick={deleteGroup} disabled={groups.length <= 1 || groupMutationPending} sx={{ height: 36, px: 1.5 }}>Xóa nhóm</Button>
-              </Box>
-
-              <GroupColorPicker
-                value={currentGroup.color}
-                onChange={(color) => void commitGroup((group) => ({ ...group, color }))}
-              />
-
-              <ErgTextField
-                label="Ghi chú"
-                multiline
-                minRows={2}
-                value={currentGroup.note}
-                onChange={(event) => updateGroup((group) => ({ ...group, note: event.target.value }))}
-                onBlur={() => void commitCurrentGroup()}
-                placeholder="Mục tiêu nhóm, lịch ôn tập, ghi chú khi giao bài..."
-                sx={{ mb: 1.5 }}
-              />
-
-              <Box sx={{ mb: 1, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
-                <Box>
-                  <Typography variant="subtitle2" component="h3">Học sinh trong nhóm</Typography>
-                  <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Bỏ chọn checkbox để đưa học sinh ra khỏi nhóm.</Typography>
-                </Box>
-                <Box component="span" sx={{ ...countPillSx, bgcolor: "info.light", color: "primary.main" }}>{groupStudents.length} học sinh</Box>
-              </Box>
-
-              <Box sx={{ mb: 1.5, display: "flex", maxHeight: 64, flexWrap: "wrap", gap: 1, overflowY: "auto", pr: 0.5 }}>
-                {groupSummaryByClass.map(({ classroom, count }) => (
-                  <Box component="span" key={classroom.id} sx={{ ...countPillSx, border: 1, borderColor: "divider", bgcolor: "background.default" }}>
-                    {classroom.className}: {count}
-                  </Box>
-                ))}
-              </Box>
-
-              <StudentSelectionTable
-                students={groupStudents}
-                emptyLabel="Chưa có học sinh nào trong nhóm. Chọn học sinh từ danh sách bên cạnh."
-                getChecked={() => true}
-                onCheckedChange={(student, checked) => {
-                  if (!checked) removeStudent(student.id);
-                }}
-                headerCheckbox={{
-                  ariaLabel: "Bỏ chọn tất cả học sinh trong nhóm",
-                  checked: allGroupStudentsSelected,
-                  onCheckedChange: (checked) => {
-                    if (!checked) clearGroupStudents();
-                  },
-                }}
-                mode="members"
-              />
-            </Paper>
-
-            <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column" }}>
-              <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", p: 1.5 }}>
-                <Box sx={{ mb: 1.5, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
-                  <Box>
-                    <Typography variant="subtitle2" component="h3">Danh sách học sinh</Typography>
-                    <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Chọn checkbox để thêm học sinh vào nhóm hiện tại.</Typography>
-                  </Box>
-                  <Box component="span" sx={{ ...countPillSx, border: 1, borderColor: "divider", bgcolor: "background.default" }}>
-                    {visibleStudents.length} học sinh
-                  </Box>
-                </Box>
-                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
-                  <ErgSelect
-                    size="small"
-                    value={classFilter}
-                    onChange={(event) => setClassFilter(event.target.value)}
-                    options={[
-                      { value: allClassesFilterValue, label: "Tất cả lớp" },
-                      ...classes.map((classroom) => ({ value: classroom.id, label: classroom.className })),
-                    ]}
-                    sx={{ width: "auto", minWidth: 220 }}
-                  />
-                  <ErgSearchField
-                    value={studentSearch}
-                    onChange={(event) => setStudentSearch(event.target.value)}
-                    placeholder="Tìm học sinh hoặc lớp..."
-                    sx={{ minWidth: 240, flex: 1 }}
-                  />
-                </Box>
-              </Box>
-
-              <Box sx={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column", p: 1.5 }}>
-                <StudentSelectionTable
-                  students={visibleStudents}
-                  emptyLabel="Không tìm thấy học sinh phù hợp với bộ lọc hiện tại."
-                  getChecked={(student) => currentGroup.studentIds.includes(student.id)}
-                  onCheckedChange={(student, checked) => setStudentSelected(student.id, checked)}
-                  headerCheckbox={{
-                    ariaLabel: "Chọn tất cả học sinh đang hiển thị",
-                    checked: allVisibleStudentsSelected || (someVisibleStudentsSelected && "indeterminate"),
-                    onCheckedChange: (checked) => setVisibleStudentsSelected(Boolean(checked)),
-                  }}
-                  mode="available"
-                />
-              </Box>
-            </Paper>
-          </Box>
-        ) : (
+        {groupEditor ?? (
           <Paper component="section" variant="outlined" sx={{ ...panelSx, display: "flex", alignItems: "center", justifyContent: "center", p: 4 }}>
             <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Vui lòng tạo hoặc chọn một nhóm.</Typography>
           </Paper>

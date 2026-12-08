@@ -10,7 +10,7 @@ const DIRECTORY_QUERY = `
   query LcmsSchoolDirectory($input: SchoolDirectoryInput) {
     lcms {
       schoolDirectory(input: $input) {
-        items { id name slug schoolType status district academicYear classCount studentCount version }
+        items { id name slug schoolType status district academicYear classCount scheduledClassCount studentCount version }
         page size totalItems totalPages hasNext hasPrevious
       }
     }

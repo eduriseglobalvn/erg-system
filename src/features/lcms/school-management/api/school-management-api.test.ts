@@ -47,10 +47,10 @@ describe("school management API", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("reads the directory through LCMS GraphQL and maps enums", async () => {
-    graphQlRequest.mockResolvedValue({ lcms: { schoolDirectory: { items: [{ id: "s1", name: "ERG", schoolType: "HIGH_SCHOOL", status: "ACTIVE", district: "Q1", academicYear: "2025–2026", classCount: 12, studentCount: 420, version: 3 }], page: 0, size: 200, totalItems: 1, totalPages: 1, hasNext: false, hasPrevious: false } } });
+    graphQlRequest.mockResolvedValue({ lcms: { schoolDirectory: { items: [{ id: "s1", name: "ERG", schoolType: "HIGH_SCHOOL", status: "ACTIVE", district: "Q1", academicYear: "2025–2026", classCount: 12, scheduledClassCount: 4, studentCount: 420, version: 3 }], page: 0, size: 200, totalItems: 1, totalPages: 1, hasNext: false, hasPrevious: false } } });
     const result = await getSchoolDirectory();
     expect(graphQlRequest).toHaveBeenCalledWith(expect.objectContaining({ operationName: "LcmsSchoolDirectory", portal: "lcms" }));
-    expect(result.items[0]).toMatchObject({ id: "s1", schoolType: "high-school", status: "active", classCount: 12, studentCount: 420 });
+    expect(result.items[0]).toMatchObject({ id: "s1", schoolType: "high-school", status: "active", classCount: 12, scheduledClassCount: 4, studentCount: 420 });
   });
 
   it("reads a selected school workspace through GraphQL", async () => {

@@ -75,6 +75,8 @@ export type PartnerSchool = {
   version?: number;
   studentCount?: number;
   classCount?: number;
+  /** School list only: classes of the current year that have a published teaching schedule. */
+  scheduledClassCount?: number;
   /** Only on the school detail (operations) read; the student list itself is paged via getSchoolStudents. */
   studentStats?: import("@/features/lcms/school-management/api/school-management-api").SchoolStudentStats;
   scoredStudentCount?: number;

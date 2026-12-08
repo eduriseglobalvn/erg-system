@@ -139,6 +139,8 @@ export type DirectoryItem = {
   district?: string | null;
   academicYear?: string | null;
   classCount: number;
+  /** Classes of the current year with a published teaching schedule. */
+  scheduledClassCount?: number | null;
   studentCount: number;
   version: number;
 };

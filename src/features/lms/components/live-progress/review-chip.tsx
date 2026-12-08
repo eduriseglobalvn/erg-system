@@ -73,7 +73,7 @@ export function ReviewChip({ review, classWrong }: { review: AnswerReview; class
           bgcolor: filled && tone !== "text" ? `${tone}.main` : "transparent",
           border: 1,
           borderColor: filled ? "transparent" : "divider",
-          borderRadius: `${t.radius.chip}px`,
+          borderRadius: `${t.radius.sm}px`,
           color: filled && tone !== "text" ? `${tone}.contrastText` : "text.secondary",
           cursor: "pointer",
           display: "inline-flex",

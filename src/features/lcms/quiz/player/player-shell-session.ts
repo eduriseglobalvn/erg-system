@@ -70,7 +70,11 @@ export const isAttemptsExhaustedError = (error: unknown) => error instanceof Api
 
 export function startAttemptErrorMessage(error: unknown) {
   if (isAttemptsExhaustedError(error)) return "Bài này đã hết lượt làm, không thể làm lại. Hãy hỏi giáo viên nếu bạn cần thêm lượt.";
-  return error instanceof Error ? error.message : "Không thể bắt đầu lượt làm. Vui lòng thử lại.";
+  const message = error instanceof Error ? error.message : "";
+  // AttemptDeadlinePolicy.ensureOpen answers in English; the student must read why in Vietnamese.
+  if (message.includes("assignment has not started")) return "Bài này chưa đến giờ mở. Hãy quay lại khi giáo viên mở bài.";
+  if (message.includes("assignment is past due")) return "Bài này đã hết hạn nộp, không thể bắt đầu nữa. Hãy hỏi giáo viên nếu cần làm lại.";
+  return message || "Không thể bắt đầu lượt làm. Vui lòng thử lại.";
 }
 
 export async function ensureServerAttempt(

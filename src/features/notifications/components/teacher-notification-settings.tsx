@@ -78,7 +78,6 @@ export function TeacherNotificationSettings() {
             control={(
               <Switch
                 checked={state[topic.key]}
-                disabled={topic.key === "late" && state.submissions}
                 onChange={(event) => change(topicChanges(topic.key, event.target.checked))}
               />
             )}
