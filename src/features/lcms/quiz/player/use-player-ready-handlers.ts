@@ -63,7 +63,16 @@ export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady) {
       });
       return;
     }
-    void localQuizAttemptStore.clearScopedSession(activeSession.assignmentId, activeSession.quizId, attemptScope).then(() => window.location.reload());
+    // No reload: the load effect would fetch the latest hand-in from the server and show that old review again.
+    void localQuizAttemptStore.clearScopedSession(activeSession.assignmentId, activeSession.quizId, attemptScope)
+      .then(() => createFreshLocalSession(activeSession.assignmentId, readyPackage, attemptScope))
+      .then((fresh) => {
+        setDrafts({});
+        setCurrentIndex(0);
+        setReviewingSubmittedAttempt(false);
+        setStarted(false);
+        setLoadState({ status: "ready", attempt: createEmptyAttempt(readyPackage, fresh.attemptId), quizPackage: readyPackage, restored: false, session: fresh });
+      });
   } : undefined;
 
   function handleDraftChange(next: AnswerPayload) {

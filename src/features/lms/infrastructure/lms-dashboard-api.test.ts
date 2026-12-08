@@ -60,6 +60,13 @@ function sessionBootstrapForUser(id: string) {
   };
 }
 
+describe("gradeFromClassName", () => {
+  test("reads the leading grade and leaves non-grade names empty", async () => {
+    const { gradeFromClassName } = await import("./lms-dashboard-api");
+    expect(["9A1", "10A2", "6/1", "Lớp 7B", "Lớp 2627", "ABC"].map(gradeFromClassName)).toEqual(["9", "10", "6", "7", "", ""]);
+  });
+});
+
 describe("LMS dashboard API", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();

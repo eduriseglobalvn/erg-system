@@ -567,9 +567,17 @@ export function withLiveProgress(
   const live: LiveProgressRow | undefined = liveRows[row.id] ?? (row.userId ? liveRows[row.userId] : undefined);
   if (!live) return row;
   const marks = live.marks || undefined;
-  if (row.status === "completed") return marks ? { ...row, marks } : row;
-  const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
   const presence = livePresence(live, nowMs);
+  if (row.status === "completed") {
+    // A redo handed in again: the roster is cached server-side (30 s), so take the score from the ended live row.
+    // shortcut: the live row has no graded score, so it is correct/total (no essay weights); the higher of the two stays, as Luyện tập keeps the best.
+    const total = live.total ?? 0;
+    const liveScore = !presence && total > 0 && typeof live.correct === "number" ? Math.round((live.correct / total) * (row.scoreMax ?? 100)) : null;
+    const score = liveScore !== null && liveScore > (row.score ?? -1) ? liveScore : row.score;
+    const timestamp = !presence && live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
+    return marks || score !== row.score || timestamp !== row.timestamp ? { ...row, marks: marks ?? row.marks, score, timestamp } : row;
+  }
+  const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
   // Scores stay on the snapshot: they come with the next "Làm mới".
   if (!presence) return { ...row, status: "completed", progress: 100, timestamp, marks };
   const total = live.total ?? 0;

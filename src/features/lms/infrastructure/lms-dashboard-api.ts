@@ -303,18 +303,24 @@ function unitsToSchools(units: LmsEducationUnitDTO[], snapshots: ClassroomSnapsh
   });
 }
 
+/** "9A1" -> "9", "10A2" -> "10", "Lớp 6/1" -> "6"; "" when the name does not start with a 1-2 digit grade (e.g. "Lớp 2627"). */
+export function gradeFromClassName(name: string): string {
+  const grade = /^(?:lớp\s*)?(\d{1,2})(?!\d)/iu.exec(name.trim())?.[1];
+  return grade ? String(Number(grade)) : "";
+}
+
 function classesToSnapshots(classes: LmsClassDTO[], units: LmsEducationUnitDTO[]): ClassroomSnapshot[] {
   // Server sorts names as text (6/1, 6/10, 6/2); numeric puts 6/2 before 6/10.
   return [...classes].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })).map((classroom, index) => {
     const unit = units.find((item) => item.id === classroom.centerId || item.id === classroom.unitId);
-    const grade = classroom.grade?.replace(/^grade-?/i, "") || classroom.name.match(/\d+/)?.[0] || "6";
+    const grade = classroom.grade?.replace(/^grade-?/i, "") || gradeFromClassName(classroom.name);
     return {
       id: classroom.id,
       schoolId: classroom.centerId || classroom.unitId || unit?.id || "",
       schoolName: classroom.centerName || unit?.name || "ERG Learning",
       clusterId: clusterByIndex(index),
       className: classroom.name,
-      gradeLabel: classroom.grade ? `Khối ${grade}` : "Chưa có dữ liệu",
+      gradeLabel: grade ? `Khối ${grade}` : "Chưa có dữ liệu",
       homeroomTeacher: "Chưa có dữ liệu",
       studentCount: 0,
       activeAssignments: 0,
