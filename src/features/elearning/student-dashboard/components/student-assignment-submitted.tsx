@@ -36,7 +36,7 @@ const countedBand = (a: StudentDashboardAssignment) => {
 };
 /** Practice with more than one hand-in: "Cao nhất 8,5 · Gần nhất 7". */
 const practiceScores = (a: StudentDashboardAssignment) =>
-  practice(a) && a.bestScorePercent != null && score10(a) ? `Cao nhất ${countedScore10(a)} · Gần nhất ${score10(a)}` : "";
+  practice(a) && (a.attemptCount ?? 1) > 1 && a.bestScorePercent != null && score10(a) ? `Cao nhất ${countedScore10(a)} · Gần nhất ${score10(a)}` : "";
 const attemptsText = (a: StudentDashboardAssignment) => (practice(a) ? `Đã làm ${attemptsLabel(a)}` : "Đã nộp");
 const meta = (a: StudentDashboardAssignment) => [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : ""].filter(Boolean).join(" · ");
 const correctText = (a: StudentDashboardAssignment) => (a.correctCount != null && a.totalQuestions ? `${a.correctCount}/${a.totalQuestions}` : "");
@@ -136,7 +136,8 @@ function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: str
               <Typography component="span" sx={{ color: BAND_COLOR[band], fontVariantNumeric: "tabular-nums", lineHeight: 1 }} variant="h2">{countedScore10(a)}</Typography>
               <Unit>/10</Unit>
             </Box>
-            <Typography color="textSecondary" noWrap variant="caption">{practiceScores(a) || rawScoreLabel(a)}</Typography>
+            {/* Block, not the inline caption span: the line wraps inside the 150px column instead of running into "Lần làm". */}
+            <Typography color="textSecondary" component="p" variant="caption">{practiceScores(a) || rawScoreLabel(a)}</Typography>
           </>
         ) : null}
       </Box>

@@ -25,24 +25,16 @@ beforeEach(() => {
 });
 
 describe("ClassFullBoardPage (H14)", () => {
-  it("shows the class by XP for the week, with the viewer bar and the top-3 line", async () => {
+  it("shows the class by XP for the term, with the viewer bar and the top-3 line", async () => {
     renderWithQuery(<ClassFullBoardPage accountId="d1" classId="c" />);
     expect(await screen.findByText("Bạn hạng 7 / 32 · 1.240 XP")).toBeTruthy();
-    expect(screen.getAllByRole("tab", { name: "Tuần này" })[0].getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByRole("tab", { name: /Cả khóa/ })).toBeNull();
+    // XP counts per season only: no week/month tabs.
+    expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByRole("tablist", { name: "Phạm vi" })).toBeNull();
     expect(document.querySelectorAll("[data-design=\"H14.top3Line\"]").length).toBe(1);
     const mine = document.querySelector("[aria-current]") as HTMLElement;
     expect(within(mine).getByText("Bạn")).toBeTruthy();
     expect(within(mine).getByLabelText("Lên 2 hạng")).toBeTruthy();
-    expect(api.load).toHaveBeenCalledWith("c", "WEEK", "CLASS", expect.anything());
-  });
-
-  it("offers week, month and term", async () => {
-    renderWithQuery(<ClassFullBoardPage accountId="d2" classId="c" initialPeriod="TERM" />);
-    await screen.findAllByText("Khánh Thy");
-    expect(screen.getAllByRole("tab", { name: /^Học kỳ (I|II)$/ }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("tab", { name: /^Tháng \d+$/ }).length).toBeGreaterThan(0);
     expect(api.load).toHaveBeenCalledWith("c", "TERM", "CLASS", expect.anything());
   });
 

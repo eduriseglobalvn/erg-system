@@ -1,19 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { LEADERBOARD_PERIODS, leaderboardClosesIn, leaderboardCountdown, leaderboardPeriodLabel, leaderboardWeekLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { leaderboardClosesIn, leaderboardCountdown, leaderboardTermLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 
 describe("leaderboard period", () => {
-  it("offers week, month and term on every class board", () => {
-    expect(LEADERBOARD_PERIODS).toEqual(["WEEK", "MONTH", "TERM"]);
-  });
-
-  it("names the period like the design", () => {
-    const nov = new Date(2026, 10, 12, 9);
-    expect(leaderboardPeriodLabel("WEEK", nov)).toBe("Tuần này");
-    expect(leaderboardPeriodLabel("MONTH", nov)).toBe("Tháng 11");
-    expect(leaderboardPeriodLabel("TERM", nov)).toBe("Học kỳ I");
-    expect(leaderboardPeriodLabel("TERM", new Date(2027, 0, 15))).toBe("Học kỳ I");
-    expect(leaderboardPeriodLabel("TERM", new Date(2027, 0, 16))).toBe("Học kỳ II");
+  it("names the term the board counts", () => {
+    expect(leaderboardTermLabel(new Date(2026, 10, 12, 9))).toBe("Học kỳ I");
+    expect(leaderboardTermLabel(new Date(2027, 0, 15))).toBe("Học kỳ I");
+    expect(leaderboardTermLabel(new Date(2027, 0, 16))).toBe("Học kỳ II");
   });
 
   it("counts down to the close", () => {
@@ -28,12 +21,5 @@ describe("leaderboard period", () => {
     const now = new Date("2026-11-12T10:00:00Z");
     expect(leaderboardCountdown("2026-11-15T00:32:00Z", now)).toEqual({ days: 2, hours: 14, minutes: 32 });
     expect(leaderboardCountdown("2026-11-11T00:00:00Z", now)).toBeNull();
-  });
-});
-
-describe("leaderboardWeekLabel", () => {
-  it("labels the ISO week ending at the next Monday", () => {
-    expect(leaderboardWeekLabel("2026-11-16T00:00:00")).toBe("Tuần 46 · 09/11 – 15/11");
-    expect(leaderboardWeekLabel("nope")).toBe("");
   });
 });
