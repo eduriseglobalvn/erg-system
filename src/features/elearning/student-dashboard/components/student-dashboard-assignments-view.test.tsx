@@ -73,6 +73,13 @@ describe("AssignmentsView", () => {
     expect(screen.getByRole("button", { name: "Làm lại" })).toBeTruthy();
   });
 
+  it("Luyện tập with one hand-in shows the raw score, not 'Cao nhất · Gần nhất' of the same attempt", () => {
+    const once = make("lt1", "submitted", { kind: "PRACTICE", attemptCount: 1, bestScorePercent: 69, score: 60, maxScore: 87 });
+    render(<AssignmentsView assignments={[once]} copy={viCopy} initialFilter="submitted" onOpenAssignment={vi.fn()} />);
+    expect(screen.queryByText(/Cao nhất/)).toBeNull();
+    expect(screen.getAllByText("60/87 điểm").length).toBeGreaterThan(0);
+  });
+
   // Old data: a Kiểm tra handed in several times before the one-attempt rule. `score` is the latest hand-in.
   for (const mobile of [false, true]) {
     it(`old Kiểm tra with several hand-ins shows the latest score and no redo (${mobile ? "mobile" : "web"})`, () => {
