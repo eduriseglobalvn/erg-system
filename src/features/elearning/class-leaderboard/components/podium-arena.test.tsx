@@ -69,6 +69,6 @@ describe("ranking side cards (H08)", () => {
 
   it("lists the three weekly badges", () => {
     render(<WeekRewardsCard />);
-    for (const name of ["Top 3 tuần", "Bền bỉ", "Bứt phá"]) expect(screen.getByText(name)).toBeTruthy();
+    for (const name of ["Top 3 năm học", "Bền bỉ", "Bứt phá"]) expect(screen.getByText(name)).toBeTruthy();
   });
 });

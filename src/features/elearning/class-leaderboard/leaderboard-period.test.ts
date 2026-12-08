@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { leaderboardClosesIn, leaderboardCountdown, leaderboardTermLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { leaderboardClosesIn, leaderboardCountdown, leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 
 describe("leaderboard period", () => {
-  it("names the term the board counts", () => {
-    expect(leaderboardTermLabel(new Date(2026, 10, 12, 9))).toBe("Học kỳ I");
-    expect(leaderboardTermLabel(new Date(2027, 0, 15))).toBe("Học kỳ I");
-    expect(leaderboardTermLabel(new Date(2027, 0, 16))).toBe("Học kỳ II");
+  it("names the school year the board counts", () => {
+    expect(leaderboardSeasonLabel(new Date(2026, 8, 1))).toBe("Năm học 2026–2027");
+    expect(leaderboardSeasonLabel(new Date(2027, 2, 16))).toBe("Năm học 2026–2027");
+    expect(leaderboardSeasonLabel(new Date(2027, 7, 31))).toBe("Năm học 2026–2027");
   });
 
   it("counts down to the close", () => {

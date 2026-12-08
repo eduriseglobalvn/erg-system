@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TIER_KEYS } from "@/domain/student-tier/tiers";
 import type { MyFrames, MyRank, RankBoardEntry, RankMove } from "@/features/elearning/student-tier/api/student-tier-api";
 
-const SEASON = { key: "2026-HK1", label: "Mùa học kỳ I", startsOn: "2026-09-01", endsOn: "2027-01-15" };
+const SEASON = { key: "2026-2027", label: "Mùa 2026–2027", startsOn: "2026-09-01", endsOn: "2027-08-31" };
 
 /** The design's sample student: Minh Anh, Bạc 3 · 47 XP, #12 / 128 in the grade, shield for 2 more hand-ins. */
 export const RANKED: MyRank = {

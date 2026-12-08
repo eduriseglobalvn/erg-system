@@ -110,18 +110,18 @@ export function EarnXpCard({ items, gap, onStart }: { items: readonly EarnXpItem
 }
 
 const REWARDS = [
-  { title: "Top 3 tuần", note: "Hạng 1–3", icon: WorkspacePremiumRoundedIcon, tint: t.statusTint.warning, color: t.medal.gold },
+  { title: "Top 3 năm học", note: "Hạng 1–3", icon: WorkspacePremiumRoundedIcon, tint: t.statusTint.warning, color: t.medal.gold },
   { title: "Bền bỉ", note: "Chuỗi 7 ngày", icon: LocalFireDepartmentRoundedIcon, tint: t.statusTint.warning, color: t.podium.fire },
   { title: "Bứt phá", note: "Lên 3 hạng", icon: TrendingUpRoundedIcon, tint: t.statusTint.success, color: t.color.success },
 ] as const;
 
 export const XP_RULES = "XP: hoàn thành bài +10–40 · nộp trước hạn +10 · chuỗi ≥ 7 ngày ×1,2. Không hiện điểm số của ai.";
 
-/** "Phần thưởng tuần này" (design H08): the three weekly badges and the XP rules line. */
+/** "Phần thưởng năm học" (design H08, owner 08/12/2026: per school year): the three badges and the XP rules line. */
 export function WeekRewardsCard() {
   return (
     <Box component="section" data-design="H08.rewards" sx={cardSx}>
-      <CardHead title="Phần thưởng tuần này" note="Trao lúc chốt bảng" />
+      <CardHead title="Phần thưởng năm học" note="Trao lúc chốt bảng" />
       <Box sx={{ display: "grid", gap: 1.5, px: 2.5, pb: 2.5 }}>
         <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
           {REWARDS.map(({ title, note, icon: Icon, tint, color }) => (

@@ -1,7 +1,7 @@
-/** XP counts per season (học kỳ) only — the owner ruled out week/month boards. Term I runs 1 Sep – 15 Jan, as on the backend. */
-export function leaderboardTermLabel(now = new Date()) {
-  const month = now.getMonth() + 1;
-  return month >= 9 || (month === 1 && now.getDate() < 16) ? "Học kỳ I" : "Học kỳ II";
+/** XP counts per season, and a season is the school year, 1 Sep – 31 Aug (owner, 08/12/2026), as on the backend. */
+export function leaderboardSeasonLabel(now = new Date()) {
+  const start = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  return `Năm học ${start}–${start + 1}`;
 }
 
 /** Days, hours and minutes left until the board closes; null when the date is unreadable or already past. */
