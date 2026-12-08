@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { LmsAssignmentProgressWorkspace } from "@/features/lms/api/lms-assignment-progress-api";
 import {
+  dueLine,
   mapAssignmentReportRows,
   progressCounts,
   withLiveProgress,
@@ -10,6 +11,16 @@ import {
 } from "@/features/lms/components/homework-progress-page";
 import { packageIndexOf } from "@/features/lms/components/live-progress/live-answer-review";
 import type { AssignmentReport } from "@/features/quiz-reports";
+
+describe("dueLine", () => {
+  const now = Date.parse("2026-12-07T07:00:00Z");
+  test("days, hours or overdue left before the due time", () => {
+    expect(dueLine("2026-12-14T16:59:00Z", now)).toMatch(/^hạn nộp .+ · còn 8 ngày$/);
+    expect(dueLine("2026-12-07T10:00:00Z", now)).toMatch(/· còn 3 giờ$/);
+    expect(dueLine("2026-12-06T10:00:00Z", now)).toMatch(/· đã quá hạn$/);
+    expect(dueLine(null, now)).toBe("");
+  });
+});
 
 describe("mapAssignmentReportRows", () => {
   test("maps BE assignment report rows into the existing homework progress table shape", () => {

@@ -55,7 +55,11 @@ export function useAssignHomeworkController({
   const apiBacked = hasApiBase();
   const [title, setTitle] = useState("");
   const subject = "Tiếng Anh";
-  const [startDate, setStartDate] = useState(() => formatAssignDateTime(new Date(), "08:00:00"));
+  // Open from now: a fixed 08:00 locked out classes assigned before 8 a.m. (issue #132).
+  const [startDate, setStartDate] = useState(() => {
+    const now = new Date();
+    return formatAssignDateTime(now, `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`);
+  });
   const [endDate, setEndDate] = useState(() => {
     const due = new Date();
     due.setDate(due.getDate() + 7);

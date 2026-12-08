@@ -11,7 +11,7 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { DateTimePickerPopover } from "@/features/lms/components/assign-date-time-picker";
 import { MobileFormSection, MobileRowText, mobileCardSx, mobileRowSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
-import { parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
+import { futureStartHint, parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
 import { AssignQuizThemeSlot } from "@/features/lms/components/assign-quiz-theme-slot";
 import { AssignmentKindField, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
 import { DURATION_HINT } from "@/features/lms/components/assignment-kind";
@@ -40,6 +40,9 @@ export function ScheduleSection({ model: m }: { model: AssignHomeworkController 
         {field("start", "Mở bài", <PlayCircleIcon fontSize="small" />, m.startDate, m.setStartDate)}
         {field("end", "Hạn nộp", <FlagIcon fontSize="small" />, m.endDate, m.setEndDate)}
       </Box>
+      {futureStartHint(m.startDate) ? (
+        <Typography role="status" sx={{ color: "warning.main", mt: 1 }} variant="caption" component="p">{futureStartHint(m.startDate)}</Typography>
+      ) : null}
     </MobileFormSection>
   );
 }

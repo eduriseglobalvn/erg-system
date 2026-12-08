@@ -29,7 +29,6 @@ import { RESOURCES_ENABLED } from "@/components/learning-resources/learning-reso
 import { ResourcesComingSoon } from "@/components/learning-resources/resources-coming-soon";
 import { LearningResourceDashboardScopeProvider } from "@/features/lms/learning-resources/hooks/use-learning-resource-dashboard-scope";
 import { canNavigateToLmsPath } from "@/features/lms/navigation/lms-navigation";
-import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 const LessonReportMobileGate = lazy(() =>
@@ -126,10 +125,12 @@ export function TeacherExerciseBankRoute() {
 export function TeacherHomeworkProgressRoute() {
   const m = useLmsTeacherShellModel();
   // Same 767px line as HomeworkProgressPage: between 768 and 1279 the shell is "mobile" but the page is the desktop one.
-  const phone = useLmsMobileBreakpoint("(max-width: 767px)");
-  const page = (
+  // The page puts its own TeacherPageFrame on desktop (its actions sit on the title line); the phone view has its own top bar.
+  return (
     <Suspense fallback={null}>
       <HomeworkProgressPage
+        frameDescription={classScopeLine(m.selectedSchoolName, m.selectedClass)}
+        frameTitle={m.selectedClass ? `Tiến độ học tập · ${m.selectedClass.className}` : "Tiến độ học tập"}
         initialRunId={m.progressAssignmentId}
         onBack={() => void m.navigate({ href: teacherPath("/homework") })}
         runs={m.runs}
@@ -137,12 +138,6 @@ export function TeacherHomeworkProgressRoute() {
         students={classroomStudents.filter((student) => student.schoolId === m.selectedSchoolId)}
       />
     </Suspense>
-  );
-  // The phone view has its own top bar and header.
-  return phone ? page : (
-    <TeacherPageFrame description={classScopeLine(m.selectedSchoolName, m.selectedClass)} title={m.selectedClass ? `Tiến độ học tập · ${m.selectedClass.className}` : "Tiến độ học tập"}>
-      {page}
-    </TeacherPageFrame>
   );
 }
 

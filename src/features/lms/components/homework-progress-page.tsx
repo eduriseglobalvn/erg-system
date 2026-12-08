@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import ButtonBase from "@mui/material/ButtonBase";
+import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
+import Select from "@mui/material/Select";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
@@ -60,13 +59,18 @@ import {
   type StudentProgressRow,
 } from "@/features/lms/components/live-progress/progress-row";
 import { StudentProgressDrawer, type ClassWrong } from "@/features/lms/components/live-progress/student-progress-drawer";
+import { averageScoreLabel } from "@/features/lms/components/live-progress/class-overview-model";
+import { LiveClassOverview } from "@/features/lms/components/live-progress/live-class-overview";
+import { ConnectionPill, ProgressSummaryCard, type ConnectionState } from "@/features/lms/components/live-progress/progress-summary";
+import { useLiveFeed } from "@/features/lms/components/live-progress/use-live-feed";
 import { useLiveRemind } from "@/features/lms/components/live-progress/use-live-remind";
+import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { ASSIGNMENT_KIND_OPTIONS, assignmentKindOf } from "@/features/lms/components/assignment-kind";
 import { AssignmentProgressExportControl } from "@/features/reporting/components/assignment-progress-export-control";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-type ProgressView = "students" | "questions";
+type ProgressView = "class" | "students" | "questions";
 
 export function HomeworkProgressPage({
   selectedClass,
@@ -74,12 +78,17 @@ export function HomeworkProgressPage({
   runs,
   initialRunId,
   onBack,
+  frameTitle,
+  frameDescription,
 }: {
   selectedClass?: ClassroomSnapshot;
   students: ClassroomStudent[];
   runs: AssignmentRun[];
   initialRunId?: string | null;
   onBack: () => void;
+  /** Desktop page header (the phone view has its own top bar). */
+  frameTitle?: string;
+  frameDescription?: ReactNode;
 }) {
   const [selectedRunId, setSelectedRunId] = useState(initialRunId || runs[0]?.id || "");
   const [searchTerm, setSearchTerm] = useState("");
@@ -166,7 +175,7 @@ export function HomeworkProgressPage({
     return attemptId ? () => setGrading({ attemptId, studentName: row.name }) : undefined;
   };
   const [editingTiming, setEditingTiming] = useState(false);
-  const [view, setView] = useState<ProgressView>("students");
+  const [view, setView] = useState<ProgressView>("class");
   const [openStudentId, setOpenStudentId] = useState<string | null>(null);
   const openRow = openStudentId ? progressRows.find((row) => row.id === openStudentId || row.userId === openStudentId) : undefined;
   const hasMarks = progressRows.some((row) => row.marks);
@@ -186,7 +195,6 @@ export function HomeworkProgressPage({
     assignmentReportQuery.data,
     graphQlRows.length > 0,
   );
-  const completedPct = total ? Math.round((completed / total) * 100) : 0;
   // Hand-ins reach this page up to 30 s (BE cache) + 15 s (staleTime) late: let the teacher see the age and reload.
   const updatedAt = Math.max(progressQuery.dataUpdatedAt, assignmentReportQuery.dataUpdatedAt);
   const updatedLabel = updatedAt ? `Cập nhật lúc ${formatDateTimeVi(updatedAt)}` : "";
@@ -194,6 +202,21 @@ export function HomeworkProgressPage({
   const refresh = apiBacked && selectedRunId
     ? () => { void progressQuery.refetch(); void assignmentReportQuery.refetch(); }
     : undefined;
+  // Live frames make it "Trực tiếp"; without them the page reloads every 15 s, and only a failed reload is "Mất kết nối".
+  const connection: ConnectionState = live.status === "open" && !live.rejected ? "live" : progressQuery.isError ? "lost" : "reconnecting";
+  const [liveAt, setLiveAt] = useState(0);
+  useEffect(() => { if (Object.keys(live.rows).length) setLiveAt(Date.now()); }, [live.rows]);
+  const freshAt = Math.max(updatedAt, connection === "live" ? liveAt : 0);
+  const refreshRef = useRef(refresh);
+  useEffect(() => { refreshRef.current = refresh; });
+  const canPoll = Boolean(apiBacked && selectedRunId);
+  useEffect(() => {
+    if (!canPoll) return;
+    // Live rows carry answers at once; scores are graded server-side, so the snapshot still reloads (BE cache 30 s).
+    const timer = setInterval(() => refreshRef.current?.(), connection === "live" ? 30_000 : 15_000);
+    return () => clearInterval(timer);
+  }, [canPoll, connection]);
+  const feed = useLiveFeed(selectedRunId, progressRows);
   const needsReviewCount = assignmentReportQuery.data?.needsReviewCount ?? progressQuery.data?.summary.needsReviewCount ?? selectedRun?.needsReviewCount ?? 0;
   const liveBadge = live.status && !live.rejected ? <LiveBadge status={live.status} /> : null;
 
@@ -245,15 +268,40 @@ export function HomeworkProgressPage({
       ? "Cần kết nối máy chủ để xuất CSV."
       : "";
 
-  const runMeta = [
-    selectedRun?.dueLabel,
-    questionAnalyticsSummary ? `${questionAnalyticsSummary.questionCount} câu · đúng TB ${questionAnalyticsSummary.averageCorrectRate}%` : "",
-  ].filter(Boolean).join(" · ");
   const names = new Map(progressRows.flatMap((row) => [[row.id, row.name], ...(row.userId ? [[row.userId, row.name]] : [])] as Array<[string, string]>));
+  const questionCount = questionAnalyticsSummary?.questionCount || packageIndex.size;
+  const dueAt = progressQuery.data?.assignment.dueAt ?? selectedRun?.dueAt;
+  const runLine = [questionCount ? `${questionCount} câu` : "", dueLine(dueAt) || selectedRun?.dueLabel].filter(Boolean).join(" · ");
+  const hardest = questionSummaries.reduce<(typeof questionSummaries)[number] | undefined>((top, q) => (q.wrong > (top?.wrong ?? 0) ? q : top), undefined);
+
+  const actions = (
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+      {editingTiming && selectedRunId ? (
+        <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} startAt={selectedRun?.startAt} onClose={() => setEditingTiming(false)} />
+      ) : null}
+      {apiBacked && selectedRunId ? (
+        <Button variant="outlined" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>Đổi thời gian</Button>
+      ) : null}
+      <Tooltip title={exportDisabledReason} disableHoverListener={!exportDisabledReason}>
+        <span>
+          <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />
+        </span>
+      </Tooltip>
+      {apiBacked && pendingRows.length ? (
+        <Tooltip title={reminder.disabledReason} disableHoverListener={!reminder.disabledReason}>
+          <span>
+            <ErgButton disabled={Boolean(reminder.disabledReason)} loading={reminder.isPending} onClick={reminder.remind} startIcon={<NotificationsActiveOutlinedIcon />} variant="contained">
+              {`Nhắc ${pendingRows.length} em chưa nộp`}
+            </ErgButton>
+          </span>
+        </Tooltip>
+      ) : null}
+    </Box>
+  );
 
   return (
-    // The page title comes from TeacherPageFrame (route); this strip keeps the numbers and actions.
-    <Box sx={{ display: "flex", minHeight: "100%", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
+    <TeacherPageFrame actions={actions} description={frameDescription} title={frameTitle ?? "Tiến độ học tập"}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
       {grading ? (
         <ManualGradingDialog
           attemptId={grading.attemptId}
@@ -264,120 +312,49 @@ export function HomeworkProgressPage({
         />
       ) : null}
       {drawer}
-      <Paper component="section" variant="outlined" sx={{ ...panelSx, flexShrink: 0, px: 2, py: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-        <Box component="dl" sx={{ flex: 1, minWidth: 0, m: 0, display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 2, sm: 3 } }}>
-          <ProgressStat label="Sĩ số" value={String(total)} />
-          <ProgressStat label="Đã nộp" value={`${completed}/${total}`} hint={total ? `${completedPct}%` : undefined} />
-          <ProgressStat label="Đang làm" value={String(inProgress)} />
-          <ProgressStat label="Chưa mở" value={String(notStarted)} />
-          {attentionCount ? <ProgressStat label="Cần chú ý" value={String(attentionCount)} /> : null}
-        </Box>
-        <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-          {liveBadge}
-          {editingTiming && selectedRunId ? (
-            <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} onClose={() => setEditingTiming(false)} />
-          ) : null}
-          {apiBacked && selectedRunId ? (
-            <Button variant="outlined" size="small" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>
-              Đổi thời gian
-            </Button>
-          ) : null}
-          {updatedLabel ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{updatedLabel}</Typography> : null}
-          {refresh ? (
-            <ErgButton variant="outlined" size="small" loading={refreshing} startIcon={<RefreshIcon />} onClick={refresh}>
-              Làm mới
-            </ErgButton>
-          ) : null}
-          <Tooltip title={exportDisabledReason} disableHoverListener={!exportDisabledReason}>
-            <span>
-              <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />
-            </span>
-          </Tooltip>
-          <Button variant="text" size="small" onClick={onBack}>
-            Về trang bài tập
-          </Button>
-          {apiBacked && pendingRows.length ? (
-            <Tooltip title={reminder.disabledReason} disableHoverListener={!reminder.disabledReason}>
-              <span>
-                <ErgButton disabled={Boolean(reminder.disabledReason)} loading={reminder.isPending} onClick={reminder.remind} size="small" startIcon={<NotificationsActiveOutlinedIcon />} variant="contained">
-                  {`Nhắc ${pendingRows.length} em chưa nộp`}
-                </ErgButton>
-              </span>
-            </Tooltip>
-          ) : null}
-        </Box>
-      </Paper>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, typography: "body2", color: "text.secondary" }}>
+        {runs.length ? (
+          <Select
+            inputProps={{ "aria-label": "Bài đã giao" }}
+            onChange={(event) => setSelectedRunId(String(event.target.value))}
+            size="small"
+            sx={{ bgcolor: "background.paper", borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: "text.primary", fontWeight: "fontWeightBold", maxWidth: 420, minWidth: 220 }}
+            value={selectedRun?.id ?? ""}
+          >
+            {runs.map((run) => <MenuItem key={run.id} value={run.id}>{run.title}</MenuItem>)}
+          </Select>
+        ) : <Typography variant="body2">Chưa giao bài nào.</Typography>}
+        {selectedRun ? <AssignmentKindChip kind={selectedRun.kind} /> : null}
+        {runLine ? <span>{runLine}</span> : null}
+        {needsReviewCount > 0 ? <Box component="span" sx={{ color: "error.main", fontWeight: "fontWeightMedium" }}>{needsReviewCount} bài cần chấm</Box> : null}
+        {apiBacked && selectedRunId ? (
+          <Box sx={{ ml: "auto" }}>
+            <ConnectionPill onRetry={refresh} state={connection} updatedAt={freshAt} />
+          </Box>
+        ) : null}
+      </Box>
 
-      <Box component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { lg: "260px minmax(0, 1fr)" }, minHeight: { lg: 0 }, flex: { lg: 1 }, overflow: { lg: "hidden" } }}>
-        <Paper component="aside" variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, flexDirection: "column", p: 1.5 }}>
-          <Typography variant="subtitle2" component="h2" sx={{ mb: 1, color: "text.secondary" }}>Bài đã giao</Typography>
-          <Stack spacing={0.5} sx={{ minHeight: 0, flex: 1, overflowY: "auto", maxHeight: { xs: 224, lg: "none" } }}>
-            {runs.length === 0 ? (
-              <Typography variant="body2" sx={{ px: 0.5, py: 1, color: "text.secondary" }}>Chưa giao bài nào.</Typography>
-            ) : null}
-            {runs.map((run) => {
-              const selected = selectedRunId === run.id;
-              return (
-                <ButtonBase
-                  key={run.id}
-                  onClick={() => setSelectedRunId(run.id)}
-                  aria-current={selected ? "true" : undefined}
-                  sx={{
-                    display: "block",
-                    width: "100%",
-                    flexShrink: 0,
-                    borderRadius: `${ergEnterpriseTokens.radius.control}px`,
-                    bgcolor: selected ? ergEnterpriseTokens.color.primarySofter : "transparent",
-                    color: selected ? "primary.main" : "text.primary",
-                    px: 1.25,
-                    py: 1,
-                    textAlign: "left",
-                    typography: "body2",
-                    fontWeight: "fontWeightMedium",
-                    "&:hover": selected ? undefined : { bgcolor: "action.hover" },
-                  }}
-                >
-                  <Box component="span" sx={truncateSx}>{run.title}</Box>
-                  <Box component="span" sx={{ ...truncateSx, typography: "caption", color: "text.secondary" }}>
-                    {[run.subjectLabel, run.targetLevel].filter(Boolean).join(" · ")}
-                  </Box>
-                </ButtonBase>
-              );
-            })}
-          </Stack>
-        </Paper>
+      <ProgressSummaryCard
+        attention={attentionCount}
+        average={averageScoreLabel(progressRows)}
+        counts={{ completed, inProgress, notStarted, total }}
+        topWrong={hardest ? `Câu ${hardest.number} · ${hardest.wrong} em` : "—"}
+      />
 
-        <Paper variant="outlined" sx={{ ...panelSx, display: "flex", minHeight: 0, minWidth: 0, flexDirection: "column" }}>
-          <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", px: 2, pt: 1.5, pb: 1 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-              <Typography variant="subtitle1" component="h2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{selectedRun?.title ?? "Chưa có bài đã giao"}</Typography>
-              {selectedRun ? <AssignmentKindChip kind={selectedRun.kind} /> : null}
-            </Stack>
-            {runMeta || needsReviewCount > 0 ? (
-              <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                {runMeta}
-                {needsReviewCount > 0 ? (
-                  <Box component="span" sx={{ color: "error.main", fontWeight: "fontWeightMedium" }}>
-                    {runMeta ? " · " : ""}{needsReviewCount} bài cần chấm
-                  </Box>
-                ) : null}
-              </Typography>
-            ) : null}
-            <Box sx={{ mt: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-              {canViewQuestions ? (
-                <Tabs
-                  value={view}
-                  onChange={(_, value: ProgressView) => setView(value)}
-                  variant="scrollable"
-                  scrollButtons={false}
-                  aria-label="Cách xem kết quả"
-                  sx={{ ...ergChipTabsSx, flex: "0 1 auto" }}
-                >
-                  <Tab value="students" label="Theo học sinh" />
-                  <Tab value="questions" label="Theo câu hỏi" />
-                </Tabs>
-              ) : null}
-              {view === "students" || !canViewQuestions ? (
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
+              <Tabs
+                value={view}
+                onChange={(_, value: ProgressView) => setView(value)}
+                variant="scrollable"
+                scrollButtons={false}
+                aria-label="Cách xem"
+                sx={{ ...ergChipTabsSx, flex: "0 1 auto" }}
+              >
+                <Tab value="class" label="Cả lớp" />
+                <Tab value="students" label="Theo học sinh" />
+                {canViewQuestions ? <Tab value="questions" label="Theo câu hỏi" /> : null}
+              </Tabs>
+              {view === "students" ? (
                 <Tabs
                   value={statusFilter}
                   onChange={(_, value: ProgressFilter) => setStatusFilter(value)}
@@ -393,23 +370,34 @@ export function HomeworkProgressPage({
                   <Tab value="notstarted" label="Chưa mở" />
                 </Tabs>
               ) : null}
-              <ErgSearchField
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Tìm học sinh"
-                sx={{ minWidth: 200, flex: 1, width: "auto", ml: "auto", maxWidth: 320 }}
-              />
-            </Box>
-          </Box>
+              {view === "students" ? (
+                <ErgSearchField
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder="Tìm học sinh"
+                  sx={{ minWidth: 200, flex: 1, width: "auto", ml: "auto", maxWidth: 320 }}
+                />
+              ) : null}
+      </Box>
 
-          {canViewQuestions && view === "questions" ? (
-            <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
+      {view === "class" ? (
+        <LiveClassOverview
+          dueLine={dueLine(dueAt) ? `${dueLine(dueAt).replace(/^h/, "H")}.` : ""}
+          feed={feed}
+          onAllQuestions={() => setView("questions")}
+          onOpen={setOpenStudentId}
+          questions={questionSummaries}
+          remind={reminder}
+          rows={progressRows}
+        />
+      ) : view === "questions" && canViewQuestions ? (
+        <Paper variant="outlined" sx={{ ...panelSx, minWidth: 0, overflow: "auto" }}>
               {questionSummaries.length
                 ? <LiveQuestionsView names={names} onOpenStudent={setOpenStudentId} questions={questionSummaries} />
                 : <QuestionMarksMatrix rows={filteredRows} />}
-            </Box>
-          ) : (
-          <Box sx={{ minHeight: 0, flex: 1, overflow: "auto" }}>
+        </Paper>
+      ) : (
+        <Paper variant="outlined" sx={{ ...panelSx, minWidth: 0, overflow: "auto" }}>
             <Box component="ul" sx={{ m: 0, listStyle: "none", display: { xs: "grid", lg: "none" }, gap: 1, p: 1.5 }}>
               {filteredRows.map((row) => {
                 const note = activityNote(row);
@@ -437,12 +425,20 @@ export function HomeworkProgressPage({
                 {progressRows.length ? "Không có học sinh khớp bộ lọc." : "Chưa có học sinh nào trong bài này."}
               </Typography>
             ) : null}
-          </Box>
-          )}
         </Paper>
-      </Box>
+      )}
     </Box>
+    </TeacherPageFrame>
   );
+}
+
+/** "hạn nộp 14/12 23:59 · còn 7 ngày" (or "đã quá hạn"); "" without a due time. */
+export function dueLine(dueAt: string | null | undefined, now = Date.now()) {
+  const at = dueAt ? Date.parse(dueAt) : Number.NaN;
+  if (Number.isNaN(at)) return "";
+  const left = at - now;
+  const rest = left <= 0 ? "đã quá hạn" : left < 86_400_000 ? `còn ${Math.max(1, Math.round(left / 3_600_000))} giờ` : `còn ${Math.ceil(left / 86_400_000)} ngày`;
+  return `hạn nộp ${formatShortDateTimeVi(dueAt)} · ${rest}`;
 }
 
 type AssignmentProgressRecipient = LmsAssignmentProgressWorkspace["recipients"]["items"][number];
@@ -682,20 +678,7 @@ export function formatProgressTimestamp(value?: string | null) {
   return formatShortDateTimeVi(value) || "—";
 }
 
-const panelSx = { borderRadius: 1, bgcolor: "background.paper" } as const;
-const truncateSx = { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
-
-function ProgressStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.75 }}>
-      <Typography component="dt" variant="body2" sx={{ color: "text.secondary" }}>{label}</Typography>
-      <Typography component="dd" variant="subtitle1" sx={{ m: 0, fontWeight: "fontWeightBold", fontVariantNumeric: "tabular-nums" }}>
-        {value}
-        {hint ? <Box component="span" sx={{ ml: 0.5, typography: "caption", color: "text.secondary" }}>({hint})</Box> : null}
-      </Typography>
-    </Box>
-  );
-}
+const panelSx = { borderRadius: `${ergEnterpriseTokens.radius.card}px`, bgcolor: "background.paper" } as const;
 
 /** Whether the rows follow the students live; when not, "Làm mới" is the way to update them. */
 function LiveBadge({ status }: { status: RealtimeStatus }) {

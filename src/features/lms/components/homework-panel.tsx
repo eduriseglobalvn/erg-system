@@ -37,6 +37,12 @@ export function getRunStatus(run: AssignmentRun): RunStatus {
   return run.completionRate >= 100 ? "done" : "open";
 }
 
+/** Scheduled for later: students cannot start it yet (the server refuses before startAt). */
+export const opensLater = (run: Pick<AssignmentRun, "startAt">, now = Date.now()) => {
+  const at = run.startAt ? Date.parse(run.startAt) : Number.NaN;
+  return !Number.isNaN(at) && at > now;
+};
+
 const completionLabel = (run: AssignmentRun) =>
   (run.recipientCount ?? 0) + run.submittedCount + run.inProgressCount > 0 ? `${Math.round(run.completionRate)}%` : "—";
 
@@ -115,7 +121,8 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
         <Box component="ul" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, display: { md: "none", xs: "block" }, listStyle: "none", m: 0, overflow: "hidden", p: 0 }}>
           {filtered.map((run) => {
             const runStatus = getRunStatus(run);
-            const due = formatShortDateTimeVi(run.dueLabel) || run.dueLabel;
+            const due = formatShortDateTimeVi(run.dueAt) || formatShortDateTimeVi(run.dueLabel) || run.dueLabel;
+            const opens = opensLater(run) ? `Mở ${formatShortDateTimeVi(run.startAt)}` : "";
             return (
               <Box component="li" key={run.id} sx={{ "& + &": { borderTop: 1, borderColor: "divider" } }}>
                 <ButtonBase
@@ -127,7 +134,7 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
                       {run.title}
                     </Typography>
                     <Typography color="text.secondary" variant="caption">
-                      {[run.targetLevel || selectedClass?.className || "Cả lớp", due && !/^Hạn/.test(due) ? `Hạn ${due}` : due].filter(Boolean).join(" · ")}
+                      {[run.targetLevel || selectedClass?.className || "Cả lớp", opens, due && !/^(Hạn|Chưa)/.test(due) ? `Hạn ${due}` : due].filter(Boolean).join(" · ")}
                     </Typography>
                     <Box sx={{ alignItems: "center", display: "flex", gap: 1, mt: 0.75 }}>
                       <ErgStatusChip label={STATUS_LABEL[runStatus]} tone={STATUS_TONE[runStatus]} />
@@ -150,6 +157,7 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
                   <TableCell>Tên bài</TableCell>
                   <TableCell>Môn học</TableCell>
                   <TableCell>Đối tượng</TableCell>
+                  <TableCell>Giờ mở</TableCell>
                   <TableCell>Hạn nộp</TableCell>
                   <TableCell>Đã hoàn thành</TableCell>
                   <TableCell>Trạng thái</TableCell>
@@ -167,7 +175,10 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
                       </TableCell>
                       <TableCell>{run.subjectLabel || "—"}</TableCell>
                       <TableCell>{run.targetLevel || selectedClass?.className || "Cả lớp"}</TableCell>
-                      <TableCell>{formatShortDateTimeVi(run.dueLabel) || run.dueLabel}</TableCell>
+                      <TableCell sx={{ color: opensLater(run) ? "warning.main" : undefined, whiteSpace: "nowrap" }}>
+                        {formatShortDateTimeVi(run.startAt) || "Ngay khi giao"}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>{formatShortDateTimeVi(run.dueAt) || formatShortDateTimeVi(run.dueLabel) || run.dueLabel}</TableCell>
                       <TableCell>{completionLabel(run)}</TableCell>
                       <TableCell>
                         <ErgStatusChip label={STATUS_LABEL[runStatus]} tone={STATUS_TONE[runStatus]} />

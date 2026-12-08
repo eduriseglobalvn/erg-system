@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Alert from "@mui/material/Alert";
 import InputAdornment from "@mui/material/InputAdornment";
 import { toast } from "sonner";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
@@ -6,13 +7,16 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useUpdateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import { dueInputToIso, toLocalDateInput } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
+import { opensLater } from "@/features/lms/components/homework-panel";
+import { formatDateTimeVi } from "@/domain/formatters/format-date";
 
 /**
  * Đổi hạn nộp / thời gian làm của bài đã giao. Học sinh đang làm thấy hạn mới ngay (topic attempt:<id>):
  * thêm giờ áp dụng ngay, bớt giờ chỉ áp cho lượt làm sau.
  */
-export function AssignmentTimingDialog({ assignmentId, dueAt, onClose }: { assignmentId: string; dueAt?: string | null; onClose: () => void }) {
+export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }: { assignmentId: string; dueAt?: string | null; startAt?: string | null; onClose: () => void }) {
   const initialDue = dueAt && !Number.isNaN(Date.parse(dueAt)) ? toLocalDateInput(new Date(dueAt)) : "";
+  const notOpenYet = opensLater({ startAt });
   const [due, setDue] = useState(initialDue);
   const [minutes, setMinutes] = useState("");
   const mutation = useUpdateLmsAssignmentMutation();
@@ -38,6 +42,16 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, onClose }: { assig
     }
   }
 
+  async function openNow() {
+    try {
+      await mutation.mutateAsync({ assignmentId, startAt: new Date().toISOString() });
+      toast.success("Đã mở bài. Học sinh làm được ngay.");
+      onClose();
+    } catch {
+      toast.error("Không mở được bài. Vui lòng thử lại.");
+    }
+  }
+
   return (
     <ErgDialog
       actions={
@@ -51,6 +65,15 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, onClose }: { assig
       open
       title="Đổi thời gian"
     >
+      {notOpenYet ? (
+        <Alert
+          action={<ErgButton disabled={mutation.isPending} onClick={openNow} size="small" variant="outlined">Mở ngay</ErgButton>}
+          severity="warning"
+          sx={{ alignItems: "center", mb: 1 }}
+        >
+          Bài mở lúc {formatDateTimeVi(startAt)}. Trước giờ này học sinh chưa làm được.
+        </Alert>
+      ) : null}
       <ErgTextField
         label="Hạn nộp (23:59)"
         onChange={(event) => setDue(event.target.value)}

@@ -1,3 +1,4 @@
+import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import {
   resolveAssignHomeworkGradeStudentIds,
   type AssignHomeworkGroupOption,
@@ -90,6 +91,13 @@ export function parseAssignDateTime(value: string) {
   const [, day, month, year, hour = "0", minute = "0", second = "0"] = match;
   const date = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** Students are locked out until the start (issue #132), so the form says so while it is still ahead. */
+export function futureStartHint(value: string, now = Date.now()): string {
+  const iso = parseAssignDateTime(value);
+  if (!iso || Date.parse(iso) <= now + 60_000) return "";
+  return `Học sinh chỉ làm được từ ${formatShortDateTimeVi(iso)}. Muốn làm ngay thì chọn giờ hiện tại.`;
 }
 
 /** A fresh value per opened assign form, mixed into the idempotency key (see createAssignmentIdempotencyKey). */

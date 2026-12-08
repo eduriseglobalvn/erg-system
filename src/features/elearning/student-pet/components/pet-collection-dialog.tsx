@@ -1,76 +1,116 @@
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { HATCH_WARMTH, PET_SPECIES, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { HATCH_WARMTH, PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { open: boolean; warmth: number; onClose: () => void; onDoAssignments: () => void };
 
 const STEPS = [
   `Nộp bài, giữ chuỗi để ấp. Đủ ${HATCH_WARMTH}° là nở`,
-  "Chọn 1 trong 12 loài bên dưới",
+  `Chọn 1 trong ${PET_SPECIES.length} loài bên dưới`,
   "Đặt tên. Chọn rồi không đổi được",
   "Chăm PET lớn qua 6 cấp, cấp càng cao thưởng XP càng nhiều",
 ];
 
 const grid = (columns: Record<string, string>) => ({ display: "grid", gridTemplateColumns: columns, gap: 1 });
+const card = { alignItems: "center", textAlign: "center", p: 1, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: `${tokens.radius.card}px` } as const;
 
-/** Board 06, opened from "Xem các PET" on the egg panel: 12 species at stage 2 and the owl's 6 stages. */
+/** Board 06, opened from "Xem các PET" on the egg panel: pick a species on top, see its 6 stages below. */
 export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: Props) {
+  const [species, setSpecies] = useState<string>(PET_SPECIES[0].key);
   return (
     <ErgDialog
       open={open}
       onClose={onClose}
-      maxWidth="md"
+      maxWidth="lg"
       title="Trứng của bạn sẽ nở ra PET nào?"
       description="Trứng chưa biết là loài gì: lúc nở, bạn tự chọn."
       actions={(
         <>
-          <Button variant="outlined" onClick={onClose}>Đóng</Button>
+          <Button variant="text" onClick={onClose}>Đóng</Button>
           <ErgButton onClick={onDoAssignments}>Làm bài để ấp tiếp · {warmth}° / {HATCH_WARMTH}°</ErgButton>
         </>
       )}
     >
-      <Stack spacing={2.5}>
-        <Box component="ol" sx={{ ...grid({ xs: "1fr", sm: "repeat(4, minmax(0, 1fr))" }), m: 0, p: 0, listStyle: "none" }}>
+      <Stack spacing={2}>
+        <Box component="ol" sx={{ ...grid({ xs: "1fr", sm: "repeat(4, minmax(0, 1fr))" }), ...card, alignItems: "start", textAlign: "left", m: 0, px: 1.75, listStyle: "none" }}>
           {STEPS.map((text, i) => (
-            <Stack component="li" key={text} direction="row" spacing={1} sx={{ alignItems: "flex-start", typography: "body2" }}>
-              <Box component="span" sx={{ ...tokens.type.smallStrong, flex: "none", width: 22, height: 22, borderRadius: tokens.radius.chip, bgcolor: tokens.color.primarySofter, color: "primary.main", display: "grid", placeItems: "center" }}>{i + 1}</Box>
+            <Stack component="li" key={text} direction="row" spacing={1} sx={{ alignItems: "center", typography: "body2", color: "text.secondary" }}>
+              <Box component="span" sx={{ ...tokens.type.smallStrong, flex: "none", width: 22, height: 22, borderRadius: tokens.radius.chip, bgcolor: "primary.main", color: "primary.contrastText", display: "grid", placeItems: "center" }}>{i + 1}</Box>
               <span>{text}</span>
             </Stack>
           ))}
         </Box>
 
         <Stack spacing={1}>
-          <Typography variant="subtitle2" component="h3">12 loài có thể chọn</Typography>
-          <Typography variant="body2" color="text.secondary">Hình lúc cấp 2 · Non. Loài nào cũng lớn nhanh như nhau, chỉ khác dáng.</Typography>
-          <Box sx={grid({ xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(6, minmax(0, 1fr))" })}>
-            {PET_SPECIES.map((s) => (
-              <Stack key={s.key} spacing={0.25} sx={{ alignItems: "center", textAlign: "center", p: 1, border: "1px solid", borderColor: "divider", borderRadius: `${tokens.radius.card}px` }}>
-                <PetFigure hatched species={s.key} stage={2} size={56} />
-                <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>{s.name}</Typography>
-                <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{s.trait}</Typography>
-              </Stack>
-            ))}
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
+            <Typography variant="subtitle2" component="h3">{PET_SPECIES.length} loài có thể chọn</Typography>
+            <Typography variant="body2" color="text.secondary">Bấm vào một loài để xem nó lớn lên thế nào. Loài nào cũng lớn nhanh như nhau, chỉ khác dáng.</Typography>
+          </Stack>
+          <Box sx={grid({ xs: "repeat(4, minmax(0, 1fr))", sm: "repeat(10, minmax(0, 1fr))" })}>
+            {PET_SPECIES.map((s) => {
+              const selected = s.key === species;
+              return (
+                <ButtonBase
+                  key={s.key}
+                  aria-pressed={selected}
+                  onClick={() => setSpecies(s.key)}
+                  sx={{
+                    ...card,
+                    flexDirection: "column",
+                    gap: 0.25,
+                    px: 0.5,
+                    borderColor: selected ? "primary.main" : "divider",
+                    bgcolor: selected ? tokens.color.primarySofter : "background.paper",
+                    boxShadow: selected ? tokens.shadow.focus : "none",
+                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+                  }}
+                >
+                  <PetFigure hatched species={s.key} stage={2} size={52} />
+                  <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight, color: selected ? "primary.dark" : "text.primary" }}>{s.name}</Typography>
+                  <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{s.trait}</Typography>
+                </ButtonBase>
+              );
+            })}
           </Box>
         </Stack>
 
         <Stack spacing={1}>
-          <Typography variant="subtitle2" component="h3">6 cấp lớn lên</Typography>
-          <Typography variant="body2" color="text.secondary">Ví dụ Cú mèo. Loài nào cũng qua đủ 6 cấp: cấp 4 quàng khăn, cấp 5 đội mũ cử nhân, cấp 6 đội vương miện.</Typography>
-          <Box sx={grid({ xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(6, minmax(0, 1fr))" })}>
-            {STAGE_NAMES.map((name, i) => (
-              <Stack key={name} spacing={0.25} sx={{ alignItems: "center", textAlign: "center", p: 1, border: "1px solid", borderColor: "divider", borderRadius: `${tokens.radius.card}px` }}>
-                <PetFigure hatched species="owl" stage={i + 1} size={56} />
-                <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>{i + 1} · {name}</Typography>
-                <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} điểm lớn`}</Typography>
-                <Typography sx={{ ...tokens.type.smallStrong, color: "primary.main" }}>+{STAGE_BONUS[i]}% XP</Typography>
-              </Stack>
-            ))}
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
+            <Typography variant="subtitle2" component="h3">6 cấp lớn lên của {speciesName(species)}</Typography>
+            <Typography variant="body2" color="text.secondary">Loài nào cũng qua đủ 6 cấp: cấp 4 quàng khăn, cấp 5 đội mũ cử nhân, cấp 6 đội vương miện.</Typography>
+          </Stack>
+          <Box aria-live="polite" sx={grid({ xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(6, minmax(0, 1fr))" })}>
+            {STAGE_NAMES.map((name, i) => {
+              const legend = i === STAGE_NAMES.length - 1;
+              return (
+                <Stack key={name} spacing={0.375} sx={{ ...card, ...(legend ? { bgcolor: "text.primary", borderColor: "text.primary", color: "common.white" } : null) }}>
+                  <PetFigure hatched species={species} stage={i + 1} size={76} />
+                  <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>{i + 1} · {name}</Typography>
+                  <Typography sx={{ ...tokens.type.small, color: legend ? "grey.300" : "text.secondary" }}>{i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} điểm lớn`}</Typography>
+                  <Box
+                    component="span"
+                    sx={{
+                      ...tokens.type.smallStrong,
+                      px: 1.25,
+                      py: 0.25,
+                      borderRadius: tokens.radius.chip,
+                      bgcolor: legend ? tokens.medal.gold : tokens.color.primarySofter,
+                      color: legend ? "common.white" : "primary.dark",
+                    }}
+                  >
+                    +{STAGE_BONUS[i]}% XP
+                  </Box>
+                </Stack>
+              );
+            })}
           </Box>
           <Typography variant="body2" color="text.secondary">
             <b>Điểm lớn</b>: mỗi bài nộp +1, mỗi ngày giữ chuỗi +1. Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn.

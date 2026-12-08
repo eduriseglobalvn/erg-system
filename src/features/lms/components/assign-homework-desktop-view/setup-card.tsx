@@ -9,7 +9,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
-import { parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
+import { futureStartHint, parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
 import { DURATION_HINT } from "@/features/lms/components/assignment-kind";
 import { AssignmentKindField, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
@@ -43,6 +43,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
     selectedStudentIds,
   } = model;
   const pickerSlot = { textField: { size: "small" as const, fullWidth: true } };
+  const startHint = futureStartHint(startDate);
 
   return (
     <Box
@@ -95,7 +96,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             format="DD/MM/YYYY HH:mm"
             label="Ngày bắt đầu"
             onChange={(next) => next?.isValid() && setStartDate(next.format(ASSIGN_DATE_FORMAT))}
-            slotProps={pickerSlot}
+            slotProps={{ textField: { ...pickerSlot.textField, helperText: startHint, color: startHint ? "warning" : undefined } }}
             value={toPickerValue(startDate)}
           />
           <DateTimePicker
