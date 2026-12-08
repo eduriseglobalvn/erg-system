@@ -51,7 +51,8 @@ export function AnswerReviewDetail({ review, classWrong, meta }: { review: Answe
  * One question as a small chip ("3"), coloured by the mark; hover, keyboard focus or a tap opens what the student
  * gave and the expected answer. The number is the package order, not the student's shuffled order.
  */
-export function ReviewChip({ review, classWrong }: { review: AnswerReview; classWrong?: { wrong: number; answered: number } }) {
+/** `square`: fills a grid cell as a square (the student drawer); otherwise the compact pill of the table row. */
+export function ReviewChip({ review, classWrong, square }: { review: AnswerReview; classWrong?: { wrong: number; answered: number }; square?: boolean }) {
   const tone = markTone[review.mark];
   const filled = review.mark !== "-";
   return (
@@ -77,10 +78,8 @@ export function ReviewChip({ review, classWrong }: { review: AnswerReview; class
           color: filled && tone !== "text" ? `${tone}.contrastText` : "text.secondary",
           cursor: "pointer",
           display: "inline-flex",
-          height: 24,
           justifyContent: "center",
-          minWidth: 28,
-          px: 0.75,
+          ...(square ? { aspectRatio: "1", width: "100%" } : { height: 24, minWidth: 28, px: 0.75 }),
           typography: "caption",
           fontWeight: "fontWeightMedium",
           "&:focus-visible": { outline: 2, outlineStyle: "solid", outlineColor: "primary.main", outlineOffset: 1 },

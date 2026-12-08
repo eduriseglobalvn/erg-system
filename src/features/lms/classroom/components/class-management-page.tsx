@@ -57,6 +57,15 @@ const scopeModeOptions: Array<{ label: string; value: ScopeMode }> = [
   { label: "Theo nhóm", value: "group" },
 ];
 
+// Module-level and structurally shared by TanStack, so `rosterQueries` only changes when a roster really changes.
+function combineRosterQueries(results: Array<{ data?: unknown; isError: boolean; isLoading: boolean }>) {
+  return {
+    data: results.map((query) => query.data) as Array<Parameters<typeof mapClassWorkspaceToStudents>[0] | undefined>,
+    isError: results.some((query) => query.isError),
+    isLoading: results.some((query) => query.isLoading),
+  };
+}
+
 export function resolveClassManagementStudents(
   workspaceStudents: ClassroomStudent[] | undefined,
   fallbackStudents: ClassroomStudent[],
@@ -97,6 +106,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     return selectedClass ? [selectedClass] : [];
   }, [resolvedScopeId, schoolClasses, scopeMode, selectedClass]);
   const rosterQueries = useQueries({
+    combine: combineRosterQueries,
     queries: rosterClasses.map((classroom) => ({
       enabled: apiBacked && Boolean(classroom.id),
       gcTime: QUERY_POLICIES.offlineCore.gcTime,
@@ -117,11 +127,11 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
       staleTime: QUERY_POLICIES.transactional.staleTime,
     })),
   });
-  const rosterLoading = apiBacked && rosterQueries.some((query) => query.isLoading);
-  const rosterError = apiBacked && rosterQueries.some((query) => query.isError);
+  const rosterLoading = apiBacked && rosterQueries.isLoading;
+  const rosterError = apiBacked && rosterQueries.isError;
   const students = useMemo(() => {
     const workspaceStudents = rosterClasses.flatMap((classroom, index) => {
-      const workspace = rosterQueries[index]?.data;
+      const workspace = rosterQueries.data[index];
       // Stamp the requested class id so scope filters match what the assign page shows.
       return workspace ? mapClassWorkspaceToStudents(workspace, classroom).map((student) => ({ ...student, classId: classroom.id })) : [];
     });

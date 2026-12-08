@@ -34,6 +34,9 @@ import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
 import { hasApiBase } from "@/lib/api-client";
 import { runtimeFixturesEnabled } from "@/lib/runtime-fixtures";
 import { useI18n } from "@/platform/i18n";
+import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
+import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
+import { ClassAddStudentDialog } from "./class-add-student-dialog";
 import {
   AssignmentDialog,
   SelectControl,
@@ -91,6 +94,15 @@ export function ClassStudentsWorkspace({
   const [studentDrafts, setStudentDrafts] = useState<Record<string, StudentProfileDetailDraft>>({});
   const [studentStatusDrafts, setStudentStatusDrafts] = useState<Record<string, "ahead" | "steady" | "support">>({});
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [addStudentOpen, setAddStudentOpen] = useState(false);
+  const auth = useAuthSession("lms");
+  // Same permission the backend createSchoolStudent mutation requires (lms.student.manage or lms.class.manage).
+  const canAddStudent =
+    hasApiBase() &&
+    Boolean(selectedClassId) &&
+    ["lms.student.manage", "lms.class.manage"].some((permission) =>
+      evaluatePermission({ permission, grantedPermissions: auth.session?.permissions, deniedPermissions: auth.session?.deniedPermissions }),
+    );
   const [selectedSubjectId, setSelectedSubjectId] = useState(assignmentSubjects[0]?.id ?? "");
   const [selectedLevelId, setSelectedLevelId] = useState(assignmentSubjects[0]?.levels[0]?.id ?? "");
   const [selectedAssignmentIds, setSelectedAssignmentIds] = useState<string[]>(
@@ -301,9 +313,16 @@ export function ClassStudentsWorkspace({
       description={copy.description}
       breadcrumbs={activeLeaf.breadcrumb}
       actions={
-        <Button variant="outlined" onClick={() => onOpenLeaf("class-reports")}>
-          {copy.openReports}
-        </Button>
+        <Stack direction="row" spacing={1}>
+          {canAddStudent ? (
+            <Button variant="outlined" onClick={() => setAddStudentOpen(true)}>
+              Thêm học sinh
+            </Button>
+          ) : null}
+          <Button variant="outlined" onClick={() => onOpenLeaf("class-reports")}>
+            {copy.openReports}
+          </Button>
+        </Stack>
       }
     >
       <Box component="section" sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0,1fr)", xl: "minmax(0,1fr) 360px" } }}>
@@ -439,6 +458,14 @@ export function ClassStudentsWorkspace({
         subjects={assignmentSubjects}
         topics={selectedLevel?.topics ?? []}
       />
+      {canAddStudent ? (
+        <ClassAddStudentDialog
+          classId={selectedClassId}
+          onClose={() => setAddStudentOpen(false)}
+          open={addStudentOpen}
+          schoolId={selectedSchoolId}
+        />
+      ) : null}
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lms" target={resetTarget} />
       {detailStudent ? (
         <StudentProfileDetailDrawer

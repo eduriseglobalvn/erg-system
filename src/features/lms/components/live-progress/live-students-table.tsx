@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTable } from "@/components/erg-mui/erg-table";
+import { letterGradeFromScore } from "@/domain/quiz/letter-grade";
 import { QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import type { AnswerReview } from "@/features/lms/components/live-progress/live-answer-review";
@@ -20,6 +21,14 @@ export function ProgressStatusBadge({ row }: { row: Pick<StudentProgressRow, "pr
     ? presenceCopy[row.presence]
     : { label: progressStatusCopy[row.status], tone: row.status === "completed" ? "success" : row.status === "inprogress" ? "warning" : "neutral" } as const;
   return <ErgStatusChip dot={false} tone={tone} label={label} sx={{ flexShrink: 0 }} />;
+}
+
+/** Letter grade next to the score; nothing for rows without a score. */
+export function LetterGradeChip({ row }: { row: Pick<StudentProgressRow, "score" | "scoreMax"> }) {
+  const letter = letterGradeFromScore(row.score, row.scoreMax);
+  if (!letter) return null;
+  const tone = letter === "A" ? "success" : letter === "B" ? "info" : letter === "C" ? "warning" : "error";
+  return <ErgStatusChip dot={false} tone={tone} label={letter} sx={{ flexShrink: 0 }} />;
 }
 
 /** "mở 2 lần · rời tab 3 lần": only when something happened. */
@@ -81,7 +90,7 @@ export function LiveStudentsTable({ classWrong, onGrade, onOpen, reviewsOf, rows
                   </Box>
                 ) : <Typography variant="body2" sx={{ color: "text.secondary" }}>—</Typography>}
               </TableCell>
-              <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}>{scoreLabel(row)}</TableCell>
+              <TableCell align="center" sx={{ fontWeight: "fontWeightMedium" }}><Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>{scoreLabel(row)}<LetterGradeChip row={row} /></Box></TableCell>
               <TableCell sx={{ color: "text.secondary" }}>{row.timestamp}</TableCell>
             </TableRow>
           );
