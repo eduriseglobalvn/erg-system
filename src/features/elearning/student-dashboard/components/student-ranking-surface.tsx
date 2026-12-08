@@ -1,10 +1,8 @@
-import { useState } from "react";
 import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 
 import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
-import type { LeaderboardPeriod } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassFullBoardPage } from "@/features/elearning/class-leaderboard/components/class-full-board-page";
 import { RankingView } from "@/features/elearning/student-dashboard/components/student-dashboard-ranking-view";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -31,10 +29,9 @@ export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, nam
   onDoAssignments: () => void;
   onView: (view: TierView | null) => void;
 }) {
-  const [boardPeriod, setBoardPeriod] = useState<LeaderboardPeriod>("WEEK");
   const gradeLabel = profile.gradeLabel || "khối";
   if (view === "frames") return <FramePickerPage accountId={accountId} className={profile.className} studentName={name} onBack={() => onView(null)} onDone={() => onView(null)} />;
-  if (view === "board" && leaderboardEnabled) return <ClassFullBoardPage accountId={accountId} classId={profile.classId ?? ""} initialPeriod={boardPeriod} onBack={() => onView("class")} />;
+  if (view === "board" && leaderboardEnabled) return <ClassFullBoardPage accountId={accountId} classId={profile.classId ?? ""} onBack={() => onView("class")} />;
   const tab: Tabbed = view === "grade" || view === "master" ? view : view === "class" && leaderboardEnabled ? "class" : "rank";
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
@@ -47,7 +44,7 @@ export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, nam
       {tab === "grade" ? <GradeRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "master" ? <MasterRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "class" ? (
         <RankingView
           accountId={accountId} classId={profile.classId ?? ""} copy={copy} gradeLabel={profile.gradeLabel || undefined}
-          onOpenFullBoard={(period) => { setBoardPeriod(period); onView("board"); }}
+          onOpenFullBoard={() => onView("board")}
           openAssignments={openAssignments.filter((a) => a.status === "not_started" || a.status === "in_progress")} onDoAssignments={onDoAssignments}
         />
       ) : (

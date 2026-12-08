@@ -28,8 +28,8 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
   accountId: string; classId?: string; className?: string; gradeLabel: string; me: MyRank; onOpenView?: (view: RankBoardView) => void;
 }) {
   const klass = useQuery({
-    queryKey: classLeaderboardKeys.student(accountId, classId ?? "", "WEEK", "CLASS"),
-    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId ?? "", "WEEK", "CLASS", signal),
+    queryKey: classLeaderboardKeys.student(accountId, classId ?? "", "TERM", "CLASS"),
+    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId ?? "", "TERM", "CLASS", signal),
     enabled: Boolean(classId),
   });
   const master = useMasterRankBoard(accountId);
@@ -44,7 +44,7 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
         <CompareCard
           title={`Trong lớp ${className ?? ""}`.trim()}
           value={classMe?.rank ? `#${classMe.rank} / ${classMe.size} bạn` : "—"}
-          note="XP tuần này"
+          note="XP học kỳ này"
           action="Mở tab Thi đua lớp"
           onOpen={onOpenView && (() => onOpenView("class"))}
         />

@@ -24,11 +24,10 @@ import {
   loadClassLeaderboard,
   loadLeaderboardClasses,
   setClassLeaderboardEnabled,
-  type LeaderboardPeriod,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
-import { LEADERBOARD_PERIODS, leaderboardPeriodLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { leaderboardTermLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
@@ -47,7 +46,6 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const scopeKey = `${schoolId}|${shellClassId}`;
   const [picked, setPicked] = useState({ scopeKey, classId: "" });
   const pickedClassId = picked.scopeKey === scopeKey ? picked.classId : "";
-  const [period, setPeriod] = useState<LeaderboardPeriod>("WEEK");
   const [view, setView] = useState<"xp" | "rank">("xp");
 
   const allClasses = useQuery({
@@ -60,8 +58,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const classId = classes?.some((item) => item.id === preferredClassId) ? preferredClassId : classes?.[0]?.id || "";
   const board = useQuery({
     enabled: Boolean(classId),
-    queryKey: classLeaderboardKeys.board(portal, classId, period, schoolId),
-    queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, period, signal),
+    queryKey: classLeaderboardKeys.board(portal, classId, "TERM", schoolId),
+    queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "TERM", signal),
   });
   const enabled = classes?.find((item) => item.id === classId)?.leaderboardEnabled ?? true;
 
@@ -104,11 +102,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               <Tab value="xp" label="XP thi đua" />
               <Tab value="rank" label="Bậc xếp hạng" />
             </Tabs>
-            {view === "xp" ? (
-              <Tabs aria-label="Kỳ thi đua" value={period} onChange={(_, value: LeaderboardPeriod) => setPeriod(value)} sx={ergSegmentedTabsSx}>
-                {LEADERBOARD_PERIODS.map((value) => <Tab key={value} value={value} label={leaderboardPeriodLabel(value)} />)}
-              </Tabs>
-            ) : null}
+            {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP cả ${leaderboardTermLabel().toLowerCase()}`}</Typography> : null}
             <FormControlLabel
               control={(
                 <Switch

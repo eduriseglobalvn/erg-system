@@ -3,8 +3,6 @@ import MyLocationRoundedIcon from "@mui/icons-material/MyLocationRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Box from "@mui/material/Box";
 import InputAdornment from "@mui/material/InputAdornment";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -14,15 +12,12 @@ import { useQuery } from "@tanstack/react-query";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
-import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatViNumber } from "@/domain/student-tier/tiers";
 import {
   classLeaderboardKeys,
   loadStudentClassLeaderboard,
-  type LeaderboardPeriod,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { COLUMNS, Row } from "@/features/elearning/class-leaderboard/components/class-full-board-rows";
-import { LEADERBOARD_PERIODS, leaderboardPeriodLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { TierError, TierHeader, TierLoading, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -32,22 +27,19 @@ const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerC
 export type ClassFullBoardPageProps = {
   accountId: string;
   classId: string;
-  /** Period to open on: the one picked on the class board. */
-  initialPeriod?: LeaderboardPeriod;
   seasonLabel?: string;
   onBack?: () => void;
 };
 
-/** "Bảng xếp hạng cả lớp" (design H14 / H14m): the whole class by XP in the week, month or term, with search and paging. */
-export function ClassFullBoardPage({ accountId, classId, initialPeriod = "WEEK", seasonLabel = "Mùa 1", onBack }: ClassFullBoardPageProps) {
+/** "Bảng xếp hạng cả lớp" (design H14 / H14m): the whole class by XP of the term (XP counts per season only), with search and paging. */
+export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1", onBack }: ClassFullBoardPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
   const pageSize = phone ? 14 : 16;
-  const [period, setPeriod] = useState<LeaderboardPeriod>(initialPeriod);
   const [query, setQuery] = useState("");
   const [pages, setPages] = useState(1);
   const [searchOpen, setSearchOpen] = useState(false);
   const viewerRef = useRef<HTMLDivElement>(null);
-  const board = useQuery({ queryKey: classLeaderboardKeys.student(accountId, classId, period, "CLASS"), queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, period, "CLASS", signal) });
+  const board = useQuery({ queryKey: classLeaderboardKeys.student(accountId, classId, "TERM", "CLASS"), queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "TERM", "CLASS", signal) });
   const me = board.data?.me;
   const className = board.data?.className || "lớp";
   const all = board.data?.enabled ? board.data.entries : [];
@@ -79,19 +71,8 @@ export function ClassFullBoardPage({ accountId, classId, initialPeriod = "WEEK",
         title={phone ? `Cả lớp ${className}` : `Bảng xếp hạng cả lớp ${className}`}
         subtitle={phone ? `${seasonLabel} · ${total} bạn` : `${seasonLabel} · xếp theo XP kiếm được trong kỳ`}
         onBack={phone ? onBack : undefined}
-        actions={phone ? <ErgIconButton label="Tìm bạn" onClick={() => setSearchOpen((open) => !open)} sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", height: t.size.controlLg, width: t.size.controlLg }}><SearchRoundedIcon /></ErgIconButton> : (
-          <Box sx={{ alignItems: "center", display: { xs: "none", md: "flex" }, gap: 1 }}>
-            <Tabs aria-label="Kỳ thi đua" value={period} sx={ergSegmentedTabsSx} onChange={(_, v: LeaderboardPeriod) => { setPeriod(v); setPages(1); }}>
-              {LEADERBOARD_PERIODS.map((p) => <Tab key={p} value={p} label={leaderboardPeriodLabel(p)} />)}
-            </Tabs>
-          </Box>
-        )}
+        actions={phone ? <ErgIconButton label="Tìm bạn" onClick={() => setSearchOpen((open) => !open)} sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", height: t.size.controlLg, width: t.size.controlLg }}><SearchRoundedIcon /></ErgIconButton> : undefined}
       />
-      <Box sx={{ display: { xs: "grid", md: "none" } }}>
-        <Tabs aria-label="Kỳ thi đua" value={period} variant="fullWidth" sx={ergSegmentedTabsSx} onChange={(_, v: LeaderboardPeriod) => { setPeriod(v); setPages(1); }}>
-          {LEADERBOARD_PERIODS.map((p) => <Tab key={p} value={p} label={leaderboardPeriodLabel(p)} />)}
-        </Tabs>
-      </Box>
       {phone && searchOpen ? searchField : null}
       {me ? (
         <Box data-design="H14.mine" sx={{ ...cardSx, alignItems: "center", boxShadow: t.shadow.float, display: { xs: "none", md: "flex" }, flexWrap: "wrap", gap: 2, py: 1.25 }}>

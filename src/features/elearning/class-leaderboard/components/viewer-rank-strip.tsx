@@ -85,7 +85,7 @@ export function ViewerRankStrip({ entries, label, grade }: { entries: readonly C
         <MeAvatar me={me} size={40} />
         <Box sx={{ display: "grid", flex: 1, gap: 0.25, minWidth: 0 }}>
           <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
-            <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Thứ hạng tuần</Typography>
+            <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Thứ hạng học kỳ</Typography>
             {tier ? <><ErgRankEmblem tier={emblemOf(tier, me.challenger) ?? tier} size={16} /><Typography variant="caption" sx={{ color: t.tierTitle[tier], fontWeight: "fontWeightBold" }}>{tierLabel(tier, me.division)}</Typography></> : null}
           </Box>
           <Box sx={{ alignItems: "baseline", display: "flex", gap: 1 }}>
@@ -109,7 +109,7 @@ export function ViewerRankStrip({ entries, label, grade }: { entries: readonly C
         </Box>
       </Box>
       <Box sx={{ alignItems: "center", display: "flex", gap: 2.5, ml: "auto" }}>
-        <Stat label="XP tuần"><BoltRoundedIcon sx={{ color: "primary.main", fontSize: t.size.iconSm }} />{formatViNumber(me.xp)}</Stat>
+        <Stat label="XP học kỳ"><BoltRoundedIcon sx={{ color: "primary.main", fontSize: t.size.iconSm }} />{formatViNumber(me.xp)}</Stat>
         {grade?.rank != null ? <Stat label={grade.label}>{`#${grade.rank}`}<Typography component="span" variant="caption" sx={{ color: "text.secondary" }}>{`/ ${grade.size}`}</Typography></Stat> : null}
         {toPodium != null ? <Stat label="Lên top 3">{`còn ${formatViNumber(toPodium)} XP`}</Stat> : null}
         <ErgButton leadingIcon={<MyLocationRoundedIcon />} size="small" variant="outlined" onClick={goToMe}>Tới chỗ của tôi</ErgButton>
