@@ -4,6 +4,13 @@ set -eu
 SOURCE_ROOT=/opt/erg-dist
 TARGET_ROOT=/usr/share/nginx/html
 
+# On the ERG server deploy.sh copies each release into the volume itself and the nginx container keeps
+# running. When that long-lived container restarts (reboot, crash) it must not copy its own, older build
+# back over the release that is live. An empty volume (first start) is still filled.
+if [ -n "${ERG_PROMOTE_ONLY_EMPTY:-}" ] && [ -f "$TARGET_ROOT/index.html" ]; then
+    exit 0
+fi
+
 promote_file() {
     file_name=$1
     source_path="$SOURCE_ROOT/$file_name"
