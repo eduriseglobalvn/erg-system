@@ -1,8 +1,14 @@
 import type {
   ElearningAcknowledgeRankMoveMutation,
   ElearningAcknowledgeRankMoveMutationVariables,
+  ElearningAssignmentRankChangesQuery,
+  ElearningAssignmentRankChangesQueryVariables,
+  ElearningAssignmentXpPreviewQuery,
+  ElearningAssignmentXpPreviewQueryVariables,
   ElearningGradeRankBoardQuery,
   ElearningGradeRankBoardQueryVariables,
+  ElearningMasterRankBoardQuery,
+  ElearningMasterRankBoardQueryVariables,
   ElearningMyFramesQuery,
   ElearningMyFramesQueryVariables,
   ElearningMyRankQuery,
@@ -19,6 +25,7 @@ export type RankLpChange = MyRank["recentChanges"][number];
 export type RankMove = NonNullable<MyRank["pendingMove"]>;
 export type RankBoardEntry = ElearningGradeRankBoardQuery["elearning"]["gradeRankBoard"][number];
 export type MyFrames = ElearningMyFramesQuery["elearning"]["myFrames"];
+export type AssignmentXpPreview = ElearningAssignmentXpPreviewQuery["elearning"]["assignmentXpPreview"];
 
 export const studentTierKeys = {
   frames: (accountId: string) => ["student-tier", accountId, "frames"] as const,
@@ -28,6 +35,9 @@ export const studentRankKeys = {
   root: ["student-rank"] as const,
   mine: (accountId: string) => ["student-rank", accountId, "mine"] as const,
   board: (accountId: string) => ["student-rank", accountId, "board"] as const,
+  master: (accountId: string) => ["student-rank", accountId, "master"] as const,
+  xpPreview: (accountId: string, assignmentId: string) => ["student-rank", accountId, "xp-preview", assignmentId] as const,
+  assignmentChanges: (accountId: string, assignmentId: string) => ["student-rank", accountId, "assignment", assignmentId] as const,
 };
 
 const base = () => ({ portal: "elearning" as const, query: TierDocument, tenantId: getDefaultTenantId() });
@@ -44,6 +54,33 @@ export async function loadGradeRankBoard(limit: number, signal?: AbortSignal): P
     ...rest, tenantId, operationName: "ElearningGradeRankBoard", signal, variables: { tenantId, limit },
   });
   return [...validateResponse(response, (v): v is ElearningGradeRankBoardQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.gradeRankBoard), "elearning.grade-rank-board").elearning.gradeRankBoard];
+}
+
+/** Cao thủ of the student's grade in every school, by XP. */
+export async function loadMasterRankBoard(limit: number, signal?: AbortSignal): Promise<RankBoardEntry[]> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningMasterRankBoardQuery, ElearningMasterRankBoardQueryVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningMasterRankBoard", signal, variables: { tenantId, limit },
+  });
+  return [...validateResponse(response, (v): v is ElearningMasterRankBoardQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.masterRankBoard), "elearning.master-rank-board").elearning.masterRankBoard];
+}
+
+/** Most XP the first hand-in of the assignment can earn (rank rules); `counts: false` once it was handed in. */
+export async function loadAssignmentXpPreview(assignmentId: string, signal?: AbortSignal): Promise<AssignmentXpPreview> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningAssignmentXpPreviewQuery, ElearningAssignmentXpPreviewQueryVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningAssignmentXpPreview", signal, variables: { tenantId, assignmentId },
+  });
+  return validateResponse(response, (v): v is ElearningAssignmentXpPreviewQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.assignmentXpPreview), "elearning.assignment-xp-preview").elearning.assignmentXpPreview;
+}
+
+/** The student's rank ledger rows of one assignment this season, newest first (empty until the rank sweep writes them). */
+export async function loadAssignmentRankChanges(assignmentId: string, signal?: AbortSignal): Promise<RankLpChange[]> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningAssignmentRankChangesQuery, ElearningAssignmentRankChangesQueryVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningAssignmentRankChanges", signal, variables: { tenantId, assignmentId },
+  });
+  return [...validateResponse(response, (v): v is ElearningAssignmentRankChangesQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.assignmentRankChanges), "elearning.assignment-rank-changes").elearning.assignmentRankChanges];
 }
 
 export async function loadMyFrames(signal?: AbortSignal): Promise<MyFrames> {

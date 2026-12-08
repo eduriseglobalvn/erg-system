@@ -127,7 +127,7 @@ export function ClassFullBoardPage({ accountId, classId, initialPeriod = "WEEK",
       )}
       {phone && shown.length < total ? <ErgButton fullWidth variant="outlined" onClick={() => setPages((p) => p + 1)}>{`Xem tiếp ${total - shown.length} bạn`}</ErgButton> : null}
       <Typography variant="caption" sx={{ color: "text.secondary", display: { xs: "none", md: "block" } }}>
-        Xếp theo XP kiếm được trong kỳ, như bảng thi đua lớp. Rank và LP xem ở trang Rank. Bạn bật “Ẩn tên” hiện là “Bạn ẩn tên” và không hiện khung viền.
+        Xếp theo XP kiếm được trong kỳ, như bảng thi đua lớp. Bậc rank xem ở trang Rank. Bạn bật “Ẩn tên” hiện là “Bạn ẩn tên” và không hiện khung viền.
       </Typography>
     </Box>
   );

@@ -29,9 +29,11 @@ export type FinalResultScreenProps = {
   onBackToList: () => void;
   /** Extra buttons next to the standard ones (e.g. portable "Tải kết quả"). */
   extraActions?: ReactNode;
+  /** Under the score (e.g. the rank XP this hand-in earned). */
+  summary?: ReactNode;
 };
 
-export function FinalResultScreen({ attempt, questions, resultDisplay, onReview, onReviewQuestion, onRetry, onBackToList, extraActions }: FinalResultScreenProps) {
+export function FinalResultScreen({ attempt, questions, resultDisplay, onReview, onReviewQuestion, onRetry, onBackToList, extraActions, summary }: FinalResultScreenProps) {
   // Same classification as the review screen, so counts match "Sai · n" / "Bỏ trống · n" there.
   const results = toQuestionResults(questions, attempt);
   const rows = questions.map((question, index) => {
@@ -66,6 +68,8 @@ export function FinalResultScreen({ attempt, questions, resultDisplay, onReview,
             : `${Math.round(attempt.percent)}% · Đã làm ${answeredCount}/${rows.length} câu`}
         </Typography>
       </Box>
+
+      {summary}
 
       {gradable ? (
       <Box component="ol" aria-label="Kết quả từng câu" sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", listStyle: "none", m: 0, p: 0 }}>

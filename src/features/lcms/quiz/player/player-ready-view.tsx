@@ -15,10 +15,12 @@ import { buildFooterMessage, buildTakingCells, pickChoiceAnswer } from "@/compon
 import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player-shell-styles";
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
 import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
+import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
 import type { QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
 import type { PlayerRuntime } from "./use-player-runtime";
+import { QuizRankChip, QuizRankResult, quizRankTarget } from "./quiz-rank-xp";
 
 export function PlayerReadyView({
   rt,
@@ -97,7 +99,9 @@ export function PlayerReadyView({
   ) : null;
 
 
-  const saveIndicator = <PlayerSaveIndicator online={network.online} sync={draftSync} />;
+  const rankTarget = quizRankTarget(rt, portableOffline);
+  const saveIndicator = <><QuizRankChip target={rankTarget} questionCount={questions.length} /><PlayerSaveIndicator online={network.online} sync={draftSync} /></>;
+  const rankResult = <QuizRankResult target={rankTarget} />;
   const footerMessage = buildFooterMessage({ reviewingAttempt, submitFailed, allQuestionsAnswered, isTrainingMode });
 
   const questionBody = (
@@ -136,6 +140,7 @@ export function PlayerReadyView({
         attempt={readyAttempt} questions={questions} resultDisplay={resultDisplay} onReview={handleReviewQuiz}
         onReviewQuestion={handleReviewQuestion} onRetry={retryHandler} onBackToList={handleBackToList}
         extraActions={renderResultActions?.({ attempt: readyAttempt, session: readySession, quizPackage: readyPackage })}
+        summary={rankResult}
       />
     ),
   };
@@ -166,10 +171,15 @@ export function PlayerReadyView({
     );
   }
 
+  const quizPet = attemptCompleted ? null : (
+    <QuizPet training={isTrainingMode} questionId={readyQuestion.id} result={lastResult} countdown={countdownProps} />
+  );
+
   if (isMobile) {
     return (
       <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell">
         <MobilePlayerShell {...mobileShellProps} />
+        {quizPet}
         {submitDialog}
         <TimeUpOverlay phase={timeUpPhase} onRetry={retryTimeUpSubmit} />
       </QuizThemeSurface>
@@ -186,7 +196,7 @@ export function PlayerReadyView({
         isFirstQuestion={isFirstQuestion} isLastQuestion={isLastQuestion} isTestingMode={isTestingMode}
         isTrainingMode={isTrainingMode} lastResult={lastResult}
         questionBody={questionBody} questionBodyRef={questionBodyRef}
-        questions={questions} readyAttempt={readyAttempt} readyQuestion={readyQuestion} resultDisplay={resultDisplay}
+        questions={questions} readyAttempt={readyAttempt} readyQuestion={readyQuestion} resultDisplay={resultDisplay} resultSummary={rankResult}
         reviewingSubmittedAttempt={reviewingSubmittedAttempt} saveIndicator={saveIndicator}
         submitFailed={submitFailed} submitted={submitted}
         submitting={submitting} handleRequestSubmit={handleRequestSubmit} handleReviewQuiz={handleReviewQuiz}
@@ -194,6 +204,7 @@ export function PlayerReadyView({
         setCurrentIndex={setCurrentIndex} submitCurrentTrainingQuestion={submitCurrentTrainingQuestion}
       />
 
+      {quizPet}
       {submitDialog}
       <TimeUpOverlay phase={timeUpPhase} onRetry={retryTimeUpSubmit} />
     </QuizThemeSurface>

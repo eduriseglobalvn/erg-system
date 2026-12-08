@@ -7,13 +7,13 @@ import Typography from "@mui/material/Typography";
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { PET_NAME_MAX, PET_SPECIES } from "@/features/elearning/student-pet/pet-model";
+import { HATCH_WARMTH, PET_NAME_MAX, PET_SPECIES } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { open: boolean; pet: StudentPet; saving: boolean; onClose: () => void; onChoose: (species: string, name: string | null) => void };
 
 function hatchSummary(stats: StudentPet["hatchStats"]): string {
-  if (!stats) return "Trứng đã đủ 100°.";
+  if (!stats) return `Trứng đã đủ ${HATCH_WARMTH}°.`;
   const average = stats.averageScore == null ? "" : `, điểm trung bình ${stats.averageScore.toLocaleString("vi-VN")}`;
   const early = stats.early > 0 ? `, ${stats.early} bài nộp sớm` : "";
   return `Bạn đã nộp đúng hạn ${stats.onTime} bài${average}${early}.`;

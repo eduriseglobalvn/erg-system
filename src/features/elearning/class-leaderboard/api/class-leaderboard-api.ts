@@ -1,6 +1,8 @@
 import type {
   ElearningClassLeaderboardQuery,
   ElearningClassLeaderboardQueryVariables,
+  ElearningClassRanksQuery,
+  ElearningClassRanksQueryVariables,
   ElearningLeaderboardClassesQuery,
   ElearningSetClassLeaderboardEnabledMutation,
   ElearningSetClassLeaderboardEnabledMutationVariables,
@@ -18,7 +20,8 @@ type StudentBoardEntry = ElearningStudentClassLeaderboardQuery["elearning"]["stu
 type TeacherBoardEntry = ClassLeaderboard["entries"][number];
 /** Teacher and admin boards carry the base fields; the student board adds tier, frame and period details (optional here). */
 export type ClassLeaderboardEntry = TeacherBoardEntry & Partial<Omit<StudentBoardEntry, keyof TeacherBoardEntry>>;
-export type LeaderboardClass = ElearningLeaderboardClassesQuery["elearning"]["leaderboardClasses"][number];
+export type ClassRankStudent = ElearningClassRanksQuery["elearning"]["classRanks"][number];
+export type LeaderboardClass =ElearningLeaderboardClassesQuery["elearning"]["leaderboardClasses"][number];
 export type LeaderboardPeriod = "WEEK" | "MONTH" | "TERM";
 export type LeaderboardScope = "CLASS" | "GRADE";
 
@@ -28,6 +31,7 @@ export const classLeaderboardKeys = {
   board: (portal: GraphQlPortal, classId: string, period: LeaderboardPeriod, schoolId = "") => ["class-leaderboard", portal, "board", classId, period, schoolId] as const,
   student: (accountId: string, classId: string, period: LeaderboardPeriod, scope: LeaderboardScope) =>
     ["class-leaderboard", "student", accountId, classId, period, scope] as const,
+  ranks: (portal: GraphQlPortal, classId: string, schoolId = "") => ["class-leaderboard", portal, "ranks", classId, schoolId] as const,
 };
 
 function isBoard(value: unknown): value is ClassLeaderboard {
@@ -73,6 +77,20 @@ export async function loadClassLeaderboard(portal: GraphQlPortal, classId: strin
   return validateResponse(response, (value): value is ElearningClassLeaderboardQuery =>
     isObject(value) && isObject(value.elearning) && isBoard(value.elearning.classLeaderboard),
   "elearning.class-leaderboard").elearning.classLeaderboard;
+}
+
+/** Rank of every member of the class this season, with this week's XP, reasons and latest move (teachers and admins). */
+export async function loadClassRanks(portal: GraphQlPortal, classId: string, signal?: AbortSignal) {
+  const response = await graphQlRequest<ElearningClassRanksQuery, ElearningClassRanksQueryVariables & Record<string, unknown>>({
+    operationName: "ElearningClassRanks",
+    portal,
+    query: ClassLeaderboardDocument,
+    signal,
+    variables: { input: { classId } },
+  });
+  return [...validateResponse(response, (value): value is ElearningClassRanksQuery =>
+    isObject(value) && isObject(value.elearning) && Array.isArray(value.elearning.classRanks),
+  "elearning.class-ranks").elearning.classRanks];
 }
 
 export async function setClassLeaderboardEnabled(portal: GraphQlPortal, classId: string, enabled: boolean) {

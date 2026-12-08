@@ -5,8 +5,9 @@ import Typography from "@mui/material/Typography";
 import { formatViNumber } from "@/domain/student-tier/tiers";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { RankChange, StreakDays, medalColor } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
+import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { TierAvatar } from "@/features/elearning/student-tier/components/tier-parts";
-import { asTier } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
@@ -19,6 +20,7 @@ export function Row({ entry, phone = false, top, viewerRef }: RowProps) {
   const hidden = entry.hidden === true && !entry.isViewer;
   const name = hidden ? HIDDEN_NAME : entry.studentName || "Học sinh";
   const medal = medalColor(entry.rank);
+  const emblem = emblemOf(entry.tierKey, entry.challenger);
   return (
     <Box
       aria-current={entry.isViewer ? "true" : undefined}
@@ -32,6 +34,7 @@ export function Row({ entry, phone = false, top, viewerRef }: RowProps) {
         {hidden ? (
           <Box aria-hidden sx={{ alignItems: "center", border: `1px dashed ${t.color.borderStrong}`, borderRadius: "50%", color: "text.secondary", display: "grid", flexShrink: 0, height: 32, placeItems: "center", width: 32 }}>?</Box>
         ) : <TierAvatar name={name} tier={asTier(entry.frameKey)} size={phone ? 36 : 30} muted={!entry.isViewer} />}
+        {!hidden && emblem ? <ErgRankEmblem tier={emblem} size={phone ? 18 : 20} /> : null}
         <Box sx={{ minWidth: 0 }}>
           <Typography noWrap variant="subtitle2" sx={{ color: entry.isViewer ? "primary.main" : "text.primary", fontStyle: hidden ? "italic" : "normal" }}>
             {name}

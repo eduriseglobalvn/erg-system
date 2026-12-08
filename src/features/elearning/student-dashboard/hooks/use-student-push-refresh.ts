@@ -18,7 +18,7 @@ export function useStudentPushRefresh() {
       const portal = event.data.payload?.portal;
       if (typeof portal !== "string" || portal.toLowerCase() !== "elearning") return;
       void queryClient.invalidateQueries({ queryKey: studentDashboardQueryKeys.root });
-      // A regrade or a missed-assignment sweep also moves LP.
+      // A regrade or a missed-assignment sweep also moves XP.
       void queryClient.invalidateQueries({ queryKey: studentRankKeys.root });
       void queryClient.invalidateQueries({ queryKey: studentPetKeys.root });
     };

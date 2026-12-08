@@ -7,11 +7,12 @@ import Typography from "@mui/material/Typography";
 import visuallyHidden from "@mui/utils/visuallyHidden";
 
 import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
-import { ErgTierEmblem } from "@/components/erg-mui/erg-tier";
-import { TIER_DIVISIONS, TIER_KEYS, TIER_NAMES, type TierKey } from "@/domain/student-tier/tiers";
+import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
+import { TIER_DIVISIONS, TIER_KEYS, TIER_NAMES, divisionXp, type TierKey } from "@/domain/student-tier/tiers";
 import { TierAvatar, TierError, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyFrames } from "@/features/elearning/student-tier/components/use-student-tier";
 import { currentFrameYear } from "@/features/elearning/student-tier/tier-format";
+import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 /** The 4 divisions of a tier as pills, lowest first; the student's own division is filled. */
@@ -25,31 +26,47 @@ function DivisionPills({ tier, current }: { tier: TierKey; current: number | nul
   );
 }
 
-/** 8 tiers × 4 divisions (Cao thủ has none); `current` null = still in placement. */
-export function RankLadder({ current, division, studentName, wide }: { current: TierKey | null; division: number | null; studentName: string; wide: boolean }) {
-  const at = current ? TIER_KEYS.indexOf(current) : -1;
+const STEPS: readonly RankEmblemTier[] = [...TIER_KEYS, "td"];
+
+/** "N XP / cấp" under each tier; Cao thủ is uncapped and Thách đấu is the grade's top 10 Cao thủ. */
+function StepRule({ step, division, here }: { step: RankEmblemTier; division: number | null; here: boolean }) {
+  if (step === "td") return <Typography variant="caption" sx={{ color: "text.secondary" }}>Top 10 Cao thủ của khối</Typography>;
+  if (step === "ct") return <Typography variant="caption" sx={{ color: "text.secondary" }}>XP không giới hạn · so toàn hệ thống</Typography>;
   return (
-    <Box component="section" aria-label="8 bậc trong mùa" sx={wide ? cardSx : undefined}>
+    <>
+      <DivisionPills tier={step} current={here ? division : null} />
+      <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{`${divisionXp(step)} XP / cấp`}</Typography>
+    </>
+  );
+}
+
+/** 8 tiers × 4 divisions (Cao thủ has none), then Thách đấu; `current` null = rank not loaded. */
+export function RankLadder({ current, challenger = false, division, studentName, wide }: { current: TierKey | null; challenger?: boolean; division: number | null; studentName: string; wide: boolean }) {
+  const at = current ? (challenger ? STEPS.length - 1 : STEPS.indexOf(current)) : -1;
+  const line = (key: RankEmblemTier): TierKey => (key === "td" ? "ct" : key);
+  return (
+    <Box component="section" aria-label="9 bậc trong mùa" sx={wide ? cardSx : undefined}>
       {wide ? (
         <Box sx={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", justifyContent: "space-between", mb: 2.5 }}>
-          <Typography variant="h6">8 bậc · mỗi bậc 4 cấp</Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>Cấp 4 thấp nhất, cấp 1 cao nhất · mỗi bậc mở một khung viền</Typography>
+          <Typography variant="h6">9 bậc · mỗi bậc 4 cấp</Typography>
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>Cấp 4 thấp nhất, cấp 1 cao nhất · bậc càng cao càng cần nhiều XP mỗi cấp</Typography>
         </Box>
-      ) : <Typography variant="overline" sx={{ color: "text.secondary", display: "block", mb: 1 }}>8 bậc · mỗi bậc 4 cấp</Typography>}
+      ) : <Typography variant="overline" sx={{ color: "text.secondary", display: "block", mb: 1 }}>9 bậc · mỗi bậc 4 cấp</Typography>}
       <Box component="ol" sx={{ ...(wide ? {} : { ...cardSx, overflow: "hidden", p: 0, "& > li:not(:first-of-type)": { borderBottom: 1, borderColor: t.color.divider } }), display: "flex", flexDirection: { xs: "column-reverse", md: "row" }, gap: { md: 1 }, listStyle: "none", m: 0, p: 0, position: "relative" }}>
-        <Box aria-hidden data-design="H15.connector" sx={{ background: current ? `linear-gradient(90deg, ${t.tierLine[current]} 0 ${((at + 0.5) / TIER_KEYS.length) * 100}%, ${t.color.divider} 0)` : t.color.divider, borderRadius: `${t.radius.chip}px`, display: { xs: "none", md: "block" }, height: 4, left: "6%", position: "absolute", right: "6%", top: 34 }} />
-        {TIER_KEYS.map((key, i) => {
+        <Box aria-hidden data-design="H15.connector" sx={{ background: current ? `linear-gradient(90deg, ${t.tierLine[current]} 0 ${((at + 0.5) / STEPS.length) * 100}%, ${t.color.divider} 0)` : t.color.divider, borderRadius: `${t.radius.chip}px`, display: { xs: "none", md: "block" }, height: 4, left: "6%", position: "absolute", right: "6%", top: 34 }} />
+        {STEPS.map((key, i) => {
           const past = i < at;
           const here = i === at;
+          const look = line(key);
           return (
-            <Box component="li" key={key} sx={{ alignItems: "center", position: "relative", bgcolor: { xs: here ? t.tierTint[key].from : "transparent", md: "transparent" }, display: "flex", flex: 1, flexDirection: { xs: "row", md: "column" }, gap: { xs: 1.5, md: 0.75 }, minHeight: { xs: 60, md: 0 }, minWidth: 0, px: { xs: 2, md: 0.25 }, py: { xs: 1, md: 0 }, textAlign: { xs: "left", md: "center" } }}>
-              <Box sx={{ filter: i > at ? "grayscale(.85)" : undefined, opacity: i > at ? 0.5 : 1 }}><ErgTierEmblem tier={key} size={wide ? 64 : 34} /></Box>
+            <Box component="li" key={key} sx={{ alignItems: "center", position: "relative", bgcolor: { xs: here ? t.tierTint[look].from : "transparent", md: "transparent" }, display: "flex", flex: 1, flexDirection: { xs: "row", md: "column" }, gap: { xs: 1.5, md: 0.75 }, minHeight: { xs: 60, md: 0 }, minWidth: 0, px: { xs: 2, md: 0.25 }, py: { xs: 1, md: 0 }, textAlign: { xs: "left", md: "center" } }}>
+              <Box sx={{ filter: i > at ? "grayscale(.85)" : undefined, opacity: i > at ? 0.5 : 1 }}><ErgRankEmblem tier={key} size={wide ? 56 : 34} /></Box>
               <Box sx={{ display: "grid", flex: { xs: 1, md: "none" }, gap: 0.5, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ color: here ? t.tierTitle[key] : "text.primary", fontWeight: "fontWeightBold" }}>{TIER_NAMES[key]}</Typography>
-                {key === "ct" ? <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>LP không giới hạn</Typography> : <DivisionPills tier={key} current={here ? division : null} />}
+                <Typography variant="subtitle2" sx={{ color: here ? t.tierTitle[look] : "text.primary", fontWeight: "fontWeightBold" }}>{key === "td" ? "Thách đấu" : TIER_NAMES[key]}</Typography>
+                <StepRule step={key} division={division} here={here} />
               </Box>
               <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "row", md: "column" }, gap: 0.75 }}>
-                <Box sx={i > at ? { filter: "grayscale(.85)", opacity: 0.5 } : undefined}><TierAvatar name={studentName} tier={key} size={wide ? 30 : 26} /></Box>
+                <Box sx={i > at ? { filter: "grayscale(.85)", opacity: 0.5 } : undefined}><TierAvatar name={studentName} tier={look} size={wide ? 30 : 26} /></Box>
                 {here ? (
                   <Box component="span" sx={{ bgcolor: "primary.main", borderRadius: `${t.radius.chip}px`, color: "primary.contrastText", px: 1, typography: "caption" }}>Bạn ở đây</Box>
                 ) : (

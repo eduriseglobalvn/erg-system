@@ -36,7 +36,7 @@ export async function choosePet(species: string, name: string | null): Promise<S
   return validateResponse(response, (v): v is ElearningChoosePetMutation => isObject(v) && isObject(v.choosePet), "elearning.choose-pet").choosePet;
 }
 
-/** One seed: +25 fullness, +2 growth; rejected when full or out of seeds. */
+/** One seed: +25 fullness, no growth; rejected when full or out of seeds. */
 export async function feedPet(): Promise<StudentPet> {
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningFeedPetMutation, ElearningFeedPetMutationVariables & Record<string, unknown>>({

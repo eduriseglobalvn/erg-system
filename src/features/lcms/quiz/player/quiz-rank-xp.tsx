@@ -1,0 +1,156 @@
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Popover from "@mui/material/Popover";
+import Typography from "@mui/material/Typography";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import type { PlayerRuntime } from "./use-player-runtime";
+
+import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
+import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
+import { divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { loadAssignmentRankChanges, loadAssignmentXpPreview, loadMyRank, studentRankKeys, type MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
+import { TierProgress } from "@/features/elearning/student-tier/components/tier-parts";
+import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep, reasonLabel } from "@/features/elearning/student-tier/tier-format";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
+/** Whose rank to show: a signed-in student taking an assigned quiz online; null hides the rank UI (teacher preview, portable, self-practice). */
+export type QuizRankTarget = { accountId: string; assignmentId: string } | null;
+
+export function quizRankTarget(rt: Pick<PlayerRuntime, "activeSession" | "attemptScope">, portableOffline: boolean): QuizRankTarget {
+  const { accountId, portal } = rt.attemptScope;
+  if (!rt.activeSession) return null;
+  const { assignmentId, quizId } = rt.activeSession;
+  // Self-practice runs with the quiz id as assignment id; portable packages use "portable:<id>".
+  const assigned = assignmentId !== quizId && !assignmentId.startsWith("portable:");
+  return !portableOffline && portal === "elearning" && accountId && assigned ? { accountId, assignmentId } : null;
+}
+
+const useRank = (target: QuizRankTarget) =>
+  useQuery({ enabled: Boolean(target), queryKey: studentRankKeys.mine(target?.accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+
+function rankOf(rank: MyRank) {
+  const tier: TierKey = asTier(rank.tierKey) ?? "go";
+  const cap = divisionXp(tier);
+  return { tier, cap, emblem: emblemOf(tier, rank.challenger) ?? tier, name: rank.challenger ? "Thách đấu" : tierLabel(tier, rank.division) };
+}
+
+function Line({ label, value }: { label: string; value: number }) {
+  return (
+    <Box sx={{ display: "flex", gap: 2, justifyContent: "space-between" }}>
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>{label}</Typography>
+      <Typography variant="body2" sx={{ color: t.color.success, fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightBold", whiteSpace: "nowrap" }}>{formatLpDelta(value)}</Typography>
+    </Box>
+  );
+}
+
+/** RankV2Quiz: the student's tier and XP in the player header; opens how much XP this assignment can give. */
+export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget; questionCount: number }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const mine = useRank(target);
+  const preview = useQuery({
+    enabled: Boolean(target),
+    queryKey: studentRankKeys.xpPreview(target?.accountId ?? "", target?.assignmentId ?? ""),
+    queryFn: ({ signal }) => loadAssignmentXpPreview(target?.assignmentId ?? "", signal),
+    retry: false,
+  });
+  if (!target || !mine.data || !preview.data) return null;
+  const { tier, cap, emblem, name } = rankOf(mine.data);
+  const next = nextRankStep(tier, mine.data.division);
+  const xp = preview.data;
+  const minutes = xp.timeLimitMinutes ?? Math.ceil((questionCount * xp.secondsPerQuestion) / 60);
+  return (
+    <>
+      <ButtonBase
+        aria-haspopup="dialog"
+        aria-label={`Bậc ${name}, ${mine.data.lp} XP. Xem XP bài này`}
+        data-design="RankV2Quiz.chip"
+        onClick={(event) => setAnchor(event.currentTarget)}
+        sx={{ alignItems: "center", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.chip}px`, display: "inline-flex", gap: 0.75, mr: 1, px: 1, py: 0.25, typography: "caption", whiteSpace: "nowrap" }}
+      >
+        <ErgRankEmblem tier={emblem} size={18} />
+        <Box component="span" sx={{ color: t.tierTitle[tier], fontWeight: "fontWeightBold" }}>{name}</Box>
+        <Box component="span" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>{cap === null ? `${formatViNumber(mine.data.lp)} XP` : `${mine.data.lp} / ${cap} XP`}</Box>
+      </ButtonBase>
+      <Popover
+        anchorEl={anchor}
+        anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+        onClose={() => setAnchor(null)}
+        open={Boolean(anchor)}
+        transformOrigin={{ horizontal: "right", vertical: "top" }}
+        slotProps={{ paper: { sx: { display: "grid", gap: 1.5, maxWidth: 340, p: 2 } } }}
+      >
+        <Box sx={{ display: "grid", gap: 0.75 }}>
+          <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+            <ErgRankEmblem tier={emblem} size={28} />
+            <Typography variant="subtitle2" sx={{ color: t.tierTitle[tier] }}>{name}</Typography>
+          </Box>
+          {cap === null ? null : <TierProgress tier={tier} value={lpProgress(mine.data.lp, tier)} height={6} />}
+          {cap !== null && next ? (
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+              {`Còn ${Math.max(0, cap - mine.data.lp)} XP nữa lên ${next.tier === "ct" ? "Cao thủ" : tierLabel(next.tier, next.division)}`}
+            </Typography>
+          ) : null}
+        </Box>
+        {xp.counts ? (
+          <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "grid", gap: 0.75, pt: 1.5 }}>
+            <Typography variant="subtitle2">Bài này cho tối đa</Typography>
+            <Line label={`Làm đúng hết ${questionCount} câu`} value={(xp.accuracyXp)} />
+            <Line label={`Làm nhanh: đúng từ ${Math.ceil((questionCount * xp.speedMinAccuracyPct) / 100)} câu, xong trước ${minutes} phút`} value={(xp.speedXp)} />
+            {xp.deadlineXp > 0 ? <Line label={xp.dueAt ? `Nộp đúng hạn: trước ${formatTimeVi(xp.dueAt)} ngày ${formatDateVi(xp.dueAt)}` : "Nộp đúng hạn"} value={(xp.deadlineXp)} /> : null}
+            <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "flex", justifyContent: "space-between", pt: 0.75 }}>
+              <Typography variant="subtitle2">Nhiều nhất</Typography>
+              <Typography variant="subtitle2" sx={{ color: t.color.success, fontVariantNumeric: "tabular-nums" }}>{`${formatLpDelta(xp.maxXp)} XP`}</Typography>
+            </Box>
+          </Box>
+        ) : (
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>Bạn đã nộp bài này, lần làm này không cộng XP.</Typography>
+        )}
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>Chỉ lần nộp đầu của mỗi bài được tính XP. Thẻ này không cho biết câu nào đúng hay sai.</Typography>
+      </Popover>
+    </>
+  );
+}
+
+/** RankV2Result: the XP this hand-in earned (rank ledger of the assignment) and where it leaves the student's tier. */
+export function QuizRankResult({ target }: { target: QuizRankTarget }) {
+  const mine = useRank(target);
+  const changes = useQuery({
+    enabled: Boolean(target),
+    queryKey: studentRankKeys.assignmentChanges(target?.accountId ?? "", target?.assignmentId ?? ""),
+    queryFn: ({ signal }) => loadAssignmentRankChanges(target?.assignmentId ?? "", signal),
+    retry: false,
+  });
+  if (!target || !mine.data || !changes.data) return null;
+  const { tier, cap, emblem, name } = rankOf(mine.data);
+  const total = changes.data.reduce((sum, change) => sum + change.delta, 0);
+  const reasons = changes.data.flatMap((change) => change.reasons);
+  return (
+    <Box data-design="RankV2Result" sx={{ border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, p: 2 }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
+        <ErgRankEmblem tier={emblem} size={36} />
+        <Box sx={{ display: "grid", flex: 1, gap: 0.5, minWidth: 0 }}>
+          <Box sx={{ alignItems: "baseline", display: "flex", gap: 1, justifyContent: "space-between" }}>
+            <Typography variant="subtitle2" sx={{ color: t.tierTitle[tier] }}>{name}</Typography>
+            <Typography variant="caption" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>{cap === null ? `${formatViNumber(mine.data.lp)} XP` : `${mine.data.lp} / ${cap} XP`}</Typography>
+          </Box>
+          {cap === null ? null : <TierProgress tier={tier} value={lpProgress(mine.data.lp, tier)} height={6} />}
+        </Box>
+        {changes.data.length ? (
+          <Typography variant="h6" sx={{ color: total < 0 ? t.color.danger : t.color.success, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{`${formatLpDelta(total)} XP`}</Typography>
+        ) : null}
+      </Box>
+      {reasons.length ? (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+          {reasons.map((reason, index) => {
+            const tint = reason.delta < 0 ? t.statusTint.error : t.statusTint.success;
+            return <Box key={`${reason.reason}-${index}`} component="span" sx={{ bgcolor: tint.bg, borderRadius: `${t.radius.chip}px`, color: tint.color, px: 1, py: 0.25, typography: "caption" }}>{reasonLabel(reason)}</Box>;
+          })}
+        </Box>
+      ) : (
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>XP của bài này đang được tính, sẽ hiện ở đây sau ít phút.</Typography>
+      )}
+    </Box>
+  );
+}

@@ -144,7 +144,7 @@ export function FramePickerPage({ accountId, studentName, className = "", onBack
               })}
             </Box>
             <Typography variant="caption" sx={{ alignItems: "center", color: "text.secondary", display: "flex", gap: 0.75, mt: 2 }}>
-              {phone ? "Khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới." : <><InfoOutlinedIcon sx={{ fontSize: t.size.iconSm }} />Khung chỉ là trang trí, không đổi bậc hay LP. Bậc thật luôn hiện ở nhãn cạnh tên.</>}
+              {phone ? "Khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới." : <><InfoOutlinedIcon sx={{ fontSize: t.size.iconSm }} />Khung chỉ là trang trí, không đổi bậc hay XP. Bậc thật luôn hiện ở nhãn cạnh tên.</>}
             </Typography>
           </Box>
         </Box>

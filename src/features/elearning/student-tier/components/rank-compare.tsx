@@ -1,0 +1,68 @@
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { useQuery } from "@tanstack/react-query";
+
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { classLeaderboardKeys, loadStudentClassLeaderboard } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import type { MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
+import { masterBoardCount, tiersBeforeMaster } from "@/features/elearning/student-tier/components/master-rank-board-page";
+import { cardSx } from "@/features/elearning/student-tier/components/tier-parts";
+import { useMasterRankBoard } from "@/features/elearning/student-tier/components/use-student-tier";
+
+export type RankBoardView = "class" | "grade" | "master";
+
+function CompareCard({ title, value, note, action, onOpen }: { title: string; value: string; note?: string; action: string; onOpen?: () => void }) {
+  return (
+    <Box sx={{ ...cardSx, display: "grid", gap: 0.5, alignContent: "start" }}>
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>{title}</Typography>
+      <Typography variant="h6" sx={{ fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+      {note ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{note}</Typography> : null}
+      {onOpen ? <ErgButton variant="text" size="small" trailingIcon={<ArrowForwardRoundedIcon />} onClick={onOpen} sx={{ justifySelf: "start", mt: 0.5, px: 0 }}>{action}</ErgButton> : null}
+    </Box>
+  );
+}
+
+/** Three cards under the hero (design RankV2Home): where the student stands in the class, the school's grade and the system's Cao thủ. */
+export function RankCompare({ accountId, classId, className, gradeLabel, me, onOpenView }: {
+  accountId: string; classId?: string; className?: string; gradeLabel: string; me: MyRank; onOpenView?: (view: RankBoardView) => void;
+}) {
+  const klass = useQuery({
+    queryKey: classLeaderboardKeys.student(accountId, classId ?? "", "WEEK", "CLASS"),
+    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId ?? "", "WEEK", "CLASS", signal),
+    enabled: Boolean(classId),
+  });
+  const master = useMasterRankBoard(accountId);
+  const masters = master.data ?? [];
+  const viewer = masters.find((entry) => entry.isViewer);
+  const isMaster = me.tierKey === "ct";
+  const classMe = klass.data?.me;
+  const left = tiersBeforeMaster(me.tierKey);
+  return (
+    <Box data-design="RankV2Home.compare" sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" } }}>
+      {classId ? (
+        <CompareCard
+          title={`Trong lớp ${className ?? ""}`.trim()}
+          value={classMe?.rank ? `#${classMe.rank} / ${classMe.size} bạn` : "—"}
+          note="XP tuần này"
+          action="Mở tab Thi đua lớp"
+          onOpen={onOpenView && (() => onOpenView("class"))}
+        />
+      ) : null}
+      <CompareCard
+        title={`Trong ${gradeLabel} của trường`}
+        value={me.gradeRank ? `#${me.gradeRank} / ${me.gradeSize} bạn` : "—"}
+        note="Theo bậc, cấp rồi XP"
+        action="Mở tab Bảng rank khối"
+        onOpen={onOpenView && (() => onOpenView("grade"))}
+      />
+      <CompareCard
+        title={`Cao thủ ${gradeLabel} toàn hệ thống`}
+        value={isMaster ? (viewer ? `#${viewer.rank} / ${masterBoardCount(masters).students} bạn` : "—") : "Chỉ dành cho Cao thủ"}
+        note={isMaster ? undefined : `Bạn còn ${left.length + 1} bậc nữa tới Cao thủ · đang có ${masterBoardCount(masters).students} bạn ${gradeLabel}`}
+        action="Mở tab Cao thủ"
+        onOpen={onOpenView && (() => onOpenView("master"))}
+      />
+    </Box>
+  );
+}

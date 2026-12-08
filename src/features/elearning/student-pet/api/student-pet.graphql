@@ -13,7 +13,11 @@ fragment StudentPetFields on StudentPet {
   fullness
   sad
   hatchStats { onTime averageScore early }
-  recent { id kind assignmentTitle warmthDelta growthDelta seedsDelta bonusPct at }
+  recent { id kind assignmentTitle warmthDelta growthDelta seedsDelta bonusPct at streak }
+  streak
+  streakDays
+  hungryDays
+  leftPet { species name stage days at }
 }
 
 query ElearningMyPet($tenantId: String) {

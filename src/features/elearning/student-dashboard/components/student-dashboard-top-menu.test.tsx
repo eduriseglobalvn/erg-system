@@ -15,7 +15,7 @@ it("tells the student the dashboard is saved data while the browser is offline",
       <TopMenuShell
         account={null} activePage="overview" copy={viCopy} dashboardProfile={createStudentDashboardLoadingProfile(null)}
         notificationAnchor={null} notifications={[]} todoCount={0} unreadAnnouncementCount={0}
-        sidebarData={{ className: "", division: null, lp: null, placementRemaining: null, rank: null, streakDays: null, streakNudge: null, tier: null }}
+        sidebarData={{ className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
         onAccountOpen={vi.fn()} onNotificationClick={vi.fn()} onNotificationClose={vi.fn()} onNotificationOpen={vi.fn()}
         onPageChange={vi.fn()} onSignOut={vi.fn()}
       >
