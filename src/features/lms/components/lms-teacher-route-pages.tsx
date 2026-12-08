@@ -3,6 +3,8 @@ import Box from "@mui/material/Box";
 
 import { HomeworkPanel } from "@/features/lms/components/homework-panel";
 import { ReportsPanel } from "@/features/lms/components/reports-panel";
+import { useLiveRefresh } from "@/components/erg-mui/erg-live-indicator";
+import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
 import {
   AssignHomeworkPage,
   ClassManagementPage,
@@ -242,8 +244,11 @@ export function TeacherResourcesRoute() {
   );
 }
 
+const REPORT_LIVE_KEYS = [lmsAssignmentReadQueryKeys.homeworkRoot, lmsAssignmentReadQueryKeys.classWorkspaceRoot] as const;
+
 export function TeacherReportsRoute() {
   const m = useLmsTeacherShellModel();
+  const updatedAt = useLiveRefresh(REPORT_LIVE_KEYS);
   return (
     <TeacherWorkspaceFrame selectedClass={m.selectedClass} selectedSchoolName={m.selectedSchoolName}>
       <TeacherClassRoster selectedClass={m.selectedClass}>
@@ -255,6 +260,7 @@ export function TeacherReportsRoute() {
             selectedClass={m.selectedClass}
             selectedSchoolName={m.selectedSchoolName}
             students={students}
+            updatedAt={updatedAt}
           />
         )}
       </TeacherClassRoster>
