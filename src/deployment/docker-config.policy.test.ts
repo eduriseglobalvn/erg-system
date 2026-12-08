@@ -44,6 +44,19 @@ describe("dedicated-server Docker delivery contract", () => {
     expect(promotion).toContain('mv -f "$temporary_path" "$target_path"');
   });
 
+  it("deploys a release on the server without recreating the nginx that carries /api and /ws", () => {
+    const deploy = read("deploy/docker/deploy.sh");
+    const promotion = read("deploy/docker/promote-release.sh");
+    // Files are copied into the running container's volume; the container is recreated only when its shell changed.
+    expect(deploy).toContain('--volumes-from "$NAME"');
+    expect(deploy).toContain('if [ "$RECREATE" = 1 ]; then up "$2"');
+    expect(deploy).toContain('echo "$SHA" > "$FE_DIR/DEPLOYED"');
+    // A restart of that long-lived container must not put its own older build back.
+    expect(read("deploy/docker/compose.server.yml")).toContain("ERG_PROMOTE_ONLY_EMPTY");
+    expect(promotion.indexOf("ERG_PROMOTE_ONLY_EMPTY")).toBeGreaterThan(-1);
+    expect(promotion.indexOf("ERG_PROMOTE_ONLY_EMPTY")).toBeLessThan(promotion.indexOf('"$SOURCE_ROOT/assets/."'));
+  });
+
   it("keeps update pointers fresh while caching only hashed Vite assets as immutable", () => {
     const nginx = read("deploy/nginx/default.conf.template");
     const vercel = read("vercel.json");

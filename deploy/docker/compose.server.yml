@@ -7,6 +7,9 @@ services:
     networks:
       - edge
     mem_limit: 256m
+    environment:
+      # deploy.sh promotes every release into the volume; see promote-release.sh.
+      ERG_PROMOTE_ONLY_EMPTY: "1"
 
 networks:
   edge:
