@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ReportsPanel } from "./reports-panel";
-import { buildSubmissionTrend, filterRunsByPeriod, studentsNeedingSupport } from "./reports-panel-data";
+import { buildSubmissionTrend, completionBand, filterRunsByPeriod, studentsNeedingSupport, summarizeRuns } from "./reports-panel-data";
 import type { AssignmentRun, ClassroomStudent } from "@/domain/school/classroom-types";
 
 const run = (id: string, dueLabel: string, completionRate = 50): AssignmentRun => ({
@@ -36,6 +36,13 @@ describe("reports data helpers", () => {
 
   it("builds chart rows with clamped rates", () => {
     expect(buildSubmissionTrend([run("a", "", 140)])[0]?.completionRate).toBe(100);
+  });
+
+  it("summarizes runs and bands completion rates", () => {
+    expect(summarizeRuns([])).toEqual({ average: null, count: 0, good: 0, submitted: 0 });
+    const summary = summarizeRuns([{ ...run("a", "", 90), submittedCount: 3 }, run("b", "", 40)]);
+    expect(summary).toEqual({ average: 65, count: 2, good: 1, submitted: 3 });
+    expect([completionBand(80), completionBand(79), completionBand(49)]).toEqual(["good", "fair", "low"]);
   });
 
   it("lists support students weakest first", () => {
