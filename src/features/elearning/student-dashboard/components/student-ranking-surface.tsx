@@ -12,10 +12,14 @@ import { MasterRankBoardPage } from "@/features/elearning/student-tier/component
 import { GradeRankBoardPage } from "@/features/elearning/student-tier/components/grade-rank-board-page";
 import { RankPage } from "@/features/elearning/student-tier/components/rank-page";
 
-/** null = "Rank của bạn"; "grade" = Bảng rank khối; "master" = Cao thủ of the grade system-wide; "class" = the class XP board (H08), "board" its whole list (H14); "frames" = H17. */
-export type TierView = "grade" | "master" | "class" | "board" | "frames";
+/**
+ * null = "Rank của bạn"; "classRank" = LP board of the class; "grade" = the grade in the school; "system" = the grade in every school;
+ * "master" = Cao thủ of the grade system-wide; "class" = the class XP board (H08), "board" its whole list (H14); "frames" = H17.
+ */
+export type TierView = "classRank" | "grade" | "system" | "master" | "class" | "board" | "frames";
 
-type Tabbed = "rank" | "grade" | "master" | "class";
+type Tabbed = "rank" | "classRank" | "grade" | "system" | "master" | "class";
+const BOARDS = ["classRank", "grade", "system", "master"] as const;
 
 /** The "Rank" area: own rank, the grade rank board and, while the teacher keeps it on, the class XP board. */
 export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, name, openAssignments, profile, view, onDoAssignments, onView }: {
@@ -32,16 +36,20 @@ export function StudentRankingSurface({ accountId, copy, leaderboardEnabled, nam
   const gradeLabel = profile.gradeLabel || "khối";
   if (view === "frames") return <FramePickerPage accountId={accountId} className={profile.className} studentName={name} onBack={() => onView(null)} onDone={() => onView(null)} />;
   if (view === "board" && leaderboardEnabled) return <ClassFullBoardPage accountId={accountId} classId={profile.classId ?? ""} onBack={() => onView("class")} />;
-  const tab: Tabbed = view === "grade" || view === "master" ? view : view === "class" && leaderboardEnabled ? "class" : "rank";
+  const tab: Tabbed = BOARDS.find((board) => board === view) ?? (view === "class" && leaderboardEnabled ? "class" : "rank");
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
-      <Tabs aria-label="Rank" value={tab} variant="fullWidth" onChange={(_, next: Tabbed) => onView(next === "rank" ? null : next)} sx={{ ...ergSegmentedTabsSx, justifySelf: { md: "start" }, width: { xs: "100%", md: leaderboardEnabled ? 520 : 380 } }}>
+      <Tabs aria-label="Rank" value={tab} variant="scrollable" scrollButtons={false} onChange={(_, next: Tabbed) => onView(next === "rank" ? null : next)} sx={{ ...ergSegmentedTabsSx, justifySelf: { md: "start" }, maxWidth: "100%" }}>
         <Tab value="rank" label="Rank của bạn" />
-        <Tab value="grade" label="Bảng rank khối" />
-        {leaderboardEnabled ? <Tab value="class" label="Thi đua lớp" /> : null}
+        <Tab value="classRank" label="Rank lớp" />
+        <Tab value="grade" label="Rank khối" />
+        <Tab value="system" label="Hệ thống" />
         <Tab value="master" label="Cao thủ" />
+        {leaderboardEnabled ? <Tab value="class" label="Thi đua lớp" /> : null}
       </Tabs>
-      {tab === "grade" ? <GradeRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "master" ? <MasterRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "class" ? (
+      {tab === "classRank" || tab === "grade" || tab === "system" ? (
+        <GradeRankBoardPage key={tab} accountId={accountId} gradeLabel={gradeLabel} scope={tab === "classRank" ? "CLASS" : tab === "system" ? "SYSTEM" : "SCHOOL"} />
+      ) : tab === "master" ? <MasterRankBoardPage accountId={accountId} gradeLabel={gradeLabel} /> : tab === "class" ? (
         <RankingView
           accountId={accountId} classId={profile.classId ?? ""} copy={copy} gradeLabel={profile.gradeLabel || undefined}
           onOpenFullBoard={() => onView("board")}

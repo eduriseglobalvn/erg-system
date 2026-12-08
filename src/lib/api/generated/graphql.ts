@@ -616,6 +616,7 @@ export type ElearningMyRankQuery = { readonly elearning: { readonly myRank: { re
 
 export type ElearningGradeRankBoardQueryVariables = Exact<{
   limit?: number | null | undefined;
+  scope?: string | null | undefined;
   tenantId?: string | null | undefined;
 }>;
 

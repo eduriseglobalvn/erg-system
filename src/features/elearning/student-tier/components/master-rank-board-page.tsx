@@ -1,9 +1,13 @@
+import { useState } from "react";
 import Box from "@mui/material/Box";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { TIER_KEYS, TIER_NAMES, tierLabel } from "@/domain/student-tier/tiers";
 import type { RankBoardEntry } from "@/features/elearning/student-tier/api/student-tier-api";
 import { RankBoard } from "@/features/elearning/student-tier/components/rank-board";
@@ -11,6 +15,9 @@ import { TierAvatar, TierError, TierHeader, TierLoading, cardSx } from "@/featur
 import { useMasterRankBoard } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
+/** Owner, 08/12/2026: the Cao thủ board shows the top 10, 50 or 100 of the grade system-wide. */
+export const MASTER_TOPS = [10, 50, 100] as const;
 
 /** Tiers still to pass before Cao thủ: Bạc -> Vàng, Bạch kim, Kim cương. */
 export function tiersBeforeMaster(tierKey: string | null | undefined): string[] {
@@ -41,7 +48,8 @@ function OutsideStrip({ viewer }: { viewer: RankBoardEntry }) {
 /** "Bảng Cao thủ" (design RankV2Board): the Cao thủ of the student's grade in every school, by XP. */
 export function MasterRankBoardPage({ accountId, gradeLabel = "khối" }: { accountId: string; gradeLabel?: string }) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
-  const board = useMasterRankBoard(accountId);
+  const [top, setTop] = useState<number>(50);
+  const board = useMasterRankBoard(accountId, top);
   const all = board.data ?? [];
   // The server appends the viewer when they are not on the board; below Cao thủ they get the strip instead of a row.
   const outside = all.find((entry) => entry.isViewer && entry.tierKey !== "ct");
@@ -54,6 +62,9 @@ export function MasterRankBoardPage({ accountId, gradeLabel = "khối" }: { acco
         subtitle={`Các bạn ${gradeLabel} đã lên Cao thủ ở mọi trường trong hệ thống, xếp theo XP · khối nào so với khối đó`}
         actions={rows.length ? <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{`${count.students} bạn · ${count.schools} trường`}</Typography> : undefined}
       />
+      <Tabs aria-label="Số bạn trên bảng" value={top} variant="scrollable" scrollButtons={false} onChange={(_, next: number) => setTop(next)} sx={ergChipTabsSx}>
+        {MASTER_TOPS.map((n) => <Tab key={n} value={n} label={`Top ${n}`} />)}
+      </Tabs>
       {board.isPending ? <TierLoading /> : board.isError ? <TierError onRetry={() => void board.refetch()} /> : (
         <>
           {outside ? <OutsideStrip viewer={outside} /> : null}
