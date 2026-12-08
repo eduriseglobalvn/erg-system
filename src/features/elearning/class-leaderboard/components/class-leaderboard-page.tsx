@@ -27,7 +27,7 @@ import {
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
-import { leaderboardTermLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
@@ -58,8 +58,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const classId = classes?.some((item) => item.id === preferredClassId) ? preferredClassId : classes?.[0]?.id || "";
   const board = useQuery({
     enabled: Boolean(classId),
-    queryKey: classLeaderboardKeys.board(portal, classId, "TERM", schoolId),
-    queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "TERM", signal),
+    queryKey: classLeaderboardKeys.board(portal, classId, "COURSE", schoolId),
+    queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "COURSE", signal),
   });
   const enabled = classes?.find((item) => item.id === classId)?.leaderboardEnabled ?? true;
 
@@ -102,7 +102,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               <Tab value="xp" label="XP thi đua" />
               <Tab value="rank" label="Bậc xếp hạng" />
             </Tabs>
-            {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP cả ${leaderboardTermLabel().toLowerCase()}`}</Typography> : null}
+            {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP cả ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
             <FormControlLabel
               control={(
                 <Switch

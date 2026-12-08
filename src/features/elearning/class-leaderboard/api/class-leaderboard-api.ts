@@ -22,7 +22,7 @@ type TeacherBoardEntry = ClassLeaderboard["entries"][number];
 export type ClassLeaderboardEntry = TeacherBoardEntry & Partial<Omit<StudentBoardEntry, keyof TeacherBoardEntry>>;
 export type ClassRankStudent = ElearningClassRanksQuery["elearning"]["classRanks"][number];
 export type LeaderboardClass =ElearningLeaderboardClassesQuery["elearning"]["leaderboardClasses"][number];
-export type LeaderboardPeriod = "WEEK" | "MONTH" | "TERM";
+export type LeaderboardPeriod = "WEEK" | "MONTH" | "TERM" | "COURSE";
 export type LeaderboardScope = "CLASS" | "GRADE";
 
 /** Teacher pages talk to the backend as "lms", Admin pages as "lcms"; the backend scopes classes by role. */

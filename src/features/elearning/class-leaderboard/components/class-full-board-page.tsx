@@ -39,7 +39,7 @@ export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1",
   const [pages, setPages] = useState(1);
   const [searchOpen, setSearchOpen] = useState(false);
   const viewerRef = useRef<HTMLDivElement>(null);
-  const board = useQuery({ queryKey: classLeaderboardKeys.student(accountId, classId, "TERM", "CLASS"), queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "TERM", "CLASS", signal) });
+  const board = useQuery({ queryKey: classLeaderboardKeys.student(accountId, classId, "COURSE", "CLASS"), queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "COURSE", "CLASS", signal) });
   const me = board.data?.me;
   const className = board.data?.className || "lớp";
   const all = board.data?.enabled ? board.data.entries : [];

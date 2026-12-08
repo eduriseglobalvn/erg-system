@@ -15,7 +15,7 @@ import { ViewerRankStrip } from "@/features/elearning/class-leaderboard/componen
 import { PodiumArena } from "@/features/elearning/class-leaderboard/components/podium-arena";
 import { EarnXpCard, RankPositionCard, WeekRewardsCard, XP_RULES } from "@/features/elearning/class-leaderboard/components/ranking-side-cards";
 import { chaseOf } from "@/features/elearning/class-leaderboard/components/chase-strip";
-import { leaderboardTermLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { gradeLabelFromClassName } from "@/features/elearning/student-dashboard/api/student-dashboard-api";
 import { EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 import { Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
@@ -29,7 +29,7 @@ function dueText(a: StudentDashboardAssignment) {
   return clock.endsWith("hôm nay") ? `hạn ${clock}` : clock;
 }
 
-/** "Thi đua lớp" (design H08 / H03b): the class XP board of the term (XP counts per season only). Shown only while the teacher keeps it on. */
+/** "Thi đua lớp" (design H08 / H03b): the class XP board of the school year (one season per school year). Shown only while the teacher keeps it on. */
 type RankingViewProps = {
   accountId: string;
   classId: string;
@@ -47,10 +47,10 @@ type RankingViewProps = {
 export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, onOpenFullBoard, openAssignments = [], onDoAssignments }: RankingViewProps) {
   const queryClient = useQueryClient();
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
-  const term = leaderboardTermLabel();
+  const term = leaderboardSeasonLabel();
   const board = useQuery({
-    queryKey: classLeaderboardKeys.student(accountId, classId, "TERM", "CLASS"),
-    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "TERM", "CLASS", signal),
+    queryKey: classLeaderboardKeys.student(accountId, classId, "COURSE", "CLASS"),
+    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "COURSE", "CLASS", signal),
   });
   const hide = useMutation({
     mutationFn: setMyLeaderboardHidden,
@@ -83,7 +83,7 @@ export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, o
           <PodiumArena
             endsAt={board.data?.periodEndsAt}
             entries={entries}
-            subtitle="Ai đứng trên bục lúc chốt bảng sẽ nhận huy hiệu học kỳ"
+            subtitle="Ai đứng trên bục lúc chốt bảng sẽ nhận huy hiệu năm học"
             title={`Top 3 ${term.toLowerCase()}`}
             onStart={onDoAssignments}
           />
@@ -94,7 +94,7 @@ export function RankingView({ accountId, classId, copy, gradeLabel: gradeProp, o
             </Stack>
             {phone ? null : (
               <Stack spacing={2.5} sx={{ flex: "1 1 340px", minWidth: 0, width: "100%" }}>
-                <RankPositionCard entries={entries} periodWord="học kỳ" size={entries.filter((entry) => entry.rank != null).length} />
+                <RankPositionCard entries={entries} periodWord="năm học" size={entries.filter((entry) => entry.rank != null).length} />
                 <EarnXpCard
                   gap={(() => { const chase = chaseOf(entries); return chase?.kind === "chase" ? chase.gap : undefined; })()}
                   items={openAssignments.map((a) => ({ id: a.id, title: a.title, subject: a.subjectLabel, subtitle: dueText(a), xp: a.xpReward ?? 0, kind: a.kind }))}

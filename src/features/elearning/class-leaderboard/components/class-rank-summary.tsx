@@ -52,7 +52,7 @@ function Counter({ label, value, color }: { label: string; value: number; color:
 }
 
 function note(row: ClassRankRow) {
-  return [row.weekMove ? moveLabel(row.weekMove) : null, ...row.penalties, row.submitted ? null : "Chưa nộp bài nào tuần này"].filter(Boolean).join(" · ");
+  return [row.weekMove ? moveLabel(row.weekMove) : null, ...row.penalties, row.submitted ? null : "Chưa nộp bài nào năm học này"].filter(Boolean).join(" · ");
 }
 
 function SideList({ title, rows, detail }: { title: string; rows: readonly ClassRankRow[]; detail: (row: ClassRankRow) => string }) {
@@ -75,8 +75,8 @@ function SideList({ title, rows, detail }: { title: string; rows: readonly Class
 /** "Bậc xếp hạng" tab of the teacher Thi đua page (design RankV2Teacher). */
 export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQlPortal; classId: string; schoolId: string }) {
   const ranks = useQuery({ queryKey: classLeaderboardKeys.ranks(portal, classId, schoolId), queryFn: ({ signal }) => loadClassRanks(portal, classId, signal) });
-  // Streaks come from the weekly XP board (same cache as the Thi đua tab).
-  const week = useQuery({ queryKey: classLeaderboardKeys.board(portal, classId, "WEEK", schoolId), queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "WEEK", signal) });
+  // Streaks come from the school-year XP board (same cache as the Thi đua tab).
+  const week = useQuery({ queryKey: classLeaderboardKeys.board(portal, classId, "COURSE", schoolId), queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "COURSE", signal) });
   if (ranks.isPending) return <ErgSkeleton height={240} />;
   if (!ranks.data?.length) return <ErgEmptyState icon={<LeaderboardRoundedIcon />} title="Chưa có bậc xếp hạng" description="Bậc của học sinh hiện ở đây sau lần nộp bài đầu tiên." />;
   const rows = classRankRows(ranks.data, new Map((week.data?.entries ?? []).map((entry) => [entry.studentId, entry.streakDays])));
@@ -86,16 +86,16 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
     <Box data-design="RankV2Teacher" sx={{ display: "grid", gap: 2 }}>
       <Distribution rows={rows} />
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" } }}>
-        <Counter label="Lên cấp tuần này" value={rows.filter((row) => row.promoted).length} color={t.color.success} />
-        <Counter label="Tụt cấp tuần này" value={rows.filter((row) => row.demoted).length} color={t.color.danger} />
-        <Counter label="Bị trừ XP tuần này" value={rows.filter((row) => row.penalties.length).length} color={t.color.warning} />
+        <Counter label="Lên cấp năm học này" value={rows.filter((row) => row.promoted).length} color={t.color.success} />
+        <Counter label="Tụt cấp năm học này" value={rows.filter((row) => row.demoted).length} color={t.color.danger} />
+        <Counter label="Bị trừ XP năm học này" value={rows.filter((row) => row.penalties.length).length} color={t.color.warning} />
       </Box>
       <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 300px" } }}>
         <ErgDataTableShell scrollLabel="Bậc xếp hạng của lớp">
           <ErgTable size="small">
             <TableHead>
               <TableRow>
-                {["Hạng", "Học sinh", "Bậc", "XP trong cấp", "Tuần này", "Hạng khối", "Chuỗi", "Ghi chú"].map((label) => <TableCell key={label}>{label}</TableCell>)}
+                {["Hạng", "Học sinh", "Bậc", "XP trong cấp", "Năm học này", "Hạng khối", "Chuỗi", "Ghi chú"].map((label) => <TableCell key={label}>{label}</TableCell>)}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -125,7 +125,7 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
         </ErgDataTableShell>
         <Box sx={{ display: "grid", gap: 2 }}>
           <SideList title="Cần thầy cô để ý" rows={watch.slice(0, 6)} detail={note} />
-          <SideList title="Đáng khen tuần này" rows={praise.slice(0, 6)} detail={(row) => [row.promoted && row.weekMove ? moveLabel(row.weekMove) : null, `${formatLpDelta(row.weekXp)} XP tuần này`].filter(Boolean).join(" · ")} />
+          <SideList title="Đáng khen năm học này" rows={praise.slice(0, 6)} detail={(row) => [row.promoted && row.weekMove ? moveLabel(row.weekMove) : null, `${formatLpDelta(row.weekXp)} XP năm học này`].filter(Boolean).join(" · ")} />
         </Box>
       </Box>
     </Box>

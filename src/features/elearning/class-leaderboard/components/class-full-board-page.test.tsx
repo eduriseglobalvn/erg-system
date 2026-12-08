@@ -35,7 +35,7 @@ describe("ClassFullBoardPage (H14)", () => {
     const mine = document.querySelector("[aria-current]") as HTMLElement;
     expect(within(mine).getByText("Bạn")).toBeTruthy();
     expect(within(mine).getByLabelText("Lên 2 hạng")).toBeTruthy();
-    expect(api.load).toHaveBeenCalledWith("c", "TERM", "CLASS", expect.anything());
+    expect(api.load).toHaveBeenCalledWith("c", "COURSE", "CLASS", expect.anything());
   });
 
   it("pins the viewer bar above the dock on phones", async () => {
