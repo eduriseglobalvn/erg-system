@@ -46,7 +46,7 @@ async function openStudent(page: Page, viewport: { width: number; height: number
   });
   await page.goto("/");
   // The level-up gate (H16) is a modal that hides the shell from the accessibility tree.
-  await expect(page.getByRole("button", { name: "Rank" }).first().or(page.getByRole("dialog"))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Rank" }).first().or(page.getByRole("dialog")).first()).toBeVisible({ timeout: 30_000 });
   // Frozen only after load: setFixedTime before navigation stalls the app boot (route bar never clears).
   await page.clock.setFixedTime(new Date(DESIGN_NOW));
 }
