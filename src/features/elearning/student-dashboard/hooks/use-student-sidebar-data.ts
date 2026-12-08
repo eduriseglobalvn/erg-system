@@ -29,8 +29,8 @@ export function useStudentSidebarData({ accountId, classId, leaderboardEnabled }
   const mine = useQuery({ enabled: Boolean(accountId), queryFn: ({ signal }) => loadMyRank(signal), queryKey: studentRankKeys.mine(accountId ?? ""), retry: false });
   const board = useQuery({
     enabled: leaderboardEnabled,
-    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "TERM", "CLASS", signal),
-    queryKey: classLeaderboardKeys.student(accountId ?? "", classId, "TERM", "CLASS"),
+    queryFn: ({ signal }) => loadStudentClassLeaderboard(classId, "COURSE", "CLASS", signal),
+    queryKey: classLeaderboardKeys.student(accountId ?? "", classId, "COURSE", "CLASS"),
     retry: false,
   });
   const viewer = board.data?.enabled ? board.data.entries.find((entry) => entry.isViewer) : undefined;

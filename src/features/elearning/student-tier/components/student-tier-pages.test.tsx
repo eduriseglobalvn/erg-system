@@ -30,7 +30,7 @@ describe("RankPage (H15)", () => {
   it("shows tier, division and XP with the bar to the next division", async () => {
     renderWithQuery(<RankPage accountId="r1" studentName="Nguyễn Minh Anh" gradeLabel="khối 7" />);
     expect(await screen.findByText("Bạc 3 · 47 XP")).toBeTruthy();
-    expect(screen.getByText("Mùa học kỳ I · kết thúc 15/01/2027")).toBeTruthy();
+    expect(screen.getByText("Mùa 2026–2027 · kết thúc 31/08/2027")).toBeTruthy();
     expect(screen.getByText("#12 / 128 khối 7")).toBeTruthy();
     expect(screen.getByText("Khiên: còn 2 bài không rớt bậc")).toBeTruthy();
     expect(screen.getByText("Lên Bạc 2")).toBeTruthy();

@@ -25,7 +25,7 @@ it("fetches class, streak and rank itself as soon as the profile enables the lea
   await waitFor(() => expect(result.current.className).toBe("7A"));
   await waitFor(() => expect(result.current.tier).toBe("dong"));
   expect(result.current).toMatchObject({ division: 2, rankLabel: "Đồng 2 · 47 XP", rank: 9, streakDays: 12, streakNudge: 13 });
-  expect(api.board).toHaveBeenCalledWith("class-7a", "TERM", "CLASS", expect.anything());
+  expect(api.board).toHaveBeenCalledWith("class-7a", "COURSE", "CLASS", expect.anything());
 });
 
 it("shows a new student as Gỗ 4 · 0 XP, and the series while one runs", async () => {

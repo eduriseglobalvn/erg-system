@@ -100,7 +100,7 @@ export const viCopy: DashboardCopy = {
   backToDashboard: "Quay lại",
   ranking: {
     title: "Thi đua lớp",
-    description: "Làm bài để nhận XP và leo hạng cùng các bạn. Bảng chốt theo tuần, tháng và học kỳ.",
+    description: "Làm bài để nhận XP và leo hạng cùng các bạn. Bảng chốt theo năm học.",
     emptyTitle: "Chưa ai có XP",
     emptyDescription: "Nộp bài để nhận XP, bảng thi đua sẽ hiện ở đây.",
     errorTitle: "Không tải được xếp hạng",

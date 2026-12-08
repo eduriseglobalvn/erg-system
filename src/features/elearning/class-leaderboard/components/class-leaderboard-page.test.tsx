@@ -22,7 +22,7 @@ describe("ClassLeaderboardPage school scope", () => {
     renderWithQuery(<LmsTeacherShellContext.Provider value={shell("s2")}><ClassLeaderboardPage portal="lms" /></LmsTeacherShellContext.Provider>);
     expect(await screen.findByText("Lớp 8B")).toBeTruthy();
     expect(screen.queryByText("Lớp 7A")).toBeNull();
-    expect(api.board).toHaveBeenCalledWith("lms", "b1", "TERM", expect.anything());
+    expect(api.board).toHaveBeenCalledWith("lms", "b1", "COURSE", expect.anything());
     expect(await screen.findByText("Chưa có học sinh nào được xếp bậc — bậc được cập nhật ngay sau mỗi lần nộp bài.")).toBeTruthy();
   });
 
@@ -30,13 +30,13 @@ describe("ClassLeaderboardPage school scope", () => {
     const value = { selectedSchoolId: "", selectedClass: { id: "b1" }, classes: [] } as unknown as LmsTeacherShellController;
     renderWithQuery(<LmsTeacherShellContext.Provider value={value}><ClassLeaderboardPage portal="lms" /></LmsTeacherShellContext.Provider>);
     expect(await screen.findByText("Lớp 8B")).toBeTruthy();
-    expect(api.board).toHaveBeenCalledWith("lms", "b1", "TERM", expect.anything());
-    expect(api.board).not.toHaveBeenCalledWith("lms", "a1", "TERM", expect.anything());
+    expect(api.board).toHaveBeenCalledWith("lms", "b1", "COURSE", expect.anything());
+    expect(api.board).not.toHaveBeenCalledWith("lms", "a1", "COURSE", expect.anything());
   });
 
   it("keeps every class without a shell (admin)", async () => {
     renderWithQuery(<ClassLeaderboardPage portal="lcms" />);
     expect(await screen.findByText("Lớp 7A")).toBeTruthy();
-    expect(api.board).toHaveBeenCalledWith("lcms", "a1", "TERM", expect.anything());
+    expect(api.board).toHaveBeenCalledWith("lcms", "a1", "COURSE", expect.anything());
   });
 });

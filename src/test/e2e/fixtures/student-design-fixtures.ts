@@ -71,7 +71,7 @@ const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct"]; // = s
 // "Rank của bạn" of the canvas sample: Bạc 3 · 47 XP, #12 / 128 in khối 7, shield for 2 more hand-ins.
 export const myRank = {
   tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2,
-  season: { key: "2026-HK1", label: "Mùa học kỳ I", startsOn: "2026-09-01", endsOn: "2027-01-15" },
+  season: { key: "2026-2027", label: "Mùa 2026–2027", startsOn: "2026-09-01", endsOn: "2027-08-31" },
   recentChanges: [
     { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3 },
     { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "d4", assignmentTitle: "KHTN: Nguyên tử và phân tử", at: "2026-11-08T15:30:00+07:00", lpAfter: 30, tierKey: "bac", division: 3 },
