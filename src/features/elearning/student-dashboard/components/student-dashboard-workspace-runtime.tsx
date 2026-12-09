@@ -85,7 +85,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const studentPreview = useIsStudentPreview();
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
-  const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["quiz"] | null>(null);
+  const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["selection"] | null>(null);
   const [activePage, setActivePage] = useState<StudentPageKey>(() => {
     if (typeof window === "undefined") return "overview";
     return initialStudentPage(window.location.search);
@@ -263,7 +263,7 @@ export function StudentDashboardWorkspaceRuntime() {
   usePageTitle(viewState.type === "quiz" || practiceQuiz ? "Làm bài" : STUDENT_PAGE_TITLES[activePage]);
   if (studentTab.replaced) return <StudentTabReplaced onUseHere={studentTab.claim} />;
 
-  if (practiceQuiz) return <StudentPracticeSession copy={copy} quiz={practiceQuiz} runtimePortal={quizRuntimePortal} onBack={() => setPracticeQuiz(null)} />;
+  if (practiceQuiz) return <StudentPracticeSession accountId={account?.id ?? ""} copy={copy} selection={practiceQuiz} runtimePortal={quizRuntimePortal} onBack={() => setPracticeQuiz(null)} />;
   if (viewState.type === "quiz" && !currentAssignment) {
     // After a reload the list is still loading: wait for it instead of reporting the assignment missing.
     return studentDashboardQuery.isLoading ? <ContentPendingSkeleton /> : <StudentQuizAssignmentMissing onBack={backToDashboard} />;

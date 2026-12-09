@@ -19,10 +19,11 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOfflineShellStatus } from "@/hooks/use-offline-shell-status";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
-import type { AnswerPayload } from "@/domain/quiz/types";
+import type { AnswerPayload, QuizPackage } from "@/domain/quiz/types";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { getCurrentElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
 import type { PlayerShellProps } from "./player-shell-props";
+import { selfPracticeSessionKey } from "./player-shell-session";
 
 export type PlayerShortcuts = {
   pickOption?: (index: number) => void;
@@ -30,9 +31,19 @@ export type PlayerShortcuts = {
   focusGoTo?: () => void;
 };
 
+/** The package with only the given questions, in their section order; sections left empty are dropped. */
+export function pickPackageQuestions(quizPackage: QuizPackage, questionIds: readonly string[]): QuizPackage {
+  const keep = new Set(questionIds);
+  const sections = quizPackage.quiz.sections
+    .map((section) => ({ ...section, questions: section.questions.filter((question) => keep.has(question.id)) }))
+    .filter((section) => section.questions.length > 0);
+  return { ...quizPackage, quiz: { ...quizPackage.quiz, sections } };
+}
+
 export function usePlayerRuntime({
   assignmentId,
   quizId,
+  practicePart,
   portablePackage,
   portableOffline = false,
   startImmediately = false,
@@ -40,7 +51,8 @@ export function usePlayerRuntime({
   identityAccountId,
 }: PlayerShellProps) {
   const resolvedQuizId = portablePackage?.quizId ?? quizId;
-  const resolvedAssignmentId = assignmentId ?? (portablePackage ? `portable:${portablePackage.id}` : quizId);
+  const resolvedAssignmentId = assignmentId
+    ?? (portablePackage ? `portable:${portablePackage.id}` : quizId && practicePart ? selfPracticeSessionKey(quizId, practicePart.part) : quizId);
   const isMobile = useIsMobile();
   const network = useOfflineShellStatus({ trackTelemetry: false });
   const queryClient = useQueryClient();
@@ -53,7 +65,12 @@ export function usePlayerRuntime({
     };
   }, [identityAccountId, runtimePortal]);
   const [loadState, setLoadState] = useState<PlayerLoadState>({ status: "loading" });
-  const quizPackageQuery = useQuizPackageQuery(portablePackage ? "" : quizId ?? "", runtimePortal, undefined, portableOffline ? undefined : assignmentId);
+  const packageQuery = useQuizPackageQuery(portablePackage ? "" : quizId ?? "", runtimePortal, undefined, portableOffline ? undefined : assignmentId);
+  const partPackage = useMemo(
+    () => (packageQuery.data && practicePart ? pickPackageQuestions(packageQuery.data, practicePart.questionIds) : packageQuery.data),
+    [packageQuery.data, practicePart],
+  );
+  const quizPackageQuery = { ...packageQuery, data: partPackage } as typeof packageQuery;
   const [started, setStarted] = useState(startImmediately);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, AnswerPayload>>({});

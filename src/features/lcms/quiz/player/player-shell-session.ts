@@ -77,6 +77,16 @@ export function startAttemptErrorMessage(error: unknown) {
   return message || "Không thể bắt đầu lượt làm. Vui lòng thử lại.";
 }
 
+/** Local session key of one self-practice part, so each part keeps its own progress on the device. */
+export const selfPracticeSessionKey = (quizId: string, part: number) => `${quizId}#part${part}`;
+
+/** Self-practice part of a session key: 0 for the whole quiz (key = quiz id), undefined for an assignment. */
+export function selfPracticePartOf(sessionKey: string, quizId: string): number | undefined {
+  if (sessionKey === quizId) return 0;
+  const prefix = `${quizId}#part`;
+  return sessionKey.startsWith(prefix) ? Number(sessionKey.slice(prefix.length)) : undefined;
+}
+
 export async function ensureServerAttempt(
   session: Awaited<ReturnType<typeof createFreshLocalSession>>,
   quizPackage: QuizPackage,
@@ -86,9 +96,11 @@ export async function ensureServerAttempt(
     return session;
   }
 
+  // Self-practice has no assignment: the session key is the quiz id (or quiz id + part), which the server must not see.
+  const practicePart = selfPracticePartOf(session.assignmentId, quizPackage.quizId);
   const startedAttempt = await startAttempt({
-    // Self-practice has no assignment: the runtime falls back to the quiz id, which the server must not see.
-    assignmentId: session.assignmentId === quizPackage.quizId ? undefined : session.assignmentId,
+    assignmentId: practicePart === undefined ? session.assignmentId : undefined,
+    part: practicePart || undefined,
     idempotencyKey: session.startIdempotencyKey ?? createRuntimeKey("start"),
     localAttemptId: session.attemptId,
     packageHash: quizPackage.contentHash,

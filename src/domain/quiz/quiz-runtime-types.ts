@@ -69,6 +69,8 @@ export type StartAttemptInput = {
   localAttemptId: string;
   packageHash: string;
   packageId: string;
+  /** Self-practice part ("Phần k"), 1-based; only without an assignment. */
+  part?: number;
   portal?: QuizRuntimePortal;
   quizId: string;
 };

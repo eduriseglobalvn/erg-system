@@ -15,6 +15,8 @@ export type PlayerShellProps = {
   portableOffline?: boolean;
   /** Question-only artifacts bypass the course welcome surface. */
   startImmediately?: boolean;
+  /** Self-practice part (BUG-035): only these questions are played and the server grades only them. */
+  practicePart?: { part: number; questionIds: readonly string[] };
   runtimePortal?: QuizRuntimePortal;
   welcomeMeta?: QuizWelcomeMeta;
   /** Web top bar back button ("Bài tập" / "Thoát"); without it the player goes back in history. */

@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import { PlayerShell } from "@/features/lcms/quiz/player/player-shell";
 import { MUI_BG, MUI_TEXT } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import type { PlayerShellProps } from "@/features/lcms/quiz/player/player-shell-props";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 
 export function StudentQuizAssignmentMissing({ onBack }: { onBack: () => void }) {
@@ -48,12 +49,14 @@ export function StudentQuizSession({
   assignment,
   copy,
   onBack,
+  practicePart,
   runtimePortal,
 }: {
   /** No id: self-practice ("Tự ôn"), started without an assignment. */
   assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
   copy: DashboardCopy;
   onBack: () => void;
+  practicePart?: PlayerShellProps["practicePart"];
   runtimePortal: "lms" | "elearning";
 }) {
   // Preview: reuse the offline player (local grading) so no server attempt is created or submitted.
@@ -130,6 +133,7 @@ export function StudentQuizSession({
           quizId={assignment.quizId}
           title={assignment.title}
           portableOffline={preview}
+          practicePart={practicePart}
           runtimePortal={runtimePortal}
           welcomeMeta={{ dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel }}
           onExit={onBack}
