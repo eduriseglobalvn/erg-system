@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-utils";
+import { attemptDeadlineMs, formatTimer, serverNowMs } from "@/components/quiz/player-shell-utils";
 
 describe("quiz player server clock policy", () => {
   test("derives current server time from the persisted response offset", () => {
@@ -43,5 +43,14 @@ describe("portable/offline local timer", () => {
     expect(serverNowMs({}, 5_000)).toBeNull();
     expect(serverNowMs({}, 5_000, true)).toBe(5_000);
     expect(serverNowMs({ serverClockOffsetMs: 100 }, 5_000, true)).toBe(5_100);
+  });
+});
+
+describe("formatTimer", () => {
+  test("shows minutes under an hour, hours under a day, then days (BUG-019)", () => {
+    expect(formatTimer(65)).toBe("01:05");
+    expect(formatTimer(-3)).toBe("00:00");
+    expect(formatTimer(3_725)).toBe("1:02:05");
+    expect(formatTimer(10_632 * 60 + 3)).toBe("7 ngày 09:12");
   });
 });

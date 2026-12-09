@@ -99,8 +99,14 @@ function recordsEqual(left?: Record<string, string>, right?: Record<string, stri
 }
 
 export function formatTimer(totalSeconds: number) {
-  const safeSeconds = Math.max(totalSeconds, 0);
-  const minutes = Math.floor(safeSeconds / 60);
+  const safeSeconds = Math.max(Math.floor(totalSeconds), 0);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const days = Math.floor(safeSeconds / 86_400);
+  const hours = Math.floor((safeSeconds % 86_400) / 3_600);
+  const minutes = Math.floor((safeSeconds % 3_600) / 60);
   const seconds = safeSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  // A deadline days away used to read as "10632:03" (BUG-019).
+  if (days > 0) return `${days} ngày ${pad(hours)}:${pad(minutes)}`;
+  if (hours > 0) return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  return `${pad(minutes)}:${pad(seconds)}`;
 }
