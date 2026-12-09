@@ -115,7 +115,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   const { loadMoreAssignments, query: studentDashboardQuery } = useStudentDashboardQuery({ accountId: account?.id, tenantId });
   const engagementScope = { accountId: account?.id, tenantId };
-  useStudentPushRefresh();
+  useStudentPushRefresh(studentPreview ? null : account?.id);
 
   const dashboardProfile = studentDashboardQuery.data?.profile ?? createStudentDashboardLoadingProfile(account);
   // Only the class XP tab inside "Rank" depends on the teacher's switch; rank and XP are always there.
