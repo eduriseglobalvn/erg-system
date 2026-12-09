@@ -205,9 +205,10 @@ export function useDeleteLmsAssignmentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (assignmentId: string) => deleteLmsAssignment(assignmentId),
+    mutationFn: ({ assignmentId, purgeResults }: { assignmentId: string; purgeResults?: boolean }) =>
+      deleteLmsAssignment(assignmentId, purgeResults),
     mutationKey: lmsAssignmentCommandMutationKeys.deleteAssignment,
-    onSuccess: (_result, assignmentId) => {
+    onSuccess: (_result, { assignmentId }) => {
       invalidateAssignmentReads(queryClient, assignmentId);
     },
   });
