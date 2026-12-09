@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { LmsAssignmentProgressWorkspace } from "@/features/lms/api/lms-assignment-progress-api";
 import {
   dueLine,
+  mapAssignmentProgressRows,
   mapAssignmentReportRows,
   progressCounts,
   withLiveProgress,
@@ -185,5 +186,19 @@ describe("live progress over the snapshot", () => {
     }) as unknown as LmsAssignmentProgressWorkspace;
     expect(progressCounts(rows, workspace(3), undefined, true)).toEqual({ total: 3, completed: 1, inProgress: 1, notStarted: 1 });
     expect(progressCounts(rows, workspace(45), undefined, true)).toEqual({ total: 45, completed: 30, inProgress: 5, notStarted: 10 });
+  });
+});
+
+describe("mapAssignmentProgressRows", () => {
+  test("a handed-in student retaking shows the best hand-in, not the empty retake (BUG-017)", () => {
+    const handedIn = { id: "a1", studentId: "s1", status: "submitted", submittedAt: "2026-12-09T07:35:39Z", score: 305.02, maxScore: 1000, percent: 30.5 };
+    const retake = { id: "a2", studentId: "s1", status: "in_progress", startedAt: "2026-12-09T07:39:15Z", percent: 0 };
+    const workspace = {
+      assignment: { academicClassId: "9A6", resources: [] },
+      recipients: { totalItems: 1, items: [{ studentId: "s1", fullName: "Học sinh A", latestAttempt: retake, bestAttempt: handedIn }] },
+      attempts: { items: [] },
+    } as unknown as LmsAssignmentProgressWorkspace;
+    const [row] = mapAssignmentProgressRows(workspace);
+    expect(row).toMatchObject({ status: "completed", progress: 31, score: 305, scoreMax: 1000 });
   });
 });
