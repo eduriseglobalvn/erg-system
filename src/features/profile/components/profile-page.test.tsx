@@ -45,4 +45,13 @@ describe("ProfilePage for a student", () => {
     expect(screen.queryByLabelText("Chức danh")).toBeNull();
     expect(screen.queryByText("Bộ phận")).toBeNull();
   });
+
+  it("exposes the two settings sections as tabs with one selected", () => {
+    render(<ProfilePage />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Thông tin hồ sơ", "Bảo mật"]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", tabs[0].id);
+    expect(screen.getByText("Học sinh")).toBeInTheDocument();
+  });
 });

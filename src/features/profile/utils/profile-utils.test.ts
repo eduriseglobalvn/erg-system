@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { getPasswordScore, getProfileInitials, validatePasswordChange } from "@/features/profile/utils/profile-utils";
+import { accountStatusLabel, getPasswordScore, getProfileInitials, validatePasswordChange } from "@/features/profile/utils/profile-utils";
 
 describe("profile utilities", () => {
   test("derives stable initials from a display name", () => {
@@ -21,5 +21,11 @@ describe("profile utilities", () => {
     [{ currentPassword: "old", nextPassword: " Abcdef1! ", confirmPassword: "Abcdef1!" }, null],
   ])("validates password change %#", (form, expected) => {
     expect(validatePasswordChange(form)).toBe(expected);
+  });
+
+  test("maps account status codes to Vietnamese and keeps unknown codes", () => {
+    expect(accountStatusLabel("ACTIVE")).toBe("Đang hoạt động");
+    expect(accountStatusLabel(undefined)).toBe("Không rõ");
+    expect(accountStatusLabel("ARCHIVED")).toBe("ARCHIVED");
   });
 });
