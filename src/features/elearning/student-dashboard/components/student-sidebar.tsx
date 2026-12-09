@@ -85,6 +85,7 @@ export function StudentSidebar({ activePage, data, initials, name, todoCount, un
   const study: Item[] = [
     { key: "overview", label: "Tổng quan" },
     { key: "assignments", label: "Bài tập", badge: todoCount > 0 ? String(todoCount) : undefined },
+    { key: "practice", label: "Tự ôn", badge: "Mới" },
     { key: "scores", label: "Điểm số" },
   ];
   const classItems: Item[] = [

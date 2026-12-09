@@ -63,7 +63,8 @@ export type LatestSubmittedAttempt = {
 };
 
 export type StartAttemptInput = {
-  assignmentId: string;
+  /** Absent for self-practice (no assignment). */
+  assignmentId?: string;
   idempotencyKey: string;
   localAttemptId: string;
   packageHash: string;

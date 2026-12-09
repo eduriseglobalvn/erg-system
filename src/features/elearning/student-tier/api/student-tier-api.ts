@@ -14,6 +14,8 @@ import type {
   ElearningMyRankQuery,
   ElearningMyRankQueryVariables,
   ElearningSelectFrameMutation,
+  ElearningSelfPracticeCatalogQuery,
+  ElearningSelfPracticeCatalogQueryVariables,
   ElearningSelectFrameMutationVariables,
 } from "@/lib/api/generated/graphql";
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
@@ -27,6 +29,9 @@ export type RankBoardEntry = ElearningGradeRankBoardQuery["elearning"]["gradeRan
 export type MyFrames = ElearningMyFramesQuery["elearning"]["myFrames"];
 export type AssignmentXpPreview = ElearningAssignmentXpPreviewQuery["elearning"]["assignmentXpPreview"];
 
+export type SelfPracticeCatalog = ElearningSelfPracticeCatalogQuery["elearning"]["selfPracticeCatalog"];
+export type SelfPracticeQuiz = SelfPracticeCatalog["quizzes"][number];
+
 export const studentTierKeys = {
   frames: (accountId: string) => ["student-tier", accountId, "frames"] as const,
 };
@@ -37,6 +42,7 @@ export const studentRankKeys = {
   board: (accountId: string) => ["student-rank", accountId, "board"] as const,
   master: (accountId: string) => ["student-rank", accountId, "master"] as const,
   xpPreview: (accountId: string, assignmentId: string) => ["student-rank", accountId, "xp-preview", assignmentId] as const,
+  selfPractice: (accountId: string) => ["student-rank", accountId, "self-practice"] as const,
   assignmentChanges: (accountId: string, assignmentId: string) => ["student-rank", accountId, "assignment", assignmentId] as const,
 };
 
@@ -105,4 +111,13 @@ export async function acknowledgeRankMove(id: string) {
   return graphQlRequest<ElearningAcknowledgeRankMoveMutation, ElearningAcknowledgeRankMoveMutationVariables & Record<string, unknown>>({
     ...rest, tenantId, operationName: "ElearningAcknowledgeRankMove", variables: { tenantId, id },
   });
+}
+
+/** Training quizzes the student may practise on their own, with today's practice XP against the daily cap (BUG-016). */
+export async function loadSelfPracticeCatalog(signal?: AbortSignal): Promise<SelfPracticeCatalog> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningSelfPracticeCatalogQuery, ElearningSelfPracticeCatalogQueryVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningSelfPracticeCatalog", signal, variables: { tenantId },
+  });
+  return validateResponse(response, (v): v is ElearningSelfPracticeCatalogQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.selfPracticeCatalog), "elearning.self-practice-catalog").elearning.selfPracticeCatalog;
 }

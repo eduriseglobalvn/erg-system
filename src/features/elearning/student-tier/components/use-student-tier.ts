@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { type RankBoardScope, acknowledgeRankMove, loadGradeRankBoard, loadMasterRankBoard, loadMyFrames, loadMyRank, selectFrame, studentRankKeys, studentTierKeys } from "@/features/elearning/student-tier/api/student-tier-api";
+import { type RankBoardScope, acknowledgeRankMove, loadGradeRankBoard, loadMasterRankBoard, loadMyFrames, loadMyRank, loadSelfPracticeCatalog, selectFrame, studentRankKeys, studentTierKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 
 export const GRADE_BOARD_LIMIT = 50;
 export const MASTER_BOARD_LIMIT = 50;
@@ -12,6 +12,9 @@ export const useGradeRankBoard = (accountId: string, scope: RankBoardScope = "SC
 
 export const useMasterRankBoard = (accountId: string, limit = MASTER_BOARD_LIMIT) =>
   useQuery({ queryKey: [...studentRankKeys.master(accountId), limit], queryFn: ({ signal }) => loadMasterRankBoard(limit, signal) });
+
+export const useSelfPracticeCatalog = (accountId: string) =>
+  useQuery({ queryKey: studentRankKeys.selfPractice(accountId), queryFn: ({ signal }) => loadSelfPracticeCatalog(signal) });
 
 export const useMyFrames = (accountId: string) => useQuery({ queryKey: studentTierKeys.frames(accountId), queryFn: ({ signal }) => loadMyFrames(signal) });
 
