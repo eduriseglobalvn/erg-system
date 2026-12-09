@@ -50,7 +50,8 @@ export function StudentQuizSession({
   onBack,
   runtimePortal,
 }: {
-  assignment: StudentDashboardAssignment;
+  /** No id: self-practice ("Tự ôn"), started without an assignment. */
+  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
   copy: DashboardCopy;
   onBack: () => void;
   runtimePortal: "lms" | "elearning";
@@ -118,7 +119,7 @@ export function StudentQuizSession({
               {assignment.title}
             </Typography>
             <Typography noWrap variant="caption" sx={{ color: "rgba(28,37,46,0.62)", display: { xs: "none", md: "block" }, lineHeight: 1.15 }}>
-              {copy.sessionDescription(subjectLabel, teacherName, assignment.dueLabel)}
+              {assignment.id ? copy.sessionDescription(subjectLabel, teacherName, assignment.dueLabel) : `Tự ôn • ${subjectLabel}`}
             </Typography>
           </Box>
         </Toolbar>

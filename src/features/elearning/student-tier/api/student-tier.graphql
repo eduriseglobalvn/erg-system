@@ -98,3 +98,14 @@ mutation ElearningSelectFrame($tierKey: String, $tenantId: String) {
 mutation ElearningAcknowledgeRankMove($id: ID!, $tenantId: String) {
   acknowledgeRankMove(id: $id, tenantId: $tenantId)
 }
+
+query ElearningSelfPracticeCatalog($tenantId: String) {
+  elearning {
+    selfPracticeCatalog(tenantId: $tenantId) {
+      xpPerCorrect
+      dailyCap
+      earnedToday
+      quizzes { quizId title subjectName topicName questionCount }
+    }
+  }
+}

@@ -87,7 +87,8 @@ export async function ensureServerAttempt(
   }
 
   const startedAttempt = await startAttempt({
-    assignmentId: session.assignmentId,
+    // Self-practice has no assignment: the runtime falls back to the quiz id, which the server must not see.
+    assignmentId: session.assignmentId === quizPackage.quizId ? undefined : session.assignmentId,
     idempotencyKey: session.startIdempotencyKey ?? createRuntimeKey("start"),
     localAttemptId: session.attemptId,
     packageHash: quizPackage.contentHash,
