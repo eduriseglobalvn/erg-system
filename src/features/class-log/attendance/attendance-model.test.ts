@@ -7,7 +7,6 @@ import { attendanceRows } from "./attendance-export";
 import { attendanceCommand, attendanceOfflinePolicy, classifyReplayError } from "./attendance-offline";
 import {
   buildSaveInput,
-  compareByGivenName,
   countMarks,
   groupPeriods,
   initialMarks,
@@ -109,10 +108,6 @@ describe("attendance labels and export", () => {
     expect(rows[2]).toEqual([2, "Bùi Xuân", "Anh", "Có mặt"]);
   });
 
-  it("orders the register by given name, then by family name", () => {
-    const names = ["Đỗ Quỳnh Anh", "Bùi Lê Tri Giao", "Bùi Xuân Anh", "Đào Hoàng Nam"].map((name) => ({ id: name, name }));
-    expect(names.sort(compareByGivenName).map((s) => s.name)).toEqual(["Bùi Xuân Anh", "Đỗ Quỳnh Anh", "Bùi Lê Tri Giao", "Đào Hoàng Nam"]);
-  });
 });
 
 describe("attendance offline outbox", () => {

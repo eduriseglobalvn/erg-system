@@ -1,3 +1,4 @@
+import { compareStudentNames } from "@/domain/school/student-name-order";
 import { TIER_KEYS, tierLabel } from "@/domain/student-tier/tiers";
 import type { ClassRankStudent } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { asTier, emblemOf, reasonLabel } from "@/features/elearning/student-tier/tier-format";
@@ -32,7 +33,7 @@ export function moveLabel(move: NonNullable<ClassRankStudent["weekMove"]>) {
  */
 export function classRankRows(students: readonly ClassRankStudent[], streaks: ReadonlyMap<string, number>): ClassRankRow[] {
   return [...students]
-    .sort((a, b) => ladder(b) - ladder(a) || b.lp - a.lp || (a.name ?? "").localeCompare(b.name ?? "", "vi"))
+    .sort((a, b) => ladder(b) - ladder(a) || b.lp - a.lp || compareStudentNames(a.name, b.name))
     .map((student, index) => {
       const tier = asTier(student.tierKey);
       return {

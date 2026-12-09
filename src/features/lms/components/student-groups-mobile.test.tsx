@@ -49,7 +49,8 @@ describe("StudentGroupsMobile (N11)", () => {
     expect(items[0]).toContain("Ôn tập cuối tuần");
     expect(items[0]).toContain("TK");
     expect(items[0]).toContain("4 HS");
-    expect(items[0]).not.toContain("HN"); // only 3 avatars in the stack
+    expect(items[0]).toContain("HN");
+    expect(items[0]).not.toContain("NV"); // only 3 avatars, A–Z by given name: Hải, Kiệt, Nam (Vy left out)
     expect(items[1]).toContain("0 HS");
   });
 
