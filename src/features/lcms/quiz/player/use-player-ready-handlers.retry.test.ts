@@ -41,3 +41,15 @@ describe("«Làm lại» on a server hand-in", () => {
     expect(rt.reviewBeforeRetryRef.current).toMatchObject({ status: "ready", session });
   });
 });
+
+describe("«Về danh sách»", () => {
+  it("goes to the host's exit (student home), not back in browser history", () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const onExit = vi.fn();
+    const rt = { attemptsExhausted: false, isTrainingMode: false } as unknown as PlayerRuntime;
+    renderHook(() => usePlayerReadyHandlers(rt, ready, onExit)).result.current.handleBackToList();
+    expect(onExit).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+    back.mockRestore();
+  });
+});
