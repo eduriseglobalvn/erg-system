@@ -32,6 +32,13 @@ describe("dedicated-server Docker delivery contract", () => {
     expect(socketBlock).toContain("proxy_set_header Upgrade $http_upgrade;");
   });
 
+  it("sends the retired lcms host to lms with a permanent redirect, keeping the path", () => {
+    const nginx = read("deploy/nginx/default.conf.template");
+    const lcmsBlock = nginx.slice(nginx.indexOf("server_name lcms.erg.edu.vn;"), nginx.indexOf("server_name _;"));
+    expect(lcmsBlock).toContain("return 301 https://lms.erg.edu.vn$request_uri;");
+    expect(nginx).toContain("listen 80 default_server;");
+  });
+
   it("promotes assets first, index atomically, and the service worker last", () => {
     const promotion = read("deploy/docker/promote-release.sh");
     const assetCopy = promotion.indexOf('"$SOURCE_ROOT/assets/."');
