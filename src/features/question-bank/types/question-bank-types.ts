@@ -100,5 +100,9 @@ export type QuizBankItem = {
   ownerUserId?: string;
   /** True while the owning teacher shares the quiz with the tenant's other teachers. */
   shared?: boolean;
+  /** "Bài tập ngoài KCT": an admin package outside the curriculum; subject and level here are only the mapper's fallback. */
+  offCurriculum?: boolean;
+  /** Optional group of an off-curriculum package, such as "IC3". */
+  collectionLabel?: string;
   updatedAt: string;
 };
