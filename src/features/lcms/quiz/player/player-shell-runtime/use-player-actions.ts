@@ -48,6 +48,8 @@ export type UsePlayerActionsArgs = {
   questions: Question[];
   runtimePortal: QuizRuntimePortal;
   saveAttemptAnswerAsync: ReturnType<typeof useSaveAttemptAnswerMutation>["mutateAsync"];
+  /** Student portal: extra client events for the final submit (integrity counters). */
+  submitEvents?: () => Array<Record<string, unknown>>;
   submitFailed: boolean;
   submitting: boolean;
   /** The server refused a new attempt (409): none left. */
@@ -82,6 +84,7 @@ export function usePlayerActions({
   questions,
   runtimePortal,
   saveAttemptAnswerAsync,
+  submitEvents,
   submitFailed,
   submitting,
   onAttemptsExhausted,
@@ -147,7 +150,7 @@ export function usePlayerActions({
     const payload = buildClientSubmitPayload({
       answers,
       attemptId: serverSession.attemptId,
-      clientEvents: submittingSession.clientEvents,
+      clientEvents: [...submittingSession.clientEvents, ...(submitEvents?.() ?? [])],
       quizPackage: readyPackage,
       startedAt: serverSession.startedAt,
       submittedAt,
@@ -188,7 +191,7 @@ export function usePlayerActions({
     void queryClient.invalidateQueries({ queryKey: studentPetKeys.root });
     setReviewingSubmittedAttempt(false);
     setCurrentIndex(0);
-  }, [drafts, portableOffline, queryClient, questions, runtimePortal, setCurrentIndex, setDrafts, setLoadState, setReviewingSubmittedAttempt, setSubmitError]);
+  }, [drafts, portableOffline, queryClient, questions, runtimePortal, submitEvents, setCurrentIndex, setDrafts, setLoadState, setReviewingSubmittedAttempt, setSubmitError]);
 
   const beginAttempt = useCallback(async (nextIndex?: number) => {
     if (!activePackage || !activeSession || !activeAttempt) {

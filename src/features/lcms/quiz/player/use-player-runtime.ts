@@ -38,6 +38,7 @@ export function usePlayerRuntime({
   startImmediately = false,
   runtimePortal = "elearning",
   identityAccountId,
+  submitEvents,
 }: PlayerShellProps) {
   const resolvedQuizId = portablePackage?.quizId ?? quizId;
   const resolvedAssignmentId = assignmentId ?? (portablePackage ? `portable:${portablePackage.id}` : quizId);
@@ -114,7 +115,7 @@ export function usePlayerRuntime({
   const { beginAttempt, finalizeAttempt, requestSubmit, startLocalRetry, submitCurrentTrainingQuestion, submitReadyAttempt } = usePlayerActions({
     activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, allQuestionsAnswered, attemptCompleted,
     attemptExpired, attemptScope, drafts, isTrainingMode, portableOffline, queryClient, questions, runtimePortal,
-    saveAttemptAnswerAsync, submitFailed, submitting, onAttemptsExhausted,
+    saveAttemptAnswerAsync, submitEvents, submitFailed, submitting, onAttemptsExhausted,
     setCurrentIndex, setDrafts, setLoadState, setLocalRetryIndices, setReviewingSubmittedAttempt,
     setStarted, setSubmitDialogMode, setSubmitError, setSubmitting, setTimeUp,
   });

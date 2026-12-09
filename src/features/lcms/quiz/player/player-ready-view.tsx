@@ -16,7 +16,7 @@ import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
 import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
 import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
-import type { QuizResultDisplay } from "@/domain/quiz/types";
+import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
 import type { PlayerRuntime } from "./use-player-runtime";
@@ -29,7 +29,8 @@ export function PlayerReadyView({
   welcomeMeta,
   renderResultActions,
   onExit,
-}: Pick<PlayerShellProps, "portableOffline" | "welcomeMeta" | "renderResultActions" | "onExit"> & {
+  onAnswer,
+}: Pick<PlayerShellProps, "portableOffline" | "welcomeMeta" | "renderResultActions" | "onExit" | "onAnswer"> & {
   rt: PlayerRuntime;
   ready: PlayerReady;
 }) {
@@ -50,6 +51,10 @@ export function PlayerReadyView({
     handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark, handleDraftChange, retryHandler,
   } = usePlayerReadyHandlers(rt, ready);
   const goToInputRef = useRef<HTMLInputElement | null>(null);
+  const draftChange = (next: AnswerPayload) => {
+    onAnswer?.(readyQuestion.id);
+    handleDraftChange(next);
+  };
   // Same gates as the on-screen option: a checked practice question or a finished attempt is read-only.
   useEffect(() => {
     // The local retry has its own on-screen controls; runtime keys (F writes a bookmark) stay off.
@@ -61,7 +66,7 @@ export function PlayerReadyView({
       pickOption: (index) => {
         if (submitted || attemptCompleted || reviewingSubmittedAttempt) return;
         const next = pickChoiceAnswer(readyQuestion, draftAnswer, index);
-        if (next) handleDraftChange(next);
+        if (next) draftChange(next);
       },
       toggleFlag: () => void handleToggleBookmark(),
       focusGoTo: () => goToInputRef.current?.focus(),
@@ -106,7 +111,7 @@ export function PlayerReadyView({
 
   const questionBody = (
     <PlayerQuestionBody
-      online={network.online} question={readyQuestion} value={draftAnswer} onChange={handleDraftChange}
+      online={network.online} question={readyQuestion} value={draftAnswer} onChange={draftChange}
       isTrainingMode={isTrainingMode} submitted={submitted} result={lastResult} submitError={submitError}
     />
   );

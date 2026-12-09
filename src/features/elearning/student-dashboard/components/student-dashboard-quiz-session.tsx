@@ -8,6 +8,9 @@ import Button from "@mui/material/Button";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { PlayerShell } from "@/features/lcms/quiz/player/player-shell";
+import { QuizWatermark } from "@/features/lcms/quiz/player/integrity/quiz-watermark";
+import { useQuizIntegrityGuard } from "@/features/lcms/quiz/player/integrity/use-quiz-integrity-guard";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { MUI_BG, MUI_TEXT } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -49,13 +52,17 @@ export function StudentQuizSession({
   copy,
   onBack,
   runtimePortal,
+  student,
 }: {
   /** No id: self-practice ("Tự ôn"), started without an assignment. */
   assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
   copy: DashboardCopy;
   onBack: () => void;
   runtimePortal: "lms" | "elearning";
+  /** Shown in the watermark so a photo of the screen can be traced back to the account. */
+  student?: { name: string; code?: string };
 }) {
+  const { areaRef, confirmLeave, leave, onAnswer, onPhaseChange, stay, submitEvents } = useQuizIntegrityGuard(onBack);
   // Preview: reuse the offline player (local grading) so no server attempt is created or submitted.
   const preview = useIsStudentPreview();
   useEffect(() => {
@@ -124,7 +131,19 @@ export function StudentQuizSession({
           </Box>
         </Toolbar>
       </AppBar>
-      <Box sx={{ px: 0.75, py: 0.75, "@media (min-width: 768px)": { height: "100vh", overflow: "hidden", p: 0 } }}>
+      <Box
+        ref={areaRef}
+        sx={{
+          px: 0.75,
+          py: 0.75,
+          "@media (min-width: 768px)": { height: "100vh", overflow: "hidden", p: 0 },
+          // No selecting/copying question text; answer boxes stay selectable so typing and the caret work.
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          WebkitTouchCallout: "none",
+          "& input, & textarea, & [contenteditable=\"true\"]": { userSelect: "text", WebkitUserSelect: "text" },
+        }}
+      >
         <PlayerShell
           assignmentId={assignment.id}
           quizId={assignment.quizId}
@@ -133,8 +152,21 @@ export function StudentQuizSession({
           runtimePortal={runtimePortal}
           welcomeMeta={{ dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel }}
           onExit={onBack}
+          onPhaseChange={onPhaseChange}
+          onAnswer={onAnswer}
+          submitEvents={submitEvents}
         />
       </Box>
+      {student ? <QuizWatermark name={student.name} code={student.code} /> : null}
+      <ErgConfirmDialog
+        open={confirmLeave}
+        title="Thoát bài làm?"
+        description="Câu trả lời đã được lưu. Bạn có thể quay lại làm tiếp sau."
+        cancelLabel="Ở lại làm bài"
+        confirmLabel="Thoát"
+        onCancel={stay}
+        onConfirm={leave}
+      />
     </Box>
   );
 }

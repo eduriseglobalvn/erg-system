@@ -259,11 +259,11 @@ export function StudentDashboardWorkspaceRuntime() {
   ], [copy.navItems, dashboardProfile.name, locale]);
 
   const backToDashboard = () => setViewState({ type: "dashboard" });
-
+  const quizStudent = { name: dashboardProfile.name || account?.name || "", code: dashboardProfile.studentCode };
   usePageTitle(viewState.type === "quiz" || practiceQuiz ? "Làm bài" : STUDENT_PAGE_TITLES[activePage]);
   if (studentTab.replaced) return <StudentTabReplaced onUseHere={studentTab.claim} />;
 
-  if (practiceQuiz) return <StudentPracticeSession copy={copy} quiz={practiceQuiz} runtimePortal={quizRuntimePortal} onBack={() => setPracticeQuiz(null)} />;
+  if (practiceQuiz) return <StudentPracticeSession copy={copy} quiz={practiceQuiz} runtimePortal={quizRuntimePortal} student={quizStudent} onBack={() => setPracticeQuiz(null)} />;
   if (viewState.type === "quiz" && !currentAssignment) {
     // After a reload the list is still loading: wait for it instead of reporting the assignment missing.
     return studentDashboardQuery.isLoading ? <ContentPendingSkeleton /> : <StudentQuizAssignmentMissing onBack={backToDashboard} />;
@@ -274,7 +274,7 @@ export function StudentDashboardWorkspaceRuntime() {
   }
 
   if (viewState.type === "quiz" && currentAssignment) {
-    return <StudentQuizSession assignment={currentAssignment} copy={copy} runtimePortal={quizRuntimePortal} onBack={backToDashboard} />;
+    return <StudentQuizSession assignment={currentAssignment} copy={copy} runtimePortal={quizRuntimePortal} student={quizStudent} onBack={backToDashboard} />;
   }
 
   const openTierView = (view: TierView | null) => { setTierView(view); setActivePage("ranking"); setViewState({ type: "dashboard" }); };
