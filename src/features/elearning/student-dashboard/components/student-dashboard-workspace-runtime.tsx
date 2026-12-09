@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps } from "react";
 import {
   useMutation,
   useQueryClient,
@@ -25,6 +25,7 @@ import {
   markStudentAnnouncementRead as markStudentAnnouncementReadApi,
 } from "@/features/elearning/student-dashboard/api/student-engagement-api";
 import { DiscussionView } from "@/features/elearning/student-dashboard/components/student-dashboard-discussion-view";
+import { PracticeView, StudentPracticeSession } from "@/features/elearning/student-dashboard/components/student-dashboard-practice-view";
 import { ScoresView } from "@/features/elearning/student-dashboard/components/student-dashboard-scores-view";
 import { StudentRankingSurface, type TierView } from "@/features/elearning/student-dashboard/components/student-ranking-surface";
 import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
@@ -84,6 +85,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const studentPreview = useIsStudentPreview();
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
+  const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["quiz"] | null>(null);
   const [activePage, setActivePage] = useState<StudentPageKey>(() => {
     if (typeof window === "undefined") return "overview";
     return initialStudentPage(window.location.search);
@@ -258,9 +260,10 @@ export function StudentDashboardWorkspaceRuntime() {
 
   const backToDashboard = () => setViewState({ type: "dashboard" });
 
-  usePageTitle(viewState.type === "quiz" ? "Làm bài" : STUDENT_PAGE_TITLES[activePage]);
+  usePageTitle(viewState.type === "quiz" || practiceQuiz ? "Làm bài" : STUDENT_PAGE_TITLES[activePage]);
   if (studentTab.replaced) return <StudentTabReplaced onUseHere={studentTab.claim} />;
 
+  if (practiceQuiz) return <StudentPracticeSession copy={copy} quiz={practiceQuiz} runtimePortal={quizRuntimePortal} onBack={() => setPracticeQuiz(null)} />;
   if (viewState.type === "quiz" && !currentAssignment) {
     // After a reload the list is still loading: wait for it instead of reporting the assignment missing.
     return studentDashboardQuery.isLoading ? <ContentPendingSkeleton /> : <StudentQuizAssignmentMissing onBack={backToDashboard} />;
@@ -307,6 +310,7 @@ export function StudentDashboardWorkspaceRuntime() {
           hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loadingMore={studentDashboardQuery.isPlaceholderData} onLoadMore={loadMoreAssignments}
         />
       ) : null}
+      {activePage === "practice" && account ? <PracticeView accountId={account.id ?? ""} mobile={surface === "mobile-web"} onStart={setPracticeQuiz} /> : null}
       {activePage === "scores" ? <ScoresView assignments={assignments} failed={studentDashboardQuery.isError} hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loading={studentDashboardQuery.isLoading} loadingMore={studentDashboardQuery.isPlaceholderData} mobile={surface === "mobile-web"} profile={dashboardProfile} onLoadMore={loadMoreAssignments} onOpenAssignment={openAssignment} /> : null}
       {activePage === "discussion" ? (
         <DiscussionView
@@ -339,7 +343,7 @@ export function StudentDashboardWorkspaceRuntime() {
           className={boardClass}
           copy={copy}
           profile={dashboardProfile}
-          onHelpOpen={openHelp} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)}
+          onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)}
           onSignOut={handleSignOut}
         />
       ) : null}
@@ -392,5 +396,5 @@ export function StudentDashboardWorkspaceRuntime() {
 
 function initialStudentPage(search: string): StudentPageKey {
   const page = new URLSearchParams(search).get("tab");
-  return page === "assignments" || page === "scores" || page === "discussion" || page === "ranking" || page === "announcements" || page === "account" ? page : "overview";
+  return page === "assignments" || page === "practice" || page === "scores" || page === "discussion" || page === "ranking" || page === "announcements" || page === "account" ? page : "overview";
 }

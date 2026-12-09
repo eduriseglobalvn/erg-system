@@ -670,6 +670,13 @@ export type ElearningAcknowledgeRankMoveMutationVariables = Exact<{
 
 export type ElearningAcknowledgeRankMoveMutation = { readonly acknowledgeRankMove: boolean };
 
+export type ElearningSelfPracticeCatalogQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningSelfPracticeCatalogQuery = { readonly elearning: { readonly selfPracticeCatalog: { readonly xpPerCorrect: number, readonly dailyCap: number, readonly earnedToday: number, readonly quizzes: ReadonlyArray<{ readonly quizId: string, readonly title: string | null, readonly subjectName: string | null, readonly topicName: string | null, readonly questionCount: number }> } } };
+
 export type LmsAttendanceWorkspaceQueryVariables = Exact<{
   input: AttendanceWorkspaceInput;
 }>;

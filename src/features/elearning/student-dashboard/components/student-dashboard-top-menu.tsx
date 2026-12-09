@@ -22,7 +22,7 @@ import { StudentSidebar } from "@/features/elearning/student-dashboard/component
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "scores", "ranking", "discussion", "announcements", "account"]);
+const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "practice", "scores", "ranking", "discussion", "announcements", "account"]);
 
 /** Canvas ".desk": 16px padding and gap around a 232px floating sidebar card (spec 7.0). */
 const DESK_GAP = 16;

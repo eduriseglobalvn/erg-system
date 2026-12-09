@@ -60,6 +60,7 @@ const REASON_NAMES: Record<string, string> = {
   MISSED: "Bỏ bài",
   REDO: "Làm lại đúng hết",
   PET_BONUS: "Thưởng PET",
+  PRACTICE: "Tự ôn",
   SEASON_RESET: "Sang mùa mới",
 };
 
