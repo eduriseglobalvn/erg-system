@@ -10,6 +10,7 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
+import { compareStudentNames } from "@/domain/school/student-name-order";
 import type { StudentGroup } from "@/features/lms/components/student-groups-parts";
 import { ClassCard, DashedEmpty, GroupCard } from "@/features/lms/components/student-groups-mobile-parts";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
@@ -61,7 +62,7 @@ export function StudentGroupsMobile({ classes, createPending, errorMessage, grou
               <GroupCard
                 group={group}
                 key={group.id}
-                memberNames={group.studentIds.flatMap((id) => studentNames.get(id) ?? [])}
+                memberNames={group.studentIds.flatMap((id) => studentNames.get(id) ?? []).sort(compareStudentNames)}
                 onOpen={onOpenGroup ? () => onOpenGroup(group.id) : undefined}
               />
             ))}

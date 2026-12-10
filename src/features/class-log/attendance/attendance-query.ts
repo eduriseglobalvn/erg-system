@@ -6,10 +6,11 @@ import { loadLmsClassWorkspace } from "@/features/lms/api/lms-classroom-api";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 import { createOfflineTeachingCommandAdapter, type OfflineTeachingCommandResult } from "@/features/lms/offline-teaching";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 
 import { loadLessonCurriculum, loadTeacherDayPeriods, saveAttendanceAndLog } from "./attendance-api";
 import { attendanceCommand, attendanceOfflinePolicy, classifyReplayError } from "./attendance-offline";
-import { compareByGivenName, type AttendanceStudent, type LessonLogPeriod, type SaveAttendanceAndLogInput } from "./attendance-model";
+import type { AttendanceStudent, LessonLogPeriod, SaveAttendanceAndLogInput } from "./attendance-model";
 
 export const attendanceQueryKeys = {
   curriculum: (classId: string, subjectId: string) => ["class-log", "curriculum", classId, subjectId] as const,
@@ -33,9 +34,8 @@ export function useRosterQuery(classId: string | undefined) {
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
     queryFn: async ({ signal }): Promise<AttendanceStudent[]> => {
       const workspace = await loadLmsClassWorkspace({ assignmentSize: 1, classId: classId!, size: 100 }, signal);
-      return workspace.students.items
-        .map((student) => ({ id: student.id, name: student.fullName || student.username || student.studentCode || student.id }))
-        .sort(compareByGivenName);
+      const students = workspace.students.items.map((student) => ({ id: student.id, name: student.fullName || student.username || student.studentCode || student.id }));
+      return sortByStudentName(students, (student) => student.name);
     },
     queryKey: attendanceQueryKeys.roster(classId ?? ""),
     staleTime: QUERY_POLICIES.reference.staleTime,

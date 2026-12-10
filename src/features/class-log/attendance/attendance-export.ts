@@ -1,7 +1,9 @@
 import { toast } from "sonner";
 
+import { splitStudentName } from "@/domain/school/student-name-order";
+
 import { markLabels } from "./attendance-copy";
-import { splitStudentName, type AttendanceStudent, type MarkMap } from "./attendance-model";
+import type { AttendanceStudent, MarkMap } from "./attendance-model";
 
 type Cell = string | number;
 

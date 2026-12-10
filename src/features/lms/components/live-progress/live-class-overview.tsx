@@ -5,6 +5,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { formatTimeVi } from "@/domain/formatters/format-date";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 import { QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import {
   countMarks,
@@ -37,7 +38,7 @@ type Props = {
 /** "Cả lớp" (canvas "Bản 2"): three groups by what the teacher has to do, plus the class's hardest questions and a live feed. */
 export function LiveClassOverview({ dueLine, feed, onAllQuestions, onOpen, questions, remind, rows }: Props) {
   const doing = byAttention(rows.filter((row) => row.status === "inprogress"));
-  const notOpened = rows.filter((row) => row.status === "notstarted").sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  const notOpened = sortByStudentName(rows.filter((row) => row.status === "notstarted"), (row) => row.name);
   const handedIn = handedInByScore(rows);
   const hardest = [...questions].filter((q) => q.wrong > 0).sort((a, b) => b.wrong - a.wrong || a.number - b.number).slice(0, 4);
 

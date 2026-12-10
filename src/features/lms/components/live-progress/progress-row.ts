@@ -1,3 +1,4 @@
+import { compareStudentNames } from "@/domain/school/student-name-order";
 import type { LivePresence } from "@/features/lms/components/assignment-progress-live";
 
 export type ProgressStatus = "completed" | "inprogress" | "notstarted";
@@ -53,7 +54,7 @@ export const needsAttention = (row: Pick<StudentProgressRow, "presence" | "statu
 
 /** "Cần chú ý" first, then by name; stable for rows of the same rank. */
 export function byAttention<T extends Pick<StudentProgressRow, "name" | "presence" | "status">>(rows: readonly T[]): T[] {
-  return [...rows].sort((left, right) => attentionRank(left) - attentionRank(right) || left.name.localeCompare(right.name, "vi"));
+  return [...rows].sort((left, right) => attentionRank(left) - attentionRank(right) || compareStudentNames(left.name, right.name));
 }
 
 export function matchesFilter(row: Pick<StudentProgressRow, "presence" | "status">, filter: ProgressFilter) {

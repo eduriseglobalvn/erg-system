@@ -14,6 +14,7 @@ import {
 import { isObject, validateResponse } from "@/lib/validate-response";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { nameInitials } from "@/domain/formatters/format-initials";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 
 export type LmsClassWorkspaceInput = {
   tenantId?: string;
@@ -177,7 +178,7 @@ export function mapClassWorkspaceToStudents(
   const className = classInfo.name || selectedClass?.className || classInfo.id;
   const gradeLabel = gradeLabelFor(classInfo.grade, selectedClass?.gradeLabel);
 
-  return workspace.students.items.map((student, index) => {
+  return sortByStudentName(workspace.students.items.map((student, index) => {
     const status = mapStudentStatus(student.status, index);
     return {
       id: student.id,
@@ -204,7 +205,7 @@ export function mapClassWorkspaceToStudents(
       mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : "Theo dõi tiến độ học tập theo lớp hiện tại.",
       lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : "Chưa có dữ liệu",
     };
-  });
+  }), (student) => student.name);
 }
 
 export function formatDateLabel(value: string) {

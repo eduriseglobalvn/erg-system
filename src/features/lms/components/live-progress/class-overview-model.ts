@@ -1,3 +1,4 @@
+import { compareStudentNames } from "@/domain/school/student-name-order";
 import type { StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 
 export type ScoreTone = "error" | "warning" | "success";
@@ -30,7 +31,7 @@ export const countMarks = (marks: string | undefined, code: string) => (marks ? 
 export function handedInByScore<T extends StudentProgressRow>(rows: readonly T[]): T[] {
   return rows
     .filter((row) => row.status === "completed")
-    .sort((left, right) => (scoreRatio(left) ?? 2) - (scoreRatio(right) ?? 2) || left.name.localeCompare(right.name, "vi"));
+    .sort((left, right) => (scoreRatio(left) ?? 2) - (scoreRatio(right) ?? 2) || compareStudentNames(left.name, right.name));
 }
 
 /** "Điểm trung bình" on the shared scale when every hand-in has the same one, else in percent. */

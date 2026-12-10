@@ -26,6 +26,7 @@ import {
   type QuizQuestionAnalyticsReport,
 } from "@/features/quiz-reports";
 import type { AssignmentRun, ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 import { hasApiBase } from "@/lib/api-client";
 import type { RealtimeStatus } from "@/lib/realtime/realtime-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
@@ -157,7 +158,10 @@ export function HomeworkProgressPage({
     [assignmentReportQuery.data, selectedClass],
   );
   // The roster (every recipient, every page) first: the report can be a partial list.
-  const snapshotRows = graphQlRows.length ? graphQlRows : reportRows;
+  const snapshotRows = useMemo(
+    () => sortByStudentName(graphQlRows.length ? graphQlRows : reportRows, (row) => row.name),
+    [graphQlRows, reportRows],
+  );
   const progressRows = useMemo(
     () => (apiBacked ? snapshotRows.map((row) => withLiveProgress(row, live.rows, live.now, packageIndex)) : fallbackRows),
     [apiBacked, snapshotRows, live.rows, live.now, fallbackRows, packageIndex],
