@@ -37,6 +37,8 @@ export const QUIZ_STATUS_TONE: Record<QuizBankStatus, "success" | "warning" | "n
 };
 
 const isTeacherQuiz = (quiz: QuizBankItem) => quiz.scopeLabel === "Giáo viên";
+type QuizOwner = "system" | "teacher" | "offCurriculum";
+const ownerOf = (quiz: QuizBankItem): QuizOwner => (quiz.offCurriculum ? "offCurriculum" : isTeacherQuiz(quiz) ? "teacher" : "system");
 
 const wideOnly = { display: { xs: "none", md: "table-cell" } } as const;
 
@@ -49,6 +51,7 @@ export function QuizBankPanel({
   isLoading,
   kindCounts,
   onCreateQuiz,
+  onCreateOffCurriculum,
   onDeleteQuiz,
   onKindChange,
   onExportPortable,
@@ -73,6 +76,8 @@ export function QuizBankPanel({
   /** Matches per kind after search, before the kind filter. */
   kindCounts: Record<QuizKindFilter, number>;
   onCreateQuiz: () => void;
+  /** Admin content only: opens the "Bài tập ngoài KCT" create dialog. */
+  onCreateOffCurriculum?: () => void;
   onDeleteQuiz: (quiz: QuizBankItem) => void;
   onExportPortable: (quiz: QuizBankItem) => void;
   onKindChange: (value: QuizKindFilter) => void;
@@ -89,9 +94,10 @@ export function QuizBankPanel({
   title: string;
 }) {
   // The server labels a quiz a teacher built for their own classes; the list opens on the system quizzes.
-  const [owner, setOwner] = useState<"system" | "teacher">("system");
-  const teacherCount = allQuizzes.filter(isTeacherQuiz).length;
-  const quizzes = allQuizzes.filter((quiz) => isTeacherQuiz(quiz) === (owner === "teacher"));
+  const [owner, setOwner] = useState<QuizOwner>("system");
+  const ownerCounts: Record<QuizOwner, number> = { system: 0, teacher: 0, offCurriculum: 0 };
+  allQuizzes.forEach((quiz) => { ownerCounts[ownerOf(quiz)] += 1; });
+  const quizzes = allQuizzes.filter((quiz) => ownerOf(quiz) === owner);
   // A column where every row reads «—» is noise; it returns once the server sends update times.
   const showUpdated = isLoading || quizzes.some((quiz) => formatDateTimeVi(quiz.updatedAt));
   const columnCount = showUpdated ? 8 : 7;
@@ -101,9 +107,14 @@ export function QuizBankPanel({
         title={title}
         meta={[activeSubject.label, activeLevel.label, isLoading ? "" : copy.quizBankMeta(kindCounts.all)].filter(Boolean).join(" · ")}
         actions={
-          <ErgButton startIcon={<AddRoundedIcon />} onClick={onCreateQuiz}>
-            {copy.createQuizFromBank}
-          </ErgButton>
+          <>
+            {onCreateOffCurriculum ? (
+              <ErgButton variant="outlined" onClick={onCreateOffCurriculum}>{copy.offCurriculum.create}</ErgButton>
+            ) : null}
+            <ErgButton startIcon={<AddRoundedIcon />} onClick={onCreateQuiz}>
+              {copy.createQuizFromBank}
+            </ErgButton>
+          </>
         }
       />
       <ErgDataTableShell
@@ -156,7 +167,7 @@ export function QuizBankPanel({
                   <ToggleButton value="train">{copy.quizKind.train}{isLoading ? "" : ` · ${kindCounts.train}`}</ToggleButton>
                   <ToggleButton value="test">{copy.quizKind.test}{isLoading ? "" : ` · ${kindCounts.test}`}</ToggleButton>
                 </ToggleButtonGroup>
-                {teacherCount > 0 || owner === "teacher" ? (
+                {ownerCounts.teacher > 0 || ownerCounts.offCurriculum > 0 || owner !== "system" ? (
                   <ToggleButtonGroup
                     exclusive
                     size="small"
@@ -164,11 +175,12 @@ export function QuizBankPanel({
                     value={owner}
                     aria-label={copy.quizOwnerFilter.label}
                     onChange={(_, value) => {
-                      if (value) setOwner(value as "system" | "teacher");
+                      if (value) setOwner(value as QuizOwner);
                     }}
                   >
-                    <ToggleButton value="system">{copy.quizOwnerFilter.system} · {allQuizzes.length - teacherCount}</ToggleButton>
-                    <ToggleButton value="teacher">{copy.quizOwnerFilter.teacher} · {teacherCount}</ToggleButton>
+                    <ToggleButton value="system">{copy.quizOwnerFilter.system} · {ownerCounts.system}</ToggleButton>
+                    <ToggleButton value="teacher">{copy.quizOwnerFilter.teacher} · {ownerCounts.teacher}</ToggleButton>
+                    <ToggleButton value="offCurriculum">{copy.quizOwnerFilter.offCurriculum} · {ownerCounts.offCurriculum}</ToggleButton>
                   </ToggleButtonGroup>
                 ) : null}
               </Stack>
@@ -219,7 +231,9 @@ export function QuizBankPanel({
                   <TableCell sx={{ maxWidth: 0 }}>
                     <Typography variant="subtitle2" noWrap title={quiz.title}>{quiz.title}</Typography>
                     <Typography variant="caption" component="p" noWrap sx={{ color: t.color.textMuted }}>
-                      {isTeacherQuiz(quiz)
+                      {quiz.offCurriculum
+                        ? [copy.offCurriculum.tag, quiz.collectionLabel].filter(Boolean).join(" · ")
+                        : isTeacherQuiz(quiz)
                         ? `${copy.quizOwnerFilter.teacher}: ${quiz.ownerLabel}`
                         : `${quiz.topicLabels.join(", ") || copy.otherTopic} · ${copy.scopeLabel(quiz.scope)}`}
                     </Typography>

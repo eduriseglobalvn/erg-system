@@ -44,6 +44,12 @@ describe("QuizWelcomeScreen", () => {
     expect(document.body.textContent).not.toMatch(/XP|Hạng|đã nộp/);
   });
 
+  it("shows the assignment duration, not the days left to the due date, as the time limit", () => {
+    setup({ welcomeMeta: { dueAt: new Date(Date.now() + 10 * 86_400_000).toISOString(), timeLimitMinutes: 45 } });
+    expect(screen.getByText("45 phút")).toBeTruthy();
+    expect(screen.queryByText("15 phút")).toBeNull();
+  });
+
   it("offers no theme control and says when a draft was restored", () => {
     setup({ answeredCount: 2, restoredDraft: true });
     expect(screen.queryByRole("combobox")).toBeNull();

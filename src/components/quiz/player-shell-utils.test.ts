@@ -13,7 +13,19 @@ describe("quiz player server clock policy", () => {
       deadlineAt: "2026-06-19T01:30:00.000Z",
       serverStartedAt: "2026-06-19T01:00:00.000Z",
       serverClockOffsetMs: 0,
+      durationMinutes: 30,
     }, 600)).toBe(Date.parse("2026-06-19T01:30:00.000Z"));
+    // No assignment duration: the deadline is only the due date, so the quiz limit from the start still applies (BUG-026).
+    expect(attemptDeadlineMs({
+      deadlineAt: "2026-06-19T05:00:00.000Z",
+      serverStartedAt: "2026-06-19T01:00:00.000Z",
+      serverClockOffsetMs: 0,
+    }, 600)).toBe(Date.parse("2026-06-19T01:10:00.000Z"));
+    expect(attemptDeadlineMs({
+      deadlineAt: "2026-06-19T01:05:00.000Z",
+      serverStartedAt: "2026-06-19T01:00:00.000Z",
+      serverClockOffsetMs: 0,
+    }, 600)).toBe(Date.parse("2026-06-19T01:05:00.000Z"));
     expect(attemptDeadlineMs({
       serverStartedAt: "2026-06-19T01:00:00.000Z",
       serverClockOffsetMs: 0,

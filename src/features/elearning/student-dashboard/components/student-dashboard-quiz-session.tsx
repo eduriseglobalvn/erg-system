@@ -53,7 +53,7 @@ export function StudentQuizSession({
   runtimePortal,
 }: {
   /** No id: self-practice ("Tự ôn"), started without an assignment. */
-  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
+  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
   copy: DashboardCopy;
   onBack: () => void;
   practicePart?: PlayerShellProps["practicePart"];
@@ -135,7 +135,7 @@ export function StudentQuizSession({
           portableOffline={preview}
           practicePart={practicePart}
           runtimePortal={runtimePortal}
-          welcomeMeta={{ dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel }}
+          welcomeMeta={{ dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel, timeLimitMinutes: assignment.estimatedMinutes }}
           onExit={onBack}
         />
       </Box>

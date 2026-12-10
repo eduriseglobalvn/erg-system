@@ -1,6 +1,15 @@
+# LCMS is no longer its own product: send the old host (every path) to LMS so search engines drop it.
+# Cloudflare Tunnel terminates TLS and passes the original Host header, so the target is https.
 server {
     listen 80;
     listen [::]:80;
+    server_name lcms.erg.edu.vn;
+    return 301 https://lms.erg.edu.vn$request_uri;
+}
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
     server_name _;
 
     root /usr/share/nginx/html;

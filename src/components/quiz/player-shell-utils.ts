@@ -11,16 +11,21 @@ export function serverNowMs(session: { serverClockOffsetMs?: number }, nowMs = D
 }
 
 export function attemptDeadlineMs(
-  session: { deadlineAt?: string; serverStartedAt?: string; serverClockOffsetMs?: number; startedAt?: string },
+  session: { deadlineAt?: string; serverStartedAt?: string; serverClockOffsetMs?: number; startedAt?: string; durationMinutes?: number },
   durationSeconds: number,
   /** Portable/offline: fall back to the locally stored start time when the server never started the attempt. */
   localStart = false,
 ) {
-  const explicitDeadline = session.deadlineAt ? Date.parse(session.deadlineAt) : Number.NaN;
-  if (Number.isFinite(explicitDeadline)) return explicitDeadline;
-
   const startedAt = session.serverStartedAt ? Date.parse(session.serverStartedAt) : Number.NaN;
-  if (Number.isFinite(startedAt) && durationSeconds > 0) return startedAt + durationSeconds * 1000;
+  const quizDeadline = Number.isFinite(startedAt) && durationSeconds > 0 ? startedAt + durationSeconds * 1000 : Number.NaN;
+  const explicitDeadline = session.deadlineAt ? Date.parse(session.deadlineAt) : Number.NaN;
+  if (Number.isFinite(explicitDeadline)) {
+    // Assigned without a duration, the server deadline is only the due date: the quiz's own limit still runs from the start (BUG-026).
+    const assignmentTimed = (session.durationMinutes ?? 0) > 0;
+    return !assignmentTimed && Number.isFinite(quizDeadline) ? Math.min(explicitDeadline, quizDeadline) : explicitDeadline;
+  }
+
+  if (Number.isFinite(quizDeadline)) return quizDeadline;
 
   if (localStart && durationSeconds > 0) {
     const localStartedAt = session.startedAt ? Date.parse(session.startedAt) : Number.NaN;

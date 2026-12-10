@@ -2,21 +2,32 @@ import type { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api
 
 type QuestionBankQuizzes = NonNullable<ReturnType<typeof useQuestionBankWorkspaceQuery>["data"]>["quizzes"];
 
+/** Admin packages outside the curriculum (IC3...): one section for every teacher, grouped by their label, last in the list. */
+export const OFF_CURRICULUM_SUBJECT_ID = "off-kct";
+const OFF_CURRICULUM_LABEL = "Bài tập ngoài KCT";
+
 export function buildAvailableSubjects(allQuizzes: QuestionBankQuizzes | undefined) {
   // Only a published quiz has a version to assign; drafts are refused by the server.
   const qbQuizzes = allQuizzes?.filter((quiz) => quiz.status === "ready");
   if (qbQuizzes && qbQuizzes.length > 0) {
     const bySubject = new Map<string, typeof qbQuizzes>();
     for (const q of qbQuizzes) {
-      const sub = q.subjectLabel || "Bài tập chung";
+      // The mapper gives an off-curriculum package a fallback subject; the flag wins over it.
+      const sub = q.offCurriculum ? OFF_CURRICULUM_LABEL : q.subjectLabel || "Bài tập chung";
       if (!bySubject.has(sub)) bySubject.set(sub, []);
       bySubject.get(sub)!.push(q);
     }
+    const offCurriculum = bySubject.get(OFF_CURRICULUM_LABEL);
+    if (offCurriculum) {
+      bySubject.delete(OFF_CURRICULUM_LABEL);
+      bySubject.set(OFF_CURRICULUM_LABEL, offCurriculum);
+    }
     return Array.from(bySubject.entries()).map(([subLabel, quizzes]) => {
-      const subId = quizzes[0]?.subjectId || `sub-${subLabel}`;
+      const isOffCurriculum = subLabel === OFF_CURRICULUM_LABEL && Boolean(quizzes[0]?.offCurriculum);
+      const subId = isOffCurriculum ? OFF_CURRICULUM_SUBJECT_ID : quizzes[0]?.subjectId || `sub-${subLabel}`;
       const byLevel = new Map<string, typeof quizzes>();
       for (const q of quizzes) {
-        const lvl = q.levelLabel || "Cơ bản";
+        const lvl = isOffCurriculum ? q.collectionLabel || "Khác" : q.levelLabel || "Cơ bản";
         if (!byLevel.has(lvl)) byLevel.set(lvl, []);
         byLevel.get(lvl)!.push(q);
       }
@@ -25,10 +36,11 @@ export function buildAvailableSubjects(allQuizzes: QuestionBankQuizzes | undefin
         label: subLabel,
         // Level 1, 2, 3 in order: the map kept whatever order the quizzes arrived in ("Level 3" came first).
         levels: Array.from(byLevel.entries()).sort(([a], [b]) => a.localeCompare(b, "vi", { numeric: true })).map(([lvlLabel, lvlQuizzes]) => {
-          const lvlId = lvlQuizzes[0]?.levelId || `lvl-${lvlLabel}`;
+          // Off-curriculum levels are labels, not curriculum ids: a class's level never auto-selects them.
+          const lvlId = isOffCurriculum ? `${OFF_CURRICULUM_SUBJECT_ID}:${lvlLabel}` : lvlQuizzes[0]?.levelId || `lvl-${lvlLabel}`;
           const byTopic = new Map<string, typeof lvlQuizzes>();
           for (const q of lvlQuizzes) {
-            const top = (q.topicLabels && q.topicLabels[0]) || "Chủ đề học tập";
+            const top = isOffCurriculum ? lvlLabel : (q.topicLabels && q.topicLabels[0]) || "Chủ đề học tập";
             if (!byTopic.has(top)) byTopic.set(top, []);
             byTopic.get(top)!.push(q);
           }

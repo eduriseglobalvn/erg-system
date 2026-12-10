@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -12,6 +12,7 @@ import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import {
   type AssignHomeworkGroupOption,
@@ -334,6 +335,7 @@ export function MobileStudentSelectionList({
 }
 
 function MobilePreviewCard({
+  badge,
   checked,
   checkboxLabel,
   meta,
@@ -341,6 +343,7 @@ function MobilePreviewCard({
   onOpenPreview,
   onToggle,
 }: {
+  badge?: ReactNode;
   checked: boolean;
   checkboxLabel: string;
   meta: string;
@@ -354,6 +357,7 @@ function MobilePreviewCard({
         <AssignmentCheckbox checked={checked} onChange={onToggle} label={checkboxLabel} />
         <ButtonBase onClick={onOpenPreview} sx={{ minWidth: 0, flex: 1, display: "block", textAlign: "left" }}>
           <Typography noWrap component="span" variant="body2" sx={{ display: "block", fontWeight: "fontWeightBold" }}>{name}</Typography>
+          {badge}
           <Typography component="span" variant="caption" sx={{ display: "block", mt: 0.25, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
             {meta}
           </Typography>
@@ -364,6 +368,10 @@ function MobilePreviewCard({
       </Box>
     </Box>
   );
+}
+
+export function CrossClassChip() {
+  return <ErgStatusChip label="Liên lớp" size="small" tone="info" />;
 }
 
 export function MobileAssignmentGroupList({
@@ -386,6 +394,7 @@ export function MobileAssignmentGroupList({
         return (
           <MobilePreviewCard
             key={group.id}
+            badge={group.crossClass ? <CrossClassChip /> : undefined}
             checked={selectedGroupIds.has(group.id)}
             checkboxLabel={`Chọn nhóm ${group.name}`}
             meta={`${group.source} · ${selectedCount}/${group.studentIds.length} học sinh`}

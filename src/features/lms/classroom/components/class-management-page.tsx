@@ -27,6 +27,7 @@ import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/a
 import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import type { ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
 import { gradeBandFor, type GradeBand } from "@/domain/school/grade-band";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 import { assignmentGroups } from "@/features/lms/components/assign-homework-groups";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
@@ -135,7 +136,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
       // Stamp the requested class id so scope filters match what the assign page shows.
       return workspace ? mapClassWorkspaceToStudents(workspace, classroom).map((student) => ({ ...student, classId: classroom.id })) : [];
     });
-    return resolveClassManagementStudents(workspaceStudents, fallbackStudents, apiBacked);
+    return sortByStudentName(resolveClassManagementStudents(workspaceStudents, fallbackStudents, apiBacked), (student) => student.name);
   }, [apiBacked, fallbackStudents, rosterClasses, rosterQueries]);
   const scopeStudents = useMemo(() => {
     if (scopeMode === "grade") {

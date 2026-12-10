@@ -201,4 +201,6 @@ export function useQuizEditorScopeSync({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately limited to quiz switch / list refresh (as before extraction)
   }, [effectiveQuizId, quizItems]);
+
+  return effectiveQuizId ? quizItems?.find((q) => q.id === effectiveQuizId) : undefined;
 }

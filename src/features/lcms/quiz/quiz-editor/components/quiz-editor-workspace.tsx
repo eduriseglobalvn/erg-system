@@ -92,7 +92,9 @@ export function QuizEditorWorkspace({
   const { questionManagerSlides } =
     useQuizEditorSlideViews({ groups });
 
-  useQuizEditorScopeSync({ scope, effectiveQuizId, quizItems, quizTitle: quizProject.info.title });
+  const openQuizMeta = useQuizEditorScopeSync({ scope, effectiveQuizId, quizItems, quizTitle: quizProject.info.title });
+  // "Bài tập ngoài KCT": no topic rail, no moving its questions into a curriculum topic.
+  const standalone = Boolean(openQuizMeta?.offCurriculum);
 
   // "" leaves the open quiz (a topic without one, or Tất cả): the route then drops the stale quizId (B5).
   function openQuiz(targetId: string) {
@@ -116,7 +118,7 @@ export function QuizEditorWorkspace({
     questionEditorOpen,
     onQuizCreated: openQuiz,
   });
-  const list = useQuizList({ scope, quizId: effectiveQuizId, ready: sync.ready, groups, quizProject, selectSlide, openQuiz, openEditor });
+  const list = useQuizList({ scope, quizId: effectiveQuizId, ready: sync.ready, groups, quizProject, selectSlide, openQuiz, openEditor, standalone });
   const levelId = scope.selectedLevel?.id ?? null;
   const usage = useLevelBankQuestions({ subjectId: scope.selectedCourseId, levelId, openQuizId: effectiveQuizId, rows: list.rows });
   const createPackage = useCreatePackage({ subjectId: scope.selectedCourseId, levelId, onCreate: onCreateQuizFromBank });
@@ -140,7 +142,7 @@ export function QuizEditorWorkspace({
   const bankOnly = useBankOnlyQuestions({
     subjectId: scope.selectedCourseId,
     levelId: scope.selectedLevel?.id ?? null,
-    enabled: scope.selectedTopicId === "all" && sync.ready && !list.topicsLoading,
+    enabled: !standalone && scope.selectedTopicId === "all" && sync.ready && !list.topicsLoading,
     topics: list.topics,
     liveSlides: questionManagerSlides,
     createId,
@@ -194,7 +196,7 @@ export function QuizEditorWorkspace({
         isPublishing={isPublishing}
       />
       <Box sx={{ bgcolor: "background.default", display: "flex", flex: 1, gap: 2, minHeight: 0, p: 2 }}>
-        <TopicRail allCount={list.allCount} loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />
+        {standalone ? null : <TopicRail allCount={list.allCount} loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />}
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
           <QuizEditorSyncLayer loadFailed={loadFailed} loadSignedOut={loadSignedOut} onRetry={retry} retrying={retrying} sync={sync}>
             {importNoticeCount > 0 ? (
@@ -207,12 +209,12 @@ export function QuizEditorWorkspace({
             <QuestionTable
               key={scope.selectedTopicId}
               highlightSlideId={addedSlideId}
-              onAssignTopic={(slideId, topic) =>
+              onAssignTopic={standalone ? undefined : (slideId, topic) =>
                 void move.moveTo([slideId], { subjectId: scope.selectedCourseId, levelId: scope.selectedLevel?.id ?? "", topicId: topic.id, topicLabel: topic.label })
               }
               onAdd={() => setAddedSlideId(addBlankQuestion())}
               onImportExcel={excel.openImport}
-              onMove={move.openMove}
+              onMove={standalone ? undefined : move.openMove}
               onDelete={(rows) =>
                 void deleteListQuestions(queryClient, rows, editorState.removeSlides).then((failed) => {
                   if (failed) toast.error(`Chưa xoá được câu hỏi ở ${failed} chủ đề. Hãy thử lại.`);

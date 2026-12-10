@@ -186,7 +186,7 @@ export function useAssignHomeworkController({
     toggleGroupPreviewStudent,
     toggleAllGroupPreviewStudents,
     resetGroupPreviewStudents,
-  } = useGroupTargeting({ apiBacked, targetType, assignmentClass, students, fallbackStudents: classroomStudents });
+  } = useGroupTargeting({ apiBacked, targetType, classes, fallbackStudents: classroomStudents });
 
   const { selectedStudentIds, setSelectedStudentIds, searchQuery, setSearchQuery, handleAssignmentClassChange } =
     useAssignmentClassSelection({

@@ -1,4 +1,5 @@
 import type { PortableRoster } from "@/domain/quiz/types";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 
 export type PortableStudentIdentity = { classCode: string; studentCode: string };
 
@@ -16,7 +17,7 @@ export function parsePortableRoster(value: unknown): PortableRoster | undefined 
       if (typeof entry?.code !== "string" || !entry.code.trim()) return undefined;
       students.push({ code: entry.code.trim(), ...(typeof entry.name === "string" ? { name: entry.name } : {}) });
     }
-    parsed.push({ code: record.code.trim(), ...(typeof record.name === "string" ? { name: record.name } : {}), students });
+    parsed.push({ code: record.code.trim(), ...(typeof record.name === "string" ? { name: record.name } : {}), students: sortByStudentName(students, (student) => student.name ?? student.code) });
   }
   return { classes: parsed };
 }

@@ -41,6 +41,8 @@ export type QuizEditorSummary = {
   currentVersionLabel?: string | null;
   questionCount: number;
   updatedAt?: string | null;
+  /** "Bài tập ngoài KCT": no subject, level or topic; the editor opens it on its own. */
+  offCurriculum?: boolean | null;
 };
 
 export type QuizEditorOption = {
@@ -75,6 +77,9 @@ export type QuizEditorCreateInput = {
   levelId?: string;
   categoryId?: string;
   questionIds?: string[];
+  /** Admin only: a package outside the curriculum; the server refuses it with a subject, level or topic. */
+  offCurriculum?: boolean;
+  collectionLabel?: string;
   idempotencyKey: string;
 };
 
@@ -238,6 +243,7 @@ query LcmsQuizWorkspace($input: QuizWorkspaceInput) {
           currentVersionLabel
           questionCount
           updatedAt
+          offCurriculum
         }
         page
         size
@@ -389,6 +395,8 @@ export async function createQuizEditorQuiz(input: QuizEditorCreateInput): Promis
       levelId: input.levelId,
       categoryId: input.categoryId,
       questionIds: input.questionIds,
+      offCurriculum: input.offCurriculum,
+      collectionLabel: input.collectionLabel,
     }),
     headers: {
       "X-Idempotency-Key": input.idempotencyKey,
