@@ -1,0 +1,19 @@
+query ElearningSelfPracticeTopics($tenantId: String) {
+  elearning {
+    selfPracticeTopics(tenantId: $tenantId) {
+      subjectId
+      subjectName
+      levelId
+      levelName
+      topicId
+      topicName
+      questionCount
+      partCount
+      visible
+    }
+  }
+}
+
+mutation ElearningSetSelfPracticeTopicsVisible($topicIds: [String!]!, $visible: Boolean!, $tenantId: String) {
+  setSelfPracticeTopicsVisible(topicIds: $topicIds, visible: $visible, tenantId: $tenantId)
+}
