@@ -1,17 +1,21 @@
-import BadgeCheck from "@mui/icons-material/VerifiedRounded";
-import Building2 from "@mui/icons-material/BusinessRounded";
-import CheckCircle2 from "@mui/icons-material/CheckCircleRounded";
-import Phone from "@mui/icons-material/PhoneRounded";
 import ShieldCheck from "@mui/icons-material/SecurityRounded";
 import UserRound from "@mui/icons-material/PersonRounded";
+import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
-import LinearProgress from "@mui/material/LinearProgress";
-import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { ProfileLine, ProfileTabButton } from "@/features/profile/components/profile-primitives";
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { DescriptionList, Meter, ProfileCard, ProfileTabButton } from "@/features/profile/components/profile-primitives";
 import type { useProfilePageController } from "@/features/profile/hooks/use-profile-page-controller";
-import { alpha } from "@mui/material/styles";
+import { profileRoleLabel } from "@/features/profile/utils/profile-utils";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+
+export const PROFILE_TABS = [
+  { id: "profile", title: "Thông tin hồ sơ", icon: <UserRound fontSize="small" /> },
+  { id: "security", title: "Bảo mật", icon: <ShieldCheck fontSize="small" /> },
+] as const;
+
+export const profileTabId = (tab: string) => `profile-tab-${tab}`;
+export const profilePanelId = (tab: string) => `profile-panel-${tab}`;
 
 export function ProfileSidebar({
   account,
@@ -23,132 +27,84 @@ export function ProfileSidebar({
   setActiveTab,
   showWorkRoleFields,
 }: ReturnType<typeof useProfilePageController>) {
+  const empty = "Chưa cập nhật";
+  const facts = [
+    ...(showWorkRoleFields
+      ? [
+          { label: "Chức danh", value: form.title || empty },
+          { label: "Bộ phận", value: form.department || empty },
+        ]
+      : []),
+    { label: "Số điện thoại", value: form.phone || empty },
+  ];
+
   return (
-      <Box component="aside" sx={{ height: "fit-content", position: { lg: "sticky" }, top: { lg: 32 } }}>
-        <Paper
-          elevation={0}
-          sx={{
-            bgcolor: "#FFFFFF",
-            border: `1px solid ${ergEnterpriseTokens.color.border}`,
-            borderRadius: "16px",
-            boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 8px 24px -4px rgba(0, 0, 0, 0.04)",
-            p: 2.5,
-          }}
-        >
-          {/* Avatar & Hero Identity */}
-          <Box
-            sx={{
-              bgcolor: "rgba(0, 0, 0, 0.02)",
-              borderRadius: "14px",
-              border: `1px solid ${ergEnterpriseTokens.color.border}`,
-              p: 2.5,
-              textAlign: "center",
-            }}
+    <Box component="aside" sx={{ display: "grid", gap: 2, height: "fit-content", position: { lg: "sticky" }, top: { lg: 32 } }}>
+      <ProfileCard sx={{ p: 2.5 }}>
+        <Box sx={{ alignItems: "center", display: "flex", gap: 1.75 }}>
+          <Avatar
+            alt={form.fullName || "Ảnh đại diện"}
+            src={avatarUrl || undefined}
+            sx={{ bgcolor: ergEnterpriseTokens.color.primarySofter, color: "primary.main", height: 56, width: 56 }}
           >
-            <Box sx={{ display: "inline-block", position: "relative" }}>
-              <Box
-                sx={{
-                  bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
-                  border: "3px solid #FFFFFF",
-                  borderRadius: "50%",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
-                  height: 76,
-                  overflow: "hidden",
-                  width: 76,
-                }}
-              >
-                {avatarUrl ? (
-                  <Box component="img" alt={form.fullName || "Avatar"} src={avatarUrl} sx={{ height: "100%", objectFit: "cover", width: "100%" }} />
-                ) : (
-                  <Box sx={{ alignItems: "center", color: "primary.main", display: "flex", fontSize: "1.4rem", fontWeight: 600, height: "100%", justifyContent: "center", width: "100%" }}>
-                    {initials}
-                  </Box>
-                )}
-              </Box>
-            </Box>
-  
-            <Typography sx={{ color: "text.primary", fontSize: "1.1rem", fontWeight: 600, letterSpacing: "-0.015em", mt: 1.5 }}>
+            <Typography color="inherit" component="span" variant="h4">
+              {initials}
+            </Typography>
+          </Avatar>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography noWrap variant="h6">
               {form.fullName || account?.email || "Tài khoản ERG"}
             </Typography>
-            <Typography noWrap sx={{ color: "text.disabled", fontSize: "0.8rem", mt: 0.25 }}>
+            <Typography color="text.secondary" noWrap variant="body2">
               {account?.email}
             </Typography>
-  
-            <Box
-              sx={{
-                alignItems: "center",
-                bgcolor: alpha(ergEnterpriseTokens.color.success, 0.12),
-                border: `1px solid ${alpha(ergEnterpriseTokens.color.success, 0.22)}`,
-                borderRadius: "9999px",
-                color: "#15803D",
-                display: "inline-flex",
-                fontSize: "0.72rem",
-                fontWeight: 600,
-                gap: 0.5,
-                mt: 1.25,
-                px: 1.25,
-                py: 0.4,
-              }}
-            >
-              <CheckCircle2 sx={{ fontSize: 13 }} />
-              {account?.status === "ACTIVE" ? "Đang hoạt động" : account?.status || "Chưa rõ"}
-            </Box>
-  
-            {/* Profile Completion Bar */}
-            <Box sx={{ bgcolor: "#FFFFFF", borderRadius: `${ergEnterpriseTokens.radius.md}px`, border: `1px solid ${ergEnterpriseTokens.color.border}`, mt: 2, p: 1.5 }}>
-              <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", mb: 0.75 }}>
-                <Typography sx={{ color: "text.disabled", fontSize: "0.72rem", fontWeight: 600 }}>
-                  Hoàn thiện hồ sơ
-                </Typography>
-                <Typography sx={{ color: "primary.main", fontSize: "0.72rem", fontWeight: 600 }}>
-                  {completionPercent}%
-                </Typography>
-              </Box>
-              <LinearProgress
-                value={completionPercent}
-                variant="determinate"
-                sx={{
-                  bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
-                  borderRadius: 9999,
-                  height: 5,
-                  "& .MuiLinearProgress-bar": {
-                    bgcolor: "primary.main",
-                    borderRadius: 9999,
-                  },
-                }}
-              />
-            </Box>
+            <ErgStatusChip label={profileRoleLabel(account, showWorkRoleFields)} sx={{ mt: 0.75 }} tone="info" />
           </Box>
-  
-          {/* Navigation Tabs */}
-          <Box sx={{ display: "grid", gap: 1, mt: 2 }} aria-label="Cài đặt tài khoản">
-            <ProfileTabButton
-              active={activeTab === "profile"}
-              description="Tên, số điện thoại, avatar"
-              icon={<UserRound sx={{ fontSize: 18 }} />}
-              onClick={() => setActiveTab("profile")}
-              title="Thông tin hồ sơ"
-            />
-            <ProfileTabButton
-              active={activeTab === "security"}
-              description="Đổi mật khẩu tài khoản"
-              icon={<ShieldCheck sx={{ fontSize: 18 }} />}
-              onClick={() => setActiveTab("security")}
-              title="Bảo mật"
-            />
+        </Box>
+
+        <Box sx={{ mt: 2.5 }}>
+          <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.75 }}>
+            <Typography color="text.secondary" variant="caption">
+              Hoàn thiện hồ sơ
+            </Typography>
+            <Typography color="text.primary" variant="caption">
+              {completionPercent}%
+            </Typography>
           </Box>
-  
-          {/* Quick Info Lines */}
-          <Box sx={{ display: "grid", gap: 1, mt: 2 }}>
-            {showWorkRoleFields ? (
-              <>
-                <ProfileLine icon={<BadgeCheck sx={{ fontSize: 16 }} />} label="Vai trò" value={form.title || "Chưa cập nhật"} />
-                <ProfileLine icon={<Building2 sx={{ fontSize: 16 }} />} label="Bộ phận" value={form.department || "Chưa cập nhật"} />
-              </>
-            ) : null}
-            <ProfileLine icon={<Phone sx={{ fontSize: 16 }} />} label="Điện thoại" value={form.phone || "Chưa cập nhật"} />
-          </Box>
-        </Paper>
-      </Box>
+          <Meter label="Mức hoàn thiện hồ sơ" tone="primary" value={completionPercent} />
+        </Box>
+
+        <Box sx={{ borderTop: `1px solid ${ergEnterpriseTokens.color.divider}`, mt: 2.5, pt: 0.5 }}>
+          <DescriptionList items={facts} />
+        </Box>
+      </ProfileCard>
+
+      <ProfileCard
+        aria-label="Cài đặt tài khoản"
+        aria-orientation="vertical"
+        onKeyDown={(event) => {
+          // Two tabs only: any arrow key moves to the other one (WAI-ARIA tabs pattern).
+          if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const next = activeTab === "profile" ? "security" : "profile";
+          setActiveTab(next);
+          document.getElementById(profileTabId(next))?.focus();
+        }}
+        role="tablist"
+        sx={{ display: "grid", gap: 0.5, p: 1 }}
+      >
+        {PROFILE_TABS.map((tab) => (
+          <ProfileTabButton
+            active={activeTab === tab.id}
+            icon={tab.icon}
+            id={profileTabId(tab.id)}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            panelId={profilePanelId(tab.id)}
+            title={tab.title}
+          />
+        ))}
+      </ProfileCard>
+    </Box>
   );
 }
