@@ -2,9 +2,15 @@
 import type { LmsStudentGroup } from "@/features/lms/api/lms-assignment-command-api";
 import { classroomStudents } from "@/features/lms/classroom/api/classroom-defaults";
 import type { ClassroomStudent } from "@/domain/school/classroom-types";
+import { matchesStudentName, sortByStudentName } from "@/domain/school/student-name-order";
 
 export function getClassStudents(classId?: string) {
   return classroomStudents.filter((student) => !classId || student.classId === classId);
+}
+
+/** Students matching the search (accents ignored), in class-register order A→Z by given name (BUG-027). */
+export function filterAssignStudents(students: ClassroomStudent[], query: string): ClassroomStudent[] {
+  return sortByStudentName(students.filter((student) => matchesStudentName(student.name, query)), (student) => student.name);
 }
 
 export function resolveAssignHomeworkClassStudents(

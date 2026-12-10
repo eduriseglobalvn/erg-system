@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {
+  filterAssignStudents,
   getClassStudents,
   resolveAssignHomeworkClassStudents,
 } from "@/features/lms/components/assign-homework-student-utils";
@@ -250,11 +251,7 @@ export function useAssignHomeworkController({
   const createAssignmentMutation = useCreateLmsAssignmentMutation({ offline: {} });
 
   const deferredSearchQuery = useDeferredValue(searchQuery);
-  const filteredStudents = useMemo(() => {
-    const term = deferredSearchQuery.trim().toLowerCase();
-    if (!term) return students;
-    return students.filter((s) => s.name.toLowerCase().includes(term));
-  }, [students, deferredSearchQuery]);
+  const filteredStudents = useMemo(() => filterAssignStudents(students, deferredSearchQuery), [students, deferredSearchQuery]);
 
   const allSelected = filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudentIds.has(s.id));
 
