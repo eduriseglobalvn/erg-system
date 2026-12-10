@@ -1,5 +1,6 @@
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
+import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
 import ExtensionRoundedIcon from "@mui/icons-material/ExtensionRounded";
@@ -136,6 +137,13 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         icon: <LeaderboardRoundedIcon />,
         path: "/leaderboard",
         description: "Xem bảng xếp hạng từng lớp và bật hoặc tắt xếp hạng với học sinh.",
+      }),
+      item({
+        id: "admin-self-practice",
+        label: "Tự ôn",
+        icon: <AutoStoriesRoundedIcon />,
+        path: "/self-practice",
+        description: "Chọn chủ đề của khung chương trình mà học sinh được tự ôn.",
       }),
     ],
   },
