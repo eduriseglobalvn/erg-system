@@ -238,7 +238,7 @@ export function LmsAccountPage({ onLoginLogs, onSignedOut }: { onLoginLogs: () =
 
         <Paper variant="outlined">
           <SectionTitle title="Cài đặt thông báo" description="Chọn việc nào được gửi thông báo đẩy tới thiết bị của bạn." />
-          <Box sx={{ p: 2.5 }}>
+          <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
             <NotificationStatus notifications={pushDevice} />
             <Box sx={{ mt: 2 }}><TeacherNotificationSettings /></Box>
           </Box>

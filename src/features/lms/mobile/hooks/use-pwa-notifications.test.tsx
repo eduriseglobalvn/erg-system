@@ -34,9 +34,11 @@ vi.mock("@/features/notifications/api/notification-api", () => ({
 }));
 
 import {
+  enableErrorMessage,
   getPwaNotificationDeviceStorageKey,
   usePwaNotifications,
 } from "@/features/lms/mobile/hooks/use-pwa-notifications";
+import { ApiClientError } from "@/lib/api-client/errors";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -225,6 +227,46 @@ test("on app open a rejected heartbeat registers this browser again for the sign
   expect(mocks.registerNotificationDevice).toHaveBeenCalledWith(expect.objectContaining({ transport: "WEB_PUSH", endpoint }));
   await vi.waitFor(() => expect(result.current.state).toBe("enabled"));
   expect(JSON.parse(window.localStorage.getItem(getPwaNotificationDeviceStorageKey()) ?? "{}")).toMatchObject({ deviceRegistrationId: "device-9" });
+});
+
+test("on app open a device the server dropped as gone takes a fresh Web Push subscription before registering", async () => {
+  // The push service answered 410 for the old endpoint; registering that same endpoint again would loop forever.
+  mocks.fetchWebPushConfig.mockResolvedValue({ enabled: true, provider: "webpush", publicKey: "AQID" });
+  mocks.heartbeatNotificationDevice.mockRejectedValue(new ApiClientError("Notification device not found.", "NOT_FOUND", 404));
+  mocks.registerNotificationDevice.mockResolvedValue({ id: "device-10", lastSeenAt: null });
+  const dead = "https://fcm.googleapis.com/wp/dead";
+  const fresh = "https://fcm.googleapis.com/wp/fresh";
+  window.localStorage.setItem(getPwaNotificationDeviceStorageKey(), JSON.stringify({
+    channel: "webpush",
+    deviceRegistrationId: "device-1",
+    endpoint: dead,
+    permissionState: "granted",
+    portal: "lms",
+    registrationToken: dead,
+    serviceWorkerScope: "/",
+    syncedAt: new Date(0).toISOString(),
+  }));
+  const oldSubscription = { endpoint: dead, toJSON: () => ({ endpoint: dead, keys: { p256dh: "p", auth: "a" } }), unsubscribe: vi.fn(async () => true) };
+  const subscribe = vi.fn(async () => ({ endpoint: fresh, toJSON: () => ({ endpoint: fresh, keys: { p256dh: "p2", auth: "a2" } }) }));
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: { ready: Promise.resolve({ scope: "/", pushManager: { getSubscription: async () => oldSubscription, subscribe } }) },
+  });
+
+  const { result } = renderHook(() => usePwaNotifications());
+  await vi.waitFor(() => expect(mocks.registerNotificationDevice).toHaveBeenCalled());
+
+  expect(oldSubscription.unsubscribe).toHaveBeenCalled();
+  expect(subscribe).toHaveBeenCalled();
+  expect(mocks.registerNotificationDevice).toHaveBeenCalledWith(expect.objectContaining({ endpoint: fresh, keys: { p256dh: "p2", auth: "a2" } }));
+  await vi.waitFor(() => expect(result.current.state).toBe("enabled"));
+  expect(JSON.parse(window.localStorage.getItem(getPwaNotificationDeviceStorageKey()) ?? "{}")).toMatchObject({ deviceRegistrationId: "device-10", endpoint: fresh });
+});
+
+test("turns raw push-service errors into a Vietnamese message", () => {
+  expect(enableErrorMessage(new DOMException("Registration failed - push service error", "AbortError"))).toMatch(/không kết nối được dịch vụ thông báo/);
+  expect(enableErrorMessage(new ApiClientError("boom", "SERVER", 500))).toMatch(/máy chủ/);
+  expect(enableErrorMessage(new Error("x"))).toBe("Chưa bật được thông báo. Vui lòng thử lại.");
 });
 
 function installPushRegistration() {
