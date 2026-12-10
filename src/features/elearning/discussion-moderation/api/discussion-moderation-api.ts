@@ -6,6 +6,8 @@ import type {
   ElearningDiscussionModerationCommentsQueryVariables,
   ElearningDiscussionModerationFeedQuery,
   ElearningDiscussionModerationFeedQueryVariables,
+  ElearningReplyStudentDiscussionAsTeacherMutation,
+  ElearningReplyStudentDiscussionAsTeacherMutationVariables,
   ElearningSetStudentDiscussionHiddenMutation,
   ElearningSetStudentDiscussionHiddenMutationVariables,
 } from "@/lib/api/generated/graphql";
@@ -75,6 +77,16 @@ export async function setDiscussionItemHidden(portal: GraphQlPortal, targetType:
     portal,
     query: DiscussionModerationDocument,
     variables: { input: { hidden, targetId, targetType } },
+  });
+}
+
+/** A teacher/admin answers a student comment; answering a reply lands under its root comment (two levels). */
+export async function replyDiscussionAsTeacher(portal: GraphQlPortal, postId: string, parentCommentId: string, content: string) {
+  return graphQlRequest<ElearningReplyStudentDiscussionAsTeacherMutation, ElearningReplyStudentDiscussionAsTeacherMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningReplyStudentDiscussionAsTeacher",
+    portal,
+    query: DiscussionModerationDocument,
+    variables: { input: { content, idempotencyKey: crypto.randomUUID(), parentCommentId, postId } },
   });
 }
 

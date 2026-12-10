@@ -233,7 +233,7 @@ export const enMessages2 = {
   "player.questionType.hotspot": "Hotspot",
   "player.answerLineCorrect": "Correct answer: {{value}}",
   "player.hotspotAnswerShown": "The correct answer area is highlighted on the image.",
-  "player.clickImagePrompt": "Click the image to place your answer point; drag the pin to move it.",
+  "player.clickImagePrompt": "Click the image to place answer points (as many as needed); drag a pin to move it, click it to remove it.",
   "player.selectPlaceholder": "- Select -",
   "player.noAnswer": "No",
   "player.lectureLabel": "Lecture",

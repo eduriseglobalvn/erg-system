@@ -1,4 +1,4 @@
-import { normalizeAnswerForSubmission } from "@/domain/quiz/quiz";
+import { hotspotPointsOf, normalizeAnswerForSubmission } from "@/domain/quiz/quiz";
 import type { AnswerPayload, Question } from "@/domain/quiz/types";
 
 /** `localClock` (portable/offline only): there is no server, so the device clock is the reference. */
@@ -68,8 +68,7 @@ export function areAnswerPayloadsEqual(left?: AnswerPayload, right?: AnswerPaylo
     recordsEqual(left.judgementResponses, right.judgementResponses) &&
     left.numericValue === right.numericValue &&
     left.essayText === right.essayText &&
-    left.hotspotPoint?.x === right.hotspotPoint?.x &&
-    left.hotspotPoint?.y === right.hotspotPoint?.y
+    JSON.stringify(hotspotPointsOf(left)) === JSON.stringify(hotspotPointsOf(right))
   );
 }
 

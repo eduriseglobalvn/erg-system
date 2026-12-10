@@ -10,12 +10,13 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { toast } from "sonner";
 
-import { ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { loadModerationComments } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
-import { mergeCommentPage } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
+import { DELETED_COMMENT_LABEL, mergeCommentPage } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import type {
   ModerationComment,
@@ -26,6 +27,39 @@ import type {
 
 export type ModerationAction = { kind: "hide" | "show" | "delete"; targetType: ModerationTargetType; targetId: string };
 type OnAction = (action: ModerationAction) => void;
+/** Sends a teacher reply under the root comment `parentId`; resolves when saved (the feed then reloads). */
+export type OnReply = (postId: string, parentId: string, content: string) => Promise<unknown>;
+
+/** "Trả lời" under a student comment opens a small box; the reply is posted under the root comment. */
+function TeacherReplyBox({ onReply, parentId, postId }: { onReply: OnReply; parentId: string; postId: string }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  if (!open) {
+    return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, ml: 5, px: 0.5, typography: "caption" }}>Trả lời</Button>;
+  }
+  async function send() {
+    const content = text.trim();
+    if (!content || sending) return;
+    setSending(true);
+    try {
+      await onReply(postId, parentId, content);
+      setText("");
+      setOpen(false);
+    } catch {
+      // The global mutation toast already reported it; keep the text so the teacher can retry.
+    } finally {
+      setSending(false);
+    }
+  }
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1, pl: { xs: 3, sm: 5 } }}>
+      <ErgTextField autoFocus compact multiline maxRows={6} onChange={(event) => setText(event.target.value)} placeholder="Viết câu trả lời..." slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={text} />
+      <ErgButton disabled={!text.trim()} loading={sending} onClick={() => void send()} size="small" variant="outlined">Gửi</ErgButton>
+      <Button disabled={sending} size="small" variant="text" onClick={() => setOpen(false)}>Huỷ</Button>
+    </Stack>
+  );
+}
 
 function ItemMenu({ hidden, onAction, targetId, targetType }: { hidden: boolean; onAction: OnAction; targetId: string; targetType: ModerationTargetType }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -68,9 +102,13 @@ function Entry({ item, menu, nested, children }: {
         <Avatar sx={{ height: 32, width: 32, typography: "caption" }}>{item.authorInitials || "HV"}</Avatar>
         <Box sx={{ bgcolor: "action.hover", borderRadius: `${ergEnterpriseTokens.radius.card}px`, flex: 1, minWidth: 0, px: 1.5, py: 1 }}>
           <AuthorLine name={item.authorName} createdAt={item.createdAt} hidden={item.hidden} variant="caption" />
-          <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}>{item.content}</Typography>
+          {item.deleted ? (
+            <Typography variant="body2" sx={{ color: "text.secondary", fontStyle: "italic" }}>{DELETED_COMMENT_LABEL}</Typography>
+          ) : (
+            <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}>{item.content}</Typography>
+          )}
         </Box>
-        {menu}
+        {item.deleted ? null : menu}
       </Stack>
       {children}
     </Box>
@@ -84,7 +122,7 @@ function LoadMoreButton({ busy, label, onClick }: { busy: boolean; label: string
 type ReplyPage = { hasMore: boolean; items: Array<ModerationComment | ModerationReply> };
 
 /** One student post with its two comment levels; hidden items stay visible here, dimmed and flagged "Đã ẩn". Older pages load on demand. */
-export function ModerationPostCard({ portal, post, onAction }: { portal: GraphQlPortal; post: ModerationPost; onAction: OnAction }) {
+export function ModerationPostCard({ portal, post, onAction, onReply }: { portal: GraphQlPortal; post: ModerationPost; onAction: OnAction; onReply: OnReply }) {
   const [comments, setComments] = useState<readonly ModerationComment[]>(post.comments);
   const [hasMoreComments, setHasMoreComments] = useState(post.hasMoreComments);
   const [replyPages, setReplyPages] = useState<Record<string, ReplyPage>>({});
@@ -147,6 +185,7 @@ export function ModerationPostCard({ portal, post, onAction }: { portal: GraphQl
                     ))}
                   </Stack>
                 ) : null}
+                {comment.deleted ? null : <TeacherReplyBox onReply={onReply} parentId={comment.id} postId={post.id} />}
               </Entry>
             );
           })}

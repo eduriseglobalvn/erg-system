@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import type { StudentDiscussionComment, StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
+import { DELETED_COMMENT_LABEL } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getReactionTotal, orderThreadReplies } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
 import { HeartButton, threadIconSx, ThreadAvatar } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -55,13 +56,17 @@ function ReplyNode({ actions, comment, nestedUnder, teacherPick }: {
               ) : null}
               <Typography variant="caption" sx={{ color: color.textMuted }}>· {comment.createdAtLabel}</Typography>
             </Box>
-            <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>{comment.content}</Typography>
-            <Box sx={{ alignItems: "center", display: "flex", gap: 1.75 }}>
+            {comment.deleted ? (
+              <Typography variant="body2" sx={{ color: color.textMuted, fontStyle: "italic" }}>{DELETED_COMMENT_LABEL}</Typography>
+            ) : (
+              <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>{comment.content}</Typography>
+            )}
+            {comment.deleted ? null : <Box sx={{ alignItems: "center", display: "flex", gap: 1.75 }}>
               <HeartButton active={comment.viewerReaction !== null} count={getReactionTotal(comment.reactions)} label="Thích bình luận" onClick={() => actions.onHeart(comment.id, comment.viewerReaction ?? "love")} />
               <Button size="small" variant="text" onClick={() => actions.onReplyTo({ id: root.id, name: comment.authorName })} sx={{ color: color.textMuted, minHeight: 0, minWidth: 0, p: 0, typography: "caption", fontWeight: "fontWeightMedium" }}>
                 Trả lời
               </Button>
-            </Box>
+            </Box>}
           </Box>
         </Box>
       </Box>

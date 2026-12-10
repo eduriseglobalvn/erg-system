@@ -36,7 +36,7 @@ export function PetLeftDialog({ pet, left, onClose, onDoAssignments }: Props) {
         <PetFigure hatched species={left.species ?? null} stage={left.stage} size={88} mood="sad" />
         <Stack sx={{ alignSelf: "stretch" }}>
           <Line label={`${name} đã ở với bạn ${left.days} ngày`} value={`tới cấp ${left.stage} ${STAGE_NAMES[left.stage - 1] ?? ""}`} />
-          <Line label="Trứng mới" value={`${pet.warmth}° / ${HATCH_WARMTH}°`} />
+          <Line label="Trứng mới" value={`${pet.warmth} / ${HATCH_WARMTH} nấc`} />
           <Line label="Hạt còn lại" value={`${pet.seeds} hạt, giữ nguyên cho PET sau`} />
           <Line label="Rank và XP" value="Không đổi" />
         </Stack>
