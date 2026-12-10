@@ -12,6 +12,7 @@ import { useI18n } from "@/platform/i18n";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
+import type { HotspotPoint } from "@/domain/quiz/types";
 
 import { clamp, getTouchDistance } from "./hotspot-helpers";
 import { HotspotMarker, HotspotReviewArea } from "./hotspot-marks";
@@ -20,17 +21,25 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const DEFAULT_MOBILE_ZOOM = 1;
 
-type HotspotMobileAnswerProps = Pick<QuestionComponentProps, "question" | "value" | "onChange" | "submitted" | "reviewMode"> & {
-  onPickPoint: (clientX: number, clientY: number, target: HTMLDivElement | null) => void;
+type PickAt = (clientX: number, clientY: number, target: HTMLDivElement | null) => void;
+
+type HotspotMobileAnswerProps = Pick<QuestionComponentProps, "question" | "submitted" | "reviewMode"> & {
+  points: HotspotPoint[];
+  onAddPoint: PickAt;
+  onMovePoint: (index: number, ...at: Parameters<PickAt>) => void;
+  onRemovePoint: (index: number) => void;
+  onClearPoints: () => void;
 };
 
 export function HotspotMobileAnswer({
   question,
-  value,
-  onChange,
   submitted = false,
   reviewMode = false,
-  onPickPoint,
+  points,
+  onAddPoint,
+  onMovePoint,
+  onRemovePoint,
+  onClearPoints,
 }: HotspotMobileAnswerProps) {
   const { t } = useI18n();
   const paceStateUpdate = usePacedStateBatch();
@@ -61,7 +70,7 @@ export function HotspotMobileAnswer({
     setZoom(DEFAULT_MOBILE_ZOOM);
     setOffset({ x: 0, y: 0 });
     if (clearPoint) {
-      onChange({ hotspotPoint: undefined });
+      onClearPoints();
     }
   }
 
@@ -128,10 +137,10 @@ export function HotspotMobileAnswer({
           }}
         >
           <Box component="img" src={question.hotspotImage.url} alt={question.title} sx={{ display: "block", height: "auto", maxHeight: 360, objectFit: "contain", width: "100%" }} />
-          {value.hotspotPoint ? (
-            <HotspotMarker x={value.hotspotPoint.x} y={value.hotspotPoint.y} />
-          ) : null}
-          {!submitted && !value.hotspotPoint ? (
+          {points.map((point, index) => (
+            <HotspotMarker key={index} x={point.x} y={point.y} />
+          ))}
+          {!submitted && points.length === 0 ? (
             <Box sx={{ alignItems: "center", bottom: 10, display: "flex", justifyContent: "center", left: 0, position: "absolute", right: 0 }}>
               <Box component="span" sx={{ typography: "subtitle2", alignItems: "center", bgcolor: "background.paper", border: `1px solid ${tokens.color.border}`, borderRadius: `${tokens.radius.chip}px`, boxShadow: tokens.shadow.float, color: "text.primary", display: "inline-flex", gap: 0.75, px: 1.75, py: 1 }}>
                 <TouchAppRoundedIcon aria-hidden fontSize="small" sx={{ color: "primary.main" }} />
@@ -165,7 +174,7 @@ export function HotspotMobileAnswer({
                     transformOrigin: "center center",
                   }}
                   onClick={(event) => {
-                    onPickPoint(event.clientX, event.clientY, editorImageRef.current);
+                    onAddPoint(event.clientX, event.clientY, editorImageRef.current);
                   }}
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
@@ -177,13 +186,15 @@ export function HotspotMobileAnswer({
                         <HotspotReviewArea key={area.id} area={area} />
                       ))
                     : null}
-                  {value.hotspotPoint ? (
+                  {points.map((point, index) => (
                     <HotspotMarker
-                      x={value.hotspotPoint.x}
-                      y={value.hotspotPoint.y}
-                      onMove={submitted ? undefined : (clientX, clientY) => onPickPoint(clientX, clientY, editorImageRef.current)}
+                      key={index}
+                      x={point.x}
+                      y={point.y}
+                      onMove={submitted ? undefined : (clientX, clientY) => onMovePoint(index, clientX, clientY, editorImageRef.current)}
+                      onRemove={() => onRemovePoint(index)}
                     />
-                  ) : null}
+                  ))}
                 </Box>
               </Box>
             </Box>

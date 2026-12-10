@@ -479,13 +479,15 @@ export function dueLine(dueAt: string | null | undefined, now = Date.now()) {
 type AssignmentProgressRecipient = LmsAssignmentProgressWorkspace["recipients"]["items"][number];
 type AssignmentProgressAttempt = LmsAssignmentProgressWorkspace["attempts"]["items"][number];
 
-function mapAssignmentProgressRows(
+export function mapAssignmentProgressRows(
   workspace: LmsAssignmentProgressWorkspace,
   selectedClass?: ClassroomSnapshot,
 ): StudentProgressRow[] {
   const recipientRows = workspace.recipients.items.map((recipient, index) => {
-    const attempt = recipient.latestAttempt ?? recipient.bestAttempt;
     const status = statusFromRecipient(recipient);
+    // A handed-in student retaking has an empty latest attempt; the row shows the best hand-in (Luyện tập keeps the best).
+    const best = recipient.bestAttempt;
+    const attempt = status === "completed" && statusFromAttempt(best) === "completed" ? best : recipient.latestAttempt ?? best;
     const studentId = recipientStudentId(recipient);
 
     return {

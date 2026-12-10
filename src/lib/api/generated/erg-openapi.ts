@@ -9798,6 +9798,8 @@ export interface components {
             /** Format: int32 */
             readonly attemptLimit?: number;
             readonly classId?: string;
+            /** Format: int32 */
+            readonly copies?: number;
             /** Format: date-time */
             readonly dueAt?: string;
             readonly groupId?: string;

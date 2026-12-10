@@ -15,7 +15,7 @@ describe("pet model", () => {
   });
 
   it("counts days to hatch, stage progress and signed deltas", () => {
-    expect([0, 7, 48, 49, 50].map(daysToHatch)).toEqual([25, 22, 1, 1, 0]);
+    expect([0, 7, 8, 9, 10, 25].map(daysToHatch)).toEqual([5, 2, 1, 1, 0, 0]);
     expect(stageSpan({ growth: 123, stageFrom: 100, nextStageAt: 200 })).toEqual({ done: 23, total: 100 });
     expect(stageSpan({ growth: 1300, stageFrom: 1200, nextStageAt: null })).toBeNull();
     expect(stageProgress({ growth: 120, stageFrom: 60, nextStageAt: 180 })).toBe(50);

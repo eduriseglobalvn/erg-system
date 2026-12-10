@@ -1,7 +1,7 @@
 import { ThemeProvider } from "@mui/material/styles";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ChoiceOption, choiceReviewTag } from "@/components/quiz/questions/choice-option";
 import ergEnterpriseTheme from "@/themes/erg-enterprise-theme";
@@ -14,6 +14,25 @@ describe("ChoiceOption image", () => {
   it("renders the option image", () => {
     render(<ChoiceOption mode="single" onClick={noop} selected={false} image={{ url: "u", alt: "Ảnh A" }}>A</ChoiceOption>);
     expect(screen.getByAltText("Ảnh A")).toBeTruthy();
+  });
+
+  // BUG-038: the image opens enlarged without picking the option, also on a locked review option.
+  it.each([false, true])("opens the image enlarged without picking the option (disabled: %s)", async (disabled) => {
+    const onClick = vi.fn();
+    render(<ChoiceOption disabled={disabled} mode="single" onClick={onClick} selected={false} image={{ url: "u", alt: "Ảnh A" }}>A</ChoiceOption>);
+    fireEvent.click(screen.getByAltText("Ảnh A"));
+    expect(await screen.findByRole("dialog", { name: "Ảnh A" })).toBeTruthy();
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Đóng ảnh" }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("does not pick a locked option", () => {
+    const onClick = vi.fn();
+    render(<ChoiceOption disabled mode="single" onClick={onClick} selected={false}>A</ChoiceOption>);
+    fireEvent.click(screen.getByRole("button"));
+    expect(onClick).not.toHaveBeenCalled();
+    expect(screen.getByRole("button").getAttribute("aria-disabled")).toBe("true");
   });
 });
 

@@ -60,7 +60,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
       open
       onClose={onClose}
       slotProps={{
-        paper: { sx: { borderColor: "divider", borderLeft: 1, display: "flex", flexDirection: "column", height: "100vh", maxWidth: "calc(100vw - 20px)", width: 560 } },
+        paper: { sx: { borderColor: "divider", borderLeft: 1, display: "flex", flexDirection: "column", maxWidth: "calc(100vw - 20px)", width: 560 } },
       }}
     >
       <Box sx={{ bgcolor: "background.default", borderBottom: 1, borderColor: "divider", p: 2 }}>
@@ -158,8 +158,9 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
         </Stack>
       </Box>
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", bgcolor: "background.default", borderColor: "divider", borderTop: 1, justifyContent: "space-between", p: 1.5 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "fontWeightMedium" }}>{student.name} - {student.className}</Typography>
+      {/* flexShrink 0 + safe-area padding keep the actions on screen on phones (BUG-052); the paper fills the visible viewport instead of 100vh, which is taller than the screen on iOS Safari. */}
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", bgcolor: "background.default", borderColor: "divider", borderTop: 1, flexShrink: 0, justifyContent: "space-between", p: 1.5, pb: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+        <Typography variant="body2" color="text.secondary" noWrap sx={{ display: { xs: "none", sm: "block" }, fontWeight: "fontWeightMedium", minWidth: 0 }}>{student.name} - {student.className}</Typography>
         {onResetPassword && student.username ? (
           <ErgButton type="button" variant="outlined" onClick={onResetPassword} sx={{ height: 36, ml: "auto", px: 1.5 }}>
             Cấp lại mật khẩu

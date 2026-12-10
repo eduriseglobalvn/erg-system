@@ -388,7 +388,8 @@ export function MobileAssignmentGroupList({
   selectedStudentIdsByGroup: Record<string, string[]>;
 }) {
   return (
-    <Box sx={{ display: { xs: "grid", md: "none" }, gap: 1.5, bgcolor: "background.default", p: 1.5 }}>
+    // No own padding: the sheet body already pads, so cards line up with the search field (BUG-025).
+    <Box sx={{ display: { xs: "grid", md: "none" }, gap: 1.5, pt: 1.5 }}>
       {groups.map((group) => {
         const selectedCount = selectedStudentIdsByGroup[group.id]?.length ?? group.studentIds.length;
         return (
@@ -468,13 +469,14 @@ export function MobileAssignmentResourceList({
               { display: "block", minHeight: 76, px: 1.5, py: 1.5, textAlign: "left", "&:active": { transform: "scale(0.99)" } },
             ]}
           >
-            <Box component="span" sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
+            <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <AssignmentCheckbox checked={selected} onChange={() => onToggleResource(resource.id)} label={`Chọn ${resource.title}`} />
-              <Typography noWrap component="span" variant="body2" sx={{ display: "block", minWidth: 0, fontWeight: "fontWeightBold" }}>
+              {/* flex 1 leaves no free space for the checkbox auto margin, which pushed it to the middle of the card. */}
+              <Typography noWrap component="span" variant="body2" sx={{ display: "block", flex: 1, minWidth: 0, fontWeight: "fontWeightBold" }}>
                 {resource.title}
               </Typography>
             </Box>
-            <Typography component="span" variant="caption" sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", gap: 0.75, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
+            <Typography component="span" variant="caption" sx={{ mt: 0.5, pl: 3.5, display: "flex", flexWrap: "wrap", gap: 0.75, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
               <Box component="span" sx={resourceTagSx}>{resource.levelLabel}</Box>
               <Box component="span" sx={resourceTagSx}>{resource.topicLabel}</Box>
               <Box component="span" sx={resourceTagSx}>{resource.durationLabel}</Box>

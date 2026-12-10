@@ -36,7 +36,7 @@ export function lpProgress(lp: number, tier: TierKey = "go"): number {
   return cap === null ? 1 : Math.min(1, Math.max(0, lp / cap));
 }
 
-/** Where a full division of XP takes the student: the next division up, or (after a promotion series) division 4 of the next tier (Kim cương 1 -> Cao thủ). */
+/** Where a full division of XP takes the student: the next division up, or division 4 of the next tier (from Bạch kim after a promotion series; Kim cương 1 -> Cao thủ). */
 export function nextRankStep(tier: TierKey, division: number | null | undefined): { tier: TierKey; division: number | null } | null {
   if (tier === "ct") return null;
   // Every tier below Cao thủ has a division; a missing one reads as the lowest (4) rather than as Cao thủ.
@@ -58,7 +58,7 @@ const REASON_NAMES: Record<string, string> = {
   LATE: "Nộp trễ",
   RUSHED: "Nộp vội",
   MISSED: "Bỏ bài",
-  REDO: "Làm lại đúng hết",
+  REDO: "Làm lại, giảm 10%",
   PET_BONUS: "Thưởng PET",
   PRACTICE: "Tự ôn",
   SEASON_RESET: "Sang mùa mới",

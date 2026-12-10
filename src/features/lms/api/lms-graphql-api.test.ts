@@ -57,6 +57,16 @@ test("uses submitted and recipient counts from the homework list", () => {
   expect(run).toMatchObject({ recipientCount: 4, submittedCount: 1, completionRate: 25, kind: "testing" });
 });
 
+test("puts the newest assignment first", () => {
+  const runs = mapAssignmentsToRuns([
+    { id: "old", createdAt: "2026-06-01T08:00:00+07:00", dueAt: "2026-06-02T08:00:00+07:00" },
+    { id: "undated" },
+    { id: "new", createdAt: "2026-06-10T08:00:00Z", dueAt: "2026-07-01T08:00:00Z" },
+    { id: "mid", startAt: "2026-06-05T08:00:00Z" },
+  ]);
+  expect(runs.map((run) => run.id)).toEqual(["new", "mid", "old", "undated"]);
+});
+
 test("maps class workspace students into classroom students", () => {
   const workspace: LmsClassWorkspace = {
     tenantId: "erg",

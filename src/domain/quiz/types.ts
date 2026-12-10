@@ -282,6 +282,8 @@ export type AnswerPayload = {
   judgementResponses?: Record<string, string>;
   essayText?: string;
   hotspotPoint?: HotspotPoint;
+  /** BUG-022: every point the learner placed (one per correct area); `hotspotPoint` stays the first, for older readers. */
+  hotspotPoints?: HotspotPoint[];
 };
 
 export type AnswerResult = {
