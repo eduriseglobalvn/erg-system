@@ -7,11 +7,12 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
 import { MobileAssignmentResourceList } from "@/features/lms/components/assign-homework-parts";
 import { MobileFormSection, MobileRowText, mobileCardSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
+import { COPIES_HINT, MAX_ASSIGN_COPIES, clampCopies } from "@/features/lms/components/assignment-kind";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-/** N8 section 1: the chosen exercise (with "Đổi") and the assignment title the API requires. */
+/** N8 section 1: the chosen exercise (with "Đổi") and how many copies to assign; the server names them after the topic. */
 export function ResourceSection({ model }: { model: AssignHomeworkController }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const resources = model.selectedLevel?.topics.flatMap((topic) => topic.items) ?? [];
@@ -31,12 +32,13 @@ export function ResourceSection({ model }: { model: AssignHomeworkController }) 
         <ErgButton onClick={() => setPickerOpen(true)} size="small" variant="text">Đổi</ErgButton>
       </Box>
       <ErgTextField
-        label="Tên bài tập"
-        onChange={(event) => model.setTitle(event.target.value)}
-        placeholder="Nhập tên bài tập"
-        required
+        helperText={COPIES_HINT}
+        label="Số lần giao"
+        onChange={(event) => model.setCopies(clampCopies(event.target.value))}
         size="small"
-        value={model.title}
+        slotProps={{ htmlInput: { max: MAX_ASSIGN_COPIES, min: 1 } }}
+        type="number"
+        value={model.copies}
       />
 
       <MobileBottomSheet description={model.selectedResourceLabel} onOpenChange={setPickerOpen} open={pickerOpen} title="Chọn bài">

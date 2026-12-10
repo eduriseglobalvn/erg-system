@@ -24,8 +24,6 @@ import { useGradeTargeting } from "@/features/lms/components/assign-homework-con
 import { useGroupTargeting } from "@/features/lms/components/assign-homework-controller/use-group-targeting";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile/hooks/use-lms-mobile-breakpoint";
 import { type AssignmentKind, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
-import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 
@@ -55,8 +53,8 @@ export function useAssignHomeworkController({
   const [step, setStep] = useState(1);
   const isMobile = useLmsMobileBreakpoint("(max-width: 767px)");
   const apiBacked = hasApiBase();
-  // null = not typed yet: the name follows the class picked until the teacher edits it.
-  const [typedTitle, setTitle] = useState<string | null>(null);
+  // The server names each assignment after its topic; N > 1 copies become "<topic> (1)".."(N)".
+  const [copies, setCopies] = useState(1);
   const subject = "Tiếng Anh";
   // Open from now: a fixed 08:00 locked out classes assigned before 8 a.m. (issue #132).
   const [startDate, setStartDate] = useState(() => {
@@ -78,7 +76,6 @@ export function useAssignHomeworkController({
   const [validationError, setValidationError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const assignmentClass = classes.find((classroom) => classroom.id === assignmentClassId) ?? selectedClass ?? classes[0];
-  const title = typedTitle ?? ["Bài tập", assignmentClass?.className, "ngày", formatDateVi(todayInput())].filter(Boolean).join(" ");
   const getFallbackStudentsForClass = (classId?: string, className?: string) => {
     const directStudents = getClassStudents(classId);
     if (directStudents.length > 0) return directStudents;
@@ -293,9 +290,7 @@ export function useAssignHomeworkController({
         : targetType === "group" && selectedAssignmentGroupIds.size === 0 ? "Vui lòng chọn ít nhất một nhóm học tập."
           : "";
   // One-page (mobile) form: the first reason the assignment cannot be sent yet, "" when ready.
-  const formError = !title.trim()
-    ? "Vui lòng nhập tên bài tập."
-    : targetError || (selectedResourceIds.size === 0 ? "Vui lòng chọn ít nhất một bài tập." : "");
+  const formError = targetError || (selectedResourceIds.size === 0 ? "Vui lòng chọn ít nhất một bài tập." : "");
 
   const kind =
     pickedKind ??
@@ -306,10 +301,6 @@ export function useAssignHomeworkController({
     );
 
   const handleNext = () => {
-    if (!title.trim()) {
-      setValidationError("Vui lòng nhập tên bài tập trước khi tiếp tục.");
-      return;
-    }
     if (targetError) {
       setValidationError(targetError);
       return;
@@ -331,17 +322,22 @@ export function useAssignHomeworkController({
   // The server numbers a create by its first quiz (quizIds = the picked set in pick order) against every visible assignment.
   const previewQuizId = [...selectedResourceIds][0] ?? "";
   const previewClassId = assignmentClass?.id ?? "";
-  const previewTitle = useDebouncedValue(title.trim(), 400);
   const reassignPreviewQuery = useQuery({
-    queryKey: lmsAssignmentReadQueryKeys.reassignPreview(previewClassId, previewQuizId, previewTitle),
-    queryFn: ({ signal }) => loadReassignPreview(previewClassId, previewQuizId, previewTitle, signal),
-    enabled: apiBacked && targetType === "class" && Boolean(previewClassId && previewQuizId && previewTitle),
+    queryKey: lmsAssignmentReadQueryKeys.reassignPreview(previewClassId, previewQuizId),
+    queryFn: ({ signal }) => loadReassignPreview(previewClassId, previewQuizId, signal),
+    enabled: apiBacked && targetType === "class" && Boolean(previewClassId && previewQuizId),
     placeholderData: keepPreviousData,
     staleTime: QUERY_POLICIES.transactional.staleTime,
     meta: { silent: true },
     refetchOnWindowFocus: false,
   });
-  const reassignPreview = targetType === "class" && previewQuizId ? reassignPreviewQuery.data : undefined;
+  // The preview is for one copy to the whole class; several copies are numbered (1)..(N) by the server instead.
+  const reassignPreview = targetType === "class" && previewQuizId && copies === 1 ? reassignPreviewQuery.data : undefined;
+  const firstPicked = previewQuizId
+    ? availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items))).find((i) => i.id === previewQuizId)
+    : undefined;
+  // What the toast calls the assignment; the stored name is the server's (topic, else quiz title).
+  const displayTitle = firstPicked?.topicLabel || firstPicked?.title || "Bài tập";
   const selectedResourceLabel = formatSelectedResourceLabel(selectedResourceCount);
 
   const handleSubjectChange = (subjectId: string) => {
@@ -364,18 +360,14 @@ export function useAssignHomeworkController({
         next.delete(resourceId);
       } else {
         next.add(resourceId);
-        if (!title.trim()) {
-          const allItems = availableSubjects.flatMap((s) => s.levels.flatMap((l) => l.topics.flatMap((t) => t.items)));
-          const found = allItems.find((i) => i.id === resourceId);
-          if (found) setTitle(found.title);
-        }
       }
       return next;
     });
   };
 
   const handleFinish = useAssignHomeworkSubmit({
-    title,
+    displayTitle,
+    copies,
     selectedResourceIds,
     setValidationError,
     setIsSubmitting,
@@ -407,8 +399,8 @@ export function useAssignHomeworkController({
     onCreateAssignment,
     step,
     setStep,
-    title,
-    setTitle,
+    copies,
+    setCopies,
     startDate,
     setStartDate,
     endDate,

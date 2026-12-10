@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignmentKindOf, packageAssignmentKind, reassignNotice } from "./assignment-kind";
+import { assignmentKindOf, clampCopies, packageAssignmentKind, reassignNotice } from "./assignment-kind";
 
 describe("packageAssignmentKind", () => {
   it("defaults to Kiểm tra only when every picked package is a test", () => {
@@ -25,18 +25,28 @@ describe("reassignNotice", () => {
     expect(reassignNotice(undefined, "9A9")).toBeNull();
   });
 
-  it("names the second assign 2 and the untouched first one 1", () => {
-    const notice = reassignNotice({ earlierCount: 1, nextTitle: "Bài tập 9A9 2", firstRenamedTo: "Bài tập 9A9 1" }, "9A9");
-    expect(notice?.heading).toBe("Gói này đã giao cho lớp 9A9 một lần");
-    expect(notice?.nextTitle).toBe("Bài tập 9A9 2");
-    expect(notice?.body).toContain("Bài đã giao trước đổi tên thành Bài tập 9A9 1.");
-    expect(notice?.body).toContain("học sinh đã làm bài 1 vẫn phải làm bài 2");
+  it("names the second assign (2) and leaves the first one as it is", () => {
+    const notice = reassignNotice({ earlierCount: 1, nextTitle: "Unit 1: Family (2)", firstRenamedTo: null }, "9A9");
+    expect(notice?.heading).toBe("Chủ đề này đã giao cho lớp 9A9 một lần");
+    expect(notice?.nextTitle).toBe("Unit 1: Family (2)");
+    expect(notice?.body).not.toContain("đổi tên");
+    expect(notice?.body).toContain("học sinh đã làm bài trước vẫn phải làm bài 2");
   });
 
   it("uses the server's count and number for any number of earlier assignments", () => {
-    const notice = reassignNotice({ earlierCount: 73, nextTitle: "Bài tập 9A9 75", firstRenamedTo: null }, "9A9");
-    expect(notice?.heading).toBe("Gói này đã giao cho lớp 9A9 73 lần");
+    const notice = reassignNotice({ earlierCount: 73, nextTitle: "Unit 1: Family (75)", firstRenamedTo: null }, "9A9");
+    expect(notice?.heading).toBe("Chủ đề này đã giao cho lớp 9A9 73 lần");
     expect(notice?.body).not.toContain("đổi tên");
     expect(notice?.body).toContain("vẫn phải làm bài 75");
+  });
+});
+
+describe("clampCopies", () => {
+  it("keeps the copies a whole number from 1 to the server's 20", () => {
+    expect(clampCopies("3")).toBe(3);
+    expect(clampCopies("")).toBe(1);
+    expect(clampCopies("0")).toBe(1);
+    expect(clampCopies("2.6")).toBe(3);
+    expect(clampCopies("99")).toBe(20);
   });
 });
