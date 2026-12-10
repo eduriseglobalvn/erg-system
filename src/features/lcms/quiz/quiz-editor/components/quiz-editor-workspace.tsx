@@ -27,6 +27,7 @@ import { useBankOnlyQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use
 import { deleteListQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/delete-list-questions";
 import { useMoveQuestions } from "@/features/lcms/quiz/quiz-editor/hooks/use-move-questions";
 import { useQuizList } from "@/features/lcms/quiz/quiz-editor/hooks/use-quiz-list";
+import { useTopicCommands } from "@/features/lcms/quiz/quiz-editor/hooks/use-topic-commands";
 import { useI18n } from "@/platform/i18n";
 import type { CreateQuizFromBankOptions } from "@/features/lcms/create-quiz-from-bank";
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
@@ -122,6 +123,7 @@ export function QuizEditorWorkspace({
   const levelId = scope.selectedLevel?.id ?? null;
   const usage = useLevelBankQuestions({ subjectId: scope.selectedCourseId, levelId, openQuizId: effectiveQuizId, rows: list.rows });
   const createPackage = useCreatePackage({ subjectId: scope.selectedCourseId, levelId, onCreate: onCreateQuizFromBank });
+  const topicCommands = useTopicCommands({ subjectId: scope.selectedCourseId, levelId, topicCount: list.topics.length });
   const move = useMoveQuestions({
     subject: scope.questionBankSubjects.find((subject) => subject.id === scope.selectedCourseId),
     levelId: scope.selectedLevel?.id ?? null,
@@ -196,7 +198,7 @@ export function QuizEditorWorkspace({
         isPublishing={isPublishing}
       />
       <Box sx={{ bgcolor: "background.default", display: "flex", flex: 1, gap: 2, minHeight: 0, p: 2 }}>
-        {standalone ? null : <TopicRail allCount={list.allCount} loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />}
+        {standalone ? null : <TopicRail allCount={list.allCount} commands={topicCommands} loading={list.topicsLoading} onSelect={list.selectTopic} rows={list.topics} selectedTopicId={scope.selectedTopicId} />}
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
           <QuizEditorSyncLayer loadFailed={loadFailed} loadSignedOut={loadSignedOut} onRetry={retry} retrying={retrying} sync={sync}>
             {importNoticeCount > 0 ? (
