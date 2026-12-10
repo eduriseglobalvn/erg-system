@@ -8,7 +8,6 @@ import Button from "@mui/material/Button";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { PlayerShell } from "@/features/lcms/quiz/player/player-shell";
-import { QuizWatermark } from "@/features/lcms/quiz/player/integrity/quiz-watermark";
 import { useQuizIntegrityGuard } from "@/features/lcms/quiz/player/integrity/use-quiz-integrity-guard";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { MUI_BG, MUI_TEXT } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
@@ -54,7 +53,6 @@ export function StudentQuizSession({
   onBack,
   practicePart,
   runtimePortal,
-  student,
 }: {
   /** No id: self-practice ("Tự ôn"), started without an assignment. */
   assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
@@ -62,8 +60,6 @@ export function StudentQuizSession({
   onBack: () => void;
   practicePart?: PlayerShellProps["practicePart"];
   runtimePortal: "lms" | "elearning";
-  /** Shown in the watermark so a photo of the screen can be traced back to the account. */
-  student?: { name: string; code?: string };
 }) {
   const { areaRef, confirmLeave, leave, onAnswer, onPhaseChange, stay, submitEvents } = useQuizIntegrityGuard(onBack);
   // Preview: reuse the offline player (local grading) so no server attempt is created or submitted.
@@ -161,7 +157,6 @@ export function StudentQuizSession({
           submitEvents={submitEvents}
         />
       </Box>
-      {student ? <QuizWatermark name={student.name} code={student.code} /> : null}
       <ErgConfirmDialog
         open={confirmLeave}
         title="Thoát bài làm?"
