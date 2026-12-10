@@ -24,3 +24,12 @@ export async function listMyLoginSessions(signal?: AbortSignal) {
   });
   return response.items;
 }
+
+export function revokeMyLoginSession(sessionId: string) {
+  return apiRequest<unknown>(API_ENDPOINTS.account.session(sessionId), { method: "DELETE", portal: "lms" });
+}
+
+/** Signs out every device except this one. */
+export function logoutOtherDevices() {
+  return apiRequest<{ revokedSessions: number }>(API_ENDPOINTS.auth.logoutOthers, { method: "POST" });
+}

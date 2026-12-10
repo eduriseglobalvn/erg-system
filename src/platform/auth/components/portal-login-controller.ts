@@ -135,6 +135,8 @@ export function getFriendlyAuthErrorMessage(error: unknown, fallback: string) {
     // Any other 429 is load (nginx limit, AUTH_PASSWORD_HASH_BUSY), not this account's attempts.
     if (error.status === 429) return rateLimitMessage(error) ?? fallback;
     if (error.status === 401) return "Email, mã học sinh hoặc mật khẩu chưa đúng. Kiểm tra lại rồi thử lần nữa.";
+    // The server text names the limit (4 devices for a student) and what to do next.
+    if (error.code === "DEVICE_LIMIT_EXCEEDED") return error.message || "Tài khoản đang đăng nhập trên quá nhiều thiết bị. Hãy đăng xuất ở một thiết bị cũ, hoặc nhờ giáo viên chủ nhiệm duyệt thiết bị này.";
     if (error.code === "AUTH_LOGIN_IN_PROGRESS") return "Một tab khác đang xử lý đăng nhập cho tài khoản này. Vui lòng chờ một chút rồi thử lại.";
     return error.message || fallback;
   }

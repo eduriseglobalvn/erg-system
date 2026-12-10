@@ -8,6 +8,7 @@ describe("anti-cheat note", () => {
   it("names only the non-zero counters, in a fixed order", () => {
     expect(integrityNote({ uniformClickCount: 1, pasteBlockedCount: 2, fastAnswerCount: 0, unknown: 9 })).toBe("dán bị chặn 2 · click đều bất thường 1");
     expect(integrityNote({ focusLostCount: 0 })).toBe("");
+    expect(integrityNote({ otherDeviceCount: 1 })).toBe("mở trên thiết bị khác (nghi làm hộ) 1");
     expect(integrityNote(undefined)).toBe("");
   });
 });

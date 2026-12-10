@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
     login: "/api/v1/auth/login" satisfies ContractPath,
     logout: "/api/v1/auth/logout" satisfies ContractPath,
     logoutAll: "/api/v1/auth/logout-all" satisfies ContractPath,
+    logoutOthers: "/api/v1/auth/logout-others" satisfies ContractPath,
     refresh: "/api/v1/auth/refresh" satisfies ContractPath,
     session: path("/api/v1/auth/session"),
   },
@@ -194,6 +195,11 @@ export const API_ENDPOINTS = {
     studentCredentialReset: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/reset-credential`),
     studentLoginLock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-lock`),
     studentLoginUnlock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/unlock`),
+    studentDevices: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices`),
+    studentDevice: (classId: string, studentId: string, deviceId: string) =>
+      path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices/${encodeApiPathSegment(deviceId)}`),
+    studentDeviceApprove: (classId: string, studentId: string, deviceId: string) =>
+      path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices/${encodeApiPathSegment(deviceId)}/approve`),
     studentGroups: "/api/v1/lms/student-groups" satisfies ContractPath,
     studentGroup: (groupId: string) => path(`/api/v1/lms/student-groups/${encodeApiPathSegment(groupId)}`),
     educationUnits: "/api/v1/lms/education-units" satisfies ContractPath,
