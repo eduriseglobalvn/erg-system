@@ -13,6 +13,7 @@ import { useQuizIntegrityGuard } from "@/features/lcms/quiz/player/integrity/use
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { MUI_BG, MUI_TEXT } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import type { PlayerShellProps } from "@/features/lcms/quiz/player/player-shell-props";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 
 export function StudentQuizAssignmentMissing({ onBack }: { onBack: () => void }) {
@@ -51,6 +52,7 @@ export function StudentQuizSession({
   assignment,
   copy,
   onBack,
+  practicePart,
   runtimePortal,
   student,
 }: {
@@ -58,6 +60,7 @@ export function StudentQuizSession({
   assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
   copy: DashboardCopy;
   onBack: () => void;
+  practicePart?: PlayerShellProps["practicePart"];
   runtimePortal: "lms" | "elearning";
   /** Shown in the watermark so a photo of the screen can be traced back to the account. */
   student?: { name: string; code?: string };
@@ -149,6 +152,7 @@ export function StudentQuizSession({
           quizId={assignment.quizId}
           title={assignment.title}
           portableOffline={preview}
+          practicePart={practicePart}
           runtimePortal={runtimePortal}
           welcomeMeta={{ dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel, timeLimitMinutes: assignment.estimatedMinutes }}
           onExit={onBack}
