@@ -23,8 +23,8 @@ import { EmployeeRolesTab } from "@/features/employee-management/components/empl
 import { EmployeeSessionsTab } from "@/features/employee-management/components/employee-detail/sessions-tab";
 import { PurgeEmployeeDialog } from "@/features/employee-management/components/employee-list/purge-employee-dialog";
 import { isPlatformAdmin } from "@/features/rbac/lib/can";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 type ConfirmAction = "STATUS" | "RESET" | null;
 
@@ -243,7 +243,7 @@ export function EmployeeDetailDrawer({
               {temporaryCredential ? (
                 <Box
                   sx={{
-                    bgcolor: alpha(ergEnterpriseTokens.color.warning, 0.08),
+                    bgcolor: ergAlpha(ergEnterpriseTokens.color.warning, 0.08),
                     border: `1px solid rgba(255, 149, 0, 0.3)`,
                     borderRadius: "14px",
                     mb: 2.5,

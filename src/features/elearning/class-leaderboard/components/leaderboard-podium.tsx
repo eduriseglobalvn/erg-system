@@ -15,6 +15,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { medalColor } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const t = ergEnterpriseTokens;
 const NEAR_XP = 50;
@@ -66,21 +67,21 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
         const coin = phone ? 28 : 40;
         return (
           <Box key={entry.studentId} sx={{ alignItems: "center", display: "flex", flexDirection: "column", gap: "2px", minWidth: 0, textAlign: "center" }}>
-            {first ? <WorkspacePremiumRoundedIcon sx={{ color: t.medal.gold, filter: `drop-shadow(0 3px 0 ${alpha(color, 0.6)})`, height: { xs: 30, md: 40 }, mb: "-4px", position: "relative", width: { xs: 30, md: 40 }, zIndex: 1 }} /> : (
-              <Box aria-hidden sx={{ background: `radial-gradient(circle at 32% 28%, ${t.color.surface} 0, ${alpha(color, 0.5)} 38%, ${color} 100%)`, borderRadius: "50%", boxShadow: `0 ${phone ? 3 : 4}px 0 ${alpha(color, 0.75)}`, color: t.color.surface, display: "grid", height: coin, mb: phone ? 0.75 : 1.25, placeItems: "center", typography: phone ? "caption" : "h5", width: coin }}>{entry.rank}</Box>
+            {first ? <WorkspacePremiumRoundedIcon sx={{ color: t.medal.gold, filter: `drop-shadow(0 3px 0 ${ergAlpha(color, 0.6)})`, height: { xs: 30, md: 40 }, mb: "-4px", position: "relative", width: { xs: 30, md: 40 }, zIndex: 1 }} /> : (
+              <Box aria-hidden sx={{ background: `radial-gradient(circle at 32% 28%, ${t.color.surface} 0, ${ergAlpha(color, 0.5)} 38%, ${color} 100%)`, borderRadius: "50%", boxShadow: `0 ${phone ? 3 : 4}px 0 ${ergAlpha(color, 0.75)}`, color: t.color.surface, display: "grid", height: coin, mb: phone ? 0.75 : 1.25, placeItems: "center", typography: phone ? "caption" : "h5", width: coin }}>{entry.rank}</Box>
             )}
-            <Avatar sx={{ bgcolor: alpha(color, 0.16), border: `${phone ? 2 : first ? 4 : 3}px solid ${t.color.surface}`, boxShadow: `0 0 0 ${phone ? 2 : first ? 4 : 3}px ${color}${first ? `, 0 0 0 ${phone ? 8 : 12}px ${alpha(t.podium.confetti.gold, 0.22)}` : ""}`, boxSizing: "border-box", color: look.ink, height: avatar, typography: first ? "h3" : "h5", width: avatar }}>{getInitials(name)}</Avatar>
+            <Avatar sx={{ bgcolor: ergAlpha(color, 0.16), border: `${phone ? 2 : first ? 4 : 3}px solid ${t.color.surface}`, boxShadow: `0 0 0 ${phone ? 2 : first ? 4 : 3}px ${color}${first ? `, 0 0 0 ${phone ? 8 : 12}px ${alpha(t.podium.confetti.gold, 0.22)}` : ""}`, boxSizing: "border-box", color: look.ink, height: avatar, typography: first ? "h3" : "h5", width: avatar }}>{getInitials(name)}</Avatar>
             {emblem ? <Box sx={{ mt: phone ? 0.5 : 0.75 }}><ErgRankEmblem tier={emblem} size={phone ? 20 : 28} /></Box> : null}
             <Typography noWrap variant={phone ? "subtitle2" : first ? "h5" : "h6"} sx={{ color: entry.isViewer ? "primary.main" : "text.primary", maxWidth: "100%", mt: phone ? 0.75 : 1.25 }}>{name}</Typography>
             <Typography component="p" variant={phone ? "h5" : first ? "h1" : "h2"} sx={{ fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>{formatViNumber(entry.xp)}{phone ? null : <Typography component="span" variant="caption" sx={{ color: "text.secondary", ml: 0.25 }}>XP</Typography>}</Typography>
             {phone ? null : <Note entry={entry} next={fourth} />}
             <Box sx={{ mt: phone ? 1 : 1.5, width: "100%" }}>
               <Box aria-hidden sx={{ background: look.lid, borderRadius: "6px 6px 0 0", height: phone ? 20 : 30, mb: "-1px", mx: phone ? 0.5 : 0.75, transform: `perspective(${phone ? 260 : 380}px) rotateX(52deg)`, transformOrigin: "bottom" }} />
-              <Box sx={{ alignItems: "center", background: look.face, borderRadius: "0 0 4px 4px", boxShadow: `inset 0 -10px 18px ${alpha(t.color.text, 0.06)}`, color: look.ink, display: "flex", flexDirection: "column", gap: 1, height: front, pt: phone ? 1 : 1.75, ...(phone ? { typography: "h1" } : t.type.display) }}>
+              <Box sx={{ alignItems: "center", background: look.face, borderRadius: "0 0 4px 4px", boxShadow: `inset 0 -10px 18px ${ergAlpha(t.color.text, 0.06)}`, color: look.ink, display: "flex", flexDirection: "column", gap: 1, height: front, pt: phone ? 1 : 1.75, ...(phone ? { typography: "h1" } : t.type.display) }}>
                 {entry.rank}
-                {phone ? null : <Box component="span" sx={{ alignItems: "center", bgcolor: alpha(t.color.surface, 0.8), borderRadius: `${t.radius.chip}px`, display: "inline-flex", gap: 0.5, height: 24, px: 1.25, typography: "caption" }}><MilitaryTechRoundedIcon sx={{ fontSize: t.size.iconSm }} />{BADGE[entry.rank as 1 | 2 | 3]}</Box>}
+                {phone ? null : <Box component="span" sx={{ alignItems: "center", bgcolor: ergAlpha(t.color.surface, 0.8), borderRadius: `${t.radius.chip}px`, display: "inline-flex", gap: 0.5, height: 24, px: 1.25, typography: "caption" }}><MilitaryTechRoundedIcon sx={{ fontSize: t.size.iconSm }} />{BADGE[entry.rank as 1 | 2 | 3]}</Box>}
               </Box>
-              <Box aria-hidden sx={{ background: `radial-gradient(ellipse, ${alpha(t.color.text, 0.14)}, ${alpha(t.color.text, 0)} 70%)`, borderRadius: "50%", height: phone ? 10 : 16, mt: "-2px", mx: "auto", width: "96%" }} />
+              <Box aria-hidden sx={{ background: `radial-gradient(ellipse, ${ergAlpha(t.color.text, 0.14)}, ${ergAlpha(t.color.text, 0)} 70%)`, borderRadius: "50%", height: phone ? 10 : 16, mt: "-2px", mx: "auto", width: "96%" }} />
             </Box>
           </Box>
         );

@@ -6,8 +6,8 @@ import Typography from "@mui/material/Typography";
 import { toast } from "sonner";
 
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function OneTimePasswordView({ email, oneTimePassword }: { email: string; oneTimePassword: string }) {
   return (
@@ -15,8 +15,8 @@ export function OneTimePasswordView({ email, oneTimePassword }: { email: string;
       <Alert
         severity="success"
         sx={{
-          bgcolor: alpha(ergEnterpriseTokens.color.success, 0.08),
-          border: `1px solid ${alpha(ergEnterpriseTokens.color.success, 0.25)}`,
+          bgcolor: ergAlpha(ergEnterpriseTokens.color.success, 0.08),
+          border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.success, 0.25)}`,
           borderRadius: "12px",
           color: appleDesign.colors.greenText,
           fontSize: "0.825rem",
@@ -28,8 +28,8 @@ export function OneTimePasswordView({ email, oneTimePassword }: { email: string;
       <Alert
         severity="warning"
         sx={{
-          bgcolor: alpha(ergEnterpriseTokens.color.warning, 0.08),
-          border: `1px solid ${alpha(ergEnterpriseTokens.color.warning, 0.25)}`,
+          bgcolor: ergAlpha(ergEnterpriseTokens.color.warning, 0.08),
+          border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.warning, 0.25)}`,
           borderRadius: "12px",
           color: appleDesign.colors.amberText,
         }}
@@ -72,7 +72,7 @@ export function OneTimePasswordView({ email, oneTimePassword }: { email: string;
             fontWeight: 600,
             textTransform: "none",
             "&:hover": {
-              bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.16),
+              bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.16),
             },
           }}
         >

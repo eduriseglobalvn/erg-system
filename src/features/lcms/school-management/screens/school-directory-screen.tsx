@@ -34,7 +34,8 @@ import { isWorkingSchool, type SchoolDraft } from "@/features/lcms/school-manage
 import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const AVATAR_GRADIENTS = [
   { bg: "linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 100%)", color: "#3730A3" },
@@ -63,15 +64,15 @@ function getSchoolAvatarStyle(name?: string | null) {
 
 const statusMeta = {
   active: {
-    bg: alpha(ergEnterpriseTokens.color.success, 0.12),
-    border: alpha(ergEnterpriseTokens.color.success, 0.22),
+    bg: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
+    border: ergAlpha(ergEnterpriseTokens.color.success, 0.22),
     color: "#15803D",
     dot: ergEnterpriseTokens.color.success,
     label: "Đang vận hành",
   },
   onboarding: {
-    bg: alpha(ergEnterpriseTokens.color.warning, 0.12),
-    border: alpha(ergEnterpriseTokens.color.warning, 0.22),
+    bg: ergAlpha(ergEnterpriseTokens.color.warning, 0.12),
+    border: ergAlpha(ergEnterpriseTokens.color.warning, 0.22),
     color: "#B45309",
     dot: ergEnterpriseTokens.color.warning,
     label: "Đang triển khai",
@@ -160,7 +161,7 @@ export default function SchoolDirectoryScreen() {
           sx={{
             bgcolor: ergEnterpriseTokens.color.primary,
             borderRadius: "11px",
-            boxShadow: `0 2px 8px ${alpha(ergEnterpriseTokens.color.primary, 0.28)}`,
+            boxShadow: `0 2px 8px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.28)}`,
             fontSize: "0.875rem",
             fontWeight: 600,
             px: 2.5,
@@ -169,7 +170,7 @@ export default function SchoolDirectoryScreen() {
             transition: "all 0.15s ease",
             "&:hover": {
               bgcolor: ergEnterpriseTokens.color.primaryHover,
-              boxShadow: `0 4px 14px ${alpha(ergEnterpriseTokens.color.primary, 0.38)}`,
+              boxShadow: `0 4px 14px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.38)}`,
               transform: "translateY(-1px)",
             },
             "&:active": {
@@ -192,7 +193,7 @@ export default function SchoolDirectoryScreen() {
       >
         <MetricCard
           icon={<BusinessRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.primary, 0.08)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
           iconColor={ergEnterpriseTokens.color.primary}
           label="Tổng số trường"
           value={workingSchools.length}
@@ -200,7 +201,7 @@ export default function SchoolDirectoryScreen() {
         />
         <MetricCard
           icon={<CheckCircleRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.success, 0.1)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.1)}
           iconColor={ergEnterpriseTokens.color.success}
           label="Đang vận hành"
           value={activeCount}
@@ -208,7 +209,7 @@ export default function SchoolDirectoryScreen() {
         />
         <MetricCard
           icon={<HourglassTopRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.warning, 0.1)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.1)}
           iconColor={ergEnterpriseTokens.color.warning}
           label="Đang triển khai"
           value={onboardingCount}
@@ -280,7 +281,7 @@ export default function SchoolDirectoryScreen() {
                   "&:hover fieldset": { borderColor: "rgba(0, 0, 0, 0.18)" },
                   "&.Mui-focused fieldset": {
                     borderColor: ergEnterpriseTokens.color.primary,
-                    boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+                    boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
                   },
                 },
               },
@@ -358,7 +359,7 @@ export default function SchoolDirectoryScreen() {
                       sx={{
                         cursor: "pointer",
                         transition: "background-color 0.12s ease",
-                        "&:hover": { bgcolor: `${alpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
+                        "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
                         "& td": { borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.4 },
                       }}
                     >
@@ -411,8 +412,8 @@ export default function SchoolDirectoryScreen() {
                         <Box
                           component="span"
                           sx={{
-                            bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.07),
-                            border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.16)}`,
+                            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.07),
+                            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.16)}`,
                             borderRadius: "6px",
                             color: ergEnterpriseTokens.color.primary,
                             fontSize: "0.76rem",
@@ -507,7 +508,7 @@ export default function SchoolDirectoryScreen() {
                             color: ergEnterpriseTokens.color.textMuted,
                             transition: "all 0.15s ease",
                             "&:hover": {
-                              bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.1),
+                              bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.1),
                               color: ergEnterpriseTokens.color.primary,
                             },
                           }}

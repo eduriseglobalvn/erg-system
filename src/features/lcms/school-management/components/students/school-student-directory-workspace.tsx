@@ -30,7 +30,7 @@ import { getAvatarStyle, getInitials, statusMeta } from "@/features/lcms/school-
 import { StudentProfileDrawer } from "@/features/lcms/school-management/components/students/school-student-directory/student-profile-drawer";
 import { tableHeadCellSx } from "@/features/lcms/school-management/components/students/school-student-directory/table-head-cell-sx";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSchool }) {
   const [selectedGrade, setSelectedGrade] = useState("all");
@@ -73,7 +73,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
           <AppleMetricCard
             icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
             iconColor={ergEnterpriseTokens.color.primary}
-            iconBg={alpha(ergEnterpriseTokens.color.primary, 0.08)}
+            iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
             label={`Người học · ${scopeLabel}`}
             value={total}
             subtext="Học sinh trong phạm vi"
@@ -81,7 +81,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
           <AppleMetricCard
             icon={<MenuBookRoundedIcon sx={{ fontSize: 20 }} />}
             iconColor="#15803D"
-            iconBg={alpha(ergEnterpriseTokens.color.success, 0.12)}
+            iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.12)}
             label="Đã gán môn học"
             value={`${assigned}/${total}`}
             subtext={`${Math.round((assigned / (total || 1)) * 100)}% đã được xếp môn`}
@@ -89,7 +89,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
           <AppleMetricCard
             icon={<WarningAmberRoundedIcon sx={{ fontSize: 20 }} />}
             iconColor={atRisk ? "#B45309" : "#15803D"}
-            iconBg={atRisk ? alpha(ergEnterpriseTokens.color.warning, 0.12) : alpha(ergEnterpriseTokens.color.success, 0.12)}
+            iconBg={atRisk ? ergAlpha(ergEnterpriseTokens.color.warning, 0.12) : ergAlpha(ergEnterpriseTokens.color.success, 0.12)}
             label="Cần hỗ trợ"
             value={atRisk}
             subtext={atRisk ? "Cần giáo viên lưu ý" : "Tất cả học sinh ổn định"}
@@ -126,7 +126,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                 </Typography>
                 <Box
                   sx={{
-                    bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                    bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                     borderRadius: "9999px",
                     color: ergEnterpriseTokens.color.primary,
                     fontSize: "0.72rem",
@@ -178,7 +178,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                       bgcolor: "#FFFFFF",
                       "& fieldset": {
                         borderColor: ergEnterpriseTokens.color.primary,
-                        boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+                        boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
                       },
                     },
                   },
@@ -200,7 +200,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                     "&:hover fieldset": { borderColor: "rgba(0, 0, 0, 0.18)" },
                     "&.Mui-focused fieldset": {
                       borderColor: ergEnterpriseTokens.color.primary,
-                      boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+                      boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
                     },
                   },
                 }}
@@ -240,7 +240,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                       sx={{
                         cursor: "pointer",
                         transition: "background-color 0.12s ease",
-                        "&:hover": { bgcolor: `${alpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
+                        "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
                       }}
                     >
                       {/* Code Cell */}
@@ -299,7 +299,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                         <Box sx={{ alignItems: "center", display: "inline-flex", gap: 0.75 }}>
                           <Box
                             sx={{
-                              bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.06),
+                              bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.06),
                               borderRadius: "6px",
                               color: ergEnterpriseTokens.color.primary,
                               fontSize: "0.78rem",
@@ -320,8 +320,8 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                       <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.35 }}>
                         <Box
                           sx={{
-                            bgcolor: student.subjectIds.length ? alpha(ergEnterpriseTokens.color.primary, 0.08) : alpha(ergEnterpriseTokens.color.warning, 0.08),
-                            border: `1px solid ${student.subjectIds.length ? alpha(ergEnterpriseTokens.color.primary, 0.18) : alpha(ergEnterpriseTokens.color.warning, 0.18)}`,
+                            bgcolor: student.subjectIds.length ? ergAlpha(ergEnterpriseTokens.color.primary, 0.08) : ergAlpha(ergEnterpriseTokens.color.warning, 0.08),
+                            border: `1px solid ${student.subjectIds.length ? ergAlpha(ergEnterpriseTokens.color.primary, 0.18) : ergAlpha(ergEnterpriseTokens.color.warning, 0.18)}`,
                             borderRadius: "9999px",
                             color: student.subjectIds.length ? ergEnterpriseTokens.color.primary : "#B45309",
                             display: "inline-flex",

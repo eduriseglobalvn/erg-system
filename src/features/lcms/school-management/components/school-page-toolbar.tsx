@@ -9,7 +9,7 @@ import { useSchoolManagementContext } from "@/features/lcms/school-management/co
 import { isWorkingSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function SchoolPageToolbar({
   action,
@@ -95,7 +95,7 @@ export function SchoolPageToolbar({
                     "&:hover fieldset": { borderColor: "rgba(0, 0, 0, 0.22)" },
                     "&.Mui-focused fieldset": {
                       borderColor: ergEnterpriseTokens.color.primary,
-                      boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+                      boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
                     },
                   },
                 }}
@@ -110,8 +110,8 @@ export function SchoolPageToolbar({
               <Box
                 sx={{
                   alignItems: "center",
-                  bgcolor: alpha(ergEnterpriseTokens.color.success, 0.1),
-                  border: `1px solid ${alpha(ergEnterpriseTokens.color.success, 0.22)}`,
+                  bgcolor: ergAlpha(ergEnterpriseTokens.color.success, 0.1),
+                  border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.success, 0.22)}`,
                   borderRadius: "9999px",
                   color: "#15803D",
                   display: "inline-flex",
@@ -136,7 +136,7 @@ export function SchoolPageToolbar({
         <Box
           sx={{
             alignItems: "center",
-            bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.025),
+            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.025),
             borderTop: "1px solid rgba(0, 0, 0, 0.05)",
             display: "flex",
             flexWrap: "wrap",
@@ -147,8 +147,8 @@ export function SchoolPageToolbar({
         >
           <Box
             sx={{
-              bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
-              border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.18)}`,
+              bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+              border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.18)}`,
               borderRadius: "6px",
               color: ergEnterpriseTokens.color.primary,
               fontSize: "0.72rem",

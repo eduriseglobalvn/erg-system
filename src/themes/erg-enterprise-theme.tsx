@@ -1,4 +1,5 @@
-import { alpha, createTheme } from "@mui/material/styles";
+import { alpha, createTheme, type Theme } from "@mui/material/styles";
+import { ergAlpha, ergSchemes, type ErgSchemeId } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/500.css";
@@ -14,40 +15,55 @@ const fast = (property: string) => `${property} ${duration.fast}ms ${easing.stan
 type TintColor = "success" | "warning" | "error" | "info";
 const tintColors = new Set<string>(["success", "warning", "error", "info"]);
 
-export const ergEnterpriseTheme = createTheme({
+const themes = new Map<ErgSchemeId, Theme>();
+
+/** MUI theme of one colour scheme. The palette takes the scheme's real colours (MUI does maths on them); component overrides use the tokens, which follow the scheme through CSS variables. */
+export function createErgTheme(id: ErgSchemeId = "light"): Theme {
+  const cached = themes.get(id);
+  if (cached) return cached;
+  const theme = buildErgTheme(id);
+  themes.set(id, theme);
+  return theme;
+}
+
+function buildErgTheme(id: ErgSchemeId) {
+  const scheme = ergSchemes[id];
+  const c = scheme.color;
+  return createTheme({
   palette: {
+    mode: scheme.dark ? "dark" : "light",
     primary: {
-      main: t.color.primary,
-      dark: t.color.primaryHover,
-      light: "#4D9BEB",
-      contrastText: "#FFFFFF",
+      main: c.primary,
+      dark: c.primaryHover,
+      ...(id === "light" ? { light: "#4D9BEB" } : {}),
+      contrastText: c.onPrimary,
     },
     error: {
-      main: t.color.danger,
-      dark: t.color.brandRedHover,
-      light: t.color.dangerSoft,
+      main: c.danger,
+      dark: c.brandRedHover,
+      light: c.dangerSoft,
     },
     success: {
-      main: t.color.success,
-      light: t.color.successSoft,
+      main: c.success,
+      light: c.successSoft,
     },
     warning: {
-      main: t.color.warning,
-      light: t.color.warningSoft,
+      main: c.warning,
+      light: c.warningSoft,
     },
     info: {
-      main: t.color.info,
-      light: t.color.infoSoft,
+      main: c.info,
+      light: c.infoSoft,
     },
     background: {
-      default: t.color.surfaceSubtle,
-      paper: t.color.surface,
+      default: c.surfaceSubtle,
+      paper: c.surface,
     },
-    divider: t.color.border,
+    divider: c.border,
     text: {
-      primary: t.color.text,
-      secondary: t.color.textMuted,
-      disabled: t.color.textSoft,
+      primary: c.text,
+      secondary: c.textMuted,
+      disabled: c.textSoft,
     },
   },
   // shape.borderRadius stays 8: it is the multiplier for every numeric sx borderRadius in the app.
@@ -185,7 +201,7 @@ export const ergEnterpriseTheme = createTheme({
           backgroundColor: t.color.surface,
           color: t.color.text,
           "&:hover": {
-            borderColor: alpha(t.color.primary, 0.42),
+            borderColor: ergAlpha(t.color.primary, 0.42),
             backgroundColor: t.color.primarySofter,
           },
         },
@@ -445,7 +461,7 @@ export const ergEnterpriseTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: t.radius.sm,
-          backgroundColor: "rgba(15, 23, 42, 0.08)",
+          backgroundColor: t.color.skeleton,
         },
       },
     },
@@ -463,6 +479,9 @@ export const ergEnterpriseTheme = createTheme({
       },
     },
   },
-});
+  });
+}
+
+export const ergEnterpriseTheme = createErgTheme();
 
 export default ergEnterpriseTheme;

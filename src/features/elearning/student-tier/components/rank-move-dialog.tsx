@@ -18,6 +18,7 @@ import { useAcknowledgeRankMove, useMyRank, useSelectFrame } from "@/features/el
 import { asTier, formatLpDelta, unseenChanges } from "@/features/elearning/student-tier/tier-format";
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 // Fixed confetti, as in the design: colour, left %, top %, rotation.
 const CONFETTI = [
@@ -38,7 +39,7 @@ function BackdropGhost() {
           <Box sx={{ ...ghostCard, flex: 1 }} />
         </Box>
       </Box>
-      <Box sx={{ bgcolor: alpha(t.color.text, 0.38), inset: 0, position: "absolute" }} />
+      <Box sx={{ bgcolor: ergAlpha(t.color.text, 0.38), inset: 0, position: "absolute" }} />
     </Box>
   );
 }

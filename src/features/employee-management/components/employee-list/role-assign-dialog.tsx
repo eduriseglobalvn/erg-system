@@ -13,8 +13,8 @@ import {
 } from "@/features/employee-management/components/apple-ui-tokens";
 import { assignableRoleValue } from "@/features/rbac/lib/exclusive-roles";
 import type { AssignableRole } from "@/features/rbac/api/rbac-api";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function RoleAssignDialog({
   onClose,
@@ -88,7 +88,7 @@ export function RoleAssignDialog({
             <MenuItem
               key={role.id}
               value={assignableRoleValue(role)}
-              sx={{ borderRadius: "8px", mx: 0.5, my: 0.35, py: 1, "&.Mui-selected": { bgcolor: `${alpha(ergEnterpriseTokens.color.primary, 0.08)} !important` } }}
+              sx={{ borderRadius: "8px", mx: 0.5, my: 0.35, py: 1, "&.Mui-selected": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.08)} !important` } }}
             >
               <Typography sx={{ color: appleDesign.colors.textPrimary, fontSize: "0.85rem", fontWeight: 600 }}>{role.label}</Typography>
             </MenuItem>

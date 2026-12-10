@@ -74,6 +74,7 @@ import { StudentDashboardOverviewSurface } from "@/features/elearning/student-da
 import { useAnnouncementPopup } from "@/features/elearning/student-dashboard/hooks/use-announcement-popup";
 import { useDashboardSurface } from "@/features/elearning/student-dashboard/hooks/use-dashboard-surface";
 import { useElearningViewerAccount } from "@/features/elearning/student-dashboard/hooks/use-elearning-viewer-account";
+import { useStudentTheme } from "@/themes/student-theme-store";
 import { useStudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import { useStudentDiscussion } from "@/features/elearning/student-dashboard/hooks/use-student-discussion";
 
@@ -95,6 +96,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const [account, setAccount] = useElearningViewerAccount();
   // A teacher previewing the student portal is not a student session.
   const studentTab = useSingleStudentTab(studentPreview ? null : account?.id);
+  const studentTheme = useStudentTheme(studentPreview ? undefined : account?.id);
   const fixtureMode = runtimeFixturesEnabled();
   const apiEnabled = hasApiBase() && !fixtureMode;
   const tenantId = getDefaultTenantId();
@@ -339,9 +341,8 @@ export function StudentDashboardWorkspaceRuntime() {
       {activePage === "account" ? (
         <AccountView
           account={account}
-          className={boardClass}
-          copy={copy}
-          profile={dashboardProfile}
+          className={boardClass} copy={copy}
+          profile={dashboardProfile} theme={studentTheme}
           onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)}
           onSignOut={handleSignOut}
         />

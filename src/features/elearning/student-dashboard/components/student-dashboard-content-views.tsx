@@ -26,6 +26,8 @@ import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/s
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import { StudentChangePasswordDialog } from "@/features/elearning/student-dashboard/components/student-change-password-dialog";
+import { StudentThemePicker } from "@/features/elearning/student-dashboard/components/student-theme-picker";
+import type { StudentThemeChoice } from "@/themes/student-theme-store";
 import { PageHeader, SectionCard, MetricCard, AssignmentListItem, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 
 /** Desktop overview (mockup hoc-sinh-tong-quan): to-do first, border-only cards, one contained button (the most urgent row). */
@@ -119,7 +121,7 @@ export function AnnouncementsView({ announcements, copy, selectedAnnouncementId 
 const accountCardSx = { border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, boxShadow: "none", p: { xs: 2, md: 3 } };
 
 /** Student account (mockup hoc-sinh-tai-khoan): one narrow column, school-issued facts; a student may change the password here (never forced to). */
-export function AccountView({ account, className, copy, profile, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: { account: ElearningViewerSession | null; /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */ className: string; copy: DashboardCopy; profile: StudentDashboardProfile; /** Phones reach the help guide from here (the bottom nav stays as it is). */ onHelpOpen?: () => void; /** Phones reach "Tự ôn" from here (no dock slot). */ onPracticeOpen?: () => void; /** Phones reach "Điểm số" from here (no dock slot). */ onScoresOpen?: () => void; onSignIn: () => void; onSignOut: () => void; /** Phones reach "Rank của bạn" (H15m) from here. */ onTierOpen?: () => void; }) {
+export function AccountView({ account, className, copy, profile, theme, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: { account: ElearningViewerSession | null; /** "Giao diện" picker; shown while `pickerOpen`. */ theme?: { choice: StudentThemeChoice; onChange: (next: StudentThemeChoice) => void; pickerOpen: boolean }; /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */ className: string; copy: DashboardCopy; profile: StudentDashboardProfile; /** Phones reach the help guide from here (the bottom nav stays as it is). */ onHelpOpen?: () => void; /** Phones reach "Tự ôn" from here (no dock slot). */ onPracticeOpen?: () => void; /** Phones reach "Điểm số" from here (no dock slot). */ onScoresOpen?: () => void; onSignIn: () => void; onSignOut: () => void; /** Phones reach "Rank của bạn" (H15m) from here. */ onTierOpen?: () => void; }) {
   const isGuest = !account;
   const name = nameWithoutTags(account?.name ?? profile.name);
   const isStudentSession = account?.viewerKind === "student";
@@ -167,6 +169,7 @@ export function AccountView({ account, className, copy, profile, onHelpOpen, onP
           <StudentChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} portal={account?.learnerPortal} />
         </Paper>
       )}
+      {theme?.pickerOpen && !isGuest ? <StudentThemePicker choice={theme.choice} onChange={theme.onChange} sx={accountCardSx} /> : null}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ flexWrap: "wrap" }}>
         {isGuest ? (
           <Button variant="contained" startIcon={<LogIn />} onClick={onSignIn}>{copy.signIn}</Button>

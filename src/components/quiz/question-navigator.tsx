@@ -1,10 +1,10 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import { alpha } from "@mui/material/styles";
 import { useEffect, useRef } from "react";
 
 import { questionGridLayout, type GridSurface } from "@/components/quiz/question-grid-layout";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export type QuestionCellState = "done" | "current" | "todo" | "correct" | "wrong" | "skipped";
 export type QuestionCell = { index: number; state: QuestionCellState; flagged: boolean; hidden?: boolean; answered?: boolean; current?: boolean };
@@ -26,7 +26,7 @@ const stateSx: Record<QuestionCellState, object> = {
   done: { bgcolor: `var(--quiz-accent, ${tk.color.primary})`, borderColor: `var(--quiz-accent, ${tk.color.primary})`, color: `var(--quiz-accent-contrast, ${tk.color.surface})` },
   current: { bgcolor: tk.color.surface, borderColor: `var(--quiz-accent, ${tk.color.primary})`, color: tk.color.text },
   todo: { bgcolor: tk.color.surface, borderColor: tk.color.border, color: tk.color.textSecondary },
-  correct: { bgcolor: tk.statusTint.success.bg, borderColor: alpha(tk.color.success, 0.3), color: tk.statusTint.success.color },
+  correct: { bgcolor: tk.statusTint.success.bg, borderColor: ergAlpha(tk.color.success, 0.3), color: tk.statusTint.success.color },
   wrong: { bgcolor: tk.color.danger, borderColor: tk.color.danger, color: "common.white" },
   skipped: { bgcolor: tk.color.surface, borderColor: tk.color.borderStrong, borderStyle: "dashed", color: tk.color.textSecondary },
 };

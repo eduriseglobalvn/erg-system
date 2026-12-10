@@ -17,8 +17,8 @@ import { describeOnboardingError } from "@/platform/auth/components/teacher-onbo
 import { EmailStep, type EmailStepProps } from "@/platform/auth/components/teacher-onboarding/email-step";
 import { PasswordStep } from "@/platform/auth/components/teacher-onboarding/password-step";
 import { passwordPolicyError } from "@/platform/auth/password-policy";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 type TeacherOnboardingWorkspaceProps = {
   onChangePassword: (input: { currentPassword: string; newPassword: string }) => Promise<PasswordChangeResult>;
@@ -136,7 +136,7 @@ export function TeacherOnboardingWorkspace(props: TeacherOnboardingWorkspaceProp
             <LinearProgress
               aria-label="Đang lưu onboarding"
               sx={{
-                bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.12),
+                bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.12),
                 "& .MuiLinearProgress-bar": { bgcolor: "primary.main" },
               }}
             />
@@ -148,8 +148,8 @@ export function TeacherOnboardingWorkspace(props: TeacherOnboardingWorkspaceProp
               <Box
                 sx={{
                   alignItems: "center",
-                  background: `linear-gradient(135deg, ${alpha(ergEnterpriseTokens.color.primary, 0.1)} 0%, rgba(105, 108, 255, 0.08) 100%)`,
-                  border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+                  background: `linear-gradient(135deg, ${ergAlpha(ergEnterpriseTokens.color.primary, 0.1)} 0%, rgba(105, 108, 255, 0.08) 100%)`,
+                  border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
                   borderRadius: "16px",
                   display: "inline-flex",
                   height: 48,
@@ -205,8 +205,8 @@ export function TeacherOnboardingWorkspace(props: TeacherOnboardingWorkspaceProp
                   borderRadius: "14px",
                   fontSize: 13,
                   fontWeight: 550,
-                  bgcolor: alpha(ergEnterpriseTokens.color.danger, 0.08),
-                  border: `1px solid ${alpha(ergEnterpriseTokens.color.danger, 0.2)}`,
+                  bgcolor: ergAlpha(ergEnterpriseTokens.color.danger, 0.08),
+                  border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.danger, 0.2)}`,
                   color: "error.main",
                 }}
               >
