@@ -7,14 +7,14 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { HATCH_WARMTH, PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { HATCH_WARMTH, PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, STARTER_SPECIES, TIER_LABELS, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { open: boolean; warmth: number; onClose: () => void; onDoAssignments: () => void };
 
 const STEPS = [
-  `Nộp bài, giữ chuỗi để ấp. Đủ ${HATCH_WARMTH}° là nở`,
-  `Chọn 1 trong ${PET_SPECIES.length} loài bên dưới`,
+  `Mỗi bài đạt trên 80% làm đầy 1 nấc. Đủ ${HATCH_WARMTH} nấc là nở`,
+  `Chọn 1 trong ${STARTER_SPECIES.length} loài bên dưới`,
   "Đặt tên. Chọn rồi không đổi được",
   "Chăm PET lớn qua 6 cấp, cấp càng cao thưởng XP càng nhiều",
 ];
@@ -24,7 +24,7 @@ const card = { alignItems: "center", textAlign: "center", p: 1, bgcolor: "backgr
 
 /** Board 06, opened from "Xem các PET" on the egg panel: pick a species on top, see its 6 stages below. */
 export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: Props) {
-  const [species, setSpecies] = useState<string>(PET_SPECIES[0].key);
+  const [species, setSpecies] = useState<string>(STARTER_SPECIES[0].key);
   return (
     <ErgDialog
       open={open}
@@ -35,7 +35,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
       actions={(
         <>
           <Button variant="text" onClick={onClose}>Đóng</Button>
-          <ErgButton onClick={onDoAssignments}>Làm bài để ấp tiếp · {warmth}° / {HATCH_WARMTH}°</ErgButton>
+          <ErgButton onClick={onDoAssignments}>Làm bài để ấp tiếp · {warmth} / {HATCH_WARMTH} nấc</ErgButton>
         </>
       )}
     >
@@ -51,11 +51,13 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
 
         <Stack spacing={1}>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
-            <Typography variant="subtitle2" component="h3">{PET_SPECIES.length} loài có thể chọn</Typography>
-            <Typography variant="body2" color="text.secondary">Bấm vào một loài để xem nó lớn lên thế nào. Loài nào cũng lớn nhanh như nhau, chỉ khác dáng.</Typography>
+            <Typography variant="subtitle2" component="h3">{STARTER_SPECIES.length} loài có thể chọn</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Bấm vào một loài để xem nó lớn lên thế nào. {PET_SPECIES.length - STARTER_SPECIES.length} loài hiếm hơn sẽ đến từ trứng hiếm sau này.
+            </Typography>
           </Stack>
-          <Box sx={grid({ xs: "repeat(4, minmax(0, 1fr))", sm: "repeat(10, minmax(0, 1fr))" })}>
-            {PET_SPECIES.map((s) => {
+          <Box sx={grid({ xs: "repeat(4, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" })}>
+            {STARTER_SPECIES.map((s) => {
               const selected = s.key === species;
               return (
                 <ButtonBase
@@ -73,9 +75,9 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
                     "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
                   }}
                 >
-                  <PetFigure hatched species={s.key} stage={2} size={52} />
+                  <PetFigure hatched species={s.key} stage={1} size={72} />
                   <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight, color: selected ? "primary.dark" : "text.primary" }}>{s.name}</Typography>
-                  <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{s.trait}</Typography>
+                  <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{TIER_LABELS[s.tier]}</Typography>
                 </ButtonBase>
               );
             })}
@@ -85,7 +87,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
         <Stack spacing={1}>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
             <Typography variant="subtitle2" component="h3">6 cấp lớn lên của {speciesName(species)}</Typography>
-            <Typography variant="body2" color="text.secondary">Loài nào cũng qua đủ 6 cấp: cấp 4 quàng khăn, cấp 5 đội mũ cử nhân, cấp 6 đội vương miện.</Typography>
+            <Typography variant="body2" color="text.secondary">Loài nào cũng qua đủ 6 cấp và lớn nhanh như nhau.</Typography>
           </Stack>
           <Box aria-live="polite" sx={grid({ xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(6, minmax(0, 1fr))" })}>
             {STAGE_NAMES.map((name, i) => {
@@ -94,7 +96,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
                 <Stack key={name} spacing={0.375} sx={{ ...card, ...(legend ? { bgcolor: "text.primary", borderColor: "text.primary", color: "common.white" } : null) }}>
                   <PetFigure hatched species={species} stage={i + 1} size={76} />
                   <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>{i + 1} · {name}</Typography>
-                  <Typography sx={{ ...tokens.type.small, color: legend ? "grey.300" : "text.secondary" }}>{i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} điểm lớn`}</Typography>
+                  <Typography sx={{ ...tokens.type.small, color: legend ? "grey.300" : "text.secondary" }}>{i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} EXP`}</Typography>
                   <Box
                     component="span"
                     sx={{
@@ -113,7 +115,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
             })}
           </Box>
           <Typography variant="body2" color="text.secondary">
-            <b>Điểm lớn</b>: mỗi bài nộp +1, mỗi ngày giữ chuỗi +1. Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn.
+            <b>EXP</b>: mỗi bài nộp cộng điểm hệ 10 × 2 (tối đa 20, tính lần nộp đầu). Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn.
           </Typography>
         </Stack>
       </Stack>

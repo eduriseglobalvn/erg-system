@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -7,7 +7,7 @@ import Popover from "@mui/material/Popover";
 
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure, PetSprite } from "@/features/elearning/student-pet/components/pet-art";
+import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
@@ -21,7 +21,7 @@ type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void }
 const SIZE = 96;
 const HEIGHT = SIZE + 26; // button + chip below it
 
-const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : `${pet.warmth}° / ${HATCH_WARMTH}°`);
+const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : `${pet.warmth} / ${HATCH_WARMTH}`);
 
 /** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
 export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
@@ -34,7 +34,14 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
   const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
-  const feed = useMutation({ mutationFn: feedPet, onSuccess: store });
+  const [eating, setEating] = useState(false);
+  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { store(next); setEating(true); } });
+  // The eat motion is one 2 s loop (24 frames, 83 ms each).
+  useEffect(() => {
+    if (!eating) return;
+    const timer = window.setTimeout(() => setEating(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [eating]);
   const choose = useMutation({
     mutationFn: ({ species, name }: { species: string; name: string | null }) => choosePet(species, name),
     onSuccess: store,
@@ -50,6 +57,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
     <PetPanel
       pet={data}
       feeding={feed.isPending}
+      eating={eating}
       onFeed={() => feed.mutate()}
       onClose={close}
       onHideToday={() => { hideToday(accountId); close(); setHidden(true); }}
@@ -61,7 +69,6 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
 
   return (
     <>
-      <PetSprite />
       <Box
         {...handlers}
         sx={{
@@ -77,7 +84,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
         }}
       >
         <ButtonBase
-          aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${data.warmth} trên ${HATCH_WARMTH} độ`}
+          aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${data.warmth} trên ${HATCH_WARMTH} nấc`}
           aria-haspopup="dialog"
           onClick={(e) => {
             if (consumeDrag()) return;
@@ -99,7 +106,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}
         >
-          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} />
+          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : undefined} />
         </ButtonBase>
         <Box
           component="span"

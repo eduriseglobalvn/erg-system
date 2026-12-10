@@ -1,3 +1,5 @@
+import type { QuizEvent } from "@/features/elearning/student-pet/pet-model";
+
 /** Board 04: the eight reactions while a quiz runs. Kiểm tra only ever gets 6, 7 and 8 (no result is passed there). */
 export type QuizReaction = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type QuizLine = { kind: QuizReaction; text: string };
@@ -6,6 +8,9 @@ export type QuizLine = { kind: QuizReaction; text: string };
 export const EXPECTED_SECONDS = 60;
 export const HURRY_SECONDS = 120;
 export const LINE_MS = 3000;
+
+/** What the PET does while a line shows (its motion then depends on the tier); the hunger line keeps the idle pose. */
+export const REACTION_EVENT: Record<QuizReaction, QuizEvent | null> = { 1: "correct", 2: "combo", 3: "wrong", 4: "wrong", 5: "fast", 6: "slow", 7: null, 8: "slow" };
 
 const LINES: Record<QuizReaction, string> = {
   1: "Đúng rồi!",
