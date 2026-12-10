@@ -11,7 +11,7 @@ import { alpha, useTheme } from "@mui/material/styles";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
-import { TIER_NAMES, divisionXp, tierLabel } from "@/domain/student-tier/tiers";
+import { TIER_NAMES, divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { studentTierKeys, type RankLpChange, type RankMove } from "@/features/elearning/student-tier/api/student-tier-api";
 import { TierAvatar, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useAcknowledgeRankMove, useMyRank, useSelectFrame } from "@/features/elearning/student-tier/components/use-student-tier";
@@ -54,6 +54,9 @@ type Props = {
   framePending?: boolean;
 };
 
+// From Bạch kim on a tier is won in a promotion series (erg-spring RankEngine.SERIES_FROM); below it the step is immediate.
+const SERIES_TIERS: readonly TierKey[] = ["kc", "ct"];
+
 /**
  * A rank move (design H16): PROMOTED celebrates (and offers the new tier's frame when the tier changed),
  * DEMOTED is a calm note. A dialog on web, full screen on phones; shown once per move.
@@ -69,7 +72,7 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
   // A frame unlocks on reaching a tier, so offer it for a promotion into a new tier.
   const newTier = !demoted && from !== to;
   const title = demoted ? `Bạn xuống ${toLabel}` : newTier ? `Lên bậc ${TIER_NAMES[to]}!` : `Lên ${toLabel}!`;
-  const lead = demoted ? "Làm thêm bài để lấy lại: làm đúng, nộp đúng hạn được cộng XP; nộp trễ, nộp vội hay bỏ bài bị trừ." : newTier ? "Bạn thắng chuỗi thăng hạng và lên bậc mới. Tiếp tục nộp bài đúng hạn nhé." : `Đủ ${divisionXp(from ?? to) ?? 100} XP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.`;
+  const lead = demoted ? "Làm thêm bài để lấy lại: làm đúng, nộp đúng hạn được cộng XP; nộp trễ, nộp vội hay bỏ bài bị trừ." : newTier ? `${SERIES_TIERS.includes(to) ? "Bạn thắng chuỗi thăng hạng" : "Đủ XP, bạn"} lên bậc mới. Tiếp tục nộp bài đúng hạn nhé.` : `Đủ ${divisionXp(from ?? to) ?? 100} XP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.`;
   return (
     <Dialog
       aria-label={title}

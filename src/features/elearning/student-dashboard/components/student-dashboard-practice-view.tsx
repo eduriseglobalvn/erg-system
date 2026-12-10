@@ -43,7 +43,7 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
       <Box>
         <Typography component="h1" sx={mobile ? undefined : t.type.pageTitle} variant="h1">Tự ôn</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>
-          {data ? `Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất. Mỗi câu đúng +${data.xpPerCorrect} XP.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
+          {data ? `Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất. Mỗi phần được tối đa 75 XP theo số câu đúng; làm lại phần cũ được 90% khi cao điểm hơn trước.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
         </Typography>
       </Box>
       {data ? (
