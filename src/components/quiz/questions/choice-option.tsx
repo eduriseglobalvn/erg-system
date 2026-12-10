@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import type { QuestionImage } from "@/domain/quiz/types";
 import { qp } from "@/components/quiz/player-fluid-size";
+import { ZoomableImage } from "@/components/quiz/zoomable-image";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ReactNode } from "react";
 
@@ -92,7 +93,9 @@ export function ChoiceOption(props: ChoiceOptionProps) {
   return (
     <ButtonBase
       type="button"
-      disabled={disabled}
+      // aria-disabled, not the native attribute: a disabled <button> swallows clicks, and a review option's image must still enlarge.
+      aria-disabled={disabled || undefined}
+      disableRipple={disabled}
       aria-pressed={selected}
       onClick={() => { if (!disabled) onClick(); }}
       sx={(theme) => ({
@@ -112,10 +115,10 @@ export function ChoiceOption(props: ChoiceOptionProps) {
         transition: theme.transitions.create(["background-color", "border-color"], { duration: ergEnterpriseTokens.motion.duration.fast }),
         width: "100%",
         // A selected option keeps its (possibly dark) highlight on hover; the label colour is chosen for that fill.
-        ...(selected || tag ? {} : { "&:hover": { bgcolor: ergEnterpriseTokens.color.surfaceMuted, borderColor: ergEnterpriseTokens.color.borderStrong } }),
+        ...(selected || tag || disabled ? {} : { "&:hover": { bgcolor: ergEnterpriseTokens.color.surfaceMuted, borderColor: ergEnterpriseTokens.color.borderStrong } }),
         "&:focus-visible": { borderColor: "primary.main", boxShadow: ergEnterpriseTokens.shadow.focus, outline: "none" },
         "&.Mui-focusVisible": { borderColor: "primary.main", boxShadow: ergEnterpriseTokens.shadow.focus },
-        "&:disabled": { cursor: "default", pointerEvents: "none" },
+        ...(disabled ? { cursor: "default" } : {}),
       })}
     >
       <Box
@@ -142,7 +145,7 @@ export function ChoiceOption(props: ChoiceOptionProps) {
 
       <Box component="span" sx={(theme) => ({ typography: "h6", color: selected && themed ? "var(--quiz-highlight-contrast, inherit)" : "text.primary", flex: 1, fontSize: qp("text", theme.typography.h6.fontSize ?? 15), fontWeight: "fontWeightMedium", lineHeight: 1.45, minWidth: 0, overflowWrap: "anywhere" })}>
         {/* An option image gets a share of the screen height, so four of them still fit on a short laptop. */}
-        {image ? <Box component="img" src={image.url} alt={image.alt ?? ""} sx={{ borderRadius: `${ergEnterpriseTokens.radius.xs}px`, display: "block", maxHeight: `min(160px, calc(${qp("imageHeight", "420px")} / 2))`, maxWidth: "100%", mb: 1, objectFit: "contain" }} /> : null}
+        {image ? <ZoomableImage src={image.url} alt={image.alt ?? ""} sx={{ borderRadius: `${ergEnterpriseTokens.radius.xs}px`, display: "block", maxHeight: `min(160px, calc(${qp("imageHeight", "420px")} / 2))`, maxWidth: "100%", mb: 1, objectFit: "contain" }} /> : null}
         {children}
       </Box>
       {tag ? <Box component="span" sx={{ typography: "caption", color: tag.color, flex: "none", fontWeight: "fontWeightBold", ml: "auto" }}>{tag.label}</Box> : null}
