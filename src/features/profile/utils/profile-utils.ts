@@ -22,7 +22,28 @@ export function validatePasswordChange(form: PasswordFormState) {
   if (nextPassword !== form.confirmPassword.trim()) return "Mật khẩu xác nhận chưa khớp.";
   return null;
 }
+/** Readable Vietnamese for the server's account status code; unknown codes are shown as-is. */
+export function accountStatusLabel(status: string | undefined) {
+  const labels: Record<string, string> = {
+    ACTIVE: "Đang hoạt động",
+    INACTIVE: "Ngừng hoạt động",
+    PENDING: "Chờ kích hoạt",
+    LOCKED: "Đã khoá",
+    SUSPENDED: "Tạm khoá",
+    DISABLED: "Đã vô hiệu hoá",
+  };
+  if (!status) return "Không rõ";
+  return labels[status.toUpperCase()] ?? status;
+}
+
+export function profileRoleLabel(account: TeacherAccount | null, isStaff: boolean) {
+  if (!isStaff) return "Học sinh";
+  return account ? roleLabel(account.role) : "Tài khoản ERG";
+}
+
 import type { PasswordFormState } from "@/features/profile/types/profile-types";
+import type { TeacherAccount } from "@/platform/auth/types/auth-types";
+import { roleLabel } from "@/platform/auth/api/auth-storage";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { passwordPolicyError } from "@/platform/auth/password-policy";
 

@@ -3,6 +3,8 @@ export type StudentAssignmentStatus = "not_started" | "in_progress" | "submitted
 export type StudentDashboardProfile = {
   id: string;
   name: string;
+  /** School-issued code, shown in the quiz watermark. */
+  studentCode?: string;
   className: string;
   gradeLabel: string;
   schoolName: string;

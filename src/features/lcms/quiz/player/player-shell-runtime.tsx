@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { QUIZ_ACTIVE_ATTRIBUTE } from "@/features/notifications/push/push-floating-model";
 import { PlayerErrorView, PlayerLoadingView } from "@/components/quiz/player-shell-runtime/player-load-views";
 import { PlayerReadyView } from "./player-ready-view";
-import type { PlayerShellProps } from "./player-shell-props";
+import type { PlayerShellProps, QuizPlayerPhase } from "./player-shell-props";
 import { usePlayerRuntime } from "./use-player-runtime";
 
 /**
@@ -18,6 +18,9 @@ export function PlayerShellRuntime(props: PlayerShellProps) {
     document.documentElement.setAttribute(QUIZ_ACTIVE_ATTRIBUTE, "");
     return () => document.documentElement.removeAttribute(QUIZ_ACTIVE_ATTRIBUTE);
   }, []);
+  const phase: QuizPlayerPhase = rt.attemptCompleted ? "done" : rt.started ? "taking" : "welcome";
+  const { onPhaseChange } = props;
+  useEffect(() => onPhaseChange?.(phase), [onPhaseChange, phase]);
   const { activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, loadState, quizPackageQuery } = rt;
 
   if (loadState.status === "loading") {
@@ -40,6 +43,7 @@ export function PlayerShellRuntime(props: PlayerShellProps) {
       portableOffline={props.portableOffline}
       welcomeMeta={props.welcomeMeta}
       onExit={props.onExit}
+      onAnswer={props.onAnswer}
       renderResultActions={props.renderResultActions}
     />
   );

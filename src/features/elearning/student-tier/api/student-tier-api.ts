@@ -16,6 +16,8 @@ import type {
   ElearningSelectFrameMutation,
   ElearningSelfPracticeCatalogQuery,
   ElearningSelfPracticeCatalogQueryVariables,
+  ElearningSelfPracticePartQuestionIdsQuery,
+  ElearningSelfPracticePartQuestionIdsQueryVariables,
   ElearningSelectFrameMutationVariables,
 } from "@/lib/api/generated/graphql";
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
@@ -31,6 +33,7 @@ export type AssignmentXpPreview = ElearningAssignmentXpPreviewQuery["elearning"]
 
 export type SelfPracticeCatalog = ElearningSelfPracticeCatalogQuery["elearning"]["selfPracticeCatalog"];
 export type SelfPracticeQuiz = SelfPracticeCatalog["quizzes"][number];
+export type SelfPracticePart = SelfPracticeQuiz["parts"][number];
 
 export const studentTierKeys = {
   frames: (accountId: string) => ["student-tier", accountId, "frames"] as const,
@@ -43,6 +46,7 @@ export const studentRankKeys = {
   master: (accountId: string) => ["student-rank", accountId, "master"] as const,
   xpPreview: (accountId: string, assignmentId: string) => ["student-rank", accountId, "xp-preview", assignmentId] as const,
   selfPractice: (accountId: string) => ["student-rank", accountId, "self-practice"] as const,
+  selfPracticePart: (accountId: string, quizId: string, part: number) => ["student-rank", accountId, "self-practice", quizId, part] as const,
   assignmentChanges: (accountId: string, assignmentId: string) => ["student-rank", accountId, "assignment", assignmentId] as const,
 };
 
@@ -113,11 +117,20 @@ export async function acknowledgeRankMove(id: string) {
   });
 }
 
-/** Training quizzes the student may practise on their own, with today's practice XP against the daily cap (BUG-016). */
+/** Curriculum quizzes of the student's class the student may practise on their own, split into parts of at most 30 questions, with today's practice XP against the daily cap (BUG-016). */
 export async function loadSelfPracticeCatalog(signal?: AbortSignal): Promise<SelfPracticeCatalog> {
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningSelfPracticeCatalogQuery, ElearningSelfPracticeCatalogQueryVariables & Record<string, unknown>>({
     ...rest, tenantId, operationName: "ElearningSelfPracticeCatalog", signal, variables: { tenantId },
   });
   return validateResponse(response, (v): v is ElearningSelfPracticeCatalogQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.selfPracticeCatalog), "elearning.self-practice-catalog").elearning.selfPracticeCatalog;
+}
+
+/** Runtime question ids of one part, in order; the player keeps only these questions (BUG-035). */
+export async function loadSelfPracticePartQuestionIds(quizId: string, part: number, signal?: AbortSignal): Promise<string[]> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningSelfPracticePartQuestionIdsQuery, ElearningSelfPracticePartQuestionIdsQueryVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningSelfPracticePartQuestionIds", signal, variables: { tenantId, quizId, part },
+  });
+  return [...validateResponse(response, (v): v is ElearningSelfPracticePartQuestionIdsQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.selfPracticePartQuestionIds), "elearning.self-practice-part-question-ids").elearning.selfPracticePartQuestionIds];
 }

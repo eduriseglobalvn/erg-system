@@ -15,7 +15,7 @@ function isOnServer(status: QuestionListRow["slide"]["status"], quizSaved: boole
 }
 
 /** Topic rail and question table of the list screen: which rows show, and what a click opens. */
-export function useQuizList({ scope, quizId, ready, groups, quizProject, selectSlide, openQuiz, openEditor }: {
+export function useQuizList({ scope, quizId, ready, groups, quizProject, selectSlide, openQuiz, openEditor, standalone = false }: {
   scope: Pick<ReturnType<typeof useQuizEditorScope>, "selectedCourseId" | "selectedLevelId" | "selectedTopicId" | "levelTopics" | "handleTopicChange">;
   quizId: string;
   /** False while the open quiz is switching: `groups` still hold the previous quiz. */
@@ -25,6 +25,8 @@ export function useQuizList({ scope, quizId, ready, groups, quizProject, selectS
   selectSlide: (groupId: string, slideId: string) => void;
   openQuiz: (quizId: string) => void;
   openEditor: () => void;
+  /** An off-curriculum quiz: only its own questions, never the Level's topics. */
+  standalone?: boolean;
 }) {
   const { selectedTopicId, handleTopicChange } = scope;
   const queryClient = useQueryClient();
@@ -51,11 +53,11 @@ export function useQuizList({ scope, quizId, ready, groups, quizProject, selectS
       group.slides.filter((slide) => isQuestionType(slide.kind)).map((slide) => ({ slide, groupId: group.id, topic: null, onServer: isOnServer(slide.status, Boolean(quizId)) })),
     );
     // In "Tất cả" the open quiz's questions (no topic yet) come first, then every topic's.
-    const others = viewAll
+    const others = viewAll && !standalone
       ? topics.filter((topic) => topic.quizId !== quizId).flatMap((topic) => topic.slides.map((slide) => ({ slide, groupId: null, topic, onServer: true })))
       : [];
     return [...live, ...others].map((row, index) => ({ ...row, number: index + 1 }));
-  }, [viewAll, topics, groups, quizId, ready]);
+  }, [viewAll, standalone, topics, groups, quizId, ready]);
 
   // A "Tất cả" row belongs to another quiz: open the editor once that quiz's draft has loaded (adjusted while rendering).
   // Slide ids are unique only within a quiz, so wait for that very quiz.
@@ -92,5 +94,5 @@ export function useQuizList({ scope, quizId, ready, groups, quizProject, selectS
   const mode = (quizProject.settings as { mode?: unknown }).mode;
   const quizKind = typeof mode === "string" ? mode : (summaries.find((summary) => summary.id === quizId)?.kind ?? "train");
 
-  return { topics, allCount, topicsLoading: quizzesPending, quizKind, rows, topicLabel: viewAll ? null : (selectedTopic?.label ?? quizProject.info.title), selectTopic, openRow };
+  return { topics, allCount, topicsLoading: quizzesPending, quizKind, rows, topicLabel: standalone ? quizProject.info.title : viewAll ? null : (selectedTopic?.label ?? quizProject.info.title), selectTopic, openRow };
 }

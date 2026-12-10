@@ -1,3 +1,4 @@
+import { sortByStudentName } from "@/domain/school/student-name-order";
 import { withTenant } from "@/features/lms/api/lms-graphql-shared";
 import { apiRequest } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
@@ -69,13 +70,14 @@ export async function loadClassScoreBoard(classId: string, signal?: AbortSignal)
     tenantId: getDefaultTenantId(),
     variables: { input: withTenant<{ classId: string; tenantId?: string }>({ classId }) },
   });
-  return validateResponse(
+  const board = validateResponse(
     response,
     (value): value is { lms: { classScoreBoard: ClassScoreBoard } } =>
       isObject(value) && isObject(value.lms) && isObject(value.lms.classScoreBoard)
       && Array.isArray(value.lms.classScoreBoard.students) && Array.isArray(value.lms.classScoreBoard.attempts),
     "lms.class-score-board",
   ).lms.classScoreBoard;
+  return { ...board, students: sortByStudentName(board.students, (student) => student.fullName || student.studentCode) };
 }
 
 const LmsUpsertClassStudentRemarkDocument = `

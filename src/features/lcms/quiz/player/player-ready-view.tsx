@@ -16,7 +16,7 @@ import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
 import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
 import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
-import type { QuizResultDisplay } from "@/domain/quiz/types";
+import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
 import type { PlayerRuntime } from "./use-player-runtime";
@@ -29,7 +29,8 @@ export function PlayerReadyView({
   welcomeMeta,
   renderResultActions,
   onExit,
-}: Pick<PlayerShellProps, "portableOffline" | "welcomeMeta" | "renderResultActions" | "onExit"> & {
+  onAnswer,
+}: Pick<PlayerShellProps, "portableOffline" | "welcomeMeta" | "renderResultActions" | "onExit" | "onAnswer"> & {
   rt: PlayerRuntime;
   ready: PlayerReady;
 }) {
@@ -48,8 +49,12 @@ export function PlayerReadyView({
   const {
     handleBackToList, handleFinalizeAttempt, handleJumpToQuestion, handleRequestSubmit,
     handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark, handleDraftChange, retryHandler,
-  } = usePlayerReadyHandlers(rt, ready);
+  } = usePlayerReadyHandlers(rt, ready, onExit);
   const goToInputRef = useRef<HTMLInputElement | null>(null);
+  const draftChange = (next: AnswerPayload) => {
+    onAnswer?.(readyQuestion.id);
+    handleDraftChange(next);
+  };
   // Same gates as the on-screen option: a checked practice question or a finished attempt is read-only.
   useEffect(() => {
     // The local retry has its own on-screen controls; runtime keys (F writes a bookmark) stay off.
@@ -61,7 +66,7 @@ export function PlayerReadyView({
       pickOption: (index) => {
         if (submitted || attemptCompleted || reviewingSubmittedAttempt) return;
         const next = pickChoiceAnswer(readyQuestion, draftAnswer, index);
-        if (next) handleDraftChange(next);
+        if (next) draftChange(next);
       },
       toggleFlag: () => void handleToggleBookmark(),
       focusGoTo: () => goToInputRef.current?.focus(),
@@ -83,7 +88,6 @@ export function PlayerReadyView({
     buildPlayerStyles(isTrainingMode);
   // Web top bar: subject and mode only (attempt x/y is not in the runtime yet).
   const quizMeta = [welcomeMeta?.subjectLabel?.trim(), isTrainingMode ? "Luyện tập" : "Kiểm tra"].filter(Boolean).join(" · ");
-  const exit = onExit ?? handleBackToList;
 
   // deadlineAt is only set for a timed attempt: a test, or practice assigned with a time limit.
   const timed = isTestingMode || deadlineAt !== null;
@@ -106,7 +110,7 @@ export function PlayerReadyView({
 
   const questionBody = (
     <PlayerQuestionBody
-      online={network.online} question={readyQuestion} value={draftAnswer} onChange={handleDraftChange}
+      online={network.online} question={readyQuestion} value={draftAnswer} onChange={draftChange}
       isTrainingMode={isTrainingMode} submitted={submitted} result={lastResult} submitError={submitError}
     />
   );
@@ -160,7 +164,7 @@ export function PlayerReadyView({
 
     return (
       <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%" }}>
-        <PlayerWebPage alignTop backLabel="Bài tập" meta={quizMeta} title={readyQuiz.title} onBack={exit}>
+        <PlayerWebPage alignTop backLabel="Bài tập" meta={quizMeta} title={readyQuiz.title} onBack={handleBackToList}>
           <QuizWelcomeScreen
             answeredCount={answeredCount} canvasStyle={canvasStyle} isTrainingMode={isTrainingMode}
             onStart={handleStartQuiz} playerCardStyle={playerCardStyle}
@@ -189,7 +193,7 @@ export function PlayerReadyView({
   return (
     <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%" }}>
       <PlayerDesktopLayout
-        quizTitle={readyQuiz.title} quizMeta={quizMeta} onExit={exit}
+        quizTitle={readyQuiz.title} quizMeta={quizMeta} onExit={handleBackToList}
         attemptCompleted={attemptCompleted} canvasStyle={canvasStyle}
         cells={cells} countdownProps={countdownProps} currentAnswerComplete={currentAnswerComplete} currentIndex={currentIndex}
         footerMessage={footerMessage} goToInputRef={goToInputRef} isCurrentQuestionBookmarked={isCurrentQuestionBookmarked}

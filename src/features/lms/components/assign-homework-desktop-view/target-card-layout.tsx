@@ -11,8 +11,9 @@ export function TargetCardShell({ children, clip = false }: { children: ReactNod
       sx={{
         position: clip ? undefined : "relative",
         display: "flex",
-        // Keep the list usable on short screens; the page scrolls instead of squeezing it to 0.
-        minHeight: 320,
+        // Keep the list usable on short screens; the page scrolls instead of squeezing it.
+        // 320 left room for only 3 student rows on desktop; 560 shows about 9.
+        minHeight: { xs: 320, md: 560 },
         flex: 1,
         flexDirection: "column",
         overflow: clip ? "hidden" : "visible",

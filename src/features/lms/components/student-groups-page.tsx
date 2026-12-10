@@ -16,6 +16,7 @@ import { ErgSearchField, ErgSelect, ErgTextField } from "@/components/erg-mui/er
 import { ErgDrawer } from "@/components/erg-mui/erg-overlays";
 import { classroomStudents } from "@/features/lms/classroom/api/classroom-defaults";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 import {
   useCreateLmsStudentGroupMutation,
   useDeleteLmsStudentGroupMutation,
@@ -140,10 +141,10 @@ export function StudentGroupsPage({
   const currentGroup = groups.find((group) => group.id === selectedGroupId) ?? groups[0];
   const studentRoster = useMemo(() => {
     if (!apiBacked) return classroomStudents;
-    return studentRosterClasses.flatMap((classroom, index) => {
+    return sortByStudentName(studentRosterClasses.flatMap((classroom, index) => {
       const workspace = studentRosterQueries[index]?.data;
       return workspace ? mapClassWorkspaceToStudents(workspace, classroom) : [];
-    });
+    }), (student) => student.name);
   }, [apiBacked, studentRosterClasses, studentRosterQueries]);
   const groupStudents = useMemo(
     () => studentRoster.filter((student) => currentGroup?.studentIds.includes(student.id)),

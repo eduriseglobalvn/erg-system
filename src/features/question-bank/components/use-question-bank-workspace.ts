@@ -60,7 +60,8 @@ export function useQuestionBankWorkspaceController({ contentScope, copy }: { con
   const searchedQuizzes = useMemo(() => quizzes.filter((quiz) => {
     const normalizedSearch = debouncedSearchValue.trim().toLowerCase();
     // The subject and level pickers narrow the list; before, they only changed the heading.
-    const inLevel = (!activeSubject.id || quiz.subjectId === activeSubject.id) && (!activeLevel.id || quiz.levelId === activeLevel.id);
+    // An off-curriculum package has no subject or level of its own, so the pickers never hide it.
+    const inLevel = quiz.offCurriculum || ((!activeSubject.id || quiz.subjectId === activeSubject.id) && (!activeLevel.id || quiz.levelId === activeLevel.id));
     return inLevel && (!normalizedSearch || `${quiz.title} ${quiz.subjectLabel} ${quiz.levelLabel} ${quiz.topicLabels.join(" ")}`.toLowerCase().includes(normalizedSearch)) && canUseInScope(quiz.scope, contentScope);
   }), [activeLevel.id, activeSubject.id, contentScope, debouncedSearchValue, quizzes]);
   const visibleQuizzes = useMemo(() => searchedQuizzes.filter((quiz) => quizKind === "all" || quiz.kind === quizKind), [quizKind, searchedQuizzes]);

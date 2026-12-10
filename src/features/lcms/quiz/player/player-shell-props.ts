@@ -15,6 +15,8 @@ export type PlayerShellProps = {
   portableOffline?: boolean;
   /** Question-only artifacts bypass the course welcome surface. */
   startImmediately?: boolean;
+  /** Self-practice part (BUG-035): only these questions are played and the server grades only them. */
+  practicePart?: { part: number; questionIds: readonly string[] };
   runtimePortal?: QuizRuntimePortal;
   welcomeMeta?: QuizWelcomeMeta;
   /** Web top bar back button ("Bài tập" / "Thoát"); without it the player goes back in history. */
@@ -23,4 +25,12 @@ export type PlayerShellProps = {
   identityAccountId?: string;
   /** Portable exams: extra result-screen actions (export). Receives the finished attempt. */
   renderResultActions?: (context: { attempt: Attempt; session: LocalQuizAttemptSession; quizPackage: QuizPackage }) => ReactNode;
+  /** Student portal: where the attempt is, for the Back guard and integrity checks. */
+  onPhaseChange?: (phase: QuizPlayerPhase) => void;
+  /** Student portal: every answer change, for answer-timing checks. */
+  onAnswer?: (questionId: string) => void;
+  /** Student portal: extra client events appended to the final submit (integrity counters). */
+  submitEvents?: () => Array<Record<string, unknown>>;
 };
+
+export type QuizPlayerPhase = "welcome" | "taking" | "done";

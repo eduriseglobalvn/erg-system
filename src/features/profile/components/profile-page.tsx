@@ -1,16 +1,13 @@
 import ArrowLeft from "@mui/icons-material/ArrowBackRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import Skeleton from "@mui/material/Skeleton";
-import Typography from "@mui/material/Typography";
 import { Link, useLocation } from "@tanstack/react-router";
+import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ProfileFormPanel, SecurityPanel } from "@/features/profile/components/profile-panels";
-import { ProfileSidebar } from "@/features/profile/components/profile-sidebar";
+import { ProfileSidebar, profilePanelId, profileTabId } from "@/features/profile/components/profile-sidebar";
 import { useProfilePageController } from "@/features/profile/hooks/use-profile-page-controller";
 import { adminPath, studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
-import { alpha } from "@mui/material/styles";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 export function ProfilePage() {
   const location = useLocation();
@@ -44,75 +41,23 @@ export function ProfilePage() {
   } = controller;
 
   return (
-    <Box component="main" sx={{ bgcolor: "background.default", color: "text.primary", minHeight: "100vh", p: { xs: 2.5, md: 4 } }}>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3, marginInline: "auto", maxWidth: "80rem", width: "100%" }}>
-        {/* Apple Translucent Window Header */}
-        <Paper
-          elevation={0}
-          sx={{
-            backdropFilter: "blur(20px)",
-            bgcolor: "rgba(255, 255, 255, 0.88)",
-            border: `1px solid ${ergEnterpriseTokens.color.border}`,
-            borderRadius: "16px",
-            boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 8px 24px -4px rgba(0, 0, 0, 0.04)",
-            overflow: "hidden",
-            p: { xs: 2, md: 2.5 },
-          }}
-        >
-          <Box
-            sx={{
-              alignItems: { xs: "flex-start", md: "center" },
-              display: "flex",
-              flexDirection: { xs: "column", md: "row" },
-              gap: 2,
-              justifyContent: "space-between",
-            }}
-          >
-            <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
-              <Button
-                component={Link}
-                startIcon={<ArrowLeft sx={{ fontSize: 16 }} />}
-                to={workspaceHomePath}
-                variant="outlined"
-                sx={{
-                  bgcolor: "#FFFFFF",
-                  borderColor: "divider",
-                  borderRadius: `${ergEnterpriseTokens.radius.md}px`,
-                  color: "text.primary",
-                  fontSize: "0.825rem",
-                  fontWeight: 600,
-                  height: 38,
-                  px: 1.75,
-                  textTransform: "none",
-                  "&:hover": { bgcolor: "rgba(0, 0, 0, 0.03)", borderColor: "rgba(0, 0, 0, 0.22)" },
-                }}
-              >
-                Quay lại LMS
-              </Button>
-              <Box sx={{ bgcolor: "rgba(0, 0, 0, 0.06)", display: { xs: "none", sm: "block" }, height: 28, width: "1px" }} />
-              <Box>
-                <Typography sx={{ color: "text.primary", fontSize: "1.2rem", fontWeight: 600, letterSpacing: "-0.02em" }}>
-                  Hồ sơ và bảo mật
-                </Typography>
-              </Box>
-            </Box>
+    <Box component="main" sx={{ bgcolor: "background.default", color: "text.primary", minHeight: "100vh", px: { xs: 2, md: 4 }, py: { xs: 2.5, md: 4 } }}>
+      <Box sx={{ marginInline: "auto", maxWidth: "72rem", width: "100%" }}>
+        <Button component={Link} startIcon={<ArrowLeft fontSize="small" />} sx={{ ml: -1, mb: 1 }} to={workspaceHomePath} variant="text">
+          Về trang chủ
+        </Button>
+        <ErgPageHeader description="Quản lý thông tin cá nhân và cách bạn đăng nhập vào ERG." title="Hồ sơ và bảo mật" />
 
-          </Box>
-        </Paper>
-
-        {isLoading ? (
-          <Box sx={{ bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.05), borderRadius: "12px", display: "grid", gap: 1, p: 2 }}>
-            <Skeleton height={20} sx={{ borderRadius: "6px" }} variant="rounded" width="50%" />
-            <Skeleton height={16} sx={{ borderRadius: "6px" }} variant="rounded" width="30%" />
-          </Box>
-        ) : null}
-
-        <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { lg: "340px minmax(0, 1fr)" } }}>
-          {/* Apple ID Profile Hero Sidebar */}
+        <Box sx={{ alignItems: "start", display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "300px minmax(0, 1fr)" } }}>
           <ProfileSidebar {...controller} />
 
-          {/* Main Content Panel */}
-          <Box component="section" sx={{ minWidth: 0 }}>
+          <Box aria-labelledby={profileTabId(activeTab)} id={profilePanelId(activeTab)} role="tabpanel" sx={{ minWidth: 0 }}>
+            {isLoading ? (
+              <Box aria-busy="true" sx={{ display: "grid", gap: 1, mb: 2 }}>
+                <ErgSkeleton height={20} variant="rounded" width="40%" />
+                <ErgSkeleton height={16} variant="rounded" width="25%" />
+              </Box>
+            ) : null}
             {activeTab === "profile" ? (
               <ProfileFormPanel
                 account={account}
@@ -140,7 +85,6 @@ export function ProfilePage() {
           </Box>
         </Box>
       </Box>
-
     </Box>
   );
 }

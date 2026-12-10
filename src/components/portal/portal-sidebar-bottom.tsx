@@ -5,6 +5,7 @@ import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
 import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Avatar from "@mui/material/Avatar";
@@ -47,6 +48,11 @@ function profilePath(pathname: string) {
   return undefined;
 }
 
+// "Cài đặt thông báo" lives on the teacher account page; on desktop nothing else links there (BUG-031).
+function notificationSettingsPath(pathname: string) {
+  return pathname === "/teacher" || pathname.startsWith("/teacher/") ? teacherPath("/account") : undefined;
+}
+
 export function SidebarBottom({
   collapsed,
   notificationCount: notificationCountProp = 0,
@@ -69,6 +75,7 @@ export function SidebarBottom({
   const userEmail = portalInfo?.userEmail || "Tài khoản ERG";
   const initial = nameInitials(userName) || "E";
   const profile = profilePath(pathname);
+  const notificationSettings = notificationSettingsPath(pathname);
 
   const notifications = usePortalNotifications(notificationPortalFromPath(pathname), Boolean(notificationAnchor));
   const notificationCount = notifications.unreadCount ?? notificationCountProp;
@@ -173,6 +180,12 @@ export function SidebarBottom({
           <MenuItem onClick={() => { closeMenu(); onNavigate(profile); }} sx={{ borderRadius: NAV_ITEM_RADIUS, gap: "12px" }}>
             <PersonOutlineRoundedIcon fontSize="small" />
             Hồ sơ
+          </MenuItem>
+        ) : null}
+        {notificationSettings && onNavigate ? (
+          <MenuItem onClick={() => { closeMenu(); onNavigate(notificationSettings); }} sx={{ borderRadius: NAV_ITEM_RADIUS, gap: "12px" }}>
+            <NotificationsActiveOutlinedIcon fontSize="small" />
+            Cài đặt thông báo
           </MenuItem>
         ) : null}
         {!installed && canInstall ? (

@@ -67,6 +67,7 @@ export async function startAttempt(input: StartAttemptInput): Promise<StartAttem
         quizId: input.quizId,
         packageId: input.packageId,
         packageHash: input.packageHash,
+        part: input.part,
       }),
     });
 

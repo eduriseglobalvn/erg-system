@@ -1,4 +1,5 @@
-export const ERG_BRAND_SUFFIX = "Trung tâm Ngoại ngữ - Tin học ERG";
+/** Canonical address for every page: lcms.erg.edu.vn and other old hosts must not become their own search result. */
+export const SITE_ORIGIN = "https://lms.erg.edu.vn";
 
 export const ERG_ASSETS = {
   logo: "https://media.erg.edu.vn/logo/pwa.png",
@@ -10,9 +11,9 @@ export const ERG_ASSETS = {
 
 // Keep in step with the static copy in index.html, which is what link previews and non-JS crawlers read.
 export const SITE_SEO = {
-  title: `ERG LMS - Hệ thống ôn luyện MOS & IC3 | ${ERG_BRAND_SUFFIX}`,
+  title: "ERG LMS – Ôn luyện MOS & IC3 trực tuyến | Trung tâm ERG",
   shortName: "ERG LMS",
-  description: "Đăng nhập ERG LMS của Trung tâm Ngoại ngữ - Tin học ERG (Edurise Global): học và thi thử MOS, IC3 GS6, IC3 Spark bằng tài khoản do ERG hoặc nhà trường cấp.",
+  description: "Hệ thống ôn luyện và thi thử MOS, IC3 GS6, IC3 Spark trực tuyến của Trung tâm Ngoại ngữ - Tin học ERG. Đăng nhập bằng tài khoản do ERG hoặc nhà trường cấp.",
   keywords: [
     "ERG LMS",
     "đăng nhập LMS ERG",

@@ -867,22 +867,6 @@
     "hex": 0,
     "font": 6
   },
-  "src/features/profile/components/profile-page.tsx": {
-    "hex": 1,
-    "font": 3
-  },
-  "src/features/profile/components/profile-panels.tsx": {
-    "hex": 8,
-    "font": 18
-  },
-  "src/features/profile/components/profile-primitives.tsx": {
-    "hex": 5,
-    "font": 12
-  },
-  "src/features/profile/components/profile-sidebar.tsx": {
-    "hex": 4,
-    "font": 11
-  },
   "src/features/question-bank/components/question-bank-primitives.tsx": {
     "hex": 7,
     "font": 7

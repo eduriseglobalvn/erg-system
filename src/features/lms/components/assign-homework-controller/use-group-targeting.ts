@@ -1,25 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
 
 import { allGroupSourcesFilterValue, assignmentGroups } from "@/features/lms/components/assign-homework-groups";
 import {
   mapLmsStudentGroupsToAssignHomeworkGroups,
+  markCrossClassGroups,
   resolveAssignHomeworkClassStudents,
   resolveAssignHomeworkGroups,
 } from "@/features/lms/components/assign-homework-student-utils";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
-import { useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
+import {
+  lmsAssignmentReadQueryKeys,
+  lmsReadPersistMeta,
+  useLmsStudentGroupsQuery,
+} from "@/features/lms/api/lms-assignment-command-query";
+import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
+import { QUERY_POLICIES } from "@/lib/query-policy";
 
 export function useGroupTargeting({
   apiBacked,
   targetType,
-  assignmentClass,
-  students,
+  classes,
   fallbackStudents,
 }: {
   apiBacked: boolean;
   targetType: "grade" | "class" | "group";
-  assignmentClass?: ClassroomSnapshot;
-  students: ReturnType<typeof resolveAssignHomeworkClassStudents>;
+  /** Every class the teacher can see; a group may hold students from several of them (e.g. an HSG team). */
+  classes: ClassroomSnapshot[];
   /** Offline/mock roster used when the API is not available. */
   fallbackStudents: ReturnType<typeof resolveAssignHomeworkClassStudents>;
 }) {
@@ -29,16 +36,51 @@ export function useGroupTargeting({
   const [groupStudentSearch, setGroupStudentSearch] = useState("");
   const [selectedGroupStudentIdsByGroup, setSelectedGroupStudentIdsByGroup] = useState<Record<string, string[]>>({});
 
-  const studentGroupsQuery = useLmsStudentGroupsQuery(undefined, assignmentClass?.id, {
-    enabled: apiBacked && targetType === "group" && Boolean(assignmentClass?.id),
+  const groupTargeting = apiBacked && targetType === "group";
+  // No class filter: the server already limits groups to ones the teacher owns or whose class they can see.
+  const studentGroupsQuery = useLmsStudentGroupsQuery(undefined, undefined, { enabled: groupTargeting });
+  // shortcut: loads every visible class roster to name cross-class members; add a students-by-ids read if this gets slow.
+  const rosterQueries = useQueries({
+    queries: classes.map((classroom) => ({
+      enabled: groupTargeting && Boolean(classroom.id),
+      gcTime: QUERY_POLICIES.offlineCore.gcTime,
+      meta: lmsReadPersistMeta(),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        loadLmsClassWorkspace({
+          assignmentPage: 0,
+          assignmentSize: 20,
+          assignmentStatus: "active",
+          classId: classroom.id,
+          page: 0,
+          schoolId: classroom.schoolId,
+          size: 200,
+          studentStatus: "active",
+        }, signal),
+      // Same key and request as the groups page roster, so both screens share the cache.
+      queryKey: lmsAssignmentReadQueryKeys.classWorkspace({
+        classId: classroom.id,
+        schoolId: classroom.schoolId,
+        usage: "student-groups-roster",
+      }),
+      refetchOnWindowFocus: false,
+      staleTime: QUERY_POLICIES.transactional.staleTime,
+    })),
   });
+  const rosterStudents = useMemo(
+    () => classes.flatMap((classroom, index) => {
+      const workspace = rosterQueries[index]?.data;
+      return workspace ? mapClassWorkspaceToStudents(workspace, classroom) : [];
+    }),
+    [classes, rosterQueries],
+  );
+  const groupStudentPool = apiBacked ? rosterStudents : fallbackStudents;
   const apiAssignmentGroups = useMemo(
     () => (studentGroupsQuery.data ? mapLmsStudentGroupsToAssignHomeworkGroups(studentGroupsQuery.data.groups) : undefined),
     [studentGroupsQuery.data],
   );
   const activeAssignmentGroups = useMemo(
-    () => resolveAssignHomeworkGroups(apiAssignmentGroups, assignmentGroups, apiBacked),
-    [apiAssignmentGroups, apiBacked],
+    () => markCrossClassGroups(resolveAssignHomeworkGroups(apiAssignmentGroups, assignmentGroups, apiBacked), groupStudentPool),
+    [apiAssignmentGroups, apiBacked, groupStudentPool],
   );
   const groupSourceOptions = useMemo(
     () => Array.from(new Set(activeAssignmentGroups.map((group) => group.source))),
@@ -48,7 +90,7 @@ export function useGroupTargeting({
     (group) => selectedGroupSource === allGroupSourcesFilterValue || group.source === selectedGroupSource,
   );
   const previewAssignmentGroup = activeAssignmentGroups.find((group) => group.id === previewAssignmentGroupId) ?? null;
-  const previewAssignmentGroupStudents = (apiBacked ? students : fallbackStudents).filter((student) => previewAssignmentGroup?.studentIds.includes(student.id));
+  const previewAssignmentGroupStudents = groupStudentPool.filter((student) => previewAssignmentGroup?.studentIds.includes(student.id));
   const selectedGroupPopupStudentIds = new Set(previewAssignmentGroupId ? selectedGroupStudentIdsByGroup[previewAssignmentGroupId] ?? [] : []);
   const filteredPreviewAssignmentGroupStudents = previewAssignmentGroupStudents.filter((student) =>
     student.name.toLowerCase().includes(groupStudentSearch.trim().toLowerCase()),

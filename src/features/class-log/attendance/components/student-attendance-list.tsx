@@ -2,10 +2,11 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
+import { splitStudentName } from "@/domain/school/student-name-order";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 import { markLabels } from "../attendance-copy";
-import { ATTENDANCE_MARKS, splitStudentName, type AttendanceMark, type AttendanceStudent, type MarkMap } from "../attendance-model";
+import { ATTENDANCE_MARKS, type AttendanceMark, type AttendanceStudent, type MarkMap } from "../attendance-model";
 
 const NAME_W = 120;
 

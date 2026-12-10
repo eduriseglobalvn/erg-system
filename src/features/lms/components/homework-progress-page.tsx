@@ -26,6 +26,7 @@ import {
   type QuizQuestionAnalyticsReport,
 } from "@/features/quiz-reports";
 import type { AssignmentRun, ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
+import { sortByStudentName } from "@/domain/school/student-name-order";
 import { hasApiBase } from "@/lib/api-client";
 import type { RealtimeStatus } from "@/lib/realtime/realtime-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
@@ -36,7 +37,9 @@ import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { reviewAttemptsByStudent } from "@/features/lms/api/lms-manual-grading-api";
+import { AssignmentDeleteButton } from "@/features/lms/components/assignment-delete-button";
 import { AssignmentTimingDialog } from "@/features/lms/components/assignment-timing-dialog";
+import { BulkRetakeButton } from "@/features/lms/components/live-progress/bulk-retake-button";
 import { AssignmentProgressMobile } from "@/features/lms/components/assignment-progress-mobile";
 import {
   livePresence,
@@ -155,7 +158,10 @@ export function HomeworkProgressPage({
     [assignmentReportQuery.data, selectedClass],
   );
   // The roster (every recipient, every page) first: the report can be a partial list.
-  const snapshotRows = graphQlRows.length ? graphQlRows : reportRows;
+  const snapshotRows = useMemo(
+    () => sortByStudentName(graphQlRows.length ? graphQlRows : reportRows, (row) => row.name),
+    [graphQlRows, reportRows],
+  );
   const progressRows = useMemo(
     () => (apiBacked ? snapshotRows.map((row) => withLiveProgress(row, live.rows, live.now, packageIndex)) : fallbackRows),
     [apiBacked, snapshotRows, live.rows, live.now, fallbackRows, packageIndex],
@@ -239,6 +245,12 @@ export function HomeworkProgressPage({
       Đổi thời gian
     </Button>
   ) : null;
+  const manageButtons = (size: "small" | "medium") => apiBacked && selectedRunId ? (
+    <>
+      {assignmentKindOf(selectedRun?.kind) === "testing" ? <BulkRetakeButton assignmentId={selectedRunId} key={`retake-${selectedRunId}`} rows={progressRows} size={size} /> : null}
+      <AssignmentDeleteButton assignmentId={selectedRunId} key={`delete-${selectedRunId}`} rows={progressRows} size={size} title={selectedRun?.title} />
+    </>
+  ) : null;
   const names = new Map(progressRows.flatMap((row) => [[row.id, row.name], ...(row.userId ? [[row.userId, row.name]] : [])] as Array<[string, string]>));
 
   if (isMobile) {
@@ -254,6 +266,7 @@ export function HomeworkProgressPage({
         actions={timingButton ? (
           <>
             {timingButton}
+            {manageButtons("small")}
             <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />
           </>
         ) : undefined}
@@ -300,6 +313,7 @@ export function HomeworkProgressPage({
       {apiBacked && selectedRunId ? (
         <Button variant="outlined" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>Đổi thời gian</Button>
       ) : null}
+      {manageButtons("medium")}
       <Tooltip title={exportDisabledReason} disableHoverListener={!exportDisabledReason}>
         <span>
           <AssignmentProgressExportControl assignmentId={selectedRunId} classId={selectedClass?.id} />

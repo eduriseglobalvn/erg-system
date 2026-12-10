@@ -22,6 +22,8 @@ export type AssignHomeworkGroupOption = {
   color: string;
   source: string;
   studentIds: string[];
+  /** Members come from more than one class (known only once their class rosters are loaded). */
+  crossClass?: boolean;
 };
 
 export function mapLmsStudentGroupsToAssignHomeworkGroups(groups: LmsStudentGroup[]): AssignHomeworkGroupOption[] {
@@ -32,6 +34,14 @@ export function mapLmsStudentGroupsToAssignHomeworkGroups(groups: LmsStudentGrou
     source: group.note || "Nhóm học sinh",
     studentIds: group.studentIds,
   }));
+}
+
+export function markCrossClassGroups(groups: AssignHomeworkGroupOption[], students: ClassroomStudent[]): AssignHomeworkGroupOption[] {
+  const classIdByStudentId = new Map(students.map((student) => [student.id, student.classId]));
+  return groups.map((group) => {
+    const classIds = new Set(group.studentIds.map((id) => classIdByStudentId.get(id)).filter(Boolean));
+    return { ...group, crossClass: classIds.size > 1 };
+  });
 }
 
 export function resolveAssignHomeworkGroups(

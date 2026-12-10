@@ -105,7 +105,13 @@ query ElearningSelfPracticeCatalog($tenantId: String) {
       xpPerCorrect
       dailyCap
       earnedToday
-      quizzes { quizId title subjectName topicName questionCount }
+      quizzes { quizId title subjectName levelName topicName questionCount parts { part questionCount bestPercent } }
     }
+  }
+}
+
+query ElearningSelfPracticePartQuestionIds($quizId: String!, $part: Int!, $tenantId: String) {
+  elearning {
+    selfPracticePartQuestionIds(quizId: $quizId, part: $part, tenantId: $tenantId)
   }
 }

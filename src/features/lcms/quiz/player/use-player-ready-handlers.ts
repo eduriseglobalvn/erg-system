@@ -13,7 +13,7 @@ export type PlayerReady = {
   session: LocalQuizAttemptSession;
 };
 
-export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady) {
+export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady, onExit?: () => void) {
   const {
     attemptScope, attemptsExhausted, beginAttempt, drafts, finalizeAttempt, isTrainingMode, requestSubmit, reviewBeforeRetryRef, started,
     setCurrentIndex, setDrafts, setLoadState, setReviewingSubmittedAttempt, setStarted, setSubmitError,
@@ -43,8 +43,11 @@ export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady) {
     setCurrentIndex(index);
   }
 
+  // The host (student portal) decides where "Về danh sách" goes: the quiz view is not its own history entry, so
+  // history.back() left the portal for whatever page came before it (BUG-030).
   function handleBackToList() {
-    window.history.back();
+    if (onExit) onExit();
+    else window.history.back();
   }
 
   // Practice mode only: drop the finished local session, then reload into a fresh attempt.
