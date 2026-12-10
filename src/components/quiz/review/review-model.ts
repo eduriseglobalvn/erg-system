@@ -40,6 +40,12 @@ function cellState(r: QuestionResult): QuestionCell["state"] {
   return r.correct ? "correct" : "wrong";
 }
 
+/** Questions that already carry a graded result (checked practice question, finished attempt): index → correct/wrong/... state. */
+export function gradedCellStates(questions: Question[], attempt: Pick<Attempt, "answers">): Map<number, QuestionCell["state"]> {
+  const results = toQuestionResults(questions, attempt);
+  return new Map(questions.flatMap((question, index) => (attempt.answers[question.id]?.result ? [[index, cellState(results[index])] as const] : [])));
+}
+
 /** Review cells keep their result state; the current one is marked with `current` instead. */
 export function buildReviewCells(results: QuestionResult[], flagged: ReadonlySet<number>, current: number): QuestionCell[] {
   return results.map((r, index) => ({ index, state: cellState(r), flagged: flagged.has(index), current: index === current }));

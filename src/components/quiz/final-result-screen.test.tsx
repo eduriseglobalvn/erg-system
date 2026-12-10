@@ -35,6 +35,14 @@ describe("FinalResultScreen", () => {
     expect(screen.queryByRole("button", { name: "Làm lại" })).toBeNull();
   });
 
+  it("makes Làm lại the one contained action and Về danh sách a text button", () => {
+    setup(vi.fn());
+    expect(screen.getByRole("button", { name: "Làm lại" }).className).toContain("MuiButton-contained");
+    expect(screen.getByRole("button", { name: "Xem lại bài làm" }).className).toContain("MuiButton-outlined");
+    expect(screen.getByRole("button", { name: "Về danh sách" }).className).toContain("MuiButton-text");
+    expect(document.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
+  });
+
   it("labels an essay waiting for the teacher as pending, not wrong", () => {
     const pending = { ...attempt, answers: { ...attempt.answers, q3: { result: { correct: false, pendingReview: true } } } } as unknown as Attempt;
     render(<FinalResultScreen attempt={pending} questions={questions} resultDisplay={display} onReview={vi.fn()} onReviewQuestion={vi.fn()} onBackToList={vi.fn()} />);

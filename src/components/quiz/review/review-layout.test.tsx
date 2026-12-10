@@ -6,7 +6,7 @@ import { buildReviewFixture } from "@/test/fixtures/quiz-review-fixture";
 
 const { questions, attempt } = buildReviewFixture();
 
-function setup(surface: "web" | "phone", current = 36) {
+function setup(surface: "web" | "phone", current = 36, detailFirst?: boolean) {
   const props = {
     onBack: vi.fn(),
     onSelect: vi.fn(),
@@ -15,7 +15,7 @@ function setup(surface: "web" | "phone", current = 36) {
   render(
     <ReviewLayout
       attempt={attempt} questions={questions} flagged={new Set([4])} current={current}
-      elapsedSeconds={42 * 60 + 15} surface={surface} {...props}
+      elapsedSeconds={42 * 60 + 15} surface={surface} detailFirst={detailFirst} {...props}
     />,
   );
   return props;
@@ -81,5 +81,10 @@ describe("ReviewLayout", () => {
     expect(screen.getByTestId("review-question")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Danh sách câu" }));
     expect(screen.queryByTestId("review-question")).toBeNull();
+  });
+
+  it("phone: a question tapped on the result screen opens straight on its detail", () => {
+    setup("phone", 36, true);
+    expect(within(screen.getByTestId("review-question")).getByText("Câu 37/90")).toBeTruthy();
   });
 });

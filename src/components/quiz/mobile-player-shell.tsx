@@ -85,7 +85,7 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
   }
 
   const showResult = attemptCompleted && !reviewingSubmittedAttempt;
-  const current = cells.find((cell) => cell.state === "current")?.index ?? 0;
+  const current = cells.find((cell) => cell.state === "current" || cell.current)?.index ?? 0;
   const showTimer = !attemptCompleted && timer;
   return (
     <Box sx={{ display: { md: "none" } }}>

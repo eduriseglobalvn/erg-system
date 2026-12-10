@@ -69,7 +69,7 @@ export function LiveSubmitDialog({ countdown, ...dialogProps }: LiveSubmitDialog
 }
 
 /** After submit: the review screen (L08/L09/WL5) or, from its last button, the local retry (D12). */
-export function PlayerReviewView({ rt, ready, flagged, meta }: { rt: PlayerRuntime; ready: PlayerReady; flagged: ReadonlySet<number>; meta?: string }) {
+export function PlayerReviewView({ rt, ready, flagged, meta, detailFirst }: { rt: PlayerRuntime; ready: PlayerReady; flagged: ReadonlySet<number>; meta?: string; detailFirst?: boolean }) {
   const { currentIndex, isMobile, localRetryIndices, questions, setCurrentIndex, setLocalRetryIndices, setReviewingSubmittedAttempt, startLocalRetry } = rt;
   const { session } = ready;
   return (
@@ -81,7 +81,7 @@ export function PlayerReviewView({ rt, ready, flagged, meta }: { rt: PlayerRunti
           attempt={ready.attempt} questions={questions} flagged={flagged} current={currentIndex}
           elapsedSeconds={attemptElapsedSeconds(session.serverStartedAt ?? session.startedAt, session.submittedAt)}
           surface={isMobile ? "phone" : "web"} title={ready.quiz.title} meta={meta} onSelect={setCurrentIndex} onBack={() => setReviewingSubmittedAttempt(false)}
-          startLocalRetry={startLocalRetry}
+          startLocalRetry={startLocalRetry} detailFirst={detailFirst}
         />
       )}
     </QuizThemeSurface>
