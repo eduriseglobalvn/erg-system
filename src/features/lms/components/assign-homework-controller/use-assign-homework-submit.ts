@@ -11,7 +11,9 @@ import {
 type RecipientInput = Parameters<typeof buildAssignmentRecipientInput>[0];
 
 export function useAssignHomeworkSubmit(params: {
-  title: string;
+  /** Shown to the teacher after the create; the server names the assignment itself. */
+  displayTitle: string;
+  copies: number;
   selectedResourceIds: Set<string>;
   setValidationError: (message: string) => void;
   setIsSubmitting: (value: boolean) => void;
@@ -37,7 +39,8 @@ export function useAssignHomeworkSubmit(params: {
   onCreateAssignment: (title: string, subject: string) => void;
 }) {
   const {
-    title,
+    displayTitle,
+    copies,
     selectedResourceIds,
     setValidationError,
     setIsSubmitting,
@@ -66,10 +69,6 @@ export function useAssignHomeworkSubmit(params: {
   const [formNonce, setFormNonce] = useState(() => createAssignFormNonce());
 
   const handleFinish = async () => {
-    if (!title.trim()) {
-      setValidationError("Vui lòng nhập tên bài tập.");
-      return;
-    }
     if (selectedResourceIds.size === 0) {
       setValidationError("Vui lòng chọn ít nhất một bài tập.");
       return;
@@ -107,8 +106,9 @@ export function useAssignHomeworkSubmit(params: {
               recipient,
               startAt: startDate,
               supplementary,
-              title,
+              title: copies > 1 ? `${displayTitle} x${copies}` : displayTitle,
             }),
+            copies,
             kind,
             // Duration only applies to testing; training is open until the due date.
             maxDurationMinutes: kind === "testing" && maxDurationMinutes > 0 ? maxDurationMinutes : null,
@@ -116,7 +116,6 @@ export function useAssignHomeworkSubmit(params: {
             startAt: parseAssignDateTime(startDate),
             supplementary,
             teacherNote: selectedSubject?.label ?? subject,
-            title,
             ...recipient,
           });
           if (result && typeof result === "object" && "status" in result && result.status === "pending") {
@@ -138,7 +137,7 @@ export function useAssignHomeworkSubmit(params: {
       setValidationError("");
       // Confirmed (or local) create: if the form stays mounted, the next submit is a new assignment, not a replay.
       setFormNonce(createAssignFormNonce());
-      onCreateAssignment(title, selectedSubject?.label ?? subject);
+      onCreateAssignment(displayTitle, selectedSubject?.label ?? subject);
     } catch (error) {
       setValidationError(error instanceof Error ? error.message : "Không thể giao bài. Vui lòng thử lại.");
     } finally {

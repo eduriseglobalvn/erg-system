@@ -10,7 +10,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { futureStartHint, parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
-import { DURATION_HINT } from "@/features/lms/components/assignment-kind";
+import { COPIES_HINT, DURATION_HINT, MAX_ASSIGN_COPIES, clampCopies } from "@/features/lms/components/assignment-kind";
 import { AssignmentKindField, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 
@@ -24,8 +24,8 @@ function toPickerValue(value: string): Dayjs | null {
 
 export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkController }) {
   const {
-    title,
-    setTitle,
+    copies,
+    setCopies,
     startDate,
     setStartDate,
     endDate,
@@ -67,13 +67,14 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             size="small"
             value={targetType}
           />
-          <ErgTextField
-            label="Tên bài học sinh sẽ thấy"
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Nhập tên bài tập..."
-            required
+<ErgTextField
+            helperText={COPIES_HINT}
+            label="Số lần giao"
+            onChange={(event) => setCopies(clampCopies(event.target.value))}
             size="small"
-            value={title}
+            slotProps={{ htmlInput: { max: MAX_ASSIGN_COPIES, min: 1 } }}
+            type="number"
+            value={copies}
           />
           <ReassignNotice classLabel={assignmentClass?.className ?? ""} preview={reassignPreview} />
           <AssignmentKindField kind={kind} onChange={setKind} />

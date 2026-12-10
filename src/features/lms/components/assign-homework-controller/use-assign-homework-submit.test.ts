@@ -29,7 +29,8 @@ describe("useAssignHomeworkSubmit", () => {
         subject: "Tiếng Anh",
         supplementary: false,
         targetType: "class",
-        title: "Bài tập 9A9",
+        copies: 1,
+        displayTitle: "Unit 1: Family",
       }),
     );
     await act(() => result.current());
@@ -37,5 +38,8 @@ describe("useAssignHomeworkSubmit", () => {
     const keys = mutateAsync.mock.calls.map(([input]) => (input as { idempotencyKey: string }).idempotencyKey);
     expect(keys).toHaveLength(2);
     expect(keys[0]).not.toBe(keys[1]);
+    // No title is sent: the server names the assignment after the quiz topic.
+    expect(mutateAsync.mock.calls[0]?.[0]).not.toHaveProperty("title");
+    expect(mutateAsync.mock.calls[0]?.[0]).toMatchObject({ copies: 1 });
   });
 });
