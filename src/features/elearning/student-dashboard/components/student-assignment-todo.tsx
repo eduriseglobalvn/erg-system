@@ -164,7 +164,7 @@ export function TodoBoard({ items, now, mobile, onOpen }: { items: StudentDashbo
       )}
       {!mobile ? (
         <Typography color="textSecondary" variant="caption">
-          Nộp trước hạn được thêm +10 XP. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất nhưng chỉ tính XP lần nộp đầu.
+          Nộp trước hạn được thêm +10 XP. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất; lần làm lại cao điểm hơn trước được 90% XP.
         </Typography>
       ) : null}
     </>

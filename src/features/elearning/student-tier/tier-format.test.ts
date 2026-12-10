@@ -19,7 +19,7 @@ describe("XP formatting", () => {
     expect(reasonLabel({ reason: "ACCURACY", delta: 45 })).toBe("Làm đúng +45");
     expect(reasonLabel({ reason: "SPEED", delta: 6 })).toBe("Làm nhanh +6");
     expect(reasonLabel({ reason: "ON_TIME", delta: 10 })).toBe("Nộp đúng hạn +10");
-    expect(reasonLabel({ reason: "REDO", delta: 10 })).toBe("Làm lại đúng hết +10");
+    expect(reasonLabel({ reason: "REDO", delta: -7 })).toBe("Làm lại, giảm 10% −7");
     expect(reasonLabel({ reason: "SEASON_RESET", delta: 0 })).toBe("Sang mùa mới");
   });
 });

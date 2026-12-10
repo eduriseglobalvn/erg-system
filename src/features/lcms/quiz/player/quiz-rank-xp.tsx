@@ -105,9 +105,9 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
             </Box>
           </Box>
         ) : (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>Bạn đã nộp bài này, lần làm này không cộng XP.</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Bạn đã nộp bài này. Lần làm lại chỉ cộng XP khi cao điểm hơn lần trước, được 90% XP: nhiều nhất ${formatLpDelta(xp.maxXp)} XP.`}</Typography>
         )}
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>Chỉ lần nộp đầu của mỗi bài được tính XP. Thẻ này không cho biết câu nào đúng hay sai.</Typography>
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>Làm lại được 90% XP khi cao điểm hơn các lần trước. Thẻ này không cho biết câu nào đúng hay sai.</Typography>
       </Popover>
     </>
   );
