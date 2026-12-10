@@ -14,6 +14,7 @@ import { PlayerDesktopLayout } from "@/components/quiz/player-shell-runtime/play
 import { buildFooterMessage, buildTakingCells, pickChoiceAnswer } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
 import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player-shell-styles";
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
+import { gradedCellStates } from "@/components/quiz/review/review-model";
 import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
 import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
 import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
@@ -48,7 +49,7 @@ export function PlayerReadyView({
   const readySession = ready.session;
   const {
     handleBackToList, handleFinalizeAttempt, handleJumpToQuestion, handleRequestSubmit,
-    handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark, handleDraftChange, retryHandler,
+    handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark, handleDraftChange, retryHandler, reviewDetailFirst,
   } = usePlayerReadyHandlers(rt, ready, onExit);
   const goToInputRef = useRef<HTMLInputElement | null>(null);
   const draftChange = (next: AnswerPayload) => {
@@ -82,7 +83,11 @@ export function PlayerReadyView({
   const flaggedIndexes = new Set(questions.flatMap((question, index) => (bookmarkedQuestionIds.includes(question.id) ? [index] : [])));
   const answeredCount = answeredIndexes.size;
   // -1 before the quiz starts: no question is current on the welcome page.
-  const cells = buildTakingCells(questions.length, answeredIndexes, flaggedIndexes, started ? currentIndex : -1);
+  // Practice shows right/wrong as soon as a question is checked; a test only once it is handed in.
+  const graded = isTrainingMode || attemptCompleted ? gradedCellStates(questions, readyAttempt) : undefined;
+  const cells = buildTakingCells(questions.length, answeredIndexes, flaggedIndexes, started ? currentIndex : -1, graded);
+  // After hand-in the grid sits next to the result: a tapped question opens it in review, not behind the result.
+  const jumpToQuestion = attemptCompleted ? handleReviewQuestion : handleJumpToQuestion;
 
   const { playerCardStyle, canvasStyle, headerStyle, accentButtonStyle } =
     buildPlayerStyles(isTrainingMode);
@@ -133,7 +138,7 @@ export function PlayerReadyView({
     currentAnswerComplete, currentQuestionSubmitted: submitted, playerCardStyle, canvasStyle, headerStyle,
     accentButtonStyle, question: readyQuestion, questions, quiz: readyQuiz,
     reviewingSubmittedAttempt, saveIndicator, started, submitting, submitFailed, timer: countdown,
-    onJumpToQuestion: handleJumpToQuestion, onRequestSubmit: handleRequestSubmit, onReview: resultDisplay.showReviewButton ? handleReviewQuiz : undefined,
+    onJumpToQuestion: jumpToQuestion, onRequestSubmit: handleRequestSubmit, onReview: resultDisplay.showReviewButton ? handleReviewQuiz : undefined,
     onStart: handleStartQuiz, body: questionBody, restoredDraft, welcomeMeta,
     onNext: () => setCurrentIndex((value) => Math.min(questions.length - 1, value + 1)),
     onPrev: () => setCurrentIndex((value) => Math.max(0, value - 1)),
@@ -150,7 +155,7 @@ export function PlayerReadyView({
   };
 
   if (localRetryIndices || (attemptCompleted && reviewingSubmittedAttempt)) {
-    return <PlayerReviewView rt={rt} ready={ready} flagged={flaggedIndexes} meta={welcomeMeta?.subjectLabel?.trim()} />;
+    return <PlayerReviewView rt={rt} ready={ready} flagged={flaggedIndexes} meta={welcomeMeta?.subjectLabel?.trim()} detailFirst={reviewDetailFirst} />;
   }
 
   if (!started) {
@@ -204,7 +209,7 @@ export function PlayerReadyView({
         reviewingSubmittedAttempt={reviewingSubmittedAttempt} saveIndicator={saveIndicator}
         submitFailed={submitFailed} submitted={submitted}
         submitting={submitting} handleRequestSubmit={handleRequestSubmit} handleReviewQuiz={handleReviewQuiz}
-        onBackToList={handleBackToList} onJumpToQuestion={handleJumpToQuestion} onRetry={retryHandler} handleToggleBookmark={handleToggleBookmark}
+        onBackToList={handleBackToList} onJumpToQuestion={jumpToQuestion} onRetry={retryHandler} handleToggleBookmark={handleToggleBookmark}
         setCurrentIndex={setCurrentIndex} submitCurrentTrainingQuestion={submitCurrentTrainingQuestion}
       />
 

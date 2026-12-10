@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { attemptElapsedSeconds, buildReviewCells, retryIndices, reviewScoreLabel, reviewScoreOutOf10, toQuestionResults } from "@/components/quiz/review/review-model";
+import { attemptElapsedSeconds, buildReviewCells, gradedCellStates, retryIndices, reviewScoreLabel, reviewScoreOutOf10, toQuestionResults } from "@/components/quiz/review/review-model";
 import { scoreQuestion } from "@/domain/quiz/quiz";
 import type { Question } from "@/domain/quiz/types";
 import { buildReviewFixture, reviewQuestion, REVIEW_SKIPPED, REVIEW_WRONG } from "@/test/fixtures/quiz-review-fixture";
@@ -21,6 +21,18 @@ describe("review model: Likert survey", () => {
     const [blank] = toQuestionResults([likert], { answers: {} });
     expect(blank).toMatchObject({ survey: true, skipped: true });
     expect(retryIndices([blank])).toEqual([]);
+  });
+});
+
+describe("gradedCellStates", () => {
+  it("maps only questions with a result: wrong and partial are wrong, unchecked ones are left out", () => {
+    const qs = [1, 2, 3, 4].map(reviewQuestion);
+    const answers = {
+      q1: { input: { choiceId: "q1a" }, result: { correct: true, awardedPoints: 1 } },
+      q2: { input: { choiceId: "q2b" }, result: { correct: false, awardedPoints: 0 } },
+      q3: { input: { choiceId: "q3b" }, result: { correct: false, partiallyRight: true, awardedPoints: 0.5 } },
+    } as unknown as Parameters<typeof gradedCellStates>[1]["answers"];
+    expect([...gradedCellStates(qs, { answers })]).toEqual([[0, "correct"], [1, "wrong"], [2, "wrong"]]);
   });
 });
 
