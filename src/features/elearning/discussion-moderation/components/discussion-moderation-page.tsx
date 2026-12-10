@@ -16,6 +16,7 @@ import {
   discussionModerationKeys,
   loadModerationClasses,
   loadModerationFeed,
+  replyDiscussionAsTeacher,
   setDiscussionItemHidden,
 } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
 import { ModerationPostCard, type ModerationAction } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
@@ -59,6 +60,15 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     },
   });
 
+  const reply = useMutation({
+    mutationFn: ({ content, parentId, postId }: { content: string; parentId: string; postId: string }) =>
+      replyDiscussionAsTeacher(portal, postId, parentId, content),
+    onSuccess: async () => {
+      toast.success("Đã gửi câu trả lời.");
+      await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
+    },
+  });
+
   function handleAction(action: ModerationAction) {
     if (action.kind === "delete") setPendingDelete(action);
     else moderate.mutate(action);
@@ -69,7 +79,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
 
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader title="Thảo luận" description="Bài viết và bình luận của học viên theo lớp. Nội dung đã ẩn chỉ giáo viên và quản trị thấy." />
+      <ErgPageHeader title="Thảo luận" description="Bài viết và bình luận của học viên theo lớp. Nội dung đã ẩn chỉ giáo viên và quản trị thấy. Bấm “Trả lời” dưới bình luận để trả lời học viên." />
       {classes.data?.length ? (
         <ErgSelect
           label="Lớp"
@@ -89,7 +99,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
         <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có lớp nào" description="Bạn chưa phụ trách lớp nào có thảo luận của học viên." />
       ) : posts.length ? (
         <Stack spacing={2}>
-          {posts.map((post) => <ModerationPostCard key={`${post.id}:${feed.dataUpdatedAt}`} portal={portal} post={post} onAction={handleAction} />)}
+          {posts.map((post) => <ModerationPostCard key={`${post.id}:${feed.dataUpdatedAt}`} portal={portal} post={post} onAction={handleAction} onReply={(postId, parentId, content) => reply.mutateAsync({ content, parentId, postId })} />)}
         </Stack>
       ) : (
         <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có bài viết" description="Học viên lớp này chưa đăng bài thảo luận nào." />
@@ -98,7 +108,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
         confirmLabel="Xoá"
         description={pendingDelete?.targetType === "POST"
           ? "Bài viết cùng mọi bình luận của nó sẽ bị xoá vĩnh viễn."
-          : "Bình luận cùng các câu trả lời của nó sẽ bị xoá vĩnh viễn."}
+          : "Nội dung bình luận bị gỡ; học viên và giáo viên thấy dòng “Giáo viên đã xoá bình luận do vi phạm” ở chỗ đó. Các câu trả lời bên dưới vẫn giữ."}
         destructive
         loading={moderate.isPending}
         onCancel={() => setPendingDelete(null)}
