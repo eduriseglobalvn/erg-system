@@ -23,6 +23,8 @@ import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 export type QuizWelcomeMeta = {
   subjectLabel?: string;
   dueAt?: string;
+  /** The assignment's own duration; it wins over the quiz's default limit. */
+  timeLimitMinutes?: number | null;
 };
 
 type QuizWelcomeScreenProps = {
@@ -42,8 +44,9 @@ const TIMED_RULE = "Đồng hồ chạy từ lúc bấm. Hết giờ bài tự n
 
 /** Fact tiles and rule lines for both the desktop and the mobile intro. */
 export function buildIntroContent(quiz: Quiz, questions: Question[], welcomeMeta?: QuizWelcomeMeta) {
-  // Only a testing quiz runs a clock.
-  const timeLimitSeconds = quiz.settings.mode === "testing" && quiz.settings.timeLimitMinutes ? quiz.settings.timeLimitMinutes * 60 : null;
+  // Only a testing quiz runs a clock; an assignment duration is set only on testing assignments.
+  const minutes = welcomeMeta?.timeLimitMinutes || (quiz.settings.mode === "testing" ? quiz.settings.timeLimitMinutes : 0);
+  const timeLimitSeconds = minutes ? minutes * 60 : null;
   // Attempts allowed, attempts used and the pass score are not part of the runtime yet, so those tiles stay absent.
   const facts = buildIntroFacts({ questionCount: questions.length, timeLimitSeconds, dueAt: welcomeMeta?.dueAt }, new Date());
   // The player writes a draft after every answer in both modes.

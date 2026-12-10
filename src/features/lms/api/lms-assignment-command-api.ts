@@ -177,8 +177,10 @@ export async function updateLmsAssignmentRecipients(input: UpdateLmsAssignmentRe
   return validateResponse(response, isAssignmentResult, "lms.assignment.recipients");
 }
 
-export async function deleteLmsAssignment(assignmentId: string): Promise<void> {
-  await apiRequest<void>(API_ENDPOINTS.lms.assignment(assignmentId), {
+/** purgeResults: also drop the attempts already handed in (otherwise 409 when any exist). */
+export async function deleteLmsAssignment(assignmentId: string, purgeResults = false): Promise<void> {
+  const url = API_ENDPOINTS.lms.assignment(assignmentId);
+  await apiRequest<void>(purgeResults ? `${url}?purgeResults=true` : url, {
     method: "DELETE",
     portal: "lms",
   });
