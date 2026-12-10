@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
+import { StudentDevices } from "@/features/lms/student-credentials/student-devices";
 import { StudentLoginUnlock } from "@/features/lms/student-credentials/student-login-unlock";
 
 import Box from "@mui/material/Box";
@@ -245,7 +246,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
           />
           <ErgSearchField
             fullWidth={false}
-            sx={{ flex: 1, maxWidth: { lg: 340 }, minWidth: 220 }}
+            sx={{ flex: 1, maxWidth: { lg: 340 }, minWidth: { xs: "100%", sm: 220 }, order: { xs: -1, sm: 0 } }}
             onChange={(event) => setSearchValue(event.target.value)}
             placeholder="Tìm học sinh"
             value={searchValue}
@@ -397,7 +398,12 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
       {detailStudent ? (
         <StudentProfileDetailDrawer
-          accountActions={apiBacked ? <StudentLoginUnlock classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} /> : null}
+          accountActions={apiBacked ? (
+            <>
+              <StudentLoginUnlock classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
+              <StudentDevices classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
+            </>
+          ) : null}
           draft={studentDrafts[detailStudent.id] ?? createStudentProfileDraft(detailStudent)}
           onClose={() => setDetailStudentId(null)}
           onResetPassword={() => setResetTarget({ classId: detailStudent.classId, studentId: detailStudent.id, studentName: detailStudent.name })}
@@ -429,7 +435,8 @@ function FilterSelect({
       size="small"
       options={options}
       slotProps={{ htmlInput: { "aria-label": ariaLabel } }}
-      sx={[{ minWidth: 150 }, ...(Array.isArray(sx) ? sx : [sx])]}
+      // Phones (BUG-045): two selects per row, never wider than the screen.
+      sx={[{ flex: { xs: "1 1 calc(50% - 6px)", sm: "0 0 auto" }, maxWidth: "100%", minWidth: { xs: 0, sm: 150 } }, ...(Array.isArray(sx) ? sx : [sx])]}
       value={value}
       onChange={(event) => onChange(event.target.value)}
     />

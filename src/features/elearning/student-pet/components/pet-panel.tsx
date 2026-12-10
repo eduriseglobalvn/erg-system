@@ -10,7 +10,7 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PetEvent, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import {
-  daysToHatch, HATCH_WARMTH, LEAVE_AFTER_DAYS, MOOD_LABELS, petLine, petMood, petName, signed, speciesName,
+  HATCH_WARMTH, LEAVE_AFTER_DAYS, MOOD_LABELS, petLine, petMood, petName, signed, speciesName,
   STAGE_FROM, STAGE_NAMES, STAGE_SHORT, stageProgress, stageSpan, streakWeek, viNumber,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -18,6 +18,8 @@ import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 type Props = {
   pet: StudentPet;
   feeding: boolean;
+  /** Just fed: the PET plays its eat motion. */
+  eating: boolean;
   onFeed: () => void;
   onHideToday: () => void;
   onClose: () => void;
@@ -40,14 +42,16 @@ const Row = ({ left, right, strong = false }: { left: ReactNode; right: ReactNod
 
 const Caption = ({ children }: { children: string }) => <Typography sx={{ ...tokens.type.label, color: "text.secondary", textTransform: "uppercase" }}>{children}</Typography>;
 
-function eventText(e: PetEvent, hatched: boolean): [string, string] {
+/** A row of the egg's "Gần đây" list (rows written under older rules keep their numbers). */
+function eventText(e: PetEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
   if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25%"];
-  if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, hatched ? signed(e.growthDelta, " lớn") : signed(e.warmthDelta, "°")];
-  if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "0°"];
+  if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, "Chuỗi"];
+  if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "Trứng mới"];
   const what = `${day} · ${e.assignmentTitle ?? "Bài tập"}${e.kind === "MISSED" ? " · bỏ bài" : ""}`;
-  if (e.warmthDelta !== 0) return [what, signed(e.warmthDelta, "°")];
-  return [what, e.growthDelta !== 0 ? signed(e.growthDelta, " lớn") : e.kind === "MISSED" ? "Buồn" : "Nở"];
+  if (e.warmthDelta !== 0) return [what, signed(e.warmthDelta, " nấc")];
+  if (e.growthDelta !== 0) return [what, signed(e.growthDelta, " EXP")];
+  return [what, e.kind === "MISSED" ? "Không trừ" : "Chưa trên 80%"];
 }
 
 /** Board 05: one card a day while fullness sits at 0%, before the PET leaves on day 3. */
@@ -88,11 +92,10 @@ function EggBody({ pet }: { pet: StudentPet }) {
         </Stack>
       </Stack>
       <Stack spacing={0.75}>
-        <Caption>Mỗi bài nộp làm trứng ấm thêm</Caption>
-        <Row left="Mỗi bài nộp (một bài tính 1 lần mỗi ngày)" right="+1°" />
-        <Row left="Mỗi ngày giữ được chuỗi" right="+1°" />
-        <Row left="Bỏ bài: trứng nguội đi" right="−1°" />
-        <Row left="Đứt chuỗi: không trừ, chuỗi đếm lại từ 1" right="0°" />
+        <Caption>Bài làm tốt làm trứng ấm lên</Caption>
+        <Row left="Mỗi bài đạt trên 80% (tính lần nộp đầu)" right="+1 nấc" />
+        <Row left="Bài từ 80% trở xuống" right="0" />
+        <Row left="Bỏ bài hoặc đứt chuỗi: không trừ" right="0" />
       </Stack>
     </>
   );
@@ -104,7 +107,7 @@ function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onF
   return (
     <>
       <Stack spacing={0.75}>
-        <Row left={span ? `Lớn lên thành ${STAGE_NAMES[pet.stage]}` : "Đã lớn tối đa"} right={span ? `${viNumber(span.done)} / ${viNumber(span.total)} điểm lớn` : `${viNumber(pet.growth)} điểm lớn`} strong />
+        <Row left={span ? `Lớn lên thành ${STAGE_NAMES[pet.stage]}` : "Đã lớn tối đa"} right={span ? `${viNumber(span.done)} / ${viNumber(span.total)} EXP` : `${viNumber(pet.growth)} EXP`} strong />
         <Bar value={stageProgress(pet)} label="Tiến độ lớn lên" />
         <Stack direction="row" spacing={0.5}>
           {STAGE_SHORT.map((label, i) => (
@@ -114,8 +117,8 @@ function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onF
             </Stack>
           ))}
         </Stack>
-        <Row left="Mỗi bài nộp · mỗi ngày giữ chuỗi" right="+1 · +1" />
-        <Row left="Cho ăn không còn cộng điểm lớn" right="0" />
+        <Row left="Mỗi bài nộp (lần đầu): điểm hệ 10 × 2" right="tối đa +20" />
+        <Row left="Cho ăn không cộng EXP" right="0" />
       </Stack>
       <Stack spacing={0.75}>
         <Row left="No bụng" right={`${pet.fullness}%`} strong />
@@ -133,7 +136,7 @@ function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onF
 }
 
 /** Egg panel before the hatch (board 01), care panel after it (board 02). */
-export function PetPanel({ pet, feeding, onFeed, onHideToday, onClose, onDoAssignments, onShowCollection }: Props) {
+export function PetPanel({ pet, feeding, eating, onFeed, onHideToday, onClose, onDoAssignments, onShowCollection }: Props) {
   const mood = petMood(pet);
   const recent = pet.recent.slice(0, 3);
   const left = Math.max(0, HATCH_WARMTH - pet.warmth);
@@ -151,7 +154,7 @@ export function PetPanel({ pet, feeding, onFeed, onHideToday, onClose, onDoAssig
       {pet.hatched && pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} onDoAssignments={onDoAssignments} /> : null}
 
       <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-        <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={96} mood={mood} />
+        <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={96} mood={mood} motion={eating ? "eat" : undefined} />
         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
           {pet.hatched ? (
             <>
@@ -160,10 +163,10 @@ export function PetPanel({ pet, feeding, onFeed, onHideToday, onClose, onDoAssig
             </>
           ) : (
             <>
-              <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}> / {HATCH_WARMTH}°</Box></Typography>
+              <Typography sx={tokens.type.stat}>{pet.warmth}<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}> / {HATCH_WARMTH} nấc</Box></Typography>
               <Bar value={(pet.warmth / HATCH_WARMTH) * 100} label="Độ ấm của trứng" />
               <Typography variant="body2" color="text.secondary">
-                Đủ {HATCH_WARMTH}° trứng sẽ nở. Còn {left}°: khoảng {daysToHatch(pet.warmth)} ngày nếu ngày nào cũng nộp bài.
+                Đủ {HATCH_WARMTH} nấc trứng sẽ nở. Còn {left} bài đạt trên 80% nữa.
               </Typography>
             </>
           )}
@@ -175,7 +178,7 @@ export function PetPanel({ pet, feeding, onFeed, onHideToday, onClose, onDoAssig
       {!pet.hatched && recent.length ? (
         <Stack spacing={0.75}>
           <Caption>Gần đây</Caption>
-          {recent.map((e) => { const [l, r] = eventText(e, false); return <Row key={e.id} left={l} right={r} strong />; })}
+          {recent.map((e) => { const [l, r] = eventText(e); return <Row key={e.id} left={l} right={r} strong />; })}
         </Stack>
       ) : null}
 

@@ -42,14 +42,22 @@ export function buildFooterMessage({
           : "Dùng Câu trước / Câu tiếp để rà soát bài trước khi nộp.";
 }
 
-/** Grid cells while taking: `answered` stays true on the current cell so the "Chưa làm" count is right. Pass -1 before the quiz starts. */
-export function buildTakingCells(total: number, answered: ReadonlySet<number>, flagged: ReadonlySet<number>, current: number): QuestionCell[] {
-  return Array.from({ length: total }, (_, index) => ({
-    index,
-    state: index === current ? "current" : answered.has(index) ? "done" : "todo",
-    flagged: flagged.has(index),
-    answered: answered.has(index),
-  }));
+/**
+ * Grid cells while taking: `answered` stays true on the current cell so the "Chưa làm" count is right. Pass -1 before the quiz starts.
+ * `graded` (checked practice questions, finished attempt) wins over done/current: a wrong answer is red, not the accent; the open
+ * one then gets the `current` ring like in review.
+ */
+export function buildTakingCells(total: number, answered: ReadonlySet<number>, flagged: ReadonlySet<number>, current: number, graded?: ReadonlyMap<number, QuestionCell["state"]>): QuestionCell[] {
+  return Array.from({ length: total }, (_, index) => {
+    const result = graded?.get(index);
+    return {
+      index,
+      state: result ?? (index === current ? "current" : answered.has(index) ? "done" : "todo"),
+      flagged: flagged.has(index),
+      answered: answered.has(index),
+      ...(result ? { current: index === current } : {}),
+    };
+  });
 }
 
 type ChoiceQuestion = Pick<Question, "kind" | "choices">;

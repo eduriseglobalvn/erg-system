@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
 
 import { classroomSnapshots } from "@/test/fixtures/mock-classroom-data";
 import { AssignHomeworkPage } from "@/features/lms/components/assign-homework-page";
@@ -71,22 +70,15 @@ function renderAssignHomework() {
 }
 
 describe("AssignHomeworkPage user flow", () => {
-  it("validates empty title before advancing to step 2", () => {
+  it("has no title field; the copies field starts at 1", () => {
     renderAssignHomework();
 
-    // The title starts as "Bài tập <lớp> ngày dd/MM/yyyy"; the teacher clears it.
-    const titleInput = screen.getByPlaceholderText("Nhập tên bài tập...") as HTMLInputElement;
-    expect(titleInput.value).toBe(`Bài tập ${classroomSnapshots[0].className} ngày ${formatDateVi(todayInput())}`);
-    fireEvent.change(titleInput, { target: { value: "" } });
-
-    const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
-    fireEvent.click(nextBtn);
-
-    // Validation error should show
-    expect(screen.getByText("Vui lòng nhập tên bài tập trước khi tiếp tục.")).toBeDefined();
+    // The title comes from the quiz topic on the server, so the teacher never types one.
+    expect(screen.queryByPlaceholderText("Nhập tên bài tập...")).toBeNull();
+    expect((screen.getByLabelText("Số lần giao") as HTMLInputElement).value).toBe("1");
   });
 
-  it("advances to step 2 when title is provided and student rows can be clicked", async () => {
+  it("advances to step 2 and student rows can be clicked", async () => {
     const { onCreateAssignment } = renderAssignHomework();
 
     // Wait for students to load from mock
@@ -100,9 +92,6 @@ describe("AssignHomeworkPage user flow", () => {
     expect(row).toBeDefined();
     fireEvent.click(row!);
 
-    // Type title
-    const titleInput = screen.getByPlaceholderText("Nhập tên bài tập...");
-    fireEvent.change(titleInput, { target: { value: "Bài kiểm tra 15 phút" } });
 
     // Click next
     const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
@@ -120,7 +109,7 @@ describe("AssignHomeworkPage user flow", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(onCreateAssignment).toHaveBeenCalledWith("Bài kiểm tra 15 phút", expect.any(String));
+      expect(onCreateAssignment).toHaveBeenCalledWith("Căn bản về công nghệ", expect.any(String));
     });
   });
 
@@ -134,8 +123,6 @@ describe("AssignHomeworkPage user flow", () => {
       expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0);
     });
 
-    const titleInput = screen.getByPlaceholderText("Nhập tên bài tập...");
-    fireEvent.change(titleInput, { target: { value: "Bài lỗi server" } });
 
     const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
     fireEvent.click(nextBtn);

@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { areAnswerPayloadsEqual } from "@/components/quiz/player-shell-utils";
 import { createFreshLocalSession } from "@/features/lcms/quiz/player/player-shell-session";
 import { createEmptyAttempt, createRuntimeKey, localQuizAttemptStore } from "@/features/lcms/quiz/quiz-runtime";
@@ -33,12 +35,17 @@ export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady, on
     requestSubmit();
   }
 
+  // A tapped question opens straight on its detail; "Xem lại bài làm" opens the list first (phone).
+  const [reviewDetailFirst, setReviewDetailFirst] = useState(false);
+
   function handleReviewQuiz() {
+    setReviewDetailFirst(false);
     setReviewingSubmittedAttempt(true);
     setCurrentIndex(0);
   }
 
   function handleReviewQuestion(index: number) {
+    setReviewDetailFirst(true);
     setReviewingSubmittedAttempt(true);
     setCurrentIndex(index);
   }
@@ -142,7 +149,7 @@ export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady, on
 
   return {
     handleBackToList, handleDraftChange, handleFinalizeAttempt, handleJumpToQuestion,
-    handleRequestSubmit, handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark,
+    handleRequestSubmit, handleReviewQuestion, handleReviewQuiz, reviewDetailFirst, handleStartQuiz, handleToggleBookmark,
     retryHandler, submitCurrentTrainingQuestion,
   };
 }

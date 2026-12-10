@@ -72,6 +72,13 @@ describe("buildTakingCells", () => {
     expect(cells[9].flagged).toBe(true);
   });
 
+  it("paints graded questions by result and rings the open one", () => {
+    const graded = buildTakingCells(3, new Set([0, 1]), new Set(), 1, new Map([[0, "correct"], [1, "wrong"]]));
+    expect(graded.map((cell) => cell.state)).toEqual(["correct", "wrong", "todo"]);
+    expect(graded[1]).toMatchObject({ current: true, answered: true });
+    expect(graded[0].current).toBe(false);
+  });
+
   it("has no current cell before the quiz starts", () => {
     expect(buildTakingCells(3, new Set(), new Set(), -1).some((cell) => cell.state === "current")).toBe(false);
   });

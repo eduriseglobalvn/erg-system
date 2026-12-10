@@ -40,13 +40,11 @@ export function createPreviewAnswer(question: Question, previewMode: PreviewMode
         ),
       };
     case "hotspot": {
-      const area = question.hotspotAreas?.find((item) => item.correct);
-      return {
-        hotspotPoint:
-          correct && area
-            ? { x: area.x + area.width / 2, y: area.y + area.height / 2 }
-            : { x: 0.12, y: 0.16 },
-      };
+      const areas = (question.hotspotAreas ?? []).filter((item) => item.correct);
+      const points = correct && areas.length
+        ? areas.map((area) => ({ x: area.x + area.width / 2, y: area.y + area.height / 2 }))
+        : [{ x: 0.12, y: 0.16 }];
+      return { hotspotPoint: points[0], hotspotPoints: points };
     }
     default:
       return {};

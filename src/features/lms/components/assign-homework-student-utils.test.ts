@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import {
+  filterAssignStudents,
   mapLmsStudentGroupsToAssignHomeworkGroups,
   resolveAssignHomeworkClassStudents,
   resolveAssignHomeworkGradeStudentIds,
@@ -75,4 +76,17 @@ test("resolves grade student IDs from BE-backed class student maps", () => {
       { "class-a": ["student-a1", "student-a2"], "class-b": ["student-b1", "student-b1"] },
     ),
   ).toEqual(["student-a1", "student-b1"]);
+});
+
+test("finds students without accents and lists them A→Z by given name", () => {
+  const students = [
+    { id: "1", name: "Trần Văn Bình" },
+    { id: "2", name: "Nguyễn Thị An" },
+    { id: "3", name: "Đỗ Minh Anh" },
+    { id: "4", name: "Lê Hoàng" },
+  ] as ClassroomStudent[];
+  expect(filterAssignStudents(students, "").map((s) => s.id)).toEqual(["2", "3", "1", "4"]);
+  expect(filterAssignStudents(students, "  nguyen  thi ").map((s) => s.id)).toEqual(["2"]);
+  expect(filterAssignStudents(students, "do minh").map((s) => s.id)).toEqual(["3"]);
+  expect(filterAssignStudents(students, "BINH").map((s) => s.id)).toEqual(["1"]);
 });

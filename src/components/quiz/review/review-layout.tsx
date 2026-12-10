@@ -28,13 +28,15 @@ export type ReviewLayoutProps = {
   onSelect: (index: number) => void;
   onBack: () => void;
   startLocalRetry: (indices: number[]) => void;
+  /** Phone: open on the `current` question's detail instead of the grid (a question tapped on the result screen). */
+  detailFirst?: boolean;
 };
 
 const cardSx = { bgcolor: tk.color.surface, border: "1px solid", borderColor: tk.color.border, borderRadius: `${tk.radius.card}px`, p: { xs: 2, md: 3 } };
 
 /** L08/L09/WL5. Web: question left, list 320px right (sticky). Phone: grid first, a tapped cell opens the detail. */
-export function ReviewLayout({ attempt, questions, flagged, current, elapsedSeconds, surface, title, meta, onSelect, onBack, startLocalRetry }: ReviewLayoutProps) {
-  const [phoneDetail, setPhoneDetail] = useState(false);
+export function ReviewLayout({ attempt, questions, flagged, current, elapsedSeconds, surface, title, meta, onSelect, onBack, startLocalRetry, detailFirst = false }: ReviewLayoutProps) {
+  const [phoneDetail, setPhoneDetail] = useState(detailFirst);
   const results = toQuestionResults(questions, attempt);
   const retry = retryIndices(results);
   const index = Math.min(Math.max(current, 0), questions.length - 1);

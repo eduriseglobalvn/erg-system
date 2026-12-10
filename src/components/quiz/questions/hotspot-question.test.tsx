@@ -30,7 +30,20 @@ describe("HotspotQuestion desktop", () => {
     box.getBoundingClientRect = () => ({ left: 100, top: 0, width: 400, height: 200 }) as DOMRect;
     fireEvent.click(box, { clientX: 300, clientY: 50 });
 
-    expect(onChange).toHaveBeenCalledWith({ hotspotPoint: { x: 0.5, y: 0.25 } });
+    expect(onChange).toHaveBeenCalledWith({ hotspotPoint: { x: 0.5, y: 0.25 }, hotspotPoints: [{ x: 0.5, y: 0.25 }] });
+  });
+
+  test("adds a second pin, and a click on a pin removes it", () => {
+    const onChange = vi.fn();
+    render(<HotspotQuestion question={question} value={{ hotspotPoints: [{ x: 0.1, y: 0.1 }, { x: 0.6, y: 0.6 }] }} onChange={onChange} />);
+
+    const box = screen.getByTestId("hotspot-image-box");
+    box.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 200 }) as DOMRect;
+    fireEvent.click(box, { clientX: 200, clientY: 100 });
+    expect(onChange).toHaveBeenLastCalledWith({ hotspotPoint: { x: 0.1, y: 0.1 }, hotspotPoints: [{ x: 0.1, y: 0.1 }, { x: 0.6, y: 0.6 }, { x: 0.5, y: 0.5 }] });
+
+    fireEvent.click(screen.getAllByTestId("hotspot-marker")[0]);
+    expect(onChange).toHaveBeenLastCalledWith({ hotspotPoint: { x: 0.6, y: 0.6 }, hotspotPoints: [{ x: 0.6, y: 0.6 }] });
   });
 
   test("the review draws only the correct areas, never a distractor", () => {

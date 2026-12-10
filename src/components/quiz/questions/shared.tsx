@@ -9,6 +9,7 @@ import { alpha, type Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
 import { qp } from "@/components/quiz/player-fluid-size";
+import { ZoomableImage } from "@/components/quiz/zoomable-image";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { AnswerPayload, Question } from "@/domain/quiz/types";
 import { useI18n } from "@/platform/i18n";
@@ -55,8 +56,7 @@ export function QuestionContentImage({
         overflow: "hidden",
       }}
     >
-      <Box
-        component="img"
+      <ZoomableImage
         src={question.contentImage.url}
         alt={question.contentImage.alt ?? question.title}
         sx={{ display: "block", height: "auto", maxHeight: isMobile ? 180 : qp("imageHeight", 420), objectFit: "contain", width: "100%" }}

@@ -36,7 +36,7 @@ export function MobileQuestionSheet({
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = onOpenChange ?? setOwnOpen;
-  const current = cells.find((cell) => cell.state === "current")?.index ?? 0;
+  const current = cells.find((cell) => cell.state === "current" || cell.current)?.index ?? 0;
   const answered = cells.filter((cell) => cell.answered || cell.state === "done").length;
   const flagged = cells.filter((cell) => cell.flagged).length;
   const close = () => setOpen(false);

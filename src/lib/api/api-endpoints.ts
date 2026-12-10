@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
     login: "/api/v1/auth/login" satisfies ContractPath,
     logout: "/api/v1/auth/logout" satisfies ContractPath,
     logoutAll: "/api/v1/auth/logout-all" satisfies ContractPath,
+    logoutOthers: "/api/v1/auth/logout-others" satisfies ContractPath,
     refresh: "/api/v1/auth/refresh" satisfies ContractPath,
     session: path("/api/v1/auth/session"),
   },
@@ -170,8 +171,8 @@ export const API_ENDPOINTS = {
     assignmentProgressRetake: (assignmentId: string, studentId: string) =>
       path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/students/${encodeApiPathSegment(studentId)}/retake`),
     // Re-assign notice: how many visible assignments of the quiz the class has and the next one's title.
-    assignmentReassignPreview: (classId: string, quizId: string, title: string) =>
-      `${path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/assignments/reassign-preview`)}?quizId=${encodeURIComponent(quizId)}&title=${encodeURIComponent(title)}` as ContractPath,
+    assignmentReassignPreview: (classId: string, quizId: string) =>
+      `${path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/assignments/reassign-preview`)}?quizId=${encodeURIComponent(quizId)}` as ContractPath,
     attempts: "/api/v1/lms/attempts" satisfies ContractPath,
     attemptAnswer: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}`),
     attemptAnswerGrade: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}/grade`),
@@ -194,6 +195,11 @@ export const API_ENDPOINTS = {
     studentCredentialReset: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/reset-credential`),
     studentLoginLock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-lock`),
     studentLoginUnlock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/unlock`),
+    studentDevices: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices`),
+    studentDevice: (classId: string, studentId: string, deviceId: string) =>
+      path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices/${encodeApiPathSegment(deviceId)}`),
+    studentDeviceApprove: (classId: string, studentId: string, deviceId: string) =>
+      path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices/${encodeApiPathSegment(deviceId)}/approve`),
     studentGroups: "/api/v1/lms/student-groups" satisfies ContractPath,
     studentGroup: (groupId: string) => path(`/api/v1/lms/student-groups/${encodeApiPathSegment(groupId)}`),
     educationUnits: "/api/v1/lms/education-units" satisfies ContractPath,

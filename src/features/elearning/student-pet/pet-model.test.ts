@@ -1,7 +1,8 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { daysToHatch, petMood, signed, stageProgress, stageSpan, streakWeek } from "@/features/elearning/student-pet/pet-model";
-import { newTrack, nextReaction } from "@/features/elearning/student-pet/quiz-pet-reactions";
+import { eventMotion, moodMotion, PET_SPECIES, petMood, signed, STARTER_SPECIES, stageProgress, stageSpan, streakWeek } from "@/features/elearning/student-pet/pet-model";
+import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
 
@@ -14,13 +15,30 @@ describe("pet model", () => {
     expect(petMood({ sad: false, fullness: 80 }, at(6))).toBe("happy");
   });
 
-  it("counts days to hatch, stage progress and signed deltas", () => {
-    expect([0, 7, 48, 49, 50].map(daysToHatch)).toEqual([25, 22, 1, 1, 0]);
+  it("counts stage progress and signed deltas", () => {
     expect(stageSpan({ growth: 123, stageFrom: 100, nextStageAt: 200 })).toEqual({ done: 23, total: 100 });
     expect(stageSpan({ growth: 1300, stageFrom: 1200, nextStageAt: null })).toBeNull();
     expect(stageProgress({ growth: 120, stageFrom: 60, nextStageAt: 180 })).toBe(50);
     expect(stageProgress({ growth: 1300, stageFrom: 1200, nextStageAt: null })).toBe(100);
-    expect([signed(20, "°"), signed(-10, "°"), signed(8, " lớn")]).toEqual(["+20°", "−10°", "+8 lớn"]);
+    expect([signed(1, " nấc"), signed(-10, "°"), signed(18, " EXP")]).toEqual(["+1 nấc", "−10°", "+18 EXP"]);
+  });
+
+  it("moves by tier: the rarer the PET, the richer the reaction", () => {
+    expect(STARTER_SPECIES.map((s) => s.key)).toEqual(["cu", "meo", "tho", "shiba"]);
+    expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("cu", e))).toEqual(["nod", "sad", "nod", "yawn", "happy"]);
+    expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("soi", e))).toEqual(["happy", "shake", "fast", "yawn", "happy"]);
+    expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("ronglua", e))).toEqual(["happy", "shake", "fast", "yawn", "combo"]);
+    expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("kylan", e))).toEqual(["happy", "sad", "fast", "remind", "combo"]);
+    // A retired or unknown species reacts like a common one.
+    expect(eventMotion("pig", "combo")).toBe("happy");
+    expect((["happy", "hungry", "sleepy", "sad"] as const).map(moodMotion)).toEqual(["idle", "idle", "sleep", "sad"]);
+  });
+
+  it("has art for the egg and for every species, stage and motion", () => {
+    const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
+    const files = ["egg/idle.webp", ...PET_SPECIES.flatMap((s) => [1, 2, 3, 4, 5, 6].flatMap((stage) => motions.map((m) => `${s.key}/s${stage}/${m}.webp`)))];
+    expect(files).toHaveLength(1 + 18 * 6 * 11);
+    expect(files.filter((f) => !existsSync(`public/pets/${f}`))).toEqual([]);
   });
 
   it("lays out the last 7 local days ending today", () => {
@@ -41,6 +59,10 @@ describe("quiz pet reactions", () => {
     expect(step(t, "b", true, 50_000)).toBe(5);
     expect(step(t, "c", true, 60_000)).toBe(2);
     expect([step(t, "d", false), step(t, "e", false), step(t, "f", false)]).toEqual([3, 3, 4]);
+  });
+
+  it("never moves on right or wrong in a test: its three lines are slow, idle, slow", () => {
+    expect([6, 7, 8].map((k) => REACTION_EVENT[k as 6 | 7 | 8])).toEqual(["slow", null, "slow"]);
   });
 
   it("gives test-mode hints: slow, hungry, two minutes left", () => {

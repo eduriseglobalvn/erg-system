@@ -8,14 +8,14 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const markTone = { c: "success", w: "error", p: "info", "-": "text" } as const;
 
-/** The student's point on the question image with the correct areas; coordinates only when there is no image. */
+/** The student's points on the question image with the correct areas; coordinates only when there is no image. */
 function HotspotReview({ hotspot }: { hotspot: NonNullable<AnswerReview["hotspot"]> }) {
   if (!hotspot.image?.url) return null;
   return (
     <Box sx={{ position: "relative", mt: 1, width: "100%", maxWidth: 280, lineHeight: 0 }}>
       <Box component="img" alt="Ảnh của câu hỏi" src={hotspot.image.url} sx={{ display: "block", width: "100%", height: "auto", borderRadius: `${t.radius.sm}px` }} />
       {hotspot.areas.map((area) => <HotspotReviewArea area={area} key={area.id} />)}
-      {hotspot.point ? <HotspotMarker x={hotspot.point.x} y={hotspot.point.y} /> : null}
+      {hotspot.points.map((point, index) => <HotspotMarker key={index} x={point.x} y={point.y} />)}
     </Box>
   );
 }

@@ -4,6 +4,7 @@ import Button from "@mui/material/Button";
 import { Link, useLocation } from "@tanstack/react-router";
 import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { DeviceSessionsCard } from "@/features/profile/components/profile-device-sessions";
 import { ProfileFormPanel, SecurityPanel } from "@/features/profile/components/profile-panels";
 import { ProfileSidebar, profilePanelId, profileTabId } from "@/features/profile/components/profile-sidebar";
 import { useProfilePageController } from "@/features/profile/hooks/use-profile-page-controller";
@@ -69,18 +70,21 @@ export function ProfilePage() {
                 onUpdate={update}
               />
             ) : (
-              <SecurityPanel
-                account={account}
-                canChangePassword={canChangePassword}
-                form={passwordForm}
-                isSaving={isSavingPassword}
-                notice={securityNotice}
-                onChangePassword={changePassword}
-                onTogglePasswords={() => setShowPasswords((value) => !value)}
-                onUpdate={updatePasswordField}
-                passwordScore={passwordScore}
-                showPasswords={showPasswords}
-              />
+              <Box sx={{ display: "grid", gap: 2.5 }}>
+                <SecurityPanel
+                  account={account}
+                  canChangePassword={canChangePassword}
+                  form={passwordForm}
+                  isSaving={isSavingPassword}
+                  notice={securityNotice}
+                  onChangePassword={changePassword}
+                  onTogglePasswords={() => setShowPasswords((value) => !value)}
+                  onUpdate={updatePasswordField}
+                  passwordScore={passwordScore}
+                  showPasswords={showPasswords}
+                />
+                <DeviceSessionsCard accountId={account?.id} />
+              </Box>
             )}
           </Box>
         </Box>

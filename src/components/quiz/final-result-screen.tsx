@@ -97,14 +97,14 @@ export function FinalResultScreen({ attempt, questions, resultDisplay, onReview,
       ) : null}
 
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "center" }}>
+        {/* One contained per page: Làm lại first, else Xem lại bài làm, else Về danh sách. */}
+        {onRetry ? <Button variant="contained" onClick={onRetry}>Làm lại</Button> : null}
         {showReview ? (
           // Fixed label (P3 L08): opens ReviewLayout; the old author label ("XEM LẠI BÀI") is no longer shown.
-          <Button variant="contained" onClick={onReview}>Xem lại bài làm</Button>
+          <Button variant={onRetry ? "outlined" : "contained"} onClick={onReview}>Xem lại bài làm</Button>
         ) : null}
-        {onRetry ? <Button variant="outlined" onClick={onRetry}>Làm lại</Button> : null}
         {extraActions}
-        {/* One contained per page: the list button takes it when there is no review. */}
-        <Button variant={showReview ? "outlined" : "contained"} onClick={onBackToList}>Về danh sách</Button>
+        <Button variant={onRetry || showReview ? "text" : "contained"} onClick={onBackToList}>Về danh sách</Button>
       </Box>
       <Typography color="text.secondary" sx={{ textAlign: "center" }} variant="body2">{resultDisplay.thankYouMessage}</Typography>
     </Box>

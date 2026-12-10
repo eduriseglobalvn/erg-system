@@ -2,35 +2,55 @@ import type { StudentPet } from "@/features/elearning/student-pet/api/student-pe
 import { todayInput } from "@/domain/formatters/format-date";
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
 
-/** Same keys and order as the backend's species list; the trait is the collection board's one-liner. */
+export type PetTier = "C" | "B" | "A" | "S";
+export const TIER_LABELS: Record<PetTier, string> = { C: "Thường", B: "Hiếm", A: "Sử thi", S: "Huyền thoại" };
+
+/** The 18 species of the 3D set; keys are the art folders in public/pets and the backend's species. */
 export const PET_SPECIES = [
-  { key: "owl", name: "Cú mèo", trait: "Chăm chỉ, học khuya" },
-  { key: "pig", name: "Heo con", trait: "Ham ăn, vui vẻ" },
-  { key: "cat", name: "Mèo mướp", trait: "Tò mò, nhanh nhẹn" },
-  { key: "dog", name: "Cún con", trait: "Trung thành, hay nhắc bài" },
-  { key: "rabbit", name: "Thỏ trắng", trait: "Thích nộp bài sớm" },
-  { key: "panda", name: "Gấu trúc", trait: "Điềm tĩnh, cẩn thận" },
-  { key: "fox", name: "Cáo nhỏ", trait: "Lanh lợi, thích câu khó" },
-  { key: "penguin", name: "Chim cánh cụt", trait: "Kiên trì, không bỏ bài" },
-  { key: "hamster", name: "Hamster", trait: "Tích hạt, chăm luyện tập" },
-  { key: "turtle", name: "Rùa con", trait: "Chậm mà chắc" },
-  { key: "koala", name: "Koala", trait: "Hiền, ngủ đúng giờ" },
-  { key: "tiger", name: "Hổ con", trait: "Mạnh mẽ, thích kiểm tra" },
-  { key: "elephant", name: "Voi con", trait: "Trí nhớ tốt, ôn bài kỹ" },
-  { key: "lion", name: "Sư tử con", trait: "Dũng cảm, dám thử câu khó" },
-  { key: "monkey", name: "Khỉ con", trait: "Nhanh tay, ham học hỏi" },
-  { key: "bear", name: "Gấu nâu", trait: "Khỏe, làm bài đều đặn" },
-  { key: "deer", name: "Hươu sao", trait: "Nhẹ nhàng, cẩn thận" },
-  { key: "frog", name: "Ếch xanh", trait: "Nhảy nhanh qua từng câu" },
-  { key: "duck", name: "Vịt con", trait: "Vui vẻ, đi học đúng giờ" },
-  { key: "dragon", name: "Rồng con", trait: "Hiếm, dành cho người bền bỉ" },
-] as const;
+  { key: "cu", name: "Cú mèo nâu", tier: "C" },
+  { key: "meo", name: "Mèo mướp", tier: "C" },
+  { key: "tho", name: "Thỏ trắng", tier: "C" },
+  { key: "shiba", name: "Cún Shiba", tier: "C" },
+  { key: "caotuyet", name: "Cáo tuyết", tier: "B" },
+  { key: "gautrucdo", name: "Gấu trúc đỏ", tier: "B" },
+  { key: "soi", name: "Sói xám", tier: "B" },
+  { key: "huou", name: "Hươu sao", tier: "B" },
+  { key: "hotrang", name: "Hổ trắng", tier: "A" },
+  { key: "ronglua", name: "Rồng lửa", tier: "A" },
+  { key: "daibang", name: "Đại bàng vàng", tier: "A" },
+  { key: "sutu", name: "Sư tử", tier: "A" },
+  { key: "phuonghoang", name: "Phượng hoàng lửa", tier: "S" },
+  { key: "thanhlong", name: "Thanh long", tier: "S" },
+  { key: "cuuvi", name: "Cửu vĩ hồ", tier: "S" },
+  { key: "kylan", name: "Kỳ lân", tier: "S" },
+  { key: "bachho", name: "Bạch hổ thần", tier: "S" },
+  { key: "langbang", name: "Lang băng", tier: "S" },
+] as const satisfies ReadonlyArray<{ key: string; name: string; tier: PetTier }>;
+
+/** PetEngine.STARTER: what a hatched egg can become until eggs carry a rarity. */
+export const STARTER_SPECIES = PET_SPECIES.filter((s) => s.tier === "C");
+
+export type PetMotion = "idle" | "nod" | "happy" | "sad" | "shake" | "fast" | "yawn" | "remind" | "combo" | "eat" | "sleep";
+export type QuizEvent = "correct" | "wrong" | "fast" | "slow" | "combo";
+
+/** Design board "PET phản ứng theo tier": the rarer the PET, the richer its reaction. */
+const EVENT_MOTION: Record<QuizEvent, Record<PetTier, PetMotion>> = {
+  correct: { C: "nod", B: "happy", A: "happy", S: "happy" },
+  wrong: { C: "sad", B: "shake", A: "shake", S: "sad" },
+  fast: { C: "nod", B: "fast", A: "fast", S: "fast" },
+  slow: { C: "yawn", B: "yawn", A: "yawn", S: "remind" },
+  combo: { C: "happy", B: "happy", A: "combo", S: "combo" },
+};
+
+export function eventMotion(species: string | null | undefined, event: QuizEvent): PetMotion {
+  return EVENT_MOTION[event][PET_SPECIES.find((s) => s.key === species)?.tier ?? "C"];
+}
 
 export const PET_NAME_MAX = 20;
-export const STAGE_NAMES = ["Mới nở", "Non", "Nhỡ", "Thiếu niên", "Lớn", "Huyền thoại"] as const;
-export const STAGE_SHORT = ["Mới nở", "Non", "Nhỡ", "Th.niên", "Lớn", "H.thoại"] as const;
+export const STAGE_NAMES = ["Mới nở", "Nhí", "Nhỡ", "Thiếu niên", "Trưởng thành", "Hoàn chỉnh"] as const;
+export const STAGE_SHORT = ["Mới nở", "Nhí", "Nhỡ", "Th.niên", "Tr.thành", "H.chỉnh"] as const;
 /** PetEngine.STAGE_FROM and STAGE_BONUS. */
-export const STAGE_FROM = [0, 40, 140, 340, 640, 1040] as const;
+export const STAGE_FROM = [0, 200, 600, 1400, 2800, 5000] as const;
 export const STAGE_BONUS = [3, 5, 8, 10, 12, 15] as const;
 /** PetEngine: below this the PET is hungry; 0% for this many days and it leaves. */
 export const HUNGRY_BELOW = 30;
@@ -53,6 +73,9 @@ export function petMood(pet: Pick<StudentPet, "sad" | "fullness">, now: Date = n
   return minutes >= 21 * 60 + 30 || minutes < 6 * 60 ? "sleepy" : "happy";
 }
 
+/** What the PET does when nothing else is going on. */
+export const moodMotion = (mood: PetMood): PetMotion => (mood === "sleepy" ? "sleep" : mood === "sad" ? "sad" : "idle");
+
 /** One line the PET says in the care panel. */
 export function petLine(mood: PetMood): string {
   switch (mood) {
@@ -63,11 +86,8 @@ export function petLine(mood: PetMood): string {
   }
 }
 
-/** The egg hatches at this warmth (PetEngine.HATCH). */
-export const HATCH_WARMTH = 50;
-
-/** Days still needed to hatch when every day has a hand-in (+1°) that keeps the streak (+1°). */
-export const daysToHatch = (warmth: number) => Math.max(0, Math.ceil((HATCH_WARMTH - warmth) / 2));
+/** Steps of the egg's bar (PetEngine.HATCH); one fills per first hand-in scoring above 80%. */
+export const HATCH_WARMTH = 10;
 
 /** Growth inside the current stage, as the board's "23 / 100 điểm lớn"; null at the last stage. */
 export function stageSpan(pet: Pick<StudentPet, "growth" | "stageFrom" | "nextStageAt">): { done: number; total: number } | null {
@@ -81,7 +101,7 @@ export function stageProgress(pet: Pick<StudentPet, "growth" | "stageFrom" | "ne
   return span ? Math.round((span.done / span.total) * 100) : 100;
 }
 
-/** "+20°", "−10°"; growth and seeds read "+8 lớn", "+3 hạt". */
+/** "+1 nấc", "+18 EXP", "+3 hạt". */
 export function signed(value: number, unit = ""): string {
   return `${value < 0 ? "−" : "+"}${Math.abs(value)}${unit}`;
 }
