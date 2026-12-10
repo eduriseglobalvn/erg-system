@@ -35,6 +35,10 @@ const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "AdminClassLeaderboardRoute",
 );
+const selfPracticePage = lazyRouteComponent(
+  () => import("@/features/elearning/self-practice-topics/components/self-practice-topics-page"),
+  "AdminSelfPracticeTopicsRoute",
+);
 const lessonReportPage = lazyRouteComponent(
   () => import("@/features/class-log/reports/lesson-report-matrix-page"),
   "LessonReportMatrixPage",
@@ -70,6 +74,7 @@ function adminPageFor(wPath: string) {
   if (wPath === "notifications/compose") return composePage("AdminNotificationComposePage");
   if (wPath === "discussion") return discussionPage;
   if (wPath === "leaderboard") return leaderboardPage;
+  if (wPath === "self-practice") return selfPracticePage;
   if (wPath === "schools" || wPath.startsWith("schools/")) return page("AdminSchoolsRoute");
   throw new Error(`Admin route /${wPath} has no page`);
 }

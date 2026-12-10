@@ -484,6 +484,22 @@ export type ElearningDeleteStudentDiscussionItemMutationVariables = Exact<{
 
 export type ElearningDeleteStudentDiscussionItemMutation = { readonly deleteStudentDiscussionItem: { readonly targetType: string, readonly targetId: string, readonly hidden: boolean, readonly deleted: boolean } };
 
+export type ElearningSelfPracticeTopicsQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningSelfPracticeTopicsQuery = { readonly elearning: { readonly selfPracticeTopics: ReadonlyArray<{ readonly subjectId: string, readonly subjectName: string | null, readonly levelId: string, readonly levelName: string | null, readonly topicId: string, readonly topicName: string | null, readonly questionCount: number, readonly partCount: number, readonly visible: boolean }> } };
+
+export type ElearningSetSelfPracticeTopicsVisibleMutationVariables = Exact<{
+  topicIds: ReadonlyArray<string> | string;
+  visible: boolean;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningSetSelfPracticeTopicsVisibleMutation = { readonly setSelfPracticeTopicsVisible: number };
+
 export type ElearningStudentDashboardQueryVariables = Exact<{
   input?: StudentDashboardInput | null | undefined;
 }>;

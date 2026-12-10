@@ -103,6 +103,7 @@ const SHARED_PAGE_TITLES: Record<string, string> = {
   "/notifications/compose": "Soạn thông báo",
   "/discussion": "Thảo luận",
   "/leaderboard": "Thi đua",
+  "/self-practice": "Tự ôn",
   "/learning-outcomes": "Chuẩn đầu ra",
   "/question-types": "Demo dạng câu hỏi",
   "/exams/portable": "Bài thi ngoại tuyến",
