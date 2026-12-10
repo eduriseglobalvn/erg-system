@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
 import Box from "@mui/material/Box";
@@ -111,7 +111,7 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
 }
 
 /** The player without an assignment, on one part; leaving it refreshes today's XP, the best scores and the rank. */
-export function StudentPracticeSession({ accountId, copy, selection, runtimePortal, onBack }: { accountId: string; copy: DashboardCopy; selection: PracticeSelection; runtimePortal: "lms" | "elearning"; onBack: () => void }) {
+export function StudentPracticeSession({ accountId, copy, selection, runtimePortal, student, onBack }: { accountId: string; copy: DashboardCopy; selection: PracticeSelection; runtimePortal: "lms" | "elearning"; student?: ComponentProps<typeof StudentQuizSession>["student"]; onBack: () => void }) {
   const { quiz, part } = selection;
   const queryClient = useQueryClient();
   const questionIds = useQuery({
@@ -130,5 +130,5 @@ export function StudentPracticeSession({ accountId, copy, selection, runtimePort
   }
   const total = quiz.parts.length;
   const title = `${quiz.title ?? "Bài ôn"}${total > 1 ? ` · Phần ${part}/${total}` : ""}`;
-  return <StudentQuizSession assignment={{ dueLabel: "", quizId: quiz.quizId, subjectLabel: quiz.subjectName ?? undefined, title }} copy={copy} practicePart={practicePart} runtimePortal={runtimePortal} onBack={close} />;
+  return <StudentQuizSession assignment={{ dueLabel: "", quizId: quiz.quizId, subjectLabel: quiz.subjectName ?? undefined, title }} copy={copy} practicePart={practicePart} runtimePortal={runtimePortal} student={student} onBack={close} />;
 }

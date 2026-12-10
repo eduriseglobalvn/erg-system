@@ -25,4 +25,12 @@ export type PlayerShellProps = {
   identityAccountId?: string;
   /** Portable exams: extra result-screen actions (export). Receives the finished attempt. */
   renderResultActions?: (context: { attempt: Attempt; session: LocalQuizAttemptSession; quizPackage: QuizPackage }) => ReactNode;
+  /** Student portal: where the attempt is, for the Back guard and integrity checks. */
+  onPhaseChange?: (phase: QuizPlayerPhase) => void;
+  /** Student portal: every answer change, for answer-timing checks. */
+  onAnswer?: (questionId: string) => void;
+  /** Student portal: extra client events appended to the final submit (integrity counters). */
+  submitEvents?: () => Array<Record<string, unknown>>;
 };
+
+export type QuizPlayerPhase = "welcome" | "taking" | "done";
