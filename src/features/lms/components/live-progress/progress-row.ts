@@ -38,6 +38,8 @@ const INTEGRITY_LABELS: ReadonlyArray<[string, string]> = [
   ["untrustedClickCount", "click giả lập"],
   ["fastAnswerCount", "trả lời quá nhanh"],
   ["uniformClickCount", "click đều bất thường"],
+  // Set by the server when the same attempt is opened on a second device.
+  ["otherDeviceCount", "mở trên thiết bị khác (nghi làm hộ)"],
 ];
 
 /** "dán bị chặn 2 · click giả lập 5" from the hand-in counters; "" when every count is zero. */
