@@ -14,7 +14,7 @@ import { liveProgressKeys, useGrantRetake, useLiveStudentActivity, type LiveActi
 import { assignmentKindOf } from "@/features/lms/components/assignment-kind";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import { reviewsOfAttempt, type AnswerReview } from "@/features/lms/components/live-progress/live-answer-review";
-import type { StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
+import { integrityNote, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 import { AnswerReviewDetail, ReviewChip } from "@/features/lms/components/live-progress/review-chip";
 import { useLiveRemind } from "@/features/lms/components/live-progress/use-live-remind";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -114,6 +114,7 @@ export function StudentProgressDrawer({
     ["Lần mở bài", String(data?.opens ?? row.opens ?? 0)],
     ["Lần rời tab", String(data?.tabLeaves ?? row.tabLeaves ?? 0)],
     ["Thời gian rời tab", durationLabel(data?.awayMs ?? 0)],
+    ["Dấu hiệu gian lận", integrityNote(data?.integrity ?? row.integrity) || "Không"],
     ["TB mỗi câu", average === null ? "—" : durationLabel(average)],
     ["Thiết bị", deviceLabel(data?.device) || "—"],
     [data?.submittedAt ? "Nộp lúc" : "Bắt đầu", formatDateTimeVi(data?.submittedAt ?? data?.startedAt) || "—"],

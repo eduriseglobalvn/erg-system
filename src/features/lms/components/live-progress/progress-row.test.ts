@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { byAttention, matchesFilter, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
+import { byAttention, integrityNote, matchesFilter, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 
 const row = (name: string, status: StudentProgressRow["status"], presence?: StudentProgressRow["presence"]) => ({ name, status, presence });
+
+describe("anti-cheat note", () => {
+  it("names only the non-zero counters, in a fixed order", () => {
+    expect(integrityNote({ uniformClickCount: 1, pasteBlockedCount: 2, fastAnswerCount: 0, unknown: 9 })).toBe("dán bị chặn 2 · click đều bất thường 1");
+    expect(integrityNote({ focusLostCount: 0 })).toBe("");
+    expect(integrityNote(undefined)).toBe("");
+  });
+});
 
 describe("needs attention first", () => {
   it("orders closed, stuck, away, working, handed in, never opened; by name within a group", () => {

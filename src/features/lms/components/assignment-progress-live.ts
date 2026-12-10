@@ -24,6 +24,8 @@ export type LiveProgressRow = {
   /** Times the player was opened (one per page load) and times the student switched away from its tab. */
   opens?: number;
   tabLeaves?: number;
+  /** Anti-cheat counters stored on hand-in; null until the student submits. */
+  integrity?: Readonly<Record<string, number>> | null;
   /** Since when the tab is hidden; null while it is in front. */
   leftAt?: string | null;
 };
