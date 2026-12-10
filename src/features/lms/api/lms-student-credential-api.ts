@@ -45,3 +45,35 @@ export async function unlockStudentLogin(input: StudentLoginInput): Promise<Stud
   );
   return validateResponse(response, isLoginLock, "lms.student.login-unlock");
 }
+
+/** ACTIVE/IDLE hold one of the student's slots (IDLE frees itself after 2h); PENDING waits for the teacher; APPROVED may sign in once. */
+export type StudentDeviceStatus = "ACTIVE" | "IDLE" | "PENDING" | "APPROVED";
+export type StudentDevice = { deviceId: string; deviceName?: string | null; status: StudentDeviceStatus; lastActiveAt?: string | null };
+export type StudentDevices = { studentId: string; limit: number; devices: StudentDevice[] };
+
+const isStudentDevices = (value: unknown): value is StudentDevices =>
+  isObject(value) && isNonEmptyString(value.studentId) && typeof value.limit === "number" && Array.isArray(value.devices)
+  && value.devices.every((device) => isObject(device) && isNonEmptyString(device.deviceId) && isNonEmptyString(device.status));
+
+export async function getStudentDevices(input: StudentLoginInput): Promise<StudentDevices> {
+  const response = await apiRequest<StudentDevices>(API_ENDPOINTS.lms.studentDevices(input.classId, input.studentId), { portal: input.portal });
+  return validateResponse(response, isStudentDevices, "lms.student.devices");
+}
+
+/** Signs the device out and frees its slot. */
+export async function removeStudentDevice(input: StudentLoginInput & { deviceId: string }): Promise<StudentDevices> {
+  const response = await apiRequest<StudentDevices>(
+    API_ENDPOINTS.lms.studentDevice(input.classId, input.studentId, input.deviceId),
+    { method: "DELETE", portal: input.portal },
+  );
+  return validateResponse(response, isStudentDevices, "lms.student.device-remove");
+}
+
+/** Lets a device refused at the limit sign in once. */
+export async function approveStudentDevice(input: StudentLoginInput & { deviceId: string }): Promise<StudentDevices> {
+  const response = await apiRequest<StudentDevices>(
+    API_ENDPOINTS.lms.studentDeviceApprove(input.classId, input.studentId, input.deviceId),
+    { method: "POST", portal: input.portal },
+  );
+  return validateResponse(response, isStudentDevices, "lms.student.device-approve");
+}

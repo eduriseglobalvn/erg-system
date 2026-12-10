@@ -1230,6 +1230,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/auth/logout-others": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["logoutOthers"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/auth/refresh": {
         readonly parameters: {
             readonly query?: never;
@@ -3464,6 +3480,54 @@ export interface paths {
         readonly get: operations["reassignPreview"];
         readonly put?: never;
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/classes/{classId}/students/{studentId}/devices": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["devices"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/classes/{classId}/students/{studentId}/devices/{deviceId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["removeDevice"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/classes/{classId}/students/{studentId}/devices/{deviceId}/approve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["approveDevice"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -7439,6 +7503,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseLogoutOthersResponse: {
+            readonly data?: components["schemas"]["LogoutOthersResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseLot: {
             readonly data?: components["schemas"]["Lot"];
             readonly errors?: unknown;
@@ -8305,6 +8380,17 @@ export interface components {
         };
         readonly ApiResponseStudentCredentialResetResponse: {
             readonly data?: components["schemas"]["StudentCredentialResetResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseStudentDevicesResponse: {
+            readonly data?: components["schemas"]["StudentDevicesResponse"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -10997,6 +11083,10 @@ export interface components {
             readonly portal?: string;
             readonly rememberMe?: boolean;
         };
+        readonly LogoutOthersResponse: {
+            /** Format: int32 */
+            readonly revokedSessions?: number;
+        };
         readonly Lot: {
             readonly code?: string;
             readonly id?: string;
@@ -12697,6 +12787,19 @@ export interface components {
             readonly password?: string;
             readonly studentId?: string;
             readonly username?: string;
+        };
+        readonly StudentDeviceResponse: {
+            readonly deviceId?: string;
+            readonly deviceName?: string;
+            /** Format: date-time */
+            readonly lastActiveAt?: string;
+            readonly status?: string;
+        };
+        readonly StudentDevicesResponse: {
+            readonly devices?: readonly components["schemas"]["StudentDeviceResponse"][];
+            /** Format: int32 */
+            readonly limit?: number;
+            readonly studentId?: string;
         };
         readonly StudentGroupRequest: {
             readonly classId?: string;
@@ -15629,6 +15732,26 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    readonly logoutOthers: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseLogoutOthersResponse"];
                 };
             };
         };
@@ -19733,6 +19856,77 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseReassignPreview"];
+                };
+            };
+        };
+    };
+    readonly devices: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly classId: string;
+                readonly studentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseStudentDevicesResponse"];
+                };
+            };
+        };
+    };
+    readonly removeDevice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly classId: string;
+                readonly deviceId: string;
+                readonly studentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseStudentDevicesResponse"];
+                };
+            };
+        };
+    };
+    readonly approveDevice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly classId: string;
+                readonly deviceId: string;
+                readonly studentId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseStudentDevicesResponse"];
                 };
             };
         };

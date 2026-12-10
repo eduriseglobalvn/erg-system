@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
+import { StudentDevices } from "@/features/lms/student-credentials/student-devices";
 import { StudentLoginUnlock } from "@/features/lms/student-credentials/student-login-unlock";
 
 import Box from "@mui/material/Box";
@@ -397,7 +398,12 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
       {detailStudent ? (
         <StudentProfileDetailDrawer
-          accountActions={apiBacked ? <StudentLoginUnlock classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} /> : null}
+          accountActions={apiBacked ? (
+            <>
+              <StudentLoginUnlock classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
+              <StudentDevices classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
+            </>
+          ) : null}
           draft={studentDrafts[detailStudent.id] ?? createStudentProfileDraft(detailStudent)}
           onClose={() => setDetailStudentId(null)}
           onResetPassword={() => setResetTarget({ classId: detailStudent.classId, studentId: detailStudent.id, studentName: detailStudent.name })}

@@ -9,6 +9,8 @@ import type { RealtimeFrame } from "@/lib/realtime/realtime-client";
 
 const topics: { topic: string | null; onFrame: (frame: RealtimeFrame) => void; subscribeData?: () => unknown }[] = [];
 const send = vi.fn(() => true);
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { error: toastError } }));
 vi.mock("@/lib/api-client", () => ({ hasApiBase: () => true }));
 vi.mock("@/lib/realtime/use-realtime-topic", () => ({
   useRealtimeTopic: (topic: string | null, onFrame: (frame: RealtimeFrame) => void, options?: { subscribeData?: () => unknown }) => {
@@ -62,5 +64,11 @@ describe("usePlayerDerivedState pushed deadline", () => {
     act(() => { document.dispatchEvent(new Event("visibilitychange")); });
     expect(send).toHaveBeenLastCalledWith("presence", expect.objectContaining({ index: 1, hidden: true }));
     visibility.mockRestore();
+  });
+
+  it("tells the student when the attempt was taken over on another device", () => {
+    renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState: practice(), reviewingSubmittedAttempt: false, timeUp: false }));
+    act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type: "taken_over", data: { message: "Bài này vừa được mở trên một thiết bị khác" } }));
+    expect(toastError).toHaveBeenCalledWith("Bài này vừa được mở trên một thiết bị khác", expect.objectContaining({ id: "attempt-taken-over" }));
   });
 });

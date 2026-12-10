@@ -24,6 +24,12 @@ describe("login lockout and rate-limit messages", () => {
     expect(msg(new ApiClientError("x", "AUTH_TOO_MANY_ATTEMPTS", 429, { retryAfterSeconds: 61 }))).toContain("Thử lại sau 2 phút");
   });
 
+  it("shows the device-limit refusal with what the student can do", () => {
+    const server = "Tài khoản đang đăng nhập trên 4 thiết bị. Hãy đăng xuất ở một thiết bị cũ, hoặc nhờ giáo viên chủ nhiệm duyệt thiết bị này.";
+    expect(msg(new ApiClientError(server, "DEVICE_LIMIT_EXCEEDED", 409))).toBe(server);
+    expect(msg(new ApiClientError("", "DEVICE_LIMIT_EXCEEDED", 409))).toContain("giáo viên chủ nhiệm duyệt");
+  });
+
   it("never leaks the English backend text", () => {
     expect(msg(new ApiClientError("account temporarily locked", "ACCOUNT_LOCKED", 403))).not.toMatch(/temporarily|locked/);
   });

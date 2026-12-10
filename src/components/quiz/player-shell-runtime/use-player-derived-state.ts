@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
 import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-utils";
@@ -64,6 +65,12 @@ export function usePlayerDerivedState({
   const questionId = currentQuestion?.id;
   const presence = () => ({ index: currentIndex, question: questionId, hidden: document.visibilityState === "hidden", openId, device: deviceKind() });
   const { send } = useRealtimeTopic(liveAttemptId ? `attempt:${liveAttemptId}` : null, (frame) => {
+    // The same attempt was opened on another device: the server ends this subscription (not renewed) and flags it.
+    if (frame.type === "taken_over") {
+      const message = (frame.data as { message?: string } | undefined)?.message;
+      toast.error(message || "Bài này vừa được mở trên một thiết bị khác, nên đã đóng ở thiết bị này.", { id: "attempt-taken-over", duration: Infinity });
+      return;
+    }
     if (frame.type !== "deadline" || !liveAttemptId) return;
     const raw = (frame.data as { deadlineAt?: string | null } | undefined)?.deadlineAt;
     const ms = raw ? Date.parse(raw) : Number.NaN;
