@@ -151,7 +151,7 @@ describe("QuizEditorWorkspace adding and retyping questions", () => {
     expect(screen.getByRole("button", { name: "Xuất bản" })).toHaveClass("MuiButton-contained");
     expect(document.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Giao diện bài" })).toBeInTheDocument();
-    expect(within(screen.getByRole("navigation", { name: "Chủ đề" })).getByRole("button", { name: /Phân số/ })).toHaveAttribute("aria-current", "true");
+    expect(within(screen.getByRole("navigation", { name: "Chủ đề" })).getByRole("button", { name: /^Phân số/ })).toHaveAttribute("aria-current", "true");
   });
 
   it("still shows one contained button when the draft failed to load: the retry is outlined", () => {
@@ -202,7 +202,7 @@ describe("QuizEditorWorkspace adding and retyping questions", () => {
       expect(screen.getByText("Đang mở bản nháp")).toBeInTheDocument();
       expect(screen.queryByTestId("count")).toBeNull();
       expect(screen.getByRole("button", { name: "Giao diện bài" })).toBeDisabled();
-      expect(within(screen.getByRole("navigation", { name: "Chủ đề" })).getByRole("button", { name: /Phân số/ })).toBeInTheDocument();
+      expect(within(screen.getByRole("navigation", { name: "Chủ đề" })).getByRole("button", { name: /^Phân số/ })).toBeInTheDocument();
       expect((levelTopicQuizzes.mock.lastCall![0] as { openQuiz: unknown }).openQuiz).toBeNull();
     } finally {
       syncState.ready = true;
