@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
@@ -72,7 +73,7 @@ export function TeacherNotificationSettings() {
           />
         ))}
       </Stack>
-      <Stack spacing={0.5}>
+      <Stack divider={<Divider flexItem />}>
         {TEACHER_NOTIFICATION_TOPICS.map((topic) => (
           <FormControlLabel
             control={(
@@ -89,7 +90,8 @@ export function TeacherNotificationSettings() {
               </Box>
             )}
             labelPlacement="start"
-            sx={{ justifyContent: "space-between", mx: 0 }}
+            // Text takes the free width and wraps; the switch keeps its size so it stays tappable on a phone.
+            sx={{ alignItems: "center", gap: 1.5, justifyContent: "space-between", minHeight: 56, mx: 0, py: 1, "& .MuiFormControlLabel-label": { flex: 1, minWidth: 0 }, "& .MuiSwitch-root": { flexShrink: 0 } }}
           />
         ))}
       </Stack>

@@ -18,6 +18,7 @@ import {
   resolvePushChannel,
   type PushChannel,
 } from "@/features/notifications/push/fcm-registration";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { readStoredAuthSession } from "@/platform/auth/api/auth-token-storage";
 
@@ -176,8 +177,7 @@ export function usePwaNotifications(portal: PwaNotificationPortal = DEFAULT_NOTI
         return "unconfigured" as const;
       }
 
-      const message = caught instanceof Error ? caught.message : "Khong the bat thong bao.";
-      setError(message);
+      setError(enableErrorMessage(caught));
       setState(resolvePermissionOnlyState(Notification.permission));
       return "failed" as const;
     } finally {
@@ -217,26 +217,44 @@ export function usePwaNotifications(portal: PwaNotificationPortal = DEFAULT_NOTI
   };
 }
 
+/** pushManager.subscribe fails with raw English DOMExceptions ("Registration failed - push service error"). */
+export function enableErrorMessage(caught: unknown) {
+  if (caught instanceof ApiClientError) return "Chưa lưu được thiết bị lên máy chủ. Vui lòng thử lại.";
+  if (caught instanceof DOMException && (caught.name === "AbortError" || caught.name === "InvalidStateError")) {
+    return "Trình duyệt này không kết nối được dịch vụ thông báo. Hãy thử lại, hoặc dùng Chrome, Edge, Safari hay ứng dụng ERG đã cài.";
+  }
+  return "Chưa bật được thông báo. Vui lòng thử lại.";
+}
+
 async function syncRegistrationWithApi(current: BrowserPushRegistration, portal: PwaNotificationPortal) {
-  const input = await buildDeviceRegistrationInput(current, portal);
+  let input = await buildDeviceRegistrationInput(current, portal);
   const storedDevice = readStoredDeviceRegistration(portal);
 
   // A rejected heartbeat means the server row was revoked or another account signed in on this browser took it:
   // register again so this browser delivers to whoever is signed in now.
-  const heartbeatAccepted =
+  const heartbeat =
     storedDevice &&
     storedDevice.channel === current.channel &&
-    deviceIdentityMatches(input, storedDevice) &&
-    (await heartbeatNotificationDevice({
-      portal,
-      deviceRegistrationId: storedDevice.deviceRegistrationId,
-      firebaseInstallationId: input.firebaseInstallationId,
-      registrationToken: input.registrationToken,
-      permissionState: input.permissionState,
-    }).then(
-      () => true,
-      () => false,
-    ));
+    deviceIdentityMatches(input, storedDevice)
+      ? await heartbeatNotificationDevice({
+        portal,
+        deviceRegistrationId: storedDevice.deviceRegistrationId,
+        firebaseInstallationId: input.firebaseInstallationId,
+        registrationToken: input.registrationToken,
+        permissionState: input.permissionState,
+      }).then(
+        () => "accepted" as const,
+        (caught: unknown) => (caught instanceof ApiClientError && caught.status === 404 ? "revoked" as const : "failed" as const),
+      )
+      : "skipped";
+  const heartbeatAccepted = heartbeat === "accepted";
+
+  if (heartbeat === "revoked" && current.channel === "webpush") {
+    // The server drops a Web Push device when the push service answers 404/410; the browser can keep handing back
+    // that dead endpoint, so registering it again would loop silently. Take a fresh subscription instead.
+    await current.subscription.unsubscribe().catch(() => false);
+    input = await buildDeviceRegistrationInput(await subscribeOnChannel(current.registration, "webpush", portal), portal);
+  }
 
   if (storedDevice && heartbeatAccepted) {
     writeStoredDeviceRegistration({
