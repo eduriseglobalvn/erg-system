@@ -7,9 +7,11 @@ import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 /**
  * The learner's point: a filled pin whose tip sits on the picked spot. With `onMove` the pin can be dragged to a new
  * spot (mouse or finger); `onMove` gets the client position of the tip, so grabbing the pin's head does not jump it.
+ * With `onRemove` a click/tap on the pin that did not drag it takes the pin away.
  */
-export function HotspotMarker({ x, y, onMove }: { x: number; y: number; onMove?: (clientX: number, clientY: number) => void }) {
+export function HotspotMarker({ x, y, onMove, onRemove }: { x: number; y: number; onMove?: (clientX: number, clientY: number) => void; onRemove?: () => void }) {
   const grab = useRef<{ dx: number; dy: number } | null>(null);
+  const dragged = useRef(false);
   const movable = Boolean(onMove);
   return (
     <Box
@@ -21,16 +23,21 @@ export function HotspotMarker({ x, y, onMove }: { x: number; y: number; onMove?:
         event.stopPropagation();
         const rect = event.currentTarget.getBoundingClientRect();
         grab.current = { dx: rect.left + rect.width / 2 - event.clientX, dy: rect.bottom - event.clientY };
+        dragged.current = false;
         event.currentTarget.setPointerCapture?.(event.pointerId);
       } : undefined}
       onPointerMove={movable ? (event) => {
         if (!grab.current) return;
+        dragged.current = true;
         onMove?.(event.clientX + grab.current.dx, event.clientY + grab.current.dy);
       } : undefined}
       onPointerUp={movable ? () => { grab.current = null; } : undefined}
       onPointerCancel={movable ? () => { grab.current = null; } : undefined}
       // The pin sits on the image, whose click/tap places a point; a click on the pin itself must not move it.
-      onClick={movable ? (event) => event.stopPropagation() : undefined}
+      onClick={movable ? (event) => {
+        event.stopPropagation();
+        if (!dragged.current) onRemove?.();
+      } : undefined}
       // Keeps the zoomed editor from panning while the pin is dragged.
       onTouchStart={movable ? (event) => event.stopPropagation() : undefined}
       sx={(theme) => ({

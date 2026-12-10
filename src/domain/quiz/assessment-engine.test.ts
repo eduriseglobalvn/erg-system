@@ -90,7 +90,9 @@ const rows: Row[] = [
   ["hotspot rect edge", rect, { hotspotPoint: { x: 30, y: 30 } }, 10, "correct"],
   ["hotspot outside rect", rect, { hotspotPoint: { x: 31, y: 20 } }, 0, "wrong"],
   ["hotspot no point", rect, {}, 0, "wrong"],
-  ["hotspot inside the second correct area", twoRects, { hotspotPoint: { x: 55, y: 55 } }, 10, "correct"],
+  ["hotspot one point for two correct areas", twoRects, { hotspotPoint: { x: 55, y: 55 } }, 0, "wrong"],
+  ["hotspot a point in each correct area", twoRects, { hotspotPoints: [{ x: 55, y: 55 }, { x: 5, y: 5 }] }, 10, "correct"],
+  ["hotspot a stray point beside both areas", twoRects, { hotspotPoints: [{ x: 55, y: 55 }, { x: 5, y: 5 }, { x: 30, y: 30 }] }, 0, "wrong"],
   ["hotspot ellipse centre", ellipse, { hotspotPoint: { x: 10, y: 5 } }, 10, "correct"],
   ["hotspot ellipse bbox corner", ellipse, { hotspotPoint: { x: 0.5, y: 0.5 } }, 0, "wrong"],
 ];

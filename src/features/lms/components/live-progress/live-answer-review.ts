@@ -1,5 +1,5 @@
 import { questionKindLabel } from "@/components/quiz/player-web-frame";
-import { getMatchingKey, getSequenceCorrectOrder, isAnswerComplete, matchingRowOrder, scoreQuestion } from "@/domain/quiz/quiz";
+import { getMatchingKey, getSequenceCorrectOrder, hotspotPointsOf, isAnswerComplete, matchingRowOrder, scoreQuestion } from "@/domain/quiz/quiz";
 import type { AnswerPayload, HotspotArea, HotspotImage, HotspotPoint, Question } from "@/domain/quiz/types";
 import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type { LiveProgressQuestions, LiveQuestionDigest } from "@/features/lms/api/lms-live-progress-api";
@@ -18,7 +18,7 @@ export type AnswerReview = {
   title: string;
   mark: ReviewMark;
   lines: AnswerLine[];
-  hotspot?: { image?: HotspotImage; point?: HotspotPoint; areas: HotspotArea[] };
+  hotspot?: { image?: HotspotImage; points: HotspotPoint[]; areas: HotspotArea[] };
 };
 
 export type PackageQuestion = { number: number; question: Question; manual: boolean };
@@ -127,9 +127,11 @@ export function answerLines(question: Question, answer: AnswerPayload): AnswerLi
         right: Boolean(row.correctColumnId) && answer.judgementResponses?.[row.id] === row.correctColumnId,
       }));
     case "hotspot": {
-      const point = answer.hotspotPoint;
+      const points = hotspotPointsOf(answer);
       return [{
-        chosen: point ? `Điểm (${Math.round(point.x * 100)}%, ${Math.round(point.y * 100)}%) trên ảnh` : NONE,
+        chosen: points.length
+          ? points.map((point) => `Điểm (${Math.round(point.x * 100)}%, ${Math.round(point.y * 100)}%)`).join(", ") + " trên ảnh"
+          : NONE,
         correct: "Vùng đúng trên ảnh",
         right: result.correct,
       }];
@@ -166,7 +168,7 @@ export function reviewAnswer(item: PackageQuestion, answer: AnswerPayload | unde
     mark: reviewMark(item, answer),
     lines: answer ? answerLines(question, given) : [],
     hotspot: question.kind === "hotspot"
-      ? { image: question.hotspotImage, point: given.hotspotPoint, areas: question.hotspotAreas?.filter((area) => area.correct) ?? [] }
+      ? { image: question.hotspotImage, points: hotspotPointsOf(given), areas: question.hotspotAreas?.filter((area) => area.correct) ?? [] }
       : undefined,
   };
 }

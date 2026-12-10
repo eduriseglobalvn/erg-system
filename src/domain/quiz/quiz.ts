@@ -261,8 +261,15 @@ export function scoreQuestion(question: Question, answer: AnswerPayload): Answer
       return result;
     }
     case "hotspot": {
-      const point = answer.hotspotPoint;
-      if (point && question.hotspotAreas?.some((area) => area.correct && pointInArea(point, area))) {
+      // Same rule as the server: every correct area holds a point and no point falls outside them all.
+      const points = hotspotPointsOf(answer);
+      const areas = (question.hotspotAreas ?? []).filter((area) => area.correct);
+      if (
+        points.length > 0 &&
+        areas.length > 0 &&
+        points.every((point) => areas.some((area) => pointInArea(point, area))) &&
+        areas.every((area) => points.some((point) => pointInArea(point, area)))
+      ) {
         result.correct = true;
         result.awardedPoints = question.points;
         result.message = question.feedback.correct;
@@ -316,7 +323,7 @@ export function isAnswerComplete(question: Question, answer?: AnswerPayload | nu
     case "essay":
       return Boolean(answer.essayText?.trim());
     case "hotspot":
-      return Boolean(answer.hotspotPoint);
+      return hotspotPointsOf(answer).length > 0;
     default:
       return false;
   }
@@ -346,6 +353,11 @@ export function normalizeAnswerForSubmission(question: Question, answer?: Answer
   }
 
   return safeAnswer;
+}
+
+/** The learner's hotspot points; an answer saved before BUG-022 has only `hotspotPoint`. */
+export function hotspotPointsOf(answer: Pick<AnswerPayload, "hotspotPoint" | "hotspotPoints">): HotspotPoint[] {
+  return answer.hotspotPoints ?? (answer.hotspotPoint ? [answer.hotspotPoint] : []);
 }
 
 function pointInArea(point: HotspotPoint, area: HotspotArea): boolean {
