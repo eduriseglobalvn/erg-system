@@ -151,6 +151,7 @@ function mapProfile(
   return {
     id: profile?.studentId || profile?.userId || dashboard.viewer.userId || "",
     name: profile?.fullName || "",
+    studentCode: profile?.studentCode || undefined,
     className: profile?.academicClassId || "",
     schoolName: profile?.schoolId || "",
     gradeLabel: "",

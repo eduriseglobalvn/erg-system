@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
 import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
@@ -89,8 +89,8 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
 }
 
 /** The player without an assignment; leaving it refreshes today's XP and the rank. */
-export function StudentPracticeSession({ copy, quiz, runtimePortal, onBack }: { copy: DashboardCopy; quiz: SelfPracticeQuiz; runtimePortal: "lms" | "elearning"; onBack: () => void }) {
+export function StudentPracticeSession({ copy, quiz, runtimePortal, student, onBack }: { copy: DashboardCopy; quiz: SelfPracticeQuiz; runtimePortal: "lms" | "elearning"; student?: ComponentProps<typeof StudentQuizSession>["student"]; onBack: () => void }) {
   const queryClient = useQueryClient();
   const close = () => { onBack(); void queryClient.invalidateQueries({ queryKey: studentRankKeys.root }); };
-  return <StudentQuizSession assignment={{ dueLabel: "", quizId: quiz.quizId, subjectLabel: quiz.subjectName ?? undefined, title: quiz.title ?? "Bài ôn" }} copy={copy} runtimePortal={runtimePortal} onBack={close} />;
+  return <StudentQuizSession assignment={{ dueLabel: "", quizId: quiz.quizId, subjectLabel: quiz.subjectName ?? undefined, title: quiz.title ?? "Bài ôn" }} copy={copy} runtimePortal={runtimePortal} student={student} onBack={close} />;
 }
