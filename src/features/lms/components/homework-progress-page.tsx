@@ -592,11 +592,14 @@ export function withLiveProgress(
     const liveScore = !presence && total > 0 && typeof live.correct === "number" ? Math.round((live.correct / total) * (row.scoreMax ?? 100)) : null;
     const score = liveScore !== null && liveScore > (row.score ?? -1) ? liveScore : row.score;
     const timestamp = !presence && live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
-    return marks || score !== row.score || timestamp !== row.timestamp ? { ...row, marks: marks ?? row.marks, score, timestamp } : row;
+    const integrity = live.integrity ?? row.integrity;
+    return marks || score !== row.score || timestamp !== row.timestamp || integrity !== row.integrity
+      ? { ...row, marks: marks ?? row.marks, score, timestamp, integrity }
+      : row;
   }
   const timestamp = live.lastActivityAt ? formatProgressTimestamp(live.lastActivityAt) : row.timestamp;
   // Scores stay on the snapshot: they come with the next "Làm mới".
-  if (!presence) return { ...row, status: "completed", progress: 100, timestamp, marks };
+  if (!presence) return { ...row, status: "completed", progress: 100, timestamp, marks, integrity: live.integrity ?? undefined };
   const total = live.total ?? 0;
   const answered = live.answered ?? 0;
   const position = typeof live.index === "number" && total ? `Câu ${Math.min(live.index + 1, total)}/${total}` : total ? `Đã làm ${answered}/${total}` : "";

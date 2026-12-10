@@ -151,6 +151,13 @@ describe("live progress over the snapshot", () => {
     expect(withLiveProgress(done, { s1: { studentId: "s1", status: "in_progress", connected: true } }, now)).toBe(done);
   });
 
+  test("the hand-in's anti-cheat counters reach the row, also when it was already Đã nộp", () => {
+    const integrity = { pasteBlockedCount: 2, fastAnswerCount: 0 };
+    expect(withLiveProgress(base, { s1: { studentId: "s1", status: "submitted", integrity } }, now).integrity).toEqual(integrity);
+    const done = { ...base, status: "completed" as const };
+    expect(withLiveProgress(done, { s1: { studentId: "s1", status: "submitted", integrity } }, now).integrity).toEqual(integrity);
+  });
+
   test("per-question marks reach running and handed-in rows; the outlined question only while connected", () => {
     const running = withLiveProgress(base, {
       s1: { studentId: "s1", status: "in_progress", marks: "cw-", index: 2, connected: true, lastActivityAt: new Date(now - 1000).toISOString() },

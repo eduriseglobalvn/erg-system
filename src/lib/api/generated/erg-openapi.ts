@@ -9126,6 +9126,7 @@ export interface components {
             readonly user_ids: readonly string[];
         };
         readonly BulkStudentImportRequest: {
+            readonly classes?: readonly components["schemas"]["CreateClassRequest"][];
             readonly items: readonly components["schemas"]["CreateStudentRequest"][];
         };
         readonly BulkStudentImportResponse: {
@@ -9973,8 +9974,10 @@ export interface components {
         };
         readonly CreateQuizRequest: {
             readonly categoryId?: string;
+            readonly collectionLabel?: string;
             readonly kind?: string;
             readonly levelId?: string;
+            readonly offCurriculum?: boolean;
             readonly questionIds?: readonly string[];
             readonly sourceQuizId?: string;
             readonly subjectId?: string;
@@ -12632,9 +12635,11 @@ export interface components {
             readonly versionNumber?: number;
         };
         readonly StartAttemptRequest: {
-            readonly assignmentId: string;
+            readonly assignmentId?: string;
             readonly packageHash: string;
             readonly packageId: string;
+            /** Format: int32 */
+            readonly part?: number;
             readonly quizId: string;
         };
         readonly StudentActivity: {
@@ -12646,6 +12651,9 @@ export interface components {
             readonly awayMs?: number;
             readonly canGrantRetake?: boolean;
             readonly device?: string;
+            readonly integrity?: {
+                readonly [key: string]: number;
+            };
             readonly lastClosedAt?: string;
             readonly lastOpenedAt?: string;
             readonly leftAt?: string;
