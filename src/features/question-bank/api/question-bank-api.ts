@@ -141,6 +141,8 @@ query QuestionBankWorkspace($input: QuestionBankWorkspaceInput) {
         ownerLabel
         ownerUserId
         shared
+        offCurriculum
+        collectionLabel
         updatedAt
       }
     }

@@ -83,6 +83,8 @@ export type QuestionBankWorkspaceDTO = {
     ownerLabel?: string | null;
     ownerUserId?: string | null;
     shared?: boolean | null;
+    offCurriculum?: boolean | null;
+    collectionLabel?: string | null;
     updatedAt?: string | null;
   }>;
 };
@@ -380,6 +382,8 @@ function mapQuiz(
     ownerLabel: quiz.ownerLabel?.trim() || template.ownerLabel,
     ownerUserId: quiz.ownerUserId ?? undefined,
     shared: Boolean(quiz.shared),
+    offCurriculum: Boolean(quiz.offCurriculum),
+    collectionLabel: quiz.collectionLabel?.trim() || undefined,
     updatedAt: quiz.updatedAt ? formatDateLabel(quiz.updatedAt) : template.updatedAt,
   };
 }

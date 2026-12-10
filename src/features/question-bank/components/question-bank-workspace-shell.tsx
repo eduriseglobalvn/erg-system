@@ -10,6 +10,7 @@ import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
 import { useI18n } from "@/platform/i18n";
 import type { ContentScope } from "@/types/scope-types";
 import { questionBankCopyFor } from "./question-bank-copy";
+import { OffCurriculumCreateDialog } from "./off-curriculum-create-dialog";
 import { QuizBankPanel } from "./quiz-bank-panel";
 import { QuizCreatePackageDialog } from "./quiz-create-package-dialog";
 import { QuizQuickViewDrawer } from "./quiz-quick-view-drawer";
@@ -28,6 +29,7 @@ export function QuestionBankWorkspace({
 }) {
   const [portableQuiz, setPortableQuiz] = useState<QuizBankItem | null>(null);
   const [quizToDelete, setQuizToDelete] = useState<QuizBankItem | null>(null);
+  const [creatingOffCurriculum, setCreatingOffCurriculum] = useState(false);
   const navigate = useNavigate();
   const { locale } = useI18n();
   const copy = questionBankCopyFor(locale);
@@ -64,6 +66,7 @@ export function QuestionBankWorkspace({
         subjects={subjects}
         // Packages are made from questions picked in "Ngân hàng câu hỏi" (the quiz editor).
         onCreateQuiz={() => void navigate({ href: adminContentPathForSection("quiz-editor") })}
+        onCreateOffCurriculum={onOpenQuiz ? () => setCreatingOffCurriculum(true) : undefined}
         onKindChange={setQuizKind}
         onDeleteQuiz={setQuizToDelete}
         onExportPortable={setPortableQuiz}
@@ -112,6 +115,16 @@ export function QuestionBankWorkspace({
           onClose={() => setQuizPackageEdit(null)}
           saving={savingQuizPackage}
           onSubmit={() => void submitUpdateQuizPackage()}
+        />
+      ) : null}
+      {creatingOffCurriculum && onOpenQuiz ? (
+        <OffCurriculumCreateDialog
+          copy={copy}
+          onClose={() => setCreatingOffCurriculum(false)}
+          onCreated={(quizId) => {
+            setCreatingOffCurriculum(false);
+            onOpenQuiz(quizId);
+          }}
         />
       ) : null}
       {portableQuiz ? (
