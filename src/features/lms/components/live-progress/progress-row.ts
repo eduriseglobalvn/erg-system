@@ -25,7 +25,25 @@ export type StudentProgressRow = {
   /** Live only: times the player was opened and times the student left its tab. */
   opens?: number;
   tabLeaves?: number;
+  /** Anti-cheat counters the player reported on hand-in (absent before it, or from an old player). */
+  integrity?: IntegrityCounters;
 };
+
+/** Counter name → count, as the quiz player's integrity_summary event sends them. */
+export type IntegrityCounters = Readonly<Record<string, number>>;
+
+const INTEGRITY_LABELS: ReadonlyArray<[string, string]> = [
+  ["focusLostCount", "mất tập trung"],
+  ["pasteBlockedCount", "dán bị chặn"],
+  ["untrustedClickCount", "click giả lập"],
+  ["fastAnswerCount", "trả lời quá nhanh"],
+  ["uniformClickCount", "click đều bất thường"],
+];
+
+/** "dán bị chặn 2 · click giả lập 5" from the hand-in counters; "" when every count is zero. */
+export function integrityNote(integrity: IntegrityCounters | null | undefined) {
+  return INTEGRITY_LABELS.filter(([key]) => (integrity?.[key] ?? 0) > 0).map(([key, label]) => `${label} ${integrity?.[key]}`).join(" · ");
+}
 
 export type ProgressFilter = "all" | "attention" | ProgressStatus;
 

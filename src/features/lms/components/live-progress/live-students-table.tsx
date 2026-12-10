@@ -12,7 +12,7 @@ import { letterGradeFromScore } from "@/domain/quiz/letter-grade";
 import { QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import type { AnswerReview } from "@/features/lms/components/live-progress/live-answer-review";
-import { presenceCopy, progressStatusCopy, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
+import { integrityNote, presenceCopy, progressStatusCopy, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 import { ReviewChip } from "@/features/lms/components/live-progress/review-chip";
 import type { ClassWrong } from "@/features/lms/components/live-progress/student-progress-drawer";
 
@@ -31,9 +31,9 @@ export function LetterGradeChip({ row }: { row: Pick<StudentProgressRow, "score"
   return <ErgStatusChip dot={false} tone={tone} label={letter} sx={{ flexShrink: 0 }} />;
 }
 
-/** "mở 2 lần · rời tab 3 lần": only when something happened. */
-export function activityNote(row: Pick<StudentProgressRow, "opens" | "tabLeaves">) {
-  return [row.opens && row.opens > 1 ? `mở ${row.opens} lần` : "", row.tabLeaves ? `rời tab ${row.tabLeaves} lần` : ""].filter(Boolean).join(" · ");
+/** "mở 2 lần · rời tab 3 lần · nghi gian lận: dán bị chặn 2": only when something happened. */
+export function activityNote(row: Pick<StudentProgressRow, "opens" | "tabLeaves" | "integrity">) {
+  return [row.opens && row.opens > 1 ? `mở ${row.opens} lần` : "", row.tabLeaves ? `rời tab ${row.tabLeaves} lần` : "", integrityNote(row.integrity) && `nghi gian lận: ${integrityNote(row.integrity)}`].filter(Boolean).join(" · ");
 }
 
 /** "Theo học sinh" on wide screens: one row per student, wrong questions as chips that open the answer. */

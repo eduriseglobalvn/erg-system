@@ -8415,11 +8415,19 @@
       },
       "BulkStudentImportRequest": {
         "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/CreateClassRequest"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CreateStudentRequest"
             },
-            "maxItems": 500,
+            "maxItems": 2000,
             "minItems": 0,
             "type": "array"
           }
@@ -10891,11 +10899,17 @@
           "categoryId": {
             "type": "string"
           },
+          "collectionLabel": {
+            "type": "string"
+          },
           "kind": {
             "type": "string"
           },
           "levelId": {
             "type": "string"
+          },
+          "offCurriculum": {
+            "type": "boolean"
           },
           "questionIds": {
             "items": {
@@ -18391,7 +18405,6 @@
       "StartAttemptRequest": {
         "properties": {
           "assignmentId": {
-            "minLength": 1,
             "type": "string"
           },
           "packageHash": {
@@ -18402,13 +18415,16 @@
             "minLength": 1,
             "type": "string"
           },
+          "part": {
+            "format": "int32",
+            "type": "integer"
+          },
           "quizId": {
             "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "assignmentId",
           "packageHash",
           "packageId",
           "quizId"
@@ -18433,6 +18449,13 @@
           },
           "device": {
             "type": "string"
+          },
+          "integrity": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
           },
           "lastClosedAt": {
             "type": "string"
