@@ -48,7 +48,7 @@ export function PlayerReadyView({
   const {
     handleBackToList, handleFinalizeAttempt, handleJumpToQuestion, handleRequestSubmit,
     handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark, handleDraftChange, retryHandler,
-  } = usePlayerReadyHandlers(rt, ready);
+  } = usePlayerReadyHandlers(rt, ready, onExit);
   const goToInputRef = useRef<HTMLInputElement | null>(null);
   // Same gates as the on-screen option: a checked practice question or a finished attempt is read-only.
   useEffect(() => {
@@ -83,7 +83,6 @@ export function PlayerReadyView({
     buildPlayerStyles(isTrainingMode);
   // Web top bar: subject and mode only (attempt x/y is not in the runtime yet).
   const quizMeta = [welcomeMeta?.subjectLabel?.trim(), isTrainingMode ? "Luyện tập" : "Kiểm tra"].filter(Boolean).join(" · ");
-  const exit = onExit ?? handleBackToList;
 
   // deadlineAt is only set for a timed attempt: a test, or practice assigned with a time limit.
   const timed = isTestingMode || deadlineAt !== null;
@@ -160,7 +159,7 @@ export function PlayerReadyView({
 
     return (
       <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%" }}>
-        <PlayerWebPage alignTop backLabel="Bài tập" meta={quizMeta} title={readyQuiz.title} onBack={exit}>
+        <PlayerWebPage alignTop backLabel="Bài tập" meta={quizMeta} title={readyQuiz.title} onBack={handleBackToList}>
           <QuizWelcomeScreen
             answeredCount={answeredCount} canvasStyle={canvasStyle} isTrainingMode={isTrainingMode}
             onStart={handleStartQuiz} playerCardStyle={playerCardStyle}
@@ -189,7 +188,7 @@ export function PlayerReadyView({
   return (
     <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%" }}>
       <PlayerDesktopLayout
-        quizTitle={readyQuiz.title} quizMeta={quizMeta} onExit={exit}
+        quizTitle={readyQuiz.title} quizMeta={quizMeta} onExit={handleBackToList}
         attemptCompleted={attemptCompleted} canvasStyle={canvasStyle}
         cells={cells} countdownProps={countdownProps} currentAnswerComplete={currentAnswerComplete} currentIndex={currentIndex}
         footerMessage={footerMessage} goToInputRef={goToInputRef} isCurrentQuestionBookmarked={isCurrentQuestionBookmarked}
