@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareStudentNames, sortByStudentName, splitStudentName } from "./student-name-order";
+import { compareStudentNames, matchesStudentName, sortByStudentName, splitStudentName } from "./student-name-order";
 
 describe("student name order", () => {
   it("splits the given name off the end", () => {
@@ -24,4 +24,11 @@ describe("student name order", () => {
     expect(compareStudentNames("Lê Văn Dũng", "Lê Văn Đạt")).toBeLessThan(0);
     expect(compareStudentNames(null, "Lê An")).toBeLessThan(0);
   });
+});
+
+it("matchesStudentName ignores tone marks, đ and case", () => {
+  expect(matchesStudentName("Đặng Thị Ngọc", "dang ngoc")).toBe(false);
+  expect(matchesStudentName("Đặng Thị Ngọc", "dang thi")).toBe(true);
+  expect(matchesStudentName("Đặng Thị Ngọc", "NGỌC")).toBe(true);
+  expect(matchesStudentName(null, "")).toBe(true);
 });

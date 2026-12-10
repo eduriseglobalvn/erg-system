@@ -53,7 +53,8 @@ export function DateTimePickerPopover({ open, value, onChange, onClose, mode = "
   const selectDate = (day: Date) => { setSelectedDate(day); if (mode === "date") { onChange(formatDateOnlyValue(day)); onClose(); } else setStep("time"); };
   const applyValue = () => { onChange(mode === "date" ? formatDateOnlyValue(selectedDate) : formatDateTimeValue(selectedDate, timeValue)); onClose(); };
   return (
-    <Box ref={popoverRef} sx={{ position: "absolute", right: 0, top: "calc(100% + 10px)", zIndex: 100, width: 320, overflow: "hidden", border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", color: "text.primary", boxShadow: 3 }}>
+    // Phones: pinned to the screen bottom, full width, above the dock. Anchored to a half-width field it ran off the left edge (BUG-053).
+    <Box ref={popoverRef} role="dialog" aria-label="Chọn ngày giờ" sx={{ position: { xs: "fixed", md: "absolute" }, left: { xs: 12, md: "auto" }, right: { xs: 12, md: 0 }, top: { xs: "auto", md: "calc(100% + 10px)" }, bottom: { xs: "calc(12px + env(safe-area-inset-bottom, 0px))", md: "auto" }, zIndex: "modal", width: { xs: "auto", md: 320 }, maxWidth: { xs: 400, md: "none" }, mx: { xs: "auto", md: 0 }, overflow: "hidden", border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", color: "text.primary", boxShadow: 3 }}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", borderBottom: 1, borderColor: "divider", px: 1.5, py: 1 }}>
         <Stack direction="row" spacing={1}>
           <Button variant="contained" size="small" onClick={() => setStep("date")} sx={{ bgcolor: step === "date" ? "primary.light" : "transparent", color: step === "date" ? "primary.main" : "text.secondary", fontSize: 13, fontWeight: 600, textTransform: "none" }}>1. Chọn ngày</Button>

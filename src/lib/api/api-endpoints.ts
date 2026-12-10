@@ -171,8 +171,8 @@ export const API_ENDPOINTS = {
     assignmentProgressRetake: (assignmentId: string, studentId: string) =>
       path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/progress/students/${encodeApiPathSegment(studentId)}/retake`),
     // Re-assign notice: how many visible assignments of the quiz the class has and the next one's title.
-    assignmentReassignPreview: (classId: string, quizId: string, title: string) =>
-      `${path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/assignments/reassign-preview`)}?quizId=${encodeURIComponent(quizId)}&title=${encodeURIComponent(title)}` as ContractPath,
+    assignmentReassignPreview: (classId: string, quizId: string) =>
+      `${path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/assignments/reassign-preview`)}?quizId=${encodeURIComponent(quizId)}` as ContractPath,
     attempts: "/api/v1/lms/attempts" satisfies ContractPath,
     attemptAnswer: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}`),
     attemptAnswerGrade: (attemptId: string, questionId: string) => path(`/api/v1/lms/attempts/${encodeApiPathSegment(attemptId)}/answers/${encodeApiPathSegment(questionId)}/grade`),

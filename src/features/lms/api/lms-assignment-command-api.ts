@@ -6,7 +6,10 @@ import { isNonEmptyString, isObject, validateResponse } from "@/lib/validate-res
 import type { AssignmentKind, ReassignPreview } from "@/features/lms/components/assignment-kind";
 
 export type CreateLmsAssignmentInput = {
-  title: string;
+  /** Omitted: the server names it after the first quiz's topic. */
+  title?: string;
+  /** Identical assignments created at once, numbered "(1)".."(N)" by the server; absent = 1. */
+  copies?: number;
   quizIds: string[];
   recipientMode: "class" | "group" | "students";
   classId?: string | null;
@@ -121,6 +124,7 @@ export async function createLmsAssignment(input: CreateLmsAssignmentInput): Prom
   const response = await apiRequest<CreateLmsAssignmentResult>(API_ENDPOINTS.lms.assignments, {
     body: JSON.stringify({
       classId: input.classId,
+      copies: input.copies,
       dueAt: input.dueAt,
       groupId: input.groupId,
       kind: input.kind,
@@ -142,8 +146,8 @@ export async function createLmsAssignment(input: CreateLmsAssignmentInput): Prom
   return validateResponse(response, isAssignmentResult, "lms.assignment.create");
 }
 
-export async function loadReassignPreview(classId: string, quizId: string, title: string, signal?: AbortSignal): Promise<ReassignPreview> {
-  const response = await apiRequest<ReassignPreview>(API_ENDPOINTS.lms.assignmentReassignPreview(classId, quizId, title), { portal: "lms", signal });
+export async function loadReassignPreview(classId: string, quizId: string, signal?: AbortSignal): Promise<ReassignPreview> {
+  const response = await apiRequest<ReassignPreview>(API_ENDPOINTS.lms.assignmentReassignPreview(classId, quizId), { portal: "lms", signal });
   return validateResponse(response, (value): value is ReassignPreview => isObject(value) && typeof value.earlierCount === "number", "lms.assignment.reassign-preview");
 }
 

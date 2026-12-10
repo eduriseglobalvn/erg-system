@@ -9884,6 +9884,8 @@ export interface components {
             /** Format: int32 */
             readonly attemptLimit?: number;
             readonly classId?: string;
+            /** Format: int32 */
+            readonly copies?: number;
             /** Format: date-time */
             readonly dueAt?: string;
             readonly groupId?: string;
@@ -19311,7 +19313,9 @@ export interface operations {
     };
     readonly delete_1: {
         readonly parameters: {
-            readonly query?: never;
+            readonly query?: {
+                readonly purgeResults?: boolean;
+            };
             readonly header?: never;
             readonly path: {
                 readonly assignmentId: string;

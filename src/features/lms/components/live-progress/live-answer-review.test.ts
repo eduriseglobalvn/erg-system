@@ -74,7 +74,7 @@ describe("live answer review, per kind", () => {
     expect(review.mark).toBe("w");
     expect(review.lines[0].chosen).toBe("Điểm (70%, 70%) trên ảnh");
     expect(review.hotspot?.image?.url).toBe("https://cdn/map.png");
-    expect(review.hotspot?.point).toEqual({ x: 0.7, y: 0.7 });
+    expect(review.hotspot?.points).toEqual([{ x: 0.7, y: 0.7 }]);
     expect(review.hotspot?.areas.map((area) => area.id)).toEqual(["a"]);
     expect(one(q, { hotspotPoint: { x: 0.15, y: 0.15 } }).mark).toBe("c");
   });

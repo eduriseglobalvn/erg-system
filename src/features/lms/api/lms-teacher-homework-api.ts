@@ -214,7 +214,8 @@ export function mapAssignmentsToRuns(
   classOptions: LmsTeacherClassOption[] = [],
   progressByAssignmentId: Map<string, Pick<LmsAssignmentProgressWorkspace["summary"], "inProgressCount" | "needsReviewCount" | "submittedCount">> = new Map(),
 ): AssignmentRun[] {
-  return assignments.map((assignment) => {
+  // The teacher list query orders by due date (BE); teachers expect the newest assignment on top (BUG-054).
+  return sortNewestFirst(assignments).map((assignment) => {
     const classOption = classOptions.find((item) => item.id === assignment.academicClassId);
     const progress = progressByAssignmentId.get(assignment.id);
     const submittedCount = progress?.submittedCount ?? assignment.submittedCount ?? 0;
@@ -244,6 +245,11 @@ export function mapAssignmentsToRuns(
       kind: assignment.kind ?? null,
     };
   });
+}
+
+function sortNewestFirst(assignments: LmsAssignment[]) {
+  const createdTime = (assignment: LmsAssignment) => Date.parse(assignment.createdAt ?? assignment.startAt ?? "") || 0;
+  return [...assignments].sort((left, right) => createdTime(right) - createdTime(left));
 }
 
 function primaryAssignmentResource(assignment: LmsAssignment): LmsAssignmentResource | undefined {

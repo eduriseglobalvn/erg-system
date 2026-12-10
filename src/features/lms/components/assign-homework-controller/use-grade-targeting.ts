@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 
-import { resolveAssignHomeworkClassStudents } from "@/features/lms/components/assign-homework-student-utils";
+import { filterAssignStudents, resolveAssignHomeworkClassStudents } from "@/features/lms/components/assign-homework-student-utils";
 import {
   lmsAssignmentReadQueryKeys,
   lmsReadPersistMeta,
@@ -77,9 +77,7 @@ export function useGradeTargeting({
   const previewGradeClass = gradeClasses.find((classroom) => classroom.id === previewGradeClassId) ?? null;
   const previewGradeClassStudents = getGradeStudentsForClassId(previewGradeClass?.id);
   const selectedPopupStudentIds = new Set(previewGradeClassId ? selectedGradeStudentIdsByClass[previewGradeClassId] ?? [] : []);
-  const filteredPreviewGradeClassStudents = previewGradeClassStudents.filter((student) =>
-    student.name.toLowerCase().includes(gradeStudentSearch.trim().toLowerCase()),
-  );
+  const filteredPreviewGradeClassStudents = filterAssignStudents(previewGradeClassStudents, gradeStudentSearch);
   const allGradeClassesSelected = gradeClasses.length > 0 && gradeClasses.every((classroom) => selectedGradeClassIds.has(classroom.id));
   const allPreviewStudentsSelected =
     filteredPreviewGradeClassStudents.length > 0 &&

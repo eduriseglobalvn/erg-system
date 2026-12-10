@@ -65,4 +65,13 @@ describe("DiscussionView", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Theo dõi/u })[0]);
     expect(props.onToggleFollow).toHaveBeenCalledWith("p-toan");
   });
+
+  it("shows the placeholder for a comment a teacher deleted, without reply or like (BUG-051)", () => {
+    const deleted = { ...sample[0], comments: [comment("c-del", { content: "", deleted: true })] };
+    render(<DiscussionView copy={viCopy} onAddComment={vi.fn()} onCommentReaction={vi.fn()} onCreatePost={vi.fn()} onPostReaction={vi.fn()} onToggleFollow={vi.fn()} posts={[deleted]} studentClass="7A" viewerName="Minh Anh" />);
+    fireEvent.click(screen.getByRole("button", { name: /Ôn tập chương 2/u }));
+    const block = screen.getByText("Giáo viên đã xoá bình luận do vi phạm").parentElement as HTMLElement;
+    expect(within(block).queryByRole("button", { name: "Trả lời" })).toBeNull();
+    expect(within(block).queryByRole("button", { name: "Thích bình luận" })).toBeNull();
+  });
 });

@@ -64,7 +64,7 @@ export function petLine(mood: PetMood): string {
 }
 
 /** The egg hatches at this warmth (PetEngine.HATCH). */
-export const HATCH_WARMTH = 50;
+export const HATCH_WARMTH = 10;
 
 /** Days still needed to hatch when every day has a hand-in (+1°) that keeps the streak (+1°). */
 export const daysToHatch = (warmth: number) => Math.max(0, Math.ceil((HATCH_WARMTH - warmth) / 2));

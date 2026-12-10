@@ -1,6 +1,8 @@
 import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 
+import { hotspotPointsOf } from "@/domain/quiz/quiz";
+import type { HotspotPoint } from "@/domain/quiz/types";
 import { useI18n } from "@/platform/i18n";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -30,23 +32,44 @@ export function HotspotQuestion({
     return null;
   }
 
-  function handlePickPoint(clientX: number, clientY: number, target: HTMLDivElement | null) {
-    if (submitted || !target) return;
+  // BUG-022: a question may have several correct areas, so the learner places as many pins as they like.
+  const points = hotspotPointsOf(value);
+
+  function setPoints(next: HotspotPoint[]) {
+    onChange({ hotspotPoint: next[0], hotspotPoints: next });
+  }
+
+  function toPoint(clientX: number, clientY: number, target: HTMLDivElement | null): HotspotPoint | null {
+    if (submitted || !target) return null;
     const rect = target.getBoundingClientRect();
-    const x = clamp((clientX - rect.left) / rect.width, 0, 1);
-    const y = clamp((clientY - rect.top) / rect.height, 0, 1);
-    onChange({ hotspotPoint: { x, y } });
+    return { x: clamp((clientX - rect.left) / rect.width, 0, 1), y: clamp((clientY - rect.top) / rect.height, 0, 1) };
+  }
+
+  function addPoint(clientX: number, clientY: number, target: HTMLDivElement | null) {
+    const point = toPoint(clientX, clientY, target);
+    if (point) setPoints([...points, point]);
+  }
+
+  function movePoint(index: number, clientX: number, clientY: number, target: HTMLDivElement | null) {
+    const point = toPoint(clientX, clientY, target);
+    if (point) setPoints(points.map((current, at) => (at === index ? point : current)));
+  }
+
+  function removePoint(index: number) {
+    if (!submitted) setPoints(points.filter((_, at) => at !== index));
   }
 
   if (isMobile) {
     return (
       <HotspotMobileAnswer
         question={question}
-        value={value}
-        onChange={onChange}
         submitted={submitted}
         reviewMode={reviewMode}
-        onPickPoint={handlePickPoint}
+        points={points}
+        onAddPoint={addPoint}
+        onMovePoint={movePoint}
+        onRemovePoint={removePoint}
+        onClearPoints={() => setPoints([])}
       />
     );
   }
@@ -80,7 +103,7 @@ export function HotspotQuestion({
             ...(fit ? { height: fit.height, width: fit.width } : { aspectRatio: `${ratio}`, maxWidth: `calc(max(240px, min(64vh, 720px)) * ${ratio})`, width: "100%" }),
           }}
           onClick={(event) => {
-            handlePickPoint(event.clientX, event.clientY, imageRef.current);
+            addPoint(event.clientX, event.clientY, imageRef.current);
           }}
         >
           <img
@@ -93,13 +116,15 @@ export function HotspotQuestion({
                 <HotspotReviewArea key={area.id} area={area} />
               ))
             : null}
-          {value.hotspotPoint ? (
+          {points.map((point, index) => (
             <HotspotMarker
-              x={value.hotspotPoint.x}
-              y={value.hotspotPoint.y}
-              onMove={submitted ? undefined : (clientX, clientY) => handlePickPoint(clientX, clientY, imageRef.current)}
+              key={index}
+              x={point.x}
+              y={point.y}
+              onMove={submitted ? undefined : (clientX, clientY) => movePoint(index, clientX, clientY, imageRef.current)}
+              onRemove={() => removePoint(index)}
             />
-          ) : null}
+          ))}
         </Box>
       </Box>
       <Box component="p" sx={{ typography: "caption", color: "text.secondary", m: 0 }}>{t("player.clickImagePrompt")}</Box>

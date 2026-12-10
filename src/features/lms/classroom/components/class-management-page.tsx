@@ -246,7 +246,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
           />
           <ErgSearchField
             fullWidth={false}
-            sx={{ flex: 1, maxWidth: { lg: 340 }, minWidth: 220 }}
+            sx={{ flex: 1, maxWidth: { lg: 340 }, minWidth: { xs: "100%", sm: 220 }, order: { xs: -1, sm: 0 } }}
             onChange={(event) => setSearchValue(event.target.value)}
             placeholder="Tìm học sinh"
             value={searchValue}
@@ -435,7 +435,8 @@ function FilterSelect({
       size="small"
       options={options}
       slotProps={{ htmlInput: { "aria-label": ariaLabel } }}
-      sx={[{ minWidth: 150 }, ...(Array.isArray(sx) ? sx : [sx])]}
+      // Phones (BUG-045): two selects per row, never wider than the screen.
+      sx={[{ flex: { xs: "1 1 calc(50% - 6px)", sm: "0 0 auto" }, maxWidth: "100%", minWidth: { xs: 0, sm: 150 } }, ...(Array.isArray(sx) ? sx : [sx])]}
       value={value}
       onChange={(event) => onChange(event.target.value)}
     />

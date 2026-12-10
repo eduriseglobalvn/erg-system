@@ -84,7 +84,6 @@ export function QuickAssignDialog({
           recipientMode: "class",
           startAt,
           teacherNote: exercise.subject,
-          title: exercise.title,
         });
       }
       // The dialog may stay mounted after a success: the next submit is a new assignment.

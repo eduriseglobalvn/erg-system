@@ -8,6 +8,9 @@ import type {
 } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { socialReactionKeys } from "@/types/social-reactions";
 
+/** Shown, to students and teachers, in place of a comment a teacher deleted. */
+export const DELETED_COMMENT_LABEL = "Giáo viên đã xoá bình luận do vi phạm";
+
 export const discussionReactionKeys: StudentDiscussionReactionKey[] = socialReactionKeys;
 
 export const viDiscussionReactions: Record<StudentDiscussionReactionKey, string> = {
