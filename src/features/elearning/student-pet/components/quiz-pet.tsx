@@ -4,9 +4,9 @@ import Box from "@mui/material/Box";
 
 import { useRemainingSeconds } from "@/components/quiz/player-countdown";
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure, PetSprite } from "@/features/elearning/student-pet/components/pet-art";
-import { HUNGRY_BELOW, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
-import { LINE_MS, newTrack, nextReaction, type QuizLine } from "@/features/elearning/student-pet/quiz-pet-reactions";
+import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { eventMotion, HUNGRY_BELOW, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
+import { LINE_MS, newTrack, nextReaction, type QuizLine, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -57,6 +57,7 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
   }, [shown]);
 
   if (!shown || !data) return null;
+  const event = line ? REACTION_EVENT[line.kind] : null;
 
   return (
     <Box
@@ -77,7 +78,6 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
         ...(position ? { left: position.x, top: position.y } : { right: { xs: 12, md: 24 }, bottom: { xs: 96, md: 96 } }),
       }}
     >
-      <PetSprite />
       {line ? (
         <Box
           role="status"
@@ -108,7 +108,7 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
           "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       >
-        <PetFigure hatched species={data.species} stage={data.stage} size={SIZE} mood={petMood(data)} />
+        <PetFigure hatched species={data.species} stage={data.stage} size={SIZE} mood={petMood(data)} motion={event ? eventMotion(data.species, event) : undefined} />
       </Box>
       <Box
         component="span"
