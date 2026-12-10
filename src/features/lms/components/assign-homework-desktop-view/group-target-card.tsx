@@ -12,6 +12,7 @@ import { ErgTable } from "@/components/erg-mui/erg-table";
 import { allGroupSourcesFilterValue } from "@/features/lms/components/assign-homework-groups";
 import {
   AssignmentCheckbox,
+  CrossClassChip,
   MobileAssignmentGroupList,
   StudentSelectionTable,
 } from "@/features/lms/components/assign-homework-parts";
@@ -124,6 +125,7 @@ export function GroupTargetCard({ model }: { model: AssignHomeworkController }) 
                     >
                       {group.name}
                     </ButtonBase>
+                    {group.crossClass ? <Box component="span" sx={{ ml: 1 }}><CrossClassChip /></Box> : null}
                   </TableCell>
                   <TableCell sx={{ ...mutedText, fontWeight: "fontWeightMedium" }}>{group.source}</TableCell>
                   <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{group.studentIds.length} học sinh</TableCell>
