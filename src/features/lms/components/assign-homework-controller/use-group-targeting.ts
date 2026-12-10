@@ -3,6 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 
 import { allGroupSourcesFilterValue, assignmentGroups } from "@/features/lms/components/assign-homework-groups";
 import {
+  filterAssignStudents,
   mapLmsStudentGroupsToAssignHomeworkGroups,
   markCrossClassGroups,
   resolveAssignHomeworkClassStudents,
@@ -92,9 +93,7 @@ export function useGroupTargeting({
   const previewAssignmentGroup = activeAssignmentGroups.find((group) => group.id === previewAssignmentGroupId) ?? null;
   const previewAssignmentGroupStudents = groupStudentPool.filter((student) => previewAssignmentGroup?.studentIds.includes(student.id));
   const selectedGroupPopupStudentIds = new Set(previewAssignmentGroupId ? selectedGroupStudentIdsByGroup[previewAssignmentGroupId] ?? [] : []);
-  const filteredPreviewAssignmentGroupStudents = previewAssignmentGroupStudents.filter((student) =>
-    student.name.toLowerCase().includes(groupStudentSearch.trim().toLowerCase()),
-  );
+  const filteredPreviewAssignmentGroupStudents = filterAssignStudents(previewAssignmentGroupStudents, groupStudentSearch);
   const allAssignmentGroupsSelected =
     filteredAssignmentGroups.length > 0 && filteredAssignmentGroups.every((group) => selectedAssignmentGroupIds.has(group.id));
   const filteredSelectedAssignmentGroupCount = filteredAssignmentGroups.filter((group) => selectedAssignmentGroupIds.has(group.id)).length;
