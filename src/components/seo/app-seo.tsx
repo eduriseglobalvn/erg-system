@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
 
-import { ERG_ASSETS, formatPageTitle, getSeoForLocation } from "@/config/seo";
+import { ERG_ASSETS, formatPageTitle, getSeoForLocation, SITE_ORIGIN } from "@/config/seo";
 
 function upsertMeta(selector: string, attributes: Record<string, string>) {
   let element = document.head.querySelector<HTMLMetaElement>(selector);
@@ -44,7 +44,7 @@ export function AppSeo() {
   useEffect(() => {
     const seo = getSeoForLocation(location.pathname);
     // No query string: it can carry a post-login redirect target, and one page must have one address.
-    const url = `${window.location.origin}${location.pathname}`;
+    const url = `${SITE_ORIGIN}${location.pathname}`;
 
     document.documentElement.lang = "vi";
     document.title = seo.title;
