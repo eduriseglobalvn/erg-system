@@ -19,6 +19,8 @@ export type StudentDiscussionComment = {
   createdAtLabel: string;
   createdAtMs: number;
   attachments: StudentDiscussionImageAttachment[];
+  /** A teacher deleted it: content is empty and the placeholder shows instead. */
+  deleted?: boolean;
   moderationWarning?: boolean;
   reactions: StudentDiscussionReactionSummary;
   replies: StudentDiscussionComment[];
