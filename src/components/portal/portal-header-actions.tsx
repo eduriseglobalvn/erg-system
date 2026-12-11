@@ -100,10 +100,7 @@ export function PortalHeaderActions({
   const granted = inputWorkspaces?.length ? [...inputWorkspaces] : workspacesFromLegacyPortals(workspacePortals, current);
   const capabilities = workspaceCapabilities(granted, current, location?.pathname ?? "");
 
-  const handleInstallClick = () => {
-    if (canInstall) void promptInstall();
-    else setInstallInfoOpen(true);
-  };
+  const handleInstallClick = () => (canInstall ? void promptInstall() : setInstallInfoOpen(true));
 
   const handleLogout = () => {
     setMenuAnchor(null);
