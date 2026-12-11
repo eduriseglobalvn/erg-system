@@ -1,5 +1,6 @@
 import { nameInitials } from "@/domain/formatters/format-initials";
 import type { ReactNode } from "react";
+import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import MessageSquare from "@mui/icons-material/ForumOutlined";
 import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
 import Badge from "@mui/material/Badge";
@@ -115,9 +116,18 @@ export function TopMenuShell({
       >
         <Box sx={{ px: 2, py: 1.5 }}>
           <Typography variant="subtitle2">{copy.notificationTitle}</Typography>
-          {totalUnread && notifications.length ? <Typography variant="caption" color="text.secondary">{`${totalUnread} cập nhật chưa đọc`}</Typography> : null}
+          {totalUnread ? <Typography variant="caption" color="text.secondary">{`${totalUnread} cập nhật chưa đọc`}</Typography> : null}
         </Box>
         <Divider />
+        {/* The badge also counts unread inbox items, so the list has to lead to them (BUG-068). */}
+        {unreadAnnouncementCount > 0 ? (
+          <MenuItem onClick={() => { onNotificationClose(); onPageChange("announcements"); }} sx={{ alignItems: "center", gap: 1.25, py: 1.25, whiteSpace: "normal" }}>
+            <Box sx={{ bgcolor: ergEnterpriseTokens.color.primarySoft, borderRadius: 1.5, color: "primary.main", display: "grid", flex: "0 0 32px", height: 32, placeItems: "center", width: 32 }}>
+              <InboxOutlinedIcon fontSize="small" />
+            </Box>
+            <Typography variant="subtitle2" sx={{ color: MUI_TEXT }}>{`${unreadAnnouncementCount} thông báo chưa đọc trong Hộp thư`}</Typography>
+          </MenuItem>
+        ) : null}
         {notifications.length ? (
           notifications.map((notification) => (
             <MenuItem key={notification.id} onClick={() => onNotificationClick(notification.threadId, notification.replyId)} sx={{ alignItems: "flex-start", gap: 1.25, py: 1.25, whiteSpace: "normal" }}>
@@ -130,7 +140,7 @@ export function TopMenuShell({
               </Box>
             </MenuItem>
           ))
-        ) : (
+        ) : unreadAnnouncementCount > 0 ? null : (
           <MenuItem disabled>{copy.notificationEmpty}</MenuItem>
         )}
       </Menu>
