@@ -47,6 +47,11 @@ export function getCurrentElearningViewerSession(): ElearningViewerSession | nul
   };
 }
 
+/** Portal holding this viewer's token for /users/me calls: a student's own session, the staff portal a learner signed in through, or the default. */
+export function viewerAccountPortal(viewer: ElearningViewerSession | null) {
+  return viewer?.viewerKind === "student" ? ("elearning" as const) : viewer?.learnerPortal;
+}
+
 export function logoutElearningViewerSession() {
   logoutStudentSession();
   logoutAccount();
