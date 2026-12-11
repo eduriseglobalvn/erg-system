@@ -77,11 +77,11 @@ test("teacher assign form: choosing Kiểm tra shows the time limit (1440px)", a
   await seedAuthenticatedPortal(page, "lms");
   await page.goto(`${portalHost("lms")}/teacher/homework/assign`);
 
-  const testing = page.getByRole("radio", { name: /Kiểm tra/ });
+  const testing = page.getByRole("button", { name: "Kiểm tra", exact: true });
   await expect(testing).toBeVisible({ timeout: 30_000 });
   await expect(page.getByLabel("Thời gian làm bài (phút)")).toHaveCount(0);
-  await testing.check();
+  await testing.click();
   await expect(page.getByLabel("Thời gian làm bài (phút)")).toBeVisible();
-  await page.getByRole("radio", { name: /Luyện tập/ }).check();
+  await page.getByRole("button", { name: "Luyện tập", exact: true }).click();
   await expect(page.getByLabel("Thời gian làm bài (phút)")).toHaveCount(0);
 });
