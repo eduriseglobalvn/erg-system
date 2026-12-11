@@ -24,12 +24,12 @@ export function buildCreateClassStudentPayload(input: LmsCreateClassStudentInput
 
 const LmsCreateClassStudentDocument = `
 mutation LmsCreateClassStudent($input: CreateSchoolStudentInput!) {
-  createSchoolStudent(input: $input) { id studentCode fullName }
+  createSchoolStudent(input: $input) { id studentCode fullName status }
 }
 `;
 
 export async function createLmsClassStudent(input: LmsCreateClassStudentInput, signal?: AbortSignal) {
-  const response = await graphQlRequest<{ createSchoolStudent: { id: string } }, { input: Record<string, unknown> }>({
+  const response = await graphQlRequest<{ createSchoolStudent: { id: string; status?: string | null } }, { input: Record<string, unknown> }>({
     operationName: "LmsCreateClassStudent",
     portal: "lms",
     query: LmsCreateClassStudentDocument,

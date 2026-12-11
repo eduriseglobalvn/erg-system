@@ -27,8 +27,13 @@ export function ClassAddStudentDialog({
   const [form, setForm] = useState(EMPTY_FORM);
   const mutation = useMutation({
     mutationFn: () => createLmsClassStudent({ ...form, classId, schoolId }),
-    onSuccess: async () => {
-      toast.success(`Đã thêm học sinh ${form.fullName.trim()} vào lớp`);
+    onSuccess: async (created) => {
+      // A teacher's new student waits for the academic office before it can log in.
+      if (created.status?.toUpperCase() === "PENDING_APPROVAL") {
+        toast.success(`Đã thêm ${form.fullName.trim()}. Học sinh chờ PĐT duyệt rồi mới đăng nhập được.`);
+      } else {
+        toast.success(`Đã thêm học sinh ${form.fullName.trim()} vào lớp`);
+      }
       setForm(EMPTY_FORM);
       onClose();
       await queryClient.invalidateQueries({ queryKey: lmsAssignmentReadQueryKeys.classWorkspaceRoot });

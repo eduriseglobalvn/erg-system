@@ -190,7 +190,7 @@ export type SchoolStudentStats = { total: number; atRisk: number; studying: numb
 
 export type SchoolStudentRow = { id: string; code?: string | null; fullName: string; birthDate?: string | null; grade?: string | null; className?: string | null; guardianPhone?: string | null; subjectIds: string[]; status: string; averageScore?: number | null; username?: string | null };
 
-export type SchoolStudentFilters = { search?: string; grade?: string; className?: string; status?: "studying" | "at-risk" | "inactive" };
+export type SchoolStudentFilters = { search?: string; grade?: string; className?: string; status?: "studying" | "at-risk" | "inactive" | "pending" };
 
 export type SchoolStudentPageResponse = Omit<DirectoryWorkspace, "items"> & { items: SchoolStudentRow[]; stats: SchoolStudentStats };
 

@@ -1,5 +1,6 @@
 import type {
   ClassLogChangesQuery,
+  ClassLogClassYearQuery,
   ClassLogClassWeekQuery,
   ClassLogConfirmWeekMutation,
   ClassLogCurriculumQuery,
@@ -36,6 +37,11 @@ export async function loadTeacherWeek(vars: { weekStart: string; session?: strin
 export async function loadClassWeek(vars: { classId: string; weekStart: string }, signal?: AbortSignal) {
   const data = await request<ClassLogClassWeekQuery>({ operationName: "ClassLogClassWeek" }, vars, signal);
   return data.lms.lessonLogClassWeek;
+}
+
+export async function loadClassYear(vars: { classId: string; date: string; subjectId?: string | null }, signal?: AbortSignal) {
+  const data = await request<ClassLogClassYearQuery>({ operationName: "ClassLogClassYear" }, { ...vars, subjectId: vars.subjectId || null }, signal);
+  return data.lms.lessonLogClassYear;
 }
 
 export async function loadChanges(vars: { weekStart: string; classId?: string }, signal?: AbortSignal) {

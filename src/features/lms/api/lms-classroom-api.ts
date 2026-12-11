@@ -202,6 +202,7 @@ export function mapClassWorkspaceToStudents(
       streakDays: 0,
       completedAssignments: student.completedAssignmentCount ?? 0,
       status,
+      pendingApproval: student.status?.toUpperCase() === "PENDING_APPROVAL",
       mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : "Theo dõi tiến độ học tập theo lớp hiện tại.",
       lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : "Chưa có dữ liệu",
     };
