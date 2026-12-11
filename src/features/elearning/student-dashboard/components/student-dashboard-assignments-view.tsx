@@ -36,7 +36,7 @@ export function filterAssignments(assignments: StudentDashboardAssignment[], fil
   return [...assignments.filter((a) => a.status === "not_started" || a.status === "in_progress"), ...assignments.filter(isRedoablePractice)];
 }
 
-export function isRedoablePractice(a: StudentDashboardAssignment) {
+function isRedoablePractice(a: StudentDashboardAssignment) {
   return a.status === "submitted" && a.kind !== "TEST" && !a.closed;
 }
 
