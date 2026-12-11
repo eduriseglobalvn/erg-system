@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { eventMotion, moodMotion, PET_SPECIES, petMood, signed, STARTER_SPECIES, stageProgress, stageSpan, streakWeek } from "@/features/elearning/student-pet/pet-model";
+import { eventMotion, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek } from "@/features/elearning/student-pet/pet-model";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
@@ -24,7 +24,7 @@ describe("pet model", () => {
   });
 
   it("moves by tier: the rarer the PET, the richer the reaction", () => {
-    expect(STARTER_SPECIES.map((s) => s.key)).toEqual(["cu", "meo", "tho", "shiba"]);
+    expect(PET_SPECIES.map((s) => s.tier).join("")).toBe("CCCCBBBBAAAASSSSSS");
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("cu", e))).toEqual(["nod", "sad", "nod", "yawn", "happy"]);
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("soi", e))).toEqual(["happy", "shake", "fast", "yawn", "happy"]);
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("ronglua", e))).toEqual(["happy", "shake", "fast", "yawn", "combo"]);
