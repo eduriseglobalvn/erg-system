@@ -20,7 +20,7 @@ function DivisionPills({ tier, current }: { tier: TierKey; current: number | nul
   return (
     <Box sx={{ display: "flex", gap: 0.375, justifyContent: { xs: "flex-start", md: "center" } }}>
       {TIER_DIVISIONS.map((d) => (
-        <Box component="span" key={d} aria-current={d === current ? "step" : undefined} sx={{ bgcolor: d === current ? t.tierLine[tier] : "transparent", border: 1, borderColor: d === current ? t.tierLine[tier] : t.color.border, borderRadius: `${t.radius.chip}px`, color: d === current ? t.color.surface : "text.secondary", minWidth: 20, px: 0.5, textAlign: "center", typography: "caption" }}>{d}</Box>
+        <Box component="span" key={d} aria-current={d === current ? "step" : undefined} sx={{ bgcolor: d === current ? t.tierLine[tier] : "transparent", border: 1, borderColor: d === current ? t.tierLine[tier] : t.color.border, borderRadius: `${t.radius.chip}px`, color: d === current ? "common.white" : "text.secondary", minWidth: 20, px: 0.5, textAlign: "center", typography: "caption" }}>{d}</Box>
       ))}
     </Box>
   );

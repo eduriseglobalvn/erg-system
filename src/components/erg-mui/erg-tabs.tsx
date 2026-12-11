@@ -65,7 +65,7 @@ export function ErgTabCount({ count, tone = "info" }: { count: number; tone?: "i
         px: 0.75,
         borderRadius: `${t.radius.chip}px`,
         bgcolor: error ? "error.main" : t.statusTint.info.bg,
-        color: error ? "common.white" : t.statusTint.info.color,
+        color: error ? "error.contrastText" : t.statusTint.info.color,
         typography: "caption",
         fontWeight: "fontWeightBold",
       }}

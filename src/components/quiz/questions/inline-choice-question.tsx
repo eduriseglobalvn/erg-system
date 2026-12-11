@@ -122,7 +122,7 @@ export function InlineChoiceQuestion({
           <Box sx={{ bgcolor: "background.paper", border: `1px solid ${tokens.color.border}`, borderRadius: `${tokens.radius.card}px`, maxWidth: 320, px: 2, py: 1.5 }}>
             <Box sx={{ typography: "subtitle2" }}>Đáp án đúng</Box>
             <Box sx={{ typography: "body2", alignItems: "center", display: "flex", gap: 1, mt: 1 }}>
-              <Box component="span" sx={{ alignItems: "center", bgcolor: "success.main", borderRadius: `${tokens.radius.chip}px`, color: "common.white", display: "inline-flex", height: 22, justifyContent: "center", width: 22 }}>
+              <Box component="span" sx={{ alignItems: "center", bgcolor: "success.main", borderRadius: `${tokens.radius.chip}px`, color: "success.contrastText", display: "inline-flex", height: 22, justifyContent: "center", width: 22 }}>
                 <CheckRoundedIcon aria-hidden sx={{ fontSize: tokens.size.iconSm }} />
               </Box>
               <span>{formatInlineValue(revealedWrongCorrectValue)}</span>

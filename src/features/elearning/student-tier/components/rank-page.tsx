@@ -60,7 +60,7 @@ function RankedHero({ me, tier, gradeLabel, phone, onDoAssignments }: { me: MyRa
           <Typography component="p" data-design="H15.tierName" sx={{ ...t.type.display, color: t.tierTitle[tier], lineHeight: 1.1 }}>{me.challenger ? `Thách đấu · ${me.lp} XP` : rankLpLabel(tier, me.division, me.lp)}</Typography>
           {me.gradeRank ? <Typography sx={{ ...t.type.small, color: "text.secondary" }}>{`#${me.gradeRank} / ${me.gradeSize} ${gradeLabel}`}</Typography> : null}
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, justifyContent: { xs: "center", md: "flex-start" } }}>
-            {me.challenger ? <Badge icon={<EmojiEventsRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color={t.color.surface} bg={t.medal.gold}>{me.gradeRank ? `Thách đấu #${me.gradeRank}` : "Thách đấu"}</Badge> : null}
+            {me.challenger ? <Badge icon={<EmojiEventsRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color="common.white" bg={t.medal.gold}>{me.gradeRank ? `Thách đấu #${me.gradeRank}` : "Thách đấu"}</Badge> : null}
             {me.shieldRemaining > 0 ? <Badge icon={<ShieldRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color={t.statusTint.info.color} bg={t.statusTint.info.bg}>{`Khiên: còn ${me.shieldRemaining} bài không rớt bậc`}</Badge> : null}
           </Box>
         </Box>

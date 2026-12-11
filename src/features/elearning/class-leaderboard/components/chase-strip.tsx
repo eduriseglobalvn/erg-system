@@ -55,7 +55,7 @@ export function ChaseStrip({ entries, onStart, compact = false }: { entries: rea
       {holding ? <Box sx={{ flex: 1 }} /> : (
         <Box aria-label={`Đã có ${formatViNumber(me.xp)} trên ${formatViNumber(chase.third.xp)} XP để lên hạng 3`} role="img" sx={{ alignSelf: "stretch", bgcolor: t.color.surface, borderRadius: `${t.radius.chip}px`, flex: 1, height: 10, my: { md: "auto" }, position: "relative" }}>
           <Box sx={{ bgcolor: "primary.main", borderRadius: `${t.radius.chip}px`, height: "100%", width: `${Math.round(chase.ratio * 100)}%` }} />
-          <Box component="span" sx={{ alignItems: "center", bgcolor: t.medal.bronze, border: `2px solid ${t.color.surface}`, borderRadius: "50%", boxSizing: "border-box", color: t.color.surface, display: "grid", height: 22, placeItems: "center", position: "absolute", right: -4, top: "50%", transform: "translateY(-50%)", typography: "caption", width: 22 }}>3</Box>
+          <Box component="span" sx={{ alignItems: "center", bgcolor: t.medal.bronze, border: `2px solid ${t.color.surface}`, borderRadius: "50%", boxSizing: "border-box", color: "common.white", display: "grid", height: 22, placeItems: "center", position: "absolute", right: -4, top: "50%", transform: "translateY(-50%)", typography: "caption", width: 22 }}>3</Box>
         </Box>
       )}
       {onStart ? <ErgButton variant="contained" trailingIcon={<ArrowForwardRoundedIcon />} onClick={onStart} sx={{ width: { xs: "100%", md: "auto" } }}>{holding ? "Làm 1 bài để giữ vị trí" : "Làm 1 bài để lên bục"}</ErgButton> : null}

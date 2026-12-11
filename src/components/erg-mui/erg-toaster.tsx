@@ -15,7 +15,7 @@ export function ErgToaster(props: ToasterProps) {
   const theme = useTheme();
   return (
     <Sonner
-      theme="light"
+      theme={theme.palette.mode}
       icons={{
         success: <CheckCircleOutlineIcon sx={{ ...iconSx, color: "success.main" }} />,
         info: <InfoOutlinedIcon sx={{ ...iconSx, color: "info.main" }} />,
