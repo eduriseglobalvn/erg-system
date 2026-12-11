@@ -18,16 +18,16 @@ import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 export function QuestionFeedbackPanel({ floating = false, result }: { floating?: boolean; result: AnswerResult }) {
   const title = result.pendingReview ? "Đã ghi nhận bài làm" : result.correct ? "Đáp án chính xác!" : "Đáp án chưa đúng!";
   const message = result.correct || result.pendingReview ? result.message : "Câu trả lời chưa đúng. Em hãy xem lại đáp án và thử ở lần sau.";
-  const headerColor = result.pendingReview ? "info.main" : result.correct ? "#22C55E" : "#e82828";
+  const headerColor = result.pendingReview ? "info.main" : result.correct ? "success.main" : "error.main";
 
   return (
     <Box
       sx={{
-        bgcolor: "common.white",
+        bgcolor: "background.paper",
         border: "1px solid",
         borderColor: "divider",
         borderRadius: 1,
-        boxShadow: floating ? "0 18px 44px rgba(15,23,42,0.16)" : 1,
+        boxShadow: floating ? 8 : 1,
         mx: floating ? 0 : "auto",
         mt: floating ? 0 : 4,
         maxWidth: 884,
@@ -120,8 +120,8 @@ export function AnswerKeyCard({ question }: { question: Question }) {
   }
 
   return (
-    <Box sx={{ bgcolor: "rgba(255,255,255,0.95)", border: "1px solid", borderColor: "divider", borderRadius: 1, boxShadow: 1, mt: 2, overflow: "hidden" }}>
-      <Box sx={{ bgcolor: "var(--erg-blue)", color: "common.white", fontSize: 14, fontWeight: 600, px: 2, py: 1.5 }}>Đáp án</Box>
+    <Box sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 1, boxShadow: 1, mt: 2, overflow: "hidden" }}>
+      <Box sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: 14, fontWeight: 600, px: 2, py: 1.5 }}>Đáp án</Box>
       <Box sx={{ color: "text.secondary", display: "grid", fontSize: 14, gap: 1, lineHeight: "24px", px: 2, py: 2 }}>
         {lines.map((line) => <div key={line}>{line}</div>)}
       </Box>

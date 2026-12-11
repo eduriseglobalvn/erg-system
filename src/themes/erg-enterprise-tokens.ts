@@ -8,7 +8,7 @@ export const ergEnterpriseTokens = {
   medal: { gold: "#C98A04", silver: "#8A94A6", bronze: "#B4632B" },
   // Podium arena (design H08 / H03b): spinning rays, confetti, and lid + face + ink per place (1, 2, 3).
   podium: {
-    arena: "linear-gradient(180deg,#F7FAFF 0,#fff 55%)",
+    arena: `linear-gradient(180deg,${ergSchemeRefs.color.primarySofter} 0,${ergSchemeRefs.color.surface} 55%)`,
     rays: "repeating-conic-gradient(from 0deg,rgba(201,138,4,.10) 0 6deg,rgba(201,138,4,0) 6deg 18deg)",
     raysMask: "radial-gradient(circle,#000 0,transparent 60%)",
     confetti: { blue: "#0071E3", gold: "#C98A04", fire: "#EA580C", green: "#16A34A" },

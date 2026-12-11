@@ -67,3 +67,24 @@ export function buildAttendanceSheet(
   });
   return { columns, rows, weeks };
 }
+
+/** Tháng = the month of the chosen date; the other ranges are parts of the school year. */
+export type SheetRange = "month" | "hk1" | "hk2" | "year";
+
+/** HK1 runs to 15/01 and HK2 from 16/01, the convention the score sheet uses; the backend has no terms yet. */
+export function rangeOfYear(range: Exclude<SheetRange, "month">, year: { from: string; to: string }) {
+  const hk2Start = `${Number(year.from.slice(0, 4)) + 1}-01-16`;
+  if (range === "hk1") return { from: year.from, to: addDays(hk2Start, -1) };
+  if (range === "hk2") return { from: hk2Start, to: year.to };
+  return { from: year.from, to: year.to };
+}
+
+/** Per student: sessions held, present, K, P and the attendance rate (%, one decimal; null before any session). */
+export function attendanceTotals(sheet: ReturnType<typeof buildAttendanceSheet>) {
+  const sessions = sheet.columns.filter((c) => c.period.happened).length;
+  const rows = sheet.rows.map((row) => {
+    const present = sessions - row.absentExcused - row.absentUnexcused;
+    return { ...row, present, rate: sessions ? Math.round((present / sessions) * 1000) / 10 : null };
+  });
+  return { rows, sessions };
+}

@@ -7,6 +7,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import { PlayerShell } from "@/features/lcms/quiz/player/player-shell";
 import { useQuizIntegrityGuard } from "@/features/lcms/quiz/player/integrity/use-quiz-integrity-guard";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
@@ -75,9 +76,10 @@ export function StudentQuizSession({
         // Only the web player (from 768px) owns a fixed-height frame; on a phone the page itself scrolls, or the
         // question below the fold is clipped and a focused piece scrolls the hidden frame instead.
         "@media (min-width: 768px)": { height: "100vh", overflow: "hidden" },
-        bgcolor: "#f3f6ff",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255,255,255,0.82), rgba(246,248,255,0.88)), url('https://media.erg.edu.vn/logo/bg.jpg')",
+        bgcolor: "background.default",
+        // The photo sits under a veil of the scheme's ground, so a dark scheme stays dark.
+        backgroundImage: (t) =>
+          `linear-gradient(180deg, ${alpha(t.palette.background.default, 0.82)}, ${alpha(t.palette.background.default, 0.9)}), url('https://media.erg.edu.vn/logo/bg.jpg')`,
         backgroundPosition: "center",
         backgroundSize: "cover",
         color: MUI_TEXT,
@@ -91,10 +93,11 @@ export function StudentQuizSession({
         sx={{
           // The web player (from 768px, the useIsMobile cut) draws its own top bar (WL1–WL5).
           "@media (min-width: 768px)": { display: "none" },
-          bgcolor: "rgba(255,255,255,0.72)",
-          borderBottom: "1px solid rgba(0,0,136,0.08)",
+          bgcolor: (t) => alpha(t.palette.background.paper, 0.72),
+          borderBottom: "1px solid",
+          borderColor: "divider",
           backdropFilter: "blur(18px)",
-          boxShadow: "0 10px 34px rgba(0,0,136,0.05)",
+          boxShadow: "none",
         }}
       >
         <Toolbar sx={{ minHeight: { xs: 48, md: 46 }, gap: { xs: 1, md: 1.5 }, px: { xs: 1.25, md: 2 } }}>
@@ -104,27 +107,27 @@ export function StudentQuizSession({
             variant="outlined"
             onClick={onBack}
             sx={{
-              bgcolor: "rgba(255,255,255,0.64)",
-              borderColor: "rgba(0,0,136,0.14)",
+              bgcolor: (t) => alpha(t.palette.background.paper, 0.64),
+              borderColor: "divider",
               borderRadius: 2,
-              color: "#000088",
+              color: "primary.main",
               fontWeight: 600,
               minHeight: 34,
               px: 1.35,
               whiteSpace: "nowrap",
               "&:hover": {
-                bgcolor: "rgba(255,255,255,0.86)",
-                borderColor: "rgba(232,40,40,0.22)",
+                bgcolor: "background.paper",
+                borderColor: "primary.main",
               },
             }}
           >
             {copy.backToDashboard}
           </Button>
           <Box sx={{ minWidth: 0, flex: 1, textAlign: "right" }}>
-            <Typography noWrap variant="subtitle2" sx={{ color: "#000088", fontSize: { xs: 12, md: 13 }, fontWeight: 600, lineHeight: 1.2 }}>
+            <Typography noWrap variant="subtitle2" sx={{ color: "primary.main", fontSize: { xs: 12, md: 13 }, fontWeight: 600, lineHeight: 1.2 }}>
               {assignment.title}
             </Typography>
-            <Typography noWrap variant="caption" sx={{ color: "rgba(28,37,46,0.62)", display: { xs: "none", md: "block" }, lineHeight: 1.15 }}>
+            <Typography noWrap variant="caption" sx={{ color: "text.secondary", display: { xs: "none", md: "block" }, lineHeight: 1.15 }}>
               {assignment.id ? copy.sessionDescription(subjectLabel, teacherName, assignment.dueLabel) : `Tự ôn • ${subjectLabel}`}
             </Typography>
           </Box>
