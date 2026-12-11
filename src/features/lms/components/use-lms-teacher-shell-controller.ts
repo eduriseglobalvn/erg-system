@@ -178,8 +178,12 @@ export function useLmsTeacherShellController() {
     [bootstrapQuery.data?.permissions.deniedPermissions, session?.deniedPermissions],
   );
   const filteredMenuGroups = useMemo(
-    () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions),
-    [deniedPermissions, grantedPermissions],
+    () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions).map((group) => ({
+      ...group,
+      // Same unread count as the bell and the mobile dock.
+      items: group.items.map((item) => (item.id === "notifications-inbox" && unreadNotificationCount > 0 ? { ...item, badge: unreadNotificationCount > 99 ? "99+" : String(unreadNotificationCount) } : item)),
+    })),
+    [deniedPermissions, grantedPermissions, unreadNotificationCount],
   );
   const mobileDockItems = useMemo(
     () =>
