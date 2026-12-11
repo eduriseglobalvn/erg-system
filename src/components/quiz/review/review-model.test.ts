@@ -36,7 +36,7 @@ describe("gradedCellStates", () => {
   });
 
   it("keyless test: no right/wrong from local grading, only from the server review (BUG-070)", () => {
-    const qs = [1, 2].map(reviewQuestion).map((q) => ({ ...q, choices: q.choices?.map((c) => ({ ...c, correct: undefined })) }));
+    const qs = [1, 2].map(reviewQuestion).map((q) => ({ ...q, answerKeyStripped: true }));
     const answers = {
       q1: { input: { choiceId: "q1a" }, result: { correct: false, awardedPoints: 0 } },
       q2: { input: { choiceId: "q2a" }, result: { correct: true, awardedPoints: 1 } },
