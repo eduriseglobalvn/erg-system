@@ -6,7 +6,11 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { ASSIGNMENT_KIND_OPTIONS, type AssignmentKind, type ReassignPreview, reassignNotice } from "@/features/lms/components/assignment-kind";
 
 /** "Loại bài": Luyện tập / Kiểm tra, each with its one-line rule so the teacher knows what students get. */
@@ -31,6 +35,37 @@ export function AssignmentKindField({ kind, onChange }: { kind: AssignmentKind; 
         ))}
       </RadioGroup>
     </FormControl>
+  );
+}
+
+/** Compact "Luyện tập | Kiểm tra" for the desktop setup row; each kind's rule stays in the info tooltip. */
+export function AssignmentKindToggle({ kind, onChange }: { kind: AssignmentKind; onChange: (kind: AssignmentKind) => void }) {
+  return (
+    <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
+      <ToggleButtonGroup
+        aria-label="Loại bài"
+        color="primary"
+        exclusive
+        fullWidth
+        onChange={(_, next: AssignmentKind | null) => next && onChange(next)}
+        size="small"
+        value={kind}
+      >
+        {ASSIGNMENT_KIND_OPTIONS.map((option) => (
+          <ToggleButton key={option.value} sx={{ whiteSpace: "nowrap" }} value={option.value}>{option.label}</ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      <InfoTip text={ASSIGNMENT_KIND_OPTIONS.map((option) => `${option.label}: ${option.description}`).join("\n\n")} />
+    </Box>
+  );
+}
+
+/** Small "i" icon whose tooltip carries an explanation too long for the label itself. */
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <Tooltip arrow slotProps={{ tooltip: { sx: { whiteSpace: "pre-line" } } }} title={text}>
+      <InfoOutlinedIcon aria-label={text} color="action" fontSize="small" tabIndex={0} />
+    </Tooltip>
   );
 }
 

@@ -18,18 +18,18 @@ export function buildPlayerStyles(isTrainingMode: boolean) {
     color: "var(--quiz-header-text)",
   };
   const accentButtonStyle = {
-    backgroundColor: "var(--quiz-accent, #000088)",
-    color: `var(--quiz-accent-contrast, ${ergEnterpriseTokens.color.surface})`,
-    boxShadow: "0 10px 24px rgba(0,0,136,0.18)",
+    backgroundColor: `var(--quiz-accent, ${ergEnterpriseTokens.color.primary})`,
+    color: `var(--quiz-accent-contrast, ${ergEnterpriseTokens.color.onPrimary})`,
+    boxShadow: ergEnterpriseTokens.shadow.sm,
   };
   const modeBadgeStyle = isTrainingMode
     ? {
-        backgroundColor: "rgba(0,0,136,0.08)",
-        color: "#000088",
+        backgroundColor: ergEnterpriseTokens.statusTint.info.bg,
+        color: ergEnterpriseTokens.statusTint.info.color,
       }
     : {
-        backgroundColor: "rgba(232,40,40,0.10)",
-        color: "#b91c1c",
+        backgroundColor: ergEnterpriseTokens.statusTint.error.bg,
+        color: ergEnterpriseTokens.statusTint.error.color,
       };
   return { playerCardStyle, canvasStyle, headerStyle, accentButtonStyle, modeBadgeStyle };
 }

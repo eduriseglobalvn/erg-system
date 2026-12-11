@@ -10,12 +10,12 @@ import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { futureStartHint, parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
-import { COPIES_HINT, DURATION_HINT, MAX_ASSIGN_COPIES, clampCopies } from "@/features/lms/components/assignment-kind";
-import { AssignmentKindField, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
+import { MAX_ASSIGN_COPIES, clampCopies } from "@/features/lms/components/assignment-kind";
+import { AssignmentKindToggle, InfoTip, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 
 const ASSIGN_DATE_FORMAT = "DD/MM/YYYY HH:mm:ss";
-const SUPPLEMENTARY_LABEL = "Bài bổ sung (không tính vào điểm trung bình chính và danh sách nợ bài; tối đa 50 XP/tuần)";
+const SUPPLEMENTARY_HINT = "Không tính vào điểm trung bình chính và danh sách nợ bài; tối đa 50 XP/tuần.";
 
 function toPickerValue(value: string): Dayjs | null {
   const iso = parseAssignDateTime(value);
@@ -48,14 +48,22 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
   return (
     <Box
       component="section"
-      sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 2, flexShrink: 0, p: 3 }}
+      sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 2, flexShrink: 0, p: { xs: 2, md: 2.5 } }}
     >
-      <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", mb: 2 }}>
-        <Typography component="h2" variant="subtitle1">Thiết lập giao bài</Typography>
+      <Box sx={{ alignItems: "center", columnGap: 2, display: "flex", flexWrap: "wrap", mb: 1.5 }}>
+        <Typography component="h2" sx={{ flexGrow: 1 }} variant="subtitle1">Thiết lập giao bài</Typography>
+        <Box sx={{ alignItems: "center", display: "flex" }}>
+          <FormControlLabel
+            control={<Switch checked={supplementary} onChange={(event) => setSupplementary(event.target.checked)} size="small" />}
+            label="Bài bổ sung"
+            sx={{ mr: 0.5 }}
+          />
+          <InfoTip text={SUPPLEMENTARY_HINT} />
+        </Box>
         <Typography color="text.secondary" variant="body2">{selectedStudentIds.size} học sinh đã chọn</Typography>
       </Box>
       <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
-        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
+        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(auto-fit, minmax(180px, 1fr))" } }}>
           <ErgSelect
             label="Đối tượng giao bài"
             onChange={(event) => setTargetType(event.target.value as "grade" | "class" | "group")}
@@ -67,8 +75,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             size="small"
             value={targetType}
           />
-<ErgTextField
-            helperText={COPIES_HINT}
+          <ErgTextField
             label="Số lần giao"
             onChange={(event) => setCopies(clampCopies(event.target.value))}
             size="small"
@@ -76,16 +83,14 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             type="number"
             value={copies}
           />
-          <ReassignNotice classLabel={assignmentClass?.className ?? ""} preview={reassignPreview} />
-          <AssignmentKindField kind={kind} onChange={setKind} />
+          <AssignmentKindToggle kind={kind} onChange={setKind} />
           {kind === "testing" ? (
           <ErgTextField
-            helperText={DURATION_HINT}
             label="Thời gian làm bài (phút)"
             onChange={(event) => setMaxDurationMinutes(Math.min(240, Math.max(0, Math.round(Number(event.target.value)) || 0)))}
             size="small"
             slotProps={{
-              htmlInput: { max: 240, min: 0 },
+              htmlInput: { max: 240, min: 0, placeholder: "Không giới hạn" },
               input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> },
             }}
             type="number"
@@ -109,11 +114,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             slotProps={pickerSlot}
             value={toPickerValue(endDate)}
           />
-          <FormControlLabel
-            control={<Switch checked={supplementary} onChange={(event) => setSupplementary(event.target.checked)} />}
-            label={SUPPLEMENTARY_LABEL}
-            sx={{ gridColumn: "1 / -1" }}
-          />
+          <ReassignNotice classLabel={assignmentClass?.className ?? ""} preview={reassignPreview} />
         </Box>
       </LocalizationProvider>
     </Box>

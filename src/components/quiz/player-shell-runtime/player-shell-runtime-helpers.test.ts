@@ -1,3 +1,4 @@
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -53,8 +54,8 @@ describe("buildFooterMessage", () => {
 
 describe("player styles", () => {
   it("switches the mode badge by mode", () => {
-    expect(buildPlayerStyles(true).modeBadgeStyle.color).toBe("#000088");
-    expect(buildPlayerStyles(false).modeBadgeStyle.color).toBe("#b91c1c");
+    expect(buildPlayerStyles(true).modeBadgeStyle.color).toBe(ergEnterpriseTokens.statusTint.info.color);
+    expect(buildPlayerStyles(false).modeBadgeStyle.color).toBe(ergEnterpriseTokens.statusTint.error.color);
   });
 
 });
