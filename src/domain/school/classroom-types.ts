@@ -81,6 +81,8 @@ export type ClassroomStudent = {
   streakDays: number;
   completedAssignments: number;
   status: StudentStatus;
+  /** Added by a teacher and not yet approved by the academic office: no login until then. */
+  pendingApproval?: boolean;
   mentorNote: string;
   lastActivity: string;
 };

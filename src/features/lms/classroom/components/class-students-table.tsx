@@ -239,7 +239,7 @@ function StudentTableRow({
   student: ClassroomStudent;
 }) {
   return (
-    <TableRow hover={!active} selected={active}>
+    <TableRow hover={!active} selected={active} sx={student.pendingApproval ? { opacity: 0.55 } : undefined}>
       <TableCell>
         <Checkbox
           size="small"
@@ -280,7 +280,7 @@ function StudentTableRow({
         <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: "fontWeightBold" }}>{copy.scoreUnit}</Typography>
       </TableCell>
       <TableCell>
-        <Chip label={copy.status[student.status]} size="small" color={getStatusTone(student.status)} />
+        <Chip label={student.pendingApproval ? "Chờ PĐT duyệt" : copy.status[student.status]} size="small" color={student.pendingApproval ? "default" : getStatusTone(student.status)} />
       </TableCell>
       <TableCell>
         <Stack direction="row" spacing={1}>
@@ -317,7 +317,7 @@ function StudentMobileCard({
     <Paper
       component="article"
       variant="outlined"
-      sx={{ borderColor: active ? "primary.main" : "divider", borderRadius: 1, boxShadow: active ? 2 : "none", p: 2 }}
+      sx={{ borderColor: active ? "primary.main" : "divider", borderRadius: 1, boxShadow: active ? 2 : "none", opacity: student.pendingApproval ? 0.55 : 1, p: 2 }}
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
         <Checkbox
@@ -334,7 +334,7 @@ function StudentMobileCard({
             {student.className} • {student.lastActivity}
           </Typography>
         </Box>
-        <Chip label={copy.status[student.status]} size="small" color={getStatusTone(student.status)} />
+        <Chip label={student.pendingApproval ? "Chờ PĐT duyệt" : copy.status[student.status]} size="small" color={student.pendingApproval ? "default" : getStatusTone(student.status)} />
       </Stack>
       <Box sx={{ bgcolor: "background.default", borderRadius: 1, mt: 2, p: 1.5 }}>
         <Typography variant="subtitle2">{student.currentAssignment}</Typography>

@@ -47,4 +47,11 @@ export const statusMeta = {
     dot: ergEnterpriseTokens.color.textMuted,
     label: "Ngừng học",
   },
+  pending: {
+    bg: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+    border: ergAlpha(ergEnterpriseTokens.color.primary, 0.2),
+    color: ergEnterpriseTokens.color.primary,
+    dot: ergEnterpriseTokens.color.primary,
+    label: "Chờ PĐT duyệt",
+  },
 } as const;

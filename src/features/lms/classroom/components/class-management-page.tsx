@@ -19,12 +19,13 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import type { SxProps, Theme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { useTheme, type SxProps, type Theme } from "@mui/material/styles";
 import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/api/lms-assignment-command-query";
+import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta, useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
 import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import type { ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
 import { gradeBandFor, type GradeBand } from "@/domain/school/grade-band";
@@ -88,25 +89,38 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   const [manualClassifications, setManualClassifications] = useState<Record<string, Classification>>({});
   const debouncedSearchValue = useDebouncedValue(searchValue);
   const apiBacked = hasApiBase();
+  // Render one layout only: both used to mount (one hidden by CSS), doubling the cost of a whole grade roster.
+  const wideLayout = useMediaQuery(useTheme().breakpoints.up("lg"), { noSsr: true });
 
   const schoolClasses = useMemo(() => classes.filter((classroom) => !selectedClass || classroom.schoolId === selectedClass.schoolId), [classes, selectedClass]);
   const gradeLabels = useMemo(() => Array.from(new Set(schoolClasses.map((classroom) => classroom.gradeLabel))), [schoolClasses]);
+  // Real teacher groups when the API is on (the bundled demo groups never match real student ids).
+  const studentGroupsQuery = useLmsStudentGroupsQuery(undefined, undefined, { enabled: apiBacked && scopeMode === "group" });
+  const scopeGroups = useMemo<Array<{ classId?: string | null; id: string; name: string; studentIds: string[] }>>(
+    () => (apiBacked ? studentGroupsQuery.data?.groups ?? [] : assignmentGroups),
+    [apiBacked, studentGroupsQuery.data],
+  );
   const scopeOptions = useMemo(() => {
     if (scopeMode === "grade") {
       return gradeLabels.map((grade) => ({ label: grade, value: grade }));
     }
     if (scopeMode === "group") {
-      return assignmentGroups.map((group) => ({ label: group.name, value: group.id }));
+      return scopeGroups.map((group) => ({ label: group.name, value: group.id }));
     }
     return schoolClasses.map((classroom) => ({ label: classroom.className, value: classroom.id }));
-  }, [gradeLabels, schoolClasses, scopeMode]);
-  const resolvedScopeId = scopeOptions.some((option) => option.value === scopeId) ? scopeId : scopeOptions[0]?.value ?? "";
+  }, [gradeLabels, schoolClasses, scopeGroups, scopeMode]);
+  // Fall back to the header's class (or its grade), never the school's first class: that one may not be the teacher's.
+  const defaultScopeId = scopeMode === "class" ? selectedClass?.id : scopeMode === "grade" ? selectedClass?.gradeLabel : undefined;
+  const resolvedScopeId = [scopeId, defaultScopeId].find((id) => id && scopeOptions.some((option) => option.value === id)) ?? scopeOptions[0]?.value ?? "";
   // One roster source (same loadLmsClassWorkspace as the assign page): load every class in the current scope.
   const rosterClasses = useMemo(() => {
     if (scopeMode === "grade") return schoolClasses.filter((classroom) => classroom.gradeLabel === resolvedScopeId);
     if (scopeMode === "class") return schoolClasses.filter((classroom) => classroom.id === resolvedScopeId);
-    return selectedClass ? [selectedClass] : [];
-  }, [resolvedScopeId, schoolClasses, scopeMode, selectedClass]);
+    // shortcut: a group is read from its own class (or the header class); members from other classes are not listed.
+    const groupClassId = scopeGroups.find((group) => group.id === resolvedScopeId)?.classId;
+    const groupClass = schoolClasses.find((classroom) => classroom.id === groupClassId) ?? selectedClass;
+    return groupClass ? [groupClass] : [];
+  }, [resolvedScopeId, schoolClasses, scopeGroups, scopeMode, selectedClass]);
   const rosterQueries = useQueries({
     combine: combineRosterQueries,
     queries: rosterClasses.map((classroom) => ({
@@ -145,12 +159,12 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
       return students.filter((student) => classIds.has(student.classId));
     }
     if (scopeMode === "group") {
-      const group = assignmentGroups.find((item) => item.id === resolvedScopeId);
+      const group = scopeGroups.find((item) => item.id === resolvedScopeId);
       const studentIds = new Set(group?.studentIds ?? []);
       return students.filter((student) => studentIds.has(student.id));
     }
     return students.filter((student) => student.classId === resolvedScopeId);
-  }, [resolvedScopeId, schoolClasses, scopeMode, students]);
+  }, [resolvedScopeId, schoolClasses, scopeGroups, scopeMode, students]);
 
   const visibleStudents = useMemo(() => {
     const keyword = debouncedSearchValue.trim().toLowerCase();
@@ -234,7 +248,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
             value={scopeMode}
             onChange={(value) => {
               setScopeMode(value as ScopeMode);
-              setScopeId("");
+              setScopeId(""); // resolvedScopeId then falls back to the header class/grade
             }}
           />
           <FilterSelect
@@ -289,9 +303,10 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
           <ErgEmptyState description="Lớp này chưa có học sinh đang học. Thêm học sinh vào lớp hoặc chọn lớp khác." title="Chưa có học sinh trong phạm vi này" />
         ) : null}
 
-        <List disablePadding sx={{ display: { xs: "block", lg: "none" } }}>
+        {!wideLayout ? (
+        <List disablePadding>
           {visibleStudents.map((student) => (
-            <ListItem key={student.id} disablePadding divider sx={{ alignItems: "center", pr: 1.5 }}>
+            <ListItem key={student.id} disablePadding divider sx={[{ alignItems: "center", pr: 1.5 }, pendingRowSx(student)]}>
               <ButtonBase
                 type="button"
                 sx={{ display: "block", flex: 1, minHeight: 56, minWidth: 0, px: 1.5, py: 1.25, textAlign: "left" }}
@@ -306,7 +321,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                       {student.className} · {student.currentAssignment}
                     </Typography>
                   </Box>
-                  <LegendTag sx={[statusSx(student.status), { flexShrink: 0, py: 0.25 }]}>{statusLabel(student.status)}</LegendTag>
+                  <StudentStatusTag student={student} sx={{ flexShrink: 0, py: 0.25 }} />
                 </Stack>
                 <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.75 }}>
                   {student.hasProgressData === false ? "Tiến độ —" : `Tiến độ ${student.progressRate}%`} · Điểm TB {student.averageScore} · {student.completedAssignments} bài xong
@@ -321,7 +336,8 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
             </ListItem>
           ) : null}
         </List>
-        <Box sx={{ display: { xs: "none", lg: "block" }, flex: 1, minHeight: 0, overflow: "auto" }}>
+        ) : (
+        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
           <ErgTable sx={{ minWidth: 1260, tableLayout: "fixed", width: "100%", "& .MuiTableCell-root": { borderRight: 1, borderRightColor: "divider", height: 40, px: 1, textAlign: "center" } }}>
             <TableHead>
               <TableRow>
@@ -345,9 +361,8 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
             </TableHead>
             <TableBody>
               {visibleStudents.map((student, index) => {
-                const status = student.status;
                 return (
-                  <TableRow key={student.id} sx={{ "&:hover > td": { bgcolor: "background.default" } }}>
+                  <TableRow key={student.id} sx={[{ "&:hover > td": { bgcolor: "background.default" } }, pendingRowSx(student)]}>
                     <TableCell sx={[stickyBodySx(0, 44), { color: "text.secondary" }]}>{index + 1}</TableCell>
                     <TableCell sx={[stickyBodySx(44, 260), { textAlign: "left !important" }]}>
                       <Link
@@ -385,7 +400,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                     </TableCell>
                     <TableCell sx={[{ fontWeight: "fontWeightMedium", width: 90 }, scoreSx(student.averageScore)]}>{student.averageScore}</TableCell>
                     <TableCell sx={{ width: 130 }}>
-                      <LegendTag sx={[statusSx(status), { minHeight: 28, px: 1.25 }]}>{statusLabel(status)}</LegendTag>
+                      <StudentStatusTag student={student} sx={{ minHeight: 28, px: 1.25 }} />
                     </TableCell>
                     <TableCell sx={{ color: "text.secondary", fontWeight: "fontWeightMedium", width: 100 }}>{student.completedAssignments} bài</TableCell>
                   </TableRow>
@@ -394,6 +409,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
             </TableBody>
           </ErgTable>
         </Box>
+        )}
       </Paper>
 
       {detailStudent ? (
@@ -499,6 +515,18 @@ function scoreSx(score: number) {
   if (score >= 85) return { bgcolor: SOFT_FILL.success, color: "success.main" };
   if (score < 60) return { bgcolor: SOFT_FILL.error, color: "error.main" };
   return { color: "text.primary" };
+}
+
+/** A student the academic office has not approved yet shows dimmed with its own label. */
+function pendingRowSx(student: ClassroomStudent) {
+  return student.pendingApproval ? { opacity: 0.55 } : {};
+}
+
+function StudentStatusTag({ student, sx }: { student: ClassroomStudent; sx: SxProps<Theme> }) {
+  if (student.pendingApproval) {
+    return <LegendTag sx={[{ bgcolor: "background.default", borderColor: "divider", color: "text.secondary" }, ...(Array.isArray(sx) ? sx : [sx])]}>Chờ PĐT duyệt</LegendTag>;
+  }
+  return <LegendTag sx={[statusSx(student.status), ...(Array.isArray(sx) ? sx : [sx])]}>{statusLabel(student.status)}</LegendTag>;
 }
 
 function statusLabel(status: ClassroomStudent["status"]) {
