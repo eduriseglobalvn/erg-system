@@ -25,9 +25,15 @@ describe("AssignmentsView", () => {
   afterEach(() => vi.useRealTimers());
 
   it("splits assignments into todo / submitted / overdue", () => {
-    expect(filterAssignments(items, "todo").map((a) => a.id)).toEqual(["1", "2"]);
+    expect(filterAssignments(items, "todo").map((a) => a.id)).toEqual(["1", "2", "4"]);
     expect(filterAssignments(items, "submitted").map((a) => a.id)).toEqual(["4"]);
     expect(filterAssignments(items, "overdue").map((a) => a.id)).toEqual(["3"]);
+  });
+
+  it("todo keeps submitted practice (redo any time) but not a submitted test or a closed one", () => {
+    const more = [...items, make("5", "submitted", { kind: "PRACTICE" }), make("6", "submitted", { kind: "TEST" }), make("7", "submitted", { closed: true })];
+    expect(filterAssignments(more, "todo").map((a) => a.id)).toEqual(["1", "2", "4", "5"]);
+    expect(filterAssignments(more, "submitted").map((a) => a.id)).toEqual(["4", "5", "6", "7"]);
   });
 
   it("todo: resume card owns the single contained button, rows stay outlined", () => {

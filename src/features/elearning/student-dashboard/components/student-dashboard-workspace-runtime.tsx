@@ -60,7 +60,7 @@ import {
 } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import { AnnouncementToast } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 import { AccountView, AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
-import { AssignmentsView, filterAssignments, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
+import { AssignmentsView, filterAssignments, isRedoablePractice, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import {
   StudentQuizAssignmentMissing,
   StudentQuizNotReady,
@@ -164,7 +164,7 @@ export function StudentDashboardWorkspaceRuntime() {
     ? assignments.find((item) => item.id === viewState.assignmentId)
     : undefined;
   const quizRuntimePortal = account?.viewerKind === "teacher" ? "lms" : "elearning";
-  const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted");
+  const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted" || isRedoablePractice(assignment));
   const overdueAssignments = assignments.filter((assignment) => assignment.status === "overdue");
   const completedAssignments = assignments.filter((assignment) => assignment.status === "submitted");
   const priorityAssignment = openAssignments[0] ?? assignments[0];
