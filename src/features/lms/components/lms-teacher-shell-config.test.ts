@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { LEARNING_RESOURCE_WORKSPACE_LABEL } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { filterLmsNavigation } from "@/features/lms/navigation/lms-navigation";
 import {
   LMS_MENU_GROUPS,
+  lmsMobileMoreItems,
   lmsNavItems,
   resolveLmsMobileSection,
   resolveMobileTitle,
@@ -66,6 +68,15 @@ describe("Teacher workspace navigation state", () => {
     expect(LMS_MENU_GROUPS.flatMap((group) => group.items).find((item) => item.id === "resources")?.badge).toBe("Sắp ra mắt");
     expect(LMS_MENU_GROUPS.find((group) => group.items.some((item) => item.id === "resources"))?.label).toBe("Học liệu");
     expect(LMS_MENU_GROUPS.flatMap((group) => group.items).find((item) => item.id === "resources")?.label).toBe(LEARNING_RESOURCE_WORKSPACE_LABEL);
+  });
+
+  it("puts the inbox and «Gửi thông báo» in the sidebar, the send entry only for senders (BUG-077)", () => {
+    const paths = (granted: string[]) => filterLmsNavigation(LMS_MENU_GROUPS, granted, [])
+      .find((group) => group.label === "Thông báo")?.items.map((item) => item.path);
+    expect(paths(["lms.notification.read", "notification.campaign.send"])).toEqual(["/teacher/notifications", "/teacher/notifications/compose"]);
+    expect(paths(["lms.notification.read"])).toEqual(["/teacher/notifications"]);
+    expect(lmsMobileMoreItems.some((item) => item.path === "/teacher/notifications/compose")).toBe(true);
+    expect(resolveMobileTitle("/teacher/notifications/compose", "inbox", "Hộp thư")).toBe("Gửi thông báo");
   });
 
   it.each([
