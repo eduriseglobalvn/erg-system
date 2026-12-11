@@ -3,12 +3,12 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
 import type { StudentDiscussionFeedPost } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { getPostCommentCount } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getPostTitle, getReactionTotal, type DiscussionListFilter } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
 import { SubjectTag, ThreadAvatar, ThreadStats, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const { color, statusTint } = ergEnterpriseTokens;
 
@@ -69,7 +69,7 @@ function ThreadRow({ onOpen, post, selected }: { onOpen: () => void; post: Stude
       sx={{
         alignItems: "flex-start",
         bgcolor: { xs: pinned ? statusTint.warning.bg : color.surface, md: selected ? color.primarySofter : "transparent" },
-        border: { xs: `1px solid ${pinned ? alpha(color.warning, 0.35) : color.divider}`, md: 0 },
+        border: { xs: `1px solid ${pinned ? ergAlpha(color.warning, 0.35) : color.divider}`, md: 0 },
         borderBottom: { md: `1px solid ${color.divider}` },
         borderRadius: { xs: `${ergEnterpriseTokens.radius.card}px`, md: 0 },
         boxShadow: { md: selected ? `inset 3px 0 0 ${color.primary}` : "none" },

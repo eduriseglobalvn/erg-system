@@ -7,27 +7,27 @@ import type { ChipProps } from "@mui/material/Chip";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { nameInitials } from "@/domain/formatters/format-initials";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export const appleDesign = {
   colors: {
     blue: ergEnterpriseTokens.color.primary,
     blueHover: ergEnterpriseTokens.color.primaryHover,
     bluePressed: ergEnterpriseTokens.color.primaryHover,
-    blueSoft: alpha(ergEnterpriseTokens.color.primary, 0.08),
-    blueSoftBorder: alpha(ergEnterpriseTokens.color.primary, 0.18),
+    blueSoft: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+    blueSoftBorder: ergAlpha(ergEnterpriseTokens.color.primary, 0.18),
     green: ergEnterpriseTokens.color.success,
-    greenSoft: alpha(ergEnterpriseTokens.color.success, 0.12),
+    greenSoft: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
     greenText: "#15803D",
     greenDot: ergEnterpriseTokens.color.success,
     amber: ergEnterpriseTokens.color.warning,
-    amberSoft: alpha(ergEnterpriseTokens.color.warning, 0.12),
+    amberSoft: ergAlpha(ergEnterpriseTokens.color.warning, 0.12),
     amberText: "#B45309",
     amberDot: ergEnterpriseTokens.color.warning,
     red: ergEnterpriseTokens.color.danger,
-    redSoft: alpha(ergEnterpriseTokens.color.danger, 0.1),
+    redSoft: ergAlpha(ergEnterpriseTokens.color.danger, 0.1),
     redText: "#DC2626",
     redDot: ergEnterpriseTokens.color.danger,
     danger: ergEnterpriseTokens.color.danger,
@@ -49,8 +49,8 @@ export const appleDesign = {
   shadows: {
     card: "0 2px 10px rgba(0, 0, 0, 0.03), 0 10px 24px -4px rgba(0, 0, 0, 0.05)",
     cardElevated: "0 4px 16px rgba(0, 0, 0, 0.04), 0 16px 36px -4px rgba(0, 0, 0, 0.08)",
-    button: `0 2px 8px ${alpha(ergEnterpriseTokens.color.primary, 0.28)}`,
-    buttonHover: `0 4px 14px ${alpha(ergEnterpriseTokens.color.primary, 0.38)}`,
+    button: `0 2px 8px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.28)}`,
+    buttonHover: `0 4px 14px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.38)}`,
     pill: "0 1px 3px rgba(0, 0, 0, 0.06)",
     sheet: "0 20px 48px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.06)",
     popover: "0 12px 36px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06)",
@@ -87,7 +87,7 @@ export const appleCleanInputSx = {
       "& fieldset": {
         borderColor: "primary.main",
         borderWidth: "1.5px",
-        boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+        boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
       },
     },
     "&.Mui-disabled": {
@@ -208,7 +208,7 @@ export const appleInputSx = {
       "& fieldset": {
         borderColor: "primary.main",
         borderWidth: "1.5px",
-        boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+        boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
       },
     },
   },

@@ -7,8 +7,8 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
 import type { EmployeeAccount } from "@/features/employee-management/components/employee-detail/types";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function EmployeeActionBar({
   account,
@@ -72,7 +72,7 @@ export function EmployeeActionBar({
         startIcon={<LockResetRoundedIcon fontSize="small" />}
         onClick={() => onResetCredential()}
         sx={{
-          borderColor: alpha(ergEnterpriseTokens.color.warning, 0.3),
+          borderColor: ergAlpha(ergEnterpriseTokens.color.warning, 0.3),
           borderRadius: `${ergEnterpriseTokens.radius.md}px`,
           color: appleDesign.colors.amberText,
           fontSize: "0.825rem",

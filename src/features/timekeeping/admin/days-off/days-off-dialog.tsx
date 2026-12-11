@@ -3,10 +3,10 @@ import Box from "@mui/material/Box";
 import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
 import { useId, type ReactNode } from "react";
 
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const t = ergEnterpriseTokens;
 
@@ -35,7 +35,7 @@ export function DaysOffDialog({ actions, children, description, gap = 16, icon, 
       onClose={onClose}
       open
       slotProps={{
-        backdrop: { sx: { bgcolor: alpha(t.color.text, 0.32) } },
+        backdrop: { sx: { bgcolor: ergAlpha(t.color.text, 0.32) } },
         paper: { "aria-labelledby": titleId, role, sx: { borderRadius: `${t.radius.shell}px`, boxShadow: t.shadow.float, display: "flex", flexDirection: "column", gap: `${gap}px`, maxWidth: width, p: 3 } },
       }}
     >

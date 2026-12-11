@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box";
 import type { EnterpriseConnectorStatus, EnterpriseConnectorRunStatus } from "@/features/integrations/api/enterprise-connectors-api";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function EnterpriseConnectorStatusChip({
   status,
@@ -17,28 +17,28 @@ export function EnterpriseConnectorStatusChip({
 
   const config = isSuccess
     ? {
-        bg: alpha(ergEnterpriseTokens.color.success, 0.12),
-        border: alpha(ergEnterpriseTokens.color.success, 0.22),
+        bg: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
+        border: ergAlpha(ergEnterpriseTokens.color.success, 0.22),
         color: "#15803D",
         dot: ergEnterpriseTokens.color.success,
       }
     : isError
       ? {
-          bg: alpha(ergEnterpriseTokens.color.danger, 0.1),
-          border: alpha(ergEnterpriseTokens.color.danger, 0.22),
+          bg: ergAlpha(ergEnterpriseTokens.color.danger, 0.1),
+          border: ergAlpha(ergEnterpriseTokens.color.danger, 0.22),
           color: "#DC2626",
           dot: ergEnterpriseTokens.color.danger,
         }
       : isWarning
         ? {
-            bg: alpha(ergEnterpriseTokens.color.warning, 0.12),
-            border: alpha(ergEnterpriseTokens.color.warning, 0.22),
+            bg: ergAlpha(ergEnterpriseTokens.color.warning, 0.12),
+            border: ergAlpha(ergEnterpriseTokens.color.warning, 0.22),
             color: "#B45309",
             dot: ergEnterpriseTokens.color.warning,
           }
         : {
-            bg: alpha(ergEnterpriseTokens.color.primary, 0.08),
-            border: alpha(ergEnterpriseTokens.color.primary, 0.18),
+            bg: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+            border: ergAlpha(ergEnterpriseTokens.color.primary, 0.18),
             color: "primary.main",
             dot: ergEnterpriseTokens.color.primary,
           };

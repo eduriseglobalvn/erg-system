@@ -1,4 +1,4 @@
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { PORTAL_SIDEBAR_TRANSITION } from "./portal-sidebar-motion";
@@ -76,7 +76,7 @@ export function navRowSx(
     ...(open && !active ? { color: ergEnterpriseTokens.color.primaryHover } : {}),
     // Touch browsers keep :hover after a tap, which would leave the tapped row stuck darker.
     "@media (hover: hover)": { "&:hover": active ? { background: ergEnterpriseTokens.color.primaryHover } : tinted },
-    "&.Mui-focusVisible": { outline: `2px solid ${alpha(NAV_PRIMARY, 0.5)}`, outlineOffset: 2 },
+    "&.Mui-focusVisible": { outline: `2px solid ${ergAlpha(NAV_PRIMARY, 0.5)}`, outlineOffset: 2 },
     "& .MuiSvgIcon-root": { color: "currentColor" },
     ...REDUCED_MOTION,
   } as const;

@@ -6,8 +6,8 @@ import Typography from "@mui/material/Typography";
 
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
 import type { EmployeeForm, SetEmployeeField } from "@/features/employee-management/components/create-employee/constants";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function CredentialStep({ form, set }: { form: EmployeeForm; set: SetEmployeeField }) {
   return (
@@ -26,7 +26,7 @@ export function CredentialStep({ form, set }: { form: EmployeeForm; set: SetEmpl
         onClick={() => set("credentialDelivery", "EMAIL_INVITE")}
         sx={{
           alignItems: "center",
-          bgcolor: form.credentialDelivery === "EMAIL_INVITE" ? alpha(ergEnterpriseTokens.color.primary, 0.04) : "#FFFFFF",
+          bgcolor: form.credentialDelivery === "EMAIL_INVITE" ? ergAlpha(ergEnterpriseTokens.color.primary, 0.04) : "#FFFFFF",
           border: `1.5px solid ${
             form.credentialDelivery === "EMAIL_INVITE" ? appleDesign.colors.blue : appleDesign.colors.borderMedium
           }`,
@@ -69,7 +69,7 @@ export function CredentialStep({ form, set }: { form: EmployeeForm; set: SetEmpl
         onClick={() => set("credentialDelivery", "ONE_TIME_PASSWORD")}
         sx={{
           alignItems: "center",
-          bgcolor: form.credentialDelivery === "ONE_TIME_PASSWORD" ? alpha(ergEnterpriseTokens.color.primary, 0.04) : "#FFFFFF",
+          bgcolor: form.credentialDelivery === "ONE_TIME_PASSWORD" ? ergAlpha(ergEnterpriseTokens.color.primary, 0.04) : "#FFFFFF",
           border: `1.5px solid ${
             form.credentialDelivery === "ONE_TIME_PASSWORD" ? appleDesign.colors.blue : appleDesign.colors.borderMedium
           }`,
@@ -111,8 +111,8 @@ export function CredentialStep({ form, set }: { form: EmployeeForm; set: SetEmpl
       <Alert
         severity="info"
         sx={{
-          bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.04),
-          border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+          bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.04),
+          border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
           borderRadius: `${ergEnterpriseTokens.radius.md}px`,
           color: appleDesign.colors.blue,
           mt: 1,

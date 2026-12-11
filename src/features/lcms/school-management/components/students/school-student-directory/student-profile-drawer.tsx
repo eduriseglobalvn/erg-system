@@ -14,7 +14,7 @@ import { type ReactNode } from "react";
 import type { PartnerSchool, SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
 import { getAvatarStyle, getInitials, statusMeta } from "@/features/lcms/school-management/components/students/school-student-directory/student-directory-utils";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function StudentProfileDrawer({
   school,
@@ -174,8 +174,8 @@ export function StudentProfileDrawer({
                   <Box
                     key={subject.id}
                     sx={{
-                      bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
-                      border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.18)}`,
+                      bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+                      border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.18)}`,
                       borderRadius: "8px",
                       color: ergEnterpriseTokens.color.primary,
                       fontSize: "0.78rem",

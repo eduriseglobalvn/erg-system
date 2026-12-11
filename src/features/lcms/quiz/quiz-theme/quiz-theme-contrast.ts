@@ -1,6 +1,6 @@
 import type { QuizPlayerTemplate } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { quizThemeToneSurface } from "@/components/quiz/player-template-surface";
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergLightColor } from "@/themes/erg-color-schemes";
 
 export type ContrastPair = {
   id: "text-bg" | "onAccent-accent" | "highlight-bg";
@@ -51,7 +51,7 @@ function flattenOnto(fg: string, bg: string): string {
  * resolves it from the MUI theme (palette.getContrastText), as the preview does.
  * `onHighlight` is the same for the selected-option fill; it defaults to the tone's own text.
  */
-export function checkThemeContrast(tpl: QuizPlayerTemplate, onAccent: string = t.color.surface, onHighlight?: string): ContrastPair[] {
+export function checkThemeContrast(tpl: QuizPlayerTemplate, onAccent: string = ergLightColor.surface, onHighlight?: string): ContrastPair[] {
   const tone = quizThemeToneSurface[tpl.backgroundTone] ?? quizThemeToneSurface["soft-blue"];
   const pair = (id: ContrastPair["id"], fg: string, bg: string, min: ContrastPair["min"]): ContrastPair => {
     const ratio = contrastRatio(fg, bg);

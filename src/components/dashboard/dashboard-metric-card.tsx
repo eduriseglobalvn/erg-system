@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 type DashboardMetricCardProps = {
   label: string;
@@ -15,26 +15,26 @@ type DashboardMetricCardProps = {
 
 const toneStyles = {
   amber: {
-    bg: alpha(tk.color.warning, 0.12),
-    border: alpha(tk.color.warning, 0.22),
+    bg: ergAlpha(tk.color.warning, 0.12),
+    border: ergAlpha(tk.color.warning, 0.22),
     color: tk.statusTint.warning.color,
     dot: tk.statusTint.warning.dot,
   },
   blue: {
     bg: tk.color.primarySoft,
-    border: alpha(tk.color.primary, 0.18),
+    border: ergAlpha(tk.color.primary, 0.18),
     color: tk.color.primary,
     dot: tk.color.primary,
   },
   emerald: {
-    bg: alpha(tk.color.success, 0.12),
-    border: alpha(tk.color.success, 0.22),
+    bg: ergAlpha(tk.color.success, 0.12),
+    border: ergAlpha(tk.color.success, 0.22),
     color: tk.statusTint.success.color,
     dot: tk.statusTint.success.dot,
   },
   rose: {
-    bg: alpha(tk.color.danger, 0.12),
-    border: alpha(tk.color.danger, 0.22),
+    bg: ergAlpha(tk.color.danger, 0.12),
+    border: ergAlpha(tk.color.danger, 0.22),
     color: tk.statusTint.error.color,
     dot: tk.statusTint.error.dot,
   },

@@ -29,6 +29,7 @@ import {
   type ReportPeriod,
 } from "@/features/lms/components/reports-panel-data";
 import type { AssignmentRun, ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
+import { ergLightColor } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 interface ReportsPanelProps {
@@ -117,7 +118,7 @@ export function ReportsPanel({ selectedClass, selectedSchoolName, classes = [], 
                   <CartesianGrid vertical={false} />
                   <XAxis axisLine={false} dataKey="name" tickLine={false} tickMargin={8} />
                   <YAxis axisLine={false} domain={[0, 100]} tickFormatter={(value: number) => `${value}%`} tickLine={false} width={40} />
-                  <ErgChartTooltip content={<ErgChartTooltipContent />} cursor={{ fill: t.color.primarySofter }} />
+                  <ErgChartTooltip content={<ErgChartTooltipContent />} cursor={{ fill: ergLightColor.primarySofter }} />
                   {summary.average != null ? (
                     <ReferenceLine
                       label={{ fill: ergChartPalette.axis, fontSize: t.type.micro.fontSize, position: "insideTopRight", value: `TB ${summary.average}%` }}
