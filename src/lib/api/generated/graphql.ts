@@ -392,6 +392,15 @@ export type ClassLogConfirmWeekMutationVariables = Exact<{
 
 export type ClassLogConfirmWeekMutation = { readonly confirmLessonLogWeek: { readonly taught: number, readonly confirmed: number, readonly pending: number } };
 
+export type ClassLogClassYearQueryVariables = Exact<{
+  classId: string | number;
+  date: string;
+  subjectId?: string | number | null | undefined;
+}>;
+
+
+export type ClassLogClassYearQuery = { readonly lms: { readonly lessonLogClassYear: { readonly from: string, readonly to: string, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> } } };
+
 export type ClassLogLessonReportMatrixQueryVariables = Exact<{
   weekStart: string;
   schoolId?: string | number | null | undefined;
