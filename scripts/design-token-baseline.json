@@ -228,7 +228,7 @@
     "font": 2
   },
   "src/features/elearning/student-dashboard/components/student-announcement-popup.tsx": {
-    "hex": 11,
+    "hex": 10,
     "font": 0
   },
   "src/features/elearning/student-dashboard/components/student-dashboard-content-views.tsx": {
@@ -236,11 +236,11 @@
     "font": 1
   },
   "src/features/elearning/student-dashboard/components/student-dashboard-pwa-banners.tsx": {
-    "hex": 6,
+    "hex": 2,
     "font": 8
   },
   "src/features/elearning/student-dashboard/components/student-dashboard-quiz-session.tsx": {
-    "hex": 5,
+    "hex": 3,
     "font": 5
   },
   "src/features/elearning/student-dashboard/components/student-dashboard-top-menu.tsx": {
@@ -248,7 +248,7 @@
     "font": 2
   },
   "src/features/elearning/student-dashboard/components/student-dashboard-view-primitives.tsx": {
-    "hex": 2,
+    "hex": 1,
     "font": 10
   },
   "src/features/elearning/student-dashboard/components/student-dashboard-workspace-styles.tsx": {
@@ -260,7 +260,7 @@
     "font": 1
   },
   "src/features/elearning/student-dashboard/components/use-student-install-banner.tsx": {
-    "hex": 3,
+    "hex": 0,
     "font": 3
   },
   "src/features/employee-management/components/apple-ui-tokens.tsx": {

@@ -18,7 +18,7 @@ import type { StudentDashboardAssignment } from "@/features/elearning/student-da
 export function StudentQuizAssignmentMissing({ onBack }: { onBack: () => void }) {
   return (
     <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", bgcolor: MUI_BG, p: 3 }}>
-      <Box sx={{ maxWidth: 520, width: "100%", bgcolor: "#fff", border: "1px solid rgba(16,24,40,0.1)", borderRadius: 3, p: 3, textAlign: "center" }}>
+      <Box sx={{ maxWidth: 520, width: "100%", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, p: 3, textAlign: "center" }}>
         <Typography variant="h6" sx={{ fontWeight: 600 }}>Không tìm thấy bài được giao</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Bài này không còn trong dữ liệu tài khoản hiện tại. Không thể mở bằng một bài khác.
@@ -34,7 +34,7 @@ export function StudentQuizAssignmentMissing({ onBack }: { onBack: () => void })
 export function StudentQuizNotReady({ assignment, onBack }: { assignment: StudentDashboardAssignment; onBack: () => void }) {
   return (
     <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", bgcolor: MUI_BG, p: 3 }}>
-      <Box sx={{ maxWidth: 560, width: "100%", bgcolor: "#fff", border: "1px solid rgba(16,24,40,0.1)", borderRadius: 3, p: 3, textAlign: "center" }}>
+      <Box sx={{ maxWidth: 560, width: "100%", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, p: 3, textAlign: "center" }}>
         <Typography variant="h6" sx={{ fontWeight: 600 }}>Assessment chưa sẵn sàng</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Backend chưa trả về quiz gắn với “{assignment.title}”. Hệ thống không tự suy đoán quiz từ assignment id.

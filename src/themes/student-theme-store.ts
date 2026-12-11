@@ -4,10 +4,9 @@ import { ERG_SCHEME_IDS, type ErgSchemeId } from "./erg-color-schemes";
 /** What a student picks on "Tài khoản": one scheme, or "system" to follow the device's light/dark setting. */
 export type StudentThemeChoice = ErgSchemeId | "system";
 
-// shortcut: the choice is kept per account on this device only; it follows the student to another device once the
-// backend stores it on the account (owner rule 11/12/2026), which must land before the picker opens to students.
+// This device keeps a copy per account so the scheme paints at once; the account copy on the server
+// (useAccountStudentTheme) is the source of truth and follows the student to another device.
 const KEY_PREFIX = "erg.student-theme.";
-const PICKER_FLAG = "erg.student-theme.preview";
 
 let active: ErgSchemeId = "light";
 const listeners = new Set<() => void>();
@@ -25,11 +24,11 @@ function storage() {
   }
 }
 
-const isChoice = (value: unknown): value is StudentThemeChoice => value === "system" || ERG_SCHEME_IDS.includes(value as ErgSchemeId);
+export const isStudentThemeChoice = (value: unknown): value is StudentThemeChoice => value === "system" || ERG_SCHEME_IDS.includes(value as ErgSchemeId);
 
 export function readStudentThemeChoice(accountId: string | undefined): StudentThemeChoice {
   const stored = accountId ? storage()?.getItem(KEY_PREFIX + accountId) : null;
-  return isChoice(stored) ? stored : "light";
+  return isStudentThemeChoice(stored) ? stored : "light";
 }
 
 /** "system" is light by day and "Tối ấm" when the device asks for dark. */
@@ -51,7 +50,7 @@ export function useActiveErgScheme() {
 
 /**
  * Called once by the student shell: paints the portal in the account's scheme while it is mounted and gives the
- * picker its value and setter (`pickerOpen` says whether to show it). No account (guest, teacher preview) means light.
+ * picker its value and setter . No account (guest, teacher preview) means light.
  */
 export function useStudentTheme(accountId: string | undefined) {
   const choice = useSyncExternalStore(subscribe, () => readStudentThemeChoice(accountId), () => "light" as StudentThemeChoice);
@@ -75,10 +74,6 @@ export function useStudentTheme(accountId: string | undefined) {
     [accountId],
   );
 
-  return { choice, onChange: setChoice, pickerOpen: studentThemePickerEnabled() };
+  return { choice, onChange: setChoice };
 }
 
-/** The picker stays hidden in production until every student screen follows the scheme; QA opts in per browser. */
-function studentThemePickerEnabled() {
-  return import.meta.env.DEV || storage()?.getItem(PICKER_FLAG) === "1";
-}

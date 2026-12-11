@@ -46,8 +46,8 @@ export function StudentInstallBanner({ meta: bannerMeta, onDismiss: handleDismis
           sx={{
             alignItems: "center",
             backdropFilter: "blur(12px)",
-            bgcolor: "rgba(255, 255, 255, 0.94)",
-            border: "1px solid rgba(226, 232, 240, 0.85)",
+            bgcolor: "background.paper",
+            border: 1, borderColor: "divider",
             borderRadius: "14px",
             boxShadow: "0 2px 8px rgba(15, 23, 42, 0.05)",
             display: "flex",
@@ -78,10 +78,10 @@ export function StudentInstallBanner({ meta: bannerMeta, onDismiss: handleDismis
               sx={{ bgcolor: "#FFFFFF", borderRadius: "8px", height: 28, objectFit: "contain", width: 28 }}
             />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap sx={{ color: "#0F172A", fontSize: 12.5, fontWeight: 600 }}>
+              <Typography noWrap sx={{ color: "text.primary", fontSize: 12.5, fontWeight: 600 }}>
                 {bannerMeta.title}
               </Typography>
-              <Typography noWrap sx={{ color: "#64748B", fontSize: 10.5, fontWeight: 550 }}>
+              <Typography noWrap sx={{ color: "text.secondary", fontSize: 10.5, fontWeight: 550 }}>
                 {bannerMeta.subtitle}
               </Typography>
             </Box>
@@ -95,12 +95,12 @@ export function StudentInstallBanner({ meta: bannerMeta, onDismiss: handleDismis
             onClick={handleDismiss}
             size="small"
             sx={{
-              color: "#94A3B8",
+              color: "text.disabled",
               flexShrink: 0,
               height: 44,
               p: 0.5,
               width: 44,
-              "&:hover": { bgcolor: "rgba(0, 0, 0, 0.05)", color: "#0F172A" },
+              "&:hover": { bgcolor: "action.hover", color: "text.primary" },
             }}
           >
             <CloseRoundedIcon sx={{ fontSize: 16 }} />
