@@ -73,9 +73,11 @@ export function PlayerReadyView({
       focusGoTo: () => goToInputRef.current?.focus(),
     };
   });
+  // Keyless test without the server review: no per-question right/wrong (BUG-070).
+  const hasRealResults = Boolean(readySession.reviewOnly) || canGradeLocally(questions);
   const resultDisplay: QuizResultDisplay = { ...defaultResultDisplay, ...(readyQuiz.result ?? {}) };
   // Keyless package: local grading would show wrong data, so review needs the server's per-question results.
-  resultDisplay.showReviewButton &&= Boolean(readySession.reviewOnly) || canGradeLocally(questions);
+  resultDisplay.showReviewButton &&= hasRealResults;
   const restoredDraft = loadState.status === "ready" && loadState.restored;
   const bookmarkedQuestionIds = readySession.bookmarkedQuestionIds;
   const isCurrentQuestionBookmarked = bookmarkedQuestionIds.includes(readyQuestion.id);
@@ -84,10 +86,11 @@ export function PlayerReadyView({
   const answeredCount = answeredIndexes.size;
   // -1 before the quiz starts: no question is current on the welcome page.
   // Practice shows right/wrong as soon as a question is checked; a test only once it is handed in.
-  const graded = isTrainingMode || attemptCompleted ? gradedCellStates(questions, readyAttempt) : undefined;
+  const graded = isTrainingMode || attemptCompleted ? gradedCellStates(questions, readyAttempt, Boolean(readySession.reviewOnly)) : undefined;
   const cells = buildTakingCells(questions.length, answeredIndexes, flaggedIndexes, started ? currentIndex : -1, graded);
   // After hand-in the grid sits next to the result: a tapped question opens it in review, not behind the result.
-  const jumpToQuestion = attemptCompleted ? handleReviewQuestion : handleJumpToQuestion;
+  // Keyless: review would show the same all-wrong local results, so a tap does nothing.
+  const jumpToQuestion = attemptCompleted ? (hasRealResults ? handleReviewQuestion : () => {}) : handleJumpToQuestion;
 
   const { playerCardStyle, canvasStyle, headerStyle, accentButtonStyle } =
     buildPlayerStyles(isTrainingMode);

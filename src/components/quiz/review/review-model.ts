@@ -1,5 +1,5 @@
 import type { QuestionCell } from "@/components/quiz/question-navigator";
-import { isAnswerComplete } from "@/domain/quiz/quiz";
+import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
 import type { Attempt, Question } from "@/domain/quiz/types";
 
 /** Graded outcome of one question, in question order. `partial`: earned points without full marks. */
@@ -41,7 +41,9 @@ function cellState(r: QuestionResult): QuestionCell["state"] {
 }
 
 /** Questions that already carry a graded result (checked practice question, finished attempt): index → correct/wrong/... state. */
-export function gradedCellStates(questions: Question[], attempt: Pick<Attempt, "answers">): Map<number, QuestionCell["state"]> {
+export function gradedCellStates(questions: Question[], attempt: Pick<Attempt, "answers">, serverReviewed = false): Map<number, QuestionCell["state"]> {
+  // Keyless test: the local results were graded without a key (all wrong); only the server knows (BUG-070).
+  if (!serverReviewed && !canGradeLocally(questions)) return new Map();
   const results = toQuestionResults(questions, attempt);
   return new Map(questions.flatMap((question, index) => (attempt.answers[question.id]?.result ? [[index, cellState(results[index])] as const] : [])));
 }

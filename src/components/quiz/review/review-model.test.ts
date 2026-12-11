@@ -34,6 +34,16 @@ describe("gradedCellStates", () => {
     } as unknown as Parameters<typeof gradedCellStates>[1]["answers"];
     expect([...gradedCellStates(qs, { answers })]).toEqual([[0, "correct"], [1, "wrong"], [2, "wrong"]]);
   });
+
+  it("keyless test: no right/wrong from local grading, only from the server review (BUG-070)", () => {
+    const qs = [1, 2].map(reviewQuestion).map((q) => ({ ...q, answerKeyStripped: true }));
+    const answers = {
+      q1: { input: { choiceId: "q1a" }, result: { correct: false, awardedPoints: 0 } },
+      q2: { input: { choiceId: "q2a" }, result: { correct: true, awardedPoints: 1 } },
+    } as unknown as Parameters<typeof gradedCellStates>[1]["answers"];
+    expect([...gradedCellStates(qs, { answers })]).toEqual([]);
+    expect([...gradedCellStates(qs, { answers }, true)]).toEqual([[0, "wrong"], [1, "correct"]]);
+  });
 });
 
 describe("review model", () => {
