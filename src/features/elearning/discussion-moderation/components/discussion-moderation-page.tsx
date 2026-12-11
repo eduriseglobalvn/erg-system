@@ -1,10 +1,14 @@
 import { useContext, useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowBackIcon from "@mui/icons-material/ArrowBackRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
@@ -12,6 +16,7 @@ import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import {
+  createDiscussionAsTeacher,
   deleteDiscussionItem,
   discussionModerationKeys,
   loadModerationClasses,
@@ -19,7 +24,9 @@ import {
   replyDiscussionAsTeacher,
   setDiscussionItemHidden,
 } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
+import { DiscussionCreateDialog } from "@/features/elearning/discussion-moderation/components/discussion-create-dialog";
 import { ModerationPostCard, type ModerationAction } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
+import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
 
 const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
   delete: "Đã xoá.",
@@ -27,21 +34,28 @@ const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
   show: "Đã hiện lại cho học viên.",
 };
 
-/** "Thảo luận" for Teacher (classes they teach) and Admin (every class of the tenant): view, hide, show again, delete. */
+/** "Thảo luận" for Teacher (classes they teach) and Admin (every class of the tenant): question threads, replies, hide, show again, delete. */
 export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) {
   const queryClient = useQueryClient();
+  const shell = useContext(LmsTeacherShellContext);
   // Starts on the class picked in the teacher top bar; a new class there restarts the pick.
-  const shellClassId = useContext(LmsTeacherShellContext)?.selectedClass?.id ?? "";
+  const shellClassId = shell?.selectedClass?.id ?? "";
+  // The backend lists every class for wildcard roles; in the teacher workspace keep only the classes of the top bar.
+  const shellClassIds = shell?.selectedClassOptions.length ? new Set(shell.selectedClassOptions.map((item) => item.id)) : null;
   const [picked, setPicked] = useState({ shellClassId, classId: "" });
   const pickedClassId = picked.shellClassId === shellClassId ? picked.classId : "";
   const [pendingDelete, setPendingDelete] = useState<ModerationAction | null>(null);
+  const [opened, setOpened] = useState<{ classId: string; postId: string } | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const classes = useQuery({
     queryKey: discussionModerationKeys.classes(portal),
     queryFn: ({ signal }) => loadModerationClasses(portal, signal),
   });
+  const classOptions = shellClassIds ? classes.data?.filter((item) => shellClassIds.has(item.id)) : classes.data;
   const preferredClassId = pickedClassId || shellClassId;
-  const classId = (classes.data?.some((item) => item.id === preferredClassId) ? preferredClassId : classes.data?.[0]?.id) || "";
+  const classId = (classOptions?.some((item) => item.id === preferredClassId) ? preferredClassId : classOptions?.[0]?.id) || "";
+  const className = classOptions?.find((item) => item.id === classId)?.name || classId;
   const feed = useQuery({
     enabled: Boolean(classId),
     queryKey: discussionModerationKeys.feed(portal, classId),
@@ -61,10 +75,18 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   });
 
   const reply = useMutation({
-    mutationFn: ({ content, parentId, postId }: { content: string; parentId: string; postId: string }) =>
+    mutationFn: ({ content, parentId, postId }: { content: string; parentId: string | undefined; postId: string }) =>
       replyDiscussionAsTeacher(portal, postId, parentId, content),
     onSuccess: async () => {
       toast.success("Đã gửi câu trả lời.");
+      await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
+    },
+  });
+
+  const create = useMutation({
+    mutationFn: ({ content, title }: { content: string; title: string }) => createDiscussionAsTeacher(portal, classId, title, content),
+    onSuccess: async () => {
+      toast.success("Đã đăng câu hỏi cho lớp.");
       await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
     },
   });
@@ -76,15 +98,21 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
 
   const posts = feed.data?.items ?? [];
   const loading = classes.isPending || (Boolean(classId) && feed.isPending);
+  // A thread deleted or gone from the feed falls back to the list.
+  const openPost = opened?.classId === classId ? posts.find((post) => post.id === opened.postId) : undefined;
 
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader title="Thảo luận" description="Bài viết và bình luận của học viên theo lớp. Nội dung đã ẩn chỉ giáo viên và quản trị thấy. Bấm “Trả lời” dưới bình luận để trả lời học viên." />
-      {classes.data?.length ? (
+      <ErgPageHeader
+        title="Thảo luận"
+        description="Mỗi câu hỏi là một chủ đề; mở chủ đề để xem và trả lời. Nội dung đã ẩn (kể cả bị ẩn tự động vì từ ngữ không phù hợp) chỉ giáo viên và quản trị thấy."
+        primaryAction={classId ? <ErgButton onClick={() => setCreating(true)} startIcon={<AddIcon />}>Tạo câu hỏi</ErgButton> : undefined}
+      />
+      {classOptions?.length ? (
         <ErgSelect
           label="Lớp"
           onChange={(event) => setPicked({ shellClassId, classId: String(event.target.value) })}
-          options={classes.data.map((item) => ({ label: item.name || item.id, value: item.id }))}
+          options={classOptions.map((item) => ({ label: item.name || item.id, value: item.id }))}
           size="small"
           sx={{ maxWidth: 360, mb: 2 }}
           value={classId}
@@ -97,13 +125,24 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
         </Stack>
       ) : !classId ? (
         <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có lớp nào" description="Bạn chưa phụ trách lớp nào có thảo luận của học viên." />
+      ) : openPost ? (
+        <Stack spacing={1.5}>
+          <Button onClick={() => setOpened(null)} startIcon={<ArrowBackIcon />} sx={{ alignSelf: "flex-start" }} variant="text">Tất cả câu hỏi</Button>
+          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content) => reply.mutateAsync({ content, parentId, postId })} />
+        </Stack>
       ) : posts.length ? (
-        <Stack spacing={2}>
-          {posts.map((post) => <ModerationPostCard key={`${post.id}:${feed.dataUpdatedAt}`} portal={portal} post={post} onAction={handleAction} onReply={(postId, parentId, content) => reply.mutateAsync({ content, parentId, postId })} />)}
+        <Stack spacing={1}>
+          {posts.map((post) => <DiscussionThreadCard key={post.id} post={post} onOpen={() => setOpened({ classId, postId: post.id })} />)}
         </Stack>
       ) : (
-        <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có bài viết" description="Học viên lớp này chưa đăng bài thảo luận nào." />
+        <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có câu hỏi" description="Lớp này chưa có câu hỏi nào. Bấm “Tạo câu hỏi” để mở chủ đề đầu tiên cho học viên." />
       )}
+      <DiscussionCreateDialog
+        className={className}
+        onClose={() => setCreating(false)}
+        onSubmit={(title, content) => create.mutateAsync({ content, title })}
+        open={creating}
+      />
       <ErgConfirmDialog
         confirmLabel="Xoá"
         description={pendingDelete?.targetType === "POST"

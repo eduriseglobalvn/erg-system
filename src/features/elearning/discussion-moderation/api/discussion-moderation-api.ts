@@ -1,4 +1,6 @@
 import type {
+  ElearningCreateStudentDiscussionAsTeacherMutation,
+  ElearningCreateStudentDiscussionAsTeacherMutationVariables,
   ElearningDeleteStudentDiscussionItemMutation,
   ElearningDeleteStudentDiscussionItemMutationVariables,
   ElearningDiscussionModerationClassesQuery,
@@ -80,8 +82,18 @@ export async function setDiscussionItemHidden(portal: GraphQlPortal, targetType:
   });
 }
 
-/** A teacher/admin answers a student comment; answering a reply lands under its root comment (two levels). */
-export async function replyDiscussionAsTeacher(portal: GraphQlPortal, postId: string, parentCommentId: string, content: string) {
+/** A teacher/admin opens a question thread for the students of a class they look after. */
+export async function createDiscussionAsTeacher(portal: GraphQlPortal, classId: string, title: string, content: string) {
+  return graphQlRequest<ElearningCreateStudentDiscussionAsTeacherMutation, ElearningCreateStudentDiscussionAsTeacherMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningCreateStudentDiscussionAsTeacher",
+    portal,
+    query: DiscussionModerationDocument,
+    variables: { input: { classId, content, idempotencyKey: crypto.randomUUID(), title } },
+  });
+}
+
+/** A teacher/admin answers the post (no parent) or a comment; answering a reply lands under its root comment (two levels). */
+export async function replyDiscussionAsTeacher(portal: GraphQlPortal, postId: string, parentCommentId: string | undefined, content: string) {
   return graphQlRequest<ElearningReplyStudentDiscussionAsTeacherMutation, ElearningReplyStudentDiscussionAsTeacherMutationVariables & Record<string, unknown>>({
     operationName: "ElearningReplyStudentDiscussionAsTeacher",
     portal,

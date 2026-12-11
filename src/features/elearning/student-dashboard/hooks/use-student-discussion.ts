@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   createStudentDiscussion,
   followStudentDiscussion,
@@ -40,6 +41,11 @@ import {
 } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 
 type DiscussionCommand = { apply: () => void; execute: () => Promise<unknown> };
+
+/** The server hides posts and comments with inappropriate wording; tell the author right away (a notice follows too). */
+function warnIfHidden(saved: { hidden: boolean }) {
+  if (saved.hidden) toast.warning("Nội dung có từ ngữ không phù hợp nên đã bị ẩn. Chỉ giáo viên xem được.");
+}
 
 export function useStudentDiscussion({
   apiEnabled,
@@ -138,14 +144,15 @@ export function useStudentDiscussion({
 
     runCommand({
       apply: () => setDiscussionPosts((currentPosts) => [nextPost, ...currentPosts]),
+      // The masked text is only the local preview; the server checks the original wording and hides it if needed.
       execute: () => createStudentDiscussion({
         attachmentIds: attachments.map((attachment) => attachment.id),
-        content: safeContent.value,
+        content,
         idempotencyKey: postId,
         subject,
         tenantId,
-        title: safeContent.value.slice(0, 120) || copy.discussionTitle,
-      }),
+        title: content.slice(0, 120) || copy.discussionTitle,
+      }).then(warnIfHidden),
     });
     pushDiscussionNotification({
       id: `notification-${postId}`,
@@ -189,12 +196,12 @@ export function useStudentDiscussion({
       ),
       execute: () => replyStudentDiscussion({
         attachmentIds: attachments.map((attachment) => attachment.id),
-        content: safeContent.value,
+        content,
         idempotencyKey: `reply-${postId}-${createTimestamp()}`,
         parentCommentId,
         postId,
         tenantId,
-      }),
+      }).then(warnIfHidden),
     });
     pushDiscussionNotification({
       id: `notification-comment-${postId}-${createTimestamp()}`,
