@@ -1,20 +1,20 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { HATCH_WARMTH, PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, STARTER_SPECIES, TIER_LABELS, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
+import { HATCH_WARMTH, PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { open: boolean; warmth: number; onClose: () => void; onDoAssignments: () => void };
 
 const STEPS = [
   `Mỗi bài đạt trên 80% làm đầy 1 nấc. Đủ ${HATCH_WARMTH} nấc là nở`,
-  `Chọn 1 trong ${STARTER_SPECIES.length} loài bên dưới`,
+  `Chọn 1 trong ${PET_SPECIES.length} loài bên dưới`,
   "Đặt tên. Chọn rồi không đổi được",
   "Chăm PET lớn qua 6 cấp, cấp càng cao thưởng XP càng nhiều",
 ];
@@ -24,7 +24,7 @@ const card = { alignItems: "center", textAlign: "center", p: 1, bgcolor: "backgr
 
 /** Board 06, opened from "Xem các PET" on the egg panel: pick a species on top, see its 6 stages below. */
 export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: Props) {
-  const [species, setSpecies] = useState<string>(STARTER_SPECIES[0].key);
+  const [species, setSpecies] = useState<string>(PET_SPECIES[0].key);
   return (
     <ErgDialog
       open={open}
@@ -51,37 +51,10 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
 
         <Stack spacing={1}>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
-            <Typography variant="subtitle2" component="h3">{STARTER_SPECIES.length} loài có thể chọn</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Bấm vào một loài để xem nó lớn lên thế nào. {PET_SPECIES.length - STARTER_SPECIES.length} loài hiếm hơn sẽ đến từ trứng hiếm sau này.
-            </Typography>
+            <Typography variant="subtitle2" component="h3">{PET_SPECIES.length} loài có thể chọn</Typography>
+            <Typography variant="body2" color="text.secondary">Bấm vào một loài để xem nó lớn lên thế nào. Loài nào cũng lớn nhanh như nhau, chỉ khác dáng.</Typography>
           </Stack>
-          <Box sx={grid({ xs: "repeat(4, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" })}>
-            {STARTER_SPECIES.map((s) => {
-              const selected = s.key === species;
-              return (
-                <ButtonBase
-                  key={s.key}
-                  aria-pressed={selected}
-                  onClick={() => setSpecies(s.key)}
-                  sx={{
-                    ...card,
-                    flexDirection: "column",
-                    gap: 0.25,
-                    px: 0.5,
-                    borderColor: selected ? "primary.main" : "divider",
-                    bgcolor: selected ? tokens.color.primarySofter : "background.paper",
-                    boxShadow: selected ? tokens.shadow.focus : "none",
-                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
-                  }}
-                >
-                  <PetFigure hatched species={s.key} stage={1} size={72} />
-                  <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight, color: selected ? "primary.dark" : "text.primary" }}>{s.name}</Typography>
-                  <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{TIER_LABELS[s.tier]}</Typography>
-                </ButtonBase>
-              );
-            })}
-          </Box>
+          <PetSpeciesPicker value={species} onChange={setSpecies} stage={1} size={64} />
         </Stack>
 
         <Stack spacing={1}>

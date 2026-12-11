@@ -5,7 +5,7 @@ import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted
 export type PetTier = "C" | "B" | "A" | "S";
 export const TIER_LABELS: Record<PetTier, string> = { C: "Thường", B: "Hiếm", A: "Sử thi", S: "Huyền thoại" };
 
-/** The 18 species of the 3D set; keys are the art folders in public/pets and the backend's species. */
+/** The 18 species of the 3D set (PetEngine.SPECIES); keys are also the art folders in public/pets. A hatched egg can become any of them. */
 export const PET_SPECIES = [
   { key: "cu", name: "Cú mèo nâu", tier: "C" },
   { key: "meo", name: "Mèo mướp", tier: "C" },
@@ -27,8 +27,6 @@ export const PET_SPECIES = [
   { key: "langbang", name: "Lang băng", tier: "S" },
 ] as const satisfies ReadonlyArray<{ key: string; name: string; tier: PetTier }>;
 
-/** PetEngine.STARTER: what a hatched egg can become until eggs carry a rarity. */
-export const STARTER_SPECIES = PET_SPECIES.filter((s) => s.tier === "C");
 
 export type PetMotion = "idle" | "nod" | "happy" | "sad" | "shake" | "fast" | "yawn" | "remind" | "combo" | "eat" | "sleep";
 export type QuizEvent = "correct" | "wrong" | "fast" | "slow" | "combo";
