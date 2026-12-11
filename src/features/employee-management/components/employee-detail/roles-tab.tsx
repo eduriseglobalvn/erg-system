@@ -16,8 +16,8 @@ import {
 import { getRoleMeta } from "@/platform/auth/permissions/role-display-catalog";
 import { AppleFieldCard } from "@/features/employee-management/components/employee-detail/apple-field-card";
 import type { EmployeeAccount, EmployeeProfile } from "@/features/employee-management/components/employee-detail/types";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function EmployeeRolesTab({
   account,
@@ -163,8 +163,8 @@ export function EmployeeRolesTab({
       <Box
         sx={{
           alignItems: "flex-start",
-          bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.04),
-          border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+          bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.04),
+          border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
           borderRadius: "12px",
           display: "flex",
           gap: 1.25,

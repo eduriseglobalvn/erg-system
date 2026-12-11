@@ -32,6 +32,9 @@ describe("assignment board", () => {
   });
 
   it("writes the page headline and picks the resume card", () => {
+    expect(groupTodo([{ ...todo[0], status: "submitted" }, todo[1]], NOW).map((g) => g.key)).toEqual(["today", "redo"]);
+    expect(groupSummary({ items: [todo[0], todo[1]], xp: 0 })).toBe("2 bài");
+    expect(todoHeadline([...todo.slice(0, 4), { ...todo[0], id: "redo", status: "submitted" }], NOW)).toBe("Thứ Năm, 12/11 · 4 bài cần làm · làm xong nhận tới +145 XP");
     expect(todoHeadline(todo.slice(0, 4), NOW)).toBe("Thứ Năm, 12/11 · 4 bài cần làm · làm xong nhận tới +145 XP");
     expect(pickResume(todo)?.id).toBe("a");
     expect(pickResume([todo[1]])).toBeUndefined();

@@ -12,7 +12,7 @@ import { useSchoolManagementContext } from "@/features/lcms/school-management/co
 import { useNavigate } from "@tanstack/react-router";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export default function SchoolSubjectsScreen() {
   const { selectedSchool, unsupportedApiMessage } = useSchoolManagementContext();
@@ -29,8 +29,8 @@ export default function SchoolSubjectsScreen() {
         <Alert
           severity="info"
           sx={{
-            bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
-            border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.2)}`,
+            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.2)}`,
             borderRadius: "12px",
             color: ergEnterpriseTokens.color.primary,
             mb: 2.5,
@@ -105,8 +105,8 @@ export default function SchoolSubjectsScreen() {
                 <Box
                   sx={{
                     alignItems: "center",
-                    bgcolor: alpha(ergEnterpriseTokens.color.success, 0.12),
-                    border: `1px solid ${alpha(ergEnterpriseTokens.color.success, 0.22)}`,
+                    bgcolor: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
+                    border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.success, 0.22)}`,
                     borderRadius: "9999px",
                     color: "#15803D",
                     display: "inline-flex",
@@ -174,7 +174,7 @@ export default function SchoolSubjectsScreen() {
                   value={percent}
                   variant="determinate"
                   sx={{
-                    bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                    bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                     borderRadius: 9999,
                     height: 6,
                     "& .MuiLinearProgress-bar": {
@@ -196,7 +196,7 @@ export default function SchoolSubjectsScreen() {
                   startIcon={<GroupAddRoundedIcon sx={{ fontSize: 16 }} />}
                   size="small"
                   sx={{
-                    bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                    bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                     borderRadius: "8px",
                     color: ergEnterpriseTokens.color.primary,
                     fontSize: "0.8rem",
@@ -207,7 +207,7 @@ export default function SchoolSubjectsScreen() {
                     textTransform: "none",
                     transition: "all 0.15s ease",
                     "&:hover": {
-                      bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.14),
+                      bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.14),
                     },
                     "&:active": {
                       transform: "scale(0.985)",

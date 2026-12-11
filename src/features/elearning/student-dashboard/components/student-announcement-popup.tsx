@@ -120,7 +120,7 @@ export function StudentAnnouncementPopup({
 
             <Box component="div" sx={{"height":"calc(0.25rem * 2)","overflow":"hidden","borderRadius":"9999px","backgroundColor":"oklch(96.8% 0.007 247.896)"}}>
               <Box
-                sx={{ bgcolor: "#0071E3", borderRadius: 999, height: "100%" }}
+                sx={{ bgcolor: "primary.main", borderRadius: 999, height: "100%" }}
                 style={{ animation: "student-announcement-popup-countdown 30s linear forwards" }}
               />
             </Box>

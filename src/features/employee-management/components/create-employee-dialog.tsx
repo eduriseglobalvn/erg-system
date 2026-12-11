@@ -30,8 +30,8 @@ import {
   useAssignableRoles,
 } from "@/features/employee-management/hooks/use-employee-management";
 import { assignableRoleValue } from "@/features/rbac/lib/exclusive-roles";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function CreateEmployeeDialog({
   tenantId,
@@ -220,8 +220,8 @@ export function CreateEmployeeDialog({
             severity="error"
             onClose={() => setError(null)}
             sx={{
-              bgcolor: alpha(ergEnterpriseTokens.color.danger, 0.08),
-              border: `1px solid ${alpha(ergEnterpriseTokens.color.danger, 0.25)}`,
+              bgcolor: ergAlpha(ergEnterpriseTokens.color.danger, 0.08),
+              border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.danger, 0.25)}`,
               borderRadius: "12px",
               color: appleDesign.colors.dangerText,
               fontSize: "0.825rem",

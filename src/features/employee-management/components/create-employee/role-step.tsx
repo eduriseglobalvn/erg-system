@@ -10,8 +10,8 @@ import { appleCleanInputSx, appleDesign, AppleFormField } from "@/features/emplo
 import type { EmployeeForm, SetEmployeeForm } from "@/features/employee-management/components/create-employee/constants";
 import { applyRoleSelection, assignableRoleValue } from "@/features/rbac/lib/exclusive-roles";
 import type { AssignableRole } from "@/features/rbac/api/rbac-api";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function RoleStep({
   form,
@@ -61,7 +61,7 @@ export function RoleStep({
                         size="small"
                         label={labelOf(roleKey)}
                         sx={{
-                          bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                          bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                           borderRadius: "6px",
                           color: appleDesign.colors.blue,
                           fontSize: "0.75rem",

@@ -32,7 +32,12 @@ const SUBMITTED_SUBTITLE = "Điểm của từng bài là lần nộp gần nh�
 export function filterAssignments(assignments: StudentDashboardAssignment[], filter: AssignmentFilter) {
   if (filter === "submitted") return assignments.filter((a) => a.status === "submitted");
   if (filter === "overdue") return assignments.filter((a) => a.status === "overdue");
-  return assignments.filter((a) => a.status === "not_started" || a.status === "in_progress");
+  // Submitted practice can be redone freely (best score counts), so it stays in "Cần làm" after the unstarted work.
+  return [...assignments.filter((a) => a.status === "not_started" || a.status === "in_progress"), ...assignments.filter(isRedoablePractice)];
+}
+
+function isRedoablePractice(a: StudentDashboardAssignment) {
+  return a.status === "submitted" && a.kind !== "TEST" && !a.closed;
 }
 
 function SearchBox({ placeholder, value, onChange, mobile, hint }: { placeholder: string; value: string; onChange: (value: string) => void; mobile: boolean; hint: boolean }) {

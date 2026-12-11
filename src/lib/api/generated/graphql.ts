@@ -392,6 +392,15 @@ export type ClassLogConfirmWeekMutationVariables = Exact<{
 
 export type ClassLogConfirmWeekMutation = { readonly confirmLessonLogWeek: { readonly taught: number, readonly confirmed: number, readonly pending: number } };
 
+export type ClassLogClassYearQueryVariables = Exact<{
+  classId: string | number;
+  date: string;
+  subjectId?: string | number | null | undefined;
+}>;
+
+
+export type ClassLogClassYearQuery = { readonly lms: { readonly lessonLogClassYear: { readonly from: string, readonly to: string, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> } } };
+
 export type ClassLogLessonReportMatrixQueryVariables = Exact<{
   weekStart: string;
   schoolId?: string | number | null | undefined;
@@ -604,6 +613,21 @@ export type ElearningMarkQuestionThreadReadMutationVariables = Exact<{
 
 
 export type ElearningMarkQuestionThreadReadMutation = { readonly markStudentQuestionThreadRead: boolean };
+
+export type ElearningMyThemeQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningMyThemeQuery = { readonly elearning: { readonly myTheme: string } };
+
+export type ElearningSetMyThemeMutationVariables = Exact<{
+  theme: string;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningSetMyThemeMutation = { readonly setMyTheme: string };
 
 export type StudentPetFieldsFragment = { readonly warmth: number, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null };
 

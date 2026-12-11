@@ -1,6 +1,6 @@
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
 import { nameInitials } from "@/domain/formatters/format-initials";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const AVATAR_GRADIENTS = [
   { bg: "linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 100%)", color: "#3730A3" },
@@ -27,15 +27,15 @@ export function getAvatarStyle(name?: string | null) {
 
 export const statusMeta = {
   studying: {
-    bg: alpha(ergEnterpriseTokens.color.success, 0.12),
-    border: alpha(ergEnterpriseTokens.color.success, 0.22),
+    bg: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
+    border: ergAlpha(ergEnterpriseTokens.color.success, 0.22),
     color: "#15803D",
     dot: ergEnterpriseTokens.color.success,
     label: "Đang học",
   },
   "at-risk": {
-    bg: alpha(ergEnterpriseTokens.color.warning, 0.12),
-    border: alpha(ergEnterpriseTokens.color.warning, 0.22),
+    bg: ergAlpha(ergEnterpriseTokens.color.warning, 0.12),
+    border: ergAlpha(ergEnterpriseTokens.color.warning, 0.22),
     color: "#B45309",
     dot: ergEnterpriseTokens.color.warning,
     label: "Cần hỗ trợ",
@@ -46,5 +46,12 @@ export const statusMeta = {
     color: ergEnterpriseTokens.color.textMuted,
     dot: ergEnterpriseTokens.color.textMuted,
     label: "Ngừng học",
+  },
+  pending: {
+    bg: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
+    border: ergAlpha(ergEnterpriseTokens.color.primary, 0.2),
+    color: ergEnterpriseTokens.color.primary,
+    dot: ergEnterpriseTokens.color.primary,
+    label: "Chờ PĐT duyệt",
   },
 } as const;

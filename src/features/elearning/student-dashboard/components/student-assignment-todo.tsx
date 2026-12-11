@@ -16,7 +16,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 84px 120px";
 const CHIP_TONE: Record<"warn" | "muted" | "error", PillTone> = { error: "error", muted: "muted", warn: "warn" };
-const actionLabel = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? "Làm tiếp" : a.kind === "TEST" ? "Bắt đầu làm bài" : "Bắt đầu");
+const actionLabel = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? "Làm tiếp" : a.status === "submitted" ? "Làm lại" : a.kind === "TEST" ? "Bắt đầu làm bài" : "Bắt đầu");
 
 function metaLine(a: StudentDashboardAssignment, mobile: boolean): string {
   const test = a.kind === "TEST";
@@ -89,7 +89,7 @@ function WebRow({ a, now, contained, onOpen }: { a: StudentDashboardAssignment; 
       <Box>
         <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
           <KindPill assignment={a} />
-          <Typography sx={t.type.small}>{doing ? `Đang làm ${a.answeredCount}/${a.totalQuestions}` : "Chưa làm"}</Typography>
+          <Typography sx={t.type.small}>{doing ? `Đang làm ${a.answeredCount}/${a.totalQuestions}` : a.status === "submitted" ? "Đã nộp, làm lại được" : "Chưa làm"}</Typography>
         </Box>
         <Box sx={{ mt: 0.75 }}><ProgressBar label="Tiến độ" percent={progressPercent(a)} /></Box>
       </Box>

@@ -2,6 +2,7 @@ import Typography from "@mui/material/Typography";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ErgChartContainer, ErgChartTooltip, ErgChartTooltipContent, type ErgChartConfig } from "@/components/erg-mui/charts/erg-chart";
+import { ergLightColor } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { TodayDashboard } from "../api/timekeeping-types";
 import { PunchCard } from "../components/punch/punch-card";
@@ -55,8 +56,8 @@ export function PunchInHistogram({ buckets }: { buckets: NonNullable<TodayDashbo
             <ErgChartTooltip content={<ErgChartTooltipContent hideIndicator />} cursor={false} />
             <Bar dataKey="in" fill="var(--color-in)" maxBarSize={20} name="Lượt vào" radius={[4, 4, 0, 0]} />
             <ReferenceLine
-              label={{ fill: ergEnterpriseTokens.color.textSecondary, position: "top", value: `${SHIFT_START} vào ca` }}
-              stroke={ergEnterpriseTokens.color.textSecondary}
+              label={{ fill: ergLightColor.textSecondary, position: "top", value: `${SHIFT_START} vào ca` }}
+              stroke={ergLightColor.textSecondary}
               strokeDasharray="4 3"
               x={SHIFT_START}
             />

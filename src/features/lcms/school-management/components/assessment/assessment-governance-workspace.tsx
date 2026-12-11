@@ -9,7 +9,7 @@ import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 /**
  * Assessment governance is intentionally unavailable until the backend publishes
@@ -23,8 +23,8 @@ export function AssessmentGovernanceWorkspace() {
       <Box
         sx={{
           alignItems: "center",
-          bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.05),
-          border: `1px solid ${alpha(ergEnterpriseTokens.color.primary, 0.16)}`,
+          bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.05),
+          border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.16)}`,
           borderRadius: "14px",
           display: "flex",
           gap: 1.75,
@@ -34,7 +34,7 @@ export function AssessmentGovernanceWorkspace() {
         <Box
           sx={{
             alignItems: "center",
-            bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.12),
+            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.12),
             borderRadius: "10px",
             color: ergEnterpriseTokens.color.primary,
             display: "flex",
@@ -88,8 +88,8 @@ export function AssessmentGovernanceWorkspace() {
               <Box
                 sx={{
                   alignItems: "center",
-                  bgcolor: alpha(ergEnterpriseTokens.color.warning, 0.1),
-                  border: `1px solid ${alpha(ergEnterpriseTokens.color.warning, 0.22)}`,
+                  bgcolor: ergAlpha(ergEnterpriseTokens.color.warning, 0.1),
+                  border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.warning, 0.22)}`,
                   borderRadius: "9999px",
                   color: "#B45309",
                   display: "inline-flex",
@@ -165,14 +165,14 @@ export function AssessmentGovernanceWorkspace() {
           >
             <RoadmapCard
               icon={<RuleFolderRoundedIcon sx={{ fontSize: 20 }} />}
-              iconBg={alpha(ergEnterpriseTokens.color.primary, 0.08)}
+              iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
               iconColor={ergEnterpriseTokens.color.primary}
               title="Campaign Scope API"
               description="Cần các endpoint đọc/ghi campaign, khung giờ làm bài và phạm vi áp dụng cho từng phân hiệu trường học."
             />
             <RoadmapCard
               icon={<SecurityUpdateGoodRoundedIcon sx={{ fontSize: 20 }} />}
-              iconBg={alpha(ergEnterpriseTokens.color.success, 0.1)}
+              iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.1)}
               iconColor={ergEnterpriseTokens.color.success}
               title="Phê duyệt quyền câu hỏi"
               description="Quy trình phân quyền và phê duyệt câu hỏi bổ sung theo từng môn học, khối lớp và phân công chuyên môn."

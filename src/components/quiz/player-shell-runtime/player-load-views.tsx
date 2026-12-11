@@ -1,34 +1,36 @@
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Skeleton from "@mui/material/Skeleton";
+import Typography from "@mui/material/Typography";
+
+const frameSx = { bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 1, display: "grid", p: 4 } as const;
 
 export function PlayerLoadingView() {
   return (
-      <div className="grid gap-5 rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <Skeleton variant="rounded" className="h-8 w-48" />
-          <Skeleton variant="rounded" className="h-10 w-28 rounded-lg" />
-        </div>
-        <Skeleton variant="rounded" className="h-72 w-full rounded-lg" />
-        <div className="grid gap-3 md:grid-cols-4">
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-          <Skeleton variant="rounded" className="h-12 rounded-lg" />
-        </div>
-      </div>
+    <Box sx={{ ...frameSx, gap: 2.5 }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 2, justifyContent: "space-between" }}>
+        <Skeleton variant="rounded" width={192} height={32} />
+        <Skeleton variant="rounded" width={112} height={40} />
+      </Box>
+      <Skeleton variant="rounded" height={288} />
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { md: "repeat(4, 1fr)" } }}>
+        {[0, 1, 2, 3].map((key) => (
+          <Skeleton key={key} variant="rounded" height={48} />
+        ))}
+      </Box>
+    </Box>
   );
 }
 
 export function PlayerErrorView({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="grid gap-4 rounded-lg border border-red-100 bg-white p-8 text-red-600 shadow-sm">
-      <p>{message}</p>
-      <button
-        type="button"
-        className="w-fit rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white"
-        onClick={onRetry}
-      >
+    <Box sx={{ ...frameSx, borderColor: "error.main", gap: 2 }}>
+      <Typography variant="body2" color="error">
+        {message}
+      </Typography>
+      <Button variant="contained" color="error" onClick={onRetry} sx={{ width: "fit-content" }}>
         Thử lại
-      </button>
-    </div>
+      </Button>
+    </Box>
   );
 }

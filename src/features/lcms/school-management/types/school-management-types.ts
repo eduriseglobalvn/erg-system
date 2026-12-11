@@ -16,7 +16,7 @@ export type SchoolStudent = {
   className: string;
   guardianPhone: string;
   subjectIds: string[];
-  status: "studying" | "at-risk" | "inactive";
+  status: "studying" | "at-risk" | "inactive" | "pending";
   averageScore?: number | null;
   version?: number;
   academicClassId?: string | null;

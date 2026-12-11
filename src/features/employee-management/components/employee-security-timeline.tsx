@@ -11,8 +11,8 @@ import Typography from "@mui/material/Typography";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { appleDesign, AppleStatusBadge } from "@/features/employee-management/components/apple-ui-tokens";
 import { useEmployeeSecurityEvents } from "@/features/employee-management/hooks/use-employee-management";
-import { alpha } from "@mui/material/styles";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const EVENT_TITLES: Record<string, string> = {
   CREDENTIAL_RESET: "Đặt lại thông tin xác thực",
@@ -69,15 +69,15 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
             key={event.id}
             sx={{
               bgcolor: isWarning
-                ? alpha(ergEnterpriseTokens.color.warning, 0.03)
+                ? ergAlpha(ergEnterpriseTokens.color.warning, 0.03)
                 : isFailed
-                  ? alpha(ergEnterpriseTokens.color.danger, 0.03)
+                  ? ergAlpha(ergEnterpriseTokens.color.danger, 0.03)
                   : "#FFFFFF",
               border: `1px solid ${
                 isWarning
-                  ? alpha(ergEnterpriseTokens.color.warning, 0.25)
+                  ? ergAlpha(ergEnterpriseTokens.color.warning, 0.25)
                   : isFailed
-                    ? alpha(ergEnterpriseTokens.color.danger, 0.2)
+                    ? ergAlpha(ergEnterpriseTokens.color.danger, 0.2)
                     : appleDesign.colors.border
               }`,
               borderRadius: "14px",

@@ -3,10 +3,10 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
-import { alpha } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export type TimeUpOverlayPhase = "idle" | "submitting" | "waiting-network" | "failed";
 
@@ -25,7 +25,7 @@ export function TimeUpOverlay({ phase, onRetry }: { phase: TimeUpOverlayPhase; o
       aria-labelledby="time-up-title"
       role="alertdialog"
       slotProps={{
-        backdrop: { sx: { bgcolor: alpha(tk.color.surface, 0.86) } },
+        backdrop: { sx: { bgcolor: ergAlpha(tk.color.surface, 0.86) } },
         paper: { sx: { border: `1px solid ${tk.color.border}`, borderRadius: `${tk.radius.shell}px`, boxShadow: tk.shadow.float, m: 2, width: "calc(100% - 32px)", maxWidth: 420 } },
       }}
     >

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { QuestionNavigator, type QuestionCell } from "@/components/quiz/question-navigator";
 
 const cells: QuestionCell[] = [
@@ -80,11 +81,14 @@ describe("QuestionNavigator grid", () => {
     const style = (n: number) => getComputedStyle(screen.getByRole("button", { name: new RegExp(`^Câu ${n},`) }));
     expect(style(1).borderStyle).toBe("dashed");
     expect(style(2).borderStyle).toBe("solid");
-    expect(style(2).borderColor).not.toBe(style(3).borderColor);
+    // jsdom drops var() border colours, so the two rules are read from the emitted CSS: todo is the hairline, current the accent.
+    const css = Array.from(document.querySelectorAll("style"), (node) => node.textContent).join("");
+    expect(css).toContain(`border-color:${ergEnterpriseTokens.color.border};`);
+    expect(css).toContain(`border-color:var(--quiz-accent, ${ergEnterpriseTokens.color.primary});`);
     // The current number is ink on white whatever the accent: a light accent must not make it unreadable.
-    expect(style(3).color).toBe("rgb(29, 29, 31)");
+    expect(style(3).color).toBe(ergEnterpriseTokens.color.text.toLowerCase()); // jsdom lower-cases the fallback
     // jsdom cannot resolve var(); the done fill is the template accent over the ERG primary.
-    expect(style(4).backgroundColor).toBe("var(--quiz-accent, #0071E3)");
+    expect(style(4).backgroundColor).toBe(`var(--quiz-accent, ${ergEnterpriseTokens.color.primary})`);
   });
 
   it("flag dot is 10px outer", () => {

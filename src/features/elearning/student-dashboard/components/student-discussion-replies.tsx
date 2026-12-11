@@ -2,12 +2,12 @@ import VerifiedIcon from "@mui/icons-material/VerifiedRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
 import type { StudentDiscussionComment, StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { DELETED_COMMENT_LABEL } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getReactionTotal, orderThreadReplies } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
 import { HeartButton, threadIconSx, ThreadAvatar } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const { color, statusTint } = ergEnterpriseTokens;
 
@@ -39,7 +39,7 @@ function ReplyNode({ actions, comment, nestedUnder, teacherPick }: {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box
         sx={teacherPick
-          ? { bgcolor: statusTint.success.bg, border: `1px solid ${alpha(color.success, 0.3)}`, borderRadius: `${ergEnterpriseTokens.radius.card}px`, px: { xs: 1.5, md: 1.75 }, py: 1.5 }
+          ? { bgcolor: statusTint.success.bg, border: `1px solid ${ergAlpha(color.success, 0.3)}`, borderRadius: `${ergEnterpriseTokens.radius.card}px`, px: { xs: 1.5, md: 1.75 }, py: 1.5 }
           : undefined}
       >
         <Box sx={{ display: "flex", gap: 1.5 }}>

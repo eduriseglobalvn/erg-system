@@ -1,21 +1,22 @@
 import { getContrastRatio } from "@mui/material/styles";
 
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergLightColor, ergLightTint } from "@/themes/erg-color-schemes";
 
 export type QuizBackgroundTone = "soft-blue" | "paper" | "contrast";
 
 type ToneSurface = { background: string; card: string; text: string; muted: string; border: string };
 
+// A teacher-picked page tone is a light design: it applies under the light scheme only (QuizThemeSurface drops it otherwise).
 export const quizThemeToneSurface: Record<QuizBackgroundTone, ToneSurface> = {
   "soft-blue": {
-    background: `linear-gradient(165deg, ${t.color.primarySoft} 0%, ${t.color.surface} 100%)`,
-    card: t.color.surface,
-    text: t.color.text,
-    muted: t.color.textMuted,
-    border: t.color.border,
+    background: `linear-gradient(165deg, ${ergLightColor.primarySoft} 0%, ${ergLightColor.surface} 100%)`,
+    card: ergLightColor.surface,
+    text: ergLightColor.text,
+    muted: ergLightColor.textMuted,
+    border: ergLightColor.border,
   },
-  paper: { background: t.statusTint.warning.bg, card: t.color.surface, text: t.color.text, muted: t.color.textMuted, border: t.color.border },
-  contrast: { background: t.color.text, card: "rgba(255, 255, 255, 0.08)", text: t.color.surface, muted: t.color.textSoft, border: "rgba(255, 255, 255, 0.24)" },
+  paper: { background: ergLightTint.warning.bg, card: ergLightColor.surface, text: ergLightColor.text, muted: ergLightColor.textMuted, border: ergLightColor.border },
+  contrast: { background: ergLightColor.text, card: "rgba(255, 255, 255, 0.08)", text: ergLightColor.surface, muted: ergLightColor.textSoft, border: "rgba(255, 255, 255, 0.24)" },
 };
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -23,7 +24,7 @@ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const hex = (value: unknown) => (typeof value === "string" && HEX.test(value) ? value : null);
 
 // Same rule as theme.palette.getContrastText (threshold 3): white on dark fills, ink on light ones.
-const readableOn = (color: string) => (getContrastRatio(color, t.color.surface) >= 3 ? t.color.surface : t.color.text);
+const readableOn = (color: string) => (getContrastRatio(color, ergLightColor.surface) >= 3 ? ergLightColor.surface : ergLightColor.text);
 
 // The editor seeds every new quiz with these two colours (createMockPlayerTemplate). Before the player read the
 // template they were inert, so a template that is exactly this pair is "never chosen", not a red/orange theme.

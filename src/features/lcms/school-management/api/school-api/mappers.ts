@@ -33,8 +33,9 @@ export function mapDirectorySchool(item: DirectoryItem): PartnerSchool {
 }
 
 /** ENROLLED is what the roster import and «Ghi danh vào lớp» store: that student is studying (BUG-A-060). */
-export function studentDisplayStatus(status: string): "studying" | "at-risk" | "inactive" {
+export function studentDisplayStatus(status: string): "studying" | "at-risk" | "inactive" | "pending" {
   const value = status.toUpperCase();
+  if (value === "PENDING_APPROVAL") return "pending"; // added by a teacher, waits for the academic office
   return value === "AT_RISK" ? "at-risk" : value === "ACTIVE" || value === "ENROLLED" ? "studying" : "inactive";
 }
 

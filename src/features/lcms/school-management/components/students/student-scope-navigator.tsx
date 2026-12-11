@@ -13,7 +13,7 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 type StudentScopeNavigatorProps = {
   school: PartnerSchool;
@@ -83,7 +83,7 @@ export function StudentScopeNavigator({
         <Box
           sx={{
             alignItems: "center",
-            bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
             borderRadius: "9px",
             color: ergEnterpriseTokens.color.primary,
             display: "flex",
@@ -126,7 +126,7 @@ export function StudentScopeNavigator({
           onClick={onSelectSchool}
           selected={isAllSelected}
           sx={{
-            bgcolor: isAllSelected ? `${alpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
+            bgcolor: isAllSelected ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
             borderRadius: "10px",
             color: isAllSelected ? ergEnterpriseTokens.color.primary : ergEnterpriseTokens.color.text,
             mb: 0.5,
@@ -134,7 +134,7 @@ export function StudentScopeNavigator({
             px: 1.25,
             transition: "all 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
             "&:hover": {
-              bgcolor: isAllSelected ? `${alpha(ergEnterpriseTokens.color.primary, 0.13)} !important` : "rgba(0, 0, 0, 0.035)",
+              bgcolor: isAllSelected ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.13)} !important` : "rgba(0, 0, 0, 0.035)",
             },
             "&:active": {
               transform: "scale(0.985)",
@@ -159,7 +159,7 @@ export function StudentScopeNavigator({
           />
           <Box
             sx={{
-              bgcolor: isAllSelected ? alpha(ergEnterpriseTokens.color.primary, 0.16) : "rgba(0, 0, 0, 0.05)",
+              bgcolor: isAllSelected ? ergAlpha(ergEnterpriseTokens.color.primary, 0.16) : "rgba(0, 0, 0, 0.05)",
               borderRadius: "9999px",
               color: isAllSelected ? ergEnterpriseTokens.color.primary : ergEnterpriseTokens.color.textMuted,
               fontSize: "0.7rem",
@@ -187,14 +187,14 @@ export function StudentScopeNavigator({
                 onClick={() => onSelectGrade(grade)}
                 selected={gradeSelected}
                 sx={{
-                  bgcolor: gradeSelected ? `${alpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
+                  bgcolor: gradeSelected ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
                   borderRadius: "10px",
                   color: gradeSelected ? ergEnterpriseTokens.color.primary : ergEnterpriseTokens.color.text,
                   minHeight: { xs: 44, md: 36 },
                   px: 1.25,
                   transition: "all 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
                   "&:hover": {
-                    bgcolor: gradeSelected ? `${alpha(ergEnterpriseTokens.color.primary, 0.13)} !important` : "rgba(0, 0, 0, 0.035)",
+                    bgcolor: gradeSelected ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.13)} !important` : "rgba(0, 0, 0, 0.035)",
                   },
                   "&:active": {
                     transform: "scale(0.985)",
@@ -234,7 +234,7 @@ export function StudentScopeNavigator({
                 />
                 <Box
                   sx={{
-                    bgcolor: gradeSelected ? alpha(ergEnterpriseTokens.color.primary, 0.16) : "rgba(0, 0, 0, 0.05)",
+                    bgcolor: gradeSelected ? ergAlpha(ergEnterpriseTokens.color.primary, 0.16) : "rgba(0, 0, 0, 0.05)",
                     borderRadius: "9999px",
                     color: gradeSelected ? ergEnterpriseTokens.color.primary : ergEnterpriseTokens.color.textMuted,
                     fontSize: "0.7rem",
@@ -271,7 +271,7 @@ export function StudentScopeNavigator({
                           onClick={() => onSelectClass(classroom.name, grade)}
                           selected={isSelected}
                           sx={{
-                            bgcolor: isSelected ? `${alpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
+                            bgcolor: isSelected ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
                             borderRadius: "8px",
                             mb: 0.25,
                             minHeight: { xs: 44, md: 34 },
@@ -279,7 +279,7 @@ export function StudentScopeNavigator({
                             transition: "all 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
                             "&:hover": {
                               bgcolor: isSelected
-                                ? `${alpha(ergEnterpriseTokens.color.primary, 0.13)} !important`
+                                ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.13)} !important`
                                 : "rgba(0, 0, 0, 0.03)",
                             },
                             "&:active": {
@@ -301,7 +301,7 @@ export function StudentScopeNavigator({
                               secondary: {
                                 noWrap: true,
                                 sx: {
-                                  color: isSelected ? alpha(ergEnterpriseTokens.color.primary, 0.7) : ergEnterpriseTokens.color.textMuted,
+                                  color: isSelected ? ergAlpha(ergEnterpriseTokens.color.primary, 0.7) : ergEnterpriseTokens.color.textMuted,
                                   fontSize: "0.685rem",
                                   fontWeight: 500,
                                 },
@@ -342,7 +342,7 @@ export function StudentScopeNavigator({
                   onClick={() => onSelectClass(classroom.name, classroom.grade)}
                   selected={isSelected}
                   sx={{
-                    bgcolor: isSelected ? `${alpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
+                    bgcolor: isSelected ? `${ergAlpha(ergEnterpriseTokens.color.primary, 0.09)} !important` : "transparent",
                     borderRadius: "8px",
                     mb: 0.25,
                     minHeight: { xs: 44, md: 36 },
