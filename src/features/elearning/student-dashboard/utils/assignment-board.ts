@@ -4,12 +4,12 @@ import type { StudentDashboardAssignment } from "@/features/elearning/student-da
 
 // Student "Bài tập" board (canvas H10/H09/H11): pure grouping, due-chip and score-band rules.
 
-export type BoardGroupKey = "today" | "week" | "later";
+export type BoardGroupKey = "today" | "week" | "later" | "redo";
 export type BoardGroup = { key: BoardGroupKey; label: string; items: StudentDashboardAssignment[]; xp: number };
 export type DueTone = "warn" | "muted" | "error";
 export type ScoreBand = "ok" | "primary" | "error";
 
-const GROUP_LABEL: Record<BoardGroupKey, string> = { today: "HÔM NAY", week: "TUẦN NÀY", later: "SAU NÀY" };
+const GROUP_LABEL: Record<BoardGroupKey, string> = { today: "HÔM NAY", week: "TUẦN NÀY", later: "SAU NÀY", redo: "ĐÃ NỘP · LÀM LẠI ĐƯỢC" };
 const WEEKDAY = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const HOUR = 3_600_000;
 const DAY_MS = 24 * HOUR;
@@ -27,16 +27,17 @@ export function calendarDaysBetween(now: number, ms: number): number {
 const dayMonth = (ms: number) => formatDateVi(ms).slice(0, 5);
 const weekdayShort = (ms: number) => `${WEEKDAY[new Date(ms).getDay()]} ${dayMonth(ms)}`;
 
-/** Buckets by calendar day: today, the next 7 days ("tuần này"), anything later or undated. Sorted by deadline. */
+/** Buckets by calendar day: today, the next 7 days ("tuần này"), anything later or undated, then handed-in practice. Sorted by deadline. */
 export function groupTodo(items: StudentDashboardAssignment[], now: number): BoardGroup[] {
   const sorted = [...items].sort((a, b) => dueOrLast(a) - dueOrLast(b));
   const keyOf = (a: StudentDashboardAssignment): BoardGroupKey => {
+    if (a.status === "submitted") return "redo";
     const ms = dueMs(a);
     if (Number.isNaN(ms)) return "later";
     const days = calendarDaysBetween(now, ms);
     return days <= 0 ? "today" : days <= 7 ? "week" : "later";
   };
-  return (["today", "week", "later"] as const)
+  return (["today", "week", "later", "redo"] as const)
     .map((key) => {
       const group = sorted.filter((a) => keyOf(a) === key);
       return { key, label: GROUP_LABEL[key], items: group, xp: todoXpTotal(group) };
@@ -47,6 +48,7 @@ export function groupTodo(items: StudentDashboardAssignment[], now: number): Boa
 /** "2 bài · +90 XP"; a single item shows the XP alone (mobile H02c "HÔM NAY +40 XP"). */
 export function groupSummary(group: Pick<BoardGroup, "items" | "xp">): string {
   const xp = `+${formatViNumber(group.xp)} XP`;
+  if (group.xp <= 0) return `${group.items.length} bài`;
   return group.items.length > 1 ? `${group.items.length} bài · ${xp}` : xp;
 }
 
@@ -55,7 +57,9 @@ export function todoXpTotal(items: StudentDashboardAssignment[]): number {
 }
 
 /** "Thứ Năm, 12/11 · 4 bài cần làm · làm xong nhận tới +145 XP". */
-export function todoHeadline(todo: StudentDashboardAssignment[], now: number): string {
+export function todoHeadline(all: StudentDashboardAssignment[], now: number): string {
+  // Handed-in practice stays in the list for redoing but is not work still owed.
+  const todo = all.filter((a) => a.status !== "submitted");
   const head = `${WEEKDAY[new Date(now).getDay()]}, ${dayMonth(now)}`;
   if (!todo.length) return head;
   const xp = todoXpTotal(todo);
@@ -70,7 +74,7 @@ export function pickResume(todo: StudentDashboardAssignment[]): StudentDashboard
 /** "Còn 4 giờ" (amber, under 24h) / "Còn 4 ngày" (grey). */
 export function dueChip(a: StudentDashboardAssignment, now: number): { text: string; tone: DueTone } | null {
   const ms = dueMs(a);
-  if (Number.isNaN(ms)) return null;
+  if (Number.isNaN(ms) || a.status === "submitted") return null;
   const left = ms - now;
   if (left < 0) return { text: "Quá hạn", tone: "error" };
   if (left < HOUR) return { text: `Còn ${Math.max(1, Math.ceil(left / 60_000))} phút`, tone: "warn" };
