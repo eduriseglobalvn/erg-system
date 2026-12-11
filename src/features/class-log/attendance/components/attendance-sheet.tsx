@@ -1,20 +1,24 @@
-import { useMemo } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
+import { inputDateToVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-import { loadClassWeek } from "../../api/class-log-api";
+import { loadClassWeek, loadClassYear } from "../../api/class-log-api";
 import { classLogQueryKeys } from "../../api/class-log-query-keys";
 import { shortDateVi, weekdayVi } from "../../domain/class-log-week";
 import type { AttendanceStudent } from "../attendance-model";
-import { buildAttendanceSheet, monthRange, weekStartsBetween, type SheetMark } from "../attendance-sheet-model";
+import { exportAttendance, sheetRows, totalsRows } from "../attendance-export";
+import { attendanceTotals, buildAttendanceSheet, monthRange, rangeOfYear, weekStartsBetween, type SheetMark, type SheetRange } from "../attendance-sheet-model";
+import { AttendanceTotalsTable } from "./attendance-totals-table";
 
 type Props = {
+  className: string;
   classId: string;
   date: string;
   onOpenDate: (date: string) => void;
@@ -25,6 +29,12 @@ type Props = {
 
 const { classLog, color } = ergEnterpriseTokens;
 const MARK_COLOR: Record<SheetMark, string> = { "": color.textMuted, K: classLog.absentK.color, P: classLog.absentP.color, x: color.textMuted };
+const RANGES: { label: string; value: SheetRange }[] = [
+  { label: "Tháng", value: "month" },
+  { label: "Học kỳ I", value: "hk1" },
+  { label: "Học kỳ II", value: "hk2" },
+  { label: "Cả năm học", value: "year" },
+];
 const STT_W = 44;
 const NAME_W = 200;
 const HEAD_H = 30;
@@ -33,30 +43,71 @@ const cell = { borderBottom: `1px solid ${color.divider}`, borderRight: `1px sol
 const head = { ...cell, bgcolor: color.surfaceMuted, color: color.textMuted, position: "sticky", zIndex: 2 } as const;
 const stickyLeft = (left: number, bg: string) => ({ bgcolor: bg, left, position: "sticky", zIndex: 1 }) as const;
 
-/** Month sheet like the school's paper/Google Sheet: rows = students, columns = this subject's periods grouped by week. */
-export function AttendanceSheet({ classId, date, onOpenDate, students, subjectId, subjectName }: Props) {
-  const range = monthRange(date);
+/** Bảng tổng: the month sheet with one column per period, or a term / the school year as K/P totals per student. */
+export function AttendanceSheet({ className, classId, date, onOpenDate, students, subjectId, subjectName }: Props) {
+  const [range, setRange] = useState<SheetRange>("month");
+  const isMonth = range === "month";
+  const month = monthRange(date);
   const weekQueries = useQueries({
-    queries: weekStartsBetween(range.from, range.to).map((weekStart) => ({
+    queries: (isMonth ? weekStartsBetween(month.from, month.to) : []).map((weekStart) => ({
       queryFn: ({ signal }: { signal: AbortSignal }) => loadClassWeek({ classId, weekStart }, signal),
       queryKey: classLogQueryKeys.classWeek(classId, weekStart),
       staleTime: 15_000,
     })),
   });
-  const pending = weekQueries.some((q) => q.isPending);
-  const failed = weekQueries.find((q) => q.isError);
-  const periods = useMemo(() => weekQueries.flatMap((q) => q.data?.days.flatMap((day) => day.periods) ?? []), [weekQueries]);
-  const sheet = useMemo(
-    () => buildAttendanceSheet(periods, students, { from: range.from, subjectId, subjectName, to: range.to }),
-    [periods, range.from, range.to, students, subjectId, subjectName],
+  const yearQuery = useQuery({
+    enabled: !isMonth,
+    queryFn: ({ signal }) => loadClassYear({ classId, date, subjectId }, signal),
+    queryKey: classLogQueryKeys.classYear(classId, date, subjectId ?? ""),
+    staleTime: 60_000,
+  });
+  const pending = isMonth ? weekQueries.some((q) => q.isPending) : yearQuery.isPending;
+  const failed = isMonth ? weekQueries.find((q) => q.isError) : yearQuery.isError ? yearQuery : undefined;
+  const bounds = isMonth ? month : yearQuery.data ? rangeOfYear(range, yearQuery.data) : null;
+  const periods = useMemo(
+    () => (isMonth ? weekQueries.flatMap((q) => q.data?.days.flatMap((day) => day.periods) ?? []) : yearQuery.data?.periods ?? []),
+    [isMonth, weekQueries, yearQuery.data],
   );
+  const sheet = useMemo(
+    () => buildAttendanceSheet(periods, students, { from: bounds?.from ?? "", subjectId, subjectName, to: bounds?.to ?? "" }),
+    [periods, bounds?.from, bounds?.to, students, subjectId, subjectName],
+  );
+  const totals = useMemo(() => attendanceTotals(sheet), [sheet]);
+  const rangeLabel = RANGES.find((r) => r.value === range)?.label ?? "";
+  const yearLabel = yearQuery.data ? `năm học ${yearQuery.data.from.slice(0, 4)}–${yearQuery.data.to.slice(0, 4)}` : "";
+  const title = isMonth ? `tháng ${date.slice(5, 7)}/${date.slice(0, 4)}` : `${range === "year" ? "cả" : rangeLabel.toLowerCase()} ${yearLabel}`.trim();
+  const exportExcel = () =>
+    void exportAttendance(isMonth ? sheetRows(sheet) : totalsRows(totals), `diem-danh-${className}-${isMonth ? date.slice(0, 7) : `${range}-${yearQuery.data?.from.slice(0, 4) ?? ""}`}.xlsx`);
 
-  if (pending) return <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton /></Box>;
-  if (failed) {
-    return <ErgErrorState action={<ErgButton onClick={() => void failed.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Lỗi tải" />;
-  }
-  if (!sheet.columns.length) return <ErgEmptyState description="Tháng này lớp chưa có tiết nào của môn trong thời khoá biểu." title="Chưa có buổi học" />;
+  let body;
+  if (pending) body = <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton /></Box>;
+  else if (failed) body = <ErgErrorState action={<ErgButton onClick={() => void failed.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Lỗi tải" />;
+  else if (!sheet.columns.length) body = <ErgEmptyState description={`${isMonth ? "Tháng này" : "Khoảng này"} lớp chưa có tiết nào của môn trong thời khoá biểu.`} title="Chưa có buổi học" />;
+  else if (!isMonth) body = <AttendanceTotalsTable totals={totals} />;
+  else body = <MonthTable onOpenDate={onOpenDate} sheet={sheet} />;
 
+  return (
+    <>
+      <Box sx={{ alignItems: "center", borderBottom: `1px solid ${color.divider}`, display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1.5 }}>
+        <Box sx={{ flex: "1 1 240px" }}>
+          <Typography variant="subtitle1">Bảng điểm danh {className} · {subjectName} · {title}</Typography>
+          <Typography color="text.secondary" variant="caption">
+            Sĩ số {students.length} · {isMonth ? "đổi tháng bằng ô ngày phía trên" : bounds ? `${inputDateToVi(bounds.from)} – ${inputDateToVi(bounds.to)} · ${totals.sessions} buổi đã học` : ""}
+          </Typography>
+        </Box>
+        <Box role="group" aria-label="Khoảng thời gian" sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+          {RANGES.map((r) => (
+            <ErgButton aria-pressed={range === r.value} key={r.value} onClick={() => setRange(r.value)} variant={range === r.value ? "outlined" : "text"}>{r.label}</ErgButton>
+          ))}
+        </Box>
+        <ErgButton disabled={pending || Boolean(failed) || !sheet.columns.length} onClick={exportExcel} variant="text">Xuất Excel</ErgButton>
+      </Box>
+      {body}
+    </>
+  );
+}
+
+function MonthTable({ onOpenDate, sheet }: { onOpenDate: (date: string) => void; sheet: ReturnType<typeof buildAttendanceSheet> }) {
   return (
     <Box sx={{ maxHeight: "calc(100vh - 260px)", overflow: "auto" }}>
       <Box component="table" sx={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%", typography: "body2" }}>

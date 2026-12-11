@@ -69,3 +69,13 @@ mutation ClassLogUpdateEntry($input: UpdateLessonLogEntryInput!) {
 mutation ClassLogConfirmWeek($weekStart: Date!) {
   confirmLessonLogWeek(weekStart: $weekStart) { taught confirmed pending }
 }
+
+query ClassLogClassYear($classId: ID!, $date: Date!, $subjectId: ID) {
+  lms {
+    lessonLogClassYear(classId: $classId, date: $date, subjectId: $subjectId) {
+      from
+      to
+      periods { ...ClassLogPeriodFields }
+    }
+  }
+}

@@ -98,12 +98,9 @@ export function PeriodAttendancePage() {
   else if (view === "sheet") {
     body = (
       <Box sx={cardSx}>
-        <Box sx={{ borderBottom: `1px solid ${color.divider}`, px: 2, py: 1.5 }}>
-          <Typography variant="subtitle1">Bảng điểm danh {m.group.className} · {m.group.subjectName} · tháng {m.date.slice(5, 7)}/{m.date.slice(0, 4)}</Typography>
-          <Typography color="text.secondary" variant="caption">Sĩ số {m.students.length} · đổi tháng bằng ô ngày phía trên</Typography>
-        </Box>
         {m.rosterQuery.isError ? retry(m.rosterQuery.refetch) : m.rosterQuery.isPending ? <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box> : (
           <AttendanceSheet
+            className={m.group.className}
             classId={m.group.classId}
             date={m.date}
             onOpenDate={(date) => { m.setDate(date); setView("period"); }}
