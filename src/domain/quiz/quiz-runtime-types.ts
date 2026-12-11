@@ -32,6 +32,8 @@ export type LocalQuizAttemptSession = {
   serverClockOffsetMs?: number;
   /** In-memory only: the server's submitted attempt shown for review; never written to IndexedDB. */
   reviewOnly?: boolean;
+  /** Review session only: the server sent a result for every question, so per-question right/wrong can be shown. */
+  serverResults?: boolean;
   /** Review session only: the server said no attempt is left. */
   attemptsExhausted?: boolean;
 };

@@ -1,4 +1,5 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { toast } from "sonner";
 
 import { isEditableKeyboardTarget, type PlayerLoadState, type SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
 
@@ -7,6 +8,10 @@ export type UsePlayerKeyboardArgs = {
   attemptExpired: boolean;
   attemptCompleted: boolean;
   beginAttempt: (nextIndex?: number) => Promise<void>;
+  /** Practice: the current question has a full answer (same gate as the "Kết quả" button). */
+  currentAnswerComplete: boolean;
+  /** Practice: the current question is already checked, so ArrowRight moves on instead of checking. */
+  currentQuestionSubmitted: boolean;
   finalizeAttempt: () => Promise<void>;
   isTestingMode: boolean;
   isTrainingMode: boolean;
@@ -31,6 +36,8 @@ export function usePlayerKeyboard({
   attemptExpired,
   attemptCompleted,
   beginAttempt,
+  currentAnswerComplete,
+  currentQuestionSubmitted,
   finalizeAttempt,
   isTestingMode,
   isTrainingMode,
@@ -88,6 +95,13 @@ export function usePlayerKeyboard({
 
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
+        // Practice mirrors its one button: the first ArrowRight is "Kết quả" (only with a full answer), the next is "Câu tiếp".
+        if (event.key === "ArrowRight" && isTrainingMode && !attemptCompleted && !reviewingSubmittedAttempt && !currentQuestionSubmitted) {
+          if (event.repeat) return;
+          if (currentAnswerComplete) void submitCurrentTrainingQuestion();
+          else toast.info("Hãy trả lời đầy đủ câu này trước khi xem kết quả.", { id: "quiz-arrow-incomplete" });
+          return;
+        }
         setCurrentIndex((value) => (event.key === "ArrowLeft" ? Math.max(0, value - 1) : Math.min(questionsLength - 1, value + 1)));
         return;
       }
@@ -136,6 +150,8 @@ export function usePlayerKeyboard({
     attemptExpired,
     attemptCompleted,
     beginAttempt,
+    currentAnswerComplete,
+    currentQuestionSubmitted,
     finalizeAttempt,
     isTestingMode,
     isTrainingMode,
