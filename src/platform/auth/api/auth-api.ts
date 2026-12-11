@@ -190,7 +190,6 @@ export const authApi = {
         full_name: input.fullName,
         phone: input.phone,
         job_title: input.title,
-        avatar_url: input.avatarUrl,
         bio: input.bio,
       }),
     });

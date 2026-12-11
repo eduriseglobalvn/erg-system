@@ -12,7 +12,8 @@ import MenuItem from "@mui/material/MenuItem";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { OfflineShellStatus } from "@/components/erg-mui/offline";
-import { type ElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
+import { type ElearningViewerSession, viewerAccountPortal } from "@/platform/auth/api/elearning-viewer-session";
+import { useMyAvatarUrl } from "@/platform/auth/hooks/use-my-avatar";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { NAV_BORDER, NAV_CARD_RADIUS, NAV_CARD_SHADOW } from "@/components/portal/portal-sidebar-styles";
 import { PortalSidebarWorkspaceHeader } from "@/components/portal/portal-sidebar-workspace-header";
@@ -61,6 +62,7 @@ export function TopMenuShell({
   const currentPageLabel = currentNav?.label ?? (activePage === "account" ? copy.accountTitle : "Bài tập");
 
   const workspaces = getAuthScope().session?.workspaces ?? [];
+  const avatarUrl = useMyAvatarUrl(viewerAccountPortal(account), Boolean(account));
 
   return (
     <Box sx={{
@@ -79,7 +81,7 @@ export function TopMenuShell({
           <Box sx={{ mb: 1.5 }}><PortalSidebarWorkspaceHeader active collapsed={false} fluid portalInfo={{ name: "Học sinh", workspaceCapabilities: workspaces }} /></Box>
         ) : null}
         <StudentSidebar
-          activePage={activePage} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} signedIn={Boolean(account)}
+          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} signedIn={Boolean(account)}
           todoCount={todoCount} unreadCount={unreadAnnouncementCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>

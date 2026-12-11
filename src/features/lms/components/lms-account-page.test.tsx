@@ -31,6 +31,9 @@ vi.mock("@/platform/auth/api/account-security-api", () => ({
   requestRecoveryEmailChallenge: mocks.requestRecovery,
   verifyRecoveryEmailChallenge: mocks.verifyRecovery,
   changeMyPassword: mocks.changePassword,
+  fetchMyAvatarUrl: () => Promise.resolve(null),
+  uploadMyAvatar: vi.fn(),
+  removeMyAvatar: vi.fn(),
 }));
 
 vi.mock("@/platform/auth/api/auth-storage", () => ({

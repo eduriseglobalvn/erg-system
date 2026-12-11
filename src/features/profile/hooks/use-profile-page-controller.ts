@@ -41,7 +41,6 @@ export function useProfilePageController() {
   // Department and job title are staff fields; students never see or edit them.
   const showWorkRoleFields = !location.pathname.startsWith("/student");
   const initials = useMemo(() => getProfileInitials(form.fullName || account?.email || "ERG"), [account?.email, form.fullName]);
-  const avatarUrl = form.avatarUrl.trim();
   const completionItems = useMemo(
     () => showWorkRoleFields
       ? [Boolean(form.fullName.trim()), Boolean(form.phone.trim()), Boolean(form.department.trim()), Boolean(form.title.trim())]
@@ -68,6 +67,13 @@ export function useProfilePageController() {
       setProfileNotice({ tone: "error", message: error instanceof Error ? error.message : "Không thể cập nhật hồ sơ." });
     } finally { setIsSavingProfile(false); }
   };
+  // The avatar is saved by its own upload; keep the form and the stored account in step with it.
+  const onAvatarChange = (avatarUrl: string) => {
+    setForm((current) => ({ ...current, avatarUrl }));
+    if (!account) return;
+    const nextAccount: TeacherAccount = { ...account, avatarUrl };
+    saveCurrentAccount(nextAccount); setAccount(nextAccount);
+  };
   const changePassword = async () => {
     if (!account || !canChangePassword) return;
     setIsSavingPassword(true); setSecurityNotice(null);
@@ -82,9 +88,9 @@ export function useProfilePageController() {
     } finally { setIsSavingPassword(false); }
   };
   return {
-    account, activeTab, avatarUrl, canChangePassword, changePassword,
+    account, activeTab, canChangePassword, changePassword,
     completionPercent, form, initials, isLoading, isSavingPassword, isSavingProfile,
-    passwordForm, passwordScore, profileNotice, saveProfile, securityNotice, setActiveTab,
+    onAvatarChange, passwordForm, passwordScore, profileNotice, saveProfile, securityNotice, setActiveTab,
     setShowPasswords, showPasswords, showWorkRoleFields, update, updatePasswordField,
   };
 }

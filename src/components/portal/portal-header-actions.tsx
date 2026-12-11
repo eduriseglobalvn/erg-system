@@ -29,6 +29,7 @@ import { useLocation } from "@tanstack/react-router";
 
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useMyAvatarUrl } from "@/platform/auth/hooks/use-my-avatar";
 import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
@@ -90,6 +91,7 @@ export function PortalHeaderActions({
   const location = useLocation();
   const studentPreview = useIsStudentPreview();
   const initial = nameInitials(userName) || "E";
+  const avatarUrl = useMyAvatarUrl();
   const { canInstall, installed, promptInstall } = useInstallPrompt();
   const [installInfoOpen, setInstallInfoOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
@@ -98,10 +100,7 @@ export function PortalHeaderActions({
   const granted = inputWorkspaces?.length ? [...inputWorkspaces] : workspacesFromLegacyPortals(workspacePortals, current);
   const capabilities = workspaceCapabilities(granted, current, location?.pathname ?? "");
 
-  const handleInstallClick = () => {
-    if (canInstall) void promptInstall();
-    else setInstallInfoOpen(true);
-  };
+  const handleInstallClick = () => (canInstall ? void promptInstall() : setInstallInfoOpen(true));
 
   const handleLogout = () => {
     setMenuAnchor(null);
@@ -150,7 +149,7 @@ export function PortalHeaderActions({
 
       <Tooltip title={userName || "Tài khoản"}>
         <IconButton onClick={(e) => setMenuAnchor(e.currentTarget)} sx={{ bgcolor: "transparent", border: 0, borderRadius: "50%", boxShadow: "none", height: { xs: 44, md: 32 }, ml: 0.5, p: 0, width: { xs: 44, md: 32 }, "&:hover": { opacity: 0.88 } }}>
-          <Avatar sx={{ bgcolor: "#0071E3", color: "#FFFFFF", fontSize: 12, fontWeight: 600, height: 30, width: 30 }}>{initial}</Avatar>
+          <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "#0071E3", color: "#FFFFFF", fontSize: 12, fontWeight: 600, height: 30, width: 30 }}>{initial}</Avatar>
         </IconButton>
       </Tooltip>
 
