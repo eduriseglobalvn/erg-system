@@ -67,6 +67,42 @@ export async function updateSchoolStudent(schoolId: string, studentId: string, v
   return readMutationRecord(data, "updateSchoolStudent", isOperationalStudentRecord, "lcms.update-school-student");
 }
 
+const DECIDE_STUDENT_FIELDS = `id status version`;
+const APPROVE_STUDENT_MUTATION = `
+  mutation LcmsApproveSchoolStudent($input: DecideSchoolStudentInput!) {
+    approveSchoolStudent(input: $input) { ${DECIDE_STUDENT_FIELDS} }
+  }
+`;
+const REJECT_STUDENT_MUTATION = `
+  mutation LcmsRejectSchoolStudent($input: DecideSchoolStudentInput!) {
+    rejectSchoolStudent(input: $input) { ${DECIDE_STUDENT_FIELDS} }
+  }
+`;
+
+/** The academic office approves (login enabled) or rejects (archived) a student a teacher added. */
+export async function decidePendingSchoolStudent(schoolId: string, studentId: string, approve: boolean, signal?: AbortSignal) {
+  type Decided = { id: string; status: string };
+  const variables = { input: { schoolId, studentId } };
+  if (approve) {
+    const data = await graphQlRequest<{ approveSchoolStudent: Decided }, typeof variables>({
+      operationName: "LcmsApproveSchoolStudent",
+      portal: "lcms",
+      query: APPROVE_STUDENT_MUTATION,
+      signal,
+      variables,
+    });
+    return data.approveSchoolStudent;
+  }
+  const data = await graphQlRequest<{ rejectSchoolStudent: Decided }, typeof variables>({
+    operationName: "LcmsRejectSchoolStudent",
+    portal: "lcms",
+    query: REJECT_STUDENT_MUTATION,
+    signal,
+    variables,
+  });
+  return data.rejectSchoolStudent;
+}
+
 export async function archiveSchoolStudent(schoolId: string, studentId: string, version: number, signal?: AbortSignal) {
   const data = await graphQlRequest<{ archiveSchoolStudent: OperationalStudentRecord }, { input: Record<string, unknown> }>({
     operationName: "LcmsArchiveSchoolStudent",

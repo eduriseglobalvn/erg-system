@@ -6,6 +6,7 @@ it("shows enrolled and active students as studying, whatever the letter case", (
   expect(["ACTIVE", "active", "ENROLLED"].map(studentDisplayStatus)).toEqual(["studying", "studying", "studying"]);
   expect(studentDisplayStatus("AT_RISK")).toBe("at-risk");
   expect(studentDisplayStatus("INACTIVE")).toBe("inactive");
+  expect(studentDisplayStatus("PENDING_APPROVAL")).toBe("pending");
 });
 
 it("keeps archived schools apart from paused ones", () => {

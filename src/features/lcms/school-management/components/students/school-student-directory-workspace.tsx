@@ -28,6 +28,7 @@ import type { PartnerSchool, SchoolStudent } from "@/features/lcms/school-manage
 import { AppleMetricCard } from "@/features/lcms/school-management/components/students/school-student-directory/apple-metric-card";
 import { getAvatarStyle, getInitials, statusMeta } from "@/features/lcms/school-management/components/students/school-student-directory/student-directory-utils";
 import { StudentProfileDrawer } from "@/features/lcms/school-management/components/students/school-student-directory/student-profile-drawer";
+import { PendingStudentActions } from "@/features/lcms/school-management/components/students/school-student-directory/pending-student-actions";
 import { tableHeadCellSx } from "@/features/lcms/school-management/components/students/school-student-directory/table-head-cell-sx";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -209,6 +210,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                 <MenuItem value="studying">Đang học</MenuItem>
                 <MenuItem value="at-risk">Cần hỗ trợ</MenuItem>
                 <MenuItem value="inactive">Ngừng học</MenuItem>
+                <MenuItem value="pending">Chờ PĐT duyệt</MenuItem>
               </TextField>
             </Box>
           </Box>
@@ -373,6 +375,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                           <Box sx={{ bgcolor: meta.dot, borderRadius: "50%", height: 6, width: 6 }} />
                           {meta.label}
                         </Box>
+                        {student.status === "pending" ? <PendingStudentActions schoolId={school.id} studentId={student.id} /> : null}
                       </TableCell>
                     </TableRow>
                   );

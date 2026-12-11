@@ -96,7 +96,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   const gradeLabels = useMemo(() => Array.from(new Set(schoolClasses.map((classroom) => classroom.gradeLabel))), [schoolClasses]);
   // Real teacher groups when the API is on (the bundled demo groups never match real student ids).
   const studentGroupsQuery = useLmsStudentGroupsQuery(undefined, undefined, { enabled: apiBacked && scopeMode === "group" });
-  const scopeGroups = useMemo<Array<{ classId?: string; id: string; name: string; studentIds: string[] }>>(
+  const scopeGroups = useMemo<Array<{ classId?: string | null; id: string; name: string; studentIds: string[] }>>(
     () => (apiBacked ? studentGroupsQuery.data?.groups ?? [] : assignmentGroups),
     [apiBacked, studentGroupsQuery.data],
   );
@@ -306,7 +306,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
         {!wideLayout ? (
         <List disablePadding>
           {visibleStudents.map((student) => (
-            <ListItem key={student.id} disablePadding divider sx={{ alignItems: "center", pr: 1.5 }}>
+            <ListItem key={student.id} disablePadding divider sx={[{ alignItems: "center", pr: 1.5 }, pendingRowSx(student)]}>
               <ButtonBase
                 type="button"
                 sx={{ display: "block", flex: 1, minHeight: 56, minWidth: 0, px: 1.5, py: 1.25, textAlign: "left" }}
@@ -321,7 +321,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                       {student.className} · {student.currentAssignment}
                     </Typography>
                   </Box>
-                  <LegendTag sx={[statusSx(student.status), { flexShrink: 0, py: 0.25 }]}>{statusLabel(student.status)}</LegendTag>
+                  <StudentStatusTag student={student} sx={{ flexShrink: 0, py: 0.25 }} />
                 </Stack>
                 <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.75 }}>
                   {student.hasProgressData === false ? "Tiến độ —" : `Tiến độ ${student.progressRate}%`} · Điểm TB {student.averageScore} · {student.completedAssignments} bài xong
@@ -361,9 +361,8 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
             </TableHead>
             <TableBody>
               {visibleStudents.map((student, index) => {
-                const status = student.status;
                 return (
-                  <TableRow key={student.id} sx={{ "&:hover > td": { bgcolor: "background.default" } }}>
+                  <TableRow key={student.id} sx={[{ "&:hover > td": { bgcolor: "background.default" } }, pendingRowSx(student)]}>
                     <TableCell sx={[stickyBodySx(0, 44), { color: "text.secondary" }]}>{index + 1}</TableCell>
                     <TableCell sx={[stickyBodySx(44, 260), { textAlign: "left !important" }]}>
                       <Link
@@ -401,7 +400,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                     </TableCell>
                     <TableCell sx={[{ fontWeight: "fontWeightMedium", width: 90 }, scoreSx(student.averageScore)]}>{student.averageScore}</TableCell>
                     <TableCell sx={{ width: 130 }}>
-                      <LegendTag sx={[statusSx(status), { minHeight: 28, px: 1.25 }]}>{statusLabel(status)}</LegendTag>
+                      <StudentStatusTag student={student} sx={{ minHeight: 28, px: 1.25 }} />
                     </TableCell>
                     <TableCell sx={{ color: "text.secondary", fontWeight: "fontWeightMedium", width: 100 }}>{student.completedAssignments} bài</TableCell>
                   </TableRow>
@@ -516,6 +515,18 @@ function scoreSx(score: number) {
   if (score >= 85) return { bgcolor: SOFT_FILL.success, color: "success.main" };
   if (score < 60) return { bgcolor: SOFT_FILL.error, color: "error.main" };
   return { color: "text.primary" };
+}
+
+/** A student the academic office has not approved yet shows dimmed with its own label. */
+function pendingRowSx(student: ClassroomStudent) {
+  return student.pendingApproval ? { opacity: 0.55 } : {};
+}
+
+function StudentStatusTag({ student, sx }: { student: ClassroomStudent; sx: SxProps<Theme> }) {
+  if (student.pendingApproval) {
+    return <LegendTag sx={[{ bgcolor: "background.default", borderColor: "divider", color: "text.secondary" }, ...(Array.isArray(sx) ? sx : [sx])]}>Chờ PĐT duyệt</LegendTag>;
+  }
+  return <LegendTag sx={[statusSx(student.status), ...(Array.isArray(sx) ? sx : [sx])]}>{statusLabel(student.status)}</LegendTag>;
 }
 
 function statusLabel(status: ClassroomStudent["status"]) {
