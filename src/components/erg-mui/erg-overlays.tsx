@@ -40,8 +40,9 @@ export function ErgDialog({ actions, children, description, onClose, slotProps, 
         paper: {
           elevation: 0,
           sx: {
-            bgcolor: "#FFFFFF",
-            border: "1px solid rgba(0, 0, 0, 0.08)",
+            bgcolor: "background.paper",
+            border: 1,
+            borderColor: "divider",
             borderRadius: "20px",
             boxShadow: "0 24px 64px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.06)",
             overflow: "hidden",
@@ -73,12 +74,12 @@ export function ErgDialog({ actions, children, description, onClose, slotProps, 
             onClick={(e) => onClose(e, "backdropClick")}
             size="small"
             sx={{
-              bgcolor: "rgba(0, 0, 0, 0.05)",
+              bgcolor: "action.hover",
               color: "text.primary",
               flexShrink: 0,
               height: 30,
               width: 30,
-              "&:hover": { bgcolor: "rgba(0, 0, 0, 0.09)", transform: "scale(1.05)" },
+              "&:hover": { bgcolor: "action.selected", transform: "scale(1.05)" },
             }}
           >
             <CloseRoundedIcon sx={{ fontSize: 16 }} />
@@ -86,7 +87,7 @@ export function ErgDialog({ actions, children, description, onClose, slotProps, 
         ) : null}
       </Box>
 
-      <DialogContent sx={{ borderTop: "1px solid rgba(0, 0, 0, 0.06)", p: 3 }}>
+      <DialogContent sx={{ borderTop: 1, borderTopColor: "divider", p: 3 }}>
         {description ? (
           <DialogContentText
             id={descriptionId}
@@ -106,8 +107,9 @@ export function ErgDialog({ actions, children, description, onClose, slotProps, 
       {actions ? (
         <DialogActions
           sx={{
-            bgcolor: "#FBFBFD",
-            borderTop: "1px solid rgba(0, 0, 0, 0.06)",
+            bgcolor: "background.default",
+            borderTop: 1,
+            borderTopColor: "divider",
             px: 3,
             py: 1.75,
           }}
@@ -145,7 +147,7 @@ export function ErgDrawer({ children, description, onClose, slotProps, title, ..
             role: "dialog",
             sx: [
               {
-                bgcolor: "#FBFBFD",
+                bgcolor: "background.default",
                 borderRadius: { sm: "20px 0 0 20px" },
                 boxShadow: "0 20px 48px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.06)",
                 maxWidth: "100%",
@@ -190,18 +192,18 @@ export function ErgDrawer({ children, description, onClose, slotProps, title, ..
             onClick={(e) => onClose(e, "backdropClick")}
             size="small"
             sx={{
-              bgcolor: "rgba(0, 0, 0, 0.05)",
+              bgcolor: "action.hover",
               color: "text.primary",
               height: 30,
               width: 30,
-              "&:hover": { bgcolor: "rgba(0, 0, 0, 0.09)", transform: "scale(1.05)" },
+              "&:hover": { bgcolor: "action.selected", transform: "scale(1.05)" },
             }}
           >
             <CloseRoundedIcon sx={{ fontSize: 16 }} />
           </IconButton>
         ) : null}
       </Box>
-      <Divider sx={{ borderColor: "rgba(0, 0, 0, 0.06)" }} />
+      <Divider />
       <Stack sx={{ minHeight: 0, overflow: "auto", p: 3 }}>{children}</Stack>
     </Drawer>
   );

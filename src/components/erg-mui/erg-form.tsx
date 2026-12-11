@@ -15,7 +15,7 @@ export function ErgTextField({ compact = false, size, sx, ...props }: ErgTextFie
       sx={[
         {
           "& .MuiOutlinedInput-root": {
-            bgcolor: "#FFFFFF",
+            bgcolor: "background.paper",
             borderRadius: 1.25,
             fontSize: "0.875rem",
             fontWeight: "fontWeightRegular",
@@ -25,7 +25,7 @@ export function ErgTextField({ compact = false, size, sx, ...props }: ErgTextFie
               borderRadius: 1.25,
             },
             "&:hover fieldset": {
-              borderColor: "rgba(0, 0, 0, 0.22)",
+              borderColor: "text.disabled",
             },
             "&.Mui-focused": {
               "& fieldset": {
@@ -69,7 +69,7 @@ export function ErgSelect({ options, sx, ...props }: ErgSelectProps) {
       sx={[
         {
           "& .MuiOutlinedInput-root": {
-            bgcolor: "#FFFFFF",
+            bgcolor: "background.paper",
             borderRadius: 1.25,
             fontSize: "0.85rem",
             fontWeight: 550,
@@ -79,7 +79,7 @@ export function ErgSelect({ options, sx, ...props }: ErgSelectProps) {
               borderRadius: 1.25,
             },
             "&:hover fieldset": {
-              borderColor: "rgba(0, 0, 0, 0.22)",
+              borderColor: "text.disabled",
             },
             "&.Mui-focused": {
               "& fieldset": {
@@ -128,10 +128,10 @@ export function ErgSearchField(props: ErgTextFieldProps) {
               borderColor: "divider",
             },
             "&:hover fieldset": {
-              borderColor: "rgba(0, 0, 0, 0.18)",
+              borderColor: "text.disabled",
             },
             "&.Mui-focused": {
-              bgcolor: "#FFFFFF",
+              bgcolor: "background.paper",
               "& fieldset": {
                 borderColor: "primary.main",
                 boxShadow: ergEnterpriseTokens.shadow.focus,

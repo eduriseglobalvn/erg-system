@@ -12,6 +12,7 @@ import type { StudentDashboardAssignment } from "@/features/elearning/student-da
 import {
   dueChip, dueClock, dueShort, groupSummary, groupTodo, pickResume, progressPercent, type BoardGroup,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 84px 120px";
@@ -45,7 +46,7 @@ function ResumeCard({ a, now, mobile, onOpen }: { a: StudentDashboardAssignment;
     </Button>
   );
   const xpPill = xp ? (
-    <Box component="span" sx={{ alignItems: "center", bgcolor: "rgba(255,255,255,.2)", borderRadius: `${t.radius.chip}px`, display: "inline-flex", gap: 0.5, minHeight: 24, px: 1.25, ...t.type.label, whiteSpace: "nowrap" }}>
+    <Box component="span" sx={{ alignItems: "center", bgcolor: ergAlpha(t.color.onPrimary, 0.2), borderRadius: `${t.radius.chip}px`, display: "inline-flex", gap: 0.5, minHeight: 24, px: 1.25, ...t.type.label, whiteSpace: "nowrap" }}>
       <BoltRoundedIcon sx={{ fontSize: t.size.iconMd }} />{xp}
     </Box>
   ) : null;
@@ -57,8 +58,8 @@ function ResumeCard({ a, now, mobile, onOpen }: { a: StudentDashboardAssignment;
         </Typography>
         <Typography component="h2" sx={{ my: mobile ? 0.5 : 1 }} variant={mobile ? "h4" : "h2"}>{a.title}</Typography>
         <Typography sx={{ opacity: 0.9, ...(mobile ? t.type.small : null) }} variant="body2">{sub}</Typography>
-        <Box sx={{ bgcolor: "rgba(255,255,255,.25)", borderRadius: `${t.radius.chip}px`, height: mobile ? 6 : 8, maxWidth: 460, mt: mobile ? 1.5 : 1, overflow: "hidden" }}>
-          <Box sx={{ bgcolor: "common.white", height: "100%", width: `${progressPercent(a)}%` }} />
+        <Box sx={{ bgcolor: ergAlpha(t.color.onPrimary, 0.25), borderRadius: `${t.radius.chip}px`, height: mobile ? 6 : 8, maxWidth: 460, mt: mobile ? 1.5 : 1, overflow: "hidden" }}>
+          <Box sx={{ bgcolor: "primary.contrastText", height: "100%", width: `${progressPercent(a)}%` }} />
         </Box>
       </Box>
       {mobile ? (

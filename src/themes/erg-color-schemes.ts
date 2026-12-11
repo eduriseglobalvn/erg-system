@@ -42,6 +42,23 @@ const lightColor = {
 
 export type ErgSchemeColor = { [K in keyof typeof lightColor]: string };
 type TintKey = "success" | "warning" | "error" | "info" | "neutral";
+
+// Rank and streak accents (design H08-H18). Their light values are dark inks and pale tints, unreadable or glaring on a
+// dark card, so dark schemes swap in light inks and translucent tints.
+const lightAccent = {
+  tierTitle: { go: "#6E4520", sat: "#4A515B", dong: "#8A431A", bac: "#5E6778", vang: "#7A5A00", bk: "#227A72", kc: "#3B52C8", ct: "#7A1FA2" },
+  tierTint: { go: "#F7EFE7", sat: "#F0F2F4", dong: "#FBF1E9", bac: "#F3F5F8", vang: "#FFF8E1", bk: "#E9F8F5", kc: "#EDF2FF", ct: "#FBEFFD" },
+  fire: { chip: "#FFEDD5", card: "#FFF7ED", border: "#FED7AA", ink: "#9A3412", icon: "#EA580C" },
+};
+type ErgAccent = { [G in keyof typeof lightAccent]: { [K in keyof (typeof lightAccent)[G]]: string } };
+const darkAccent: ErgAccent = {
+  tierTitle: { go: "#E0B48A", sat: "#C3CAD3", dong: "#F2AE7E", bac: "#CED5DF", vang: "#F5CF5C", bk: "#86DED2", kc: "#A9BEFF", ct: "#E9A8F5" },
+  tierTint: {
+    go: "rgba(139, 90, 43, 0.18)", sat: "rgba(91, 99, 110, 0.18)", dong: "rgba(180, 99, 43, 0.18)", bac: "rgba(138, 148, 166, 0.18)",
+    vang: "rgba(201, 138, 4, 0.18)", bk: "rgba(46, 143, 134, 0.18)", kc: "rgba(59, 108, 240, 0.18)", ct: "rgba(176, 38, 107, 0.18)",
+  },
+  fire: { chip: "rgba(234, 88, 12, 0.2)", card: "rgba(234, 88, 12, 0.12)", border: "rgba(234, 88, 12, 0.4)", ink: "#FDBA74", icon: "#FB923C" },
+};
 type ShadowKey = "xs" | "sm" | "md" | "float" | "focus";
 
 export interface ErgScheme {
@@ -51,6 +68,7 @@ export interface ErgScheme {
   color: ErgSchemeColor;
   statusTint: Record<TintKey, Tint>;
   shadow: Record<ShadowKey, string>;
+  accent: ErgAccent;
 }
 
 const light: ErgScheme = {
@@ -72,6 +90,7 @@ const light: ErgScheme = {
     float: "0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px rgba(16, 24, 40, 0.08)",
     focus: "0 0 0 3px rgba(0, 113, 227, 0.16)",
   },
+  accent: lightAccent,
 };
 
 /** "#0071E3" -> "0 113 227", the channel form `rgb(<channels> / <alpha>)` takes. */
@@ -155,6 +174,7 @@ function scheme(s: Seed): ErgScheme {
       float: `0 1px 2px rgba(${shade}, ${depth[0]}), 0 12px 32px rgba(${shade}, ${depth[3]})`,
       focus: `0 0 0 3px ${rgba(primary, s.dark ? 0.32 : 0.16)}`,
     },
+    accent: s.dark ? darkAccent : lightAccent,
   };
 }
 
@@ -250,6 +270,7 @@ function schemeEntries(s: ErgScheme): [string, string][] {
   }
   for (const [name, tint] of Object.entries(s.statusTint)) for (const [part, value] of Object.entries(tint)) out.push([`--erg-tint-${name}-${part}`, value]);
   for (const [key, value] of Object.entries(s.shadow)) out.push([`--erg-shadow-${key}`, value]);
+  for (const [group, values] of Object.entries(s.accent)) for (const [key, value] of Object.entries(values)) out.push([`--erg-${group}-${key}`, value]);
   return out;
 }
 
@@ -268,6 +289,9 @@ export const ergSchemeRefs = {
   color: ref("color", light.color),
   statusTint: { success: tintRef("success"), warning: tintRef("warning"), error: tintRef("error"), info: tintRef("info"), neutral: tintRef("neutral") },
   shadow: ref("shadow", light.shadow),
+  tierTitle: ref("tierTitle", lightAccent.tierTitle),
+  tierTint: ref("tierTint", lightAccent.tierTint),
+  fire: ref("fire", lightAccent.fire),
 };
 
 /** Light values as plain colours, for places CSS variables cannot reach: SVG attributes, chart props, exported files. */
