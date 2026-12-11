@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 
 import { useRemainingSeconds } from "@/components/quiz/player-countdown";
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
+import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { eventMotion, HUNGRY_BELOW, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
 import { LINE_MS, newTrack, nextReaction, type QuizLine, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
@@ -31,6 +32,8 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
   const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.quiz-position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: student });
   const data = pet.data;
+  // Only for the outfit; cached from the dashboard's PET, so usually no request here.
+  const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: student, staleTime: Infinity });
   const shown = student && !hidden && Boolean(data?.hatched && data.species);
   const hungry = Boolean(data && data.fullness < HUNGRY_BELOW);
 
@@ -108,7 +111,7 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
           "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       >
-        <PetFigure hatched species={data.species} stage={data.stage} size={SIZE} mood={petMood(data)} motion={event ? eventMotion(data.species, event) : undefined} />
+        <PetFigure hatched species={data.species} stage={data.stage} size={SIZE} mood={petMood(data)} motion={event ? eventMotion(data.species, event) : undefined} worn={wallet.data?.worn} />
       </Box>
       <Box
         component="span"

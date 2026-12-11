@@ -1,33 +1,57 @@
 import Box from "@mui/material/Box";
 
-import { moodMotion, PET_SPECIES, type PetMood, type PetMotion, speciesName, STAGE_NAMES } from "@/features/elearning/student-pet/pet-model";
+import { moodMotion, PET_SPECIES, type PetMood, type PetMotion, SHOP_ITEMS, speciesName, STAGE_NAMES, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
 
 const BASE = `${import.meta.env.BASE_URL}pets`;
 
-type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion };
+type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; worn?: readonly string[] };
 
 // The renders stand low and right of the frame's centre (headroom for jumps, a shadow to the right); measured on the
 // opaque box of the idle frames: egg centre at 55% / 60% of the frame, PETs at about 56% / 63%. Shift back to centre.
 const CENTER = { egg: "translate(-4%, -10%)", pet: "translate(-5%, -12%)" };
+// Every species stands on the same ground point of the frame; scaling the wear art around it keeps glasses on the eyes
+// (checked on composites of 6 species at stage 6; around the frame's centre they ride up to the forehead).
+const WEAR_ORIGIN = "50% 88%";
+// Drawn bottom to top.
+const LAYERS = ["body", "neck", "face", "hat"];
+const layer = { display: "block", width: "100%", height: "100%", objectFit: "contain" } as const;
 
 /**
- * The egg before the hatch; after it the species at its stage, playing one motion (the mood's when none is given).
+ * The egg before the hatch; after it the species at its stage, playing one motion (the mood's when none is given),
+ * with the worn items on top: the same frame, stage and motion, so they move with the PET.
  * Art: animated WebP, 240px, 24 frames, in public/pets/<species>/s<stage>/<motion>.webp (not precached by the PWA).
  * shortcut: animated WebP cannot be paused for prefers-reduced-motion and no still frames are rendered yet; add stills when they are.
+ * shortcut: a worn layer is its own animation and can start a few frames off the PET on a slow network; bake outfits into one file if it shows.
  */
-export function PetFigure({ species, stage, size, mood = "happy", hatched, motion }: Props) {
+export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, worn = [] }: Props) {
   // An unknown or not yet chosen species shows as the common owl.
-  const key = PET_SPECIES.some((s) => s.key === species) ? species : "cu";
+  const key = PET_SPECIES.find((s) => s.key === species)?.key ?? "cu";
   const step = Math.min(6, Math.max(1, stage));
+  const file = `s${step}/${motion ?? moodMotion(mood)}.webp`;
+  const items = hatched ? SHOP_ITEMS.filter((i) => worn.includes(i.key)).sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot)) : [];
   return (
-    <Box
-      component="img"
-      src={hatched ? `${BASE}/${key}/s${step}/${motion ?? moodMotion(mood)}.webp` : `${BASE}/egg/idle.webp`}
-      alt={hatched ? `${speciesName(key)}, giai đoạn ${STAGE_NAMES[step - 1]}` : "Quả trứng đang ấp"}
-      draggable={false}
-      loading="lazy"
-      decoding="async"
-      sx={{ display: "block", width: size, height: size, flex: "none", objectFit: "contain", transform: hatched ? CENTER.pet : CENTER.egg, filter: mood === "sad" ? "saturate(.45)" : undefined }}
-    />
+    <Box sx={{ position: "relative", width: size, height: size, flex: "none", transform: hatched ? CENTER.pet : CENTER.egg, filter: mood === "sad" ? "saturate(.45)" : undefined }}>
+      <Box
+        component="img"
+        src={hatched ? `${BASE}/${key}/${file}` : `${BASE}/egg/idle.webp`}
+        alt={hatched ? `${speciesName(key)}, giai đoạn ${STAGE_NAMES[step - 1]}` : "Quả trứng đang ấp"}
+        draggable={false}
+        loading="lazy"
+        decoding="async"
+        sx={layer}
+      />
+      {items.map((item) => (
+        <Box
+          key={item.key}
+          component="img"
+          src={`${BASE}/wear/${item.key}/${file}`}
+          alt={item.name}
+          draggable={false}
+          loading="lazy"
+          decoding="async"
+          sx={{ ...layer, position: "absolute", inset: 0, transformOrigin: WEAR_ORIGIN, transform: `scale(${WEAR_SCALE[key]?.[step - 1] ?? 1})` }}
+        />
+      ))}
+    </Box>
   );
 }
