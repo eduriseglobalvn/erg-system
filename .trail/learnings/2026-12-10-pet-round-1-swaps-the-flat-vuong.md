@@ -18,7 +18,7 @@ touches:
 - Hatch: a common egg's bar has 10 steps; each handed-in assignment scoring above 80% fills one step. Rarer eggs get longer bars once the egg shop exists.
 - Growth: each hand-in adds EXP = score out of 10 times 2; stage thresholds 0/200/600/1400/2800/5000 (thresholds are the agent's proposal, accepted by the owner).
 - Stage names: Mới nở, Nhí, Nhỡ, Thiếu niên, Trưởng thành, Hoàn chỉnh (avoids "Huyền thoại" clashing with the S rarity).
-- A hatched egg lets the student pick only among the 4 common species (cu, meo, tho, shiba) until the shop ships.
+- Owner, later on 11/12/2026: a hatched egg lets the student pick any of the 18 species, because without a shop there is no other way to get the rarer 14 (the first cut allowed only cu, meo, tho, shiba). A PET that already has a species keeps it.
 - Existing pets: 10 old species map to a new one (owl→cu, cat→meo, rabbit→tho, dog→shiba, fox→caotuyet, panda→gautrucdo, deer→huou, tiger→hotrang, lion→sutu, dragon→ronglua); the other 10 lose the species only and the student picks again. Name, seeds and stage are kept.
 - Seeds, fullness, sadness, leaving after 3 hungry days and the stage LP bonus stay as they are.
 - The ~270 MB of animated WebP goes into the frontend repo under public/pets, out of the PWA precache.
@@ -31,6 +31,7 @@ touches:
 - A second PET system beside the live one: doubles code and migrates data twice.
 
 ## Watch out
+- The renders do not centre their subject (headroom for jumps, shadow to the right): the figure component shifts the egg by -4%/-10% and a PET by -5%/-12%. Re-measure the opaque box if the art is re-rendered with another framing.
 - The design artifact holds two rule sets that contradict each other: the "PET v2" boards match the live code; the Shop/Eggs/Dex boards do not. Ask before taking numbers from either.
 - Streak days no longer add warmth or EXP, and a missed assignment no longer cools the egg; both are the agent's reading of the new rule, pending owner review.
 - The image source folder is a temp scratchpad; egg elements and clothing layers are not in the repo yet.

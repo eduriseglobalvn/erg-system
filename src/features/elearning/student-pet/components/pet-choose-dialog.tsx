@@ -1,14 +1,10 @@
 import { useState } from "react";
-import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { HATCH_WARMTH, PET_NAME_MAX, STARTER_SPECIES } from "@/features/elearning/student-pet/pet-model";
-import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
+import { HATCH_WARMTH, PET_NAME_MAX, PET_SPECIES } from "@/features/elearning/student-pet/pet-model";
 
 type Props = { open: boolean; pet: StudentPet; saving: boolean; onClose: () => void; onChoose: (species: string, name: string | null) => void };
 
@@ -24,14 +20,15 @@ function hatchSummary(stats: StudentPet["hatchStats"]): string {
  * has no 3D counterpart (the backend cleared it): the PET keeps its name, EXP and seeds.
  */
 export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props) {
-  const [species, setSpecies] = useState<string>(STARTER_SPECIES[0].key);
+  const [species, setSpecies] = useState<string>(PET_SPECIES[0].key);
   const [name, setName] = useState(pet.name ?? "");
-  const chosen = STARTER_SPECIES.find((s) => s.key === species) ?? STARTER_SPECIES[0];
+  const chosen = PET_SPECIES.find((s) => s.key === species) ?? PET_SPECIES[0];
   // A name or EXP before any choice means the old species was retired, not a fresh hatch.
   const again = Boolean(pet.name) || pet.growth > 0;
   return (
     <ErgDialog
       open={open}
+      maxWidth="md"
       onClose={onClose}
       title={again ? "PET có hình mới, chọn lại loài nhé" : "Trứng nở rồi!"}
       description={again
@@ -39,32 +36,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
         : `${hatchSummary(pet.hatchStats)} Chọn bạn đồng hành, chọn rồi thì không đổi được.`}
       actions={<ErgButton loading={saving} onClick={() => onChoose(species, name.trim() || null)}>Chọn {chosen.name.toLowerCase()}</ErgButton>}
     >
-      <Box role="radiogroup" aria-label="Loài PET" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" }, gap: 1 }}>
-        {STARTER_SPECIES.map((s) => {
-          const selected = s.key === species;
-          return (
-            <ButtonBase
-              key={s.key}
-              role="radio"
-              aria-checked={selected}
-              onClick={() => setSpecies(s.key)}
-              sx={{
-                flexDirection: "column",
-                gap: 0.5,
-                py: 1,
-                borderRadius: `${tokens.radius.card}px`,
-                border: "1px solid",
-                borderColor: selected ? "primary.main" : "divider",
-                bgcolor: selected ? tokens.color.primarySofter : "background.paper",
-                boxShadow: selected ? tokens.shadow.focus : "none",
-              }}
-            >
-              <PetFigure hatched species={s.key} stage={again ? pet.stage : 1} size={96} />
-              <Typography variant="body2" sx={{ fontWeight: selected ? tokens.type.label.fontWeight : undefined }}>{s.name}</Typography>
-            </ButtonBase>
-          );
-        })}
-      </Box>
+      <PetSpeciesPicker value={species} onChange={setSpecies} stage={again ? pet.stage : 1} size={80} />
       <Stack sx={{ mt: 2 }}>
         <ErgTextField
           label="Đặt tên (không bắt buộc)"
