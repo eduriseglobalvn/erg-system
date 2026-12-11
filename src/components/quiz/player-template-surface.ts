@@ -6,7 +6,7 @@ export type QuizBackgroundTone = "soft-blue" | "paper" | "contrast";
 
 type ToneSurface = { background: string; card: string; text: string; muted: string; border: string };
 
-// A teacher-picked quiz look is a fixed design: it keeps these light-palette colours under every student scheme.
+// A teacher-picked page tone is a light design: it applies under the light scheme only (QuizThemeSurface drops it otherwise).
 export const quizThemeToneSurface: Record<QuizBackgroundTone, ToneSurface> = {
   "soft-blue": {
     background: `linear-gradient(165deg, ${ergLightColor.primarySoft} 0%, ${ergLightColor.surface} 100%)`,
