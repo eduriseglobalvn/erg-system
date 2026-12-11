@@ -6,7 +6,7 @@ import Typography from "@mui/material/Typography";
 import type { StudentDiscussionFeedPost } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { getPostCommentCount } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getPostTitle, getReactionTotal, type DiscussionListFilter } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
-import { SubjectTag, ThreadAvatar, ThreadStats, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { SubjectTag, TeacherBadge, ThreadAvatar, ThreadStats, teacherNameSx, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -92,7 +92,11 @@ function ThreadRow({ onOpen, post, selected }: { onOpen: () => void; post: Stude
         <Typography variant="subtitle2" sx={{ color: color.text }}>{getPostTitle(post)}</Typography>
         <Box sx={{ alignItems: "center", color: color.textMuted, display: "flex", flexWrap: "wrap", gap: 1 }}>
           {post.subject ? <SubjectTag label={post.subject} /> : null}
-          <Typography variant="caption" sx={{ color: "inherit" }}>{post.authorName} · {post.createdAtLabel.replace(/ \d{2}:\d{2}$/, "")}</Typography>
+          {post.authorIsTeacher ? <TeacherBadge /> : null}
+          <Typography variant="caption" sx={{ color: "inherit" }}>
+            <Box component="span" sx={post.authorIsTeacher ? { ...teacherNameSx, fontWeight: "fontWeightBold" } : undefined}>{post.authorName}</Box>
+            {" · "}{post.createdAtLabel.replace(/ \d{2}:\d{2}$/, "")}
+          </Typography>
         </Box>
         <ThreadStats hearts={getReactionTotal(post.reactions)} replies={getPostCommentCount(post)} solved={Boolean(post.acceptedReplyId)} />
       </Box>

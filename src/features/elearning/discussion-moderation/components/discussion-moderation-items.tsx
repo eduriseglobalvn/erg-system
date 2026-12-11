@@ -16,6 +16,7 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { loadModerationComments } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
+import { TeacherBadge, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { DELETED_COMMENT_LABEL, mergeCommentPage } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import type {
@@ -27,16 +28,16 @@ import type {
 
 export type ModerationAction = { kind: "hide" | "show" | "delete"; targetType: ModerationTargetType; targetId: string };
 type OnAction = (action: ModerationAction) => void;
-/** Sends a teacher reply under the root comment `parentId`; resolves when saved (the feed then reloads). */
-export type OnReply = (postId: string, parentId: string, content: string) => Promise<unknown>;
+/** Sends a teacher reply to the post (no parentId) or under a comment; resolves when saved (the feed then reloads). */
+export type OnReply = (postId: string, parentId: string | undefined, content: string) => Promise<unknown>;
 
-/** "Trả lời" under a student comment opens a small box; the reply is posted under the root comment. */
-function TeacherReplyBox({ onReply, parentId, postId }: { onReply: OnReply; parentId: string; postId: string }) {
+/** "Trả lời" opens a small box; a reply to a nested reply is posted under its root comment by the server. */
+function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: { label?: string; onReply: OnReply; parentId?: string; postId: string }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   if (!open) {
-    return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, ml: 5, px: 0.5, typography: "caption" }}>Trả lời</Button>;
+    return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, ml: parentId ? 5 : 0, px: 0.5, typography: "caption" }}>{label}</Button>;
   }
   async function send() {
     const content = text.trim();
@@ -53,7 +54,7 @@ function TeacherReplyBox({ onReply, parentId, postId }: { onReply: OnReply; pare
     }
   }
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1, pl: { xs: 3, sm: 5 } }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1, pl: parentId ? { xs: 3, sm: 5 } : 0 }}>
       <ErgTextField autoFocus compact multiline maxRows={6} onChange={(event) => setText(event.target.value)} placeholder="Viết câu trả lời..." slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={text} />
       <ErgButton disabled={!text.trim()} loading={sending} onClick={() => void send()} size="small" variant="outlined">Gửi</ErgButton>
       <Button disabled={sending} size="small" variant="text" onClick={() => setOpen(false)}>Huỷ</Button>
@@ -80,10 +81,11 @@ function ItemMenu({ hidden, onAction, targetId, targetType }: { hidden: boolean;
   );
 }
 
-function AuthorLine({ name, createdAt, hidden, variant }: { name: string | null; createdAt: string | null; hidden: boolean; variant: "subtitle2" | "caption" }) {
+export function AuthorLine({ name, createdAt, hidden, teacher, variant }: { name: string | null; createdAt: string | null; hidden: boolean; teacher: boolean; variant: "subtitle2" | "caption" }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", minWidth: 0, rowGap: 0.5 }}>
-      <Typography variant={variant} sx={{ color: "text.primary" }}>{name || "Học viên"}</Typography>
+      <Typography variant={variant} sx={teacher ? { ...teacherNameSx, fontWeight: "fontWeightBold" } : { color: "text.primary" }}>{name || (teacher ? "Giáo viên" : "Học viên")}</Typography>
+      {teacher ? <TeacherBadge /> : null}
       <Typography variant="caption" sx={{ color: "text.secondary" }}>{formatDateTimeVi(createdAt)}</Typography>
       {hidden ? <ErgStatusChip label="Đã ẩn" tone="warning" /> : null}
     </Stack>
@@ -101,7 +103,7 @@ function Entry({ item, menu, nested, children }: {
       <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", opacity: item.hidden ? 0.55 : 1 }}>
         <Avatar sx={{ height: 32, width: 32, typography: "caption" }}>{item.authorInitials || "HV"}</Avatar>
         <Box sx={{ bgcolor: "action.hover", borderRadius: `${ergEnterpriseTokens.radius.card}px`, flex: 1, minWidth: 0, px: 1.5, py: 1 }}>
-          <AuthorLine name={item.authorName} createdAt={item.createdAt} hidden={item.hidden} variant="caption" />
+          <AuthorLine name={item.authorName} createdAt={item.createdAt} hidden={item.hidden} teacher={item.authorIsTeacher} variant="caption" />
           {item.deleted ? (
             <Typography variant="body2" sx={{ color: "text.secondary", fontStyle: "italic" }}>{DELETED_COMMENT_LABEL}</Typography>
           ) : (
@@ -121,7 +123,7 @@ function LoadMoreButton({ busy, label, onClick }: { busy: boolean; label: string
 
 type ReplyPage = { hasMore: boolean; items: Array<ModerationComment | ModerationReply> };
 
-/** One student post with its two comment levels; hidden items stay visible here, dimmed and flagged "Đã ẩn". Older pages load on demand. */
+/** One question thread with its two comment levels; hidden items stay visible here, dimmed and flagged "Đã ẩn". Older pages load on demand. */
 export function ModerationPostCard({ portal, post, onAction, onReply }: { portal: GraphQlPortal; post: ModerationPost; onAction: OnAction; onReply: OnReply }) {
   const [comments, setComments] = useState<readonly ModerationComment[]>(post.comments);
   const [hasMoreComments, setHasMoreComments] = useState(post.hasMoreComments);
@@ -162,12 +164,13 @@ export function ModerationPostCard({ portal, post, onAction, onReply }: { portal
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", opacity: post.hidden ? 0.55 : 1 }}>
         <Avatar>{post.authorInitials || "HV"}</Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <AuthorLine name={post.authorName} createdAt={post.createdAt} hidden={post.hidden} variant="subtitle2" />
+          <AuthorLine name={post.authorName} createdAt={post.createdAt} hidden={post.hidden} teacher={post.authorIsTeacher} variant="subtitle2" />
           {post.title && post.title !== post.content ? <Typography variant="subtitle1" sx={{ mt: 1 }}>{post.title}</Typography> : null}
           <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: "pre-line", wordBreak: "break-word" }}>{post.content}</Typography>
         </Box>
         <ItemMenu hidden={post.hidden} onAction={onAction} targetId={post.id} targetType="POST" />
       </Stack>
+      <Box sx={{ mt: 1 }}><TeacherReplyBox label="Trả lời câu hỏi" onReply={onReply} postId={post.id} /></Box>
       {comments.length || hasMoreComments ? (
         <Stack spacing={1.25} sx={{ mt: 2 }}>
           {hasMoreComments ? <LoadMoreButton busy={busyKey === ""} label="Xem thêm bình luận" onClick={() => void loadMore()} /> : null}
@@ -181,7 +184,9 @@ export function ModerationPostCard({ portal, post, onAction, onReply }: { portal
                   <Stack spacing={1} sx={{ mt: 1 }}>
                     {hasMoreReplies ? <LoadMoreButton busy={busyKey === comment.id} label="Xem thêm phản hồi" onClick={() => void loadMore(comment.id)} /> : null}
                     {replies.map((reply) => (
-                      <Entry key={reply.id} item={reply} nested menu={<ItemMenu hidden={reply.hidden} onAction={onAction} targetId={reply.id} targetType="COMMENT" />} />
+                      <Entry key={reply.id} item={reply} nested menu={<ItemMenu hidden={reply.hidden} onAction={onAction} targetId={reply.id} targetType="COMMENT" />}>
+                        {reply.deleted ? null : <TeacherReplyBox onReply={onReply} parentId={reply.id} postId={post.id} />}
+                      </Entry>
                     ))}
                   </Stack>
                 ) : null}

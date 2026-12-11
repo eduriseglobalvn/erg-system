@@ -14,7 +14,7 @@ import type { StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/
 import { getPostCommentCount } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getPostTitle, getReactionTotal } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
 import { ThreadReplies } from "@/features/elearning/student-dashboard/components/student-discussion-replies";
-import { HeartButton, SubjectTag, ThreadAvatar, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { HeartButton, SubjectTag, TeacherBadge, ThreadAvatar, teacherNameSx, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { color } = ergEnterpriseTokens;
@@ -123,10 +123,11 @@ export function ThreadDetail({ onBack, onCommentReaction, onLoadMore, onPostReac
           <ThreadAvatar initials={post.authorInitials} tone={post.mine ? "me" : "neutral"} />
           <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.75, minWidth: 0 }}>
             <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-              <Typography variant="subtitle2">
+              <Typography variant="subtitle2" sx={post.authorIsTeacher ? teacherNameSx : undefined}>
                 {post.authorName}
                 {post.mine ? <Box component="span" sx={{ display: { md: "none" } }}> (bạn)</Box> : null}
               </Typography>
+              {post.authorIsTeacher ? <TeacherBadge /> : null}
               {post.mine ? <Box component="span" sx={{ bgcolor: color.primary, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: color.surface, display: { xs: "none", md: "inline" }, px: 0.75, typography: "caption", fontWeight: "fontWeightBold" }}>Bạn</Box> : null}
               <Typography variant="caption" sx={{ color: color.textMuted }}>· {post.createdAtLabel}</Typography>
             </Box>

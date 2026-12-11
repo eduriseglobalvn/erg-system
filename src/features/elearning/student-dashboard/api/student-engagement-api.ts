@@ -114,7 +114,8 @@ export async function createStudentDiscussion(input: CreateStudentDiscussionInpu
     tenantId: input.tenantId ?? undefined,
     variables: { input },
   });
-  return validateResponse(response, hasObjectField("createStudentDiscussion", "id"), "elearning.discussion-create").createStudentDiscussion;
+  validateResponse(response, hasObjectField("createStudentDiscussion", "id"), "elearning.discussion-create");
+  return response.createStudentDiscussion;
 }
 
 export async function followStudentDiscussion(input: FollowStudentDiscussionInput, signal?: AbortSignal) {
@@ -138,7 +139,8 @@ export async function replyStudentDiscussion(input: ReplyStudentDiscussionInput,
     tenantId: input.tenantId ?? undefined,
     variables: { input },
   });
-  return validateResponse(response, hasObjectField("replyStudentDiscussion", "id"), "elearning.discussion-reply").replyStudentDiscussion;
+  validateResponse(response, hasObjectField("replyStudentDiscussion", "id"), "elearning.discussion-reply");
+  return response.replyStudentDiscussion;
 }
 
 export async function setStudentDiscussionReaction(input: SetStudentDiscussionReactionInput, signal?: AbortSignal) {
@@ -184,6 +186,7 @@ function mapPost(post: ElearningStudentDiscussionFeedQuery["elearning"]["discuss
     attachments: mapAttachments(post.attachmentIds),
     authorId: post.authorId || undefined,
     authorInitials: post.authorInitials || initials(post.authorName),
+    authorIsTeacher: post.authorIsTeacher,
     authorName: post.authorName || "Học viên",
     className: post.className || post.academicClassId || "",
     comments: post.comments.map(mapComment),
@@ -208,6 +211,7 @@ function mapComment(comment: ElearningStudentDiscussionFeedQuery["elearning"]["d
   return {
     attachments: mapAttachments(comment.attachmentIds),
     authorInitials: comment.authorInitials || initials(comment.authorName),
+    authorIsTeacher: comment.authorIsTeacher,
     authorName: comment.authorName || "Học viên",
     content: comment.content || "",
     createdAtLabel: formatRelativeDate(createdAtMs),
@@ -220,6 +224,7 @@ function mapComment(comment: ElearningStudentDiscussionFeedQuery["elearning"]["d
     replies: comment.replies.map((reply) => ({
       attachments: mapAttachments(reply.attachmentIds),
       authorInitials: reply.authorInitials || initials(reply.authorName),
+      authorIsTeacher: reply.authorIsTeacher,
       authorName: reply.authorName || "Học viên",
       content: reply.content || "",
       createdAtLabel: formatRelativeDate(toTimestamp(reply.createdAt)),

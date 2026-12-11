@@ -22,6 +22,18 @@ export function SubjectTag({ label }: { label: string }) {
   );
 }
 
+/** "Giáo viên" pill next to a teacher's or admin's name, so their answers stand out from students'. */
+export function TeacherBadge() {
+  return (
+    <Typography component="span" sx={{ bgcolor: color.primary, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: color.surface, px: 1, py: 0.25, typography: "caption", fontWeight: "fontWeightBold", whiteSpace: "nowrap" }}>
+      Giáo viên
+    </Typography>
+  );
+}
+
+/** Teacher names read in the primary colour. */
+export const teacherNameSx = { color: color.primary } as const;
+
 export function ThreadAvatar({ initials, size = 36, tone = "neutral" }: { initials: string; size?: number; tone?: "neutral" | "me" | "teacher" }) {
   const palette = tone === "me" ? { bg: color.primary, fg: color.surface } : tone === "teacher" ? { bg: statusTint.success.bg, fg: statusTint.success.color } : { bg: statusTint.neutral.bg, fg: statusTint.neutral.color };
   return <Avatar sx={{ bgcolor: palette.bg, color: palette.fg, height: size, typography: "caption", fontWeight: "fontWeightBold", width: size }}>{initials}</Avatar>;
