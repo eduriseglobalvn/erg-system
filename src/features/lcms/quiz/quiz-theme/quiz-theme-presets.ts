@@ -1,7 +1,7 @@
 import { amber, blue, deepOrange, deepPurple, green, orange } from "@mui/material/colors";
 
 import type { QuizPlayerTemplate } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergLightColor, ergLightTint } from "@/themes/erg-color-schemes";
 
 type QuizThemeValues = Pick<
   QuizPlayerTemplate,
@@ -15,8 +15,8 @@ export type QuizPlayerThemePreset = { id: string; group: QuizThemeGroup; values:
 const base: QuizThemeValues = {
   layout: "classic",
   backgroundTone: "soft-blue",
-  accentColor: t.color.primary,
-  highlightColor: t.color.primarySofter,
+  accentColor: ergLightColor.primary,
+  highlightColor: ergLightColor.primarySofter,
   playerSize: "standard",
   roundedCorners: true,
   textLabels: true,
@@ -27,13 +27,13 @@ const base: QuizThemeValues = {
 // ERG tokens where one fits; MUI's named palette for hues the ERG tokens do not have.
 export const quizThemePresets = [
   { id: "erg-blue", group: "default", values: base },
-  { id: "sky", group: "school", values: { ...base, layout: "focus", playerSize: "wide", highlightColor: t.color.primarySoft } },
-  { id: "grid-paper", group: "school", values: { ...base, backgroundTone: "paper", accentColor: t.statusTint.warning.color, highlightColor: orange[50], roundedCorners: false } },
+  { id: "sky", group: "school", values: { ...base, layout: "focus", playerSize: "wide", highlightColor: ergLightColor.primarySoft } },
+  { id: "grid-paper", group: "school", values: { ...base, backgroundTone: "paper", accentColor: ergLightTint.warning.color, highlightColor: orange[50], roundedCorners: false } },
   { id: "chalkboard", group: "school", values: { ...base, backgroundTone: "contrast", accentColor: amber[300], highlightColor: green[900] } },
-  { id: "exam-room", group: "exam", values: { ...base, layout: "split", backgroundTone: "paper", accentColor: t.color.text, highlightColor: t.color.divider, roundedCorners: false, soundEffect: "off" } },
+  { id: "exam-room", group: "exam", values: { ...base, layout: "split", backgroundTone: "paper", accentColor: ergLightColor.text, highlightColor: ergLightColor.divider, roundedCorners: false, soundEffect: "off" } },
   { id: "night", group: "dark", values: { ...base, backgroundTone: "contrast", accentColor: blue[300], highlightColor: blue[900], playerSize: "wide" } },
   { id: "summer", group: "fun", values: { ...base, layout: "focus", backgroundTone: "paper", accentColor: deepOrange[700], highlightColor: deepOrange[50] } },
-  { id: "forest", group: "school", values: { ...base, accentColor: t.color.success, highlightColor: t.statusTint.success.bg } },
+  { id: "forest", group: "school", values: { ...base, accentColor: ergLightColor.success, highlightColor: ergLightTint.success.bg } },
   { id: "lavender", group: "fun", values: { ...base, layout: "focus", accentColor: deepPurple[400], highlightColor: deepPurple[50] } },
 ] as const satisfies readonly QuizPlayerThemePreset[];
 

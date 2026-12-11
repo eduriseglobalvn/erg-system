@@ -605,6 +605,21 @@ export type ElearningMarkQuestionThreadReadMutationVariables = Exact<{
 
 export type ElearningMarkQuestionThreadReadMutation = { readonly markStudentQuestionThreadRead: boolean };
 
+export type ElearningMyThemeQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningMyThemeQuery = { readonly elearning: { readonly myTheme: string } };
+
+export type ElearningSetMyThemeMutationVariables = Exact<{
+  theme: string;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningSetMyThemeMutation = { readonly setMyTheme: string };
+
 export type StudentPetFieldsFragment = { readonly warmth: number, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null };
 
 export type ElearningMyPetQueryVariables = Exact<{

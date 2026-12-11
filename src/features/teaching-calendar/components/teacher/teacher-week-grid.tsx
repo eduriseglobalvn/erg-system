@@ -1,13 +1,13 @@
 import type { MouseEvent } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import { alpha } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 
 import type { TeachingCalendarEvent } from "../../api/teaching-calendar-workspace-types";
 import { schoolPlainName } from "../../domain/schedule-copy";
 import { eventBox, eventTone, GRID, hourLabel, hourRange, type EventTone } from "../../domain/teacher-week-model";
 import { CARD, LEAVE, SEMIBOLD, SIZE, t } from "./teacher-board-styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const stripe = `repeating-linear-gradient(135deg, ${t.color.surfaceMuted} 0 6px, ${t.schedule.neutral.bg} 6px 12px)`;
@@ -72,7 +72,7 @@ export function TeacherWeekGrid({ days, events, hasAssistant, leave, newBatchIds
           ))}
         </Box>
         {days.map((day) => (
-          <Box key={day} sx={{ bgcolor: day === today ? alpha(t.color.primary, 0.03) : undefined, borderLeft: `1px solid ${t.color.divider}`, position: "relative" }}>
+          <Box key={day} sx={{ bgcolor: day === today ? ergAlpha(t.color.primary, 0.03) : undefined, borderLeft: `1px solid ${t.color.divider}`, position: "relative" }}>
             {events.filter((event) => event.date === day).map((event) => {
               const cancelled = event.status === "CANCELLED";
               const assistant = event.myRole === "ASSISTANT";

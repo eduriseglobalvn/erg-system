@@ -165,7 +165,7 @@ export function StatusChip({ label, status }: { label: string; status: StudentAs
 
 export function EmptyPanel({ description, title }: { description: string; title: string }) {
   return (
-    <Paper sx={{ ...elevatedPaperSx, p: 2.2, bgcolor: "#F9FAFD" }}>
+    <Paper sx={{ ...elevatedPaperSx, p: 2.2, bgcolor: "background.default" }}>
       <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{title}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{description}</Typography>
     </Paper>

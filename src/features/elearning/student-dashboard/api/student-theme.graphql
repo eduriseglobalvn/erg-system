@@ -1,0 +1,9 @@
+query ElearningMyTheme($tenantId: String) {
+  elearning {
+    myTheme(tenantId: $tenantId)
+  }
+}
+
+mutation ElearningSetMyTheme($theme: String!, $tenantId: String) {
+  setMyTheme(theme: $theme, tenantId: $tenantId)
+}

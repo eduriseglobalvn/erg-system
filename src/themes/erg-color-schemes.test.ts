@@ -1,0 +1,41 @@
+import { getContrastRatio } from "@mui/material/styles";
+import { describe, expect, it } from "vitest";
+import { ERG_SCHEME_IDS, ergAlpha, ergSchemeCssVars, ergSchemes } from "./erg-color-schemes";
+import { createErgTheme } from "./erg-enterprise-theme";
+import { ergEnterpriseTokens } from "./erg-enterprise-tokens";
+
+describe("ERG colour schemes", () => {
+  it("renders light where no scheme is set: every themed token falls back to the light value", () => {
+    expect(ergEnterpriseTokens.color.primary).toBe("var(--erg-color-primary, #0071E3)");
+    expect(ergEnterpriseTokens.statusTint.error.bg).toBe("var(--erg-tint-error-bg, #FFEDEA)");
+    expect(ergSchemeCssVars("light")).toEqual({});
+  });
+
+  it("emits every token of a scheme, with channel twins for solid colours", () => {
+    const vars = ergSchemeCssVars("warm");
+    expect(vars["--erg-color-surface"]).toBe("#28231F");
+    expect(vars["--erg-color-surface-rgb"]).toBe("40 35 31");
+    expect(vars["--erg-color-successSoft-rgb"]).toBeUndefined();
+    expect(Object.keys(vars).filter((name) => name.startsWith("--erg-color-") && !name.endsWith("-rgb"))).toHaveLength(Object.keys(ergEnterpriseTokens.color).length);
+  });
+
+  it("ergAlpha follows the scheme for tokens and matches MUI alpha for plain colours", () => {
+    expect(ergAlpha(ergEnterpriseTokens.color.primary, 0.5)).toBe("rgb(var(--erg-color-primary-rgb, 0 113 227) / 0.5)");
+    expect(ergAlpha("#0071E3", 0.5)).toBe("rgba(0, 113, 227, 0.5)");
+  });
+
+  it.each(ERG_SCHEME_IDS)("%s keeps text readable (WCAG AA) on cards and on the primary button", (id) => {
+    const c = ergSchemes[id].color;
+    for (const ink of [c.text, c.textSecondary, c.textMuted]) expect(getContrastRatio(ink, c.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
+    for (const tint of Object.values(ergSchemes[id].statusTint)) expect(getContrastRatio(tint.color, tint.bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("builds a dark MUI theme for dark schemes and reuses it", () => {
+    const night = createErgTheme("night");
+    expect(night.palette.mode).toBe("dark");
+    expect(night.palette.background.paper).toBe("#1A263C");
+    expect(createErgTheme("night")).toBe(night);
+    expect(createErgTheme("sepia").palette.mode).toBe("light");
+  });
+});

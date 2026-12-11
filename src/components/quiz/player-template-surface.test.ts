@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { playerTemplateToSurfaceVars, quizThemeToneSurface } from "@/components/quiz/player-template-surface";
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergLightColor } from "@/themes/erg-color-schemes";
 
 describe("playerTemplateToSurfaceVars", () => {
   it("returns no vars without a template", () => {
@@ -12,16 +12,16 @@ describe("playerTemplateToSurfaceVars", () => {
   it("maps the accent colour and picks a readable text colour on it", () => {
     const light = playerTemplateToSurfaceVars({ accentColor: "#FFE082" });
     expect(light["--quiz-accent"]).toBe("#FFE082");
-    expect(light["--quiz-accent-contrast"]).toBe(t.color.text);
+    expect(light["--quiz-accent-contrast"]).toBe(ergLightColor.text);
     const dark = playerTemplateToSurfaceVars({ accentColor: "#0071E3" });
     expect(dark["--quiz-accent"]).toBe("#0071E3");
-    expect(dark["--quiz-accent-contrast"]).toBe(t.color.surface);
+    expect(dark["--quiz-accent-contrast"]).toBe(ergLightColor.surface);
   });
 
   it("maps the highlight colour with its own readable text colour", () => {
     const vars = playerTemplateToSurfaceVars({ highlightColor: "#1B5E20" });
     expect(vars["--quiz-highlight"]).toBe("#1B5E20");
-    expect(vars["--quiz-highlight-contrast"]).toBe(t.color.surface);
+    expect(vars["--quiz-highlight-contrast"]).toBe(ergLightColor.surface);
   });
 
   it("maps the background tone through the tone table", () => {

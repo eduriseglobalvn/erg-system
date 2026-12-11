@@ -11,7 +11,7 @@ import Rating from "@mui/material/Rating";
 import Typography from "@mui/material/Typography";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
   const totalStudents = school.studentStats?.total ?? school.studentCount ?? 0;
@@ -25,7 +25,7 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
     {
       helper: "Tài khoản đã đồng bộ",
       icon: <GroupsRoundedIcon sx={{ fontSize: 20 }} />,
-      iconBg: alpha(ergEnterpriseTokens.color.primary, 0.08),
+      iconBg: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
       iconColor: ergEnterpriseTokens.color.primary,
       label: "Học sinh",
       value: totalStudents,
@@ -41,7 +41,7 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
     {
       helper: "Trong năm học hiện tại",
       icon: <MenuBookRoundedIcon sx={{ fontSize: 20 }} />,
-      iconBg: alpha(ergEnterpriseTokens.color.success, 0.12),
+      iconBg: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
       iconColor: "#15803D",
       label: "Môn đăng ký",
       value: school.subjects.length,
@@ -49,7 +49,7 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
     {
       helper: atRisk ? "Cần giáo viên lưu ý" : "Tất cả học sinh ổn định",
       icon: <WarningAmberRoundedIcon sx={{ fontSize: 20 }} />,
-      iconBg: atRisk ? alpha(ergEnterpriseTokens.color.warning, 0.12) : alpha(ergEnterpriseTokens.color.success, 0.12),
+      iconBg: atRisk ? ergAlpha(ergEnterpriseTokens.color.warning, 0.12) : ergAlpha(ergEnterpriseTokens.color.success, 0.12),
       iconColor: atRisk ? "#B45309" : "#15803D",
       label: "Cần hỗ trợ",
       value: atRisk,
@@ -59,21 +59,21 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
   const healthItems = [
     {
       barColor: ergEnterpriseTokens.color.success,
-      bgBar: alpha(ergEnterpriseTokens.color.success, 0.12),
+      bgBar: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
       label: "Đang học ổn định",
       percent: percentOf(activeStudents),
       value: activeStudents,
     },
     {
       barColor: ergEnterpriseTokens.color.warning,
-      bgBar: alpha(ergEnterpriseTokens.color.warning, 0.12),
+      bgBar: ergAlpha(ergEnterpriseTokens.color.warning, 0.12),
       label: "Cần giáo viên hỗ trợ",
       percent: percentOf(atRisk),
       value: atRisk,
     },
     {
       barColor: ergEnterpriseTokens.color.primary,
-      bgBar: alpha(ergEnterpriseTokens.color.primary, 0.12),
+      bgBar: ergAlpha(ergEnterpriseTokens.color.primary, 0.12),
       label: "Đã đủ hồ sơ học vụ",
       percent: percentOf(profileComplete),
       value: profileComplete,
@@ -226,7 +226,7 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
                     <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
                       <Avatar
                         sx={{
-                          bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                          bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                           color: ergEnterpriseTokens.color.primary,
                           fontSize: "0.75rem",
                           fontWeight: 600,

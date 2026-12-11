@@ -22,7 +22,7 @@ import { useSchoolManagementContext } from "@/features/lcms/school-management/co
 import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
 import type { SchoolClass, StudentImportRow } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export default function SchoolClassesScreen() {
   const { addClasses, selectedSchool } = useSchoolManagementContext();
@@ -60,7 +60,7 @@ export default function SchoolClassesScreen() {
           sx={{
             bgcolor: ergEnterpriseTokens.color.primary,
             borderRadius: "10px",
-            boxShadow: `0 2px 8px ${alpha(ergEnterpriseTokens.color.primary, 0.28)}`,
+            boxShadow: `0 2px 8px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.28)}`,
             color: "#FFFFFF",
             fontSize: "0.85rem",
             fontWeight: 600,
@@ -71,7 +71,7 @@ export default function SchoolClassesScreen() {
             transition: "all 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
             "&:hover": {
               bgcolor: ergEnterpriseTokens.color.primaryHover,
-              boxShadow: `0 4px 14px ${alpha(ergEnterpriseTokens.color.primary, 0.38)}`,
+              boxShadow: `0 4px 14px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.38)}`,
             },
             "&:active": {
               bgcolor: ergEnterpriseTokens.color.primaryHover,
@@ -87,7 +87,7 @@ export default function SchoolClassesScreen() {
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, mb: 2.5 }}>
         <ClassMetricCard
           icon={<ClassRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.primary, 0.08)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
           iconColor={ergEnterpriseTokens.color.primary}
           label="Tổng số lớp"
           value={selectedSchool.classes.length}
@@ -95,7 +95,7 @@ export default function SchoolClassesScreen() {
         />
         <ClassMetricCard
           icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.success, 0.12)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.12)}
           iconColor="#15803D"
           label="Tổng sĩ số"
           value={totalStudents}
@@ -169,7 +169,7 @@ export default function SchoolClassesScreen() {
                   bgcolor: "#FFFFFF",
                   "& fieldset": {
                     borderColor: ergEnterpriseTokens.color.primary,
-                    boxShadow: `0 0 0 3px ${alpha(ergEnterpriseTokens.color.primary, 0.15)}`,
+                    boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
                   },
                 },
               },
@@ -201,7 +201,7 @@ export default function SchoolClassesScreen() {
                     key={item.id}
                     sx={{
                       transition: "background-color 0.12s ease",
-                      "&:hover": { bgcolor: `${alpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
+                      "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
                     }}
                   >
                     {/* Class Name */}
@@ -209,7 +209,7 @@ export default function SchoolClassesScreen() {
                       <Box sx={{ alignItems: "center", display: "inline-flex", gap: 1 }}>
                         <Box
                           sx={{
-                            bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                             borderRadius: "7px",
                             color: ergEnterpriseTokens.color.primary,
                             fontSize: "0.825rem",
@@ -275,8 +275,8 @@ export default function SchoolClassesScreen() {
                       <Box
                         sx={{
                           alignItems: "center",
-                          bgcolor: isActive ? alpha(ergEnterpriseTokens.color.success, 0.12) : "rgba(0, 0, 0, 0.05)",
-                          border: `1px solid ${isActive ? "${alpha(ergEnterpriseTokens.color.success, 0.22)}" : "rgba(0, 0, 0, 0.1)"}`,
+                          bgcolor: isActive ? ergAlpha(ergEnterpriseTokens.color.success, 0.12) : "rgba(0, 0, 0, 0.05)",
+                          border: `1px solid ${isActive ? "${ergAlpha(ergEnterpriseTokens.color.success, 0.22)}" : "rgba(0, 0, 0, 0.1)"}`,
                           borderRadius: "9999px",
                           color: isActive ? "#15803D" : ergEnterpriseTokens.color.textMuted,
                           display: "inline-flex",

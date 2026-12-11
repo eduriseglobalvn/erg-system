@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { MyTeachingMonth } from "../../api/timekeeping-teaching-api";
 import { MyTeachingPage } from "./my-teaching-page";
 
@@ -27,7 +28,7 @@ describe("MyTeachingPage (desktop)", () => {
     expect(screen.getByText("Bảng công tháng 10 đang chờ bạn xác nhận · hạn 16/11")).toBeInTheDocument();
     expect(screen.getByText("tháng 10 · 1 trường")).toBeInTheDocument();
     expect(screen.getByText("05–09")).toBeInTheDocument();
-    expect(screen.getAllByText("4")[0]).toHaveStyle({ backgroundColor: "#FFEDEA" });
+    expect(screen.getAllByText("4")[0]).toHaveStyle({ backgroundColor: ergEnterpriseTokens.statusTint.error.bg });
     expect(screen.getByText("2 tiết")).toBeInTheDocument();
     expect(screen.getByText("Báo giảng ngay ›")).toBeInTheDocument();
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);

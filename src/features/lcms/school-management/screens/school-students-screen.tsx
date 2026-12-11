@@ -10,7 +10,7 @@ import { useSchoolManagementContext } from "@/features/lcms/school-management/co
 import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
 import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export default function SchoolStudentsScreen() {
   const { selectedSchool } = useSchoolManagementContext();
@@ -41,7 +41,7 @@ export default function SchoolStudentsScreen() {
             sx={{
               bgcolor: ergEnterpriseTokens.color.primary,
               borderRadius: "10px",
-              boxShadow: `0 2px 8px ${alpha(ergEnterpriseTokens.color.primary, 0.28)}`,
+              boxShadow: `0 2px 8px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.28)}`,
               color: "#FFFFFF",
               fontSize: "0.85rem",
               fontWeight: 600,
@@ -52,7 +52,7 @@ export default function SchoolStudentsScreen() {
               transition: "all 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
               "&:hover": {
                 bgcolor: ergEnterpriseTokens.color.primaryHover,
-                boxShadow: `0 4px 14px ${alpha(ergEnterpriseTokens.color.primary, 0.38)}`,
+                boxShadow: `0 4px 14px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.38)}`,
               },
               "&:active": {
                 bgcolor: ergEnterpriseTokens.color.primaryHover,

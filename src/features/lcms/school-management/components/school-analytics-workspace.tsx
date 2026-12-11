@@ -17,7 +17,7 @@ import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { alpha } from "@mui/material/styles";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 
 export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) {
   const summary = summarizeSchool(school);
@@ -83,7 +83,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
         <AnalyticsMetricCard
           detail="Đang theo học tại trường"
           icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.primary, 0.08)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
           iconColor={ergEnterpriseTokens.color.primary}
           label="Học sinh"
           value={summary.studentCount}
@@ -99,7 +99,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
         <AnalyticsMetricCard
           detail="Môn đã được cấu hình"
           icon={<MenuBookRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.success, 0.12)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.12)}
           iconColor="#15803D"
           label="Môn học"
           value={summary.subjectCount}
@@ -107,7 +107,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
         <AnalyticsMetricCard
           detail={summary.averageScore === null ? "Chưa có bài được chấm" : `${summary.scoredStudentCount} học sinh có điểm`}
           icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={alpha(ergEnterpriseTokens.color.warning, 0.12)}
+          iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
           iconColor="#B45309"
           label="Điểm trung bình"
           value={summary.averageScore === null ? "-" : `${summary.averageScore}%`}
@@ -119,8 +119,8 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
         <Alert
           severity="warning"
           sx={{
-            bgcolor: alpha(ergEnterpriseTokens.color.warning, 0.09),
-            border: `1px solid ${alpha(ergEnterpriseTokens.color.warning, 0.22)}`,
+            bgcolor: ergAlpha(ergEnterpriseTokens.color.warning, 0.09),
+            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.warning, 0.22)}`,
             borderRadius: "12px",
             color: "#B45309",
             fontWeight: 550,
@@ -133,8 +133,8 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
         <Alert
           severity="success"
           sx={{
-            bgcolor: alpha(ergEnterpriseTokens.color.success, 0.09),
-            border: `1px solid ${alpha(ergEnterpriseTokens.color.success, 0.22)}`,
+            bgcolor: ergAlpha(ergEnterpriseTokens.color.success, 0.09),
+            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.success, 0.22)}`,
             borderRadius: "12px",
             color: "#15803D",
             fontWeight: 550,
@@ -181,13 +181,13 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
                   key={classroom.id}
                   sx={{
                     transition: "background-color 0.12s ease",
-                    "&:hover": { bgcolor: `${alpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
+                    "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
                   }}
                 >
                   <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.4 }}>
                     <Box
                       sx={{
-                        bgcolor: alpha(ergEnterpriseTokens.color.primary, 0.08),
+                        bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
                         borderRadius: "6px",
                         color: ergEnterpriseTokens.color.primary,
                         display: "inline-block",
