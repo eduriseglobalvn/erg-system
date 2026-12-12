@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { eventMotion, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek } from "@/features/elearning/student-pet/pet-model";
+import { eventMotion, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, toggleWorn, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
@@ -39,6 +39,19 @@ describe("pet model", () => {
     const files = ["egg/idle.webp", ...PET_SPECIES.flatMap((s) => [1, 2, 3, 4, 5, 6].flatMap((stage) => motions.map((m) => `${s.key}/s${stage}/${m}.webp`)))];
     expect(files).toHaveLength(1 + 18 * 6 * 11);
     expect(files.filter((f) => !existsSync(`public/pets/${f}`))).toEqual([]);
+  });
+
+  it("has wear art for every item, stage and motion, and a scale only for known species", () => {
+    const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
+    const files = SHOP_ITEMS.flatMap((i) => [1, 2, 3, 4, 5, 6].flatMap((s) => motions.map((m) => `wear/${i.key}/s${s}/${m}.webp`)));
+    expect(files.filter((file) => !existsSync(`public/pets/${file}`))).toEqual([]);
+    expect(Object.keys(WEAR_SCALE).filter((k) => !PET_SPECIES.some((s) => s.key === k) || WEAR_SCALE[k].length !== 6)).toEqual([]);
+  });
+
+  it("wears one item per slot and takes a worn one off", () => {
+    expect(toggleWorn(["len", "scarf"], "witch")).toEqual(["scarf", "witch"]);
+    expect(toggleWorn(["len", "scarf"], "scarf")).toEqual(["len"]);
+    expect(toggleWorn([], "cape")).toEqual(["cape"]);
   });
 
   it("lays out the last 7 local days ending today", () => {

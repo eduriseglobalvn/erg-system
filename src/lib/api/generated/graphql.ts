@@ -670,6 +670,31 @@ export type ElearningFeedPetMutationVariables = Exact<{
 
 export type ElearningFeedPetMutation = { readonly feedPet: { readonly warmth: number, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null } };
 
+export type StudentWalletFieldsFragment = { readonly coins: number, readonly gems: number, readonly earnedToday: number, readonly dailyCap: number, readonly owned: ReadonlyArray<string>, readonly worn: ReadonlyArray<string>, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> };
+
+export type ElearningMyWalletQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningMyWalletQuery = { readonly elearning: { readonly myWallet: { readonly coins: number, readonly gems: number, readonly earnedToday: number, readonly dailyCap: number, readonly owned: ReadonlyArray<string>, readonly worn: ReadonlyArray<string>, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> } } };
+
+export type ElearningBuyPetItemMutationVariables = Exact<{
+  item: string;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningBuyPetItemMutation = { readonly buyPetItem: { readonly coins: number, readonly gems: number, readonly earnedToday: number, readonly dailyCap: number, readonly owned: ReadonlyArray<string>, readonly worn: ReadonlyArray<string>, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> } };
+
+export type ElearningWearPetItemsMutationVariables = Exact<{
+  items: ReadonlyArray<string> | string;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningWearPetItemsMutation = { readonly wearPetItems: { readonly coins: number, readonly gems: number, readonly earnedToday: number, readonly dailyCap: number, readonly owned: ReadonlyArray<string>, readonly worn: ReadonlyArray<string>, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> } };
+
 export type ElearningMyRankQueryVariables = Exact<{
   tenantId?: string | null | undefined;
 }>;

@@ -1,0 +1,23 @@
+fragment StudentWalletFields on StudentWallet {
+  coins
+  gems
+  earnedToday
+  dailyCap
+  owned
+  worn
+  recent { id kind assignmentTitle item coinsDelta gemsDelta at }
+}
+
+query ElearningMyWallet($tenantId: String) {
+  elearning {
+    myWallet(tenantId: $tenantId) { ...StudentWalletFields }
+  }
+}
+
+mutation ElearningBuyPetItem($item: String!, $tenantId: String) {
+  buyPetItem(item: $item, tenantId: $tenantId) { ...StudentWalletFields }
+}
+
+mutation ElearningWearPetItems($items: [String!]!, $tenantId: String) {
+  wearPetItems(items: $items, tenantId: $tenantId) { ...StudentWalletFields }
+}
