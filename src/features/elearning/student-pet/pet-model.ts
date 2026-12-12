@@ -129,3 +129,46 @@ const leftSeenKey = (accountId: string) => `erg.student-pet.left-seen.${accountI
 export const leftSeen = (accountId: string, at: string) => getPersistedJsonValue<string | null>(leftSeenKey(accountId), null) === at;
 
 export const markLeftSeen = (accountId: string, at: string) => setPersistedJsonValue(leftSeenKey(accountId), at);
+
+export type WearSlot = "hat" | "face" | "neck" | "body";
+export const SLOT_LABELS: Record<WearSlot, string> = { hat: "Mũ", face: "Kính", neck: "Cổ", body: "Áo" };
+/** Wearables on sale (backend WalletEngine.ITEMS holds the prices that count); art in public/pets/wear/<key>. */
+export const SHOP_ITEMS: readonly { key: string; name: string; slot: WearSlot; coins: number; gems: number }[] = [
+  { key: "bow", name: "Nơ", slot: "hat", coins: 60, gems: 0 },
+  { key: "len", name: "Mũ len", slot: "hat", coins: 80, gems: 0 },
+  { key: "witch", name: "Mũ phù thủy", slot: "hat", coins: 180, gems: 0 },
+  { key: "crown", name: "Vương miện", slot: "hat", coins: 0, gems: 2 },
+  { key: "glass", name: "Kính", slot: "face", coins: 150, gems: 0 },
+  { key: "scarf", name: "Khăn quàng", slot: "neck", coins: 70, gems: 0 },
+  { key: "sweater", name: "Áo len", slot: "body", coins: 120, gems: 0 },
+  { key: "cape", name: "Áo choàng", slot: "body", coins: 200, gems: 0 },
+];
+export const FOOD = { key: "food", coins: 10, fullness: 25 } as const;
+export const itemName = (key: string | null | undefined) => (key === FOOD.key ? "Thức ăn" : SHOP_ITEMS.find((i) => i.key === key)?.name ?? "Món đồ");
+export const itemPrice = (item: { coins: number; gems: number }) => (item.gems > 0 ? `${item.gems} ngọc` : `${item.coins} xu`);
+
+/** The outfit after tapping an item: taken off when worn, else put on in place of its slot's item. */
+export function toggleWorn(worn: readonly string[], key: string): string[] {
+  if (worn.includes(key)) return worn.filter((k) => k !== key);
+  const slot = SHOP_ITEMS.find((i) => i.key === key)?.slot;
+  return [...worn.filter((k) => SHOP_ITEMS.find((i) => i.key === k)?.slot !== slot), key];
+}
+
+/**
+ * The wear art is rendered on the common owl; a species drawn smaller in its frame needs it scaled down (around the feet, see PetFigure).
+ * Per species, stage 1..6 (from the render pipeline's wear-scale.json).
+ */
+export const WEAR_SCALE: Record<string, readonly number[]> = {
+  tho: [1, 1, 0.9795, 0.9322, 0.8919, 0.8602],
+  caotuyet: [0.9406, 0.9279, 0.912, 0.8976, 0.8858, 0.8743],
+  huou: [1, 1, 1, 0.9665, 0.9274, 0.8972],
+  ronglua: [0.8407, 0.811, 0.7754, 0.745, 0.7211, 0.6986],
+  daibang: [0.9223, 0.9062, 0.886, 0.8679, 0.8533, 0.8391],
+  sutu: [0.9596, 0.9508, 0.9395, 0.9293, 0.9209, 0.9125],
+  phuonghoang: [0.8407, 0.811, 0.7754, 0.745, 0.7211, 0.6986],
+  thanhlong: [0.9048, 0.8854, 0.8614, 0.8402, 0.8231, 0.8067],
+  cuuvi: [0.8261, 0.7943, 0.7565, 0.7244, 0.6994, 0.676],
+  kylan: [0.9223, 0.9062, 0.886, 0.8679, 0.8533, 0.8261],
+  bachho: [0.8559, 0.8284, 0.7953, 0.7667, 0.7442, 0.7228],
+  langbang: [0.9406, 0.9279, 0.912, 0.8976, 0.8858, 0.8743],
+};
