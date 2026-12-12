@@ -1,5 +1,6 @@
 import {
   createRuntimeKey,
+  hasServerResults,
   type LocalQuizAttemptScope,
   localQuizAttemptStore,
   saveApprovedOfflineQuizSnapshot,
@@ -56,6 +57,8 @@ export function createReviewSession(
     quizId: quizPackage.quizId,
     quizVersion: quizPackage.quizVersion,
     reviewOnly: true, attemptsExhausted: Boolean(submission.attemptsExhausted),
+    // Without a result per question the attempt holds placeholder "wrong" records: the grid must stay neutral (BUG-074).
+    serverResults: hasServerResults(quizPackage, submission),
     startedAt: submission.startedAt ?? submittedAt,
     status: "submitted",
     submitIdempotencyKey: "",

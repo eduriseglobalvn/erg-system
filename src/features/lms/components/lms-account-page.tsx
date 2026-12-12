@@ -29,6 +29,7 @@ import {
 } from "@/platform/auth/api/account-security-api";
 import { saveCurrentAccount } from "@/platform/auth/api/auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
+import { useMyAvatarUrl } from "@/platform/auth/hooks/use-my-avatar";
 import { passwordPolicyError } from "@/platform/auth/password-policy";
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
 import { nameInitials } from "@/domain/formatters/format-initials";
@@ -47,6 +48,7 @@ const capabilities = [
 export function LmsAccountPage({ onLoginLogs, onSignedOut }: { onLoginLogs: () => void; onSignedOut: () => void }) {
   const auth = useAuthSession("lms");
   const [account, setAccount] = useState(auth.account);
+  const avatarUrl = useMyAvatarUrl();
   const [dialog, setDialog] = useState<AccountDialog>(null);
   const [phone, setPhone] = useState(auth.account?.phone ?? "");
   const [recoveryEmail, setRecoveryEmail] = useState("");
@@ -188,7 +190,7 @@ export function LmsAccountPage({ onLoginLogs, onSignedOut }: { onLoginLogs: () =
         {notice ? <Alert severity="success" aria-live="polite">{notice}</Alert> : null}
         <Paper variant="outlined" sx={{ p: 2.5 }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { xs: "flex-start", sm: "center" } }}>
-            <Avatar src={account.avatarUrl} sx={{ bgcolor: "primary.main", height: 52, width: 52 }}>{initials(account.fullName)}</Avatar>
+            <Avatar src={avatarUrl} sx={{ bgcolor: "primary.main", height: 52, width: 52 }}>{initials(account.fullName)}</Avatar>
             <Box sx={{ flex: 1 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <Typography component="h1" sx={{ fontWeight: 600 }} variant="h6">{account.fullName}</Typography>

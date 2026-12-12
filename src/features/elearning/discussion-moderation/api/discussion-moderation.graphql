@@ -15,23 +15,26 @@ query ElearningDiscussionModerationFeed($input: StudentDiscussionModerationFeedI
         id
         authorName
         authorInitials
+        authorIsTeacher
         title
         content
         createdAt
         hidden
         commentCount
+        latestActivityAt
         hasMoreComments
         comments {
           id
           authorName
           authorInitials
+          authorIsTeacher
           content
           createdAt
           hidden
           deleted
           replyCount
           hasMoreReplies
-          replies { id authorName authorInitials content createdAt hidden deleted }
+          replies { id authorName authorInitials authorIsTeacher content createdAt hidden deleted }
         }
       }
     }
@@ -46,13 +49,14 @@ query ElearningDiscussionModerationComments($postId: String!, $parentId: String,
         id
         authorName
         authorInitials
+        authorIsTeacher
         content
         createdAt
         hidden
         deleted
         replyCount
         hasMoreReplies
-        replies { id authorName authorInitials content createdAt hidden deleted }
+        replies { id authorName authorInitials authorIsTeacher content createdAt hidden deleted }
       }
     }
   }
@@ -64,6 +68,10 @@ mutation ElearningSetStudentDiscussionHidden($input: SetStudentDiscussionHiddenI
 
 mutation ElearningReplyStudentDiscussionAsTeacher($input: ReplyStudentDiscussionInput!) {
   replyStudentDiscussionAsTeacher(input: $input) { id }
+}
+
+mutation ElearningCreateStudentDiscussionAsTeacher($input: CreateTeacherDiscussionInput!) {
+  createStudentDiscussionAsTeacher(input: $input) { id }
 }
 
 mutation ElearningDeleteStudentDiscussionItem($input: DeleteStudentDiscussionItemInput!) {

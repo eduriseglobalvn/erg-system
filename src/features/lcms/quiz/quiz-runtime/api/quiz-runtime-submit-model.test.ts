@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import { gradedCellStates } from "@/components/quiz/review/review-model";
 import { createQuizPackage } from "@/domain/quiz/assessment-engine";
+import { getAllQuestions } from "@/domain/quiz/quiz";
 import type { Question, Quiz } from "@/domain/quiz/types";
+import type { LatestSubmittedAttempt } from "@/domain/quiz/quiz-runtime-types";
 import {
+  buildAttemptFromLatestSubmitted,
   buildClientSubmitPayload,
   countAnsweredQuestions,
   gradeFinalAttemptLocally,
+  hasServerResults,
   isServerAttemptSnapshot,
   normalizeSubmitResponse,
 } from "./quiz-runtime-submit-model";
@@ -101,5 +106,29 @@ describe("helpers", () => {
   it("counts answered questions", () => {
     expect(countAnsweredQuestions(quiz, { a: {} })).toBe(1);
     expect(countAnsweredQuestions(quiz, {})).toBe(0);
+  });
+});
+
+describe("hasServerResults (BUG-074)", () => {
+  // Keyless "Kiểm tra" package: only the server knows right/wrong.
+  const keyless = createQuizPackage({ ...quiz, sections: [{ id: "s", title: "S", questions: questions.map((q) => ({ ...q, answerKeyStripped: true })) }] } as Quiz);
+  const submission = (results: LatestSubmittedAttempt["results"]): LatestSubmittedAttempt => ({
+    attemptId: "att", assignmentId: "as", quizId: "q", status: "graded", score: 1000, maxScore: 1000, percent: 100, passed: true, answers, results,
+  });
+  const outcome = (awardedPoints: number) => ({ correct: true, partiallyRight: false, awardedPoints, maxPoints: awardedPoints, needsManualGrade: false });
+
+  it("a perfect server score without per-question rows never paints the grid red", () => {
+    const missing = submission({});
+    const attempt = buildAttemptFromLatestSubmitted(keyless, missing);
+    expect(attempt.totalScore).toBe(1000);
+    expect(hasServerResults(keyless, missing)).toBe(false);
+    expect([...gradedCellStates(getAllQuestions(keyless.quiz), attempt, hasServerResults(keyless, missing)).values()]).toEqual([]);
+  });
+
+  it("server results for every question colour each cell by the server's verdict", () => {
+    const full = submission({ a: outcome(500), b: outcome(500) });
+    const attempt = buildAttemptFromLatestSubmitted(keyless, full);
+    expect(hasServerResults(keyless, full)).toBe(true);
+    expect([...gradedCellStates(getAllQuestions(keyless.quiz), attempt, true).values()]).toEqual(["correct", "correct"]);
   });
 });

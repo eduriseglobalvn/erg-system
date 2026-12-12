@@ -2,6 +2,7 @@ import { type ElementType } from "react";
 import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
+import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
@@ -119,6 +120,14 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
     ],
   },
   {
+    // BUG-077: inbox and "send to my class" were only reachable from the bell; the backend limits teachers to their own classes.
+    label: "Thông báo",
+    items: [
+      { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
+      { id: "notifications-compose", label: "Gửi thông báo", icon: <CampaignRoundedIcon />, path: teacherPath("/notifications/compose") },
+    ],
+  },
+  {
     label: "Học liệu",
     items: [
       {
@@ -190,6 +199,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Giảng dạy", icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
   { group: "Giảng dạy", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
   { group: "Giảng dạy", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
+  { group: "Giảng dạy", icon: <CampaignRoundedIcon />, label: "Gửi thông báo", path: teacherPath("/notifications/compose") },
   { group: "Giảng dạy", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
   { group: "Giảng dạy", icon: <SportsEsportsRoundedIcon />, label: "Trò chơi", path: teacherPath("/games") },
   { group: "Giảng dạy", icon: <FolderRoundedIcon />, label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { tag: RESOURCES_COMING_SOON_BADGE }) },
@@ -230,6 +240,7 @@ const MOBILE_TITLES: Array<[string, string]> = [
   ["/attendance", "Điểm danh"],
   ["/timekeeping/timesheet", "Công của tôi"],
   ["/reports", "Báo cáo lớp học"],
+  ["/notifications/compose", "Gửi thông báo"],
   ["/notifications", "Thông báo"],
   ["/account", "Tài khoản"],
   ["/help", "Hướng dẫn"],

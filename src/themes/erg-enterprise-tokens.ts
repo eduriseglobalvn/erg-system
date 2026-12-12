@@ -36,18 +36,18 @@ export const ergEnterpriseTokens = {
     smallStrong: { fontSize: 13, fontWeight: 600, lineHeight: 1.45 },
   },
   // Tier name colour (hero title, current ladder step) and hero tint (gradient start + corner glow).
-  tierTitle: { go: "#6E4520", sat: "#4A515B", dong: "#8A431A", bac: "#5E6778", vang: "#7A5A00", bk: "#227A72", kc: "#3B52C8", ct: "#7A1FA2" },
+  tierTitle: ergSchemeRefs.tierTitle,
   // Solid line colour per tier: hero segments and the ladder connector up to the current step.
   tierLine: { go: "#8B5A2B", sat: "#5B636E", dong: "#B4632B", bac: "#8A94A6", vang: "#C98A04", bk: "#2E8F86", kc: "#3B6CF0", ct: "#B0266B" },
   tierTint: {
-    go: { from: "#F7EFE7", glow: "rgba(176,122,69,.25)" },
-    sat: { from: "#F0F2F4", glow: "rgba(163,171,181,.3)" },
-    dong: { from: "#FBF1E9", glow: "rgba(227,160,107,.25)" },
-    bac: { from: "#F3F5F8", glow: "rgba(174,182,195,.3)" },
-    vang: { from: "#FFF8E1", glow: "rgba(242,201,76,.28)" },
-    bk: { from: "#E9F8F5", glow: "rgba(127,217,205,.28)" },
-    kc: { from: "#EDF2FF", glow: "rgba(59,108,240,.2)" },
-    ct: { from: "#FBEFFD", glow: "rgba(176,38,107,.2)" },
+    go: { from: ergSchemeRefs.tierTint.go, glow: "rgba(176,122,69,.25)" },
+    sat: { from: ergSchemeRefs.tierTint.sat, glow: "rgba(163,171,181,.3)" },
+    dong: { from: ergSchemeRefs.tierTint.dong, glow: "rgba(227,160,107,.25)" },
+    bac: { from: ergSchemeRefs.tierTint.bac, glow: "rgba(174,182,195,.3)" },
+    vang: { from: ergSchemeRefs.tierTint.vang, glow: "rgba(242,201,76,.28)" },
+    bk: { from: ergSchemeRefs.tierTint.bk, glow: "rgba(127,217,205,.28)" },
+    kc: { from: ergSchemeRefs.tierTint.kc, glow: "rgba(59,108,240,.2)" },
+    ct: { from: ergSchemeRefs.tierTint.ct, glow: "rgba(176,38,107,.2)" },
   },
   // Student tiers (design H15-H18): frame ring, shield emblem and chip fill per tier.
   tier: {
@@ -99,7 +99,7 @@ export const ergEnterpriseTokens = {
     },
   },
   // Streak / flame accents (design H08-H18): streak chip, sidebar reminder card.
-  fireTint: { chip: "#FFEDD5", card: "#FFF7ED", border: "#FED7AA", ink: "#9A3412", icon: "#EA580C" },
+  fireTint: ergSchemeRefs.fire,
   font: {
     body: '"Be Vietnam Pro", "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',

@@ -39,6 +39,15 @@ export type CreateStudentDiscussionInput = {
   readonly title: string;
 };
 
+export type CreateTeacherDiscussionInput = {
+  readonly classId: string;
+  readonly content: string;
+  readonly idempotencyKey: string;
+  readonly subject?: string | null | undefined;
+  readonly tenantId?: string | null | undefined;
+  readonly title: string;
+};
+
 export type DeleteGradebookScoreInput = {
   readonly classId: string;
   readonly columnId: string;
@@ -467,7 +476,7 @@ export type ElearningDiscussionModerationFeedQueryVariables = Exact<{
 }>;
 
 
-export type ElearningDiscussionModerationFeedQuery = { readonly elearning: { readonly discussionModerationFeed: { readonly page: number, readonly size: number, readonly totalItems: number, readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly title: string | null, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly commentCount: number, readonly hasMoreComments: boolean, readonly comments: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly replies: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean }> }> }> } } };
+export type ElearningDiscussionModerationFeedQuery = { readonly elearning: { readonly discussionModerationFeed: { readonly page: number, readonly size: number, readonly totalItems: number, readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly title: string | null, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly commentCount: number, readonly latestActivityAt: string | null, readonly hasMoreComments: boolean, readonly comments: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly replies: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean }> }> }> } } };
 
 export type ElearningDiscussionModerationCommentsQueryVariables = Exact<{
   postId: string;
@@ -477,7 +486,7 @@ export type ElearningDiscussionModerationCommentsQueryVariables = Exact<{
 }>;
 
 
-export type ElearningDiscussionModerationCommentsQuery = { readonly elearning: { readonly discussionModerationComments: { readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly replies: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean }> }> } } };
+export type ElearningDiscussionModerationCommentsQuery = { readonly elearning: { readonly discussionModerationComments: { readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly replies: ReadonlyArray<{ readonly id: string, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly hidden: boolean, readonly deleted: boolean }> }> } } };
 
 export type ElearningSetStudentDiscussionHiddenMutationVariables = Exact<{
   input: SetStudentDiscussionHiddenInput;
@@ -492,6 +501,13 @@ export type ElearningReplyStudentDiscussionAsTeacherMutationVariables = Exact<{
 
 
 export type ElearningReplyStudentDiscussionAsTeacherMutation = { readonly replyStudentDiscussionAsTeacher: { readonly id: string } };
+
+export type ElearningCreateStudentDiscussionAsTeacherMutationVariables = Exact<{
+  input: CreateTeacherDiscussionInput;
+}>;
+
+
+export type ElearningCreateStudentDiscussionAsTeacherMutation = { readonly createStudentDiscussionAsTeacher: { readonly id: string } };
 
 export type ElearningDeleteStudentDiscussionItemMutationVariables = Exact<{
   input: DeleteStudentDiscussionItemInput;
@@ -528,7 +544,7 @@ export type ElearningStudentDiscussionFeedQueryVariables = Exact<{
 }>;
 
 
-export type ElearningStudentDiscussionFeedQuery = { readonly elearning: { readonly discussionFeed: { readonly page: number, readonly size: number, readonly totalItems: number, readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly academicClassId: string | null, readonly className: string | null, readonly title: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly assignmentId: string | null, readonly subject: string | null, readonly pinned: boolean, readonly acceptedReplyId: string | null, readonly following: boolean, readonly commentCount: number, readonly hasMoreComments: boolean, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly comments: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly replies: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }> }> }> }> } } };
+export type ElearningStudentDiscussionFeedQuery = { readonly elearning: { readonly discussionFeed: { readonly page: number, readonly size: number, readonly totalItems: number, readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly academicClassId: string | null, readonly className: string | null, readonly title: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly assignmentId: string | null, readonly subject: string | null, readonly pinned: boolean, readonly acceptedReplyId: string | null, readonly following: boolean, readonly commentCount: number, readonly hasMoreComments: boolean, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly comments: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly replies: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }> }> }> }> } } };
 
 export type ElearningStudentDiscussionCommentsQueryVariables = Exact<{
   postId: string;
@@ -539,14 +555,14 @@ export type ElearningStudentDiscussionCommentsQueryVariables = Exact<{
 }>;
 
 
-export type ElearningStudentDiscussionCommentsQuery = { readonly elearning: { readonly discussionComments: { readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly replies: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }> }> }> } } };
+export type ElearningStudentDiscussionCommentsQuery = { readonly elearning: { readonly discussionComments: { readonly hasNext: boolean, readonly items: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly replyCount: number, readonly hasMoreReplies: boolean, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly replies: ReadonlyArray<{ readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly authorIsTeacher: boolean, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly deleted: boolean, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }> }> }> } } };
 
 export type ElearningCreateStudentDiscussionMutationVariables = Exact<{
   input: CreateStudentDiscussionInput;
 }>;
 
 
-export type ElearningCreateStudentDiscussionMutation = { readonly createStudentDiscussion: { readonly id: string, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly academicClassId: string | null, readonly className: string | null, readonly title: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly assignmentId: string | null, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly comments: ReadonlyArray<{ readonly id: string }> } };
+export type ElearningCreateStudentDiscussionMutation = { readonly createStudentDiscussion: { readonly id: string, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly academicClassId: string | null, readonly className: string | null, readonly title: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly assignmentId: string | null, readonly viewerReaction: string | null, readonly hidden: boolean, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly comments: ReadonlyArray<{ readonly id: string }> } };
 
 export type ElearningFollowStudentDiscussionMutationVariables = Exact<{
   input: FollowStudentDiscussionInput;
@@ -560,7 +576,7 @@ export type ElearningReplyStudentDiscussionMutationVariables = Exact<{
 }>;
 
 
-export type ElearningReplyStudentDiscussionMutation = { readonly replyStudentDiscussion: { readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly replies: ReadonlyArray<{ readonly id: string }> } };
+export type ElearningReplyStudentDiscussionMutation = { readonly replyStudentDiscussion: { readonly id: string, readonly parentId: string | null, readonly authorId: string | null, readonly authorName: string | null, readonly authorInitials: string | null, readonly content: string | null, readonly createdAt: string | null, readonly attachmentIds: ReadonlyArray<string>, readonly viewerReaction: string | null, readonly hidden: boolean, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }>, readonly replies: ReadonlyArray<{ readonly id: string }> } };
 
 export type ElearningSetStudentDiscussionReactionMutationVariables = Exact<{
   input: SetStudentDiscussionReactionInput;

@@ -27,7 +27,7 @@ const stateSx: Record<QuestionCellState, object> = {
   current: { bgcolor: tk.color.surface, borderColor: `var(--quiz-accent, ${tk.color.primary})`, color: tk.color.text },
   todo: { bgcolor: tk.color.surface, borderColor: tk.color.border, color: tk.color.textSecondary },
   correct: { bgcolor: tk.statusTint.success.bg, borderColor: ergAlpha(tk.color.success, 0.3), color: tk.statusTint.success.color },
-  wrong: { bgcolor: tk.color.danger, borderColor: tk.color.danger, color: "common.white" },
+  wrong: { bgcolor: tk.color.danger, borderColor: tk.color.danger, color: "error.contrastText" },
   skipped: { bgcolor: tk.color.surface, borderColor: tk.color.borderStrong, borderStyle: "dashed", color: tk.color.textSecondary },
 };
 

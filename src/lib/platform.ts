@@ -29,6 +29,13 @@ export function getApiBase() {
   return typeof window !== "undefined" ? window.location.origin : "";
 }
 
+/** Server-relative asset URLs (avatars) live on the API host, which is not the app origin in production. */
+export function apiAssetUrl(url: string | null | undefined) {
+  const value = url?.trim();
+  if (!value) return undefined;
+  return value.startsWith("/") && !value.startsWith("//") ? `${getApiBase().replace(/\/+$/, "")}${value}` : value;
+}
+
 export function getGradingStrategy() {
   return import.meta.env.VITE_GRADING_STRATEGY?.trim() === "server-authoritative"
     ? "server-authoritative"

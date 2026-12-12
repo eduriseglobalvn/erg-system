@@ -17,7 +17,8 @@ import { useState } from "react";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { nameInitials, nameWithoutTags } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import { type ElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
+import { type ElearningViewerSession, viewerAccountPortal } from "@/platform/auth/api/elearning-viewer-session";
+import { AvatarUploadControl } from "@/features/profile/components/avatar-upload-control";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile, StudentTeacherAnnouncement } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
@@ -141,8 +142,10 @@ export function AccountView({ account, className, copy, profile, theme, onHelpOp
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>Thông tin do nhà trường cấp. Sai thông tin thì báo giáo viên.</Typography>
       </Box>
       <Paper sx={accountCardSx}>
+        {/* Only the photo is the student's to change; the rest is school-issued. */}
+        {isGuest ? null : <Box sx={{ mb: 2 }}><AvatarUploadControl initials={nameInitials(account.name) || "HS"} name={name} portal={viewerAccountPortal(account)} /></Box>}
         <Stack direction="row" spacing={2} alignItems="center">
-          <Avatar sx={{ bgcolor: "primary.main", height: 56, width: 56 }}>{nameInitials(account?.name ?? profile.name) || "HS"}</Avatar>
+          {isGuest ? <Avatar sx={{ bgcolor: "primary.main", height: 56, width: 56 }}>{nameInitials(profile.name) || "HS"}</Avatar> : null}
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h6" noWrap>{name}</Typography>
             {classLine ? <Typography variant="body2" color="text.secondary">{classLine}</Typography> : null}

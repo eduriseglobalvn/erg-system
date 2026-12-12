@@ -93,6 +93,7 @@ export const API_ENDPOINTS = {
     me: path("/api/v1/users/me"),
     sessions: path("/api/v1/users/me/sessions"),
     password: path("/api/v1/users/me/password"),
+    avatar: "/api/v1/users/me/avatar" satisfies ContractPath,
     recoveryChallenges: path("/api/v1/users/me/recovery-email/challenges"),
     recoveryVerify: path("/api/v1/users/me/recovery-email/verify"),
     session: (sessionId: string) => path(`/api/v1/users/me/sessions/${encodeApiPathSegment(sessionId)}`),

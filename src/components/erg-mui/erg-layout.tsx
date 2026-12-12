@@ -14,9 +14,9 @@ export function ErgPageSurface({ children, flush = false, sx, ...props }: ErgPag
       elevation={0}
       sx={[
         {
-          bgcolor: "#FFFFFF",
-          border: "1px solid rgba(0, 0, 0, 0.06)",
-          borderColor: "rgba(0, 0, 0, 0.06)",
+          bgcolor: "background.paper",
+          border: 1,
+          borderColor: "divider",
           borderRadius: "16px",
           boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 8px 24px -4px rgba(0, 0, 0, 0.04)",
           minHeight: 0,
@@ -113,5 +113,5 @@ export function ErgContentBand({ sx, ...props }: BoxProps) {
 }
 
 export function ErgDivider() {
-  return <Divider sx={{ borderColor: "rgba(0, 0, 0, 0.06)", my: 2 }} />;
+  return <Divider sx={{ my: 2 }} />;
 }

@@ -15,13 +15,14 @@ import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/port
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 type Item = { key: StudentPageKey; label: string; badge?: string; badgeTone?: "info" | "error" };
 
 function NavBadge({ active, tone, children }: { active: boolean; tone: "info" | "error"; children: string }) {
-  const bg = active ? "rgba(255,255,255,.22)" : tone === "error" ? t.color.danger : t.statusTint.info.bg;
-  const color = active || tone === "error" ? t.color.surface : t.statusTint.info.color;
+  const bg = active ? ergAlpha(t.color.onPrimary, 0.22) : tone === "error" ? t.color.danger : t.statusTint.info.bg;
+  const color = active ? t.color.onPrimary : tone === "error" ? "error.contrastText" : t.statusTint.info.color;
   return (
     <Box component="span" sx={{ alignItems: "center", bgcolor: bg, borderRadius: `${t.radius.chip}px`, color, display: "inline-flex", height: 20, justifyContent: "center", minWidth: 20, ml: "auto", px: 0.75, typography: "caption", fontWeight: "fontWeightBold" }}>
       {children}
@@ -64,12 +65,14 @@ function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; ico
 }
 
 /** Student sidebar body (spec 7.0): brand, tier profile card, grouped nav, streak reminder, account row. */
-export function StudentSidebar({ activePage, data, initials, name, todoCount, unreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
+export function StudentSidebar({ activePage, avatarUrl, data, initials, name, todoCount, unreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
   /** Bell button: the web design has no top bar, so the notification entry sits in the brand row. */
   notificationSlot?: ReactNode;
   activePage: StudentPageKey;
   data: StudentSidebarData;
   initials: string;
+  /** Signed-in user's photo; initials when absent. */
+  avatarUrl?: string;
   name: string;
   todoCount: number;
   unreadCount: number;
@@ -97,7 +100,7 @@ export function StudentSidebar({ activePage, data, initials, name, todoCount, un
   return (
     <>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
-        <Box sx={{ alignItems: "center", background: NAV_ACTIVE_BG, borderRadius: `${t.radius.control}px`, boxShadow: t.shadow.float, color: t.color.surface, display: "flex", flexShrink: 0, height: 34, justifyContent: "center", width: 34 }}><SchoolRoundedIcon fontSize="medium" /></Box>
+        <Box sx={{ alignItems: "center", background: NAV_ACTIVE_BG, borderRadius: `${t.radius.control}px`, boxShadow: t.shadow.float, color: t.color.onPrimary, display: "flex", flexShrink: 0, height: 34, justifyContent: "center", width: 34 }}><SchoolRoundedIcon fontSize="medium" /></Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="p" variant="h6">ERG Học tập</Typography>
           <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
@@ -107,7 +110,7 @@ export function StudentSidebar({ activePage, data, initials, name, todoCount, un
       <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, mb: 0.75, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
           <ErgTierFrame size={36} tier={data.tier}>
-            <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>
+            <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>
           </ErgTierFrame>
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap variant="subtitle2">{name}</Typography>
