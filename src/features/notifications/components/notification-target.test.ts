@@ -16,6 +16,8 @@ describe("resolveNotificationTarget", () => {
     const attempt = note({ sourceType: "attempt", sourceId: "att-1", data: { assignmentId: "a 1", attemptId: "att-1", studentId: "s1" } });
     expect(resolveNotificationTarget(attempt, "teacher")).toBe("/teacher/homework/progress?assignmentId=a%201");
     expect(resolveNotificationTarget(note({ sourceType: "assignment", sourceId: "a2" }), "teacher")).toBe("/teacher/homework/progress?assignmentId=a2");
+    const withClass = note({ sourceType: "attempt", sourceId: "att-2", data: { assignmentId: "a3", classId: "c 9" } });
+    expect(resolveNotificationTarget(withClass, "teacher")).toBe("/teacher/homework/progress?assignmentId=a3&classId=c%209");
   });
 
   it("sends a student from an assignment notice to the assignments tab", () => {
