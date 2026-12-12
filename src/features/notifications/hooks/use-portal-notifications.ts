@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { fetchNotificationFeed, markNotificationRead, notificationQueryKeys, resolveNotificationQueryScope } from "../api/notification-api";
 import type { NotificationFeedItem, NotificationPortal } from "../api/notification-types";
 import { priorityLabel, needsAck } from "../components/inbox-filters";
+import { notificationWorkspaceOfPortal, resolveNotificationTarget } from "../components/notification-target";
 import { useNewNotificationToast } from "./use-new-notification-toast";
 import { useUnreadNotificationCount } from "./use-unread-notification-count";
 import { QUERY_POLICIES } from "@/lib/query-policy";
@@ -13,7 +14,8 @@ import type { PortalNotification, PortalNotificationsState } from "@/components/
 /** The bell shows the newest few; the full list lives on the inbox page. */
 export const PORTAL_NOTIFICATION_LIMIT = 6;
 
-function toPortalNotification(item: NotificationFeedItem): PortalNotification {
+function toPortalNotification(item: NotificationFeedItem, portal: NotificationPortal): PortalNotification {
+  const target = resolveNotificationTarget(item, notificationWorkspaceOfPortal(portal));
   return {
     id: item.id,
     title: item.title,
@@ -22,6 +24,7 @@ function toPortalNotification(item: NotificationFeedItem): PortalNotification {
     unread: item.unread,
     priority: priorityLabel(item),
     needsAck: needsAck(item),
+    ...(target ? { target } : {}),
   };
 }
 
@@ -40,7 +43,7 @@ export function usePortalNotifications(portal: NotificationPortal, feedEnabled: 
   });
   return {
     unreadCount,
-    notifications: (feed.data?.items ?? []).map(toPortalNotification),
+    notifications: (feed.data?.items ?? []).map((item) => toPortalNotification(item, portal)),
     isPending: feedEnabled && feed.isPending,
     isError: feed.isError,
     refetch: () => void feed.refetch(),

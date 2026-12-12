@@ -6,6 +6,7 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -36,6 +37,8 @@ import {
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
 import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { studentPreviewHref } from "@/features/elearning/student-dashboard/utils/student-preview-class";
+import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
@@ -55,6 +58,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const [picked, setPicked] = useState({ scopeKey, classId: "" });
   const pickedClassId = picked.scopeKey === scopeKey ? picked.classId : "";
   const [view, setView] = useState<"xp" | "rank">("xp");
+  // Teachers only: the student-portal preview reads the class through the teacher (lms) queries.
+  const canPreview = useIsStudentPreview() && portal === "lms";
 
   const allClasses = useQuery({
     queryKey: classLeaderboardKeys.classes(portal, schoolId),
@@ -129,6 +134,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               label="Hiện xếp hạng cho học sinh"
               sx={{ ml: { md: "auto" }, mr: 0 }}
             />
+            {canPreview && classId ? <Button variant="outlined" href={studentPreviewHref(classId)}>Xem như học sinh</Button> : null}
           </Stack>
         </Box>
       ) : null}
