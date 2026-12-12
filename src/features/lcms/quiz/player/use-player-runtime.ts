@@ -148,7 +148,7 @@ export function usePlayerRuntime({
   });
 
   usePlayerKeyboard({
-    allQuestionsAnswered, attemptExpired, attemptCompleted, beginAttempt, finalizeAttempt, isTestingMode,
+    allQuestionsAnswered, attemptExpired, attemptCompleted, beginAttempt, currentAnswerComplete, currentQuestionSubmitted: submitted, finalizeAttempt, isTestingMode,
     isTrainingMode, loadStatus: loadState.status, questionsLength: questions.length, requestSubmit,
     onPickOption: (index) => shortcutsRef.current.pickOption?.(index),
     onToggleFlag: () => shortcutsRef.current.toggleFlag?.(),

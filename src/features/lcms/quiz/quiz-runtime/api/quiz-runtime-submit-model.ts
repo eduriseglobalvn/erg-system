@@ -58,6 +58,11 @@ export function gradeFinalAttemptLocally(
   return gradeAttemptLocally(session, answers).attempt;
 }
 
+/** The latest-submitted response carries a result for every question (rows missing: per-question outcome unknown, BUG-074). */
+export function hasServerResults(quizPackage: QuizPackage, submission: LatestSubmittedAttempt): boolean {
+  return getAllQuestions(quizPackage.quiz).every((question) => Boolean(submission.results?.[question.id]));
+}
+
 /**
  * The attempt the server already graded, rebuilt for the result/review screens. Per-question results are the
  * server's (the package has no answer key, so nothing is re-graded); an answer the student never gave stays empty.

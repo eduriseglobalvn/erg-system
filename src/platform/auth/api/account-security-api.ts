@@ -7,7 +7,6 @@ export type UpdateMyTeacherProfileInput = {
   fullName: string;
   phone: string;
   title?: string;
-  avatarUrl?: string;
   bio?: string;
 };
 
@@ -36,7 +35,6 @@ export function updateMyTeacherProfile(input: UpdateMyTeacherProfileInput) {
       full_name: input.fullName.trim(),
       phone: input.phone.trim(),
       job_title: optionalTrim(input.title),
-      avatar_url: optionalTrim(input.avatarUrl),
       bio: optionalTrim(input.bio),
     }),
   });
@@ -68,6 +66,26 @@ export function changeMyPassword(
     method: "PUT",
     body: JSON.stringify({ old_password: input.currentPassword, new_password: input.newPassword }),
   });
+}
+
+type AvatarPortal = "lms" | "lcms" | "elearning";
+
+/** The signed-in account's avatar URL as the server stores it ("" when none). */
+export async function fetchMyAvatarUrl(portal?: AvatarPortal) {
+  const me = await apiRequest<{ avatarUrl?: string | null; avatar_url?: string | null }>(API_ENDPOINTS.account.me, { portal });
+  return me.avatarUrl ?? me.avatar_url ?? "";
+}
+
+/** Uploads an already cropped image; the server checks and re-encodes it and returns the new URL. */
+export async function uploadMyAvatar(image: Blob, portal?: AvatarPortal) {
+  const body = new FormData();
+  body.append("avatar", image, "avatar.jpg");
+  const result = await apiRequest<{ avatarUrl: string }>(API_ENDPOINTS.account.avatar, { portal, method: "POST", body });
+  return result.avatarUrl;
+}
+
+export function removeMyAvatar(portal?: AvatarPortal) {
+  return apiRequest<unknown>(API_ENDPOINTS.account.avatar, { portal, method: "DELETE" });
 }
 
 function optionalTrim(value?: string) {

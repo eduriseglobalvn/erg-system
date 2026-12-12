@@ -4,7 +4,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { PORTAL_SIDEBAR_TRANSITION } from "./portal-sidebar-motion";
 
 export const NAV_PRIMARY = ergEnterpriseTokens.color.primary;
-export const NAV_ON_PRIMARY = ergEnterpriseTokens.color.surface;
+export const NAV_ON_PRIMARY = ergEnterpriseTokens.color.onPrimary;
 export const NAV_BORDER = ergEnterpriseTokens.color.border;
 // Active row and brand tile are solid primary with no glow (design canvas, plan D2).
 export const NAV_ACTIVE_BG = NAV_PRIMARY;

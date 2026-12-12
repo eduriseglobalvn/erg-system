@@ -5,7 +5,7 @@ import Typography from "@mui/material/Typography";
 import type { StudentDiscussionComment, StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { DELETED_COMMENT_LABEL } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getReactionTotal, orderThreadReplies } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
-import { HeartButton, threadIconSx, ThreadAvatar } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { HeartButton, TeacherBadge, teacherNameSx, threadIconSx, ThreadAvatar } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -46,7 +46,8 @@ function ReplyNode({ actions, comment, nestedUnder, teacherPick }: {
           <ThreadAvatar initials={comment.authorInitials} size={nestedUnder ? 28 : 32} tone={teacherPick ? "teacher" : "neutral"} />
           <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.75, minWidth: 0 }}>
             <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-              <Typography variant="subtitle2">{comment.authorName}</Typography>
+              <Typography variant="subtitle2" sx={comment.authorIsTeacher ? teacherNameSx : undefined}>{comment.authorName}</Typography>
+              {comment.authorIsTeacher ? <TeacherBadge /> : null}
               {teacherPick ? (
                 <Box component="span" sx={{ alignItems: "center", bgcolor: color.surface, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: statusTint.success.color, display: "inline-flex", gap: 0.5, px: 1, py: 0.25, typography: "caption", fontWeight: "fontWeightBold" }}>
                   <VerifiedIcon sx={threadIconSx} />

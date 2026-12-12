@@ -1,9 +1,9 @@
 import ShieldCheck from "@mui/icons-material/SecurityRounded";
 import UserRound from "@mui/icons-material/PersonRounded";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { AvatarUploadControl } from "@/features/profile/components/avatar-upload-control";
 import { DescriptionList, Meter, ProfileCard, ProfileTabButton } from "@/features/profile/components/profile-primitives";
 import type { useProfilePageController } from "@/features/profile/hooks/use-profile-page-controller";
 import { profileRoleLabel } from "@/features/profile/utils/profile-utils";
@@ -20,10 +20,10 @@ export const profilePanelId = (tab: string) => `profile-panel-${tab}`;
 export function ProfileSidebar({
   account,
   activeTab,
-  avatarUrl,
   completionPercent,
   form,
   initials,
+  onAvatarChange,
   setActiveTab,
   showWorkRoleFields,
 }: ReturnType<typeof useProfilePageController>) {
@@ -41,25 +41,15 @@ export function ProfileSidebar({
   return (
     <Box component="aside" sx={{ display: "grid", gap: 2, height: "fit-content", position: { lg: "sticky" }, top: { lg: 32 } }}>
       <ProfileCard sx={{ p: 2.5 }}>
-        <Box sx={{ alignItems: "center", display: "flex", gap: 1.75 }}>
-          <Avatar
-            alt={form.fullName || "Ảnh đại diện"}
-            src={avatarUrl || undefined}
-            sx={{ bgcolor: ergEnterpriseTokens.color.primarySofter, color: "primary.main", height: 56, width: 56 }}
-          >
-            <Typography color="inherit" component="span" variant="h4">
-              {initials}
-            </Typography>
-          </Avatar>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap variant="h6">
-              {form.fullName || account?.email || "Tài khoản ERG"}
-            </Typography>
-            <Typography color="text.secondary" noWrap variant="body2">
-              {account?.email}
-            </Typography>
-            <ErgStatusChip label={profileRoleLabel(account, showWorkRoleFields)} sx={{ mt: 0.75 }} tone="info" />
-          </Box>
+        <AvatarUploadControl initials={initials} name={form.fullName} onChange={onAvatarChange} />
+        <Box sx={{ minWidth: 0, mt: 2 }}>
+          <Typography noWrap variant="h6">
+            {form.fullName || account?.email || "Tài khoản ERG"}
+          </Typography>
+          <Typography color="text.secondary" noWrap variant="body2">
+            {account?.email}
+          </Typography>
+          <ErgStatusChip label={profileRoleLabel(account, showWorkRoleFields)} sx={{ mt: 0.75 }} tone="info" />
         </Box>
 
         <Box sx={{ mt: 2.5 }}>

@@ -41,6 +41,7 @@ import {
 } from "./portal-sidebar-styles";
 import { notificationPortalFromPath, usePortalNotifications } from "./use-portal-notifications";
 import { nameInitials } from "@/domain/formatters/format-initials";
+import { useMyAvatarUrl } from "@/platform/auth/hooks/use-my-avatar";
 
 function profilePath(pathname: string) {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminPath("/profile");
@@ -74,6 +75,7 @@ export function SidebarBottom({
   const userName = portalInfo?.userName || "Người dùng";
   const userEmail = portalInfo?.userEmail || "Tài khoản ERG";
   const initial = nameInitials(userName) || "E";
+  const avatarUrl = useMyAvatarUrl();
   const profile = profilePath(pathname);
   const notificationSettings = notificationSettingsPath(pathname);
 
@@ -94,7 +96,7 @@ export function SidebarBottom({
   };
 
   const avatar = (
-    <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
+    <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
       {initial}
     </Avatar>
   );

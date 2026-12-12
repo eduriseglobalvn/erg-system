@@ -31,6 +31,19 @@ describe("ERG colour schemes", () => {
     for (const tint of Object.values(ergSchemes[id].statusTint)) expect(getContrastRatio(tint.color, tint.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(ERG_SCHEME_IDS)("%s keeps rank names, streak text and text on status fills readable", (id) => {
+    const { accent, color: c } = ergSchemes[id];
+    for (const ink of [...Object.values(accent.tierTitle), accent.fire.ink]) {
+      for (const bg of [c.surface, c.surfaceRaised]) expect(getContrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+    // Text on solid error/success fills uses contrastText, never plain white (2.3:1 on the dark schemes' light reds).
+    const { palette } = createErgTheme(id);
+    for (const tone of [palette.error, palette.success, palette.primary]) {
+      expect(getContrastRatio(tone.contrastText, tone.main)).toBeGreaterThanOrEqual(getContrastRatio("#FFFFFF", tone.main));
+      if (palette.mode === "dark") expect(getContrastRatio(tone.contrastText, tone.main)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("builds a dark MUI theme for dark schemes and reuses it", () => {
     const night = createErgTheme("night");
     expect(night.palette.mode).toBe("dark");

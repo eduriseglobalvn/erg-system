@@ -3,6 +3,7 @@ export {
   clearNormalizedQuizPackageCache,
   createEmptyAttempt,
   buildAttemptFromLatestSubmitted,
+  hasServerResults,
   getLatestSubmittedAttempt,
   getQuizPackage,
   gradeFinalAttemptLocally,

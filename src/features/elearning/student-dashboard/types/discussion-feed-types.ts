@@ -14,6 +14,8 @@ export type StudentDiscussionAuthor = {
 export type StudentDiscussionComment = {
   id: string;
   authorName: string;
+  /** Written by a teacher or admin; shows the "Giáo viên" badge. */
+  authorIsTeacher?: boolean;
   authorInitials: string;
   content: string;
   createdAtLabel: string;
@@ -45,6 +47,8 @@ export type StudentDiscussionFeedPost = {
   /** The viewer follows this thread. */
   following?: boolean;
   authorName: string;
+  /** Written by a teacher or admin; shows the "Giáo viên" badge. */
+  authorIsTeacher?: boolean;
   authorInitials: string;
   className: string;
   content: string;

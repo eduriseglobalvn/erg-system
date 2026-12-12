@@ -73,8 +73,9 @@ export function PlayerReadyView({
       focusGoTo: () => goToInputRef.current?.focus(),
     };
   });
-  // Keyless test without the server review: no per-question right/wrong (BUG-070).
-  const hasRealResults = Boolean(readySession.reviewOnly) || canGradeLocally(questions);
+  // Keyless test without per-question server results: no right/wrong (BUG-070, BUG-074).
+  const serverResults = Boolean(readySession.serverResults);
+  const hasRealResults = serverResults || canGradeLocally(questions);
   const resultDisplay: QuizResultDisplay = { ...defaultResultDisplay, ...(readyQuiz.result ?? {}) };
   // Keyless package: local grading would show wrong data, so review needs the server's per-question results.
   resultDisplay.showReviewButton &&= hasRealResults;
@@ -86,7 +87,7 @@ export function PlayerReadyView({
   const answeredCount = answeredIndexes.size;
   // -1 before the quiz starts: no question is current on the welcome page.
   // Practice shows right/wrong as soon as a question is checked; a test only once it is handed in.
-  const graded = isTrainingMode || attemptCompleted ? gradedCellStates(questions, readyAttempt, Boolean(readySession.reviewOnly)) : undefined;
+  const graded = isTrainingMode || attemptCompleted ? gradedCellStates(questions, readyAttempt, serverResults) : undefined;
   const cells = buildTakingCells(questions.length, answeredIndexes, flaggedIndexes, started ? currentIndex : -1, graded);
   // After hand-in the grid sits next to the result: a tapped question opens it in review, not behind the result.
   // Keyless: review would show the same all-wrong local results, so a tap does nothing.

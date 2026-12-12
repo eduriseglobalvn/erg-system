@@ -6,9 +6,10 @@ import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-sh
 import type { LmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 import { DiscussionModerationPage } from "./discussion-moderation-page";
 
-const api = vi.hoisted(() => ({ classes: vi.fn(), feed: vi.fn(), reply: vi.fn() }));
+const api = vi.hoisted(() => ({ classes: vi.fn(), create: vi.fn(), feed: vi.fn(), reply: vi.fn() }));
 vi.mock("@/features/elearning/discussion-moderation/api/discussion-moderation-api", async (original) => ({
   ...(await original<object>()),
+  createDiscussionAsTeacher: api.create,
   loadModerationClasses: api.classes,
   loadModerationFeed: api.feed,
   replyDiscussionAsTeacher: api.reply,
@@ -18,15 +19,24 @@ beforeEach(() => {
   api.classes.mockResolvedValue([{ id: "a1", name: "Lớp 6A5" }, { id: "b1", name: "Lớp 7A1" }]);
   api.feed.mockResolvedValue({ items: [] });
   api.reply.mockResolvedValue({});
+  api.create.mockResolvedValue({ id: "new" });
 });
 
 describe("DiscussionModerationPage class scope (BUG-UI-004)", () => {
   it("opens on the class picked in the teacher top bar", async () => {
-    const shell = { selectedClass: { id: "b1" } } as unknown as LmsTeacherShellController;
+    const shell = { selectedClass: { id: "b1" }, selectedClassOptions: [] } as unknown as LmsTeacherShellController;
     renderWithQuery(<LmsTeacherShellContext.Provider value={shell}><DiscussionModerationPage portal="lms" /></LmsTeacherShellContext.Provider>);
     expect(await screen.findByText("Lớp 7A1")).toBeTruthy();
     expect(api.feed).toHaveBeenCalledWith("lms", "b1", expect.anything());
     expect(api.feed).not.toHaveBeenCalledWith("lms", "a1", expect.anything());
+  });
+
+  it("lists only the classes of the teacher top bar (BUG-075)", async () => {
+    const shell = { selectedClass: { id: "b1" }, selectedClassOptions: [{ id: "b1" }] } as unknown as LmsTeacherShellController;
+    renderWithQuery(<LmsTeacherShellContext.Provider value={shell}><DiscussionModerationPage portal="lms" /></LmsTeacherShellContext.Provider>);
+    fireEvent.mouseDown(await screen.findByRole("combobox"));
+    expect(await screen.findByRole("option", { name: "Lớp 7A1" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Lớp 6A5" })).toBeNull();
   });
 
   it("falls back to the first class without a shell (admin)", async () => {
@@ -38,32 +48,61 @@ describe("DiscussionModerationPage class scope (BUG-UI-004)", () => {
 
 const comment = (id: string, extra: object = {}) => ({
   authorInitials: "HV", authorName: "Học viên", content: `Nội dung ${id}`, createdAt: null, deleted: false,
-  hasMoreReplies: false, hidden: false, id, replies: [], replyCount: 0, ...extra,
+  authorIsTeacher: false, hasMoreReplies: false, hidden: false, id, replies: [], replyCount: 0, ...extra,
 });
 
-describe("DiscussionModerationPage replies and deleted comments (BUG-051)", () => {
+describe("DiscussionModerationPage threads, replies and deleted comments (BUG-051, BUG-075, BUG-076)", () => {
   beforeEach(() => {
     api.feed.mockResolvedValue({ items: [{
-      authorInitials: "HV", authorName: "Học viên", commentCount: 2, comments: [
-        comment("c1", { replies: [comment("c1-r1")] }),
+      authorInitials: "HV", authorIsTeacher: false, authorName: "Học viên", commentCount: 3, comments: [
+        comment("c1", { replies: [comment("c1-r1", { authorIsTeacher: true, authorName: "Cô Hạnh" })] }),
         comment("c2", { content: null, deleted: true }),
-      ], content: "Câu hỏi", createdAt: null, hasMoreComments: false, hidden: false, id: "p1", title: null,
+      ], content: "Câu hỏi\nchi tiết", createdAt: null, hasMoreComments: false, hidden: false, id: "p1", latestActivityAt: null, title: null,
     }] });
   });
 
-  it("shows the placeholder in place of a deleted comment, without its menu or reply box", async () => {
+  async function openThread() {
     renderWithQuery(<DiscussionModerationPage portal="lms" />);
+    expect(await screen.findByText("3 trả lời")).toBeTruthy();
+    // the list is compact: comments stay hidden until the thread is opened
+    expect(screen.queryByText("Nội dung c1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Câu hỏi/ }));
+  }
+
+  it("shows the placeholder in place of a deleted comment, without its menu or reply box", async () => {
+    await openThread();
     expect(await screen.findByText("Giáo viên đã xoá bình luận do vi phạm")).toBeTruthy();
     // post + c1 + c1-r1 have menus; the deleted c2 has none
     expect(screen.getAllByRole("button", { name: /Tuỳ chọn/ })).toHaveLength(3);
-    expect(screen.getAllByRole("button", { name: "Trả lời" })).toHaveLength(1);
+    // c1 and its reply c1-r1 can be answered; the deleted c2 cannot
+    expect(screen.getAllByRole("button", { name: "Trả lời" })).toHaveLength(2);
+    expect(screen.getByText("Giáo viên")).toBeTruthy();
   });
 
   it("sends a teacher reply under the student comment", async () => {
-    renderWithQuery(<DiscussionModerationPage portal="lms" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Trả lời" }));
+    await openThread();
+    // replies render before the comment's own box: the last "Trả lời" belongs to c1
+    const replyButtons = await screen.findAllByRole("button", { name: "Trả lời" });
+    fireEvent.click(replyButtons[replyButtons.length - 1]);
     fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "  Em xem lại bước 2 nhé " } });
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
     await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", "c1", "Em xem lại bước 2 nhé"));
+  });
+
+  it("answers the question itself without a parent comment", async () => {
+    await openThread();
+    fireEvent.click(await screen.findByRole("button", { name: "Trả lời câu hỏi" }));
+    fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "Cô giải thích nhé" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
+    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", undefined, "Cô giải thích nhé"));
+  });
+
+  it("lets the teacher open a question for the class", async () => {
+    renderWithQuery(<DiscussionModerationPage portal="lms" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Tạo câu hỏi" }));
+    fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: "Ôn tập chương 2" } });
+    fireEvent.change(screen.getByLabelText("Nội dung"), { target: { value: "Các em hỏi ở đây nhé" } });
+    fireEvent.click(screen.getByRole("button", { name: "Đăng câu hỏi" }));
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith("lms", "a1", "Ôn tập chương 2", "Các em hỏi ở đây nhé"));
   });
 });

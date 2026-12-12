@@ -40,7 +40,7 @@ export function PetSpeciesPicker({ value, onChange, stage, size }: Props) {
                       border: "1px solid",
                       borderColor: selected ? "primary.main" : dark ? "text.primary" : "divider",
                       bgcolor: dark ? "text.primary" : selected ? tokens.color.primarySofter : "background.paper",
-                      color: dark ? "common.white" : "text.primary",
+                      color: dark ? "background.paper" : "text.primary",
                       boxShadow: selected ? tokens.shadow.focus : "none",
                       "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
                     }}

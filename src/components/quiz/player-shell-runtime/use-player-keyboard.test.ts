@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { usePlayerKeyboard, type UsePlayerKeyboardArgs } from "./use-player-keyboard";
@@ -11,6 +12,8 @@ function mount(overrides: Partial<UsePlayerKeyboardArgs> = {}) {
       attemptExpired: false,
       attemptCompleted: false,
       beginAttempt: vi.fn(),
+      currentAnswerComplete: false,
+      currentQuestionSubmitted: false,
       finalizeAttempt: vi.fn(),
       isTestingMode: true,
       isTrainingMode: false,
@@ -52,12 +55,53 @@ describe("usePlayerKeyboard arrows", () => {
 
 describe("usePlayerKeyboard arrows (modes)", () => {
   it("also navigates in training mode and ignores textarea/contenteditable", () => {
-    const setCurrentIndex = mount({ isTestingMode: false, isTrainingMode: true });
+    const setCurrentIndex = mount({ isTestingMode: false, isTrainingMode: true, currentQuestionSubmitted: true });
     const area = document.body.appendChild(document.createElement("textarea"));
     area.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     area.remove();
     expect(setCurrentIndex).not.toHaveBeenCalled();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    expect(setCurrentIndex).toHaveBeenCalledOnce();
+  });
+});
+
+describe("usePlayerKeyboard practice ArrowRight (BUG-073)", () => {
+  const right = (init: KeyboardEventInit = {}) => window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", ...init }));
+  const practice = { isTestingMode: false, isTrainingMode: true };
+
+  it("first press checks a fully answered question instead of moving", () => {
+    const submitCurrentTrainingQuestion = vi.fn();
+    const setCurrentIndex = mount({ ...practice, currentAnswerComplete: true, submitCurrentTrainingQuestion });
+    right();
+    right({ repeat: true });
+    expect(submitCurrentTrainingQuestion).toHaveBeenCalledOnce();
+    expect(setCurrentIndex).not.toHaveBeenCalled();
+  });
+
+  it("once checked, the next press moves to the next question", () => {
+    const submitCurrentTrainingQuestion = vi.fn();
+    const setCurrentIndex = mount({ ...practice, currentAnswerComplete: true, currentQuestionSubmitted: true, submitCurrentTrainingQuestion });
+    right();
+    expect(submitCurrentTrainingQuestion).not.toHaveBeenCalled();
+    expect(setCurrentIndex.mock.calls[0][0](1)).toBe(2);
+  });
+
+  it("an empty or partial answer is not checked: a hint shows and the question stays", () => {
+    const info = vi.spyOn(toast, "info").mockImplementation(() => "");
+    const submitCurrentTrainingQuestion = vi.fn();
+    const setCurrentIndex = mount({ ...practice, submitCurrentTrainingQuestion });
+    right();
+    expect(submitCurrentTrainingQuestion).not.toHaveBeenCalled();
+    expect(setCurrentIndex).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledOnce();
+    info.mockRestore();
+  });
+
+  it("test mode keeps moving freely, answered or not", () => {
+    const submitCurrentTrainingQuestion = vi.fn();
+    const setCurrentIndex = mount({ submitCurrentTrainingQuestion });
+    right();
+    expect(submitCurrentTrainingQuestion).not.toHaveBeenCalled();
     expect(setCurrentIndex).toHaveBeenCalledOnce();
   });
 });

@@ -66,7 +66,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
             {STAGE_NAMES.map((name, i) => {
               const legend = i === STAGE_NAMES.length - 1;
               return (
-                <Stack key={name} spacing={0.375} sx={{ ...card, ...(legend ? { bgcolor: "text.primary", borderColor: "text.primary", color: "common.white" } : null) }}>
+                <Stack key={name} spacing={0.375} sx={{ ...card, ...(legend ? { bgcolor: "text.primary", borderColor: "text.primary", color: "background.paper" } : null) }}>
                   <PetFigure hatched species={species} stage={i + 1} size={76} />
                   <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>{i + 1} · {name}</Typography>
                   <Typography sx={{ ...tokens.type.small, color: legend ? "grey.300" : "text.secondary" }}>{i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} EXP`}</Typography>
@@ -78,7 +78,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
                       py: 0.25,
                       borderRadius: tokens.radius.chip,
                       bgcolor: legend ? tokens.medal.gold : tokens.color.primarySofter,
-                      color: legend ? "common.white" : "primary.dark",
+                      color: legend ? "background.paper" : "primary.dark",
                     }}
                   >
                     +{STAGE_BONUS[i]}% XP

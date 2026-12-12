@@ -69,7 +69,7 @@ export function ErgErrorState({ action, description, title }: ErgErrorStateProps
         p: 2.25,
       }}
     >
-      <Typography sx={{ color: "#DC2626", fontSize: "0.95rem", fontWeight: 600 }} variant="subtitle2">
+      <Typography sx={{ color: "error.main", fontSize: "0.95rem", fontWeight: 600 }} variant="subtitle2">
         {title}
       </Typography>
       <Typography color="inherit" sx={{ fontSize: "0.85rem", opacity: 0.9 }} variant="body2">
@@ -96,8 +96,9 @@ export function ErgEmptyState({ action, description, icon, title }: ErgEmptyStat
     <Box
       sx={{
         alignItems: "center",
-        bgcolor: "#FFFFFF",
-        border: "1px dashed rgba(0, 0, 0, 0.12)",
+        bgcolor: "background.paper",
+        border: "1px dashed",
+        borderColor: "divider",
         borderRadius: "16px",
         display: "flex",
         flexDirection: "column",
