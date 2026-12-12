@@ -12,6 +12,8 @@ import { PetChooseDialog } from "@/features/elearning/student-pet/components/pet
 import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
+import { PetShopDialog } from "@/features/elearning/student-pet/components/pet-shop-dialog";
+import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { HATCH_WARMTH, HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood } from "@/features/elearning/student-pet/pet-model";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -31,8 +33,10 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
   const [chooseDismissed, setChooseDismissed] = useState(false);
   const [collection, setCollection] = useState(false);
   const [leftClosed, setLeftClosed] = useState(false);
+  const [shop, setShop] = useState(false);
   const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
+  const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
   const [eating, setEating] = useState(false);
   const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { store(next); setEating(true); } });
@@ -58,6 +62,8 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
       pet={data}
       feeding={feed.isPending}
       eating={eating}
+      wallet={wallet.data}
+      onShowShop={() => { close(); setShop(true); }}
       onFeed={() => feed.mutate()}
       onClose={close}
       onHideToday={() => { hideToday(accountId); close(); setHidden(true); }}
@@ -106,7 +112,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}
         >
-          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : undefined} />
+          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : undefined} worn={wallet.data?.worn} />
         </ButtonBase>
         <Box
           component="span"
@@ -142,6 +148,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
           {panel}
         </Popover>
       )}
+      <PetShopDialog open={shop} accountId={accountId} pet={data} onClose={() => setShop(false)} />
       <PetCollectionDialog open={collection} warmth={data.warmth} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && data.hatched && !data.species ? (

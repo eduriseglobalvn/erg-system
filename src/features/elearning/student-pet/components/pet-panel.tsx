@@ -8,6 +8,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PetEvent, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
+import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import {
   HATCH_WARMTH, LEAVE_AFTER_DAYS, MOOD_LABELS, petLine, petMood, petName, signed, speciesName,
@@ -20,6 +21,9 @@ type Props = {
   feeding: boolean;
   /** Just fed: the PET plays its eat motion. */
   eating: boolean;
+  /** Undefined while it loads. */
+  wallet: StudentWallet | undefined;
+  onShowShop: () => void;
   onFeed: () => void;
   onHideToday: () => void;
   onClose: () => void;
@@ -136,7 +140,7 @@ function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onF
 }
 
 /** Egg panel before the hatch (board 01), care panel after it (board 02). */
-export function PetPanel({ pet, feeding, eating, onFeed, onHideToday, onClose, onDoAssignments, onShowCollection }: Props) {
+export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onHideToday, onClose, onDoAssignments, onShowCollection }: Props) {
   const mood = petMood(pet);
   const recent = pet.recent.slice(0, 3);
   const left = Math.max(0, HATCH_WARMTH - pet.warmth);
@@ -154,7 +158,7 @@ export function PetPanel({ pet, feeding, eating, onFeed, onHideToday, onClose, o
       {pet.hatched && pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} onDoAssignments={onDoAssignments} /> : null}
 
       <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-        <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={96} mood={mood} motion={eating ? "eat" : undefined} />
+        <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={96} mood={mood} motion={eating ? "eat" : undefined} worn={wallet?.worn} />
         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
           {pet.hatched ? (
             <>
@@ -174,6 +178,13 @@ export function PetPanel({ pet, feeding, eating, onFeed, onHideToday, onClose, o
       </Stack>
 
       {pet.hatched ? <CareBody pet={pet} feeding={feeding} onFeed={onFeed} /> : <EggBody pet={pet} />}
+
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+        <Typography variant="body2" sx={{ flex: 1 }}>
+          {wallet ? <>Ví: <b>{viNumber(wallet.coins)} xu</b> · <b>{viNumber(wallet.gems)} ngọc</b>. Hôm nay {wallet.earnedToday} / {wallet.dailyCap} xu.</> : "Đang tải ví xu"}
+        </Typography>
+        <Button variant="outlined" size="small" onClick={onShowShop}>Cửa hàng</Button>
+      </Stack>
 
       {!pet.hatched && recent.length ? (
         <Stack spacing={0.75}>
