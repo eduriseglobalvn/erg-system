@@ -12,6 +12,8 @@ export type PortalNotification = {
   /** "Khẩn" / "Quan trọng" as text, null for normal priority. */
   priority: string | null;
   needsAck: boolean;
+  /** The screen the message is about (a hand-in opens its assignment progress); without it the row opens the inbox. */
+  target?: string;
 };
 
 export type PortalNotificationsState = {

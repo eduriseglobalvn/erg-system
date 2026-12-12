@@ -107,6 +107,24 @@ describe("PortalHeaderNotifications popover", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("opens the related screen instead of the detail and marks the message read", () => {
+    const onNavigate = vi.fn();
+    const target = `${teacherPath("/homework/progress")}?assignmentId=a1`;
+    const { onClose, state: s } = renderPopover({ notifications: [item(1, { unread: true, target })] }, { pathname: "/teacher/home", onNavigate });
+    fireEvent.click(screen.getByRole("link", { name: /Tiêu đề 1/ }));
+    expect(s.markRead).toHaveBeenCalledWith(["n1"]);
+    expect(onNavigate).toHaveBeenCalledWith(target);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("sends a student without a related screen to the Hộp thư tab", () => {
+    const onNavigate = vi.fn();
+    renderPopover({ notifications: [item(1)] }, { pathname: "/student/help", onNavigate });
+    fireEvent.click(screen.getByRole("link", { name: /Tiêu đề 1/ }));
+    expect(onNavigate).toHaveBeenCalledWith("/student?tab=announcements");
+    expect(screen.getByRole("link", { name: "Mở trang Thông báo" })).toHaveAttribute("href", "/student?tab=announcements");
+  });
+
   it("shows a skeleton while loading", () => {
     renderPopover({ isPending: true });
     expect(screen.getByRole("status", { name: "Đang tải thông báo" })).toBeInTheDocument();

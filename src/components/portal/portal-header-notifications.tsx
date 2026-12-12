@@ -6,7 +6,7 @@ import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 
 import { ErgSkeleton } from "@/components/erg-mui";
-import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
+import { adminPath, studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 
 import { PortalHeaderNotificationItem } from "./portal-header-notification-item";
 import type { PortalNotificationsState } from "./use-portal-notifications";
@@ -22,13 +22,19 @@ type PortalHeaderNotificationsProps = {
   onNavigate?: (path: string) => void;
 };
 
-/** Where this workspace keeps its inbox; students and CRM have no routed inbox, so no links. */
+/** Students read messages in the dashboard's "Hộp thư" tab, which has no per-message route. */
+const STUDENT_INBOX = studentPath("/?tab=announcements");
+
+/** Where this workspace keeps its inbox; CRM has none, so no links. */
 function inboxBase(pathname: string) {
   const segment = pathname.split("/").filter(Boolean)[0];
   if (segment === "admin") return adminPath("/notifications");
   if (segment === "teacher") return teacherPath("/notifications");
+  if (segment === "student") return STUDENT_INBOX;
   return undefined;
 }
+
+const inboxItemHref = (base: string, id: string) => (base === STUDENT_INBOX ? base : `${base}/${encodeURIComponent(id)}`);
 
 const PLACEMENTS = {
   header: { anchorOrigin: { vertical: "bottom", horizontal: "right" }, transformOrigin: { vertical: "top", horizontal: "right" } },
@@ -99,7 +105,16 @@ export function PortalHeaderNotifications({ anchorEl, state, pathname, placement
             ) : null}
             <List disablePadding aria-label="Thông báo mới nhất">
               {notifications.map((notification) => (
-                <PortalHeaderNotificationItem key={notification.id} notification={notification} href={base ? `${base}/${encodeURIComponent(notification.id)}` : undefined} onOpen={open} />
+                <PortalHeaderNotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  href={notification.target ?? (base ? inboxItemHref(base, notification.id) : undefined)}
+                  onOpen={(event, href) => {
+                    // Going straight to the related screen skips the detail page, which is what marks it read.
+                    if (notification.unread) void markRead([notification.id]);
+                    open(event, href);
+                  }}
+                />
               ))}
             </List>
           </>

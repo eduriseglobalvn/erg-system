@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -15,11 +16,22 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { fetchNotificationDetail, markNotificationRead, notificationQueryKeys, resolveNotificationQueryScope } from "../api/notification-api";
 import type { NotificationPortal } from "../api/notification-types";
 import { inboxSourceLabel, needsAck, priorityLabel } from "./inbox-filters";
+import { notificationWorkspaceOfPortal, resolveNotificationTarget } from "./notification-target";
 
-type NotificationDetailProps = { portal: NotificationPortal; notificationId: string; onBack: () => void; /** Sits directly in a bordered panel: no own card, no back button. */ plain?: boolean };
+type NotificationDetailProps = {
+  portal: NotificationPortal;
+  notificationId: string;
+  onBack: () => void;
+  /** Sits directly in a bordered panel: no own card, no back button. */
+  plain?: boolean;
+  /** Goes to the screen the message is about (resolveNotificationTarget); without it there is no "Mở" button. */
+  onOpenTarget?: (href: string) => void;
+  /** Inside the student dashboard: opens the assignment in place instead of routing. */
+  onOpenAssignment?: (assignmentId: string) => void;
+};
 
 /** One inbox message; opening it marks it read, and a campaign that asks for it gets the "Đã nắm thông tin" ack. */
-export function NotificationDetail({ portal, notificationId, onBack, plain = false }: NotificationDetailProps) {
+export function NotificationDetail({ portal, notificationId, onBack, plain = false, onOpenTarget, onOpenAssignment }: NotificationDetailProps) {
   const queryClient = useQueryClient();
   const scope = resolveNotificationQueryScope(portal);
   const query = useQuery({
@@ -73,6 +85,9 @@ export function NotificationDetail({ portal, notificationId, onBack, plain = fal
 
   const priority = priorityLabel(item);
   const ackedAt = item.ackedAt ?? ackedNow;
+  const target = resolveNotificationTarget(item, notificationWorkspaceOfPortal(portal));
+  const assignmentId = String(item.data.assignmentId ?? "");
+  const openTarget = !target ? undefined : onOpenAssignment && assignmentId ? () => onOpenAssignment(assignmentId) : onOpenTarget ? () => onOpenTarget(target) : undefined;
 
   return (
     <Box sx={{ display: "grid", gap: 1.5, maxWidth: plain ? "70ch" : 760 }}>
@@ -84,6 +99,11 @@ export function NotificationDetail({ portal, notificationId, onBack, plain = fal
           {[inboxSourceLabel(item), formatDateTimeVi(item.createdAt)].filter(Boolean).join(" · ")}
         </Typography>
         <Typography variant="body1" sx={{ mt: 2, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{item.body || item.description}</Typography>
+        {openTarget ? (
+          <ErgButton variant="outlined" endIcon={<ArrowForwardRoundedIcon />} onClick={openTarget} sx={{ mt: 3, mr: 1, minHeight: 44, width: { xs: "100%", sm: "auto" } }}>
+            Mở
+          </ErgButton>
+        ) : null}
         {needsAck(item) && !ackedNow ? (
           <ErgButton
             variant="contained"

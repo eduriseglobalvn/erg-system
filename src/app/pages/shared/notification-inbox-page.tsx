@@ -24,7 +24,7 @@ export function AdminNotificationDetailPage() {
   const { notificationId = "" } = useParams({ strict: false });
   return (
     <Box sx={pageSx}>
-      <NotificationDetail portal={ADMIN_NOTIFICATION_PORTAL} notificationId={notificationId} onBack={() => void navigate({ href: adminPath("/notifications") })} />
+      <NotificationDetail portal={ADMIN_NOTIFICATION_PORTAL} notificationId={notificationId} onBack={() => void navigate({ href: adminPath("/notifications") })} onOpenTarget={(href) => void navigate({ href })} />
     </Box>
   );
 }
@@ -60,7 +60,7 @@ export function TeacherNotificationDetailPage() {
   const { notificationId = "" } = useParams({ strict: false });
   return (
     <Box sx={pageSx}>
-      <NotificationDetail portal={TEACHER_NOTIFICATION_PORTAL} notificationId={notificationId} onBack={() => void navigate({ href: teacherPath("/notifications") })} />
+      <NotificationDetail portal={TEACHER_NOTIFICATION_PORTAL} notificationId={notificationId} onBack={() => void navigate({ href: teacherPath("/notifications") })} onOpenTarget={(href) => void navigate({ href })} />
     </Box>
   );
 }
