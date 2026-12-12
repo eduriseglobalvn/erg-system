@@ -85,7 +85,7 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
         onBack={mobile ? () => setOpenKey(null) : undefined} onOpenAssignment={onOpenAssignment}
       />
     ) : (
-      <Box sx={mobile ? { p: 2 } : { p: 3, height: "100%", overflowY: "auto" }}><NotificationDetail key={selected.key} portal={portal} notificationId={selected.notification!.id} onBack={() => setOpenKey(null)} plain={!mobile} /></Box>
+      <Box sx={mobile ? { p: 2 } : { p: 3, height: "100%", overflowY: "auto" }}><NotificationDetail key={selected.key} portal={portal} notificationId={selected.notification!.id} onBack={() => setOpenKey(null)} plain={!mobile} onOpenAssignment={onOpenAssignment} /></Box>
     )
   ) : null;
 

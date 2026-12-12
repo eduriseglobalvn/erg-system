@@ -89,3 +89,26 @@ test("an unparsable ack time still reads as acknowledged", async () => {
   renderDetail();
   expect(await screen.findByText("Đã xác nhận")).toBeInTheDocument();
 });
+
+test("Mở goes to the related screen: routed for staff, the assignment in place for a student", async () => {
+  state.detail = { ...state.detail, requireReadAck: false, sourceType: "attempt", sourceId: "att-1", data: { assignmentId: "a1", attemptId: "att-1" } };
+  const onOpenTarget = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><NotificationDetail portal="lms" notificationId="n1" onBack={vi.fn()} onOpenTarget={onOpenTarget} /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Mở" }));
+  expect(onOpenTarget).toHaveBeenCalledWith("/teacher/homework/progress?assignmentId=a1");
+  view.unmount();
+
+  state.detail = { ...state.detail, sourceType: "assignment", sourceId: "a1", data: { assignmentId: "a1" } };
+  const onOpenAssignment = vi.fn();
+  render(<QueryClientProvider client={new QueryClient()}><NotificationDetail portal="elearning" notificationId="n1" onBack={vi.fn()} onOpenAssignment={onOpenAssignment} /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Mở" }));
+  expect(onOpenAssignment).toHaveBeenCalledWith("a1");
+});
+
+test("no related screen: no Mở button", async () => {
+  state.detail = { ...state.detail, requireReadAck: false };
+  renderDetail();
+  expect(await screen.findByRole("heading", { name: "Họp phụ huynh" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Mở" })).toBeNull();
+});
