@@ -1,8 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps } from "react";
-import {
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -21,9 +18,7 @@ import {
   createStudentDashboardLoadingProfile,
   studentDashboardQueryOptions,
 } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
-import {
-  markStudentAnnouncementRead as markStudentAnnouncementReadApi,
-} from "@/features/elearning/student-dashboard/api/student-engagement-api";
+import { markStudentAnnouncementRead as markStudentAnnouncementReadApi } from "@/features/elearning/student-dashboard/api/student-engagement-api";
 import { DiscussionView } from "@/features/elearning/student-dashboard/components/student-dashboard-discussion-view";
 import { PracticeView, StudentPracticeSession } from "@/features/elearning/student-dashboard/components/student-dashboard-practice-view";
 import { ScoresView } from "@/features/elearning/student-dashboard/components/student-dashboard-scores-view";
@@ -33,10 +28,7 @@ import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
-import {
-  enCopy,
-  viCopy,
-} from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
+import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
 import type {
   DashboardCopy,
   StudentDockPageKey,
@@ -68,6 +60,8 @@ import {
 } from "@/features/elearning/student-dashboard/components/student-dashboard-quiz-session";
 import { StudentPreviewBanner } from "@/features/elearning/student-dashboard/components/student-preview-banner";
 import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
+import { useStudentPreviewClass } from "@/features/elearning/student-dashboard/hooks/use-student-preview-class";
+import { isStudentPreviewPage, StudentPreviewClassPage } from "@/features/elearning/student-dashboard/components/student-preview-class-views";
 import { TopMenuShell } from "@/features/elearning/student-dashboard/components/student-dashboard-top-menu";
 import { StudentDashboardMobileShell } from "@/features/elearning/student-dashboard/components/student-dashboard-mobile-shell";
 import { StudentDashboardOverviewSurface } from "@/features/elearning/student-dashboard/components/student-dashboard-overview-surface";
@@ -84,6 +78,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const { locale } = useI18n();
   const surface = useDashboardSurface();
   const studentPreview = useIsStudentPreview();
+  const previewClassPicker = useStudentPreviewClass(studentPreview);
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
   const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["selection"] | null>(null);
@@ -295,7 +290,8 @@ export function StudentDashboardWorkspaceRuntime() {
       {studentDashboardQuery.isError ? (
         <Alert action={<Button variant="text" color="inherit" onClick={() => void studentDashboardQuery.refetch()} size="small" sx={{ minHeight: 44 }}>Thử lại</Button>} severity="error" sx={{ borderRadius: 2.5, color: "error.dark", mb: 2 }}>Không thể tải bảng học tập từ máy chủ.</Alert>
       ) : null}
-      {activePage === "overview" ? (
+      {studentPreview && isStudentPreviewPage(activePage) ? <StudentPreviewClassPage page={activePage} previewClass={previewClassPicker.previewClass} /> : null}
+      {activePage === "overview" && !studentPreview ? (
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
           completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
@@ -304,7 +300,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}
         />
       ) : null}
-      {activePage === "assignments" ? (
+      {activePage === "assignments" && !studentPreview ? (
         <AssignmentsView
           key={assignmentsFilter} initialFilter={assignmentsFilter} assignments={assignments} copy={copy} mobile={surface === "mobile-web"}
           onAskTeacher={() => handlePageChange("announcements")} onOpenAssignment={openAssignment}
@@ -327,7 +323,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onPostReaction={discussion.toggleDiscussionPostReaction}
         />
       ) : null}
-      {activePage === "ranking" && account ? (
+      {activePage === "ranking" && account && !studentPreview ? (
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
@@ -359,7 +355,7 @@ export function StudentDashboardWorkspaceRuntime() {
           dockItems={mobileDockItems} onPageChange={handlePageChange}
         >
           {/* Inside the scroll area: above the 100dvh shell it pushed the page past the viewport. */}
-          <Box sx={{ pb: 2.5, pt: 2, px: 2 }}><StudentPreviewBanner inset preview={studentPreview} />{dashboardViews}</Box>
+          <Box sx={{ pb: 2.5, pt: 2, px: 2 }}><StudentPreviewBanner classPicker={previewClassPicker} inset preview={studentPreview} />{dashboardViews}</Box>
         </StudentDashboardMobileShell>
       </Box>
     );
@@ -367,7 +363,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   return (
     <Box sx={{ color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
-      <StudentPreviewBanner preview={studentPreview} />
+      <StudentPreviewBanner classPicker={previewClassPicker} preview={studentPreview} />
       {announcementToast}
       <TopMenuShell
         account={account}
