@@ -59,9 +59,6 @@ import {
   StudentQuizSession,
 } from "@/features/elearning/student-dashboard/components/student-dashboard-quiz-session";
 import { StudentPreviewBanner } from "@/features/elearning/student-dashboard/components/student-preview-banner";
-import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
-import { useStudentPreviewClass } from "@/features/elearning/student-dashboard/hooks/use-student-preview-class";
-import { isStudentPreviewPage, StudentPreviewClassPage } from "@/features/elearning/student-dashboard/components/student-preview-class-views";
 import { TopMenuShell } from "@/features/elearning/student-dashboard/components/student-dashboard-top-menu";
 import { StudentDashboardMobileShell } from "@/features/elearning/student-dashboard/components/student-dashboard-mobile-shell";
 import { StudentDashboardOverviewSurface } from "@/features/elearning/student-dashboard/components/student-dashboard-overview-surface";
@@ -77,8 +74,6 @@ export function StudentDashboardWorkspaceRuntime() {
   const queryClient = useQueryClient();
   const { locale } = useI18n();
   const surface = useDashboardSurface();
-  const studentPreview = useIsStudentPreview();
-  const previewClassPicker = useStudentPreviewClass(studentPreview);
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
   const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["selection"] | null>(null);
@@ -89,9 +84,8 @@ export function StudentDashboardWorkspaceRuntime() {
   const [assignmentsFilter, setAssignmentsFilter] = useState<AssignmentFilter>("todo");
   const [viewState, setViewState] = useStudentViewState();
   const [account, setAccount] = useElearningViewerAccount();
-  // A teacher previewing the student portal is not a student session.
-  const studentTab = useSingleStudentTab(studentPreview ? null : account?.id);
-  const studentTheme = useAccountStudentTheme(studentPreview ? undefined : account?.id);
+  const studentTab = useSingleStudentTab(account?.id);
+  const studentTheme = useAccountStudentTheme(account?.id);
   const fixtureMode = runtimeFixturesEnabled();
   const apiEnabled = hasApiBase() && !fixtureMode;
   const tenantId = getDefaultTenantId();
@@ -114,7 +108,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   const { loadMoreAssignments, query: studentDashboardQuery } = useStudentDashboardQuery({ accountId: account?.id, tenantId });
   const engagementScope = { accountId: account?.id, tenantId };
-  useStudentPushRefresh(studentPreview ? null : account?.id);
+  useStudentPushRefresh(account?.id);
 
   const dashboardProfile = studentDashboardQuery.data?.profile ?? createStudentDashboardLoadingProfile(account);
   // Only the class XP tab inside "Rank" depends on the teacher's switch; rank and XP are always there.
@@ -290,8 +284,7 @@ export function StudentDashboardWorkspaceRuntime() {
       {studentDashboardQuery.isError ? (
         <Alert action={<Button variant="text" color="inherit" onClick={() => void studentDashboardQuery.refetch()} size="small" sx={{ minHeight: 44 }}>Thử lại</Button>} severity="error" sx={{ borderRadius: 2.5, color: "error.dark", mb: 2 }}>Không thể tải bảng học tập từ máy chủ.</Alert>
       ) : null}
-      {studentPreview && isStudentPreviewPage(activePage) ? <StudentPreviewClassPage page={activePage} previewClass={previewClassPicker.previewClass} /> : null}
-      {activePage === "overview" && !studentPreview ? (
+      {activePage === "overview" ? (
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
           completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
@@ -300,7 +293,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}
         />
       ) : null}
-      {activePage === "assignments" && !studentPreview ? (
+      {activePage === "assignments" ? (
         <AssignmentsView
           key={assignmentsFilter} initialFilter={assignmentsFilter} assignments={assignments} copy={copy} mobile={surface === "mobile-web"}
           onAskTeacher={() => handlePageChange("announcements")} onOpenAssignment={openAssignment}
@@ -323,7 +316,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onPostReaction={discussion.toggleDiscussionPostReaction}
         />
       ) : null}
-      {activePage === "ranking" && account && !studentPreview ? (
+      {activePage === "ranking" && account ? (
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
@@ -355,7 +348,7 @@ export function StudentDashboardWorkspaceRuntime() {
           dockItems={mobileDockItems} onPageChange={handlePageChange}
         >
           {/* Inside the scroll area: above the 100dvh shell it pushed the page past the viewport. */}
-          <Box sx={{ pb: 2.5, pt: 2, px: 2 }}><StudentPreviewBanner classPicker={previewClassPicker} inset preview={studentPreview} />{dashboardViews}</Box>
+          <Box sx={{ pb: 2.5, pt: 2, px: 2 }}><StudentPreviewBanner inset />{dashboardViews}</Box>
         </StudentDashboardMobileShell>
       </Box>
     );
@@ -363,7 +356,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   return (
     <Box sx={{ color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
-      <StudentPreviewBanner classPicker={previewClassPicker} preview={studentPreview} />
+      <StudentPreviewBanner />
       {announcementToast}
       <TopMenuShell
         account={account}

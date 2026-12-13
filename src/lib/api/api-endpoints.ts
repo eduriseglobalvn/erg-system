@@ -193,6 +193,10 @@ export const API_ENDPOINTS = {
     assignmentHandedInAttempts: (assignmentId: string, studentId: string) =>
       `${path(`/api/v1/lms/assignments/${encodeApiPathSegment(assignmentId)}/attempts/handed-in`)}?studentId=${encodeURIComponent(studentId)}` as ContractPath,
     quizStudents: (quizId: string) => path(`/api/v1/lms/quizzes/${encodeApiPathSegment(quizId)}/students`),
+    previewStudentSession: (classId: string, reset = false) => {
+      const sessionPath = path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/preview-student/session`);
+      return (reset ? `${sessionPath}?reset=true` : sessionPath) as ContractPath;
+    },
     studentCredentialReset: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/reset-credential`),
     studentLoginLock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-lock`),
     studentLoginUnlock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/unlock`),

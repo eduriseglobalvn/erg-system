@@ -63,7 +63,8 @@ export async function seedAuthenticatedPortal(page: Page, portal: SmokePortal) {
       deniedPermissions: [],
       roles: ["system.super_admin"],
       portal: targetPortal,
-      portals: ["*"],
+      // A real student session: a staff session on the student portal gets the "Học sinh thử" picker instead.
+      portals: targetPortal === "elearning" ? ["elearning"] : ["*"],
       workspaces: ["ADMIN", "TEACHER", "STUDENT", "CRM"],
       rememberMe: false,
     };

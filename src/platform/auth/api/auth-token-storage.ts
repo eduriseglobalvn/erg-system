@@ -31,6 +31,11 @@ export const STUDENT_TEMP_SESSION_KEY = "erg-learning.student-session.temp";
 export const AUTH_SESSION_FALLBACK_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 export const AUTH_SESSION_STORAGE_CHANGED_EVENT = "erg-auth-session-storage-changed";
 
+/** "Xem như học sinh": this tab signs in as the class's test student; staff sessions stay stored but hidden. */
+export const PREVIEW_STUDENT_KEY = "erg-learning.preview-student";
+
+export type PreviewStudentState = { classId: string; label: string; session?: StoredAuthIdentity };
+
 let teacherSessionSnapshot: StoredAuthIdentity | null = null;
 
 function canUseStorage() {
@@ -77,12 +82,29 @@ export function readTeacherSessionSnapshot() {
   return teacherSessionSnapshot;
 }
 
+export function readPreviewStudentState(): PreviewStudentState | null {
+  if (!canUseStorage()) return null;
+  return parseJson<PreviewStudentState | null>(window.sessionStorage.getItem(PREVIEW_STUDENT_KEY), null);
+}
+
+/** Enter preview mode; the next writeStoredAuthIdentity stores the test student's session in this slot. */
+export function beginPreviewStudent(classId: string, label: string) {
+  window.sessionStorage.setItem(PREVIEW_STUDENT_KEY, JSON.stringify({ classId, label } satisfies PreviewStudentState));
+}
+
+export function endPreviewStudent() {
+  if (canUseStorage()) window.sessionStorage.removeItem(PREVIEW_STUDENT_KEY);
+}
+
 export function readStoredAuthSession(portal?: StoredAuthSession["portal"]): StoredAuthSession | null {
   if (!canUseStorage()) return null;
 
   if (!portal) {
     return readStoredAuthSession(resolveCurrentPortal());
   }
+
+  const preview = readPreviewStudentState();
+  if (preview) return hasStoredAuthCredential(preview.session) ? preview.session : null;
 
   const teacherSessions = [
     teacherSessionSnapshot,
@@ -152,6 +174,12 @@ export function updateStoredAuthSessionTokens(
 }
 
 export function clearStoredAuthSessions() {
+  // Signing out of the test student only leaves preview; the staff sign-in stays.
+  if (readPreviewStudentState()) {
+    endPreviewStudent();
+    window.dispatchEvent(new CustomEvent(AUTH_SESSION_STORAGE_CHANGED_EVENT, { detail: null }));
+    return;
+  }
   clearTeacherSessionSnapshot();
   if (!canUseStorage()) return;
 
@@ -186,6 +214,8 @@ export function purgeLegacyAuthStorage() {
 /** Whose session this tab holds (staff account id, or the student's id), without the remembered sign-in other tabs share. */
 export function currentTabAccountId(): string | undefined {
   if (!canUseStorage()) return undefined;
+  const preview = readPreviewStudentState();
+  if (preview) return preview.session?.accountId;
   const student = parseJson<StoredStudentSession | null>(window.sessionStorage.getItem(STUDENT_TEMP_SESSION_KEY), null);
   const slots = [TEACHER_TEMP_SESSION_KEY, ...(["admin", "crm", "lms", "lcms"] as const).map((portal) => portalSessionKey(TEACHER_TEMP_SESSION_KEY, portal))];
   const staff = teacherSessionSnapshot ?? slots.map((key) => parseJson<StoredAuthIdentity | null>(window.sessionStorage.getItem(key), null)).find((session) => session?.accountId);
@@ -262,6 +292,9 @@ function isSharedStudentPath() {
 function readRawStoredAuthSession(portal?: StoredAuthSession["portal"]): StoredAuthIdentity | null {
   if (!canUseStorage()) return null;
 
+  const preview = readPreviewStudentState();
+  if (preview) return preview.session ?? null;
+
   const targetPortal = portal ?? resolveCurrentPortal();
   const remembered = legacyPersistentSession<StoredAuthIdentity>(TEACHER_LOCAL_SESSION_KEY);
   const candidates = [
@@ -321,6 +354,12 @@ function canRefreshStudentViewerSession(session: StoredAuthIdentity) {
 }
 
 function writeRawStoredAuthSession(session: StoredAuthIdentity) {
+  const preview = readPreviewStudentState();
+  if (preview) {
+    // Never remembered: the test student lives only in this tab.
+    window.sessionStorage.setItem(PREVIEW_STUDENT_KEY, JSON.stringify({ ...preview, session: { ...session, rememberMe: false } }));
+    return;
+  }
   setTeacherSessionSnapshot(session);
   if (!canUseStorage()) return;
 
