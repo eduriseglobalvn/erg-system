@@ -23,11 +23,12 @@ import {
   type ClassScoreBoard as Board, type ScoreBoardAttempt,
 } from "@/features/lms/api/lms-class-score-board-api";
 
+import { ClassActivityBoard } from "./class-activity-board";
 import { studentName } from "./class-score-sheet-model";
 import { ClassScoreSheet, type ScoreSheetInfo } from "./class-score-sheet";
 import { classScoreBoardKey } from "./score-remark-cell";
 
-type View = "topic" | "all" | "manual";
+type View = "topic" | "all" | "activity" | "manual";
 
 const containerSx = { border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, bgcolor: "background.paper", maxHeight: "70vh" } as const;
 // Pinned name column; narrower on the phone so the score columns get room to scroll.
@@ -100,6 +101,7 @@ export function ClassScoreBoard({ classId, info, manual }: { classId?: string; i
   let body: ReactNode;
   if (view === "manual") body = manual;
   else if (!classId) body = <ErgEmptyState title="Chọn một lớp để xem điểm" />;
+  else if (view === "activity") body = <ClassActivityBoard classId={classId} />;
   else if (query.isPending) body = <ErgLoadingSkeleton rows={6} />;
   else if (query.isError || !board) body = <ErgErrorState title="Không tải được bảng điểm" description="Kiểm tra kết nối rồi thử lại." />;
   else if (view === "topic") body = board.students.length ? <ClassScoreSheet board={board} info={info} /> : <ErgEmptyState title="Lớp chưa có học sinh" />;
@@ -111,9 +113,10 @@ export function ClassScoreBoard({ classId, info, manual }: { classId?: string; i
       <Tabs aria-label="Kiểu bảng điểm" value={view} variant="scrollable" scrollButtons={false} sx={ergChipTabsSx} onChange={(_, next: View) => setView(next)}>
         <Tab label="Theo chủ đề" value="topic" />
         <Tab label="Tất cả lượt làm" value="all" />
+        <Tab label="Hoạt động" value="activity" />
         {manual ? <Tab label="Sổ điểm nhập tay" value="manual" /> : null}
       </Tabs>
-      {board?.truncated && view !== "manual" ? <Alert severity="warning">Lớp có quá nhiều lượt làm, bảng chỉ tính trên các lượt gần đây nhất.</Alert> : null}
+      {board?.truncated && (view === "topic" || view === "all") ? <Alert severity="warning">Lớp có quá nhiều lượt làm, bảng chỉ tính trên các lượt gần đây nhất.</Alert> : null}
       {body}
     </Stack>
   );
