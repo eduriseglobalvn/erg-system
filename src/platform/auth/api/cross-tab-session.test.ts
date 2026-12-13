@@ -8,6 +8,7 @@ vi.mock("@/platform/auth/api/auth-token-storage", () => ({
   AUTH_SESSION_STORAGE_CHANGED_EVENT: "erg-auth-session-storage-changed",
   clearStoredAuthSessions: storage.clearStoredAuthSessions,
   currentTabAccountId: storage.currentTabAccountId,
+  readPreviewStudentState: () => null,
 }));
 
 class FakeBroadcastChannel {

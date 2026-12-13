@@ -2,6 +2,7 @@ import {
   AUTH_SESSION_STORAGE_CHANGED_EVENT,
   clearStoredAuthSessions,
   currentTabAccountId,
+  readPreviewStudentState,
 } from "@/platform/auth/api/auth-token-storage";
 
 const CHANNEL_NAME = "erg-auth-session-sync-v2";
@@ -25,6 +26,8 @@ export function initializeCrossTabAuthSync() {
 
 function handleMessage(message: SyncMessage) {
   if (!message || typeof message !== "object") return;
+  // A tab previewing as the test student is apart from the staff sign-in shared by the other tabs.
+  if (readPreviewStudentState()) return;
   const own = ownAccountId ?? currentTabAccountId();
   const otherAccount = Boolean(message.accountId && own && message.accountId !== own);
   if (message.type === "signed-out") {
@@ -66,7 +69,7 @@ function endSupersededSession() {
 }
 
 function handleLocalSessionChange(event: CustomEvent<{ accountId?: string } | null | undefined>) {
-  if (applyingRemoteMessage || !channel) return;
+  if (applyingRemoteMessage || !channel || readPreviewStudentState()) return;
   const accountId = event.detail?.accountId ?? ownAccountId;
   ownAccountId = event.detail ? accountId : undefined;
   channel.postMessage({ type: event.detail ? "session-changed" : "signed-out", ...(accountId ? { accountId } : {}) } satisfies SyncMessage);

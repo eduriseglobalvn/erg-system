@@ -1,21 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  previewSubmissionHref,
   readPreviewClassId,
-  resolvePreviewClass,
   studentPreviewHref,
   withPreviewClass,
 } from "./student-preview-class";
 
-const classes = [{ id: "c1", name: "6A" }, { id: "c2", name: "7B" }];
-
 describe("student preview class", () => {
-  it("picks the requested class only when the teacher teaches it", () => {
-    expect(resolvePreviewClass(classes, readPreviewClassId("?tab=ranking&previewClass=c2"))?.name).toBe("7B");
-    expect(resolvePreviewClass(classes, "other")).toBeNull();
-    expect(resolvePreviewClass(classes, "")).toBeNull();
-    expect(resolvePreviewClass(undefined, "c1")).toBeNull();
+  it("reads the requested class from the search", () => {
+    expect(readPreviewClassId("?tab=ranking&previewClass=c2")).toBe("c2");
+    expect(readPreviewClassId("?tab=ranking")).toBe("");
   });
 
   it("keeps other search params when switching class", () => {
@@ -24,8 +18,7 @@ describe("student preview class", () => {
     expect(withPreviewClass("?previewClass=c1", "")).toBe("");
   });
 
-  it("builds the entry and submission-review links", () => {
+  it("builds the entry link", () => {
     expect(studentPreviewHref("c 1")).toBe("/student?previewClass=c+1");
-    expect(previewSubmissionHref("c1", "a1")).toMatch(/\/homework\/progress\?classId=c1&assignmentId=a1$/);
   });
 });

@@ -117,6 +117,15 @@ export const authApi = {
     return normalizeAuthSession(result);
   },
 
+  /** Signs in as the class's hidden test student ("Xem như học sinh"); reset wipes its work first. */
+  async previewStudentSession(classId: string, reset = false) {
+    const result = await apiRequest<BackendAuthSessionResponseDTO>(API_ENDPOINTS.lms.previewStudentSession(classId, reset), {
+      portal: "lms",
+      method: "POST",
+    });
+    return normalizeAuthSession(validateResponse(result, isBackendAuthSessionResponse, "auth.previewStudent"));
+  },
+
   logout() {
     return apiRequest<void>(API_ENDPOINTS.auth.logout, {
       method: "POST",
