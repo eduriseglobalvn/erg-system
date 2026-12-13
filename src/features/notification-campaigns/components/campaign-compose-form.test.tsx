@@ -151,6 +151,7 @@ test("no Email row, no attachment button, no parent chip", () => {
 
 test("'Khẩn' shows the pin/push caption from the canvas", () => {
   render(<CampaignComposeForm portalKind="admin" />);
+  expect(screen.getByText("“Quan trọng” và “Khẩn” hiện thành popup giữa màn hình học sinh.")).toBeInTheDocument();
   const caption = "“Khẩn” ghim đầu Hộp thư và gửi đẩy kể cả khi người nhận tắt thông báo thường.";
   expect(screen.queryByText(caption)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Khẩn" }));

@@ -43,7 +43,7 @@ export function CampaignChannelFields({ onChange, pushEnabled, requireReadAck }:
         />
         <ChannelRow
           checked={requireReadAck}
-          hint="Hiện nút “Đã nắm thông tin”, theo dõi ai chưa xác nhận"
+          hint="Học sinh phải bấm “Đã đọc” mới đóng được popup; theo dõi ai chưa xác nhận"
           label="Yêu cầu xác nhận đã đọc"
           onChange={(on) => onChange({ requireReadAck: on })}
         />
