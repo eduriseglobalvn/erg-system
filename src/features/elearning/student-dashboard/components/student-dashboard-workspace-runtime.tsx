@@ -28,6 +28,7 @@ import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
+import { ImportantNotificationHost } from "@/features/notifications/components/important-notification-host";
 import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
 import type {
   DashboardCopy,
@@ -279,6 +280,8 @@ export function StudentDashboardWorkspaceRuntime() {
       onClose={() => setAnnouncementPopupOpen(false)} onOpenDetail={openAnnouncementDetail} onSnooze={snoozeAnnouncementPopup}
     />
   ) : null;
+  // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
+  const importantNotifications = account ? <ImportantNotificationHost portal={quizRuntimePortal} /> : null;
   const dashboardViews = (
     <>
       {studentDashboardQuery.isError ? (
@@ -343,6 +346,7 @@ export function StudentDashboardWorkspaceRuntime() {
     return (
       <Box sx={{ bgcolor: MUI_BG, color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
         {announcementToast}
+        {importantNotifications}
         <StudentDashboardMobileShell
           activePage={activePage} announcementUnreadCount={unreadInboxCount} avatarTier={sidebarData.tier}
           dockItems={mobileDockItems} onPageChange={handlePageChange}
@@ -358,6 +362,7 @@ export function StudentDashboardWorkspaceRuntime() {
     <Box sx={{ color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
       <StudentPreviewBanner />
       {announcementToast}
+      {importantNotifications}
       <TopMenuShell
         account={account}
         activePage={activePage}

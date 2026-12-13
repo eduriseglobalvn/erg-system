@@ -35,6 +35,7 @@ export function CampaignContentFields({ errors, onBlur, onChange, values }: Prop
         >
           {PRIORITIES.map(([value, label]) => <ToggleButton key={value} value={value}>{label}</ToggleButton>)}
         </ToggleButtonGroup>
+        <Typography color="text.secondary" variant="caption">“Quan trọng” và “Khẩn” hiện thành popup giữa màn hình học sinh.</Typography>
         {values.priority === "URGENT" ? (
           <Typography color="text.secondary" variant="caption">
             “Khẩn” ghim đầu Hộp thư và gửi đẩy kể cả khi người nhận tắt thông báo thường.
