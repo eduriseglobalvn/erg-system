@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
+import { getDefaultTenantId } from "@/lib/graphql-client";
 import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
@@ -13,11 +14,11 @@ import { getPersistedJsonValue } from "@/stores/persisted-store";
  */
 export function useTeacherClasses() {
   const { account, session } = useAuthSession("lms");
-  const tenantId = session?.tenantId ?? "";
+  // Super admins have no tenant in their session: fall back like the teacher shell does.
+  const tenantId = session?.tenantId?.trim() || getDefaultTenantId();
   const bootstrap = useQuery({
     queryKey: queryKeys.lmsTeacherShell.bootstrap(tenantId, account?.id),
     queryFn: ({ signal }) => loadLmsDashboardBootstrap(signal),
-    enabled: Boolean(tenantId),
     staleTime: QUERY_POLICIES.reference.staleTime,
     gcTime: QUERY_POLICIES.reference.gcTime,
     refetchOnWindowFocus: false,
