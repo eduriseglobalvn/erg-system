@@ -1041,6 +1041,32 @@
         },
         "type": "object"
       },
+      "ApiResponseAvatarResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AvatarResponse"
+          },
+          "errors": {},
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "statusCode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseBulkApproveResult": {
         "properties": {
           "data": {
@@ -8282,6 +8308,14 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AvatarResponse": {
+        "properties": {
+          "avatarUrl": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -30513,6 +30547,45 @@
         ]
       }
     },
+    "/api/v1/lms/classes/{classId}/preview-student/session": {
+      "post": {
+        "operationId": "session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reset",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "lms-preview-student-controller"
+        ]
+      }
+    },
     "/api/v1/lms/classes/{classId}/students/{studentId}/devices": {
       "get": {
         "operationId": "devices",
@@ -35517,7 +35590,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringString"
+                  "$ref": "#/components/schemas/ApiResponseAvatarResponse"
                 }
               }
             },
@@ -35553,7 +35626,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringString"
+                  "$ref": "#/components/schemas/ApiResponseAvatarResponse"
                 }
               }
             },
@@ -35813,7 +35886,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseMapStringString"
+                  "$ref": "#/components/schemas/ApiResponseAvatarResponse"
                 }
               }
             },
