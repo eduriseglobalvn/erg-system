@@ -10,6 +10,7 @@ import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { readPreviewClassId } from "@/features/elearning/student-dashboard/utils/student-preview-class";
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
+import { getDefaultTenantId } from "@/lib/graphql-client";
 import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { startPreviewStudent } from "@/platform/auth/api/preview-student-session";
@@ -39,11 +40,11 @@ export function groupPreviewClasses(classes: readonly PreviewClassOption[]) {
  */
 export function StudentPreviewPicker() {
   const { account, session } = useAuthSession("lms");
-  const tenantId = session?.tenantId ?? "";
+  // Super admins have no tenant in their session: fall back like the teacher shell does.
+  const tenantId = session?.tenantId?.trim() || getDefaultTenantId();
   const bootstrap = useQuery({
     queryKey: queryKeys.lmsTeacherShell.bootstrap(tenantId, account?.id),
     queryFn: ({ signal }) => loadLmsDashboardBootstrap(signal),
-    enabled: Boolean(tenantId),
     staleTime: QUERY_POLICIES.reference.staleTime,
     gcTime: QUERY_POLICIES.reference.gcTime,
   });
