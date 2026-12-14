@@ -21,6 +21,7 @@ describe("XP formatting", () => {
     expect(reasonLabel({ reason: "ON_TIME", delta: 10 })).toBe("Nộp đúng hạn +10");
     expect(reasonLabel({ reason: "REDO", delta: -7 })).toBe("Làm lại: chỉ cộng phần điểm tăng thêm −7");
     expect(reasonLabel({ reason: "SEASON_RESET", delta: 0 })).toBe("Sang mùa mới");
+    expect(reasonLabel({ reason: "RULES", delta: 7 })).toContain("Điều chỉnh do đổi luật");
   });
 });
 

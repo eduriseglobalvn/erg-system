@@ -62,6 +62,7 @@ const REASON_NAMES: Record<string, string> = {
   PET_BONUS: "Thưởng PET",
   PRACTICE: "Tự ôn",
   SEASON_RESET: "Sang mùa mới",
+  RULES: "Điều chỉnh do đổi luật",
 };
 
 /** Chip text for one XP reason: "Nộp trễ −20". */
