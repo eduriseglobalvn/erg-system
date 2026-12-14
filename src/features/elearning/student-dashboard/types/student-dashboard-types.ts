@@ -62,6 +62,8 @@ export type StudentDashboardAssignment = {
   attemptCount?: number;
   /** PRACTICE: the highest handed-in score, 0-100, which is what counts (owner rule 02/12/2026); `score` is the latest. */
   bestScorePercent?: number | null;
+  /** Results held until this ISO time; the score fields are null meanwhile. */
+  resultsAvailableAt?: string | null;
   onTime?: boolean | null;
   minutesBeforeDue?: number | null;
   /** XP still on offer for handing in now; 0 once handed in. */

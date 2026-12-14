@@ -156,6 +156,9 @@ export const countedScore10 = (a: StudentDashboardAssignment) => {
   const ten = countedTen(a);
   return ten === null ? "" : scoreOutOf10(ten, 10);
 };
+/** "Kết quả có sau 14:30 20/12/2026" while a held result has no score yet; "" otherwise. */
+export const resultsHeldLabel = (a: StudentDashboardAssignment) =>
+  a.resultsAvailableAt && countedTen(a) === null && formatTimeVi(a.resultsAvailableAt) ? `Kết quả có sau ${formatTimeVi(a.resultsAvailableAt)} ${formatDateVi(a.resultsAvailableAt)}` : "";
 export const rawScoreLabel = (a: StudentDashboardAssignment) => (a.score !== null && a.maxScore ? `${formatViNumber(a.score)}/${formatViNumber(a.maxScore)} điểm` : "");
 
 export type SubmittedStats = {

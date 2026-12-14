@@ -452,6 +452,8 @@ type StudentDashboardAssignmentCard {
   handedIn: Boolean!
   "Best handed-in attempt, 0-100: the score that counts. scorePercent is the latest"
   bestScorePercent: Float
+  "Test results are held until this time (ISO); while held scorePercent, score, maxScore, correctCount and bestScorePercent are null. Null when nothing is held"
+  resultsAvailableAt: String
 }
 
 type StudentDashboardNextAction {

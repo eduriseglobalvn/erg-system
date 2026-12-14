@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  beforeDueLabel, dueChip, dueClock, groupSummary, groupTodo, overdueAgo, percentBand, pickResume, scoreBand, submittedStats, todoHeadline,
+  beforeDueLabel, dueChip, dueClock, groupSummary, groupTodo, overdueAgo, percentBand, pickResume, resultsHeldLabel, scoreBand, submittedStats, todoHeadline,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 
@@ -79,5 +79,14 @@ describe("assignment board", () => {
     const hidden = submittedStats([make("s3", { score: 8, maxScore: 10 })]);
     expect(hidden.correct).toBeNull();
     expect(hidden.onTime).toBeNull();
+  });
+});
+
+describe("held test results", () => {
+  it("names when results open instead of a score, and does not count the test", () => {
+    const held = make("t", { kind: "TEST", status: "submitted", resultsAvailableAt: "2026-12-20T07:30:00Z" });
+    expect(resultsHeldLabel(held)).toBe("Kết quả có sau 14:30 20/12/2026");
+    expect(submittedStats([held]).count).toBe(0);
+    expect(resultsHeldLabel(make("s", { score: 8, maxScore: 10, resultsAvailableAt: "2026-12-20T07:30:00Z" }))).toBe("");
   });
 });

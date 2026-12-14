@@ -340,6 +340,23 @@ test("normalizes the backend aggregate submit response without local grading", a
   });
 });
 
+test("keeps a held Kiểm tra score null and carries resultsAvailableAt", async () => {
+  const quizPackage = createQuizPackage(sampleQuiz);
+  const payload = buildClientSubmitPayload({
+    answers: {},
+    attemptId: "attempt-1",
+    clientEvents: [],
+    quizPackage,
+    startedAt: "2026-06-19T01:00:00.000Z",
+    submittedAt: "2026-06-19T01:05:00.000Z",
+  });
+  apiRequestMock.mockResolvedValueOnce({ score: null, maxScore: null, percent: null, passed: null, resultsAvailableAt: "2026-06-20T07:30:00Z" } as never);
+
+  const attempt = await submitFinalAttempt({ attemptId: "attempt-1", idempotencyKey: "submit-key-held", payload, quiz: sampleQuiz, quizPackage });
+
+  expect(attempt).toMatchObject({ totalScore: null, percent: null, resultsAvailableAt: "2026-06-20T07:30:00Z" });
+});
+
 test("keeps backend aggregate submit score instead of replacing it with local grading", async () => {
   const quizPackage = createQuizPackage(sampleQuiz);
   const payload = buildClientSubmitPayload({
