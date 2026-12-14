@@ -1,5 +1,7 @@
 fragment StudentPetFields on StudentPet {
   warmth
+  hatchWarmth
+  firstPick
   hatched
   hatchedAt
   species
@@ -26,7 +28,7 @@ query ElearningMyPet($tenantId: String) {
   }
 }
 
-mutation ElearningChoosePet($species: String!, $name: String, $tenantId: String) {
+mutation ElearningChoosePet($species: String, $name: String, $tenantId: String) {
   choosePet(species: $species, name: $name, tenantId: $tenantId) { ...StudentPetFields }
 }
 

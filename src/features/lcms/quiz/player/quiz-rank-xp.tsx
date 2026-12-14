@@ -27,6 +27,19 @@ export function quizRankTarget(rt: Pick<PlayerRuntime, "activeSession" | "attemp
   return !portableOffline && portal === "elearning" && accountId && assigned ? { accountId, assignmentId } : null;
 }
 
+/** Signed-in student on a self-practice run (quiz id as assignment id, or a "<quizId>#part<n>" part key). */
+export function isSelfPracticeRun(rt: Pick<PlayerRuntime, "activeSession" | "attemptScope">, portableOffline: boolean): boolean {
+  const { accountId, portal } = rt.attemptScope;
+  if (!rt.activeSession || portableOffline || portal !== "elearning" || !accountId) return false;
+  const { assignmentId, quizId } = rt.activeSession;
+  return assignmentId === quizId || assignmentId.startsWith(`${quizId}#part`);
+}
+
+/** The rank ledger cannot be looked up by attempt id, so a self-practice hand-in only says where its XP goes. */
+export function QuizSelfPracticeXpNote() {
+  return <Typography data-design="RankV2Result.selfPractice" variant="caption" sx={{ color: "text.secondary" }}>XP tự ôn được cộng vào bảng xếp hạng trong ít phút</Typography>;
+}
+
 const useRank = (target: QuizRankTarget) =>
   useQuery({ enabled: Boolean(target), queryKey: studentRankKeys.mine(target?.accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
 
@@ -105,9 +118,9 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
             </Box>
           </Box>
         ) : (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Bạn đã nộp bài này. Lần làm lại chỉ cộng XP khi cao điểm hơn lần trước, được 90% XP: nhiều nhất ${formatLpDelta(xp.maxXp)} XP.`}</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Bạn đã nộp bài này. Lần làm lại chỉ cộng XP cho phần điểm tăng thêm so với lần cao nhất: nhiều nhất ${formatLpDelta(xp.maxXp)} XP.`}</Typography>
         )}
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>Làm lại được 90% XP khi cao điểm hơn các lần trước. Thẻ này không cho biết câu nào đúng hay sai.</Typography>
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>Làm lại chỉ cộng XP cho phần điểm tăng thêm. Thẻ này không cho biết câu nào đúng hay sai.</Typography>
       </Popover>
     </>
   );

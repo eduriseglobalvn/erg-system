@@ -21,7 +21,7 @@ import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
 import type { PlayerRuntime } from "./use-player-runtime";
-import { QuizRankChip, QuizRankResult, quizRankTarget } from "./quiz-rank-xp";
+import { isSelfPracticeRun, QuizRankChip, QuizRankResult, quizRankTarget, QuizSelfPracticeXpNote } from "./quiz-rank-xp";
 
 export function PlayerReadyView({
   rt,
@@ -114,7 +114,7 @@ export function PlayerReadyView({
 
   const rankTarget = quizRankTarget(rt, portableOffline);
   const saveIndicator = <><QuizRankChip target={rankTarget} questionCount={questions.length} /><PlayerSaveIndicator online={network.online} sync={draftSync} /></>;
-  const rankResult = <QuizRankResult target={rankTarget} />;
+  const rankResult = rankTarget ? <QuizRankResult target={rankTarget} /> : isSelfPracticeRun(rt, portableOffline) ? <QuizSelfPracticeXpNote /> : null;
   const footerMessage = buildFooterMessage({ reviewingAttempt, submitFailed, allQuestionsAnswered, isTrainingMode });
 
   const questionBody = (

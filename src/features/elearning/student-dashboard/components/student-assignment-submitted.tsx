@@ -11,7 +11,7 @@ import { formatViNumber } from "@/domain/student-tier/tiers";
 import { KindPill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
-  beforeDueLabel, countedScore10, countedTen, percentBand, rawScoreLabel, score10, scoreBand, scorePercent, shortDateTime, submittedStats, type ScoreBand,
+  beforeDueLabel, countedScore10, countedTen, percentBand, rawScoreLabel, resultsHeldLabel, score10, scoreBand, scorePercent, shortDateTime, submittedStats, type ScoreBand,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -139,7 +139,7 @@ function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: str
             {/* Block, not the inline caption span: the line wraps inside the 150px column instead of running into "Lần làm". */}
             <Typography color="textSecondary" component="p" variant="caption">{practiceScores(a) || rawScoreLabel(a)}</Typography>
           </>
-        ) : null}
+        ) : <Typography color="textSecondary" component="p" variant="caption">{resultsHeldLabel(a)}</Typography>}
       </Box>
       <Box sx={{ display: "grid", gap: 0.5, justifyItems: "start" }}>
         <KindPill assignment={a} />
@@ -155,7 +155,7 @@ function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: str
 function MobileCard({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: string) => void }) {
   const percent = scorePercent(a);
   const band = countedBand(a);
-  const done = [shortDateTime(a.submittedAt) ? `Nộp ${shortDateTime(a.submittedAt)}` : "", practiceScores(a) || rawScoreLabel(a)].filter(Boolean).join(" · ");
+  const done = [shortDateTime(a.submittedAt) ? `Nộp ${shortDateTime(a.submittedAt)}` : "", practiceScores(a) || rawScoreLabel(a) || resultsHeldLabel(a)].filter(Boolean).join(" · ");
   return (
     <ButtonBase data-design="submitted-card" disabled={!a.quizId} onClick={() => onOpen(a.id)} sx={{ ...boardCardSx, display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)", justifyContent: "stretch", p: 2, textAlign: "left", width: "100%" }}>
       <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5, justifyContent: "space-between" }}>

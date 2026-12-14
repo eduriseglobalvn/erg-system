@@ -84,8 +84,13 @@ export function petLine(mood: PetMood): string {
   }
 }
 
-/** Steps of the egg's bar (PetEngine.HATCH); one fills per first hand-in scoring above 80%. */
-export const HATCH_WARMTH = 10;
+/** Warmth comes in units of 0.2 nấc (StudentPet.warmth, hatchWarmth). "3,4", "10". */
+export const warmthNac = (units: number) => (units / 5).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+/** "3,4/10 nấc" */
+export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${warmthNac(pet.warmth)}/${warmthNac(pet.hatchWarmth)} nấc`;
+/** The first species choice is free among these; later eggs draw at random on the server. */
+export const FIRST_PICK_TIER: PetTier = "A";
+export const tierOf = (key: string | null | undefined): PetTier | null => PET_SPECIES.find((s) => s.key === key)?.tier ?? null;
 
 /** Growth inside the current stage, as the board's "23 / 100 điểm lớn"; null at the last stage. */
 export function stageSpan(pet: Pick<StudentPet, "growth" | "stageFrom" | "nextStageAt">): { done: number; total: number } | null {

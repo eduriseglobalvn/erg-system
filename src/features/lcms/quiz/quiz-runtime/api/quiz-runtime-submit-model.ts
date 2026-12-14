@@ -13,10 +13,12 @@ export type BackendSubmitAttemptResponse =
     };
 
 type BackendSubmitAttemptAggregate = {
-  score?: number;
-  maxScore?: number;
-  percent?: number;
-  passed?: boolean;
+  /** null while a Kiểm tra result is locked until resultsAvailableAt. */
+  score?: number | null;
+  maxScore?: number | null;
+  percent?: number | null;
+  passed?: boolean | null;
+  resultsAvailableAt?: string | null;
 };
 
 export function buildClientSubmitPayload(input: {
@@ -37,9 +39,9 @@ export function buildClientSubmitPayload(input: {
     durationMs: Math.max(0, Date.parse(input.submittedAt) - Date.parse(input.startedAt)),
     answers: input.answers,
     clientResult: {
-      score: clientAttempt.totalScore,
+      score: clientAttempt.totalScore ?? 0,
       maxScore: clientAttempt.maxScore,
-      percent: clientAttempt.percent,
+      percent: clientAttempt.percent ?? 0,
     },
     clientEvents: input.clientEvents,
   };
@@ -91,7 +93,8 @@ export function buildAttemptFromLatestSubmitted(quizPackage: QuizPackage, submis
     }),
   ) as Attempt["answers"];
   const records = Object.values(answers);
-  const totalScore = submission.score ?? records.reduce((sum, record) => sum + record.result.awardedPoints, 0);
+  const locked = Boolean(submission.resultsAvailableAt) && submission.score == null;
+  const totalScore = locked ? null : submission.score ?? records.reduce((sum, record) => sum + record.result.awardedPoints, 0);
   const maxScore = submission.maxScore ?? records.reduce((sum, record) => sum + record.result.maxPoints, 0);
 
   return {
@@ -102,8 +105,9 @@ export function buildAttemptFromLatestSubmitted(quizPackage: QuizPackage, submis
     totalQuestions: questions.length,
     totalScore,
     maxScore,
-    percent: submission.percent ?? (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0),
+    percent: totalScore == null ? null : submission.percent ?? (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0),
     passed: Boolean(submission.passed),
+    resultsAvailableAt: submission.resultsAvailableAt ?? null,
   };
 }
 
@@ -158,10 +162,11 @@ function aggregateSubmitResponseToAttempt(response: BackendSubmitAttemptAggregat
     answers,
     submittedCount: Object.keys(input.payload.answers).length,
     totalQuestions,
-    totalScore: response.score ?? 0,
+    totalScore: response.score ?? null,
     maxScore: response.maxScore ?? totalQuestions,
-    percent: response.percent ?? 0,
+    percent: response.percent ?? null,
     passed: Boolean(response.passed),
+    resultsAvailableAt: response.resultsAvailableAt ?? null,
   };
 }
 
@@ -181,10 +186,7 @@ function isSubmitAggregate(value: unknown): value is BackendSubmitAttemptAggrega
   return Boolean(
     value &&
       typeof value === "object" &&
-      "score" in value &&
-      "maxScore" in value &&
-      "percent" in value &&
-      "passed" in value,
+      (("score" in value && "maxScore" in value && "percent" in value && "passed" in value) || "resultsAvailableAt" in value),
   );
 }
 

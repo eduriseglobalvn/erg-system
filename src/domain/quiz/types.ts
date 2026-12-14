@@ -317,11 +317,14 @@ export type Attempt = {
   quizId: string;
   submittedCount: number;
   totalQuestions: number;
-  totalScore: number;
+  /** null while a Kiểm tra result is locked (resultsAvailableAt). */
+  totalScore: number | null;
   maxScore: number;
-  percent: number;
+  percent: number | null;
   passed: boolean;
   answers: Record<string, AnswerRecord>;
+  /** ISO instant the locked score and answers open; null/absent when shown at once. */
+  resultsAvailableAt?: string | null;
 };
 
 /** Optional roster inside a signed portable package; validates the student identity step. */

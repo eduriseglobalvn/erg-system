@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 
 import { toQuestionResults } from "@/components/quiz/review/review-model";
+import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
 import { letterGradeFromPercent } from "@/domain/quiz/letter-grade";
 import { canGradeLocally } from "@/domain/quiz/quiz";
 import type { Attempt, Question, QuizResultDisplay } from "@/domain/quiz/types";
@@ -34,7 +35,40 @@ export type FinalResultScreenProps = {
   summary?: ReactNode;
 };
 
-export function FinalResultScreen({ attempt, questions, resultDisplay, onReview, onReviewQuestion, onRetry, onBackToList, extraActions, summary }: FinalResultScreenProps) {
+/** Kiểm tra: the server holds the score and answers back until resultsAvailableAt (or sends no score at all). */
+export function isResultLocked(attempt: Pick<Attempt, "totalScore" | "resultsAvailableAt">, now: number = Date.now()): boolean {
+  return attempt.totalScore == null || (attempt.resultsAvailableAt != null && Date.parse(attempt.resultsAvailableAt) > now);
+}
+
+/** "Kết quả và đáp án sẽ có sau 14:30 20/12/2026"; null without a time. */
+export function resultsOpenText(at: string | null | undefined): string | null {
+  const time = formatTimeVi(at);
+  return time ? `Kết quả và đáp án sẽ có sau ${time} ${formatDateVi(at)}` : null;
+}
+
+function LockedResult({ attempt, extraActions, onBackToList }: Pick<FinalResultScreenProps, "attempt" | "extraActions" | "onBackToList">) {
+  return (
+    <Box sx={{ display: "grid", gap: 3, mx: "auto", maxWidth: 720, px: 2, py: 3, width: "100%", justifyItems: "center", textAlign: "center" }}>
+      <Box sx={{ display: "grid", gap: 1 }}>
+        <Typography component="h2" variant="h5">Đã nộp bài.</Typography>
+        <Typography data-testid="result-locked" color="text.secondary" variant="body2">
+          {resultsOpenText(attempt.resultsAvailableAt) ?? "Kết quả sẽ hiện khi giáo viên công bố."}
+        </Typography>
+      </Box>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "center" }}>
+        {extraActions}
+        <Button variant="contained" onClick={onBackToList}>Về danh sách</Button>
+      </Box>
+    </Box>
+  );
+}
+
+export function FinalResultScreen(props: FinalResultScreenProps) {
+  return isResultLocked(props.attempt) ? <LockedResult {...props} /> : <ScoredResult {...props} />;
+}
+
+function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQuestion, onRetry, onBackToList, extraActions, summary }: FinalResultScreenProps) {
+  const percent = attempt.percent ?? 0;
   // Same classification as the review screen, so counts match "Sai · n" / "Bỏ trống · n" there.
   const results = toQuestionResults(questions, attempt);
   const rows = questions.map((question, index) => {
@@ -52,7 +86,7 @@ export function FinalResultScreen({ attempt, questions, resultDisplay, onReview,
   // Keyless (server-authoritative) package: the submit returns only score/percent/passed, so no per-question claims.
   const gradable = canGradeLocally(questions);
   const showReview = gradable && resultDisplay.showReviewButton;
-  const letter = letterGradeFromPercent(attempt.percent);
+  const letter = letterGradeFromPercent(percent);
   const answeredCount =results.filter((r) => !r.skipped).length;
   // While answers still await a teacher, "not passed" is not final: do not tell the learner to try again.
   const resultMessage = attempt.passed ? resultDisplay.passMessage : pendingCount > 0 ? "Bài làm đã được ghi nhận, còn câu đang chờ giáo viên chấm." : resultDisplay.failMessage;
@@ -62,12 +96,12 @@ export function FinalResultScreen({ attempt, questions, resultDisplay, onReview,
       <Box sx={{ display: "grid", gap: 1, justifyItems: "center", textAlign: "center" }}>
         <Typography component="h2" variant="h5">{resultMessage}</Typography>
         <Typography data-testid="result-score" variant="h4" color="primary">
-          {scoreFormat.format(attempt.totalScore)}/{scoreFormat.format(attempt.maxScore)}
+          {scoreFormat.format(attempt.totalScore ?? 0)}/{scoreFormat.format(attempt.maxScore)}
         </Typography>
         <Typography color="text.secondary" variant="body2">
           {gradable
-            ? `${Math.round(attempt.percent)}% · Đúng ${correctCount} · Sai ${wrongCount}${pendingCount ? ` · Chờ chấm ${pendingCount}` : ""} · Chưa làm ${rows.length - correctCount - wrongCount - pendingCount - surveyCount}`
-            : `${Math.round(attempt.percent)}% · Đã làm ${answeredCount}/${rows.length} câu`}
+            ? `${Math.round(percent)}% · Đúng ${correctCount} · Sai ${wrongCount}${pendingCount ? ` · Chờ chấm ${pendingCount}` : ""} · Chưa làm ${rows.length - correctCount - wrongCount - pendingCount - surveyCount}`
+            : `${Math.round(percent)}% · Đã làm ${answeredCount}/${rows.length} câu`}
         </Typography>
         {letter ? <Typography color="text.secondary" variant="body2">Xếp loại: {letter}</Typography> : null}
       </Box>

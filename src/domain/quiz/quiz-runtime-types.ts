@@ -50,6 +50,8 @@ export type LatestSubmittedAttempt = {
   maxScore?: number | null;
   percent?: number | null;
   passed?: boolean | null;
+  /** Kiểm tra: score fields and per-question results stay empty until this ISO instant. */
+  resultsAvailableAt?: string | null;
   startedAt?: string | null;
   submittedAt?: string | null;
   answers: Record<string, AnswerPayload>;

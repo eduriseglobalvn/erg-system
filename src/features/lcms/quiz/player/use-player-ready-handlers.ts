@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { areAnswerPayloadsEqual } from "@/components/quiz/player-shell-utils";
-import { createFreshLocalSession } from "@/features/lcms/quiz/player/player-shell-session";
+import { createFreshLocalSession, isSelfPracticePartKey } from "@/features/lcms/quiz/player/player-shell-session";
 import { createEmptyAttempt, createRuntimeKey, localQuizAttemptStore } from "@/features/lcms/quiz/quiz-runtime";
 import type { LocalQuizAttemptSession } from "@/domain/quiz/quiz-runtime-types";
 import type { AnswerPayload, Attempt, Question, Quiz, QuizPackage } from "@/domain/quiz/types";
@@ -61,7 +61,8 @@ export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady, on
   // A server-sourced review (no local session) has nothing to clear and a reload would show it again: open a fresh
   // local attempt on the start screen instead; "Bắt đầu" then asks the server (409 when no attempts are left).
   // No "Làm lại" once the server said there is no attempt left; the fresh session stays in memory until the server accepts the start.
-  const retryHandler = (isTrainingMode || (activeSession.reviewOnly && !attemptsExhausted && !activeSession.attemptsExhausted)) ? () => {
+  // Self-practice is always retryable, whatever the quiz's mode (BUG-106).
+  const retryHandler = (isTrainingMode || isSelfPracticePartKey(activeSession.assignmentId, activeSession.quizId) || (activeSession.reviewOnly && !attemptsExhausted && !activeSession.attemptsExhausted)) ? () => {
     if (activeSession.reviewOnly) {
       reviewBeforeRetryRef.current = { status: "ready", attempt: readyAttempt, quizPackage: readyPackage, restored: false, session: activeSession };
       void createFreshLocalSession(activeSession.assignmentId, readyPackage, attemptScope, false).then((fresh) => {

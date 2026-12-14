@@ -193,6 +193,7 @@ function mapAssignment(
     estimatedMinutes: assignment.estimatedMinutes ?? null,
     attemptCount: assignment.attemptCount,
     bestScorePercent: typeof assignment.bestScorePercent === "number" ? Math.round(assignment.bestScorePercent) : null,
+    resultsAvailableAt: assignment.resultsAvailableAt ?? null,
     onTime: assignment.onTime ?? null,
     minutesBeforeDue: assignment.minutesBeforeDue ?? null,
     xpReward: assignment.xpReward,

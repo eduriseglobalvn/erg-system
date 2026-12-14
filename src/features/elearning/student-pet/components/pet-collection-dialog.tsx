@@ -7,14 +7,15 @@ import Typography from "@mui/material/Typography";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
-import { HATCH_WARMTH, PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { open: boolean; warmth: number; onClose: () => void; onDoAssignments: () => void };
+/** warmth: "3,4/10 nấc" */
+type Props = { open: boolean; warmth: string; onClose: () => void; onDoAssignments: () => void };
 
 const STEPS = [
-  `Mỗi bài đạt trên 80% làm đầy 1 nấc. Đủ ${HATCH_WARMTH} nấc là nở`,
-  `Chọn 1 trong ${PET_SPECIES.length} loài bên dưới`,
+  "Mỗi bài đạt trên 80% +0,2 nấc, mỗi ngày có làm bài +1 nấc, giữ chuỗi mỗi 3 ngày +1 nấc. Đủ nấc là nở",
+  "Thú đầu tiên: chọn 1 trong 4 thú Sử thi. Trứng sau nở ra thú ngẫu nhiên",
   "Đặt tên. Chọn rồi không đổi được",
   "Chăm PET lớn qua 6 cấp, cấp càng cao thưởng XP càng nhiều",
 ];
@@ -31,11 +32,11 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
       onClose={onClose}
       maxWidth="lg"
       title="Trứng của bạn sẽ nở ra PET nào?"
-      description="Trứng chưa biết là loài gì: lúc nở, bạn tự chọn."
+      description="Thú đầu tiên bạn chọn trong 4 thú Sử thi, các trứng sau nở ra thú ngẫu nhiên."
       actions={(
         <>
           <Button variant="text" onClick={onClose}>Đóng</Button>
-          <ErgButton onClick={onDoAssignments}>Làm bài để ấp tiếp · {warmth} / {HATCH_WARMTH} nấc</ErgButton>
+          <ErgButton onClick={onDoAssignments}>Làm bài để ấp tiếp · {warmth}</ErgButton>
         </>
       )}
     >
