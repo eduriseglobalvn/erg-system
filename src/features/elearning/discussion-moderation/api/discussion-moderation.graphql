@@ -23,6 +23,7 @@ query ElearningDiscussionModerationFeed($input: StudentDiscussionModerationFeedI
         commentCount
         latestActivityAt
         hasMoreComments
+        viewerReaction reactions { reaction count }
         comments {
           id
           authorName
@@ -34,7 +35,8 @@ query ElearningDiscussionModerationFeed($input: StudentDiscussionModerationFeedI
           deleted
           replyCount
           hasMoreReplies
-          replies { id authorName authorInitials authorIsTeacher content createdAt hidden deleted }
+          viewerReaction reactions { reaction count }
+          replies { id authorName authorInitials authorIsTeacher content createdAt hidden deleted viewerReaction reactions { reaction count } }
         }
       }
     }
@@ -56,7 +58,8 @@ query ElearningDiscussionModerationComments($postId: String!, $parentId: String,
         deleted
         replyCount
         hasMoreReplies
-        replies { id authorName authorInitials authorIsTeacher content createdAt hidden deleted }
+        viewerReaction reactions { reaction count }
+        replies { id authorName authorInitials authorIsTeacher content createdAt hidden deleted viewerReaction reactions { reaction count } }
       }
     }
   }
@@ -76,4 +79,8 @@ mutation ElearningCreateStudentDiscussionAsTeacher($input: CreateTeacherDiscussi
 
 mutation ElearningDeleteStudentDiscussionItem($input: DeleteStudentDiscussionItemInput!) {
   deleteStudentDiscussionItem(input: $input) { targetType targetId hidden deleted }
+}
+
+mutation ElearningSetStudentDiscussionReactionAsTeacher($input: SetStudentDiscussionReactionInput!) {
+  setStudentDiscussionReactionAsTeacher(input: $input) { targetType targetId viewerReaction reactions { reaction count } }
 }

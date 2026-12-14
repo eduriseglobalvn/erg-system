@@ -6,13 +6,14 @@ import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-sh
 import type { LmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 import { DiscussionModerationPage } from "./discussion-moderation-page";
 
-const api = vi.hoisted(() => ({ classes: vi.fn(), create: vi.fn(), feed: vi.fn(), reply: vi.fn() }));
+const api = vi.hoisted(() => ({ classes: vi.fn(), create: vi.fn(), feed: vi.fn(), react: vi.fn(), reply: vi.fn() }));
 vi.mock("@/features/elearning/discussion-moderation/api/discussion-moderation-api", async (original) => ({
   ...(await original<object>()),
   createDiscussionAsTeacher: api.create,
   loadModerationClasses: api.classes,
   loadModerationFeed: api.feed,
   replyDiscussionAsTeacher: api.reply,
+  setDiscussionReactionAsTeacher: api.react,
 }));
 
 beforeEach(() => {
@@ -48,7 +49,7 @@ describe("DiscussionModerationPage class scope (BUG-UI-004)", () => {
 
 const comment = (id: string, extra: object = {}) => ({
   authorInitials: "HV", authorName: "Học viên", content: `Nội dung ${id}`, createdAt: null, deleted: false,
-  authorIsTeacher: false, hasMoreReplies: false, hidden: false, id, replies: [], replyCount: 0, ...extra,
+  authorIsTeacher: false, hasMoreReplies: false, hidden: false, id, reactions: [], replies: [], replyCount: 0, viewerReaction: null, ...extra,
 });
 
 describe("DiscussionModerationPage threads, replies and deleted comments (BUG-051, BUG-075, BUG-076)", () => {
@@ -57,7 +58,7 @@ describe("DiscussionModerationPage threads, replies and deleted comments (BUG-05
       authorInitials: "HV", authorIsTeacher: false, authorName: "Học viên", commentCount: 3, comments: [
         comment("c1", { replies: [comment("c1-r1", { authorIsTeacher: true, authorName: "Cô Hạnh" })] }),
         comment("c2", { content: null, deleted: true }),
-      ], content: "Câu hỏi\nchi tiết", createdAt: null, hasMoreComments: false, hidden: false, id: "p1", latestActivityAt: null, title: null,
+      ], content: "Câu hỏi\nchi tiết", createdAt: null, hasMoreComments: false, hidden: false, id: "p1", latestActivityAt: null, reactions: [{ count: 2, reaction: "love" }], title: null, viewerReaction: null,
     }] });
   });
 
@@ -95,6 +96,17 @@ describe("DiscussionModerationPage threads, replies and deleted comments (BUG-05
     fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "Cô giải thích nhé" } });
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
     await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", undefined, "Cô giải thích nhé"));
+  });
+
+  it("lets the teacher heart the question and its comments from the phone layout", async () => {
+    api.react.mockResolvedValue({ reactions: [{ count: 3, reaction: "love" }], targetId: "p1", targetType: "POST", viewerReaction: "love" });
+    await openThread();
+    // post + c1 + c1-r1; the deleted c2 has no heart
+    const hearts = await screen.findAllByRole("button", { name: "Thích" });
+    expect(hearts).toHaveLength(3);
+    fireEvent.click(hearts[0]);
+    await waitFor(() => expect(api.react).toHaveBeenCalledWith("lms", "POST", "p1"));
+    expect(await screen.findByRole("button", { name: "Bỏ thích" })).toHaveTextContent("3");
   });
 
   it("lets the teacher open a question for the class", async () => {
