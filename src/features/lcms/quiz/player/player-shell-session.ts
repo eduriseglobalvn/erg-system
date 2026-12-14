@@ -6,6 +6,7 @@ import {
   saveApprovedOfflineQuizSnapshot,
   startAttempt,
 } from "@/features/lcms/quiz/quiz-runtime";
+import { formatDateViHcm } from "@/domain/formatters/format-date";
 import { ApiClientError } from "@/lib/api-client/errors";
 import type { LatestSubmittedAttempt, LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { Attempt, QuizPackage } from "@/domain/quiz/types";
@@ -82,6 +83,17 @@ export function startAttemptErrorMessage(error: unknown) {
 
 /** Local session key of one self-practice part, so each part keeps its own progress on the device. */
 export const selfPracticeSessionKey = (quizId: string, part: number) => `${quizId}#part${part}`;
+
+/** A self-practice part session (practicePart set): always retryable. */
+/** Self-practice run: the whole quiz (key = quiz id) or one part ("<quizId>#part<n>"). */
+export const isSelfPracticePartKey = (sessionKey: string, quizId: string) => selfPracticePartOf(sessionKey, quizId) !== undefined;
+
+/** A self-practice part handed in on an earlier Vietnam day: start fresh instead of reopening its old result (BUG-106). */
+export function isStaleSelfPracticeSession(session: Pick<LocalQuizAttemptSession, "assignmentId" | "quizId" | "status" | "submittedAt" | "updatedAt">, now: Date = new Date()): boolean {
+  return isSelfPracticePartKey(session.assignmentId, session.quizId)
+    && session.status === "submitted"
+    && formatDateViHcm(session.submittedAt ?? session.updatedAt) !== formatDateViHcm(now);
+}
 
 /** Self-practice part of a session key: 0 for the whole quiz (key = quiz id), undefined for an assignment. */
 export function selfPracticePartOf(sessionKey: string, quizId: string): number | undefined {

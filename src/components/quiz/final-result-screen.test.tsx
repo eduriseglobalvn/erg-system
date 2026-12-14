@@ -102,3 +102,14 @@ describe("FinalResultScreen", () => {
     expect(screen.getByRole("button", { name: "Làm lại" })).toBeTruthy();
   });
 });
+
+describe("FinalResultScreen while results are locked", () => {
+  it("hides score and grade for a null score and names when results open", () => {
+    const locked = { ...attempt, totalScore: null, percent: null, resultsAvailableAt: "2026-12-20T07:30:00Z" } as unknown as Attempt;
+    render(<FinalResultScreen attempt={locked} questions={questions} resultDisplay={display} onReview={vi.fn()} onReviewQuestion={vi.fn()} onBackToList={vi.fn()} />);
+    expect(screen.getByTestId("result-locked").textContent).toContain("Kết quả và đáp án sẽ có sau 14:30 20/12/2026");
+    expect(screen.queryByTestId("result-score")).toBeNull();
+    expect(screen.queryByText("Cố gắng lên")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Câu 1/ })).toBeNull();
+  });
+});

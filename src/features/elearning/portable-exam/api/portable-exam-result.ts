@@ -64,7 +64,7 @@ export async function buildPortableResult(input: {
     exportedAt: input.exportedAt ?? new Date().toISOString(),
     answers: input.answers,
     ...(quizPackage.gradingMode === "client-first" && attempt
-      ? { score: { score: attempt.totalScore, maxScore: attempt.maxScore, percent: attempt.percent, passed: attempt.passed } }
+      ? { score: { score: attempt.totalScore ?? 0, maxScore: attempt.maxScore, percent: attempt.percent ?? 0, passed: attempt.passed } }
       : {}),
   };
   // JSON round trip drops `undefined` so the checksum matches what a parser later reads back.

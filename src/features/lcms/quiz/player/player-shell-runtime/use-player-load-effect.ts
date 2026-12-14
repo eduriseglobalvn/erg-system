@@ -1,6 +1,6 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
 
-import { createFreshLocalSession, createReviewSession } from "@/features/lcms/quiz/player/player-shell-session";
+import { createFreshLocalSession, createReviewSession, isStaleSelfPracticeSession } from "@/features/lcms/quiz/player/player-shell-session";
 import { restoreCheckedAnswers, type PlayerLoadState, type SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
 import {
   buildAttemptFromLatestSubmitted,
@@ -12,6 +12,7 @@ import {
   prepareQuizPackageForAttempt,
   type useQuizPackageQuery,
 } from "@/features/lcms/quiz/quiz-runtime";
+import { canGradeLocally, getAllQuestions } from "@/domain/quiz/quiz";
 import type { QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { AnswerPayload, QuizPackage } from "@/domain/quiz/types";
 
@@ -121,13 +122,16 @@ export function usePlayerLoadEffect({
         const reusableSession =
           storedSession &&
           storedSession.packageHash === quizPackage.contentHash &&
-          storedSession.quizVersion === quizPackage.quizVersion
+          storedSession.quizVersion === quizPackage.quizVersion &&
+          !isStaleSelfPracticeSession(storedSession)
             ? storedSession
             : null;
 
         // No usable local session: the server may already hold a hand-in (other browser, cleared data) to show instead of the start screen.
         // A failed lookup keeps the old behaviour (start screen).
-        const submission = !reusableSession && reviewAssignmentId
+        // A keyless package cannot be re-graded here: a stored hand-in shows the server's result (possibly locked) instead.
+        const keyless = !canGradeLocally(getAllQuestions(quizPackage.quiz));
+        const submission = (!reusableSession || (keyless && reusableSession.status === "submitted")) && reviewAssignmentId
           ? await getLatestSubmittedAttempt(reviewAssignmentId, runtimePortal).catch(() => null)
           : null;
         const reviewPackage = submission
@@ -143,7 +147,8 @@ export function usePlayerLoadEffect({
         );
         const attempt = serverAttempt ??
           (session.status === "submitted"
-            ? gradeFinalAttemptLocally(playablePackage, session.attemptId, session.answers)
+            // Keyless: a local grade is all zeros, so the score stays unknown rather than "Cố gắng lên / D".
+            ? { ...gradeFinalAttemptLocally(playablePackage, session.attemptId, session.answers), ...(keyless ? { totalScore: null, percent: null } : {}) }
             : restoreCheckedAnswers(createEmptyAttempt(playablePackage, session.attemptId), playablePackage, session));
 
         if (cancelled) {

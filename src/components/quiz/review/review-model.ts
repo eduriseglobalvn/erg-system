@@ -72,5 +72,5 @@ export function attemptElapsedSeconds(startedAt?: string, submittedAt?: string):
 }
 
 export function reviewScoreOutOf10({ totalScore, maxScore }: Pick<Attempt, "totalScore" | "maxScore">): string {
-  return numberVi.format(maxScore > 0 ? (totalScore / maxScore) * 10 : 0);
+  return numberVi.format(maxScore > 0 ? ((totalScore ?? 0) / maxScore) * 10 : 0);
 }
