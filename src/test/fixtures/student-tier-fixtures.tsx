@@ -24,6 +24,7 @@ export const RANKED: MyRank = {
   placementWins: 0,
   nextReset: null,
   events: [],
+  paused: false,
   season: SEASON,
   recentChanges: [
     { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3 },
