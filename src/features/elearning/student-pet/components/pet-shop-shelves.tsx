@@ -18,6 +18,7 @@ import { ergChipTabsSx } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { itemPrice, itemRarity, RARITY_LABELS, SHOP_ITEMS, type WearSlot } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
 export type ShopShelf = "wear" | "food" | "closet";
 export type SlotFilter = "all" | WearSlot;
@@ -25,7 +26,7 @@ type ShopItem = (typeof SHOP_ITEMS)[number];
 /** What the card's button does: buy at a price, cannot afford yet, put on, take off. */
 export type CardAction = { kind: "buy" } | { kind: "short"; text: string } | { kind: "wear" } | { kind: "unwear" };
 
-const shop = tokens.shop;
+const shop = ergPetShopTokens;
 const SHELVES: { key: ShopShelf; label: string; icon: ReactNode }[] = [
   { key: "wear", label: "Đồ mặc", icon: <CheckroomRoundedIcon /> },
   { key: "food", label: "Thức ăn", icon: <RestaurantRoundedIcon /> },

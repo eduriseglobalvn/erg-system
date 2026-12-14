@@ -10,8 +10,9 @@ import type { StudentWallet, WalletEvent } from "@/features/elearning/student-pe
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { FOOD, itemName, itemPrice, petName, SHOP_ITEMS, signed } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
-const shop = tokens.shop;
+const shop = ergPetShopTokens;
 const priceOf = (key: string) => (key === FOOD.key ? FOOD : SHOP_ITEMS.find((i) => i.key === key) ?? { coins: 0, gems: 0 });
 
 export function eventText(e: WalletEvent): [string, string] {

@@ -11,10 +11,11 @@ import type { StudentWallet } from "@/features/elearning/student-pet/api/student
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { petName, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
 type Props = { pet: StudentPet; wallet: StudentWallet; worn: readonly string[]; mobile: boolean; onHistory: () => void; onDoAssignments: () => void };
 
-const shop = tokens.shop;
+const shop = ergPetShopTokens;
 const glassButton = {
   gap: 0.75, px: 1.5, py: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: shop.heroGlass, color: shop.heroInk,
   ...tokens.type.smallStrong, transition: `background-color ${tokens.motion.duration.fast}ms`, "&:hover": { bgcolor: shop.heroGlassHover },
