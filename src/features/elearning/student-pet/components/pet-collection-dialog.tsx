@@ -89,7 +89,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
             })}
           </Box>
           <Typography variant="body2" color="text.secondary">
-            <b>EXP</b>: mỗi bài nộp cộng điểm hệ 10 × 2 (tối đa 20, tính lần nộp đầu). Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn.
+            <b>EXP</b>: mỗi bài nộp cộng điểm hệ 10 × 2 (tối đa 20, tính lần nộp đầu). Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn. Khi admin tạm đóng PET (mùa thi), PET ẩn đi, trứng không nở, PET không đói; mở lại không bị trừ gì.
           </Typography>
         </Stack>
       </Stack>

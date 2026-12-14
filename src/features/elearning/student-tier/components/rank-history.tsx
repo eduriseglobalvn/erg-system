@@ -25,7 +25,7 @@ const LP_RULES = [
   ["Làm đúng", "50 × tỉ lệ câu đúng, làm tròn: đúng hết → +50, đúng một nửa → +25", "0 … +50"],
   ["Làm nhanh", "đúng từ 80% và làm nhanh hơn thời gian dự kiến (thời gian làm bài, hoặc 1 phút/câu)", "0 … +15"],
   ["Nộp đúng hạn", "nộp trước hạn của bài", "+10"],
-  ["Làm lại", "bài luyện tập làm lại chỉ cộng XP cho phần điểm tăng thêm so với lần cao nhất", "+ phần tăng"],
+  ["Làm lại", "bài luyện tập làm lại (từ 20:45 14/12/2026) chỉ được 90% phần XP tăng thêm so với XP bài đó đã có; làm lại trước giờ đó giữ luật cũ", "+ 90% phần tăng"],
   ["Tự ôn", "(50 + 10 + làm nhanh) × tỉ lệ câu đúng; làm lại phần cũ chỉ cộng phần điểm tăng thêm; tối đa 1000 XP/ngày", "0 … +75"],
   ["Nộp trễ", "nộp sau hạn của bài", "−20"],
   ["Nộp vội", "làm quá nhanh (dưới 30% thời gian, hoặc dưới 15 giây/câu khi không giới hạn giờ) và dưới 8 điểm", "−10"],
@@ -49,7 +49,7 @@ export function RankRulesCard() {
         </tbody>
       </Box>
       <Typography sx={{ ...t.type.small, color: "text.secondary", mt: 1.5 }}>
-        Tính từ ngày 07/12/2026; bài cần giáo viên chấm được tính XP khi có điểm. Ai cũng bắt đầu từ Gỗ 4, 0 XP. Đủ XP của cấp thì lên cấp; từ Gỗ đến Vàng, cấp 1 đủ XP là lên bậc mới ngay. Từ Bạch kim, cấp 1 đủ XP thì vào chuỗi thăng hạng: thắng 2 trong 3 bài (mỗi bài từ 8 điểm) để lên bậc mới, thua thì về nửa thanh XP. Dưới 0 XP xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Sang mùa mới tụt 1 bậc, về cấp 4, 0 XP.
+        Tính từ ngày 07/12/2026; bài cần giáo viên chấm được tính XP khi có điểm. Ai cũng bắt đầu từ Gỗ 4, 0 XP. Đủ XP của cấp thì lên cấp; từ Gỗ đến Vàng, cấp 1 đủ XP là lên bậc mới ngay. Từ Bạch kim, cấp 1 đủ XP thì vào chuỗi thăng hạng: thắng 2 trong 3 bài (mỗi bài từ 8 điểm) để lên bậc mới, thua thì về nửa thanh XP. Dưới 0 XP xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Khi admin reset rank, mỗi bạn đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 thắng giữ bậc, 2–3 thắng tụt 1 bậc, 0–1 thắng tụt 2 bậc; đổi bậc thì về cấp 4, 0 XP. Trong sự kiện, XP cộng được nhân theo hệ số của sự kiện. Mùa kéo dài cả năm học, trừ khi admin đặt ngày reset; mỗi lần reset XP còn lại bị trừ và ghi vào Lịch sử XP. Thách đấu là các bạn Cao thủ trong top 10 XP. Khi luật đổi, phần XP thay đổi hiện thành một dòng "Điều chỉnh do đổi luật". Khi admin tạm đóng Xếp hạng (mùa thi), không bài nào được cộng hay trừ XP, kể cả bỏ bài và nộp trễ; mở lại không truy thu.
       </Typography>
     </Box>
   );
