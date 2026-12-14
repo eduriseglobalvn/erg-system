@@ -28,6 +28,12 @@ const cell = { borderBottom: `1px solid ${color.divider}`, borderRight: `1px sol
 const head = { ...cell, bgcolor: color.surfaceMuted, color: color.textMuted, position: "sticky", zIndex: 2 } as const;
 const group = { borderLeft: `1px solid ${color.borderStrong}` } as const;
 const pinned = (left: number) => ({ left, position: "sticky", zIndex: 1, bgcolor: "inherit" }) as const;
+// Cô giáo yêu cầu: học sinh yếu (<50) tô đỏ, hoàn thành (≥80) tô xanh; 50–79 để trơn như bảng di động.
+const toneSx = (score: number | "") => {
+  if (score === "") return null;
+  const tint = score < 50 ? ergEnterpriseTokens.statusTint.error : score >= 80 ? ergEnterpriseTokens.statusTint.success : null;
+  return tint ? { bgcolor: tint.bg, color: tint.color } : null;
+};
 const markColor = { "": color.textMuted, K: classLog.absentK.color, P: classLog.absentP.color, x: color.textMuted } as const;
 
 const scoreTitle = (cellValue?: ScoreBoardCell) =>
@@ -126,7 +132,7 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                     // Kiểm tra: one score, the latest hand-in (old data can hold several)
                     if (testing) {
                       return [
-                        <Box component="td" key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>
+                        <Box component="td" key={`${column.key}-score`} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium", ...(value && !awaitsGrading(value.latest) ? toneSx(sheetScore(value.latest)) : null) }}>
                           {value && awaitsGrading(value.latest)
                             ? <Box component="span" sx={{ color: "text.secondary", fontWeight: "fontWeightRegular", typography: "caption" }}>Chờ chấm</Box>
                             : sheetScore(value?.latest)}
@@ -135,7 +141,7 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                     }
                     const openLog = () => value && setLogTarget({ cell: value, columnTitle: column.title, studentId: student.id, studentName: studentName(student) });
                     return [
-                      <Box component="td" key={`${column.key}-best`} title={scoreTitle(value)} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium" }}>
+                      <Box component="td" key={`${column.key}-best`} title={scoreTitle(value)} sx={{ ...cell, ...group, fontWeight: "fontWeightMedium", ...toneSx(sheetScore(value?.best)) }}>
                         {value ? (
                           <ButtonBase aria-label={`Xem ${value.attempts} lần làm của ${studentName(student)}`} onClick={openLog} sx={{ borderRadius: 1, font: "inherit", px: 0.5 }}>
                             {sheetScore(value.best)}
@@ -143,7 +149,7 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
                           </ButtonBase>
                         ) : null}
                       </Box>,
-                      <Box component="td" key={`${column.key}-latest`} sx={cell}>{sheetScore(value?.latest)}</Box>,
+                      <Box component="td" key={`${column.key}-latest`} sx={{ ...cell, ...toneSx(sheetScore(value?.latest)) }}>{sheetScore(value?.latest)}</Box>,
                     ];
                   })}
                   <Box component="td" sx={{ ...cell, ...group, textAlign: "left" }}>
@@ -165,6 +171,7 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
         {testing
           ? "Chỉ gồm bài Kiểm tra: mỗi học sinh làm 1 lần, mỗi ô là điểm của lần đó. Điểm quy về thang 100, làm tròn; ô trống: chưa làm."
           : "Chỉ gồm bài Luyện tập. Điểm quy về thang 100, làm tròn. «Cao nhất» là lượt điểm cao nhất (bằng điểm thì lấy lượt làm nhanh hơn), «Gần nhất» là lượt nộp sau cùng; ô trống: chưa làm. Bấm vào ô để xem từng lần làm."}
+        {" Ô đỏ: dưới 50 điểm · ô xanh: từ 80 điểm."}
         {showAttendance ? " Điểm danh: x có mặt · K vắng không phép · P vắng có phép." : ""}
       </Typography>
       <AttemptLogDialog onClose={() => setLogTarget(null)} target={logTarget} />

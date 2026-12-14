@@ -32,3 +32,17 @@ export function overlapClusters<T extends Timed>(events: readonly T[]): T[][] {
   }
   return clusters;
 }
+
+/** Xep tiet vao lan trong tung cum: tiet chi chiem 1 lan, rong = 100/so lan toi da cua cum (khong chia theo tong so tiet trong cum). */
+export function overlapLanes<T extends Timed>(events: readonly T[]): { event: T; lane: number; lanes: number }[] {
+  return overlapClusters(events).flatMap((cluster) => {
+    const ends: string[] = [];
+    const placed = cluster.map((event) => {
+      let lane = ends.findIndex((end) => end <= event.startTime);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = event.endTime;
+      return { event, lane };
+    });
+    return placed.map((item) => ({ ...item, lanes: ends.length }));
+  });
+}

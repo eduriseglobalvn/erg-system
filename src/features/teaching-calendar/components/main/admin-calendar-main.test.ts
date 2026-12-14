@@ -14,6 +14,8 @@ it("widens the hour range for early and late events", () => {
   const at = (startTime: string) => ({ startTime }) as never;
   expect(hoursFor([at("06:30"), at("19:00")])[0]).toBe(6);
   expect(hoursFor([at("06:30"), at("19:00")]).at(-1)).toBe(19);
+  // Tiet 17:30-18:15 phai co ca khung 18h, khong bi cat duoi luoi.
+  expect(hoursFor([{ endTime: "18:15", startTime: "17:30" } as never]).at(-1)).toBe(18);
 });
 
 it("lays out an event line as «lớp · T<tiết> · <giờ>» and positions by real minutes", () => {
