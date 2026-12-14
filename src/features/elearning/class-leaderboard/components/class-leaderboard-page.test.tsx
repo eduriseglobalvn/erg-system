@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
@@ -38,5 +38,18 @@ describe("ClassLeaderboardPage school scope", () => {
     renderWithQuery(<ClassLeaderboardPage portal="lcms" />);
     expect(await screen.findByText("Lớp 7A")).toBeTruthy();
     expect(api.board).toHaveBeenCalledWith("lcms", "a1", "COURSE", expect.anything());
+  });
+
+  it("filters classes by khối and shows the season tab to admins only (BUG-099/100)", async () => {
+    api.classes.mockResolvedValue([{ ...all[0], grade: "7" }, { ...all[1], grade: "8" }]);
+    const view = renderWithQuery(<ClassLeaderboardPage portal="lms" />);
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name: "Khối" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Khối 8" }));
+    expect(await screen.findByText("Lớp 8B")).toBeTruthy();
+    expect(api.board).toHaveBeenCalledWith("lms", "b1", "COURSE", expect.anything());
+    expect(screen.queryByRole("tab", { name: "Mùa & sự kiện" })).toBeNull();
+    view.unmount();
+    renderWithQuery(<ClassLeaderboardPage portal="lcms" />);
+    expect(await screen.findByRole("tab", { name: "Mùa & sự kiện" })).toBeTruthy();
   });
 });

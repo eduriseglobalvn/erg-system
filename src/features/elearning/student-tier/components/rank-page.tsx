@@ -9,7 +9,7 @@ import { useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
-import { formatDateVi } from "@/domain/formatters/format-date";
+import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
 import { divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import type { MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
 import { RankCompare, type RankBoardView } from "@/features/elearning/student-tier/components/rank-compare";
@@ -84,6 +84,24 @@ function RankedHero({ me, tier, gradeLabel, phone, onDoAssignments }: { me: MyRa
   );
 }
 
+/** Placement games after a reset, the next reset the admin announced, and running or upcoming XP events. */
+function RankNotices({ me }: { me: MyRank }) {
+  const lines: string[] = [];
+  if (me.paused) lines.push("Xếp hạng đang tạm đóng (mùa thi): bảng xếp hạng tạm ẩn, không cộng cũng không trừ XP. Mở lại sẽ không truy thu.");
+  if (me.placementRemaining > 0) lines.push(`Đang đấu xếp hạng đầu mùa: còn ${me.placementRemaining} / 5 bài, đã thắng ${me.placementWins} (bài đạt từ 80% câu đúng là thắng).`);
+  if (me.nextReset) lines.push(`Reset rank ngày ${formatDateVi(me.nextReset.startsOn)}${me.nextReset.announcement ? `: ${me.nextReset.announcement}` : ""}`);
+  for (const event of me.events ?? []) {
+    const boost = event.multiplier > 1 ? ` · XP ×${event.multiplier.toLocaleString("vi-VN")}` : "";
+    lines.push(`${event.title}${boost} · ${formatDateTimeVi(event.startsAt)} → ${formatDateTimeVi(event.endsAt)}${event.note ? ` · ${event.note}` : ""}`);
+  }
+  if (!lines.length) return null;
+  return (
+    <Box data-design="H15.notices" sx={{ ...cardSx, bgcolor: t.statusTint.info.bg, display: "grid", gap: 0.75 }}>
+      {lines.map((line) => <Typography key={line} variant="body2" sx={{ color: t.statusTint.info.color }}>{line}</Typography>)}
+    </Box>
+  );
+}
+
 /** "Rank của bạn" (design H15 / RankV2Home): rank and XP, class/grade/system standing, the 9-step ladder, the XP rules, the XP history and the frames. */
 export function RankPage({ accountId, classId, className, studentName, gradeLabel = "khối", onBack, onOpenView, onOpenFrames, onDoAssignments }: RankPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("md"));
@@ -96,8 +114,9 @@ export function RankPage({ accountId, classId, className, studentName, gradeLabe
       <TierHeader title="Rank của bạn" subtitle={me ? `${me.season.label} · kết thúc ${formatDateVi(me.season.endsOn)}` : undefined} onBack={onBack} />
       {mine.isPending ? <TierLoading /> : mine.isError || !me || !tier ? <TierError onRetry={() => void mine.refetch()} /> : (
         <>
+          <RankNotices me={me} />
           <RankedHero me={me} tier={tier} gradeLabel={gradeLabel} phone={phone} onDoAssignments={onDoAssignments} />
-          <RankCompare accountId={accountId} classId={classId} className={className} gradeLabel={gradeLabel} me={me} onOpenView={onOpenView} />
+          {me.paused ? null : <RankCompare accountId={accountId} classId={classId} className={className} gradeLabel={gradeLabel} me={me} onOpenView={onOpenView} />}
           <RankLadder current={tier} challenger={me.challenger} division={me.division ?? null} studentName={studentName} wide={!phone} />
           <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
             <RankHistoryCard changes={me.recentChanges} />

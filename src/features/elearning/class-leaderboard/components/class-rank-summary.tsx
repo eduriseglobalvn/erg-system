@@ -1,17 +1,20 @@
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { divisionXp, formatViNumber, tierLabel } from "@/domain/student-tier/tiers";
 import { classLeaderboardKeys, loadClassLeaderboard, loadClassRanks } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { StudentRankHistoryDialog } from "@/features/elearning/class-leaderboard/components/student-rank-history-dialog";
 import { classRankRows, moveLabel, tierDistribution, type ClassRankRow } from "@/features/elearning/class-leaderboard/class-rank-model";
 import { asTier, formatLpDelta } from "@/features/elearning/student-tier/tier-format";
 import type { GraphQlPortal } from "@/lib/graphql-client";
@@ -74,6 +77,7 @@ function SideList({ title, rows, detail }: { title: string; rows: readonly Class
 
 /** "Bậc xếp hạng" tab of the teacher Thi đua page (design RankV2Teacher). */
 export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQlPortal; classId: string; schoolId: string }) {
+  const [open, setOpen] = useState<{ studentId: string; name: string } | null>(null);
   const ranks = useQuery({ queryKey: classLeaderboardKeys.ranks(portal, classId, schoolId), queryFn: ({ signal }) => loadClassRanks(portal, classId, signal) });
   // Streaks come from the school-year XP board (same cache as the Thi đua tab).
   const week = useQuery({ queryKey: classLeaderboardKeys.board(portal, classId, "COURSE", schoolId), queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "COURSE", signal) });
@@ -105,7 +109,9 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
                 return (
                   <TableRow key={row.studentId}>
                     <TableCell>{row.place}</TableCell>
-                    <TableCell sx={{ minWidth: 160 }}>{row.name}</TableCell>
+                    <TableCell sx={{ minWidth: 160 }}>
+                      <Button variant="text" size="small" onClick={() => setOpen({ studentId: row.studentId, name: row.name ?? "" })} sx={{ justifyContent: "flex-start", minWidth: 0, px: 0.5, textAlign: "left" }}>{row.name}</Button>
+                    </TableCell>
                     <TableCell>
                       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75, whiteSpace: "nowrap" }}>
                         {row.emblem ? <ErgRankEmblem tier={row.emblem} size={22} /> : null}
@@ -128,6 +134,7 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
           <SideList title="Đáng khen năm học này" rows={praise.slice(0, 6)} detail={(row) => [row.promoted && row.weekMove ? moveLabel(row.weekMove) : null, `${formatLpDelta(row.weekXp)} XP năm học này`].filter(Boolean).join(" · ")} />
         </Box>
       </Box>
+      <StudentRankHistoryDialog portal={portal} classId={classId} student={open} onClose={() => setOpen(null)} />
     </Box>
   );
 }

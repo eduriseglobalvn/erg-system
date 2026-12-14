@@ -2,6 +2,7 @@ fragment StudentPetFields on StudentPet {
   warmth
   hatchWarmth
   firstPick
+  paused
   hatched
   hatchedAt
   species

@@ -36,6 +36,7 @@ import {
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
+import { RankSeasonSettings } from "@/features/elearning/class-leaderboard/components/rank-season-settings";
 import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { studentPreviewHref } from "@/features/elearning/student-dashboard/utils/student-preview-class";
 import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
@@ -57,7 +58,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const scopeKey = `${schoolId}|${shellClassId}`;
   const [picked, setPicked] = useState({ scopeKey, classId: "" });
   const pickedClassId = picked.scopeKey === scopeKey ? picked.classId : "";
-  const [view, setView] = useState<"xp" | "rank">("xp");
+  const [view, setView] = useState<"xp" | "rank" | "settings">("xp");
+  const [grade, setGrade] = useState("");
   // Teachers only: the student-portal preview reads the class through the teacher (lms) queries.
   const canPreview = useIsStudentPreview() && portal === "lms";
 
@@ -66,7 +68,9 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
     queryFn: ({ signal }) => loadLeaderboardClasses(portal, signal),
   });
   const inSchool = schoolId && shell ? new Set(shell.classes.filter((item) => item.schoolId === schoolId).map((item) => item.id)) : null;
-  const classes = inSchool ? allClasses.data?.filter((item) => inSchool.has(item.id)) : allClasses.data;
+  const scoped = inSchool ? allClasses.data?.filter((item) => inSchool.has(item.id)) : allClasses.data;
+  const grades = [...new Set((scoped ?? []).map((item) => item.grade).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+  const classes = grade && grades.includes(grade) ? scoped?.filter((item) => item.grade === grade) : scoped;
   const preferredClassId = pickedClassId || shellClassId;
   const classId = classes?.some((item) => item.id === preferredClassId) ? preferredClassId : classes?.[0]?.id || "";
   const board = useQuery({
@@ -110,6 +114,16 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
       {classes?.length ? (
         <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, mb: 2, p: 2 }}>
           <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { md: "center" } }}>
+            {grades.length > 1 ? (
+              <ErgSelect
+                label="Khối"
+                onChange={(event) => setGrade(String(event.target.value))}
+                options={[{ label: "Tất cả khối", value: "" }, ...grades.map((value) => ({ label: `Khối ${value}`, value }))]}
+                size="small"
+                sx={{ maxWidth: 160, width: "100%" }}
+                value={grades.includes(grade) ? grade : ""}
+              />
+            ) : null}
             <ErgSelect
               label="Lớp"
               onChange={(event) => setPicked({ scopeKey, classId: String(event.target.value) })}
@@ -118,9 +132,10 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               sx={{ maxWidth: 320, width: "100%" }}
               value={classId}
             />
-            <Tabs aria-label="Bảng" value={view} onChange={(_, value: "xp" | "rank") => setView(value)} sx={ergSegmentedTabsSx}>
+            <Tabs aria-label="Bảng" value={view} onChange={(_, value: "xp" | "rank" | "settings") => setView(value)} sx={ergSegmentedTabsSx}>
               <Tab value="xp" label="XP thi đua" />
               <Tab value="rank" label="Bậc xếp hạng" />
+              {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
             </Tabs>
             {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP cả ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
             <FormControlLabel
@@ -138,7 +153,9 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
           </Stack>
         </Box>
       ) : null}
-      {loading ? (
+      {view === "settings" ? (
+        <RankSeasonSettings portal={portal} />
+      ) : loading ? (
         <Stack spacing={1}>
           <ErgSkeleton height={48} />
           <ErgSkeleton height={240} />

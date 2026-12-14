@@ -3,13 +3,28 @@ import type {
   ElearningClassLeaderboardQueryVariables,
   ElearningClassRanksQuery,
   ElearningClassRanksQueryVariables,
+  ElearningDeleteRankEventMutation,
+  ElearningDeleteRankEventMutationVariables,
+  ElearningDeleteRankResetMutation,
+  ElearningDeleteRankResetMutationVariables,
   ElearningLeaderboardClassesQuery,
+  ElearningRankSettingsQuery,
+  ElearningSetRankPauseMutation,
+  ElearningSetRankPauseMutationVariables,
+  ElearningSaveRankEventMutation,
+  ElearningSaveRankEventMutationVariables,
+  ElearningSaveRankResetMutation,
+  ElearningSaveRankResetMutationVariables,
   ElearningSetClassLeaderboardEnabledMutation,
   ElearningSetClassLeaderboardEnabledMutationVariables,
   ElearningSetMyLeaderboardHiddenMutation,
   ElearningSetMyLeaderboardHiddenMutationVariables,
   ElearningStudentClassLeaderboardQuery,
   ElearningStudentClassLeaderboardQueryVariables,
+  ElearningStudentRankHistoryQuery,
+  ElearningStudentRankHistoryQueryVariables,
+  RankEventInput,
+  RankResetInput,
 } from "@/lib/api/generated/graphql";
 import { getDefaultTenantId, graphQlRequest, type GraphQlPortal } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
@@ -22,6 +37,8 @@ type TeacherBoardEntry = ClassLeaderboard["entries"][number];
 export type ClassLeaderboardEntry = TeacherBoardEntry & Partial<Omit<StudentBoardEntry, keyof TeacherBoardEntry>>;
 export type ClassRankStudent = ElearningClassRanksQuery["elearning"]["classRanks"][number];
 export type LeaderboardClass =ElearningLeaderboardClassesQuery["elearning"]["leaderboardClasses"][number];
+export type StudentRankHistory = ElearningStudentRankHistoryQuery["elearning"]["studentRankHistory"];
+export type RankSettings = ElearningRankSettingsQuery["elearning"]["rankSettings"];
 export type LeaderboardPeriod = "WEEK" | "MONTH" | "TERM" | "COURSE";
 export type LeaderboardScope = "CLASS" | "GRADE";
 
@@ -32,6 +49,8 @@ export const classLeaderboardKeys = {
   student: (accountId: string, classId: string, period: LeaderboardPeriod, scope: LeaderboardScope) =>
     ["class-leaderboard", "student", accountId, classId, period, scope] as const,
   ranks: (portal: GraphQlPortal, classId: string, schoolId = "") => ["class-leaderboard", portal, "ranks", classId, schoolId] as const,
+  history: (portal: GraphQlPortal, classId: string, studentId: string) => ["class-leaderboard", portal, "history", classId, studentId] as const,
+  settings: (portal: GraphQlPortal) => ["class-leaderboard", portal, "rank-settings"] as const,
 };
 
 function isBoard(value: unknown): value is ClassLeaderboard {
@@ -111,5 +130,63 @@ export async function setMyLeaderboardHidden(hidden: boolean) {
     query: ClassLeaderboardDocument,
     tenantId,
     variables: { input: { hidden, tenantId } },
+  });
+}
+
+/** Every XP gain and loss, promotion and demotion of one student this season, with reasons (teachers of the class and admins). */
+export async function loadStudentRankHistory(portal: GraphQlPortal, classId: string, studentId: string, signal?: AbortSignal) {
+  const response = await graphQlRequest<ElearningStudentRankHistoryQuery, ElearningStudentRankHistoryQueryVariables & Record<string, unknown>>({
+    operationName: "ElearningStudentRankHistory",
+    portal,
+    query: ClassLeaderboardDocument,
+    signal,
+    variables: { input: { classId, studentId } },
+  });
+  return validateResponse(response, (value): value is ElearningStudentRankHistoryQuery =>
+    isObject(value) && isObject(value.elearning) && isObject(value.elearning.studentRankHistory) && Array.isArray(value.elearning.studentRankHistory.changes),
+  "elearning.student-rank-history").elearning.studentRankHistory;
+}
+
+/** Season resets (with their announcement) and XP events set by the admin. */
+export async function loadRankSettings(portal: GraphQlPortal, signal?: AbortSignal) {
+  const response = await graphQlRequest<ElearningRankSettingsQuery>({
+    operationName: "ElearningRankSettings",
+    portal,
+    query: ClassLeaderboardDocument,
+    signal,
+  });
+  return validateResponse(response, (value): value is ElearningRankSettingsQuery =>
+    isObject(value) && isObject(value.elearning) && isObject(value.elearning.rankSettings) && Array.isArray(value.elearning.rankSettings.events),
+  "elearning.rank-settings").elearning.rankSettings;
+}
+
+export async function saveRankReset(portal: GraphQlPortal, input: RankResetInput) {
+  return graphQlRequest<ElearningSaveRankResetMutation, ElearningSaveRankResetMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningSaveRankReset", portal, query: ClassLeaderboardDocument, variables: { input },
+  });
+}
+
+export async function deleteRankReset(portal: GraphQlPortal, startsOn: string) {
+  return graphQlRequest<ElearningDeleteRankResetMutation, ElearningDeleteRankResetMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningDeleteRankReset", portal, query: ClassLeaderboardDocument, variables: { startsOn },
+  });
+}
+
+export async function saveRankEvent(portal: GraphQlPortal, input: RankEventInput) {
+  return graphQlRequest<ElearningSaveRankEventMutation, ElearningSaveRankEventMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningSaveRankEvent", portal, query: ClassLeaderboardDocument, variables: { input },
+  });
+}
+
+export async function deleteRankEvent(portal: GraphQlPortal, id: string) {
+  return graphQlRequest<ElearningDeleteRankEventMutation, ElearningDeleteRankEventMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningDeleteRankEvent", portal, query: ClassLeaderboardDocument, variables: { id },
+  });
+}
+
+/** Pauses (or resumes) the whole rank or PET for the tenant; nothing in the window is gained or lost. */
+export async function setRankPause(portal: GraphQlPortal, scope: "RANK" | "PET", paused: boolean) {
+  return graphQlRequest<ElearningSetRankPauseMutation, ElearningSetRankPauseMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningSetRankPause", portal, query: ClassLeaderboardDocument, variables: { scope, paused },
   });
 }

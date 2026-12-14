@@ -53,7 +53,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
   });
 
   const data = pet.data;
-  if (hidden || !data) return null;
+  if (hidden || !data || data.paused) return null;
   const close = () => setAnchor(null);
   const doAssignments = () => { close(); setCollection(false); onDoAssignments(); };
   const left = data.leftPet && !leftClosed && !leftSeen(accountId, data.leftPet.at) ? data.leftPet : null;

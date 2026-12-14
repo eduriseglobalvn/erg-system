@@ -12,9 +12,14 @@ query ElearningMyRank($tenantId: String) {
       gradeRank
       gradeSize
       shieldRemaining
+      placementRemaining
+      placementWins
+      nextReset { startsOn name announcement }
+      events { id title note startsAt endsAt multiplier }
       season { key label startsOn endsOn }
       recentChanges { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division }
       pendingMove { id kind fromKey fromDivision toKey toDivision at }
+      paused
     }
   }
 }

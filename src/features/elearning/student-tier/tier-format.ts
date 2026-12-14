@@ -62,11 +62,18 @@ const REASON_NAMES: Record<string, string> = {
   PET_BONUS: "Thưởng PET",
   PRACTICE: "Tự ôn",
   SEASON_RESET: "Sang mùa mới",
+  EVENT_BONUS: "Sự kiện nhân XP",
+  PLACEMENT_WIN: "Thắng bài xếp hạng",
+  PLACEMENT_LOSS: "Thua bài xếp hạng",
+  PLACEMENT: "Xếp hạng đầu mùa",
+  PLACEMENT_DONE: "Kết quả xếp hạng đầu mùa",
+  RULES: "Điều chỉnh do đổi luật",
 };
 
 /** Chip text for one XP reason: "Nộp trễ −20". */
 export function reasonLabel(reason: { reason: string; delta: number }): string {
-  const name = REASON_NAMES[reason.reason] ?? reason.reason;
+  // A reset takes the XP left in the old season: say so, never a silent drop.
+  const name = reason.reason === "SEASON_RESET" && reason.delta < 0 ? "Reset mùa: trừ XP" : REASON_NAMES[reason.reason] ?? reason.reason;
   return reason.delta === 0 ? name : `${name} ${formatLpDelta(reason.delta)}`;
 }
 
