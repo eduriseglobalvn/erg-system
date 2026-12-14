@@ -15,8 +15,8 @@ import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { loadModerationComments } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
-import { TeacherBadge, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { loadModerationComments, setDiscussionReactionAsTeacher } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
+import { HeartButton, TeacherBadge, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { DELETED_COMMENT_LABEL, mergeCommentPage } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import type {
@@ -37,7 +37,7 @@ function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   if (!open) {
-    return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, ml: parentId ? 5 : 0, px: 0.5, typography: "caption" }}>{label}</Button>;
+    return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, px: 0.5, typography: "caption" }}>{label}</Button>;
   }
   async function send() {
     const content = text.trim();
@@ -54,12 +54,39 @@ function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: {
     }
   }
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1, pl: parentId ? { xs: 3, sm: 5 } : 0 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1 }}>
       <ErgTextField autoFocus compact multiline maxRows={6} onChange={(event) => setText(event.target.value)} placeholder="Viết câu trả lời..." slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={text} />
       <ErgButton disabled={!text.trim()} loading={sending} onClick={() => void send()} size="small" variant="outlined">Gửi</ErgButton>
       <Button disabled={sending} size="small" variant="text" onClick={() => setOpen(false)}>Huỷ</Button>
     </Stack>
   );
+}
+
+type Reactions = { readonly viewerReaction?: string | null; readonly reactions: ReadonlyArray<{ readonly reaction: string; readonly count: number }> };
+const loveCount = (item: Reactions) => item.reactions.find((entry) => entry.reaction === "love")?.count ?? 0;
+
+/** The moderator hearts a post or comment as themselves; the count follows what the server returns. */
+function ModerationHeart({ item, portal, targetId, targetType }: { item: Reactions; portal: GraphQlPortal; targetId: string; targetType: ModerationTargetType }) {
+  const [state, setState] = useState<Reactions>(item);
+  const [busy, setBusy] = useState(false);
+  const active = state.viewerReaction === "love";
+  async function toggle() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      setState(await setDiscussionReactionAsTeacher(portal, targetType, targetId));
+    } catch {
+      // The global mutation toast already reported it.
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <HeartButton active={active} count={loveCount(state)} label={active ? "Bỏ thích" : "Thích"} onClick={() => void toggle()} />;
+}
+
+/** Heart + reply under one item, in one row so both fit a phone screen. */
+function ItemActions({ children, heart }: { children: ReactNode; heart: ReactNode }) {
+  return <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 0.5, pl: 5 }}>{heart}<Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box></Stack>;
 }
 
 function ItemMenu({ hidden, onAction, targetId, targetType }: { hidden: boolean; onAction: OnAction; targetId: string; targetType: ModerationTargetType }) {
@@ -170,7 +197,10 @@ export function ModerationPostCard({ portal, post, onAction, onReply }: { portal
         </Box>
         <ItemMenu hidden={post.hidden} onAction={onAction} targetId={post.id} targetType="POST" />
       </Stack>
-      <Box sx={{ mt: 1 }}><TeacherReplyBox label="Trả lời câu hỏi" onReply={onReply} postId={post.id} /></Box>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1 }}>
+        <ModerationHeart item={post} portal={portal} targetId={post.id} targetType="POST" />
+        <Box sx={{ flex: 1, minWidth: 0 }}><TeacherReplyBox label="Trả lời câu hỏi" onReply={onReply} postId={post.id} /></Box>
+      </Stack>
       {comments.length || hasMoreComments ? (
         <Stack spacing={1.25} sx={{ mt: 2 }}>
           {hasMoreComments ? <LoadMoreButton busy={busyKey === ""} label="Xem thêm bình luận" onClick={() => void loadMore()} /> : null}
@@ -185,12 +215,12 @@ export function ModerationPostCard({ portal, post, onAction, onReply }: { portal
                     {hasMoreReplies ? <LoadMoreButton busy={busyKey === comment.id} label="Xem thêm phản hồi" onClick={() => void loadMore(comment.id)} /> : null}
                     {replies.map((reply) => (
                       <Entry key={reply.id} item={reply} nested menu={<ItemMenu hidden={reply.hidden} onAction={onAction} targetId={reply.id} targetType="COMMENT" />}>
-                        {reply.deleted ? null : <TeacherReplyBox onReply={onReply} parentId={reply.id} postId={post.id} />}
+                        {reply.deleted ? null : <ItemActions heart={<ModerationHeart item={reply} portal={portal} targetId={reply.id} targetType="COMMENT" />}><TeacherReplyBox onReply={onReply} parentId={reply.id} postId={post.id} /></ItemActions>}
                       </Entry>
                     ))}
                   </Stack>
                 ) : null}
-                {comment.deleted ? null : <TeacherReplyBox onReply={onReply} parentId={comment.id} postId={post.id} />}
+                {comment.deleted ? null : <ItemActions heart={<ModerationHeart item={comment} portal={portal} targetId={comment.id} targetType="COMMENT" />}><TeacherReplyBox onReply={onReply} parentId={comment.id} postId={post.id} /></ItemActions>}
               </Entry>
             );
           })}

@@ -12,6 +12,8 @@ import type {
   ElearningReplyStudentDiscussionAsTeacherMutationVariables,
   ElearningSetStudentDiscussionHiddenMutation,
   ElearningSetStudentDiscussionHiddenMutationVariables,
+  ElearningSetStudentDiscussionReactionAsTeacherMutation,
+  ElearningSetStudentDiscussionReactionAsTeacherMutationVariables,
 } from "@/lib/api/generated/graphql";
 import { graphQlRequest, type GraphQlPortal } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
@@ -109,4 +111,15 @@ export async function deleteDiscussionItem(portal: GraphQlPortal, targetType: Mo
     query: DiscussionModerationDocument,
     variables: { input: { targetId, targetType } },
   });
+}
+
+/** The teacher/admin hearts (or un-hearts, sending the same "love" again) a post or comment of a class they moderate. */
+export async function setDiscussionReactionAsTeacher(portal: GraphQlPortal, targetType: ModerationTargetType, targetId: string) {
+  const data = await graphQlRequest<ElearningSetStudentDiscussionReactionAsTeacherMutation, ElearningSetStudentDiscussionReactionAsTeacherMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningSetStudentDiscussionReactionAsTeacher",
+    portal,
+    query: DiscussionModerationDocument,
+    variables: { input: { reaction: "love", targetId, targetType } },
+  });
+  return data.setStudentDiscussionReactionAsTeacher;
 }
