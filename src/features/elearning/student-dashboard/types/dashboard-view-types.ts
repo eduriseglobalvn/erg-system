@@ -9,7 +9,7 @@ export type StudentViewState =
       assignmentId: string;
     };
 
-export type StudentPageKey = "overview" | "assignments" | "practice" | "scores" | "discussion" | "ranking" | "announcements" | "account";
+export type StudentPageKey = "overview" | "assignments" | "practice" | "scores" | "discussion" | "ranking" | "announcements" | "account" | "shop";
 
 // Same words as the sidebar: the views switch without a URL change, so the browser tab title follows them.
 export const STUDENT_PAGE_TITLES: Record<StudentPageKey, string> = {
@@ -21,9 +21,10 @@ export const STUDENT_PAGE_TITLES: Record<StudentPageKey, string> = {
   discussion: "Thảo luận",
   announcements: "Hộp thư",
   account: "Tài khoản",
+  shop: "Cửa hàng",
 };
 
-export type StudentDockPageKey = "overview" | "assignments" | "practice" | "scores" | "discussion" | "ranking" | "announcements" | "account";
+export type StudentDockPageKey = "overview" | "assignments" | "practice" | "scores" | "discussion" | "ranking" | "announcements" | "account" | "shop";
 
 export type DiscussionScrollTarget = {
   replyId?: string;
