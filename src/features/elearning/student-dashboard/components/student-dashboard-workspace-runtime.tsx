@@ -247,7 +247,7 @@ export function StudentDashboardWorkspaceRuntime() {
     setAnnouncementPopupOpen(false);
   }
 
-  const { pet, coins: shopCoins } = useMyPetShop(account?.id);
+  const { pet, coins: shopCoins } = useMyPetShop(account?.id, activePage === "shop", () => setActivePage("overview"));
 
   const mobileDockItems = useMemo(() => [
     ...copy.navItems.flatMap((item) => [{ key: item.key as StudentDockPageKey, label: item.label }, ...(item.key === "assignments" && pet ? [{ key: "shop" as const, label: locale === "vi" ? "Cửa hàng" : "Shop" }] : [])]),
