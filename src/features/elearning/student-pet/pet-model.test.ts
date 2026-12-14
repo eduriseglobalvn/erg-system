@@ -1,12 +1,17 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { eventMotion, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, toggleWorn, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
+import { eventMotion, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
 
 describe("pet model", () => {
+  it("shows warmth units of 0.2 as nấc", () => {
+    expect(warmthText({ warmth: 17, hatchWarmth: 50 })).toBe("3,4/10 nấc");
+    expect(warmthText({ warmth: 15, hatchWarmth: 50 })).toBe("3/10 nấc");
+  });
+
   it("picks sad before hungry before asleep", () => {
     expect(petMood({ sad: true, fullness: 10 }, at(12))).toBe("sad");
     expect(petMood({ sad: false, fullness: 29 }, at(23))).toBe("hungry");

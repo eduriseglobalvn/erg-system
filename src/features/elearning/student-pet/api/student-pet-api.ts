@@ -27,8 +27,8 @@ export async function loadMyPet(signal?: AbortSignal): Promise<StudentPet> {
   return validateResponse(response, (v): v is ElearningMyPetQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myPet), "elearning.my-pet").elearning.myPet;
 }
 
-/** Once, after the hatch; the backend rejects an unknown species or a second choice. */
-export async function choosePet(species: string, name: string | null): Promise<StudentPet> {
+/** Once, after the hatch; species null opens the egg and the server draws one (only after the first pick). */
+export async function choosePet(species: string | null, name: string | null): Promise<StudentPet> {
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningChoosePetMutation, ElearningChoosePetMutationVariables & Record<string, unknown>>({
     ...rest, tenantId, operationName: "ElearningChoosePet", variables: { tenantId, species, name },

@@ -8,13 +8,13 @@ import Popover from "@mui/material/Popover";
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
+import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
 import { PetShopDialog } from "@/features/elearning/student-pet/components/pet-shop-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HATCH_WARMTH, HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
@@ -23,7 +23,7 @@ type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void }
 const SIZE = 96;
 const HEIGHT = SIZE + 26; // button + chip below it
 
-const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : `${pet.warmth} / ${HATCH_WARMTH}`);
+const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : warmthText(pet));
 
 /** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
 export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
@@ -34,6 +34,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
   const [collection, setCollection] = useState(false);
   const [leftClosed, setLeftClosed] = useState(false);
   const [shop, setShop] = useState(false);
+  const [revealed, setRevealed] = useState<StudentPet | null>(null);
   const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
   const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
@@ -47,8 +48,8 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
     return () => window.clearTimeout(timer);
   }, [eating]);
   const choose = useMutation({
-    mutationFn: ({ species, name }: { species: string; name: string | null }) => choosePet(species, name),
-    onSuccess: store,
+    mutationFn: ({ species, name }: { species: string | null; name: string | null }) => choosePet(species, name),
+    onSuccess: (next, { species }) => { store(next); if (species == null) setRevealed(next); },
   });
 
   const data = pet.data;
@@ -90,7 +91,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
         }}
       >
         <ButtonBase
-          aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${data.warmth} trên ${HATCH_WARMTH} nấc`}
+          aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${warmthText(data)}`}
           aria-haspopup="dialog"
           onClick={(e) => {
             if (consumeDrag()) return;
@@ -149,7 +150,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
         </Popover>
       )}
       <PetShopDialog open={shop} accountId={accountId} pet={data} onClose={() => setShop(false)} />
-      <PetCollectionDialog open={collection} warmth={data.warmth} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
+      <PetCollectionDialog open={collection} warmth={warmthText(data)} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && data.hatched && !data.species ? (
         <PetChooseDialog
@@ -160,6 +161,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
           onChoose={(species, name) => choose.mutate({ species, name })}
         />
       ) : null}
+      {revealed ? <PetRevealDialog pet={revealed} onClose={() => setRevealed(null)} /> : null}
     </>
   );
 }

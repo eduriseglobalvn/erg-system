@@ -7,20 +7,23 @@ import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PET_SPECIES, type PetTier, TIER_LABELS } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { value: string; onChange: (species: string) => void; stage: number; size: number };
+/** onlyTier: the other rows show but cannot be picked (the first, free choice). */
+type Props = { value: string; onChange: (species: string) => void; stage: number; size: number; onlyTier?: PetTier };
 
 const TIERS: PetTier[] = ["C", "B", "A", "S"];
 
 /** The 18 species as one radio group, in rows by rarity; the legendary row is dark so its glow shows. */
-export function PetSpeciesPicker({ value, onChange, stage, size }: Props) {
+export function PetSpeciesPicker({ value, onChange, stage, size, onlyTier }: Props) {
   return (
     <Stack role="radiogroup" aria-label="Loài PET" spacing={1.5}>
       {TIERS.map((tier) => {
         const species = PET_SPECIES.filter((s) => s.tier === tier);
         const dark = tier === "S";
+        const locked = onlyTier != null && tier !== onlyTier;
         return (
           <Stack key={tier} spacing={0.75}>
             <Typography sx={{ ...tokens.type.label, color: "text.secondary", textTransform: "uppercase" }}>{TIER_LABELS[tier]} · {species.length} loài</Typography>
+            {locked ? <Typography variant="body2" color="text.secondary">Thú đầu tiên: chọn 1 trong 4 thú Sử thi</Typography> : null}
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: `repeat(${dark ? 6 : 4}, minmax(0, 1fr))` }, gap: 1 }}>
               {species.map((s) => {
                 const selected = s.key === value;
@@ -29,6 +32,7 @@ export function PetSpeciesPicker({ value, onChange, stage, size }: Props) {
                     key={s.key}
                     role="radio"
                     aria-checked={selected}
+                    disabled={locked}
                     onClick={() => onChange(s.key)}
                     sx={{
                       flexDirection: "column",
@@ -36,6 +40,7 @@ export function PetSpeciesPicker({ value, onChange, stage, size }: Props) {
                       px: 0.5,
                       py: 1,
                       textAlign: "center",
+                      opacity: locked ? 0.45 : 1,
                       borderRadius: `${tokens.radius.card}px`,
                       border: "1px solid",
                       borderColor: selected ? "primary.main" : dark ? "text.primary" : "divider",
