@@ -148,8 +148,13 @@ export const SHOP_ITEMS: readonly { key: string; name: string; slot: WearSlot; c
   { key: "sweater", name: "Áo len", slot: "body", coins: 120, gems: 0 },
   { key: "cape", name: "Áo choàng", slot: "body", coins: 200, gems: 0 },
 ];
-export const FOOD = { key: "food", coins: 10, fullness: 25 } as const;
+export const FOOD = { key: "food", coins: 10, gems: 0, fullness: 25 } as const;
 export const itemName = (key: string | null | undefined) => (key === FOOD.key ? "Thức ăn" : SHOP_ITEMS.find((i) => i.key === key)?.name ?? "Món đồ");
+export type ItemRarity = "common" | "rare" | "epic" | "legend";
+export const RARITY_LABELS: Record<ItemRarity, string> = { common: "Thường", rare: "Hiếm", epic: "Sử thi", legend: "Huyền thoại" };
+/** Shop frame colour by price: gems are legendary, 180+ xu epic, 120+ xu rare. */
+export const itemRarity = (item: { coins: number; gems: number }): ItemRarity =>
+  item.gems > 0 ? "legend" : item.coins >= 180 ? "epic" : item.coins >= 120 ? "rare" : "common";
 export const itemPrice = (item: { coins: number; gems: number }) => (item.gems > 0 ? `${item.gems} ngọc` : `${item.coins} xu`);
 
 /** The outfit after tapping an item: taken off when worn, else put on in place of its slot's item. */

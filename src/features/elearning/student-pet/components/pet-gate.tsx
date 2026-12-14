@@ -12,13 +12,12 @@ import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-p
 import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
-import { PetShopDialog } from "@/features/elearning/student-pet/components/pet-shop-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void };
+type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void; onOpenShop: () => void };
 
 const SIZE = 96;
 const HEIGHT = SIZE + 26; // button + chip below it
@@ -26,14 +25,13 @@ const HEIGHT = SIZE + 26; // button + chip below it
 const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : warmthText(pet));
 
 /** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
-export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
+export default function PetGate({ accountId, mobile, onDoAssignments, onOpenShop }: Props) {
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(() => isHiddenToday(accountId));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [chooseDismissed, setChooseDismissed] = useState(false);
   const [collection, setCollection] = useState(false);
   const [leftClosed, setLeftClosed] = useState(false);
-  const [shop, setShop] = useState(false);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
   const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
@@ -64,7 +62,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
       feeding={feed.isPending}
       eating={eating}
       wallet={wallet.data}
-      onShowShop={() => { close(); setShop(true); }}
+      onShowShop={() => { close(); onOpenShop(); }}
       onFeed={() => feed.mutate()}
       onClose={close}
       onHideToday={() => { hideToday(accountId); close(); setHidden(true); }}
@@ -149,7 +147,6 @@ export default function PetGate({ accountId, mobile, onDoAssignments }: Props) {
           {panel}
         </Popover>
       )}
-      <PetShopDialog open={shop} accountId={accountId} pet={data} onClose={() => setShop(false)} />
       <PetCollectionDialog open={collection} warmth={warmthText(data)} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && data.hatched && !data.species ? (

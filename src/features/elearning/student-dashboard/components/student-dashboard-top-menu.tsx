@@ -24,7 +24,7 @@ import { StudentSidebar } from "@/features/elearning/student-dashboard/component
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "practice", "scores", "ranking", "discussion", "announcements", "account"]);
+const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "practice", "scores", "ranking", "discussion", "announcements", "account", "shop"]);
 
 /** Canvas ".desk": 16px padding and gap around a 232px floating sidebar card (spec 7.0). */
 const DESK_GAP = 16;
@@ -32,7 +32,7 @@ const SIDEBAR_CARD_WIDTH = 232;
 
 export function TopMenuShell({
   account, activePage, children, copy, dashboardProfile,
-  notificationAnchor, notifications, sidebarData, todoCount, unreadAnnouncementCount,
+  notificationAnchor, notifications, shopCoins, sidebarData, todoCount, unreadAnnouncementCount,
   onAccountOpen, onHelpOpen, onTierOpen, onNotificationClose, onNotificationClick,
   onNotificationOpen, onPageChange, onSignOut,
 }: {
@@ -43,6 +43,8 @@ export function TopMenuShell({
   dashboardProfile: StudentDashboardProfile;
   notificationAnchor: HTMLElement | null;
   notifications: StudentDiscussionNotification[];
+  /** Coins for the sidebar PET shop row; undefined hides it. */
+  shopCoins?: number;
   sidebarData: StudentSidebarData;
   todoCount: number;
   unreadAnnouncementCount: number;
@@ -81,7 +83,7 @@ export function TopMenuShell({
           <Box sx={{ mb: 1.5 }}><PortalSidebarWorkspaceHeader active collapsed={false} fluid portalInfo={{ name: "Học sinh", workspaceCapabilities: workspaces }} /></Box>
         ) : null}
         <StudentSidebar
-          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} signedIn={Boolean(account)}
+          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} shopCoins={shopCoins} signedIn={Boolean(account)}
           todoCount={todoCount} unreadCount={unreadAnnouncementCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>

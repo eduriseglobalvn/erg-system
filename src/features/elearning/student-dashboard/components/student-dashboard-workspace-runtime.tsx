@@ -26,6 +26,8 @@ import { StudentRankingSurface, type TierView } from "@/features/elearning/stude
 import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
 // Own chunk: the PET art sprite stays out of the dashboard bundle.
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
+const PetShopPage = lazy(() => import("@/features/elearning/student-pet/components/pet-shop-page"));
+import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
 import { ImportantNotificationHost } from "@/features/notifications/components/important-notification-host";
@@ -245,10 +247,12 @@ export function StudentDashboardWorkspaceRuntime() {
     setAnnouncementPopupOpen(false);
   }
 
+  const { pet, coins: shopCoins } = useMyPetShop(account?.id);
+
   const mobileDockItems = useMemo(() => [
-    ...copy.navItems.map((item) => ({ key: item.key as StudentDockPageKey, label: item.label })),
+    ...copy.navItems.flatMap((item) => [{ key: item.key as StudentDockPageKey, label: item.label }, ...(item.key === "assignments" && pet ? [{ key: "shop" as const, label: locale === "vi" ? "Cửa hàng" : "Shop" }] : [])]),
     { key: "account" as const, label: locale === "vi" ? "Hồ sơ" : "Profile", avatarInitials: getInitials(dashboardProfile.name) || undefined },
-  ], [copy.navItems, dashboardProfile.name, locale]);
+  ], [copy.navItems, dashboardProfile.name, locale, pet]);
 
   const backToDashboard = () => setViewState({ type: "dashboard" });
   usePageTitle(viewState.type === "quiz" || practiceQuiz ? "Làm bài" : STUDENT_PAGE_TITLES[activePage]);
@@ -323,7 +327,8 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
-      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
+      {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
           {/* Signed-in viewers only: a guest has no inbox. Same portal as the quiz runtime (teacher preview reads lms). */}
@@ -369,6 +374,7 @@ export function StudentDashboardWorkspaceRuntime() {
         copy={copy}
         dashboardProfile={dashboardProfile}
         sidebarData={sidebarData}
+        shopCoins={shopCoins}
         todoCount={filterAssignments(assignments, "todo").length}
         notificationAnchor={notificationAnchor}
         notifications={discussion.discussionNotifications}
@@ -390,5 +396,5 @@ export function StudentDashboardWorkspaceRuntime() {
 
 function initialStudentPage(search: string): StudentPageKey {
   const page = new URLSearchParams(search).get("tab");
-  return page === "assignments" || page === "practice" || page === "scores" || page === "discussion" || page === "ranking" || page === "announcements" || page === "account" ? page : "overview";
+  return page === "assignments" || page === "practice" || page === "scores" || page === "discussion" || page === "ranking" || page === "shop" || page === "announcements" || page === "account" ? page : "overview";
 }

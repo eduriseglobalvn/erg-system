@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { eventMotion, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
+import { eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
@@ -57,6 +57,13 @@ describe("pet model", () => {
     expect(toggleWorn(["len", "scarf"], "witch")).toEqual(["scarf", "witch"]);
     expect(toggleWorn(["len", "scarf"], "scarf")).toEqual(["len"]);
     expect(toggleWorn([], "cape")).toEqual(["cape"]);
+  });
+
+  it("ranks shop items by price", () => {
+    expect(itemRarity({ coins: 0, gems: 2 })).toBe("legend");
+    expect(itemRarity({ coins: 180, gems: 0 })).toBe("epic");
+    expect(itemRarity({ coins: 120, gems: 0 })).toBe("rare");
+    expect(itemRarity({ coins: 80, gems: 0 })).toBe("common");
   });
 
   it("lays out the last 7 local days ending today", () => {

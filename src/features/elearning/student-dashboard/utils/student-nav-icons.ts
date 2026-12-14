@@ -13,6 +13,8 @@ import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import InboxRoundedIcon from "@mui/icons-material/InboxRounded";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -28,4 +30,5 @@ export const STUDENT_NAV_ICONS: Partial<Record<StudentPageKey, { icon: Icon; act
   practice: { icon: SchoolOutlinedIcon, activeIcon: SchoolRoundedIcon },
   ranking: { icon: EmojiEventsOutlinedIcon, activeIcon: EmojiEventsRoundedIcon },
   scores: { icon: GradeOutlinedIcon, activeIcon: GradeRoundedIcon },
+  shop: { icon: StorefrontOutlinedIcon, activeIcon: StorefrontRoundedIcon },
 };
