@@ -4,8 +4,8 @@ import type { TierKey } from "@/domain/student-tier/tiers";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 
-/** Phone dock (spec 7.0): home, assignments, leaderboard, inbox and the profile avatar; the rest is reached from the overview. */
-const DOCK_PAGES: StudentDockPageKey[] = ["overview", "assignments", "ranking", "announcements"];
+/** Phone dock (spec 7.0): home, assignments, PET shop (only when the runtime passes it), leaderboard, inbox and the profile avatar; the rest is reached from the overview. */
+const DOCK_PAGES: StudentDockPageKey[] = ["overview", "assignments", "shop", "ranking", "announcements"];
 
 /** Student tabs switch by state, not URL, so the dock item path carries the page key. */
 export function StudentDashboardBottomDock({

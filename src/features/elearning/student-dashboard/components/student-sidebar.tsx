@@ -15,6 +15,7 @@ import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/port
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
+import { viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -65,7 +66,7 @@ function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; ico
 }
 
 /** Student sidebar body (spec 7.0): brand, tier profile card, grouped nav, streak reminder, account row. */
-export function StudentSidebar({ activePage, avatarUrl, data, initials, name, todoCount, unreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
+export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
   /** Bell button: the web design has no top bar, so the notification entry sits in the brand row. */
   notificationSlot?: ReactNode;
   activePage: StudentPageKey;
@@ -74,6 +75,8 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, to
   /** Signed-in user's photo; initials when absent. */
   avatarUrl?: string;
   name: string;
+  /** Coins on the PET shop row; undefined hides the row (PET off or still loading). */
+  shopCoins?: number;
   todoCount: number;
   unreadCount: number;
   onAccountOpen: () => void;
@@ -130,6 +133,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, to
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
         <NavGroup activePage={activePage} items={classItems} label="Lớp của tôi" onPageChange={onPageChange} />
+        {shopCoins === undefined ? null : <NavGroup activePage={activePage} items={[{ key: "shop", label: "Cửa hàng", badge: `${viNumber(shopCoins)} xu` }]} label="PET" onPageChange={onPageChange} />}
         {onHelpOpen ? (
           <ListItemButton disableRipple onClick={onHelpOpen} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, mt: 1.5, px: 1.25 }}>
             <HelpOutlineRoundedIcon sx={{ fontSize: NAV_ICON_SIZE }} />
