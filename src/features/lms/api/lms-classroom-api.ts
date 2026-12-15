@@ -106,6 +106,7 @@ query LmsClassWorkspace($input: ClassWorkspaceInput!) {
           averagePercent
           completedAssignmentCount
           currentAssignmentTitle
+          loginDisabled
         }
         page
         size
@@ -203,6 +204,7 @@ export function mapClassWorkspaceToStudents(
       completedAssignments: student.completedAssignmentCount ?? 0,
       status,
       pendingApproval: student.status?.toUpperCase() === "PENDING_APPROVAL",
+      loginDisabled: student.loginDisabled === true,
       mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : "Theo dõi tiến độ học tập theo lớp hiện tại.",
       lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : "Chưa có dữ liệu",
     };
