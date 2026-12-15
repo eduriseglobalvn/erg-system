@@ -6,6 +6,7 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import type { AmsAsset } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsKeyValue } from "@/features/ams/components/ams-ui";
 import { AmsQrCode } from "@/features/ams/labels/ams-qr-code";
+import { labelUrl } from "@/features/ams/labels/label-token";
 import { ownershipLabel } from "@/features/ams/utils/ams-format";
 
 const dash = (v: string | null | undefined) => v || "—";
@@ -37,7 +38,7 @@ export function AssetOverviewTab({ asset: a }: { asset: AmsAsset }) {
       </Box>
       <AmsCard action={<Typography variant="caption">{LABEL_STATE[a.labelState]}</Typography>} title="Mã QR">
         <Box sx={{ alignItems: "center", display: "flex", gap: 2 }}>
-          <AmsQrCode size={120} value={a.qrToken} />
+          <AmsQrCode size={120} value={labelUrl(a.qrToken)} />
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap title={a.qrToken} variant="body2">{a.qrToken}</Typography>
             <Typography color="text.secondary" variant="caption">Mã trong QR là mã ngẫu nhiên, không đổi khi sửa mã tài sản.</Typography>
