@@ -16,7 +16,7 @@ import { useClassSubjectOptions } from "@/features/lms/api/class-subject-options
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useVirtualList } from "@/hooks/use-virtual-list";
 import { formatDateVi } from "@/domain/formatters/format-date";
-import { disableStudentLogin } from "@/features/lms/api/lms-student-credential-api";
+import { disableStudentLogin, unlockStudentLogin } from "@/features/lms/api/lms-student-credential-api";
 import { runtimeFixturesEnabled } from "@/lib/runtime-fixtures";
 import { describePaste, isBlockPaste, parseClipboardGrid, parseScoreInput, planScorePaste } from "./score-paste";
 import {
@@ -319,7 +319,17 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     }));
   }
 
-  // shortcut: the class roster carries no disabled flag, so after a reload the grid shows every student as active; add it to the roster when teachers need it.
+  function enableStudent(student: ClassroomStudent) {
+    if (!selectedClass?.id) return;
+    unlockStudentLogin({ classId: selectedClass.id, portal: "lms", studentId: student.id }).then(
+      () => {
+        setStudentStates((current) => ({ ...current, [student.id]: "active" }));
+        toast.success("Đã mở khóa tài khoản");
+      },
+      () => toast.error("Chưa mở khóa được tài khoản. Thầy cô thử lại."),
+    );
+  }
+
   function disableStudent(student: ClassroomStudent) {
     if (!selectedClass?.id) return;
     disableStudentLogin({ classId: selectedClass.id, portal: "lms", studentId: student.id }).then(
@@ -342,6 +352,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     commitScore,
     contextMenu,
     disableStudent,
+    enableStudent,
     filteredStudents,
     filterAnchor,
     getClassification: (student: ClassroomStudent) => getStudentClassification(student, manualClassifications),

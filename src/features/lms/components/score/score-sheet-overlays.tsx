@@ -73,13 +73,18 @@ export function ScoreSheetOverlays({ controller }: { controller: ScoreSheetContr
               ...patch,
             },
           }))}
-          onStatusChange={(state) => controller.setStudentDrafts((current) => ({
-            ...current,
-            [selectedStudent.id]: {
-              ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))),
-              state: state as StudentState,
-            },
-          }))}
+          onStatusChange={(state) => {
+            // The drawer's save button only closes it, so the lock is applied right here.
+            if (state === "disabled") controller.disableStudent(selectedStudent);
+            else controller.enableStudent(selectedStudent);
+            controller.setStudentDrafts((current) => ({
+              ...current,
+              [selectedStudent.id]: {
+                ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))),
+                state: state as StudentState,
+              },
+            }));
+          }}
           statusLabel="Trạng thái"
           statusOptions={[
             { label: "Đang học", value: "active" },
