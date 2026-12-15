@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { confirmationText, teachingTitle } from "./teaching-copy";
-import { groupByDay, hhmm, monthRange, weekdayVi } from "./teaching-model";
+import { hhmm, monthRange, weekdayVi } from "./teaching-model";
 
 type Cell = string | number;
 type Merge = { s: { r: number; c: number }; e: { r: number; c: number } };
@@ -31,13 +31,13 @@ export function totalSheet(periods: readonly TeachingPeriodRow[], role: Teaching
     TOTAL_COLUMNS,
   ];
   const merges: Merge[] = [wide(0, last), wide(1, last), wide(2, last)];
-  const start = rows.length;
-  groupByDay(periods).forEach(({ daySpan, row }, i) => {
+  // No Tháng/Ngày/Thứ merge: every row carries its own date so Excel filters work (BUG-117).
+  for (const row of periods) {
     const date = row.date ?? "";
     rows.push([
-      daySpan > 0 ? Number(date.slice(5, 7)) : "",
-      daySpan > 0 ? Number(date.slice(8, 10)) : "",
-      daySpan > 0 ? weekdayVi(row.weekday) : "",
+      Number(date.slice(5, 7)),
+      Number(date.slice(8, 10)),
+      weekdayVi(row.weekday),
       row.periodNo ?? "",
       safeText(row.schoolName),
       hhmm(row.from),
@@ -48,8 +48,7 @@ export function totalSheet(periods: readonly TeachingPeriodRow[], role: Teaching
       safeText(row.lessonContent),
       safeText(row.teacherName),
     ]);
-    if (daySpan > 1) for (const c of [0, 1, 2]) merges.push({ s: { r: start + i, c }, e: { r: start + i + daySpan - 1, c } });
-  });
+  }
   rows.push(pad([`Tổng cộng · ${periods.length} tiết`], TOTAL_COLUMNS.length));
   merges.push(wide(rows.length - 1, last));
   return { name: role === "ASSISTANT" ? "Total TG" : "Total", rows, merges };

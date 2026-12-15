@@ -61,7 +61,10 @@ export function LmsHomeDashboard({
   const completionAverage = activeRuns.length
     ? Math.round(activeRuns.reduce((sum, run) => sum + run.completionRate, 0) / activeRuns.length)
     : null;
-  const supportCount = selectedClass?.riskStudents ?? activeRuns.reduce((sum, run) => sum + run.needsReviewCount, 0);
+  // riskStudents is a 0 placeholder until the class metrics exist; count the runs then, as the progress page does (BUG-115).
+  const supportCount = selectedClass && selectedClass.metricsAvailable !== false
+    ? selectedClass.riskStudents
+    : runs.reduce((sum, run) => sum + run.needsReviewCount, 0);
   const today = weekdayDateVi(new Date());
 
   if (mobile && onNavigate) {

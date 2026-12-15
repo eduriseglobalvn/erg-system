@@ -14,6 +14,7 @@ import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PolicyVersions, SiteConfig } from "../../api/timekeeping-types";
 import { ApprovalChainsPanel } from "./approval-chains-panel";
+import { parseChains } from "./chains-model";
 import { LocationsTab } from "./locations-tab";
 import { PolicyPanel } from "./policy-panel";
 import { policySummaryLines } from "./policy-summary";
@@ -47,7 +48,8 @@ export function SettingsForm({ onSelect, schoolFilter, schoolId, selectedId, sit
   const save = useSettingsSave((id) => onSelect(id));
 
   const siteDirty = siteSignature(values.site) !== siteSignature(baseline.site);
-  const policyDirty = !same(values.policy, baseline.policy);
+  // Chains are keyed in edit order, the server's copy in a fixed order: compare them in one order (BUG-109).
+  const policyDirty = !same({ ...values.policy, chains: parseChains(values.policy.chains) }, baseline.policy);
   const dirty = siteDirty || policyDirty;
   const policyErrors = validatePolicy(values.policy);
   const invalid = Object.keys(policyErrors).length > 0 || (siteDirty && Object.keys(validateSite(values.site)).length > 0);

@@ -254,7 +254,8 @@ export function TeacherReportsRoute() {
       <TeacherClassRoster selectedClass={m.selectedClass}>
         {(students) => (
           <ReportsPanel
-            classes={m.classes}
+            // Only the chosen school's classes, like the homework page (BUG-110).
+            classes={m.selectedClassOptions.length > 0 ? m.selectedClassOptions : m.classes}
             onClassChange={(classId) => m.handleClassChange({ target: { value: classId } })}
             runs={m.runs}
             selectedClass={m.selectedClass}

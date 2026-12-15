@@ -27,11 +27,12 @@ describe("teachingSheets", () => {
     expect(names).toEqual(["Total", "Tháng 09", "Tháng 10", "Total TG", "TG Tháng 09"]);
   });
 
-  it("merges Tháng/Ngày/Thứ over periods of the same day and keeps 12 columns", () => {
+  it("writes Tháng/Ngày/Thứ on every period row without merging, so Excel can filter (BUG-117)", () => {
     const total = teachingSheets(base)[0];
     expect(total.rows[3]).toHaveLength(12);
-    for (const c of [0, 1, 2]) expect(total.merges).toContainEqual({ s: { r: 4, c }, e: { r: 5, c } });
-    expect(total.merges).not.toContainEqual({ s: { r: 6, c: 0 }, e: { r: 6, c: 0 } });
+    expect(total.rows[5].slice(0, 3)).toEqual(total.rows[4].slice(0, 3));
+    expect(total.rows[5][0]).not.toBe("");
+    expect(total.merges.some((m) => m.s.r >= 4 && m.s.c <= 2 && m.e.r > m.s.r)).toBe(false);
     expect(total.rows.at(-1)?.[0]).toBe("Tổng cộng · 3 tiết");
   });
 
