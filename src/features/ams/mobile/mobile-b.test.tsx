@@ -214,6 +214,13 @@ describe("label scan and onboarding", () => {
     expect(api.lookupLabel).not.toHaveBeenCalled();
   });
 
+  it("public view does not claim not found on a network failure", async () => {
+    api.publicByToken.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderWithQuery(<PublicLabelView token={TOKEN} />);
+    expect(await screen.findByText("Chưa tải được thông tin")).toBeTruthy();
+    expect(screen.queryByText("Không tìm thấy thiết bị")).toBeNull();
+  });
+
   it("public view shows not found on 404 and never the onboarding form", async () => {
     api.publicByToken.mockRejectedValue(new ApiClientError("x", "NOT_FOUND", 404));
     renderWithQuery(<PublicLabelView token={TOKEN} />);

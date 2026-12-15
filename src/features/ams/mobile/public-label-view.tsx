@@ -10,7 +10,7 @@ import { ApiClientError } from "@/lib/api-client/errors";
 /** What anyone scanning a linked label sees without signing in. Read-only: it never offers to book a machine. */
 export function PublicLabelView({ token }: { token: string }) {
   const query = useAmsPublicAsset(token);
-  const notFound = query.error instanceof ApiClientError ? query.error.status === 404 : Boolean(query.error);
+  const notFound = query.error instanceof ApiClientError && query.error.status === 404;
   return (
     <Box sx={{ mx: "auto", maxWidth: 480, p: 2 }}>
       {query.data ? (
@@ -21,7 +21,7 @@ export function PublicLabelView({ token }: { token: string }) {
           <AmsKeyValue label="Tình trạng" value={assetStatusLabel(query.data.status)} />
         </MobileCard>
       ) : query.isError ? (
-        <ErgEmptyState description={notFound ? "Tem này chưa gắn với thiết bị nào." : "Có lỗi xảy ra, thử quét lại sau."} title={notFound ? "Không tìm thấy thiết bị" : "Chưa tải được thông tin"} />
+        <ErgEmptyState description={notFound ? "Tem này chưa gắn với thiết bị nào." : "Kiểm tra kết nối mạng rồi quét lại tem."} title={notFound ? "Không tìm thấy thiết bị" : "Chưa tải được thông tin"} />
       ) : null}
     </Box>
   );
