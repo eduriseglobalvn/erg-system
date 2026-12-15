@@ -28,6 +28,7 @@ query LmsGradebookWorkspace($input: GradebookWorkspaceInput!) {
       subjectId
       columns { id label maxScore kind position version updatedAt }
       scores { studentId columnId score maxScore version updatedAt }
+      notes { studentId classification classificationComment bonusScore version updatedAt }
     }
   }
 }
@@ -41,6 +42,12 @@ mutation LmsUpsertAttendance($input: UpsertAttendanceInput!) {
 mutation LmsUpsertGradebookScore($input: UpsertGradebookScoreInput!) {
   upsertGradebookScore(input: $input) {
     studentId columnId score maxScore version updatedAt
+  }
+}
+
+mutation LmsUpsertGradebookStudentNote($input: UpsertGradebookStudentNoteInput!) {
+  upsertGradebookStudentNote(input: $input) {
+    studentId classification classificationComment bonusScore version updatedAt
   }
 }
 

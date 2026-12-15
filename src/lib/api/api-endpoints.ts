@@ -200,6 +200,7 @@ export const API_ENDPOINTS = {
     studentCredentialReset: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/reset-credential`),
     studentLoginLock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-lock`),
     studentLoginUnlock: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/unlock`),
+    studentLoginDisable: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/login-disable`),
     studentDevices: (classId: string, studentId: string) => path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices`),
     studentDevice: (classId: string, studentId: string, deviceId: string) =>
       path(`/api/v1/lms/classes/${encodeApiPathSegment(classId)}/students/${encodeApiPathSegment(studentId)}/devices/${encodeApiPathSegment(deviceId)}`),

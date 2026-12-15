@@ -21,7 +21,8 @@ export async function resetStudentCredential(input: {
 }
 
 /** Temporary lockout after 5 wrong passwords; `lockedUntil` is absent when not locked. */
-export type StudentLoginLock = { studentId: string; locked: boolean; lockedUntil?: string | null };
+/** `disabled`: the teacher turned the account off; unlocking turns it back on. */
+export type StudentLoginLock = { studentId: string; locked: boolean; lockedUntil?: string | null; disabled?: boolean };
 
 const isLoginLock = (value: unknown): value is StudentLoginLock =>
   isObject(value) && isNonEmptyString(value.studentId) && typeof value.locked === "boolean"
@@ -44,6 +45,15 @@ export async function unlockStudentLogin(input: StudentLoginInput): Promise<Stud
     { method: "POST", portal: input.portal },
   );
   return validateResponse(response, isLoginLock, "lms.student.login-unlock");
+}
+
+/** Turns the account off and signs the student out everywhere until a teacher unlocks it. */
+export async function disableStudentLogin(input: StudentLoginInput): Promise<StudentLoginLock> {
+  const response = await apiRequest<StudentLoginLock>(
+    API_ENDPOINTS.lms.studentLoginDisable(input.classId, input.studentId),
+    { method: "POST", portal: input.portal },
+  );
+  return validateResponse(response, isLoginLock, "lms.student.login-disable");
 }
 
 /** ACTIVE/IDLE hold one of the student's slots (IDLE frees itself after 2h); PENDING waits for the teacher; APPROVED may sign in once. */

@@ -37,6 +37,7 @@ export function ScoreSheetPanel({ selectedClass, selectedSchoolName, students }:
           onRequestClassificationChange={controller.requestClassificationChange}
           onSearchQueryChange={controller.setSearchQuery}
           onSelectedSubjectChange={controller.setSelectedSubject}
+          onSaveBonusScore={controller.saveBonusScore}
           onUpdateBonusScore={controller.updateBonusScore}
           onUpdateManualScore={controller.updateManualScore}
           offlinePending={controller.offlinePending}
