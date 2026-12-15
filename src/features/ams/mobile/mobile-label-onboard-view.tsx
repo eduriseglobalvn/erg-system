@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import { ErgButton } from "@/components/erg-mui";
 import { amsApi } from "@/features/ams/api/ams-api";
 import { useCreateAssetFromLabel } from "@/features/ams/api/ams-query";
-import { emptyDraft, KindStep, PlaceStep, SerialStep, StatusStep, type LabelDraft } from "@/features/ams/mobile/label-onboard-steps";
+import { emptyDraft, KindStep, seatInvalid, PlaceStep, SerialStep, StatusStep, type LabelDraft } from "@/features/ams/mobile/label-onboard-steps";
 import { labelRoute } from "@/features/ams/mobile/label-route";
 import { MobileProgress } from "@/features/ams/mobile/mobile-progress";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
@@ -15,6 +15,7 @@ const STEP_COUNT = 4;
 const ERRORS: Record<string, string> = {
   AMS_SERIAL_DUPLICATE: "Serial này đã có trong hệ thống. Kiểm tra lại serial hoặc để trống.",
   AMS_SEAT_TAKEN: "Số máy này đã có máy khác. Chọn số máy khác.",
+  DATA_CONFLICT: "Số máy hoặc serial vừa bị người khác dùng. Kiểm tra lại.",
 };
 
 /** M20: book a machine that was bought before AMS onto a blank label, in four short steps. */
@@ -25,7 +26,7 @@ export function MobileLabelOnboardView({ token }: { token: string }) {
   const [draft, setDraft] = useState<LabelDraft>(emptyDraft);
   const [error, setError] = useState("");
   const patch = (p: Partial<LabelDraft>) => setDraft((d) => ({ ...d, ...p }));
-  const ready = [Boolean(draft.categoryId && draft.model.trim()), true, Boolean(draft.schoolId && draft.roomId), true][step];
+  const ready = [Boolean(draft.categoryId && draft.model.trim()), true, Boolean(draft.schoolId) && !seatInvalid(draft.seatNo), true][step];
 
   const fail = async (e: unknown) => {
     const code = e instanceof ApiClientError ? e.code : "";
@@ -37,11 +38,11 @@ export function MobileLabelOnboardView({ token }: { token: string }) {
   };
   const save = () => {
     setError("");
-    const seat = Number.parseInt(draft.seatNo, 10);
+    const seat = draft.roomId && draft.seatNo.trim() ? Number(draft.seatNo) : null;
     const accessories = ([["monitor", draft.monitor], ["keyboard", draft.keyboard], ["mouse", draft.mouse]] as const)
       .filter(([, serial]) => serial.trim())
       .map(([kind, serial]) => ({ kind, serial: serial.trim() }));
-    const input = { categoryId: draft.categoryId, model: draft.model.trim(), serial: draft.serial.trim(), schoolId: draft.schoolId, roomId: draft.roomId, seatNo: Number.isNaN(seat) ? null : seat, status: draft.status, accessories };
+    const input = { categoryId: draft.categoryId, model: draft.model.trim(), serial: draft.serial.trim(), schoolId: draft.schoolId, roomId: draft.roomId || null, seatNo: seat, status: draft.status, accessories };
     create.mutate({ token, input }, { onSuccess: (asset) => go(`/ams/m/a/${asset.id}`), onError: (e) => void fail(e) });
   };
 

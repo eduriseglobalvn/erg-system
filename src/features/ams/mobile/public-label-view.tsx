@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 
-import { ErgEmptyState } from "@/components/erg-mui";
+import { ErgButton, ErgEmptyState } from "@/components/erg-mui";
 import { useAmsPublicAsset } from "@/features/ams/api/ams-query";
 import { AmsKeyValue } from "@/features/ams/components/ams-ui";
 import { MobileCard } from "@/features/ams/mobile/mobile-ui";
@@ -23,6 +23,8 @@ export function PublicLabelView({ token }: { token: string }) {
       ) : query.isError ? (
         <ErgEmptyState description={notFound ? "Tem này chưa gắn với thiết bị nào." : "Kiểm tra kết nối mạng rồi quét lại tem."} title={notFound ? "Không tìm thấy thiết bị" : "Chưa tải được thông tin"} />
       ) : null}
+      {/* Always shown, so the page never reveals whether a label is blank. */}
+      <ErgButton component="a" fullWidth href={`/login?redirect=${encodeURIComponent(`/t/${token}`)}`} sx={{ minHeight: 48, mt: 1 }} variant="text">Đăng nhập để nhập máy</ErgButton>
     </Box>
   );
 }

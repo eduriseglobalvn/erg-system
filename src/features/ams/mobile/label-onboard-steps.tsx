@@ -22,6 +22,8 @@ export interface LabelDraft {
 }
 export const emptyDraft: LabelDraft = { categoryId: "", model: "", serial: "", monitor: "", keyboard: "", mouse: "", schoolId: "", roomId: "", seatNo: "", status: "deployed" };
 
+export const seatInvalid = (seatNo: string) => seatNo.trim() !== "" && !/^[1-9]\d*$/.test(seatNo.trim());
+
 interface StepProps { draft: LabelDraft; patch: (p: Partial<LabelDraft>) => void }
 type SerialField = "serial" | "monitor" | "keyboard" | "mouse";
 const SERIALS: Array<{ field: SerialField; title: string }> = [
@@ -77,12 +79,12 @@ export function PlaceStep({ draft, patch }: StepProps) {
   return (
     <>
       <MobileCard title="Trường">
-        <MobileChoice onChange={(schoolId) => patch({ schoolId, roomId: "" })} options={schools.map((s) => ({ value: s.id, label: s.name }))} value={draft.schoolId} />
+        <MobileChoice onChange={(schoolId) => patch({ schoolId, roomId: "", seatNo: "" })} options={schools.map((s) => ({ value: s.id, label: s.name }))} value={draft.schoolId} />
       </MobileCard>
       {draft.schoolId ? (
         <MobileCard title="Phòng máy">
-          <MobileChoice onChange={(roomId) => patch({ roomId })} options={rooms.map((r) => ({ value: r.id, label: r.name }))} value={draft.roomId} />
-          <ErgTextField fullWidth label="Số máy" onChange={(e) => patch({ seatNo: e.target.value })} slotProps={{ htmlInput: { inputMode: "numeric" } }} sx={{ mt: 2 }} value={draft.seatNo} />
+          <MobileChoice onChange={(roomId) => patch(roomId ? { roomId } : { roomId, seatNo: "" })} options={[{ value: "", label: "Chưa có phòng" }, ...rooms.map((r) => ({ value: r.id, label: r.name }))]} value={draft.roomId} />
+          <ErgTextField disabled={!draft.roomId} error={seatInvalid(draft.seatNo)} fullWidth helperText={seatInvalid(draft.seatNo) ? "Số máy phải là số nguyên dương." : undefined} label="Số máy" onChange={(e) => patch({ seatNo: e.target.value })} slotProps={{ htmlInput: { inputMode: "numeric" } }} sx={{ mt: 2 }} value={draft.seatNo} />
         </MobileCard>
       ) : null}
     </>

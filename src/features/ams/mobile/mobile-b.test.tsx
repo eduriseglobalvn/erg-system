@@ -259,6 +259,28 @@ describe("label scan and onboarding", () => {
     renderWithQuery(<PublicLabelView token={TOKEN} />);
     expect(await screen.findByText("Không tìm thấy thiết bị")).toBeTruthy();
     expect(screen.queryByText("Nhập máy từ tem")).toBeNull();
+    expect(screen.getByRole("link", { name: "Đăng nhập để nhập máy" }).getAttribute("href")).toBe(`/login?redirect=%2Ft%2F${TOKEN}`);
+  });
+
+  it("public view offers sign-in for a found device too", async () => {
+    api.publicByToken.mockResolvedValue(amsAssets[0]);
+    renderWithQuery(<PublicLabelView token={TOKEN} />);
+    expect(await screen.findByText(amsAssets[0].code)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Đăng nhập để nhập máy" })).toBeTruthy();
+  });
+
+  it("scan view blames the network, not the asset code, when the lookup fails offline", async () => {
+    api.lookupLabel.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderWithQuery(<MobileScanView />);
+    typeAndOpen(TOKEN);
+    expect(await screen.findByText("Không kết nối được máy chủ. Thử lại.")).toBeTruthy();
+  });
+
+  it("scan view keeps the not-found message on a 404", async () => {
+    api.findByQr.mockRejectedValue(new ApiClientError("x", "NOT_FOUND", 404));
+    renderWithQuery(<MobileScanView />);
+    typeAndOpen("ERG-PC-9999");
+    expect(await screen.findByText(/Không tìm thấy tài sản có mã/)).toBeTruthy();
   });
 });
 
@@ -277,6 +299,38 @@ describe("label onboarding form", () => {
     click("Tiếp");
     await pick("Đang sửa");
   };
+
+  const toPlaceStep = async () => {
+    renderWithQuery(<MobileLabelOnboardView token={TOKEN} />);
+    await pick("Máy tính để bàn");
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Dell" } });
+    click("Tiếp");
+    click("Tiếp");
+    await pick("THCS Trần Phú");
+  };
+
+  it("blocks Tiếp on a seat number that is not a positive integer", async () => {
+    await toPlaceStep();
+    await pick(amsRooms.find((r) => r.schoolId === "sch-tran-phu")!.name);
+    fireEvent.change(screen.getByLabelText("Số máy"), { target: { value: "abc" } });
+    expect(screen.getByText("Số máy phải là số nguyên dương.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Tiếp" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("lets a school without a room continue and saves roomId null", async () => {
+    await toPlaceStep();
+    expect((screen.getByLabelText("Số máy") as HTMLInputElement).disabled).toBe(true);
+    click("Tiếp");
+    click("Lưu máy");
+    await waitFor(() => expect(api.createAssetFromLabel).toHaveBeenCalledWith(TOKEN, expect.objectContaining({ roomId: null, seatNo: null })));
+  });
+
+  it("a generic data conflict explains that the number or serial was just taken", async () => {
+    api.createAssetFromLabel.mockRejectedValue(new ApiClientError("x", "DATA_CONFLICT", 409));
+    await fillAll();
+    click("Lưu máy");
+    expect(await screen.findByText("Số máy hoặc serial vừa bị người khác dùng. Kiểm tra lại.")).toBeTruthy();
+  });
 
   it("submits label onboarding with accessories", async () => {
     await fillAll();

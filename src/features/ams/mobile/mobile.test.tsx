@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithQuery } from "@/features/ams/assets/test-utils";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { amsAssetEvents, amsAssets, amsIncidents, amsSchools, amsTasks } from "@/test/fixtures/ams-fixtures";
 
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -62,7 +63,7 @@ describe("phone screens", () => {
   });
 
   it("scan: unknown code shows a not-found message, known code opens the asset", async () => {
-    api.findByQr.mockRejectedValueOnce(new Error("miss"));
+    api.findByQr.mockRejectedValueOnce(new ApiClientError("miss", "NOT_FOUND", 404));
     renderWithQuery(<MobileScanView />);
     expect(screen.getByRole("heading", { name: "Quét tem QR" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Mã tem hoặc mã tài sản"), { target: { value: "XXX" } });

@@ -359,7 +359,7 @@ export interface AmsAssetFromLabelInput {
   model: string;
   serial: string;
   schoolId: string;
-  roomId: string;
+  roomId: string | null;
   seatNo: number | null;
   status?: "deployed" | "in_repair" | "in_stock";
   accessories: Array<{ kind: AmsAccessoryKind; serial: string }>;
