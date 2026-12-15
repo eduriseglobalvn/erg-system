@@ -3,19 +3,23 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgTextField } from "@/components/erg-mui";
+import { ALL_SCAN_FORMATS, type ScanFormat } from "@/features/ams/mobile/barcode-detector-loader";
 import { qrCameraSupported, useQrCamera } from "@/features/ams/mobile/use-qr-camera";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { radius } = ergEnterpriseTokens;
+const LABEL_FORMATS: ScanFormat[] = ["qr_code"];
 
 /**
- * Code entry for phone screens: live QR camera when the browser can (not Safari 15), plus a typed field that always works.
+ * Code entry for phone screens: live camera (QR for labels, QR and serial barcodes for maker serials), plus a typed field that always works.
  * Typed codes can repeat; camera frames of the same code are ignored until another code is seen.
  */
-export function MobileScanInput({ label, placeholder, useCamera = true, busy = false, onCode }: {
+export function MobileScanInput({ label, placeholder, kind = "label", useCamera = true, busy = false, onCode }: {
   label: string;
   placeholder?: string;
-  /** Pass false for barcodes the QR-only detector cannot read (maker serials). */
+  /** `label` reads QR only; `serial` also reads the 1D/2D barcodes makers print. */
+  kind?: "label" | "serial";
+  /** Pass false to force typing only. */
   useCamera?: boolean;
   busy?: boolean;
   onCode: (code: string) => void;
@@ -31,6 +35,7 @@ export function MobileScanInput({ label, placeholder, useCamera = true, busy = f
     },
     camera,
     () => setCamera(false),
+    kind === "serial" ? ALL_SCAN_FORMATS : LABEL_FORMATS,
   );
 
   return (

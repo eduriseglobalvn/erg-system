@@ -71,7 +71,7 @@ export function MobileLabelPairView({ jobId }: { jobId: string }) {
           )}
           <Step n={2} title="Quét mã vạch serial trên máy" value={serial || null} />
           {asset && !serial ? (
-            <MobileCard><MobileScanInput label="Serial trên máy" onCode={setSerial} placeholder="9QW3T25" useCamera={false} /></MobileCard>
+            <MobileCard><MobileScanInput label="Serial trên máy" onCode={setSerial} placeholder="9QW3T25" kind="serial" /></MobileCard>
           ) : null}
           {asset && result ? (
             <MobileCard title={result === "match" ? "Khớp. Tem đúng máy." : result === "filled" ? "Sổ chưa có serial" : "Lệch serial"}>

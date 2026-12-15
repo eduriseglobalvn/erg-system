@@ -73,7 +73,7 @@ export function MobileOnboardRoomView({ roomId }: { roomId: string }) {
                   </Box>
                   {editing?.field === field ? (
                     <Box sx={{ mt: 1 }}>
-                      <MobileScanInput label={title} onCode={(code) => { patch({ [field]: code, missing: false }); setEditing(null); }} useCamera={!editing.manual && field !== "serial"} />
+                      <MobileScanInput kind={field === "serial" ? "serial" : "label"} label={title} onCode={(code) => { patch({ [field]: code, missing: false }); setEditing(null); }} useCamera={!editing.manual} />
                     </Box>
                   ) : null}
                 </Box>
