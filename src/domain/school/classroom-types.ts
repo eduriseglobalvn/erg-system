@@ -83,6 +83,8 @@ export type ClassroomStudent = {
   status: StudentStatus;
   /** Added by a teacher and not yet approved by the academic office: no login until then. */
   pendingApproval?: boolean;
+  /** The teacher's "Khoá tài khoản" is on (BUG-112). */
+  loginDisabled?: boolean;
   mentorNote: string;
   lastActivity: string;
 };

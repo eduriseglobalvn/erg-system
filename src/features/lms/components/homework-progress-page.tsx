@@ -249,7 +249,7 @@ export function HomeworkProgressPage({
   const manageButtons = (size: "small" | "medium") => apiBacked && selectedRunId ? (
     <>
       {assignmentKindOf(selectedRun?.kind) === "testing" ? <BulkRetakeButton assignmentId={selectedRunId} key={`retake-${selectedRunId}`} rows={progressRows} size={size} /> : null}
-      <AssignmentDeleteButton assignmentId={selectedRunId} key={`delete-${selectedRunId}`} rows={progressRows} size={size} title={selectedRun?.title} />
+      <AssignmentDeleteButton assignmentId={selectedRunId} onRevoked={onBack} key={`delete-${selectedRunId}`} rows={progressRows} size={size} title={selectedRun?.title} />
     </>
   ) : null;
   const names = new Map(progressRows.flatMap((row) => [[row.id, row.name], ...(row.userId ? [[row.userId, row.name]] : [])] as Array<[string, string]>));

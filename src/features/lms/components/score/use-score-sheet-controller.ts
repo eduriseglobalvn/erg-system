@@ -39,6 +39,11 @@ export type PendingClassification = {
   to: Classification;
 } | null;
 
+// Local changes win; otherwise the server's lock state, so a reload keeps "Khoá tài khoản" (BUG-112).
+function studentStateOf(states: Record<string, StudentState>, student: ClassroomStudent): StudentState {
+  return states[student.id] ?? (student.loginDisabled ? "disabled" : "active");
+}
+
 export function useScoreSheetController(students: ClassroomStudent[], selectedClass?: ClassroomSnapshot) {
   const [offlineColumns, setOfflineColumns] = useState<ScoreColumn[]>([]);
   const [offlineColumnName, setOfflineColumnName] = useState("");
@@ -117,8 +122,8 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
         return classificationSort === "asc" ? leftIndex - rightIndex : rightIndex - leftIndex;
       });
     }
-    const active = result.filter((student) => (studentStates[student.id] ?? "active") === "active");
-    const disabled = result.filter((student) => (studentStates[student.id] ?? "active") === "disabled");
+    const active = result.filter((student) => studentStateOf(studentStates, student) === "active");
+    const disabled = result.filter((student) => studentStateOf(studentStates, student) === "disabled");
     return [...active, ...disabled];
   }, [classificationFilter, classificationSort, debouncedSearchQuery, manualClassifications, studentStates, students]);
 
@@ -310,7 +315,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     setSelectedStudentId(student.id);
     setStudentDrafts((current) => ({
       ...current,
-      [student.id]: current[student.id] ?? createScoreStudentDraft(student, studentStates[student.id] ?? "active"),
+      [student.id]: current[student.id] ?? createScoreStudentDraft(student, studentStateOf(studentStates, student)),
     }));
   }
 
@@ -340,7 +345,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     filteredStudents,
     filterAnchor,
     getClassification: (student: ClassroomStudent) => getStudentClassification(student, manualClassifications),
-    getStudentState: (student: ClassroomStudent) => studentStates[student.id] ?? "active",
+    getStudentState: (student: ClassroomStudent) => studentStateOf(studentStates, student),
     manualClassifications,
     manualScores,
     measuredVirtualRows,

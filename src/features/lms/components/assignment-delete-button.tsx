@@ -22,8 +22,10 @@ const PLACEHOLDER_ID = /^(recipient|attempt|report-student)-\d+$/;
  * Thu hồi bài đã giao (BUG-023): chỉ thu hồi với các em chưa làm (giữ kết quả các em đã làm),
  * hoặc thu hồi cả lớp và xoá luôn kết quả.
  */
-export function AssignmentDeleteButton({ assignmentId, rows, size, title }: {
+export function AssignmentDeleteButton({ assignmentId, onRevoked, rows, size, title }: {
   assignmentId: string;
+  /** The whole assignment is gone: leave its progress page (BUG-118). */
+  onRevoked?: () => void;
   rows: readonly Pick<StudentProgressRow, "id" | "status">[];
   size?: "small" | "medium";
   title?: string;
@@ -53,7 +55,7 @@ export function AssignmentDeleteButton({ assignmentId, rows, size, title }: {
     }
     remove.mutate(
       { assignmentId, purgeResults: started.length > 0 },
-      { onError: failed, onSuccess: () => { close(); toast.success("Đã thu hồi bài."); } },
+      { onError: failed, onSuccess: () => { close(); toast.success("Đã thu hồi bài."); onRevoked?.(); } },
     );
   };
 
