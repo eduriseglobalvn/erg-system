@@ -190,7 +190,7 @@ export const amsApi = {
   pairLabel: (input: AmsPairLabelInput): Promise<void> => run(() => undefined, () => post(ams.labelPair, input)),
   createBlankLabels: (count: number): Promise<AmsBlankLabelBatch> =>
     run(
-      () => ({ batchCode: "NHAN-2026-001", tokens: Array.from({ length: count }, (_, i) => `blank${String(i + 1).padStart(4, "0")}`) }),
+      () => ({ batchCode: "NHAN-2026-001", tokens: Array.from({ length: count }, (_, i) => `blank${String(i + 1).padStart(17, "A")}`) }),
       () => post(ams.labelsBlank, { count }),
     ),
   lookupLabel: (token: string): Promise<AmsLabelLookup> =>
