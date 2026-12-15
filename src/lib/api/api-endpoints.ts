@@ -124,6 +124,7 @@ export const API_ENDPOINTS = {
     asset: (id: string) => path(`${amsRoot}/assets/${encodeApiPathSegment(id)}`),
     assetEvents: (id: string) => path(`${amsRoot}/assets/${encodeApiPathSegment(id)}/events`),
     qr: (token: string) => path(`${amsRoot}/qr/${encodeApiPathSegment(token)}`),
+    publicQr: (token: string) => path(`${amsRoot}/public/qr/${encodeApiPathSegment(token)}`),
     categories: path(`${amsRoot}/categories`),
     schools: path(`${amsRoot}/schools`),
     school: (id: string) => path(`${amsRoot}/schools/${encodeApiPathSegment(id)}`),

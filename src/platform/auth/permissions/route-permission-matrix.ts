@@ -181,6 +181,9 @@ const AMS_ENTRIES: readonly RoutePermissionEntry[] = [
   amsEntry("/ams/assets/bulk-edit", "ams.manage", "ams-asset", "update"),
   amsEntry("/ams/handover", "ams.manage", "ams-movement", "create"),
   amsEntry("/ams/onboard", "ams.manage", "ams-asset", "create"),
+  // Booking a machine onto a blank label (phone). /t/$token is public; its signed-in branch only reads the label.
+  amsEntry("/ams/m/label", "ams.manage", "ams-asset", "create"),
+  amsEntry("/t", "ams.read", "ams"),
 ];
 
 export const ROUTE_PERMISSION_MATRIX: readonly RoutePermissionEntry[] = [

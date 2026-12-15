@@ -1,9 +1,8 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 
-import { authedRoute, permissionStaticData } from "@/routes/portals/route-shared";
+import { authedRoute, permissionStaticData, rootRoute } from "@/routes/portals/route-shared";
 
 // Pathless layouts: desktop pages render in the sidebar shell, phone pages (/ams/m/*) in the full-screen frame.
-// The public QR landing /ams/t/$token is not built yet (needs an anonymous route and the backend).
 const amsShellRoute = createRoute({
   getParentRoute: () => authedRoute,
   id: "_amsShell",
@@ -273,9 +272,25 @@ const mobileRoutes = [
   }),
   createRoute({
     getParentRoute: () => amsMobileRoute,
+    path: "/ams/m/label/$token",
+    staticData: permissionStaticData("/ams/m/label/$token", "AMS"),
+    component: lazyRouteComponent(() => import("@/features/ams/pages/mobile-label-onboard-page"), "MobileLabelOnboardPage"),
+  }),
+  createRoute({
+    getParentRoute: () => amsMobileRoute,
     path: "/ams/m/onboard/$roomId",
     staticData: permissionStaticData("/ams/m/onboard/$roomId", "AMS"),
     component: lazyRouteComponent(() => import("@/features/ams/pages/mobile-onboard-room-page"), "MobileOnboardRoomPage"),
+  }),
+];
+
+// Printed on every label (`https://ams.erg.edu.vn/t/{token}`): public, the page itself tells signed-in phones from strangers.
+export const amsPublicRoutes = [
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/t/$token",
+    staticData: permissionStaticData("/t/$token", "AMS"),
+    component: lazyRouteComponent(() => import("@/features/ams/pages/label-entry-page"), "LabelEntryPage"),
   }),
 ];
 

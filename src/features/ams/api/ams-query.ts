@@ -11,6 +11,7 @@ export const amsKeys = {
   asset: (id: string) => [...amsKeys.all, "asset", id] as const,
   assetEvents: (id: string) => [...amsKeys.all, "asset", id, "events"] as const,
   label: (token: string) => [...amsKeys.all, "label", token] as const,
+  public: (token: string) => [...amsKeys.all, "public", token] as const,
   qr: (token: string) => [...amsKeys.all, "qr", token] as const,
   categories: () => [...amsKeys.all, "categories"] as const,
   schools: () => [...amsKeys.all, "schools"] as const,
@@ -45,6 +46,7 @@ export const useAmsAsset = (id: string) => useQuery({ queryKey: amsKeys.asset(id
 export const useAmsAssetEvents = (id: string) => useQuery({ queryKey: amsKeys.assetEvents(id), queryFn: () => amsApi.assetEvents(id), enabled: Boolean(id), ...live });
 export const useAmsAssetByQr = (token: string) => useQuery({ queryKey: amsKeys.qr(token), queryFn: () => amsApi.findByQr(token), enabled: Boolean(token), retry: false, ...live });
 export const useAmsLabelLookup = (token: string) => useQuery({ queryKey: amsKeys.label(token), queryFn: () => amsApi.lookupLabel(token), enabled: Boolean(token), retry: false, ...live });
+export const useAmsPublicAsset = (token: string) => useQuery({ queryKey: amsKeys.public(token), queryFn: () => amsApi.publicByToken(token), enabled: Boolean(token), retry: false, ...live });
 export const useAmsCategories = () => useQuery({ queryKey: amsKeys.categories(), queryFn: () => amsApi.listCategories(), ...reference });
 export const useAmsSchools = () => useQuery({ queryKey: amsKeys.schools(), queryFn: () => amsApi.listSchools(), ...live });
 export const useAmsSchool = (id: string) => useQuery({ queryKey: amsKeys.school(id), queryFn: () => amsApi.getSchool(id), enabled: Boolean(id), ...live });
@@ -69,10 +71,10 @@ export const useAmsActivityLog = (filter: AmsActivityLogFilter) => useQuery({ qu
 export const useAmsRoleUsers = () => useQuery({ queryKey: amsKeys.roleUsers(), queryFn: () => amsApi.listRoleUsers(), ...live });
 
 /** Every AMS mutation refreshes all AMS reads: the lists are small and the screens cross-reference each other. */
-function useAmsMutation<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData>) {
+function useAmsMutation<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData>, meta?: { silent: true }) {
   const queryClient = useQueryClient();
   // onSettled: a multi-step mutation can fail after its first write, so the lists refresh either way.
-  return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: amsKeys.all }) });
+  return useMutation({ mutationFn, meta, onSettled: () => queryClient.invalidateQueries({ queryKey: amsKeys.all }) });
 }
 
 type Api = typeof amsApi;
@@ -101,4 +103,4 @@ export const useAmsOnboardAssetsMutation = () => useAmsMutation((input: Paramete
 export const useAmsCloseDepreciationMutation = () => useAmsMutation((period: string) => amsApi.closeDepreciation(period));
 export const useCreateBlankLabels = () => useAmsMutation((count: number) => amsApi.createBlankLabels(count));
 export const useCreateAssetFromLabel = () =>
-  useAmsMutation((vars: { token: string; input: Parameters<Api["createAssetFromLabel"]>[1] }) => amsApi.createAssetFromLabel(vars.token, vars.input));
+  useAmsMutation((vars: { token: string; input: Parameters<Api["createAssetFromLabel"]>[1] }) => amsApi.createAssetFromLabel(vars.token, vars.input), { silent: true }); // the form shows its own message

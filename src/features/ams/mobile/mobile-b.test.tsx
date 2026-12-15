@@ -19,6 +19,10 @@ const api = vi.hoisted(() => ({
   createMovement: vi.fn(),
   changeMovementStatus: vi.fn(),
   pairLabel: vi.fn(),
+  lookupLabel: vi.fn(),
+  createAssetFromLabel: vi.fn(),
+  listCategories: vi.fn(),
+  publicByToken: vi.fn(),
 }));
 
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
@@ -26,8 +30,14 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => nav.navigate }));
 
 import { MobileAuditRoomsView } from "./mobile-audit-rooms-view";
 import { MobileAuditScanView } from "./mobile-audit-scan-view";
+import { LabelEntry } from "@/features/ams/pages/label-entry-page";
+import { ApiClientError } from "@/lib/api-client/errors";
+import { amsCategories } from "@/test/fixtures/ams-fixtures";
 import { MobileInstallView } from "./mobile-install-view";
+import { MobileLabelOnboardView } from "./mobile-label-onboard-view";
 import { MobileLabelPairView } from "./mobile-label-pair-view";
+import { MobileScanView } from "./mobile-scan-view";
+import { PublicLabelView } from "./public-label-view";
 import { MobileMoveView } from "./mobile-move-view";
 import { MobileOnboardRoomView } from "./mobile-onboard-room-view";
 import { MobileSchoolView } from "./mobile-school-view";
@@ -61,6 +71,8 @@ beforeEach(() => {
   api.pairLabel.mockResolvedValue(undefined);
   api.createMovement.mockResolvedValue(amsMovements[0]);
   api.changeMovementStatus.mockResolvedValue({});
+  api.listCategories.mockResolvedValue(amsCategories);
+  api.createAssetFromLabel.mockResolvedValue({ ...amsAssets[0], id: "asset-new" });
 });
 
 const typeAndSubmit = (label: string, value: string) => {
@@ -152,5 +164,107 @@ describe("phone screens B", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lưu bàn này, sang bàn kế" }));
     expect(screen.getByText("Bàn 2")).toBeTruthy();
     expect(screen.getByText(`Đã đối chiếu 1 / ${room.seats.length}`)).toBeTruthy();
+  });
+});
+
+const TOKEN = "abcdefghij0123456789_-";
+const lookup = (state: "linked" | "blank" | "unknown") =>
+  api.lookupLabel.mockResolvedValue({ state, assetId: state === "linked" ? "asset-9" : null, assetCode: state === "linked" ? "ERG-PC-0009" : null });
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const typeAndOpen = (value: string) => {
+  fireEvent.change(screen.getByLabelText("Mã tem hoặc mã tài sản"), { target: { value } });
+  click("Mở");
+};
+const pick = async (name: string) => fireEvent.click(await screen.findByRole("radio", { name }));
+
+describe("label scan and onboarding", () => {
+  it("blank label opens onboarding", async () => {
+    lookup("blank");
+    renderWithQuery(<LabelEntry signedIn token={TOKEN} />);
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith({ href: `/ams/m/label/${TOKEN}` }));
+    renderWithQuery(<MobileLabelOnboardView token={TOKEN} />);
+    expect(screen.getByRole("heading", { name: "Nhập máy từ tem" })).toBeTruthy();
+  });
+
+  it("linked label opens asset", async () => {
+    lookup("linked");
+    renderWithQuery(<LabelEntry signedIn token={TOKEN} />);
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith({ href: "/ams/m/a/asset-9" }));
+  });
+
+  it("unknown label says it is not in the system and never opens onboarding", async () => {
+    lookup("unknown");
+    renderWithQuery(<LabelEntry signedIn token={TOKEN} />);
+    expect(await screen.findByText("Tem không có trong hệ thống")).toBeTruthy();
+    expect(nav.navigate).not.toHaveBeenCalled();
+  });
+
+  it("old plain token still resolves", async () => {
+    lookup("linked");
+    renderWithQuery(<MobileScanView />);
+    typeAndOpen(TOKEN);
+    await waitFor(() => expect(api.lookupLabel).toHaveBeenCalledWith(TOKEN));
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith({ href: "/ams/m/a/asset-9" }));
+  });
+
+  it("garbage text is rejected without a label lookup", async () => {
+    renderWithQuery(<MobileScanView />);
+    typeAndOpen("not a label !");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(api.lookupLabel).not.toHaveBeenCalled();
+  });
+
+  it("public view shows not found on 404 and never the onboarding form", async () => {
+    api.publicByToken.mockRejectedValue(new ApiClientError("x", "NOT_FOUND", 404));
+    renderWithQuery(<PublicLabelView token={TOKEN} />);
+    expect(await screen.findByText("Không tìm thấy thiết bị")).toBeTruthy();
+    expect(screen.queryByText("Nhập máy từ tem")).toBeNull();
+  });
+});
+
+describe("label onboarding form", () => {
+  const fillAll = async () => {
+    renderWithQuery(<MobileLabelOnboardView token={TOKEN} />);
+    await pick("Máy tính để bàn");
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Dell OptiPlex 3080" } });
+    click("Tiếp");
+    click("Quét Màn hình");
+    typeAndSubmit("Màn hình", "MON-123");
+    click("Tiếp");
+    await pick("THCS Trần Phú");
+    await pick(amsRooms.find((r) => r.schoolId === "sch-tran-phu")!.name);
+    fireEvent.change(screen.getByLabelText("Số máy"), { target: { value: "7" } });
+    click("Tiếp");
+    await pick("Đang sửa");
+  };
+
+  it("submits label onboarding with accessories", async () => {
+    await fillAll();
+    click("Lưu máy");
+    const roomId = amsRooms.find((r) => r.schoolId === "sch-tran-phu")!.id;
+    await waitFor(() =>
+      expect(api.createAssetFromLabel).toHaveBeenCalledWith(TOKEN, {
+        categoryId: "cat-pc", model: "Dell OptiPlex 3080", serial: "", schoolId: "sch-tran-phu", roomId, seatNo: 7, status: "in_repair",
+        accessories: [{ kind: "monitor", serial: "MON-123" }],
+      }),
+    );
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith({ href: "/ams/m/a/asset-new" }));
+  });
+
+  it("already linked conflict jumps to asset", async () => {
+    api.createAssetFromLabel.mockRejectedValue(new ApiClientError("x", "AMS_LABEL_LINKED", 409));
+    lookup("linked");
+    await fillAll();
+    click("Lưu máy");
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith({ href: "/ams/m/a/asset-9" }));
+  });
+
+  it("duplicate serial keeps the form and explains", async () => {
+    api.createAssetFromLabel.mockRejectedValue(new ApiClientError("x", "AMS_SERIAL_DUPLICATE", 409));
+    await fillAll();
+    click("Lưu máy");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lưu máy" })).toBeTruthy();
+    expect(nav.navigate).not.toHaveBeenCalled();
   });
 });

@@ -28,6 +28,7 @@ import type {
   AmsPage,
   AmsPairLabelInput,
   AmsPrintJob,
+  AmsPublicAsset,
   AmsReportIncidentInput,
   AmsRoleUser,
   AmsRoom,
@@ -119,6 +120,15 @@ export const amsApi = {
     run(
       (fx) => need(fx.amsAssets.find((a) => a.qrToken === token || a.code === token), "tài sản theo mã QR"),
       () => client().request(ams.qr(token)),
+    ),
+  /** No sign-in: the public view of a linked label. */
+  publicByToken: (token: string): Promise<AmsPublicAsset> =>
+    run(
+      (fx) => {
+        const a = need(fx.amsAssets.find((x) => x.qrToken === token), "thiết bị");
+        return { code: a.code, model: a.model, categoryName: a.categoryName ?? "", schoolName: a.schoolName, status: a.status };
+      },
+      () => createApiClient({ portal: "lms", auth: "public" }).request(ams.publicQr(token)),
     ),
   listCategories: (): Promise<AmsCategory[]> => run((fx) => fx.amsCategories, () => client().request(ams.categories)),
   listSchools: (): Promise<AmsSchool[]> => run((fx) => fx.amsSchools, () => client().request(ams.schools)),

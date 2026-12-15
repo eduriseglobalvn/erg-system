@@ -5,6 +5,8 @@ import CameraAltRoundedIcon from "@mui/icons-material/CameraAltRounded";
 
 import { ErgButton, ErgTextField } from "@/components/erg-mui";
 import { amsApi } from "@/features/ams/api/ams-api";
+import { parseLabelToken } from "@/features/ams/labels/label-token";
+import { labelRoute } from "@/features/ams/mobile/label-route";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, useGo } from "@/features/ams/mobile/mobile-ui";
 import { qrCameraSupported, useQrCamera } from "@/features/ams/mobile/use-qr-camera";
@@ -28,8 +30,19 @@ export function MobileScanView() {
     setBusy(true);
     setMessage("");
     try {
-      const asset = await amsApi.findByQr(code);
-      go(`/ams/m/a/${asset.id}`);
+      const token = parseLabelToken(code);
+      if (token) {
+        const to = labelRoute(await amsApi.lookupLabel(token), token);
+        if (!to) {
+          setMessage("Tem không có trong hệ thống");
+          lastCode.current = "";
+          return;
+        }
+        go(to);
+      } else {
+        // Asset codes like ERG-PC-0142 and tokens from before 22-character labels.
+        go(`/ams/m/a/${(await amsApi.findByQr(code)).id}`);
+      }
     } catch {
       setMessage(`Không tìm thấy tài sản có mã "${code}". Kiểm tra lại mã hoặc quét lại tem.`);
       lastCode.current = "";
