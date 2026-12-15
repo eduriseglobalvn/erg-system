@@ -17,7 +17,7 @@ import { HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { accountId: string; mobile: boolean; onDoAssignments: () => void; onOpenShop: () => void };
+type Props = { accountId: string; mobile: boolean; floating: boolean; onDoAssignments: () => void; onOpenShop: () => void };
 
 const SIZE = 96;
 const HEIGHT = SIZE + 26; // button + chip below it
@@ -25,7 +25,7 @@ const HEIGHT = SIZE + 26; // button + chip below it
 const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : warmthText(pet));
 
 /** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
-export default function PetGate({ accountId, mobile, onDoAssignments, onOpenShop }: Props) {
+export default function PetGate({ accountId, mobile, floating, onDoAssignments, onOpenShop }: Props) {
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(() => isHiddenToday(accountId));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -74,7 +74,8 @@ export default function PetGate({ accountId, mobile, onDoAssignments, onOpenShop
 
   return (
     <>
-      <Box
+      {/* Off on the shop page: its hero already shows the PET, and on a phone the button covered a shelf card. */}
+      {floating ? <Box
         {...handlers}
         sx={{
           position: "fixed",
@@ -130,7 +131,7 @@ export default function PetGate({ accountId, mobile, onDoAssignments, onOpenShop
         >
           {chipText(data)}
         </Box>
-      </Box>
+      </Box> : null}
       {mobile ? (
         <Drawer anchor="bottom" open={Boolean(anchor)} onClose={close} slotProps={{ paper: { sx: { borderTopLeftRadius: `${tokens.radius.shell}px`, borderTopRightRadius: `${tokens.radius.shell}px`, maxHeight: "85vh" } } }}>
           <Box role="dialog" aria-label="PET">{panel}</Box>
