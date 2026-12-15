@@ -2,10 +2,12 @@ import type {
   AmsActivityEntry,
   AmsActivityLogFilter,
   AmsAsset,
+  AmsAssetFromLabelInput,
   AmsAssetEvent,
   AmsAuditRound,
   AmsAuditRoundInput,
   AmsAuditScanInput,
+  AmsBlankLabelBatch,
   AmsBulkUpdateInput,
   AmsCaptureSession,
   AmsCategory,
@@ -16,6 +18,7 @@ import type {
   AmsDashboard,
   AmsDepreciation,
   AmsIncident,
+  AmsLabelLookup,
   AmsLot,
   AmsMinutes,
   AmsMovement,
@@ -185,6 +188,25 @@ export const amsApi = {
       () => client().request(ams.incident(id), { method: "PATCH", body: json(patch) }),
     ),
   pairLabel: (input: AmsPairLabelInput): Promise<void> => run(() => undefined, () => post(ams.labelPair, input)),
+  createBlankLabels: (count: number): Promise<AmsBlankLabelBatch> =>
+    run(
+      () => ({ batchCode: "NHAN-2026-001", tokens: Array.from({ length: count }, (_, i) => `blank${String(i + 1).padStart(4, "0")}`) }),
+      () => post(ams.labelsBlank, { count }),
+    ),
+  lookupLabel: (token: string): Promise<AmsLabelLookup> =>
+    run(
+      (fx) => {
+        const asset = fx.amsAssets.find((a) => a.qrToken === token);
+        if (asset) return { state: "linked" as const, assetId: asset.id, assetCode: asset.code };
+        return { state: token.startsWith("blank") ? ("blank" as const) : ("unknown" as const), assetId: null, assetCode: null };
+      },
+      () => client().request(ams.label(token)),
+    ),
+  createAssetFromLabel: (token: string, input: AmsAssetFromLabelInput): Promise<AmsAsset> =>
+    run(
+      (fx) => ({ ...fx.amsAssets[0], id: "asset-new", qrToken: token, model: input.model, serial: input.serial, accessories: input.accessories }),
+      () => post(ams.labelAsset(token), input),
+    ),
   recordAuditScan: (input: AmsAuditScanInput): Promise<AmsAuditRound> =>
     run((fx) => fx.amsAuditRounds[0], () => post(ams.auditScan, input)),
   onboardAssets: (input: AmsOnboardInput): Promise<AmsOnboardResult> =>

@@ -38,6 +38,14 @@ export interface AmsAsset {
   warrantyUntil: string | null;
   labelState: "none" | "printed" | "paired";
   note: string | null;
+  accessories: AmsAccessory[];
+}
+
+export type AmsAccessoryKind = "monitor" | "keyboard" | "mouse" | "other";
+
+export interface AmsAccessory {
+  kind: AmsAccessoryKind;
+  serial: string | null;
 }
 
 export interface AmsAssetEvent {
@@ -333,6 +341,28 @@ export interface AmsReportIncidentInput {
 export interface AmsPairLabelInput {
   assetCode: string;
   serial: string;
+}
+
+export interface AmsBlankLabelBatch {
+  batchCode: string;
+  tokens: string[];
+}
+
+export interface AmsLabelLookup {
+  state: "linked" | "blank" | "unknown";
+  assetId: string | null;
+  assetCode: string | null;
+}
+
+export interface AmsAssetFromLabelInput {
+  categoryId: string;
+  model: string;
+  serial: string;
+  schoolId: string;
+  roomId: string;
+  seatNo: number | null;
+  status?: "deployed" | "in_repair" | "in_stock";
+  accessories: Array<{ kind: AmsAccessoryKind; serial: string }>;
 }
 
 export interface AmsAuditScanInput {

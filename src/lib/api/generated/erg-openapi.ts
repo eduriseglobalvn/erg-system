@@ -766,6 +766,54 @@ export interface paths {
         readonly patch: operations["patchIncident"];
         readonly trace?: never;
     };
+    readonly "/api/v1/ams/labels/{token}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["lookupLabel"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/labels/{token}/asset": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["createAssetFromLabel"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/labels/blank": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["printBlankLabels"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/ams/labels/pair": {
         readonly parameters: {
             readonly query?: never;
@@ -5874,6 +5922,14 @@ export interface components {
             /** Format: int64 */
             readonly version?: number;
         };
+        readonly Accessory: {
+            readonly kind?: string;
+            readonly serial?: string;
+        };
+        readonly AccessoryInput: {
+            readonly kind?: string;
+            readonly serial?: string;
+        };
         readonly AccessPolicyRequest: {
             readonly modules: readonly string[];
             readonly roleGroup: string;
@@ -6254,6 +6310,17 @@ export interface components {
         };
         readonly ApiResponseAvatarResponse: {
             readonly data?: components["schemas"]["AvatarResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseBlankLabelBatch: {
+            readonly data?: components["schemas"]["BlankLabelBatch"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -7068,6 +7135,17 @@ export interface components {
         };
         readonly ApiResponseJoinResponse: {
             readonly data?: components["schemas"]["JoinResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseLabelLookup: {
+            readonly data?: components["schemas"]["LabelLookup"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -8832,6 +8910,7 @@ export interface components {
         readonly Asset: {
             /** Format: date */
             readonly acceptanceDate?: string;
+            readonly accessories?: readonly components["schemas"]["Accessory"][];
             readonly boardUuid?: string;
             /** Format: int64 */
             readonly bookValue?: number;
@@ -8873,6 +8952,17 @@ export interface components {
             readonly kind?: string;
             readonly refCode?: string;
             readonly title?: string;
+        };
+        readonly AssetFromLabel: {
+            readonly accessories?: readonly components["schemas"]["AccessoryInput"][];
+            readonly categoryId?: string;
+            readonly model?: string;
+            readonly roomId?: string;
+            readonly schoolId?: string;
+            /** Format: int32 */
+            readonly seatNo?: number;
+            readonly serial?: string;
+            readonly status?: string;
         };
         readonly AssetPatch: {
             /** Format: date */
@@ -9252,6 +9342,10 @@ export interface components {
         };
         readonly AvatarResponse: {
             readonly avatarUrl?: string;
+        };
+        readonly BlankLabelBatch: {
+            readonly batchCode?: string;
+            readonly tokens?: readonly string[];
         };
         readonly Bucket: {
             /** Format: int32 */
@@ -10002,6 +10096,10 @@ export interface components {
             /** Format: int32 */
             readonly recipientCount?: number;
             readonly resources?: readonly components["schemas"]["AssignmentResourceResponse"][];
+        };
+        readonly CreateBlankLabels: {
+            /** Format: int32 */
+            readonly count?: number;
         };
         readonly CreateCaptureSession: {
             readonly roomId?: string;
@@ -10966,6 +11064,11 @@ export interface components {
             readonly key?: string;
             readonly label?: string;
             readonly sourceModel?: string;
+        };
+        readonly LabelLookup: {
+            readonly assetCode?: string;
+            readonly assetId?: string;
+            readonly state?: string;
         };
         readonly LastGame: {
             readonly className?: string;
@@ -15005,6 +15108,78 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseIncident"];
+                };
+            };
+        };
+    };
+    readonly lookupLabel: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly token: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseLabelLookup"];
+                };
+            };
+        };
+    };
+    readonly createAssetFromLabel: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly token: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AssetFromLabel"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAsset"];
+                };
+            };
+        };
+    };
+    readonly printBlankLabels: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateBlankLabels"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseBlankLabelBatch"];
                 };
             };
         };

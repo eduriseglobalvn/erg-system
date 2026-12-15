@@ -10,6 +10,7 @@ export const amsKeys = {
   assets: (filter: AssetListFilter) => [...amsKeys.all, "assets", filter] as const,
   asset: (id: string) => [...amsKeys.all, "asset", id] as const,
   assetEvents: (id: string) => [...amsKeys.all, "asset", id, "events"] as const,
+  label: (token: string) => [...amsKeys.all, "label", token] as const,
   qr: (token: string) => [...amsKeys.all, "qr", token] as const,
   categories: () => [...amsKeys.all, "categories"] as const,
   schools: () => [...amsKeys.all, "schools"] as const,
@@ -43,6 +44,7 @@ export const useAmsAssets = (filter: AssetListFilter = {}) => useQuery({ queryKe
 export const useAmsAsset = (id: string) => useQuery({ queryKey: amsKeys.asset(id), queryFn: () => amsApi.getAsset(id), enabled: Boolean(id), ...live });
 export const useAmsAssetEvents = (id: string) => useQuery({ queryKey: amsKeys.assetEvents(id), queryFn: () => amsApi.assetEvents(id), enabled: Boolean(id), ...live });
 export const useAmsAssetByQr = (token: string) => useQuery({ queryKey: amsKeys.qr(token), queryFn: () => amsApi.findByQr(token), enabled: Boolean(token), retry: false, ...live });
+export const useAmsLabelLookup = (token: string) => useQuery({ queryKey: amsKeys.label(token), queryFn: () => amsApi.lookupLabel(token), enabled: Boolean(token), retry: false, ...live });
 export const useAmsCategories = () => useQuery({ queryKey: amsKeys.categories(), queryFn: () => amsApi.listCategories(), ...reference });
 export const useAmsSchools = () => useQuery({ queryKey: amsKeys.schools(), queryFn: () => amsApi.listSchools(), ...live });
 export const useAmsSchool = (id: string) => useQuery({ queryKey: amsKeys.school(id), queryFn: () => amsApi.getSchool(id), enabled: Boolean(id), ...live });
@@ -97,3 +99,6 @@ export const useAmsPairLabelMutation = () => useAmsMutation((input: Parameters<A
 export const useAmsRecordAuditScanMutation = () => useAmsMutation((input: Parameters<Api["recordAuditScan"]>[0]) => amsApi.recordAuditScan(input));
 export const useAmsOnboardAssetsMutation = () => useAmsMutation((input: Parameters<Api["onboardAssets"]>[0]) => amsApi.onboardAssets(input));
 export const useAmsCloseDepreciationMutation = () => useAmsMutation((period: string) => amsApi.closeDepreciation(period));
+export const useCreateBlankLabels = () => useAmsMutation((count: number) => amsApi.createBlankLabels(count));
+export const useCreateAssetFromLabel = () =>
+  useAmsMutation((vars: { token: string; input: Parameters<Api["createAssetFromLabel"]>[1] }) => amsApi.createAssetFromLabel(vars.token, vars.input));
