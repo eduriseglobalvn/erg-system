@@ -156,14 +156,47 @@ describe("phone screens B", () => {
     await waitFor(() => expect(api.pairLabel).toHaveBeenCalledWith({ assetCode: noSerial.code, serial: "NEW-SN-1" }));
   });
 
-  it("onboard room steps through seats", async () => {
-    renderWithQuery(<MobileOnboardRoomView roomId={room.id} />);
-    expect(await screen.findByRole("heading", { name: `Nhập máy · ${room.name}` })).toBeTruthy();
-    expect(screen.getByText("Bàn 1")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Hỏng" }));
-    fireEvent.click(screen.getByRole("button", { name: "Lưu bàn này, sang bàn kế" }));
-    expect(screen.getByText("Bàn 2")).toBeTruthy();
-    expect(screen.getByText(`Đã đối chiếu 1 / ${room.seats.length}`)).toBeTruthy();
+  describe("room onboarding", () => {
+    const emptyRoom = { ...room, seats: room.seats.map((x) => (x.seatNo <= 2 ? { ...x, assetIds: [], state: "empty" as const } : x)) };
+    const open = async () => {
+      api.getRoom.mockResolvedValue(emptyRoom);
+      renderWithQuery(<MobileOnboardRoomView roomId={room.id} />);
+      expect(await screen.findByRole("heading", { name: `Nhập máy · ${room.name}` })).toBeTruthy();
+      await pick("Máy tính để bàn");
+      fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Dell OptiPlex 3080" } });
+    };
+
+    it("saves seat through create-from-label", async () => {
+      await open();
+      fireEvent.click(screen.getByRole("button", { name: "Quét Tem vừa dán" }));
+      typeAndSubmit("Tem vừa dán", `https://ams.erg.edu.vn/t/${TOKEN}`);
+      fireEvent.click(screen.getByRole("button", { name: "Quét Serial trên máy" }));
+      typeAndSubmit("Serial trên máy", "SN-1");
+      fireEvent.click(screen.getByRole("radio", { name: "Hỏng" }));
+      fireEvent.click(screen.getByRole("button", { name: "Lưu bàn này" }));
+      await waitFor(() =>
+        expect(api.createAssetFromLabel).toHaveBeenCalledWith(TOKEN, {
+          categoryId: "cat-pc", model: "Dell OptiPlex 3080", serial: "SN-1", schoolId: room.schoolId, roomId: room.id, seatNo: 1, status: "in_repair", accessories: [],
+        }),
+      );
+      expect(await screen.findByText("Bàn 2")).toBeTruthy();
+    });
+
+    it("seat without label cannot be saved", async () => {
+      await open();
+      expect((screen.getByRole("button", { name: "Lưu bàn này" }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByText(/quét tem trước khi lưu/)).toBeTruthy();
+      expect(api.createAssetFromLabel).not.toHaveBeenCalled();
+    });
+
+    it("seat that already has a machine offers no save", async () => {
+      renderWithQuery(<MobileOnboardRoomView roomId={room.id} />);
+      await screen.findByRole("heading", { name: `Nhập máy · ${room.name}` });
+      const occupied = room.seats.findIndex((x) => x.assetIds.length > 0);
+      for (let i = 0; i < occupied; i += 1) fireEvent.click(screen.getByRole("button", { name: "Bàn sau" }));
+      expect(screen.getByText("Đã có máy")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Lưu bàn này" })).toBeNull();
+    });
   });
 });
 
