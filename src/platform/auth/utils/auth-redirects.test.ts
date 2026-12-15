@@ -52,3 +52,10 @@ test("allows the /notifications push link as a login return target, nothing that
   expect(sanitizeLocalRedirect("/notifications.evil")).toBeNull();
   expect(sanitizeLocalRedirect("//notifications")).toBeNull();
 });
+
+test("keeps the AMS label deep link /t/{token} but not look-alike paths", () => {
+  const token = "AAAAAAAAAAAAAAAAAAAAAA";
+  expect(sanitizeLocalRedirect(`/t/${token}`)).toBe(`/t/${token}`);
+  expect(sanitizeLocalRedirect("/tx")).toBeNull();
+  expect(sanitizeLocalRedirect("/tasks/1")).toBeNull();
+});
