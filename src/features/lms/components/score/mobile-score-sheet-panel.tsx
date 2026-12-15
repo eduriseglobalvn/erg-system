@@ -31,6 +31,7 @@ type MobileScoreSheetPanelProps = {
   onCommitScore: (columnId: string, studentId: string, value?: string) => void;
   onOpenStudentDetail: (student: ClassroomStudent) => void;
   onRequestClassificationChange: (student: ClassroomStudent, next: Classification) => void;
+  onSaveBonusScore: (studentId: string) => void;
   onUpdateBonusScore: (studentId: string, score: string) => void;
   onUpdateManualScore: (columnId: string, studentId: string, score: string) => void;
   offlinePending?: boolean;
@@ -77,6 +78,7 @@ export function MobileScoreSheetPanel({
   onRequestClassificationChange,
   onSearchQueryChange,
   onSelectedSubjectChange,
+  onSaveBonusScore,
   onUpdateBonusScore,
   onUpdateManualScore,
   offlinePending,
@@ -201,6 +203,7 @@ export function MobileScoreSheetPanel({
                         <Box
                           component="input"
                           value={bonusScores[student.id] ?? ""}
+                          onBlur={() => onSaveBonusScore(student.id)}
                           onChange={(event: ChangeEvent<HTMLInputElement>) => onUpdateBonusScore(student.id, event.target.value)}
                           inputMode="decimal"
                           aria-label={`Điểm cộng trừ của ${studentNameFor(student)}`}

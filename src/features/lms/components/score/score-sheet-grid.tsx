@@ -119,6 +119,7 @@ export function ScoreSheetGrid({ controller }: { controller: ScoreSheetControlle
                 <Box component="td" sx={{ ...tdSx, width: 80 }}>
                   <InputBase
                     inputProps={{ "aria-label": `${studentName} · Điểm +/-`, style: { textAlign: "center" } }}
+                    onBlur={() => controller.saveBonusScore(student.id)}
                     onChange={(event) => controller.updateBonusScore(student.id, event.target.value)}
                     sx={{ border: cellBorder, borderRadius: 1, px: 0.5, width: "100%" }}
                     value={controller.bonusScores[student.id] ?? ""}

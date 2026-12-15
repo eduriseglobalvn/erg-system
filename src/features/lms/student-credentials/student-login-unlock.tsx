@@ -30,6 +30,9 @@ export function StudentLoginUnlock({ classId, portal, studentId }: Props) {
 
   return (
     <Stack spacing={1} sx={{ mt: 1.5 }}>
+      {lock.data?.disabled ? (
+        <Alert severity="warning">Tài khoản đang bị giáo viên khóa. Mở khóa để học sinh đăng nhập lại.</Alert>
+      ) : null}
       {lock.data?.locked ? (
         <Alert severity="warning">
           {lockedUntil ? `Đang bị khóa đến ${lockedUntil}` : "Đang bị khóa"} do nhập sai mật khẩu nhiều lần.

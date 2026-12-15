@@ -12,8 +12,11 @@ import type {
   LmsUpsertAttendanceMutationVariables,
   LmsUpsertGradebookScoreMutation,
   LmsUpsertGradebookScoreMutationVariables,
+  LmsUpsertGradebookStudentNoteMutation,
+  LmsUpsertGradebookStudentNoteMutationVariables,
   UpsertAttendanceInput,
   UpsertGradebookScoreInput,
+  UpsertGradebookStudentNoteInput,
 } from "@/lib/api/generated/graphql";
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
 import { isNonEmptyString, isObject, validateResponse } from "@/lib/validate-response";
@@ -24,6 +27,7 @@ export type AttendanceRecord = AttendanceWorkspace["records"][number];
 export type GradebookWorkspace = LmsGradebookWorkspaceQuery["lms"]["gradebookWorkspace"];
 export type GradebookColumn = GradebookWorkspace["columns"][number];
 export type GradebookScore = GradebookWorkspace["scores"][number];
+export type GradebookStudentNote = GradebookWorkspace["notes"][number];
 
 export async function loadAttendanceWorkspace(input: AttendanceWorkspaceInput, signal?: AbortSignal) {
   const tenantId = input.tenantId?.trim() || getDefaultTenantId();
@@ -75,6 +79,20 @@ export async function upsertGradebookScore(input: UpsertGradebookScoreInput, sig
     variables: { input: { ...input, tenantId } },
   });
   return validateResponse(response, isGradebookMutationResponse, "lms.gradebook-score-upsert").upsertGradebookScore;
+}
+
+/** Saves a student's classification, its comment and the bonus points; every field is overwritten. */
+export async function upsertGradebookStudentNote(input: UpsertGradebookStudentNoteInput, signal?: AbortSignal) {
+  const tenantId = input.tenantId?.trim() || getDefaultTenantId();
+  const response = await graphQlRequest<LmsUpsertGradebookStudentNoteMutation, LmsUpsertGradebookStudentNoteMutationVariables & Record<string, unknown>>({
+    operationName: "LmsUpsertGradebookStudentNote",
+    portal: "lms",
+    query: LmsAcademicRecordsDocument,
+    signal,
+    tenantId,
+    variables: { input: { ...input, tenantId } },
+  });
+  return validateResponse(response, isGradebookNoteMutationResponse, "lms.gradebook-note-upsert").upsertGradebookStudentNote;
 }
 
 /** Clears one cell; resolves to false when the cell had no score. */
@@ -135,6 +153,11 @@ function isAttendanceMutationResponse(value: unknown): value is LmsUpsertAttenda
 
 function isGradebookDeleteResponse(value: unknown): value is LmsDeleteGradebookScoreMutation {
   return isObject(value) && typeof value.deleteGradebookScore === "boolean";
+}
+
+function isGradebookNoteMutationResponse(value: unknown): value is LmsUpsertGradebookStudentNoteMutation {
+  return isObject(value) && isObject(value.upsertGradebookStudentNote) &&
+    isNonEmptyString(value.upsertGradebookStudentNote.studentId) && typeof value.upsertGradebookStudentNote.version === "number";
 }
 
 function isGradebookMutationResponse(value: unknown): value is LmsUpsertGradebookScoreMutation {

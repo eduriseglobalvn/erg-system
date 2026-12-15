@@ -365,6 +365,16 @@ export type UpsertGradebookScoreInput = {
   readonly tenantId?: string | null | undefined;
 };
 
+export type UpsertGradebookStudentNoteInput = {
+  readonly bonusScore?: number | null | undefined;
+  readonly classId: string;
+  readonly classification?: string | null | undefined;
+  readonly classificationComment?: string | null | undefined;
+  readonly studentId: string;
+  readonly subjectId: string;
+  readonly tenantId?: string | null | undefined;
+};
+
 export type ClassLogPeriodFieldsFragment = { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> };
 
 export type ClassLogWeekFieldsFragment = { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null };
@@ -864,7 +874,7 @@ export type LmsGradebookWorkspaceQueryVariables = Exact<{
 }>;
 
 
-export type LmsGradebookWorkspaceQuery = { readonly lms: { readonly gradebookWorkspace: { readonly tenantId: string, readonly classId: string, readonly subjectId: string, readonly columns: ReadonlyArray<{ readonly id: string, readonly label: string, readonly maxScore: number, readonly kind: string, readonly position: number, readonly version: number, readonly updatedAt: string }>, readonly scores: ReadonlyArray<{ readonly studentId: string, readonly columnId: string, readonly score: number, readonly maxScore: number, readonly version: number, readonly updatedAt: string }> } } };
+export type LmsGradebookWorkspaceQuery = { readonly lms: { readonly gradebookWorkspace: { readonly tenantId: string, readonly classId: string, readonly subjectId: string, readonly columns: ReadonlyArray<{ readonly id: string, readonly label: string, readonly maxScore: number, readonly kind: string, readonly position: number, readonly version: number, readonly updatedAt: string }>, readonly scores: ReadonlyArray<{ readonly studentId: string, readonly columnId: string, readonly score: number, readonly maxScore: number, readonly version: number, readonly updatedAt: string }>, readonly notes: ReadonlyArray<{ readonly studentId: string, readonly classification: string | null, readonly classificationComment: string | null, readonly bonusScore: number | null, readonly version: number, readonly updatedAt: string }> } } };
 
 export type LmsUpsertAttendanceMutationVariables = Exact<{
   input: UpsertAttendanceInput;
@@ -879,6 +889,13 @@ export type LmsUpsertGradebookScoreMutationVariables = Exact<{
 
 
 export type LmsUpsertGradebookScoreMutation = { readonly upsertGradebookScore: { readonly studentId: string, readonly columnId: string, readonly score: number, readonly maxScore: number, readonly version: number, readonly updatedAt: string } };
+
+export type LmsUpsertGradebookStudentNoteMutationVariables = Exact<{
+  input: UpsertGradebookStudentNoteInput;
+}>;
+
+
+export type LmsUpsertGradebookStudentNoteMutation = { readonly upsertGradebookStudentNote: { readonly studentId: string, readonly classification: string | null, readonly classificationComment: string | null, readonly bonusScore: number | null, readonly version: number, readonly updatedAt: string } };
 
 export type LmsDeleteGradebookScoreMutationVariables = Exact<{
   input: DeleteGradebookScoreInput;

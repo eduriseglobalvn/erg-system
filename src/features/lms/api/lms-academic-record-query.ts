@@ -7,12 +7,13 @@ import {
   loadGradebookWorkspace,
   upsertAttendance,
   upsertGradebookScore,
+  upsertGradebookStudentNote,
   type AttendanceRecord,
   type AttendanceWorkspace,
   type GradebookScore,
   type GradebookWorkspace,
 } from "@/features/lms/api/lms-academic-record-api";
-import type { DeleteGradebookScoreInput, UpsertAttendanceInput, UpsertGradebookScoreInput } from "@/lib/api/generated/graphql";
+import type { DeleteGradebookScoreInput, UpsertAttendanceInput, UpsertGradebookScoreInput, UpsertGradebookStudentNoteInput } from "@/lib/api/generated/graphql";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { persistedQueryMeta, QUERY_POLICIES } from "@/lib/query-policy";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
@@ -215,6 +216,22 @@ export function useDeleteGradebookScoreMutation(scope: AcademicRecordScope) {
       queryClient.setQueryData<GradebookWorkspace>(queryKey, (current) => current ? {
         ...current,
         scores: current.scores.filter((item) => item.studentId !== input.studentId || item.columnId !== input.columnId),
+      } : current);
+    },
+    onSettled: () => void queryClient.invalidateQueries({ exact: true, queryKey }),
+  });
+}
+
+export function useUpsertGradebookStudentNoteMutation(scope: AcademicRecordScope) {
+  const queryClient = useQueryClient();
+  const queryKey = lmsAcademicRecordQueryKeys.gradebook(normalizeScope(scope));
+  return useMutation({
+    mutationFn: (input: UpsertGradebookStudentNoteInput) => upsertGradebookStudentNote(input),
+    mutationKey: ["lms", "mutation", "gradebook-note-upsert"] as const,
+    onSuccess: (note) => {
+      queryClient.setQueryData<GradebookWorkspace>(queryKey, (current) => current ? {
+        ...current,
+        notes: [...(current.notes ?? []).filter((item) => item.studentId !== note.studentId), note],
       } : current);
     },
     onSettled: () => void queryClient.invalidateQueries({ exact: true, queryKey }),
