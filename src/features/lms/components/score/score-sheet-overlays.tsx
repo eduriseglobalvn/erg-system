@@ -64,19 +64,19 @@ export function ScoreSheetOverlays({ controller }: { controller: ScoreSheetContr
 
       {selectedStudent && (
         <StudentProfileDetailDrawer
-          draft={controller.studentDrafts[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.studentStates[selectedStudent.id] ?? "active")}
+          draft={controller.studentDrafts[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))}
           onClose={() => controller.setSelectedStudentId(null)}
           onUpdate={(patch) => controller.setStudentDrafts((current) => ({
             ...current,
             [selectedStudent.id]: {
-              ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.studentStates[selectedStudent.id] ?? "active")),
+              ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))),
               ...patch,
             },
           }))}
           onStatusChange={(state) => controller.setStudentDrafts((current) => ({
             ...current,
             [selectedStudent.id]: {
-              ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.studentStates[selectedStudent.id] ?? "active")),
+              ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))),
               state: state as StudentState,
             },
           }))}
@@ -85,7 +85,7 @@ export function ScoreSheetOverlays({ controller }: { controller: ScoreSheetContr
             { label: "Đang học", value: "active" },
             { label: "Nghỉ học", value: "disabled" },
           ]}
-          statusValue={(controller.studentDrafts[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.studentStates[selectedStudent.id] ?? "active")).state}
+          statusValue={(controller.studentDrafts[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))).state}
           student={selectedStudent}
         />
       )}
