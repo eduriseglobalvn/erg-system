@@ -197,6 +197,22 @@ describe("live progress over the snapshot", () => {
 });
 
 describe("mapAssignmentProgressRows", () => {
+  test("an assignment given to two classes lists and counts only the chosen class (BUG-119)", () => {
+    const workspace = {
+      assignment: { academicClassId: "c9a9", resources: [] },
+      recipients: { totalItems: 3, items: [
+        { studentId: "s1", fullName: "A", academicClassId: "c9a8" },
+        { studentId: "s2", fullName: "B", academicClassId: "c9a9" },
+        { studentId: "s3", fullName: "C", academicClassId: "c9a9" },
+      ] },
+      attempts: { items: [] },
+    } as unknown as LmsAssignmentProgressWorkspace;
+    const rows = mapAssignmentProgressRows(workspace, { id: "c9a9", className: "9A9" } as never);
+    expect(rows.map((row) => row.id)).toEqual(["s2", "s3"]);
+    expect(progressCounts(rows, workspace, undefined, true, true).total).toBe(2);
+    // A class no recipient carries keeps the whole roster.
+    expect(mapAssignmentProgressRows(workspace, { id: "other", className: "X" } as never)).toHaveLength(3);
+  });
   test("a handed-in student retaking shows the best hand-in, not the empty retake (BUG-017)", () => {
     const handedIn = { id: "a1", studentId: "s1", status: "submitted", submittedAt: "2026-12-09T07:35:39Z", score: 305.02, maxScore: 1000, percent: 30.5 };
     const retake = { id: "a2", studentId: "s1", status: "in_progress", startedAt: "2026-12-09T07:39:15Z", percent: 0 };

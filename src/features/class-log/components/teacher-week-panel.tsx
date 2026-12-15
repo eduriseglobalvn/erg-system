@@ -2,6 +2,7 @@ import { useState } from "react";
 import Box from "@mui/material/Box";
 import EventNoteIcon from "@mui/icons-material/EventNote";
 
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -19,6 +20,13 @@ import { TeacherWeekTable } from "./teacher-week-table";
 
 const SATURDAY_OFFSET = 5;
 
+/** The latest period of each class/subject the teacher teaches this week, so the drawer can switch between them (BUG-114). */
+export function curriculumChoicesOf(periods: readonly ClassLogPeriod[]): CurriculumTarget[] {
+  const latest = new Map<string, ClassLogPeriod>();
+  for (const p of periods) latest.set(`${p.classId}|${p.subjectId ?? ""}`, p);
+  return [...latest.values()].flatMap((p) => curriculumTargetOf(p) ?? []).sort((a, b) => a.className.localeCompare(b.className, "vi"));
+}
+
 export function curriculumTargetOf(period: ClassLogPeriod | undefined): CurriculumTarget | null {
   if (!period) return null;
   return {
@@ -33,6 +41,7 @@ type Props = { weekStart: string; onWeek: (weekStart: string) => void; onCurricu
 export function TeacherWeekPanel({ weekStart, onWeek, onCurriculum }: Props) {
   const [session, setSession] = useState("");
   const [status, setStatus] = useState("");
+  const [asking, setAsking] = useState(false);
   const query = useTeacherWeek(weekStart, session, status);
   const editor = useLessonLogEditor(classLogQueryKeys.teacherWeek(weekStart, session, status));
   const confirm = useConfirmWeek(weekStart);
@@ -45,8 +54,8 @@ export function TeacherWeekPanel({ weekStart, onWeek, onCurriculum }: Props) {
     <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
       <ClassLogToolbar
         confirming={confirm.isPending}
-        onConfirm={() => confirm.mutate()}
-        onOpenCurriculum={() => onCurriculum(curriculumTargetOf(lagging ?? periods[0]))}
+        onConfirm={() => setAsking(true)}
+        onOpenCurriculum={() => { const first = curriculumTargetOf(lagging ?? periods[0]); onCurriculum(first && { ...first, choices: curriculumChoicesOf(periods) }); }}
         onSession={setSession}
         onStatus={setStatus}
         onWeekStep={(direction) => onWeek(addDays(weekStart, direction * 7))}
@@ -79,6 +88,8 @@ export function TeacherWeekPanel({ weekStart, onWeek, onCurriculum }: Props) {
           </>
         ) : null}
       </PanelState>
+      {/* Same ask as the phone card: confirming is one click for the whole week (BUG-113). */}
+      <ErgConfirmDialog confirmLabel="Xác nhận" description="Mọi tiết đã dạy trong tuần này sẽ được xác nhận cùng lúc." loading={confirm.isPending} onCancel={() => setAsking(false)} onConfirm={() => confirm.mutate(undefined, { onSettled: () => setAsking(false) })} open={asking} title={`Xác nhận ${stats?.pending ?? 0} tiết đã dạy trong tuần?`} />
     </Box>
   );
 }

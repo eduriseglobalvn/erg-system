@@ -200,6 +200,7 @@ export function HomeworkProgressPage({
     progressQuery.data,
     assignmentReportQuery.data,
     graphQlRows.length > 0,
+    graphQlRows.length > 0 && graphQlRows.length < (progressQuery.data?.recipients.items.length ?? 0),
   );
   // Hand-ins reach this page up to 30 s (BE cache) + 15 s (staleTime) late: let the teacher see the age and reload.
   const updatedAt = Math.max(progressQuery.dataUpdatedAt, assignmentReportQuery.dataUpdatedAt);
@@ -483,7 +484,7 @@ export function mapAssignmentProgressRows(
   workspace: LmsAssignmentProgressWorkspace,
   selectedClass?: ClassroomSnapshot,
 ): StudentProgressRow[] {
-  const recipientRows = workspace.recipients.items.map((recipient, index) => {
+  const recipientRows = classRecipients(workspace, selectedClass).map((recipient, index) => {
     const status = statusFromRecipient(recipient);
     // A handed-in student retaking has an empty latest attempt; the row shows the best hand-in (Luyện tập keeps the best).
     const best = recipient.bestAttempt;
@@ -517,6 +518,16 @@ export function mapAssignmentProgressRows(
       timestamp: formatProgressTimestamp(attempt.submittedAt || attempt.updatedAt || attempt.startedAt),
     } satisfies StudentProgressRow;
   });
+}
+
+/**
+ * One assignment can go to several classes; the roster then holds them all. Keep the chosen class only (BUG-119),
+ * unless no recipient carries its id (old data), where the whole roster stays.
+ */
+function classRecipients(workspace: LmsAssignmentProgressWorkspace, selectedClass?: ClassroomSnapshot) {
+  const items = workspace.recipients.items;
+  const own = selectedClass ? items.filter((recipient) => recipient.academicClassId === selectedClass.id) : [];
+  return own.length ? own : items;
 }
 
 export function mapAssignmentReportRows(
@@ -638,8 +649,10 @@ export function progressCounts(
   workspace: LmsAssignmentProgressWorkspace | undefined,
   report: AssignmentReport | undefined,
   rosterRows: boolean,
+  classScoped = false,
 ) {
-  const total = workspace?.recipients.totalItems || report?.totalRecipients || rows.length;
+  // A roster cut to one class (BUG-119): the server totals count every class, so count the rows.
+  const total = classScoped ? rows.length : workspace?.recipients.totalItems || report?.totalRecipients || rows.length;
   const count = (status: ProgressStatus) => rows.filter((row) => row.status === status).length;
   if (rosterRows && rows.length >= total) {
     return { total, completed: count("completed"), inProgress: count("inprogress"), notStarted: count("notstarted") };

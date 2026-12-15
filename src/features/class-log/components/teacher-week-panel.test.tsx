@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { period, week } from "../test/class-log-test-data";
-import { TeacherWeekPanel } from "./teacher-week-panel";
+import { curriculumChoicesOf, TeacherWeekPanel } from "./teacher-week-panel";
 
 const api = vi.hoisted(() => ({ loadTeacherWeek: vi.fn(), updateLessonLogEntry: vi.fn(), confirmLessonLogWeek: vi.fn() }));
 vi.mock("../api/class-log-api", () => api);
@@ -31,6 +31,17 @@ describe("teacher week panel", () => {
     api.loadTeacherWeek.mockResolvedValue(week([period()], { taught: 10, confirmed: 10, pending: 0 }));
     renderPanel();
     expect(await screen.findByRole("button", { name: "Xác nhận 0 tiết" })).toBeDisabled();
+  });
+
+  it("asks before confirming the whole week (BUG-113)", async () => {
+    api.loadTeacherWeek.mockResolvedValue(week([period()], { taught: 10, confirmed: 8, pending: 2 }));
+    api.confirmLessonLogWeek.mockResolvedValue(undefined);
+    renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận 2 tiết" }));
+    expect(await screen.findByText("Xác nhận 2 tiết đã dạy trong tuần?")).toBeInTheDocument();
+    expect(api.confirmLessonLogWeek).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    await waitFor(() => expect(api.confirmLessonLogWeek).toHaveBeenCalledTimes(1));
   });
 
   it("flags a lagging period with the wording and falls back when the lesson is missing", async () => {
@@ -103,5 +114,14 @@ describe("teacher week panel", () => {
     // The row agrees with the «0 chờ xác nhận» summary: an untaught period is not waiting yet.
     expect(screen.getByText("Chưa dạy")).toBeInTheDocument();
     expect(screen.queryByText("Chờ xác nhận")).toBeNull();
+  });
+
+  it("offers every class the teacher teaches in the curriculum drawer, once each (BUG-114)", () => {
+    const choices = curriculumChoicesOf([
+      period({ classId: "c7", className: "6/7", periodNo: 1 }),
+      period({ classId: "c3", className: "6/3", periodNo: 2 }),
+      period({ classId: "c7", className: "6/7", periodNo: 3 }),
+    ]);
+    expect(choices.map((c) => [c.className, c.focus?.periodNo])).toEqual([["6/3", 2], ["6/7", 3]]);
   });
 });

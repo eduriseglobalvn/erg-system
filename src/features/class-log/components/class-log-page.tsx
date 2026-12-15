@@ -49,7 +49,7 @@ export function ClassLogPage({ schoolName, classOptions, defaultClassId }: Props
         ) : null}
         {view.tab === "log" ? <ChangesPanel onWeek={setWeek} weekStart={view.weekStart} /> : null}
       </Box>
-      <CurriculumDrawer onClose={() => setCurriculum(null)} target={curriculum} />
+      <CurriculumDrawer onClose={() => setCurriculum(null)} onPick={setCurriculum} target={curriculum} />
     </Box>
   );
 }
