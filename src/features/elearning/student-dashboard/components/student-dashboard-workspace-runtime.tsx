@@ -327,7 +327,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
-      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} mobile={surface === "mobile-web"} floating={activePage !== "shop"} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
       {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
