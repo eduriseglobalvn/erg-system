@@ -18,7 +18,7 @@ const addDays = (iso: string, days: number) => {
 };
 
 const period = (over: Record<string, unknown> = {}) => ({
-  absentees: [], actualPeriod: 10, className: "6A4", classId: "c4", comment: null, eventId: "e1", happened: true, late: false, lessonTitle: "Bài 7: Hành vi bất hợp pháp",
+  absentees: [], actualPeriod: 10, className: "6A4", classId: "c4", comment: null, eventId: "e1", happened: true, started: true, late: false, lessonTitle: "Bài 7: Hành vi bất hợp pháp",
   periodNo: 1, ppctPeriod: 10, status: "PENDING", subjectName: "Tin học IC3", version: 0, extraPeriods: [], backfilled: false, ...over,
 });
 

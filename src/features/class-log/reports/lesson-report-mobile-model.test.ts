@@ -9,7 +9,7 @@ const two = [
 ];
 
 describe("lesson report mobile model", () => {
-  it("groups the periods of one event and day; a group with no period happened yet is upcoming but still reportable", () => {
+  it("groups the periods of one event and day; a group with no period happened yet is upcoming", () => {
     const all = groupPeriods(week([...two, period({ eventId: "e2", date: "2026-11-13", happened: false })]));
     expect(all.map((g) => g.upcoming)).toEqual([false, true]);
     expect(dayDot(all, "2026-11-13")).toBe("none");
@@ -22,6 +22,11 @@ describe("lesson report mobile model", () => {
     const [group] = groupPeriods(week([two[0]!, { ...two[1]!, happened: false }]));
     expect(group).toMatchObject({ upcoming: false, confirmed: false });
     expect(group!.periods).toHaveLength(2);
+  });
+
+  it("can be reported from the start of the lesson, before any period has ended", () => {
+    const all = groupPeriods(week([period({ happened: false }), period({ eventId: "e2", happened: false, started: false })]));
+    expect(all.map((g) => g.started)).toEqual([true, false]);
   });
 
   it("is confirmed only when every period is, and late when any is", () => {

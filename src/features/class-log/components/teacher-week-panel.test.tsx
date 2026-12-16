@@ -116,6 +116,14 @@ describe("teacher week panel", () => {
     expect(screen.queryByText("Chờ xác nhận")).toBeNull();
   });
 
+  it("locks the lesson and the comment until the lesson begins, not until it ends (BUG-124)", async () => {
+    api.loadTeacherWeek.mockResolvedValue(week([period({ happened: false, started: false }), period({ periodNo: 2, happened: false })], { taught: 0, confirmed: 0, pending: 0 }));
+    renderPanel();
+    expect(await screen.findByLabelText("Nhận xét · 6A1 · tiết 1")).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Tiết thực tế · 6A1 · tiết 1" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByLabelText("Nhận xét · 6A1 · tiết 2")).toBeEnabled();
+  });
+
   it("offers every class the teacher teaches in the curriculum drawer, once each (BUG-114)", () => {
     const choices = curriculumChoicesOf([
       period({ classId: "c7", className: "6/7", periodNo: 1 }),

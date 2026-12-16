@@ -5,13 +5,13 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { selectSx } from "./class-log-toolbar";
 
-type Props = { lessons: readonly number[]; ppct: number; curriculumPeriodCount?: number | null; label: string; lagging: boolean; onChange: (lessons: number[]) => void };
+type Props = { disabled?: boolean; lessons: readonly number[]; ppct: number; curriculumPeriodCount?: number | null; label: string; lagging: boolean; onChange: (lessons: number[]) => void };
 
 // Without a KCT (curriculumPeriodCount null) there is no real limit, so the list runs to PPCT + 10.
 const EXTRA_PERIODS = 10;
 
 /** One or several KCT periods taught in the period; the list never empties (a period always has a lesson). */
-export function ActualPeriodSelect({ lessons, ppct, curriculumPeriodCount, label, lagging, onChange }: Props) {
+export function ActualPeriodSelect({ disabled, lessons, ppct, curriculumPeriodCount, label, lagging, onChange }: Props) {
   const last = Math.max(...lessons);
   const options = useMemo(
     () => Array.from({ length: Math.max(last, curriculumPeriodCount ?? ppct + EXTRA_PERIODS) }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
@@ -19,6 +19,7 @@ export function ActualPeriodSelect({ lessons, ppct, curriculumPeriodCount, label
   );
   return (
     <ErgSelect
+      disabled={disabled}
       onChange={(event) => {
         const picked = (event.target.value as unknown as number[]).map(Number);
         if (picked.length) onChange(picked);
