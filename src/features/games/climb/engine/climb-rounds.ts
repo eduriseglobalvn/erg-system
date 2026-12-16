@@ -1,7 +1,9 @@
 // When questions appear and what the answers are worth. Pure rules: the game server takes these over once rooms exist.
 
-/** START opens the climb, HEARTS follows the last lost heart, FALL stops a deep fall, QUICK comes on a timer. */
-export type RoundKind = "START" | "HEARTS" | "FALL" | "QUICK";
+/** START opens the climb, HEARTS follows the last lost heart, FALL stops a deep fall, QUICK comes on a timer, PULL saves a roped mate. */
+export type RoundKind = "START" | "HEARTS" | "FALL" | "QUICK" | "PULL";
+
+export const questionsIn = (kind: RoundKind) => (kind === "PULL" ? 1 : ROUND.questions);
 
 export const ROUND = {
   questions: 3,
@@ -28,11 +30,11 @@ export function launchMeters(kind: "START" | "QUICK", correct: number, current: 
   return kind === "START" ? START_METERS[right] : current + QUICK_METERS[right];
 }
 
-/** Ledge nearest to the target: never below `lowest` and never the finish, which must be climbed. */
-export function landingLedge(heights: readonly number[], target: number, lowest: number): number {
-  const last = heights.length - 2;
+/** Ledge nearest to the target: never below `lowest`, never a cracked one, which would drop the player again, and never the finish, which must be climbed. */
+export function landingLedge(path: readonly { h: number; cracks?: boolean }[], target: number, lowest: number): number {
+  const last = path.length - 2;
   let best = Math.min(lowest, last);
-  for (let i = best; i <= last; i += 1) if (Math.abs(heights[i] - target) < Math.abs(heights[best] - target)) best = i;
+  for (let i = best; i <= last; i += 1) if (!path[i].cracks && Math.abs(path[i].h - target) < Math.abs(path[best].h - target)) best = i;
   return best;
 }
 

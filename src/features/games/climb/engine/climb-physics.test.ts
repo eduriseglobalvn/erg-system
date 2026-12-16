@@ -45,6 +45,22 @@ describe("stepClimber", () => {
     expect(apex).toBeLessThan(jumpApex(60) * 0.6);
   });
 
+  it("jumps once more in the air, high enough for two ledges but not for three", () => {
+    const climber = createClimber(640);
+    let apex = 0;
+    let jumps = 0;
+    for (let i = 0; i < 120; i += 1) {
+      // Released for one frame at the top, then pressed two more times.
+      const jump = i !== 25 && i !== 45;
+      jumps += Number(stepClimber(climber, { ...still, jump }, [ground], i / 60, 1 / 60).jumped);
+      apex = Math.max(apex, climber.h);
+      if (climber.standingOn !== null) break;
+    }
+    expect(jumps).toBe(2);
+    expect(apex).toBeGreaterThan(2 * 130);
+    expect(apex).toBeLessThan(3 * 130);
+  });
+
   it("carries the climber on a moving bridge and stops at the screen edge", () => {
     const bridge: Platform = { x: 640, h: 0, half: 100, move: { range: 100, period: 4 } };
     const climber = createClimber(640);

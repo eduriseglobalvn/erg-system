@@ -25,9 +25,12 @@ export type Climber = {
   /** Seconds left in which an early jump press is remembered. */
   buffered: number;
   jumpHeld: boolean;
+  /** Jumps left in the air: a second press before landing. */
+  airJumps: number;
 };
 
-export type StepEvents = { jumped: boolean; landed: boolean };
+/** `doubled`: the jump started in the air. */
+export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean };
 
 export const CLIMB = {
   worldWidth: 1280,
@@ -37,6 +40,8 @@ export const CLIMB = {
   airAccel: 2300,
   gravity: 2600,
   jumpSpeed: 1080,
+  /** The second jump, as a share of the first: together they clear two ledges, never three. */
+  airJump: 0.8,
   /** Releasing the button early keeps this share of the upward speed (short hop). */
   shortHop: 0.45,
   maxFall: 1500,
@@ -47,7 +52,7 @@ export const CLIMB = {
 } as const;
 
 export function createClimber(x: number): Climber {
-  return { x, h: 0, vx: 0, vh: 0, facing: 1, standingOn: 0, coyote: 0, buffered: 0, jumpHeld: false };
+  return { x, h: 0, vx: 0, vh: 0, facing: 1, standingOn: 0, coyote: 0, buffered: 0, jumpHeld: false, airJumps: 1 };
 }
 
 export function platformX(platform: Platform, time: number): number {
@@ -63,7 +68,7 @@ const within = (x: number, platform: Platform, time: number) => Math.abs(x - pla
 
 /** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. */
 export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true): StepEvents {
-  const events: StepEvents = { jumped: false, landed: false };
+  const events: StepEvents = { jumped: false, doubled: false, landed: false };
   const now = time + dt;
   const direction = Number(input.right) - Number(input.left);
   if (direction !== 0) climber.facing = direction > 0 ? 1 : -1;
@@ -77,6 +82,7 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   climber.x = Math.min(CLIMB.worldWidth - CLIMB.edge, Math.max(CLIMB.edge, climber.x + climber.vx * dt));
 
   climber.buffered = input.jump && !climber.jumpHeld ? CLIMB.buffer : Math.max(0, climber.buffered - dt);
+  if (wasStanding) climber.airJumps = 1;
   climber.coyote = wasStanding ? CLIMB.coyote : Math.max(0, climber.coyote - dt);
   if (climber.buffered > 0 && climber.coyote > 0) {
     climber.vh = CLIMB.jumpSpeed;
@@ -84,6 +90,12 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
     climber.coyote = 0;
     climber.buffered = 0;
     events.jumped = true;
+  } else if (climber.buffered > 0 && climber.airJumps > 0) {
+    climber.vh = CLIMB.jumpSpeed * CLIMB.airJump;
+    climber.airJumps -= 1;
+    climber.buffered = 0;
+    events.jumped = true;
+    events.doubled = true;
   } else if (!input.jump && climber.jumpHeld && climber.vh > 0) {
     climber.vh *= CLIMB.shortHop;
   }

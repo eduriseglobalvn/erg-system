@@ -19,7 +19,7 @@ export const THROWER = { period: 3.2, windUp: 0.6, ballSeconds: 2.4, handHeight:
 const FENCE = { half: 46, height: 58 } as const;
 const SAW_RADIUS = 38;
 const BALL_RADIUS = 16;
-const BODY = { half: 24, foot: 6, head: 108 } as const;
+const BODY = { half: 20, foot: 5, head: 92 } as const;
 
 const cycle = (time: number, period: number, phase = 0) => (((time + phase) % period) + period) % period;
 
