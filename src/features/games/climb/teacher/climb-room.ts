@@ -9,7 +9,7 @@ export type ClimberStatus = "climbing" | "asked" | "hanging" | "idle" | "offline
 export const MODES: Record<ClimbMode, { name: string; group: string; hint: string }> = {
   SOLO: { name: "Chơi đơn", group: "", hint: "Ai nấy leo, xếp hạng theo độ cao tốt nhất." },
   ROPE: { name: "Chơi đôi", group: "Cặp", hint: "Máy ghép cặp ngẫu nhiên, hai bạn nối nhau bằng dây. Điểm cặp tính theo bạn thấp hơn." },
-  TEAM: { name: "Chơi đội", group: "Đội", hint: "Máy chia đội ngẫu nhiên 3–5 bạn. Điểm đội là độ cao trung bình." },
+  TEAM: { name: "Chơi đội", group: "Đội", hint: "Máy chia đội ngẫu nhiên, ai leo nấy. Điểm đội là độ cao trung bình." },
 };
 
 export const STATUS_NAMES: Record<ClimberStatus, string> = { climbing: "Đang leo", asked: "Đang trả lời", hanging: "Đang treo dây", idle: "Đứng yên", offline: "Mất kết nối" };
@@ -39,6 +39,8 @@ export type ClimbRoom = {
   questionCount: number;
   missing: readonly string[];
   mode: ClimbMode;
+  /** Wanted size of a team; only used in TEAM. */
+  teamSize: number;
   map: MapId;
   /** How long the match lasts, set by the teacher. */
   minutes: number;
@@ -68,15 +70,9 @@ export function rankGroups(mode: ClimbMode, climbers: readonly RoomClimber[]): C
     .sort((a, b) => b.score - a.score || a.no - b.no);
 }
 
-/** A random group number (from 1) for each of `count` players: teams of 3 to 5, pairs with one trio when the count is odd, nobody alone. */
-export function splitGroups(count: number, mode: ClimbMode, random: () => number = Math.random): number[] {
-  const groups = Math.max(1, mode === "ROPE" ? Math.floor(count / 2) : Math.round(count / 4));
-  return Array.from({ length: count }, (_, index) => ({ no: (index % groups) + 1, order: random() }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ no }) => no);
-}
-
-const GROUP_LIMITS = { TEAM: [3, 5], ROPE: [2, 3] } as const;
+/** The server draws the groups as close to the wanted size as the class allows; moving players by hand may break these. */
+export const GROUP_LIMITS = { TEAM: [2, 6], ROPE: [2, 3] } as const;
+export const TEAM_SIZES = [3, 4, 5] as const;
 
 /** Numbers of the groups that are too small or too big for the mode. */
 export function badGroups(mode: ClimbMode, climbers: readonly RoomClimber[]): number[] {

@@ -107,7 +107,8 @@ export type LootResultData = { pickedSlot: number; slots: LootSlotData[]; me: Pl
 
 export type LeaderEntry = { playerId: string; displayName: string; stars: number; coins: number; total: number; rank: number };
 /** `firewall` drives the "[TL]" mark next to a player on the question screen. */
-export type LeaderboardData = { top: (LeaderEntry & { firewall: boolean })[]; me: { rank: number; total: number } };
+/** `me` is the student's own line; the host has none. */
+export type LeaderboardData = { top: (LeaderEntry & { firewall: boolean })[]; me?: { rank: number; total: number } };
 export type FeedItem = { at: string; text: string; tone: "info" | "loot" | "firewall" };
 /**
  * `classSize` = enrolled students of the class (for "28 / 32 MÁY" and "còn chờ N máy").

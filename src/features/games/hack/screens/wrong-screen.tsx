@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { ThemeProvider } from "@mui/material/styles";
 
 import { QuestionRenderer } from "@/components/quiz/question-renderer";
 import { scoreQuestion } from "@/domain/quiz/quiz";
@@ -8,9 +9,12 @@ import { hk } from "@/features/games/hack/hack-tokens";
 import { isTrueChoice } from "@/features/games/hack/question-meta";
 import { HackButton, HackScreen, Panel } from "@/features/games/hack/ui/hack-ui";
 import { HudBar } from "@/features/games/hack/ui/hud";
+import ergEnterpriseTheme from "@/themes/erg-enterprise-theme";
 
 const c = hk.color;
 const REQUEUE_DEFAULT = 3;
+/** Turns the colours of the hack theme off again for the quiz components. */
+const PLAIN_QUIZ = { "--quiz-accent": "initial", "--quiz-accent-contrast": "initial", "--quiz-highlight": "initial", "--quiz-highlight-contrast": "initial", "--quiz-radius": "initial" };
 
 type WrongScreenProps = {
   phone: boolean;
@@ -64,15 +68,20 @@ function Review({ question, answered, phone }: { question: Question; answered: A
       </Box>
     );
   }
+  // The marks of a checked answer are made for a light page, as in the homework: on the dark one they cannot be read.
   return (
-    <QuestionRenderer
-      question={question}
-      value={answered ?? {}}
-      onChange={() => undefined}
-      submitted
-      reviewMode
-      result={scoreQuestion(question, answered ?? {})}
-    />
+    <ThemeProvider theme={ergEnterpriseTheme}>
+      <Box sx={{ ...PLAIN_QUIZ, fontFamily: "fontFamily", bgcolor: "background.paper", color: "text.primary", borderRadius: `${hk.radius.panel}px`, padding: phone ? "12px" : "16px 20px" }}>
+        <QuestionRenderer
+          question={question}
+          value={answered ?? {}}
+          onChange={() => undefined}
+          submitted
+          reviewMode
+          result={scoreQuestion(question, answered ?? {})}
+        />
+      </Box>
+    </ThemeProvider>
   );
 }
 

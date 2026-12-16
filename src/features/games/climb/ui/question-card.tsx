@@ -22,6 +22,10 @@ const ROUND_COPY: Record<RoundKind, { title: string; hint: string }> = {
 /** One tap answers these; every other kind is sent with the button. */
 const ONE_TAP = ["single_choice", "true_false"];
 const TYPED = ["short_answer", "numeric", "fill_blank"];
+/** The picture takes what the card has left, so the whole of it and the hint show without scrolling. */
+const SHRINKING_IMAGE = { "&&": { flexShrink: 1 }, minHeight: 200, display: "flex", flexDirection: "column" } as const;
+
+const bringIntoView = (node: HTMLElement | null) => node?.scrollIntoView({ block: "nearest" });
 
 /** What came back for the answer; `known` is false when the teacher hides the right answer. */
 export type AnswerOutcome = { correct: boolean; known: boolean; solution: string };
@@ -107,14 +111,14 @@ export function QuestionCard({ kind, total, marks, question, outcome, locked, on
           </Box>
         </Box>
 
-        <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", bgcolor: "background.paper", color: "text.primary", userSelect: "text", px: { xs: 2, md: 3 }, py: { xs: 1.5, md: 2.5 } }}>
-          <MetaTag>{questionKindLabel(question.kind)}</MetaTag>
+        <Box sx={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", "& > *": { flexShrink: 0 }, bgcolor: "background.paper", color: "text.primary", userSelect: "text", px: { xs: 2, md: 3 }, py: { xs: 1.5, md: 2.5 } }}>
+          <Box><MetaTag>{questionKindLabel(question.kind)}</MetaTag></Box>
           <Typography variant="h3" component="h1" sx={{ mt: 1, overflowWrap: "anywhere" }}>{question.title}</Typography>
           {question.instructions ? <Typography variant="body2" sx={{ mt: 0.5, color: "text.secondary" }}>{question.instructions}</Typography> : null}
-          <Box sx={{ mt: { xs: 1.5, md: 2 } }}>
+          <Box sx={{ mt: { xs: 1.5, md: 2 }, ...(question.kind === "hotspot" && SHRINKING_IMAGE) }}>
             <QuestionRenderer question={question} value={value} onChange={change} submitted={closed} reviewMode={Boolean(outcome && (outcome.known || outcome.correct))} result={result} />
           </Box>
-          {result && <PracticeFeedbackPanel result={result} />}
+          {result && <Box ref={bringIntoView}><PracticeFeedbackPanel result={result} /></Box>}
         </Box>
 
         {(outcome ? !outcome.correct : !oneTap) && (

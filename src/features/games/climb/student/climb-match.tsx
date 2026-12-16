@@ -56,6 +56,8 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
   });
   const setup = {
     ...run.setup,
+    // After a reload the mates may have gone on.
+    board: run.setup.board || (run.setup.resume !== undefined && run.setup.resume.opening === undefined),
     rope: roped
       ? { me: me.playerId, mates, clock: () => (Date.now() - zero.current) / 1000, send: (message: object) => void send({ type: "team", data: { ...message, stage } }) }
       : undefined,
@@ -132,7 +134,7 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
         corner={
           <>
             <Clock state={state} />
-            {state.leaderboard && <Typography variant="caption" component="p">Hạng {state.leaderboard.me.rank} / {state.leaderboard.me.total}</Typography>}
+            {state.leaderboard?.me && <Typography variant="caption" component="p">Hạng {state.leaderboard.me.rank}</Typography>}
             {team && <Typography variant="caption" component="p" noWrap sx={{ maxWidth: 200 }}>{roped ? "Cặp" : "Đội"} {team.no}: {others.map(({ displayName }) => displayName).join(", ") || "chưa có bạn"}</Typography>}
           </>
         }

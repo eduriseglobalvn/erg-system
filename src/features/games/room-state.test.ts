@@ -40,6 +40,24 @@ describe("room state machine", () => {
     expect(selectHackScreen(open)).toBe("LOOT_OPEN");
   });
 
+  it("shows the right answer only when the server sends the key", () => {
+    const choices = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
+    const asked = run([{ type: "question", seq: 1, data: { index: 0, total: 3, question: { ...(question as object), choices } as never } }]);
+    const wrong = { questionId: "q1", correct: false, starsGained: 0, me };
+    const shown = run([{ type: "answer.result", seq: 2, data: { ...wrong, correctAnswer: { correctChoiceId: "b" } } }], asked);
+    expect(shown.question?.question.choices?.find(({ correct }) => correct)?.id).toBe("b");
+    const hidden = run([{ type: "answer.result", seq: 2, data: { ...wrong, correctAnswer: null } }], asked);
+    expect(hidden.question?.question.choices?.some(({ correct }) => correct)).toBe(false);
+  });
+
+  it("keeps the round of a question and closes the question with the round", () => {
+    const open = { no: 1, kind: "START", total: 3, marks: [], open: true };
+    const asked = run([{ type: "question", seq: 1, data: { index: 0, total: 3, question, round: open } }]);
+    expect(asked.round).toEqual(open);
+    const closed = run([{ type: "round", seq: 2, data: { ...open, marks: [true, true, false], open: false } }], asked);
+    expect(closed).toMatchObject({ screen: "PLAYING", question: null, round: { open: false } });
+  });
+
   it("ignores replayed seq numbers after a resume but always accepts a full room.state", () => {
     const state = run([{ type: "room.lobby", seq: 5, data: { players: [], count: 3, classSize: 32, missing: [] } }]);
     const replay = applyServerMessage(state, { type: "room.lobby", seq: 4, data: { players: [], count: 1, classSize: 32, missing: [] } }, 0);

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { fetchGameSources } from "@/features/games/game-api";
 import type { GameSource } from "@/features/games/game-types";
-import { HACK_GAME_DISPLAY_NAME } from "@/features/games/hack/hack-tokens";
+import { gameName } from "@/features/games/teacher/game-catalog";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
 
@@ -17,7 +17,7 @@ export function useCanHostGames() {
 export function describeLastGame(lastGame: GameSource["lastGame"]): string {
   if (!lastGame) return "Chưa chơi";
   const day = formatDateVi(lastGame.endedAt).slice(0, 5); // dd/MM of dd/MM/yyyy
-  return [HACK_GAME_DISPLAY_NAME, lastGame.className, day].filter(Boolean).join(" · ");
+  return [gameName(lastGame.gameType), lastGame.className, day].filter(Boolean).join(" · ");
 }
 
 /** One GET /sources (no class) for a whole list; `lastGameOf(quizId)` is undefined until it loads or without the permission. */

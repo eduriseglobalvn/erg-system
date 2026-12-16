@@ -11,6 +11,7 @@ import { MODES, type ClimbMode } from "@/features/games/climb/teacher/climb-room
 import { bigText, glassButtonSx, glassLine } from "@/features/games/climb/teacher/host-styles";
 import { Knight } from "@/features/games/climb/teacher/host-ui";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import logoUrl from "@/features/games/assets/logos/climb.webp";
 import type { RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 import { useNow } from "@/features/games/use-now";
@@ -42,7 +43,7 @@ export function ClimbLobby({ state, room, map, onLeave }: { state: RoomViewState
     <Backdrop map={map} label="Phòng chờ Leo núi">
       <Box sx={cardSx}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Knight size={84} />
+          <Box component="img" src={logoUrl} alt="Leo núi" sx={{ height: 96 }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h3" component="h1">Chào {state.me?.displayName}</Typography>
             <Typography variant="body2" noWrap>{[room?.className, room?.quizTitle].filter(Boolean).join(" · ")}</Typography>

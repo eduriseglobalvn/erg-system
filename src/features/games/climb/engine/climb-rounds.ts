@@ -1,4 +1,4 @@
-// When questions appear and what the answers are worth. Pure rules: the game server takes these over once rooms exist.
+// When questions appear and what the answers are worth. The server deals the questions: the sizes here match CLIMB.json there.
 
 /** START opens the climb, HEARTS follows the last lost heart, FALL stops a deep fall, QUICK comes on a timer, PULL saves a roped mate. */
 export type RoundKind = "START" | "HEARTS" | "FALL" | "QUICK" | "PULL";
@@ -10,8 +10,6 @@ export const ROUND = {
   /** Seconds of climbing between two QUICK rounds, and how long it is announced. */
   quickEvery: 45,
   quickWarning: 5,
-  /** A wrong question comes back after this many others. */
-  requeueAfter: 3,
   hearts: 3,
   /** Seconds without harm after a blow, a round or a launch. */
   safeSeconds: 1.5,
@@ -36,12 +34,4 @@ export function landingLedge(path: readonly { h: number; cracks?: boolean }[], t
   let best = Math.min(lowest, last);
   for (let i = best; i <= last; i += 1) if (!path[i].cracks && Math.abs(path[i].h - target) < Math.abs(path[best].h - target)) best = i;
   return best;
-}
-
-/** The head of the deck was answered: right goes to the back, wrong returns soon. The deck never runs out. */
-export function advanceDeck(deck: readonly string[], correct: boolean): string[] {
-  const [head, ...rest] = deck;
-  if (head === undefined) return [];
-  if (correct) return [...rest, head];
-  return [...rest.slice(0, ROUND.requeueAfter), head, ...rest.slice(ROUND.requeueAfter)];
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CLIMB_MAPS } from "@/features/games/climb/engine/climb-level";
-import { advanceDeck, landingLedge, launchMeters } from "@/features/games/climb/engine/climb-rounds";
+import { landingLedge, launchMeters } from "@/features/games/climb/engine/climb-rounds";
 
 describe("climb rounds", () => {
   it("pays more meters for more right answers", () => {
@@ -25,11 +25,5 @@ describe("climb rounds", () => {
     for (const { path } of Object.values(CLIMB_MAPS)) {
       for (let target = 0; target <= 2500; target += 25) expect(path[landingLedge(path, target, 1)].cracks).toBeFalsy();
     }
-  });
-
-  it("brings a wrong question back after three others and keeps every question", () => {
-    expect(advanceDeck(["a", "b", "c", "d", "e"], false)).toEqual(["b", "c", "d", "a", "e"]);
-    expect(advanceDeck(["a", "b", "c", "d", "e"], true)).toEqual(["b", "c", "d", "e", "a"]);
-    expect(advanceDeck(["a", "b"], false)).toEqual(["b", "a"]);
   });
 });

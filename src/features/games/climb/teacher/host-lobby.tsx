@@ -7,10 +7,11 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { badGroups, MODES, rankGroups, type ClimbRoom, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
+import { badGroups, GROUP_LIMITS, MODES, rankGroups, type ClimbRoom, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
 import { HostSettings, type ClimbSettings } from "@/features/games/climb/teacher/host-settings";
 import { alertColor, bigText, glassButtonSx, glassLine, glassRowSx } from "@/features/games/climb/teacher/host-styles";
 import { BigTitle, GlassPanel, GroupDot, HostStage, Knight } from "@/features/games/climb/teacher/host-ui";
+import logoUrl from "@/features/games/assets/logos/climb.webp";
 
 const MISSING_SHOWN = 6;
 
@@ -31,7 +32,7 @@ export function HostLobby({ room, onSettings, onShuffle, onMove, onStart, onCanc
   const groups = rankGroups(mode, climbers).sort((a, b) => a.no - b.no);
   const bad = badGroups(mode, climbers);
   const word = MODES[mode].group;
-  const problem = climbers.length === 0 ? "Chưa có bạn nào vào phòng." : bad.length > 0 ? `${word} ${bad.join(", ")} chưa đúng số người (${mode === "ROPE" ? "2–3" : "3–5"} bạn).` : null;
+  const problem = climbers.length === 0 ? "Chưa có bạn nào vào phòng." : bad.length > 0 ? `${word} ${bad.join(", ")} chưa đúng số người (${mode === "SOLO" ? "" : GROUP_LIMITS[mode].join("–")} bạn).` : null;
   const tip = mode === "SOLO" ? "Bạn vào muộn vẫn chơi được." : `Bấm vào tên để đổi ${word.toLowerCase()}. Bạn vào muộn được ghép vào ${word.toLowerCase()} ít người nhất.`;
 
   return (
@@ -39,14 +40,14 @@ export function HostLobby({ room, onSettings, onShuffle, onMove, onStart, onCanc
       <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(340px, 30%) 1fr", gap: 2 }}>
         <GlassPanel sx={{ overflowY: "auto" }}>
           <Box sx={{ textAlign: "center" }}>
+            <Box component="img" src={logoUrl} alt="Leo núi" sx={{ height: "clamp(90px, 18vh, 190px)", display: "block", mx: "auto", mb: 1 }} />
             <Typography variant="subtitle1" component="p">Mã phòng</Typography>
             <Typography component="p" variant="h1" aria-label={`Mã phòng ${room.code}`} sx={{ fontSize: bigText.code, lineHeight: 1 }}>{room.code}</Typography>
             <Typography variant="body1">Vào trang học sinh, mở Trò chơi rồi nhập mã</Typography>
           </Box>
           <Box sx={{ borderTop: glassLine, pt: 1.5 }}>
-            <HostSettings settings={{ mode, map: room.map, minutes: room.minutes }} onChange={onSettings} />
+            <HostSettings settings={{ mode, teamSize: room.teamSize, map: room.map, minutes: room.minutes }} onChange={onSettings} />
           </Box>
-          <Box sx={{ mt: "auto", display: "flex", justifyContent: "center", gap: 3 }}><Knight size={96} /><Knight size={96} red /></Box>
         </GlassPanel>
 
         <GlassPanel sx={{ minHeight: 0 }}>

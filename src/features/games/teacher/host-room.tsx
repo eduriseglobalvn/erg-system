@@ -10,6 +10,7 @@ import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
 import { formatClock, HackScreen } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, selectHostScreen, type RoomViewState } from "@/features/games/room-state";
 import { EndedView } from "@/features/games/teacher/ended-view";
+import { newGameHref } from "@/features/games/teacher/game-catalog";
 import { LiveView } from "@/features/games/teacher/live-view";
 import { LobbyView } from "@/features/games/teacher/lobby-view";
 import { useGameSocket } from "@/features/games/use-game-socket";
@@ -37,8 +38,7 @@ export function HostRoom({ roomId }: { roomId: string }) {
   const joinUrl = `${window.location.host}/student/games`;
   const exit = useCallback(() => { void navigate({ href: teacherPath("/games") }); }, [navigate]);
   const repick = useCallback((summary: RoomSummary | undefined) => {
-    const search = new URLSearchParams({ ...(summary?.classId ? { classId: summary.classId } : {}), ...(summary?.quizId ? { quizId: summary.quizId } : {}) }).toString();
-    void navigate({ href: teacherPath(`/games/new${search ? `?${search}` : ""}`) });
+    void navigate({ href: summary ? newGameHref(summary) : teacherPath("/games/new") });
   }, [navigate]);
   return <HostRoomView state={state} room={room.data} teacherLabel={teacherLabel} joinUrl={joinUrl} send={send} onExit={exit} onChangeQuestions={repick} />;
 }

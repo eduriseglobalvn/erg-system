@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { badGroups, concern, rankClimbers, rankGroups, splitGroups, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
+import { badGroups, concern, rankClimbers, rankGroups, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
 
 const climber = (name: string, best: number, more: Partial<RoomClimber> = {}): RoomClimber => ({ id: name, name, group: 1, height: best, best, hearts: 3, correct: 0, answered: 0, status: "climbing", wrong: [], ...more });
 
@@ -18,25 +18,6 @@ describe("climb room", () => {
 
   it("does not let a pair suffer for a member who lost the connection", () => {
     expect(rankGroups("ROPE", [climber("An", 60), climber("Bình", 5, { status: "offline" })])[0].score).toBe(60);
-  });
-
-  it.each([["ROPE", 2, 3], ["TEAM", 3, 5]] as const)("splits every class into %s groups of %i to %i", (mode, least, most) => {
-    for (let count = least; count <= 45; count += 1) {
-      const groups = splitGroups(count, mode);
-      for (const no of new Set(groups)) {
-        const size = groups.filter((group) => group === no).length;
-        expect(size, `${count} players, group ${no}`).toBeGreaterThanOrEqual(least);
-        expect(size, `${count} players, group ${no}`).toBeLessThanOrEqual(most);
-      }
-    }
-  });
-
-  it("mixes the groups differently every time", () => {
-    const draw = (seed: number) => {
-      let state = seed;
-      return splitGroups(12, "ROPE", () => (state = (state * 16807) % 2147483647) / 2147483647).join();
-    };
-    expect(draw(1)).not.toBe(draw(2));
   });
 
   it("names the groups with a wrong size", () => {

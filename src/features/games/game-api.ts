@@ -18,9 +18,10 @@ export function fetchGameRoom(roomId: string) {
 // Teacher side (lms portal).
 const lms = { portal: "lms" } as const;
 
-/** With a classId the items also carry classSize and classWrongCount; lastGame is always there. */
-export function fetchGameSources(classId?: string) {
-  return apiRequest<GameSource[]>(classId ? `${API_ENDPOINTS.games.sources}?classId=${encodeURIComponent(classId)}` : API_ENDPOINTS.games.sources, lms);
+/** `gameType`: count only the kinds that game plays. With a classId the items also carry classSize and classWrongCount; lastGame is always there. */
+export function fetchGameSources(filter: { classId?: string; gameType?: string } = {}) {
+  const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value)).toString();
+  return apiRequest<GameSource[]>(query ? `${API_ENDPOINTS.games.sources}?${query}` : API_ENDPOINTS.games.sources, lms);
 }
 
 export function createGameRoom(body: CreateRoomBody) {

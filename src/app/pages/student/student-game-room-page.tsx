@@ -1,6 +1,9 @@
+import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { fetchGameRoom } from "@/features/games/game-api";
 import { HackRoom } from "@/features/games/hack/hack-room";
 import { HackThemeProvider } from "@/features/games/hack/hack-theme";
@@ -20,7 +23,8 @@ export function StudentGameRoomPage({ roomId }: { roomId: string }) {
 function GameRoom({ roomId }: { roomId: string }) {
   const room = useQuery({ queryKey: ["games", "room", roomId], queryFn: () => fetchGameRoom(roomId), staleTime: 60_000, retry: 1 });
   if (room.isPending) return <RoutePendingSkeleton />;
-  if (room.data?.gameType === "CLIMB") return <Suspense fallback={<RoutePendingSkeleton />}><ClimbRoom roomId={roomId} room={room.data} /></Suspense>;
+  if (room.isError) return <Box sx={{ p: 3 }}><ErgErrorState title="Chưa mở được phòng chơi" description="Kiểm tra mạng rồi thử lại. Nếu vẫn lỗi, hỏi lại thầy cô mã phòng." action={<ErgButton onClick={() => void room.refetch()} loading={room.isFetching}>Thử lại</ErgButton>} /></Box>;
+  if (room.data.gameType === "CLIMB") return <Suspense fallback={<RoutePendingSkeleton />}><ClimbRoom roomId={roomId} room={room.data} /></Suspense>;
   return <HackThemeProvider><HackRoom roomId={roomId} /></HackThemeProvider>;
 }
 

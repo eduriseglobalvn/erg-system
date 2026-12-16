@@ -31,7 +31,7 @@ export function LeaderboardPanel({ data, me }: { data: LeaderboardData; me: Play
       {data.top.map((entry) => (
         <Row key={entry.playerId} rank={entry.rank} name={toHandle(entry.displayName)} total={entry.total} you={entry.playerId === me.playerId} firewall={entry.firewall} />
       ))}
-      {inTop ? null : <Row rank={data.me.rank} name={toHandle(me.displayName)} total={data.me.total} you firewall={me.firewall} />}
+      {inTop || !data.me ? null : <Row rank={data.me.rank} name={toHandle(me.displayName)} total={data.me.total} you firewall={me.firewall} />}
       <Box sx={{ fontSize: hk.fs[12], color: c.dim, lineHeight: 2 }}>[TL] = đang bật tường lửa</Box>
     </Panel>
   );

@@ -7,16 +7,16 @@ import Typography from "@mui/material/Typography";
 
 import { ErgIconButton } from "@/components/erg-mui/erg-actions";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
-import { MODES, type ClimbMode, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
+import { MODES, TEAM_SIZES, type ClimbMode, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
 import { glassIconSx, glassToggleSx } from "@/features/games/climb/teacher/host-styles";
 import { MAP_NAMES } from "@/features/games/climb/ui/map-names";
 import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teacher/room-settings";
 
-export type ClimbSettings = Pick<ClimbRoom, "mode" | "map" | "minutes">;
+export type ClimbSettings = Pick<ClimbRoom, "mode" | "teamSize" | "map" | "minutes">;
 
 /** Mode, length and first map of the match; open until the teacher starts it. */
 export function HostSettings({ settings, onChange }: { settings: ClimbSettings; onChange: (next: ClimbSettings) => void }) {
-  const { mode, map, minutes } = settings;
+  const { mode, teamSize, map, minutes } = settings;
   const setMinutes = (next: number) => onChange({ ...settings, minutes: clampDuration(next) });
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -26,6 +26,11 @@ export function HostSettings({ settings, onChange }: { settings: ClimbSettings; 
           {(Object.keys(MODES) as ClimbMode[]).map((id) => <ToggleButton key={id} value={id} sx={glassToggleSx}>{MODES[id].name}</ToggleButton>)}
         </ToggleButtonGroup>
         <Typography variant="caption" component="p" sx={{ mt: 0.5, minHeight: "3em" }}>{MODES[mode].hint}</Typography>
+        {mode === "TEAM" && (
+          <ToggleButtonGroup exclusive fullWidth size="small" aria-label="Số bạn mỗi đội" value={teamSize} onChange={(_, next: number | null) => next && onChange({ ...settings, teamSize: next })} sx={{ mt: 0.5 }}>
+            {TEAM_SIZES.map((size) => <ToggleButton key={size} value={size} sx={glassToggleSx}>Đội {size} bạn</ToggleButton>)}
+          </ToggleButtonGroup>
+        )}
       </Box>
       <Box>
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Thời gian chơi</Typography>

@@ -614,7 +614,10 @@ export class ClimbScene extends Phaser.Scene {
     else if (this.rope) this.waitOnLedge(dt);
     if (this.rope) this.followRope(this.rope, dt);
 
-    const meters = Math.floor(Math.min(this.climber.h, this.level[this.summit].h) / PIXELS_PER_METER);
+    const height = Math.floor(Math.min(this.climber.h, this.level[this.summit].h) / PIXELS_PER_METER);
+    // Going up counts from the landing on: the top of a jump or of a launch is not a height reached.
+    const landed = this.climber.standingOn !== null && !this.flight;
+    const meters = landed || this.lastMeters < 0 ? height : Math.min(height, this.lastMeters);
     if (meters !== this.lastMeters) {
       this.lastMeters = meters;
       this.listeners.onHeight(meters);

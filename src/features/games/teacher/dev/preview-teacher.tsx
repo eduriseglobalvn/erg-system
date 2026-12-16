@@ -2,7 +2,7 @@
 // from fixed data, without a socket or backend. Reached through a dynamic import behind import.meta.env.DEV, so it is not in production builds.
 import { useState } from "react";
 
-import type { GameSource, RoomSummary } from "@/features/games/game-types";
+import type { GameSource, GameType, RoomSummary } from "@/features/games/game-types";
 import { HackThemeProvider } from "@/features/games/hack/hack-theme";
 import { initialRoomViewState, type RoomViewState } from "@/features/games/room-state";
 import { HostRoomView } from "@/features/games/teacher/host-room";
@@ -32,11 +32,11 @@ const stats = {
 };
 const finalRows = top.map((entry) => ({ ...entry, correctCount: 17, answeredCount: 20, longestStreak: 6 }));
 
-const sources: GameSource = { quizVersionId: "v1", quizId: "q1", title: "Tin 7 · Bài 4: Quản lý tệp và thư mục", versionNumber: 1, publishedAt: "2026-11-18T00:00:00Z", questionCount: 24, playableCount: 22, filteredCount: 2, filteredByKind: { essay: 1, likert_scale: 1 }, classSize: 34, classWrongCount: 6, lastGame: null };
+const sources: GameSource = { quizVersionId: "v1", quizId: "q1", title: "Tin 7 · Bài 4: Quản lý tệp và thư mục", versionNumber: 1, publishedAt: "2026-11-18T00:00:00Z", questionCount: 24, playableCount: 22, filteredCount: 2, filteredByKind: { essay: 1, likert_scale: 1 }, playableByKind: { single_choice: 12, true_false: 4, multiple_response: 3, matching: 2, sequence: 1 }, classSize: 34, classWrongCount: 6, lastGame: null };
 const rooms: RoomSummary[] = [
   { ...room, id: "r1", status: "LOBBY", quizTitle: "Bài 4: Quản lý tệp và thư mục", durationMinutes: 8, className: "7A2" },
   { ...room, id: "r2", status: "ENDED", quizTitle: "Bài 4: Quản lý tệp và thư mục", durationMinutes: 8, accuracy: 0.64, createdAt: "2026-11-18T10:00:00" },
-  { ...room, id: "r3", status: "ENDED", quizTitle: "Ôn tập giữa kỳ 1", durationMinutes: 10, className: "7A1", accuracy: 0.78, createdAt: "2026-11-12T10:00:00" },
+  { ...room, id: "r3", gameType: "CLIMB", status: "ENDED", quizTitle: "Ôn tập giữa kỳ 1", durationMinutes: 10, className: "7A1", accuracy: 0.78, createdAt: "2026-11-12T10:00:00" },
   { ...room, id: "r4", status: "CANCELLED", quizTitle: "Ôn tập giữa kỳ 1", durationMinutes: 10, className: "7A3", createdAt: "2026-11-10T10:00:00" },
 ];
 
@@ -63,12 +63,13 @@ function states(): Record<string, RoomViewState> {
 
 function Light({ screen }: { screen: string }) {
   const [settings, setSettings] = useState<RoomSettings>({ ...DEFAULT_SETTINGS, classId: "c1", durationMinutes: 8 });
+  const [game, setGame] = useState<GameType>("CLIMB");
   const [step, setStep] = useState(screen === "settings" ? 1 : 0);
   if (screen === "arena") return <div style={{ padding: 24, maxWidth: 1100 }}><GamesView rooms={rooms} loading={false} onNew={() => undefined} onEnter={() => undefined} onReplay={() => undefined} /></div>;
   const classes = [{ id: "c1", label: "7A2" }, { id: "c2", label: "7A1" }];
   return step === 0
-    ? <PickerStep quizTitle={sources.title} source={sources} loading={false} onBack={() => undefined} onNext={() => setStep(1)} />
-    : <SettingsStep settings={settings} classes={classes} source={sources} problem={validateSettings(settings, sources)} failure={null} busy={false} onChange={setSettings} onBack={() => setStep(0)} onSubmit={() => undefined} />;
+    ? <PickerStep game={game} onGame={setGame} quizTitle={sources.title} source={sources} loading={false} onBack={() => undefined} onNext={() => setStep(1)} />
+    : <SettingsStep game={game} settings={settings} classes={classes} source={sources} problem={validateSettings(settings, sources)} failure={null} busy={false} onChange={setSettings} onBack={() => setStep(0)} onSubmit={() => undefined} />;
 }
 
 export default function PreviewTeacher() {
