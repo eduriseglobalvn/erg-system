@@ -3,6 +3,7 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ShieldIcon from "@mui/icons-material/Shield";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
@@ -11,6 +12,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { scoreQuestion } from "@/domain/quiz/quiz";
 import type { AnswerPayload, AnswerResult } from "@/domain/quiz/types";
+import heartUrl from "@/features/games/climb/assets/heart.webp";
 import { SAMPLE_QUESTIONS } from "@/features/games/climb/dev/sample-questions";
 import type { ClimbInput } from "@/features/games/climb/engine/climb-physics";
 import { advanceDeck, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
@@ -23,6 +25,14 @@ const FEEDBACK_MS = { right: 800, wrong: 1800 } as const;
 const LAUNCH_NOTE_MS = 2600;
 
 type Round = { kind: RoundKind; marks: boolean[]; result: AnswerResult | null };
+
+function roundNote(kind: RoundKind, right: number, meters: number) {
+  const shield = right === ROUND.questions ? " · có khiên" : "";
+  const score = `Đúng ${right}/${ROUND.questions}`;
+  if (kind === "HEARTS") return right === 0 ? `${score} · rơi xuống ${Math.floor(meters)} m, còn 1 tim` : `${score} · hồi ${right} tim${shield}`;
+  if (kind === "FALL") return right === 0 ? `${score} · rơi luôn!` : `${score} · bắn về ${Math.floor(meters)} m${shield}`;
+  return `${score} · độ cao ${Math.floor(meters)} m${shield}`;
+}
 
 type HoldButtonProps = { label: string; input: keyof ClimbInput; onHold: (input: keyof ClimbInput, down: boolean) => void; children: ReactNode };
 
@@ -57,6 +67,7 @@ export default function PreviewClimb() {
   const [round, setRound] = useState<Round | null>(null);
   const [deck, setDeck] = useState<string[]>(() => SAMPLE_QUESTIONS.map((question) => question.id));
   const [score, setScore] = useState({ right: 0, answered: 0 });
+  const [life, setLife] = useState<{ hearts: number; shield: boolean }>({ hearts: ROUND.hearts, shield: false });
   const [quickIn, setQuickIn] = useState<number | null>(null);
   const [launchNote, setLaunchNote] = useState<string | null>(null);
 
@@ -71,6 +82,7 @@ export default function PreviewClimb() {
       onFinish: setSeconds,
       onRound: (kind) => setRound({ kind, marks: [], result: null }),
       onQuickIn: setQuickIn,
+      onHearts: (hearts, shield) => setLife({ hearts, shield }),
     });
     gameRef.current = game;
     const timer = window.setInterval(() => setFps(game.fps()), 1000);
@@ -94,7 +106,7 @@ export default function PreviewClimb() {
       const right = round.marks.filter(Boolean).length;
       const meters = gameRef.current?.finishRound(right) ?? 0;
       setRound(null);
-      setLaunchNote(`Đúng ${right}/${ROUND.questions} · độ cao ${Math.floor(meters)} m`);
+      setLaunchNote(roundNote(round.kind, right, meters));
     }, correct ? FEEDBACK_MS.right : FEEDBACK_MS.wrong);
     return () => window.clearTimeout(timer);
   }, [round]);
@@ -124,6 +136,12 @@ export default function PreviewClimb() {
         <Typography variant="caption" component="p">Độ cao</Typography>
         <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
         <Typography variant="caption" component="p">Cao nhất {best} m · đích 100 m</Typography>
+        <Box role="img" aria-label={`Còn ${life.hearts} trên ${ROUND.hearts} tim${life.shield ? ", có khiên" : ""}`} sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
+          {Array.from({ length: ROUND.hearts }, (_, index) => (
+            <Box key={index} component="img" src={heartUrl} alt="" sx={{ width: 26, filter: index < life.hearts ? "none" : "grayscale(1) brightness(.55)" }} />
+          ))}
+          {life.shield && <ShieldIcon fontSize="small" />}
+        </Box>
       </Box>
       <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 1.5, py: 0.5 }}>
         <Typography variant="caption">Đúng {score.right}/{score.answered} câu · {fps} hình/giây</Typography>

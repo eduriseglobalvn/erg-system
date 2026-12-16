@@ -61,8 +61,8 @@ function approach(value: number, target: number, amount: number) {
 
 const within = (x: number, platform: Platform, time: number) => Math.abs(x - platformX(platform, time)) <= platform.half + CLIMB.footReach;
 
-/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above. */
-export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number): StepEvents {
+/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. */
+export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true): StepEvents {
   const events: StepEvents = { jumped: false, landed: false };
   const now = time + dt;
   const direction = Number(input.right) - Number(input.left);
@@ -90,7 +90,7 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   climber.jumpHeld = input.jump;
 
   if (climber.standingOn !== null) {
-    if (within(climber.x, platforms[climber.standingOn], now)) return events;
+    if (solid(climber.standingOn) && within(climber.x, platforms[climber.standingOn], now)) return events;
     climber.standingOn = null;
   }
 
@@ -104,7 +104,7 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   let landing = -1;
   platforms.forEach((platform, index) => {
     const crossed = before >= platform.h && climber.h <= platform.h;
-    if (crossed && within(climber.x, platform, now) && (landing < 0 || platform.h > platforms[landing].h)) landing = index;
+    if (crossed && solid(index) && within(climber.x, platform, now) && (landing < 0 || platform.h > platforms[landing].h)) landing = index;
   });
   if (landing >= 0) {
     climber.h = platforms[landing].h;

@@ -10,8 +10,9 @@ import { ROUND, type RoundKind } from "@/features/games/climb/engine/climb-round
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 
 const ROUND_COPY: Record<RoundKind, { title: string; hint: string }> = {
-  START: { title: "Lấy đà", hint: "Đúng càng nhiều, bắn lên càng cao" },
-  RETURN: { title: "Bạn rơi về chân núi", hint: "Trả lời để bay trở lại" },
+  START: { title: "Lấy đà", hint: "Đúng càng nhiều, máy bắn đá bắn càng cao" },
+  HEARTS: { title: "Hết tim!", hint: "Đúng bao nhiêu câu, hồi bấy nhiêu tim" },
+  FALL: { title: "Bạn đang rơi!", hint: "Đúng ít nhất 1 câu, máy bắn đá đưa bạn về chỗ cũ" },
   QUICK: { title: "Câu hỏi nhanh", hint: "Đúng thì được đẩy lên cao hơn" },
 };
 

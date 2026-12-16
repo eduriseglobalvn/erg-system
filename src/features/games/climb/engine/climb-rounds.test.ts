@@ -4,15 +4,12 @@ import { advanceDeck, landingLedge, launchMeters } from "@/features/games/climb/
 
 describe("climb rounds", () => {
   it("pays more meters for more right answers", () => {
-    const at = { peak: 80, current: 40 };
-    for (const kind of ["START", "RETURN", "QUICK"] as const) {
-      const paid = [0, 1, 2, 3].map((correct) => launchMeters(kind, correct, at));
+    for (const kind of ["START", "QUICK"] as const) {
+      const paid = [0, 1, 2, 3].map((correct) => launchMeters(kind, correct, 40));
       expect(paid).toEqual([...paid].sort((a, b) => a - b));
       expect(new Set(paid).size).toBe(4);
     }
-    expect(launchMeters("RETURN", 0, at)).toBe(20);
-    expect(launchMeters("RETURN", 3, at)).toBe(80);
-    expect(launchMeters("QUICK", 0, at)).toBe(40);
+    expect(launchMeters("QUICK", 0, 40)).toBe(40);
   });
 
   it("lands on the nearest ledge, not below the lowest allowed and not on the finish", () => {

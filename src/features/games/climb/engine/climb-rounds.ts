@@ -1,7 +1,7 @@
 // When questions appear and what the answers are worth. Pure rules: the game server takes these over once rooms exist.
 
-/** START opens the climb, RETURN follows a fall to the ground, QUICK comes on a timer. */
-export type RoundKind = "START" | "RETURN" | "QUICK";
+/** START opens the climb, HEARTS follows the last lost heart, FALL stops a deep fall, QUICK comes on a timer. */
+export type RoundKind = "START" | "HEARTS" | "FALL" | "QUICK";
 
 export const ROUND = {
   questions: 3,
@@ -10,17 +10,22 @@ export const ROUND = {
   quickWarning: 5,
   /** A wrong question comes back after this many others. */
   requeueAfter: 3,
+  hearts: 3,
+  /** Seconds without harm after a blow, a round or a launch. */
+  safeSeconds: 1.5,
+  /** Falling this many meters below the last ledge opens a FALL round. */
+  deepFall: 12,
+  /** No right answer in a HEARTS round: one heart, and this many meters down. */
+  heartsDrop: 12,
 } as const;
 
 const START_METERS = [4, 12, 18, 24];
 const QUICK_METERS = [0, 6, 12, 20];
 
-/** Height in meters the player is launched to. Three wrong answers still bring back a quarter, so nobody is stuck at the bottom. */
-export function launchMeters(kind: RoundKind, correct: number, position: { peak: number; current: number }): number {
+/** Height in meters a START or QUICK round launches the player to. */
+export function launchMeters(kind: "START" | "QUICK", correct: number, current: number): number {
   const right = Math.min(ROUND.questions, Math.max(0, correct));
-  if (kind === "START") return START_METERS[right];
-  if (kind === "QUICK") return position.current + QUICK_METERS[right];
-  return position.peak * (0.25 + 0.25 * right);
+  return kind === "START" ? START_METERS[right] : current + QUICK_METERS[right];
 }
 
 /** Ledge nearest to the target: never below `lowest` and never the finish, which must be climbed. */

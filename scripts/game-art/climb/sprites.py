@@ -78,7 +78,71 @@ if 'props' in GROUPS:
         o = from_bm(bm, 'flag', flagm); o.modifiers.new('t', 'SOLIDIFY').thickness = .03; o.modifiers.new('s', 'SUBSURF').render_levels = 2
     def ground():
         ledge(-6.9, 6.9, 0, 1.5, M, 77, .02); P(-5.9, 2.3); P(-5.1, 1.5, 1.0); P(5.5, 2.1); P(4.7, 1.3, 1.0); P(6.2, 1.5, .6); lantern(-3.3, .45, 0, M); crystal((3.6, .4, 0), M, 2, 1.2)
+    # ---------- vat can map tuyet, may ban da, tim ----------
+    red = mat('red', '#E8283C', .28, coat=1); steel = mat('st', '#E3E9F5', .25, .85); coal = mat('coal', '#1B2033', .5); carrot = mat('car', '#FF7A1A', .6); lens = mat('lens', '#FF2A3D', .2, emit=1.6)
+    def rig(turn=0):
+        R = empty(); R.rotation_euler = (0, 0, math.radians(turn)); return R
+    def fence():
+        for i, x in enumerate((-.42, -.14, .14, .42)):
+            lean = (-.16, .1, -.08, .16)[i]; tube([(x, .1, .0), (x + lean * .5, .05, .34), (x + lean * .8, 0, .60), (x + lean, -.02, .80)], [.085, .08, .07, .004], M['wood'])
+        for z, t in ((.2, .05), (.42, -.06)): box((0, -.04, z), (1.2, .07, .1), M['wood2'], None, .025, (0, t, 0))
+        for x in (-.5, -.25, 0, .25, .5): tube([(x, -.05, .42), (x, -.16, .43), (x, -.3, .46)], [.05, .035, .003], steel)
+        blob([((x, -.06, .0), (.16, .24, .09)) for x in (-.5, -.25, 0, .25, .5)], M['snow'], .02, 5)
+    def snowman(throw):
+        R = rig(52)
+        for z, q in ((.38, .46), (.95, .33)): ball((0, 0, z), (q, q, q * .94), M['snow'], R)
+        for s in (-1, 1):
+            ball((s * .12, -.30, 1.03), (.04, .03, .05), coal, R); tube([(s * .19, -.28, 1.16), (s * .12, -.33, 1.14), (s * .05, -.33, 1.09)], .02, coal, R)
+        tube([(0, -.30, .96), (0, -.45, .95), (0, -.62, .93)], [.06, .045, .004], carrot, R)
+        for z in (.3, .52): ball((0, -.445 + abs(z - .38) * .12, z), .045, coal, R)
+        tube([(.27 * math.cos(t * math.tau / 12), .27 * math.sin(t * math.tau / 12), .70) for t in range(12)], .075, red, R, cyclic=True)
+        tube([(.16, -.24, .68), (.2, -.40, .52), (.22, -.44, .32)], [.07, .075, .06], red, R)
+        lathe([(.02, 0), (.36, 0), (.36, .04), (.24, .05), (.22, .34), (.02, .35)], M['iron'], R).location = (0, 0, 1.2)
+        tube([(.235 * math.cos(t * math.tau / 12), .235 * math.sin(t * math.tau / 12), 1.28) for t in range(12)], .035, red, R, cyclic=True)
+        up = [(-.28, 0, .74), (-.52, .06, 1.02), (-.50, .10, 1.38)] if throw else [(-.28, 0, .72), (-.52, -.1, .60), (-.60, -.36, .72)]
+        tube(up, [.045, .04, .03], M['wood2'], R); tube([(.28, 0, .72), (.5, -.05, .62), (.66, -.16, .42)], [.045, .04, .03], M['wood2'], R)
+        if throw: ball((-.50, .08, 1.5), .16, M['snow'], R)
+    def saw():
+        bm = bmesh.new(); n = 14; pts = []
+        for i in range(n): a = i * math.tau / n; pts += [(.31, a), (.43, a + .10), (.33, a + .34)]
+        f = bm.faces.new([bm.verts.new((q * math.cos(a), -.03, q * math.sin(a))) for q, a in pts]); e = bmesh.ops.extrude_face_region(bm, geom=[f])
+        bmesh.ops.translate(bm, vec=(0, .06, 0), verts=[v for v in e['geom'] if isinstance(v, bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = from_bm(bm, 'saw', steel, None, False); b = o.modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 2; b.limit_method = 'ANGLE'
+        for q, y, m in ((.2, -.05, red), (.1, -.09, goldm)): lathe([(.01, 0), (q, 0), (q * .9, .04), (.01, .045)], m).rotation_euler = (math.pi / 2, 0, 0); COL.objects[-1].location = (0, y, 0)
+    def emitter():
+        box((0, 0, .1), (.56, .5, .26), M['iron'], None, .06); lathe([(.02, .2), (.2, .2), (.17, .34), (.11, .36), (.02, .36)], steel); ball((0, 0, .36), (.1, .1, .06), lens)
+        for s in (-1, 1): ball((s * .18, -.26, .1), .035, lens)
+        blob([((s * .25, .02, -.0), (.16, .26, .08)) for s in (-1, 0, 1)], M['snow'], .02, 4)
+    def catapult():
+        for y in (-.28, .28):
+            box((0, y, .24), (1.5, .12, .14), M['wood'], None, .03)
+            tube([(-.28, y, .24), (0, y, .95)], .06, M['wood2']); tube([(.30, y, .24), (0, y, .95)], .06, M['wood2'])
+        tube([(0, -.36, .92), (0, .36, .92)], .06, M['iron'])
+        for x in (-.58, .58):
+            for y in (-.4, .4):
+                w = lathe([(.01, -.05), (.21, -.05), (.21, .05), (.01, .05)], M['wood2']); w.location = (x, y, .2); w.rotation_euler = (math.pi / 2, 0, 0); ball((x, y - .05, .2), .06, M['iron'])
+    def arm():  # truc quay o goc toa do, gau o dau trai
+        tube([(.5, 0, 0), (0, 0, 0), (-1.0, 0, 0)], [.085, .075, .055], M['wood']); stone((.55, 0, -.05), (.34, .34, .36), M['rock'], 5)
+        lathe([(.02, -.06), (.2, -.02), (.3, .12), (.26, .12), (.16, .02), (.02, 0)], M['iron']).location = (-1.08, 0, .04)
+    def heart():
+        bm = bmesh.new(); n = 64; half = []
+        def ring(q, side):
+            y = side * .30 * math.sqrt(max(0, 1 - q ** 2.4))
+            return [bm.verts.new((q * .46 * math.sin(a) ** 3, y, q * .0288 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) + .04)) for a in [(i + .5) * math.tau / n for i in range(n)]]
+        rs = [ring(q / 12, -1) for q in range(1, 12)] + [ring(1, 0)] + [ring(q / 12, 1) for q in range(11, 0, -1)]
+        for a, b in zip(rs, rs[1:]):
+            for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.faces.new(rs[0]); bm.faces.new(rs[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = from_bm(bm, 'heart', red); o.modifiers.new('s', 'SMOOTH').iterations = 4
+    def ice():
+        rnd = random.Random(9); x = -.78
+        while x < .7:
+            w = rnd.uniform(.3, .46); stone((x + w / 2, .1, -.17), (w * 1.08, 1.0, .34), M['ice'], rnd.random()); x += w
+        for x in (-.5, -.1, .3, .55): tube([(x, -.2, -.3), (x, -.2, -.44), (x + .01, -.2, -.62 - rnd.uniform(0, .16))], [.1, .07, .003], M['ice'])
+        blob([((x, .05, .0), (.17, .5, .06)) for x in (-.62, -.42, -.2, .05, .3, .52)], M['snow'], .02, 8)
     items = {
+        'fence': (2, 2, .3, fence), 'snowman': (2.6, 2.6, .8, lambda: snowman(False)), 'snowman-throw': (2.6, 2.6, .8, lambda: snowman(True)), 'snowball': (1, 1, 0, lambda: ball((0, 0, 0), .17, M['snow'])),
+        'saw': (1.2, 1.2, 0, saw), 'laser': (1.4, 1.4, .2, emitter), 'catapult': (2.4, 2.4, .5, catapult), 'catapult-arm': (3, 3, 0, arm), 'heart': (1.4, 1.4, 0, heart), 'ledge-ice': (3, 3, -.3, ice),
         'ground': (14.2, 5, .6, ground),
         'ledge-wide': (5.2, 5, -.1, lambda: (ledge(-1.8, 1.8, 0, 2.0, M, 34, .7), P(1.25, 1.8), P(.65, 1.2, 1.0), crystal((-1.35, .5, 0), M, 4, 1.2))),
         'ledge-lamp': (4.6, 4, -.1, lambda: (ledge(-1.5, 1.5, 0, 1.1, M, 55, .6), lantern(-.9, .5, 0, M), P(1.05, 1.1))),

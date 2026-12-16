@@ -1,13 +1,13 @@
 import * as Phaser from "phaser";
 
 import type { ClimbInput } from "@/features/games/climb/engine/climb-physics";
-import { TRIAL_LEVEL } from "@/features/games/climb/engine/climb-level";
+import { SNOW_MAP } from "@/features/games/climb/engine/climb-level";
 import { ClimbScene, VIEW, type ClimbEvents } from "@/features/games/climb/engine/climb-scene";
 
 export type ClimbGame = {
   press: (key: keyof ClimbInput, down: boolean) => void;
   restart: () => void;
-  /** Ends the round opened by `onRound`; returns the height the player is launched to, in meters. */
+  /** Ends the round opened by `onRound`; returns the height the player ends up at, in meters. */
   finishRound: (correct: number) => number;
   fps: () => number;
   destroy: () => void;
@@ -18,7 +18,7 @@ export function startClimb(parent: HTMLElement, events: ClimbEvents): ClimbGame 
   // Sharp on desktop, but never more pixels than the art has; weak phones stay at the base size.
   const wanted = (parent.clientWidth * window.devicePixelRatio) / VIEW.width;
   const renderScale = Math.min(1.5, Math.max(1, wanted));
-  const scene = new ClimbScene(TRIAL_LEVEL, renderScale, events);
+  const scene = new ClimbScene(SNOW_MAP, renderScale, events);
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent,
