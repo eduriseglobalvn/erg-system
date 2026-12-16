@@ -5,7 +5,7 @@ export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" |
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
-export type MapId = "snow" | "desert";
+export type MapId = "snow" | "desert" | "forest";
 
 export type ClimbMap = {
   id: MapId;
@@ -110,4 +110,47 @@ const DESERT_MAP: ClimbMap = {
   ],
 };
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: SNOW_MAP, desert: DESERT_MAP };
+/** 100 m of forest. The logs hang from the rocks of a higher ledge. */
+const FOREST_MAP: ClimbMap = {
+  id: "forest",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 780, 130),
+    at("ledge-lamp", 1080, 260),
+    at("ledge-small", 850, 390),
+    at("ledge-mid", 620, 520),
+    at("ledge-crack", 400, 650, { cracks: true }),
+    at("ledge-small", 180, 780),
+    at("ledge-crack", 400, 910, { cracks: true }),
+    at("ledge-wide", 680, 1040),
+    at("ledge-small", 920, 1170),
+    at("ledge-mid", 1130, 1300),
+    at("ledge-small", 900, 1430),
+    at("bridge", 670, 1560, { move: { range: 60, period: 5 } }),
+    at("ledge-mid", 430, 1690),
+    at("ledge-lamp", 170, 1820),
+    at("ledge-crack", 400, 1950, { cracks: true }),
+    at("ledge-small", 620, 2080),
+    at("ledge-mid", 850, 2210),
+    at("ledge-small", 1090, 2340),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 1205, 490), at("ledge-small", 80, 1010), at("ledge-small", 1205, 2010)],
+  hazards: [
+    { kind: "log", x: 905, h: 1015, length: 555, swing: 0.4, period: 4.4 },
+    { kind: "thrower", x: 1205, h: 490, facing: -1 },
+    { kind: "fence", x: 620, h: 520 },
+    { kind: "thrower", x: 80, h: 1010, facing: 1, phase: 1.6 },
+    { kind: "beam", x: 680, h: 1040 },
+    { kind: "log", x: 870, h: 2010, length: 500, swing: 0.45, period: 4 },
+    { kind: "fence", x: 430, h: 1690 },
+    { kind: "thrower", x: 1205, h: 2010, facing: -1 },
+    { kind: "beam", x: 850, h: 2210, phase: 1 },
+  ],
+  hearts: [
+    { x: 400, h: 1090 },
+    { x: 400, h: 2130 },
+  ],
+};
+
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: SNOW_MAP, desert: DESERT_MAP, forest: FOREST_MAP };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardHit, BEAM, beamState, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { crackState, hazardHit, BEAM, beamState, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -28,6 +28,15 @@ describe("climb hazards", () => {
     expect(hazardHit(saw, { x: 100, h: 180 }, 2)).not.toBeNull();
   });
 
+  it("a log swings to both sides and is lowest in the middle", () => {
+    const log = { kind: "log", x: 500, h: 600, length: 500, swing: 0.4, period: 4 } as const;
+    expect(logAt(log, 0)).toMatchObject({ x: 500, h: 100 });
+    expect(logAt(log, 1).x).toBeGreaterThan(650);
+    expect(logAt(log, 3).x).toBeLessThan(350);
+    expect(hazardHit(log, { x: 500, h: 40 }, 0)).not.toBeNull();
+    expect(hazardHit(log, { x: 500, h: 40 }, 1)).toBeNull();
+  });
+
   it("a thrower aims first, and only its ball hurts", () => {
     const thrower = { kind: "thrower", x: 100, h: 0, facing: 1 } as const;
     expect(throwerAt(thrower, 0.1)).toEqual({ armed: true, ball: null });
@@ -47,7 +56,7 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   it("fences, beams and throwers stand on a ledge", () => {
     const ledges = [...map.path, ...map.side];
     for (const hazard of map.hazards) {
-      if (hazard.kind === "saw" || hazard.kind === "boulder") continue;
+      if ("to" in hazard || hazard.kind === "log") continue;
       expect(ledges.some((ledge) => ledge.h === hazard.h && Math.abs(ledge.x - hazard.x) < ledge.half)).toBe(true);
     }
   });

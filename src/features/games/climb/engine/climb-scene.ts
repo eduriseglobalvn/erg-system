@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardHit, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { BEAM, beamState, crackState, hazardHit, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { PIXELS_PER_METER, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
 import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
@@ -449,6 +449,16 @@ export class ClimbScene extends Phaser.Scene {
 
   private addHazard(hazard: Hazard) {
     const { x, h } = hazard;
+    if (hazard.kind === "log") {
+      const rope = this.add.tileSprite(x, -h, this.textures.get("rope").getSourceImage().width, hazard.length / ART_SCALE, "rope").setOrigin(0.5, 0).setScale(ART_SCALE).setDepth(DEPTH.rope);
+      const wood = this.prop("log", x, h);
+      this.hazardViews.push(() => {
+        const spot = logAt(hazard, this.clock);
+        rope.setRotation(-spot.angle);
+        wood.setPosition(spot.x, -spot.h).setRotation(-spot.angle);
+      });
+      return;
+    }
     if (hazard.kind === "boulder") {
       const rock = this.prop("boulder", x, h);
       this.hazardViews.push(() => {
@@ -469,15 +479,16 @@ export class ClimbScene extends Phaser.Scene {
     if (hazard.kind === "beam") {
       this.prop("beam", x, h);
       const beam = this.add.image(x, -h - BEAM.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
-      const flames = this.skin.beam.flames
+      const { spray } = this.skin.beam;
+      const drops = spray
         ? this.add
-            .particles(x, -h - BEAM.foot, "dot", { tint: [0xffd23f, 0xff8a1f, 0xff4a12], blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
+            .particles(x, -h - BEAM.foot, "dot", { tint: spray, blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
             .setDepth(DEPTH.front)
         : null;
       this.hazardViews.push(() => {
         const state = beamState(hazard, this.clock);
         const pulse = 0.85 + 0.15 * Math.sin(this.clock * 40);
-        if (flames) flames.emitting = state === "on";
+        if (drops) drops.emitting = state === "on";
         beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? 46 * pulse : 10, BEAM.length - BEAM.foot);
       });
       return;

@@ -58,7 +58,7 @@ function HoldButton({ label, input, onHold, children }: HoldButtonProps) {
   );
 }
 
-const MAP_NAMES: Record<MapId, string> = { snow: "Núi tuyết", desert: "Sa mạc" };
+const MAP_NAMES: Record<MapId, string> = { snow: "Núi tuyết", desert: "Sa mạc", forest: "Rừng" };
 
 // Above the TanStack devtools button, which would cover the left arrow on phones.
 const stageSx = { position: "fixed", inset: 0, zIndex: 100001, overflow: "hidden", bgcolor: "grey.900", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" } as const;
@@ -69,7 +69,7 @@ export default function PreviewClimb() {
   return (
     <Box sx={{ ...stageSx, display: "grid", placeContent: "center", gap: 2, p: 2 }}>
       <Typography variant="h5" component="h1" sx={{ color: "common.white", textAlign: "center" }}>Chọn map</Typography>
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 320px))", gap: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 300px))", gap: 2 }}>
         {(Object.keys(MAP_NAMES) as MapId[]).map((id) => (
           <ButtonBase key={id} onClick={() => setMap(id)} sx={{ ...gamePanelSx, display: "block", overflow: "hidden", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "warning.main" } }}>
             <Box component="img" src={artUrl(id, "backdrop")} alt="" sx={{ display: "block", width: "100%", aspectRatio: "16 / 10", objectFit: "cover", objectPosition: "bottom" }} />

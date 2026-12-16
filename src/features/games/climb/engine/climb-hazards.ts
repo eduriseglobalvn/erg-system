@@ -7,7 +7,9 @@ export type Hazard =
   | (Spot & { kind: "fence" })
   /** Shuttles between its spot and `to`. */
   | (Spot & { kind: "saw" | "boulder"; to: Spot; period: number })
-  /** Laser or fire that shoots straight up from the spot. */
+  /** Swings on a rope from its spot, `swing` radians to each side. */
+  | (Spot & { kind: "log"; length: number; swing: number; period: number })
+  /** Laser, fire or water that shoots straight up from the spot. */
   | (Spot & { kind: "beam"; phase?: number })
   /** Snowman, statue... Only the ball hurts, not the one who throws it. */
   | (Spot & { kind: "thrower"; facing: 1 | -1; phase?: number });
@@ -24,6 +26,11 @@ const cycle = (time: number, period: number, phase = 0) => (((time + phase) % pe
 export function sawAt(saw: Extract<Hazard, { to: Spot }>, time: number): Spot {
   const t = (1 - Math.cos((time / saw.period) * Math.PI * 2)) / 2;
   return { x: saw.x + (saw.to.x - saw.x) * t, h: saw.h + (saw.to.h - saw.h) * t };
+}
+
+export function logAt(log: Extract<Hazard, { kind: "log" }>, time: number): Spot & { angle: number } {
+  const angle = log.swing * Math.sin((time / log.period) * Math.PI * 2);
+  return { x: log.x + Math.sin(angle) * log.length, h: log.h - Math.cos(angle) * log.length, angle };
 }
 
 export function beamState(beam: Extract<Hazard, { kind: "beam" }>, time: number): "off" | "warn" | "on" {
@@ -58,6 +65,10 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
     case "boulder": {
       const saw = sawAt(hazard, time);
       return ballHits(climber, saw, SAW_RADIUS) ? saw : null;
+    }
+    case "log": {
+      const log = logAt(hazard, time);
+      return ballHits(climber, log, SAW_RADIUS) ? log : null;
     }
     case "beam":
       return beamState(hazard, time) === "on" && boxHits(climber, hazard.x, BEAM.half, hazard.h + BEAM.foot, hazard.h + BEAM.length) ? hazard : null;
