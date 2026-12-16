@@ -25,6 +25,7 @@ export const classLogText = {
   confirmed: "Đã xác nhận",
   pending: "Chờ xác nhận",
   notTaught: "Chưa dạy",
+  notStarted: "Chưa đến giờ tiết",
   backfilled: "Nhập bù · không tính nợ",
   unsigned: "Chưa kí",
   noAbsent: "—",
@@ -102,7 +103,7 @@ const errorTexts: Record<LessonLogErrorKind, string> = {
   MONTH_CLOSED: "Tháng đã chốt, không sửa được.",
   NOT_TEACHER_OF_PERIOD: "Bạn không dạy tiết này nên không sửa được.",
   ACTUAL_PERIOD_OUT_OF_RANGE: "Tiết thực tế nằm ngoài khung chương trình.",
-  PERIOD_NOT_HAPPENED: "Tiết này chưa diễn ra nên chưa điểm danh được.",
+  PERIOD_NOT_HAPPENED: "Tiết này chưa bắt đầu nên chưa điểm danh, chưa ghi sổ được.",
 };
 
 export function lessonLogErrorText(error: unknown) {

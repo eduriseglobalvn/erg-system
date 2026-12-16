@@ -12,8 +12,10 @@ export type PeriodGroup = {
   periods: ClassLogPeriod[];
   confirmed: boolean;
   late: boolean;
-  /** No period of this event has happened yet: reportable, but attendance is not available. */
+  /** No period of this event has ended yet. */
   upcoming: boolean;
+  /** The lesson has begun: it can be reported only from then on. */
+  started: boolean;
   /** The timetable received the event only after its day: nothing is owed for it. */
   backfilled: boolean;
 };
@@ -22,14 +24,14 @@ export type DayDot = "ok" | "late" | "miss" | "none";
 
 /**
  * Periods grouped by event and day, in time order. A group keeps all its periods; one with none
- * happened yet is `upcoming` (reportable, no attendance).
+ * ended yet is `upcoming`.
  */
 export function groupPeriods(week: ClassLogWeek): PeriodGroup[] {
   const groups = new Map<string, PeriodGroup>();
   for (const day of [...week.days].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const p of [...day.periods].sort((a, b) => a.periodNo - b.periodNo)) {
       const key = `${p.eventId}|${p.date}`;
-      const group = groups.get(key) ?? { key, date: p.date, className: p.className, subjectName: p.subjectName, periods: [], confirmed: true, late: false, upcoming: true, backfilled: true };
+      const group = groups.get(key) ?? { key, date: p.date, className: p.className, subjectName: p.subjectName, periods: [], confirmed: true, late: false, upcoming: true, started: p.started, backfilled: true };
       group.upcoming &&= !p.happened;
       group.backfilled &&= p.backfilled;
       group.periods.push(p);

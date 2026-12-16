@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { todayInput } from "@/domain/formatters/format-date";
+
 import { classLogQueryKeys } from "../api/class-log-query-keys";
 import { confirmLessonLogWeek, loadChanges, loadClassWeek, loadCurriculum, loadSchoolWeekNo, loadTeacherWeek } from "../api/class-log-api";
 import { lessonLogErrorText } from "../domain/class-log-copy";
@@ -10,6 +12,8 @@ export const useTeacherWeek = (weekStart: string, session: string, status: strin
     queryKey: classLogQueryKeys.teacherWeek(weekStart, session, status),
     queryFn: ({ signal }) => loadTeacherWeek({ weekStart, session, status }, signal),
     staleTime: 15_000,
+    // A lesson of today unlocks when it begins, also on a screen left open.
+    refetchInterval: ({ state }) => state.data?.days.some((day) => day.periods.some((p) => !p.started && p.date === todayInput())) ? 60_000 : false,
   });
 
 export const useClassWeek = (classId: string, weekStart: string) =>
