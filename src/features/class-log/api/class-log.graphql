@@ -15,6 +15,7 @@ fragment ClassLogPeriodFields on LessonLogPeriod {
   status
   late
   happened
+  started
   version
   curriculumPeriodCount
   extraPeriods

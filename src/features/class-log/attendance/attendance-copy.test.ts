@@ -15,7 +15,7 @@ describe("countLabel", () => {
 describe("attendanceErrorMessage", () => {
   it("explains a period that has not happened yet", () => {
     const error = new ApiClientError("x", "GRAPHQL_ERROR", 200, [{ extensions: { code: "PERIOD_NOT_HAPPENED" } }]);
-    expect(attendanceErrorMessage(error)).toBe("Tiết này chưa diễn ra nên chưa điểm danh được.");
+    expect(attendanceErrorMessage(error)).toBe("Tiết này chưa bắt đầu nên chưa điểm danh, chưa ghi sổ được.");
     expect(attendanceErrorMessage(new Error("boom"))).toBe("Chưa lưu được điểm danh. Thử lại sau.");
   });
 });
