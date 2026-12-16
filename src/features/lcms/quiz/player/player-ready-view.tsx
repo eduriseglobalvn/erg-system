@@ -114,7 +114,7 @@ export function PlayerReadyView({
 
   const rankTarget = quizRankTarget(rt, portableOffline);
   const saveIndicator = <><QuizRankChip target={rankTarget} questionCount={questions.length} /><PlayerSaveIndicator online={network.online} sync={draftSync} /></>;
-  const rankResult = rankTarget ? <QuizRankResult target={rankTarget} /> : isSelfPracticeRun(rt, portableOffline) ? <QuizSelfPracticeXpNote /> : null;
+  const rankResult = rankTarget ? <QuizRankResult target={rankTarget} startedAt={readySession.serverStartedAt ?? readySession.startedAt} /> : isSelfPracticeRun(rt, portableOffline) ? <QuizSelfPracticeXpNote /> : null;
   const footerMessage = buildFooterMessage({ reviewingAttempt, submitFailed, allQuestionsAnswered, isTrainingMode });
 
   const questionBody = (
