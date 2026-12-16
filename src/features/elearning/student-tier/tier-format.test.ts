@@ -19,7 +19,7 @@ describe("XP formatting", () => {
     expect(reasonLabel({ reason: "ACCURACY", delta: 45 })).toBe("Làm đúng +45");
     expect(reasonLabel({ reason: "SPEED", delta: 6 })).toBe("Làm nhanh +6");
     expect(reasonLabel({ reason: "ON_TIME", delta: 10 })).toBe("Nộp đúng hạn +10");
-    expect(reasonLabel({ reason: "REDO", delta: -7 })).toBe("Làm lại: chỉ cộng phần điểm tăng thêm −7");
+    expect(reasonLabel({ reason: "REDO", delta: -7 })).toBe("Làm lại: tính 90% XP −7");
     expect(reasonLabel({ reason: "SEASON_RESET", delta: 0 })).toBe("Sang mùa mới");
     expect(reasonLabel({ reason: "SEASON_RESET", delta: -40 })).toBe("Reset mùa: trừ XP −40");
     expect(reasonLabel({ reason: "PLACEMENT_DONE", delta: 0 })).toBe("Kết quả xếp hạng đầu mùa");

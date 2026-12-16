@@ -58,7 +58,7 @@ const REASON_NAMES: Record<string, string> = {
   LATE: "Nộp trễ",
   RUSHED: "Nộp vội",
   MISSED: "Bỏ bài",
-  REDO: "Làm lại: chỉ cộng phần điểm tăng thêm",
+  REDO: "Làm lại: tính 90% XP",
   PET_BONUS: "Thưởng PET",
   PRACTICE: "Tự ôn",
   SEASON_RESET: "Sang mùa mới",

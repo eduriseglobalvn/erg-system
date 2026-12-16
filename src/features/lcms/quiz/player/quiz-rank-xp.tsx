@@ -2,8 +2,8 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import type { PlayerRuntime } from "./use-player-runtime";
 
@@ -11,6 +11,7 @@ import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
 import { divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { loadAssignmentRankChanges, loadAssignmentXpPreview, loadMyRank, studentRankKeys, type MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
+import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { TierProgress } from "@/features/elearning/student-tier/components/tier-parts";
 import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep, reasonLabel } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -118,27 +119,49 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
             </Box>
           </Box>
         ) : (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Bạn đã nộp bài này. Lần làm lại chỉ cộng XP cho phần điểm tăng thêm so với lần cao nhất: nhiều nhất ${formatLpDelta(xp.maxXp)} XP.`}</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Bạn đã nộp bài này. Làm lại được nhiều nhất ${formatLpDelta(xp.maxXp)} XP.`}</Typography>
         )}
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>Làm lại chỉ cộng XP cho phần điểm tăng thêm. Thẻ này không cho biết câu nào đúng hay sai.</Typography>
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>{REDO_RULE} Thẻ này không cho biết câu nào đúng hay sai.</Typography>
       </Popover>
     </>
   );
 }
 
-/** RankV2Result: the XP this hand-in earned (rank ledger of the assignment) and where it leaves the student's tier. */
-export function QuizRankResult({ target }: { target: QuizRankTarget }) {
+const REDO_RULE = "Làm lại chỉ được cộng XP khi điểm cao hơn lần tốt nhất.";
+/** The backend writes the XP just after the hand-in is saved: look again this often, for this long. */
+const XP_POLL_MS = 2_000;
+const XP_POLL_FOR_MS = 30_000;
+
+/**
+ * RankV2Result: the XP this hand-in earned and where it leaves the student's tier. The ledger holds every hand-in of the
+ * assignment; only the rows since `startedAt` (server start of this attempt) are this one's.
+ */
+export function QuizRankResult({ target, startedAt }: { target: QuizRankTarget; startedAt: string }) {
+  const queryClient = useQueryClient();
+  const [openedAt] = useState(() => Date.now());
+  const thisHandIn = (change: { at: string }) => Date.parse(change.at) >= Date.parse(startedAt);
   const mine = useRank(target);
   const changes = useQuery({
     enabled: Boolean(target),
     queryKey: studentRankKeys.assignmentChanges(target?.accountId ?? "", target?.assignmentId ?? ""),
     queryFn: ({ signal }) => loadAssignmentRankChanges(target?.assignmentId ?? "", signal),
+    refetchInterval: ({ state }) => (state.data?.some(thisHandIn) || Date.now() - openedAt > XP_POLL_FOR_MS ? false : XP_POLL_MS),
     retry: false,
   });
+  const accountId = target?.accountId;
+  const landed = changes.data?.some(thisHandIn) ?? false;
+  // The refetch at hand-in can run before the XP is written: load the rank again once it is.
+  useEffect(() => {
+    if (!landed || !accountId) return;
+    for (const queryKey of [studentRankKeys.mine(accountId), studentRankKeys.board(accountId), studentRankKeys.master(accountId), studentPetKeys.root, ["class-leaderboard", "student", accountId]]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [accountId, landed, queryClient]);
   if (!target || !mine.data || !changes.data) return null;
   const { tier, cap, emblem, name } = rankOf(mine.data);
-  const total = changes.data.reduce((sum, change) => sum + change.delta, 0);
-  const reasons = changes.data.flatMap((change) => change.reasons);
+  const earned = changes.data.filter(thisHandIn);
+  const total = earned.reduce((sum, change) => sum + change.delta, 0);
+  const reasons = earned.flatMap((change) => change.reasons);
   return (
     <Box data-design="RankV2Result" sx={{ border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, p: 2 }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
@@ -150,7 +173,7 @@ export function QuizRankResult({ target }: { target: QuizRankTarget }) {
           </Box>
           {cap === null ? null : <TierProgress tier={tier} value={lpProgress(mine.data.lp, tier)} height={6} />}
         </Box>
-        {changes.data.length ? (
+        {earned.length ? (
           <Typography variant="h6" sx={{ color: total < 0 ? t.color.danger : t.color.success, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{`${formatLpDelta(total)} XP`}</Typography>
         ) : null}
       </Box>
@@ -162,8 +185,13 @@ export function QuizRankResult({ target }: { target: QuizRankTarget }) {
           })}
         </Box>
       ) : (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>XP của bài này đang được tính, sẽ hiện ở đây sau ít phút.</Typography>
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          {changes.data.length ? `${REDO_RULE} Nếu lần này cao hơn, XP sẽ hiện ở đây sau ít giây.` : "XP của bài này đang được tính, sẽ hiện ở đây sau ít phút."}
+        </Typography>
       )}
+      {earned.length && mine.data.inSeries ? (
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>Bạn đang trong chuỗi thăng hạng: XP giữ ở mức đầy cho đến khi xong chuỗi.</Typography>
+      ) : null}
     </Box>
   );
 }
