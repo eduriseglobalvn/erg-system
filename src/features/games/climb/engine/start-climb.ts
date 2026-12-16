@@ -1,0 +1,39 @@
+import * as Phaser from "phaser";
+
+import type { ClimbInput } from "@/features/games/climb/engine/climb-physics";
+import { TRIAL_LEVEL } from "@/features/games/climb/engine/climb-level";
+import { ClimbScene, VIEW, type ClimbEvents } from "@/features/games/climb/engine/climb-scene";
+
+export type ClimbGame = {
+  press: (key: keyof ClimbInput, down: boolean) => void;
+  restart: () => void;
+  fps: () => number;
+  destroy: () => void;
+};
+
+/** The only door between the LMS and the game engine. */
+export function startClimb(parent: HTMLElement, events: ClimbEvents): ClimbGame {
+  // Sharp on desktop, but never more pixels than the art has; weak phones stay at the base size.
+  const wanted = (parent.clientWidth * window.devicePixelRatio) / VIEW.width;
+  const renderScale = Math.min(1.5, Math.max(1, wanted));
+  const scene = new ClimbScene(TRIAL_LEVEL, renderScale, events);
+  const game = new Phaser.Game({
+    type: Phaser.WEBGL,
+    parent,
+    width: Math.round(VIEW.width * renderScale),
+    height: Math.round(VIEW.height * renderScale),
+    transparent: false,
+    banner: false,
+    audio: { noAudio: true },
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene,
+  });
+  return {
+    press: (key, down) => {
+      scene.touch[key] = down;
+    },
+    restart: () => scene.restart(),
+    fps: () => Math.round(game.loop.actualFps),
+    destroy: () => game.destroy(true),
+  };
+}
