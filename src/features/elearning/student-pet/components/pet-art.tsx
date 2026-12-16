@@ -4,7 +4,7 @@ import { moodMotion, PET_SPECIES, type PetMood, type PetMotion, SHOP_ITEMS, spec
 
 const BASE = `${import.meta.env.BASE_URL}pets`;
 
-type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; worn?: readonly string[] };
+type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; worn?: readonly string[]; egg?: string | null };
 
 // The renders stand low and right of the frame's centre (headroom for jumps, a shadow to the right); measured on the
 // opaque box of the idle frames: egg centre at 55% / 60% of the frame, PETs at about 56% / 63%. Shift back to centre.
@@ -16,6 +16,15 @@ const WEAR_ORIGIN = "50% 88%";
 const LAYERS = ["body", "neck", "face", "hat"];
 const layer = { display: "block", width: "100%", height: "100%", objectFit: "contain" } as const;
 
+/** An egg by its art folder ("lua_A", "random"; null: the first egg), resting or cracking open. */
+export function EggFigure({ egg, size, hatching = false }: { egg: string | null; size: number; hatching?: boolean }) {
+  return (
+    <Box sx={{ width: size, height: size, flex: "none", transform: CENTER.egg }}>
+      <Box component="img" src={`${BASE}/egg/${egg ? `${egg}/` : ""}${hatching && egg ? "hatch" : "idle"}.webp`} alt="Quả trứng" draggable={false} loading="lazy" decoding="async" sx={layer} />
+    </Box>
+  );
+}
+
 /**
  * The egg before the hatch; after it the species at its stage, playing one motion (the mood's when none is given),
  * with the worn items on top: the same frame, stage and motion, so they move with the PET.
@@ -23,18 +32,19 @@ const layer = { display: "block", width: "100%", height: "100%", objectFit: "con
  * shortcut: animated WebP cannot be paused for prefers-reduced-motion and no still frames are rendered yet; add stills when they are.
  * shortcut: a worn layer is its own animation and can start a few frames off the PET on a slow network; bake outfits into one file if it shows.
  */
-export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, worn = [] }: Props) {
+export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, worn = [], egg = null }: Props) {
+  if (!hatched) return <EggFigure egg={egg} size={size} />;
   // An unknown or not yet chosen species shows as the common owl.
   const key = PET_SPECIES.find((s) => s.key === species)?.key ?? "cu";
   const step = Math.min(6, Math.max(1, stage));
   const file = `s${step}/${motion ?? moodMotion(mood)}.webp`;
-  const items = hatched ? SHOP_ITEMS.filter((i) => worn.includes(i.key)).sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot)) : [];
+  const items = SHOP_ITEMS.filter((i) => worn.includes(i.key)).sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot));
   return (
-    <Box sx={{ position: "relative", width: size, height: size, flex: "none", transform: hatched ? CENTER.pet : CENTER.egg, filter: mood === "sad" ? "saturate(.45)" : undefined }}>
+    <Box sx={{ position: "relative", width: size, height: size, flex: "none", transform: CENTER.pet, filter: mood === "sad" ? "saturate(.45)" : undefined }}>
       <Box
         component="img"
-        src={hatched ? `${BASE}/${key}/${file}` : `${BASE}/egg/idle.webp`}
-        alt={hatched ? `${speciesName(key)}, giai đoạn ${STAGE_NAMES[step - 1]}` : "Quả trứng đang ấp"}
+        src={`${BASE}/${key}/${file}`}
+        alt={`${speciesName(key)}, giai đoạn ${STAGE_NAMES[step - 1]}`}
         draggable={false}
         loading="lazy"
         decoding="async"
