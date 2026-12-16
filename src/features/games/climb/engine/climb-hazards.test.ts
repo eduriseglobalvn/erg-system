@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardHit, LASER, laserState, sawAt, snowmanAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
-import { SNOW_MAP } from "@/features/games/climb/engine/climb-level";
+import { crackState, hazardHit, BEAM, beamState, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
+import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
 describe("climb hazards", () => {
   it("a fence hurts on the ground and can be jumped", () => {
@@ -11,12 +12,12 @@ describe("climb hazards", () => {
     expect(hazardHit(fence, { x: 600, h: 100 }, 0)).toBeNull();
   });
 
-  it("a laser warns before it burns", () => {
-    const laser = { kind: "laser", x: 500, h: 0 } as const;
-    expect(laserState(laser, 0)).toBe("off");
-    expect(laserState(laser, LASER.off + 0.1)).toBe("warn");
-    expect(hazardHit(laser, { x: 500, h: 0 }, LASER.off + 0.1)).toBeNull();
-    expect(hazardHit(laser, { x: 500, h: 0 }, LASER.off + LASER.warn + 0.1)).not.toBeNull();
+  it("a beam warns before it burns", () => {
+    const beam = { kind: "beam", x: 500, h: 0 } as const;
+    expect(beamState(beam, 0)).toBe("off");
+    expect(beamState(beam, BEAM.off + 0.1)).toBe("warn");
+    expect(hazardHit(beam, { x: 500, h: 0 }, BEAM.off + 0.1)).toBeNull();
+    expect(hazardHit(beam, { x: 500, h: 0 }, BEAM.off + BEAM.warn + 0.1)).not.toBeNull();
   });
 
   it("a saw shuttles between its two ends", () => {
@@ -27,12 +28,12 @@ describe("climb hazards", () => {
     expect(hazardHit(saw, { x: 100, h: 180 }, 2)).not.toBeNull();
   });
 
-  it("a snowman aims first, and only its ball hurts", () => {
-    const snowman = { kind: "snowman", x: 100, h: 0, facing: 1 } as const;
-    expect(snowmanAt(snowman, 0.1)).toEqual({ armed: true, ball: null });
-    const { ball } = snowmanAt(snowman, 1.2);
-    expect(hazardHit(snowman, { x: ball!.x, h: ball!.h - 60 }, 1.2)).toEqual(ball);
-    expect(hazardHit(snowman, { x: 100, h: 0 }, 1.2)).toBeNull();
+  it("a thrower aims first, and only its ball hurts", () => {
+    const thrower = { kind: "thrower", x: 100, h: 0, facing: 1 } as const;
+    expect(throwerAt(thrower, 0.1)).toEqual({ armed: true, ball: null });
+    const { ball } = throwerAt(thrower, 1.2);
+    expect(hazardHit(thrower, { x: ball!.x, h: ball!.h - 60 }, 1.2)).toEqual(ball);
+    expect(hazardHit(thrower, { x: 100, h: 0 }, 1.2)).toBeNull();
   });
 
   it("a cracked ledge shakes, breaks and grows back", () => {
@@ -40,12 +41,21 @@ describe("climb hazards", () => {
   });
 });
 
-describe("snow map", () => {
-  it("fences, lasers and snowmen stand on a ledge", () => {
-    const ledges = [...SNOW_MAP.path, ...SNOW_MAP.side];
-    for (const hazard of SNOW_MAP.hazards) {
-      if (hazard.kind === "saw") continue;
+describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
+  const map = CLIMB_MAPS[id];
+
+  it("fences, beams and throwers stand on a ledge", () => {
+    const ledges = [...map.path, ...map.side];
+    for (const hazard of map.hazards) {
+      if (hazard.kind === "saw" || hazard.kind === "boulder") continue;
       expect(ledges.some((ledge) => ledge.h === hazard.h && Math.abs(ledge.x - hazard.x) < ledge.half)).toBe(true);
+    }
+  });
+
+  it("has a picture for everything on it", () => {
+    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[])) {
+      expect(SKINS[id].art[key], key).toBeDefined();
+      expect(artUrl(id, key)).toContain(key);
     }
   });
 });

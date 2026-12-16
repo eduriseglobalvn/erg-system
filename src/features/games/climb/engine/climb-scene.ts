@@ -1,31 +1,11 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import art from "@/features/games/climb/assets/art.json";
-import backdropUrl from "@/features/games/climb/assets/backdrop.webp";
-import bridgeUrl from "@/features/games/climb/assets/bridge.webp";
-import catapultArmUrl from "@/features/games/climb/assets/catapult-arm.webp";
-import catapultUrl from "@/features/games/climb/assets/catapult.webp";
-import fenceUrl from "@/features/games/climb/assets/fence.webp";
-import groundUrl from "@/features/games/climb/assets/ground.webp";
-import heartUrl from "@/features/games/climb/assets/heart.webp";
-import knightUrl from "@/features/games/climb/assets/knight.webp";
-import laserUrl from "@/features/games/climb/assets/laser.webp";
-import ledgeIceUrl from "@/features/games/climb/assets/ledge-ice.webp";
-import ledgeLampUrl from "@/features/games/climb/assets/ledge-lamp.webp";
-import ledgeMidUrl from "@/features/games/climb/assets/ledge-mid.webp";
-import ledgeSmallUrl from "@/features/games/climb/assets/ledge-small.webp";
-import ledgeWideUrl from "@/features/games/climb/assets/ledge-wide.webp";
-import ropeUrl from "@/features/games/climb/assets/rope.webp";
-import sawUrl from "@/features/games/climb/assets/saw.webp";
-import snowballUrl from "@/features/games/climb/assets/snowball.webp";
-import snowmanThrowUrl from "@/features/games/climb/assets/snowman-throw.webp";
-import snowmanUrl from "@/features/games/climb/assets/snowman.webp";
-import summitUrl from "@/features/games/climb/assets/summit.webp";
-import { crackState, hazardHit, LASER, laserState, sawAt, snowmanAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
-import { PIXELS_PER_METER, type ClimbMap, type LevelPlatform, type PlatformArt } from "@/features/games/climb/engine/climb-level";
+import { BEAM, beamState, crackState, hazardHit, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { PIXELS_PER_METER, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
 import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
 export const VIEW = { width: 1280, height: 720 } as const;
 
@@ -45,8 +25,6 @@ type Flight = { fromX: number; fromH: number; viaX: number; viaH: number; load: 
 
 /** The art is exported at 1.5 px per game pixel. */
 const ART_SCALE = 1 / 1.5;
-const PLATFORM_URLS: Record<PlatformArt, string> = { ground: groundUrl, "ledge-wide": ledgeWideUrl, "ledge-lamp": ledgeLampUrl, "ledge-mid": ledgeMidUrl, "ledge-small": ledgeSmallUrl, "ledge-ice": ledgeIceUrl, bridge: bridgeUrl, summit: summitUrl };
-const PROP_URLS = { fence: fenceUrl, saw: sawUrl, laser: laserUrl, snowman: snowmanUrl, "snowman-throw": snowmanThrowUrl, snowball: snowballUrl, catapult: catapultUrl, "catapult-arm": catapultArmUrl, heart: heartUrl };
 const DEPTH = { backdrop: 0, rope: 1, ledge: 2, shadow: 3, prop: 4, player: 5, front: 6, puff: 7, snow: 8 } as const;
 /** Pivot of the arm above the ground, the arm's length to its bowl and its angles, at the drawn scale. */
 const CATAPULT = { scale: 1.3, pivot: 123, arm: 140, loaded: 0.6, fired: 0.95, swing: 0.16 } as const;
@@ -104,6 +82,7 @@ export class ClimbScene extends Phaser.Scene {
   private keys: Record<"left" | "right" | "a" | "d" | "jump" | "up" | "w", Phaser.Input.Keyboard.Key> | null = null;
 
   private readonly map: ClimbMap;
+  private readonly skin: (typeof SKINS)[ClimbMap["id"]];
   /** Every ledge to stand on: the path first, so path indexes are valid here too. */
   private readonly level: readonly LevelPlatform[];
   private readonly pathHeights: readonly number[];
@@ -114,6 +93,7 @@ export class ClimbScene extends Phaser.Scene {
   constructor(map: ClimbMap, renderScale: number, listeners: ClimbEvents) {
     super("climb");
     this.map = map;
+    this.skin = SKINS[map.id];
     this.level = [...map.path, ...map.side];
     this.pathHeights = map.path.map((ledge) => ledge.h);
     this.summit = map.path.length - 1;
@@ -122,10 +102,9 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image("backdrop", backdropUrl);
-    this.load.image("rope", ropeUrl);
-    this.load.spritesheet("knight", knightUrl, { frameWidth: art.knight.w, frameHeight: art.knight.h });
-    for (const [key, url] of Object.entries({ ...PLATFORM_URLS, ...PROP_URLS })) this.load.image(key, url);
+    const { knight, ...pictures } = this.skin.art;
+    for (const key of ["backdrop", "rope", ...Object.keys(pictures)]) this.load.image(key, artUrl(this.map.id, key));
+    this.load.spritesheet("knight", artUrl(this.map.id, "knight"), { frameWidth: knight.w, frameHeight: knight.h });
   }
 
   create() {
@@ -141,17 +120,18 @@ export class ClimbScene extends Phaser.Scene {
 
     this.anims.create({ key: "run", frames: this.anims.generateFrameNumbers("knight", { start: 0, end: 11 }), frameRate: 22, repeat: -1 });
     this.anims.create({ key: "idle", frames: this.anims.generateFrameNumbers("knight", { start: 12, end: 19 }), frameRate: 8, repeat: -1 });
-    this.shadow = this.add.image(0, 0, "dot").setTint(0x2a3766).setDepth(DEPTH.shadow);
+    this.shadow = this.add.image(0, 0, "dot").setTint(this.skin.shadow).setDepth(DEPTH.shadow);
     this.player = this.add.sprite(0, 0, "knight", 12).setScale(ART_SCALE).setDepth(DEPTH.player);
     this.bubble = this.add.image(0, 0, "dot").setTint(0x7fd4ff).setScale(2.9).setAlpha(0.28).setDepth(DEPTH.front);
     this.puffs = this.add
-      .particles(0, 0, "dot", { speed: { min: 40, max: 150 }, angle: { min: 195, max: 345 }, gravityY: 260, lifespan: { min: 260, max: 520 }, scale: { start: 0.32, end: 0 }, alpha: { start: 0.95, end: 0 }, emitting: false })
+      .particles(0, 0, "dot", { tint: this.skin.dust, speed: { min: 40, max: 150 }, angle: { min: 195, max: 345 }, gravityY: 260, lifespan: { min: 260, max: 520 }, scale: { start: 0.32, end: 0 }, alpha: { start: 0.95, end: 0 }, emitting: false })
       .setDepth(DEPTH.puff);
 
     for (let i = 0; i < SNOWFLAKES; i += 1) {
       const near = Math.random() ** 2;
       const image = this.add.image(Math.random() * VIEW.width, Math.random() * VIEW.height, "dot").setScale(0.07 + near * 0.16).setAlpha(0.45 + Math.random() * 0.45).setDepth(DEPTH.snow);
-      this.flakes.push({ image, speed: 55 + near * 130, drift: -14 - near * 40 });
+      image.setTint(this.skin.dust);
+      this.flakes.push({ image, speed: (55 + near * 130) * this.skin.wind.down, drift: (14 + near * 40) * this.skin.wind.side });
     }
 
     this.keys = (this.input.keyboard?.addKeys({ left: "LEFT", right: "RIGHT", a: "A", d: "D", jump: "SPACE", up: "UP", w: "W" }) ?? null) as typeof this.keys;
@@ -230,7 +210,7 @@ export class ClimbScene extends Phaser.Scene {
     const { body, arm } = this.catapult;
     const x = bowlX + direction * CATAPULT.arm * Math.cos(CATAPULT.loaded);
     body.setPosition(x, -h).setFlipX(direction < 0);
-    const { w, ox } = art["catapult-arm"];
+    const { w, ox } = this.skin.art["catapult-arm"];
     arm.setPosition(x, -h - CATAPULT.pivot).setFlipX(direction < 0).setOrigin(direction < 0 ? 1 - ox / w : ox / w, arm.originY);
     Object.assign(this.catapult, { direction, firedFor: 0 });
     return h + CATAPULT.pivot - CATAPULT.arm * Math.sin(CATAPULT.loaded) + 12;
@@ -402,11 +382,12 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     this.landPose = Math.max(0, this.landPose - dt);
-    const originX = art.knight.ox / art.knight.w;
+    const { knight } = this.skin.art;
+    const originX = knight.ox / knight.w;
     this.player
       .setPosition(climber.x, -climber.h)
       .setFlipX(climber.facing < 0)
-      .setOrigin(climber.facing < 0 ? 1 - originX : originX, art.knight.oy / art.knight.h);
+      .setOrigin(climber.facing < 0 ? 1 - originX : originX, knight.oy / knight.h);
     this.pose();
 
     this.drawProps();
@@ -461,13 +442,21 @@ export class ClimbScene extends Phaser.Scene {
     }
   }
 
-  private prop(key: keyof typeof PROP_URLS, x: number, h: number) {
-    const { w, h: height, ox, oy } = art[key];
+  private prop(key: string, x: number, h: number) {
+    const { w, h: height, ox, oy } = this.skin.art[key];
     return this.add.image(x, -h, key).setOrigin(ox / w, oy / height).setScale(ART_SCALE).setDepth(DEPTH.prop);
   }
 
   private addHazard(hazard: Hazard) {
     const { x, h } = hazard;
+    if (hazard.kind === "boulder") {
+      const rock = this.prop("boulder", x, h);
+      this.hazardViews.push(() => {
+        const spot = sawAt(hazard, this.clock);
+        rock.setPosition(spot.x, -spot.h).setRotation((spot.x - x) / 38);
+      });
+      return;
+    }
     if (hazard.kind === "saw") {
       this.add.line(0, 0, x, -h, hazard.to.x, -hazard.to.h, 0x2b3350).setOrigin(0).setLineWidth(3).setDepth(DEPTH.rope);
       const blade = this.prop("saw", x, h);
@@ -477,29 +466,35 @@ export class ClimbScene extends Phaser.Scene {
       });
       return;
     }
-    if (hazard.kind === "laser") {
-      this.prop("laser", x, h);
-      const beam = this.add.image(x, -h - LASER.foot, "beam").setOrigin(0.5, 1).setDepth(DEPTH.front);
+    if (hazard.kind === "beam") {
+      this.prop("beam", x, h);
+      const beam = this.add.image(x, -h - BEAM.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
+      const flames = this.skin.beam.flames
+        ? this.add
+            .particles(x, -h - BEAM.foot, "dot", { tint: [0xffd23f, 0xff8a1f, 0xff4a12], blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
+            .setDepth(DEPTH.front)
+        : null;
       this.hazardViews.push(() => {
-        const state = laserState(hazard, this.clock);
+        const state = beamState(hazard, this.clock);
         const pulse = 0.85 + 0.15 * Math.sin(this.clock * 40);
-        beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? 46 * pulse : 10, LASER.length - LASER.foot);
+        if (flames) flames.emitting = state === "on";
+        beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? 46 * pulse : 10, BEAM.length - BEAM.foot);
       });
       return;
     }
-    if (hazard.kind === "snowman") {
-      const { w, ox } = art.snowman;
-      const { w: throwW, ox: throwOx } = art["snowman-throw"];
+    if (hazard.kind === "thrower") {
+      const { w, ox } = this.skin.art.thrower;
+      const { w: throwW, ox: throwOx } = this.skin.art["thrower-armed"];
       const left = hazard.facing < 0;
-      const calm = this.prop("snowman", x, h).setFlipX(left);
-      const armed = this.prop("snowman-throw", x, h).setFlipX(left);
+      const calm = this.prop("thrower", x, h).setFlipX(left);
+      const armed = this.prop("thrower-armed", x, h).setFlipX(left);
       if (left) {
         calm.setOrigin(1 - ox / w, calm.originY);
         armed.setOrigin(1 - throwOx / throwW, armed.originY);
       }
-      const ball = this.prop("snowball", x, h).setDepth(DEPTH.front);
+      const ball = this.prop("ball", x, h).setDepth(DEPTH.front);
       this.hazardViews.push(() => {
-        const now = snowmanAt(hazard, this.clock);
+        const now = throwerAt(hazard, this.clock);
         armed.setVisible(now.armed);
         calm.setVisible(!now.armed);
         ball.setVisible(now.ball !== null);
@@ -511,7 +506,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private addPlatform(platform: LevelPlatform) {
-    const { w, h, ox, oy } = art[platform.art];
+    const { w, h, ox, oy } = this.skin.art[platform.art];
     const body = this.add.image(platform.x, -platform.h, platform.art).setOrigin(ox / w, oy / h).setScale(ART_SCALE).setDepth(DEPTH.ledge);
     const parts: { object: { x: number }; offset: number }[] = [{ object: body, offset: 0 }];
     if (platform.art === "bridge") {
@@ -525,13 +520,14 @@ export class ClimbScene extends Phaser.Scene {
     if (platform.move) this.movers.push({ platform, parts });
   }
 
-  /** White-hot core, red glow, fading out at the top. */
+  /** Hot core, coloured glow, fading out at the top. */
   private makeBeam() {
-    const texture = this.textures.createCanvas("beam", 64, 256);
+    const texture = this.textures.createCanvas("ray", 64, 256);
     if (!texture) return;
     const { context } = texture;
     const glow = context.createLinearGradient(0, 0, 64, 0);
-    for (const [stop, color] of [[0, "rgba(255,30,60,0)"], [0.3, "rgba(255,30,60,.75)"], [0.5, "rgba(255,240,240,1)"], [0.7, "rgba(255,30,60,.75)"], [1, "rgba(255,30,60,0)"]] as const) glow.addColorStop(stop, color);
+    const { edge, core } = this.skin.beam;
+    for (const [stop, color] of [[0, `rgba(${edge},0)`], [0.3, `rgba(${edge},.75)`], [0.5, `rgba(${core},1)`], [0.7, `rgba(${edge},.75)`], [1, `rgba(${edge},0)`]] as const) glow.addColorStop(stop, color);
     context.fillStyle = glow;
     context.fillRect(0, 0, 64, 256);
     const fade = context.createLinearGradient(0, 0, 0, 90);

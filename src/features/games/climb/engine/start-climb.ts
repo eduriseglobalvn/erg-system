@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 
 import type { ClimbInput } from "@/features/games/climb/engine/climb-physics";
-import { SNOW_MAP } from "@/features/games/climb/engine/climb-level";
+import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { ClimbScene, VIEW, type ClimbEvents } from "@/features/games/climb/engine/climb-scene";
 
 export type ClimbGame = {
@@ -14,11 +14,11 @@ export type ClimbGame = {
 };
 
 /** The only door between the LMS and the game engine. */
-export function startClimb(parent: HTMLElement, events: ClimbEvents): ClimbGame {
+export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents): ClimbGame {
   // Sharp on desktop, but never more pixels than the art has; weak phones stay at the base size.
   const wanted = (parent.clientWidth * window.devicePixelRatio) / VIEW.width;
   const renderScale = Math.min(1.5, Math.max(1, wanted));
-  const scene = new ClimbScene(SNOW_MAP, renderScale, events);
+  const scene = new ClimbScene(CLIMB_MAPS[map], renderScale, events);
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent,

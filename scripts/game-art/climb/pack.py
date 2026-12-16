@@ -1,4 +1,4 @@
-"""Dong goi PNG cua sprites.py thanh WebP + art.json.  python pack.py <thu muc png> <thu muc assets>
+"""Dong goi PNG cua sprites.py thanh WebP + art.json.  python pack.py <thu muc png> <assets/shared | assets/ten-map>
 Chi dong goi PNG co trong thu muc; phan con lai giu nguyen trong art.json."""
 import sys, os, glob, json, math
 from PIL import Image
@@ -14,8 +14,8 @@ if os.path.exists(f'{src}/knight_run00.png'):
     for k, im in enumerate(ims): sheet.paste(im.crop((x0, y0, x1, y1)), (k % cols * w + 1, k // cols * h + 1))
     sheet.save(f'{out}/knight.webp', quality=90, method=6)
     W, H = ims[0].size; art['knight'] = dict(w=w, h=h, ox=round(W / 2 - x0 + 1), oy=round(H / 2 + .95 * C * PX - y0 + 1))
-CZ = {'ground': .6, 'ledge-wide': -.1, 'ledge-lamp': -.1, 'ledge-mid': -.2, 'ledge-small': -.3, 'summit': 0, 'bridge': 0,
-      'fence': .3, 'snowman': .8, 'snowman-throw': .8, 'snowball': 0, 'saw': 0, 'laser': .2, 'catapult': .5, 'catapult-arm': 0, 'heart': 0, 'ledge-ice': -.3}
+CZ = {'ground': .6, 'ledge-wide': -.1, 'ledge-lamp': -.1, 'ledge-mid': -.2, 'ledge-small': -.3, 'summit': -.4, 'bridge': 0,
+      'fence': .3, 'thrower': .8, 'thrower-armed': .8, 'ball': 0, 'saw': 0, 'boulder': 0, 'beam': .2, 'catapult': .5, 'catapult-arm': 0, 'heart': 0, 'ledge-crack': -.3}
 for n, cz in CZ.items():
     if not os.path.exists(f'{src}/prop_{n}.png'): continue
     im = Image.open(f'{src}/prop_{n}.png'); b = im.getbbox(); im.crop(b).save(f'{out}/{n}.webp', quality=88, method=6)

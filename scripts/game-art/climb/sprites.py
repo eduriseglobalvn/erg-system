@@ -141,14 +141,14 @@ if 'props' in GROUPS:
         for x in (-.5, -.1, .3, .55): tube([(x, -.2, -.3), (x, -.2, -.44), (x + .01, -.2, -.62 - rnd.uniform(0, .16))], [.1, .07, .003], M['ice'])
         blob([((x, .05, .0), (.17, .5, .06)) for x in (-.62, -.42, -.2, .05, .3, .52)], M['snow'], .02, 8)
     items = {
-        'fence': (2, 2, .3, fence), 'snowman': (2.6, 2.6, .8, lambda: snowman(False)), 'snowman-throw': (2.6, 2.6, .8, lambda: snowman(True)), 'snowball': (1, 1, 0, lambda: ball((0, 0, 0), .17, M['snow'])),
-        'saw': (1.2, 1.2, 0, saw), 'laser': (1.4, 1.4, .2, emitter), 'catapult': (2.4, 2.4, .5, catapult), 'catapult-arm': (3, 3, 0, arm), 'heart': (1.4, 1.4, 0, heart), 'ledge-ice': (3, 3, -.3, ice),
+        'fence': (2, 2, .3, fence), 'thrower': (2.6, 2.6, .8, lambda: snowman(False)), 'thrower-armed': (2.6, 2.6, .8, lambda: snowman(True)), 'ball': (1, 1, 0, lambda: ball((0, 0, 0), .17, M['snow'])),
+        'saw': (1.2, 1.2, 0, saw), 'beam': (1.4, 1.4, .2, emitter), 'catapult': (2.4, 2.4, .5, catapult), 'catapult-arm': (3, 3, 0, arm), 'heart': (1.4, 1.4, 0, heart), 'ledge-crack': (3, 3, -.3, ice),
         'ground': (14.2, 5, .6, ground),
         'ledge-wide': (5.2, 5, -.1, lambda: (ledge(-1.8, 1.8, 0, 2.0, M, 34, .7), P(1.25, 1.8), P(.65, 1.2, 1.0), crystal((-1.35, .5, 0), M, 4, 1.2))),
         'ledge-lamp': (4.6, 4, -.1, lambda: (ledge(-1.5, 1.5, 0, 1.1, M, 55, .6), lantern(-.9, .5, 0, M), P(1.05, 1.1))),
         'ledge-mid': (4, 4, -.2, lambda: (ledge(-1.15, 1.15, 0, 1.3, M, 21, .7), P(-.75, 1.2))),
         'ledge-small': (3, 3, -.3, lambda: ledge(-.75, .75, 0, .9, M, 12, .6)),
-        'summit': (6.6, 6, 0, lambda: (ledge(-2.4, 2.4, 0, 2.2, M, 88, .75), flag(), P(-1.8, 1.7), P(1.9, 1.4), crystal((1.2, .5, 0), M, 6, 1.1))),
+        'summit': (6.8, 6.8, -.4, lambda: (ledge(-2.4, 2.4, 0, 2.2, M, 88, .75), flag(), P(-1.8, 1.7), P(1.9, 1.4), crystal((1.2, .5, 0), M, 6, 1.1))),
     }
     only = ARG[2].split(',') if len(ARG) > 2 else items
     for n, (w, h, cz, f) in items.items():

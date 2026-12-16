@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SNOW_MAP } from "@/features/games/climb/engine/climb-level";
+import { CLIMB_MAPS } from "@/features/games/climb/engine/climb-level";
 import { CLIMB, createClimber, platformX, stepClimber, type ClimbInput, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 const still: ClimbInput = { left: false, right: false, jump: false };
@@ -57,10 +57,10 @@ describe("stepClimber", () => {
     expect(runner.x).toBe(CLIMB.worldWidth - CLIMB.edge);
   });
 
-  it("every ledge of the trial level is reachable from the one below", () => {
-    for (let i = 1; i < SNOW_MAP.path.length; i += 1) {
-      const from = SNOW_MAP.path[i - 1];
-      const to = SNOW_MAP.path[i];
+  it.each(Object.values(CLIMB_MAPS))("every ledge of the $id map is reachable from the one below", ({ path }) => {
+    for (let i = 1; i < path.length; i += 1) {
+      const from = path[i - 1];
+      const to = path[i];
       const rise = to.h - from.h;
       const root = CLIMB.jumpSpeed ** 2 - 2 * CLIMB.gravity * rise;
       expect(root, `ledge ${i} is too high`).toBeGreaterThan(0);

@@ -12,10 +12,12 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { scoreQuestion } from "@/domain/quiz/quiz";
 import type { AnswerPayload, AnswerResult } from "@/domain/quiz/types";
-import heartUrl from "@/features/games/climb/assets/heart.webp";
+import heartUrl from "@/features/games/climb/assets/shared/heart.webp";
 import { SAMPLE_QUESTIONS } from "@/features/games/climb/dev/sample-questions";
 import type { ClimbInput } from "@/features/games/climb/engine/climb-physics";
+import type { MapId } from "@/features/games/climb/engine/climb-level";
 import { advanceDeck, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { artUrl } from "@/features/games/climb/engine/climb-skins";
 import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-climb";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { QuestionCard } from "@/features/games/climb/ui/question-card";
@@ -56,7 +58,30 @@ function HoldButton({ label, input, onHold, children }: HoldButtonProps) {
   );
 }
 
+const MAP_NAMES: Record<MapId, string> = { snow: "Núi tuyết", desert: "Sa mạc" };
+
+// Above the TanStack devtools button, which would cover the left arrow on phones.
+const stageSx = { position: "fixed", inset: 0, zIndex: 100001, overflow: "hidden", bgcolor: "grey.900", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" } as const;
+
 export default function PreviewClimb() {
+  const [map, setMap] = useState<MapId | null>(null);
+  if (map) return <ClimbTrial key={map} map={map} onLeave={() => setMap(null)} />;
+  return (
+    <Box sx={{ ...stageSx, display: "grid", placeContent: "center", gap: 2, p: 2 }}>
+      <Typography variant="h5" component="h1" sx={{ color: "common.white", textAlign: "center" }}>Chọn map</Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 320px))", gap: 2 }}>
+        {(Object.keys(MAP_NAMES) as MapId[]).map((id) => (
+          <ButtonBase key={id} onClick={() => setMap(id)} sx={{ ...gamePanelSx, display: "block", overflow: "hidden", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "warning.main" } }}>
+            <Box component="img" src={artUrl(id, "backdrop")} alt="" sx={{ display: "block", width: "100%", aspectRatio: "16 / 10", objectFit: "cover", objectPosition: "bottom" }} />
+            <Typography variant="subtitle1" component="span" sx={{ display: "block", py: 1 }}>{MAP_NAMES[id]}</Typography>
+          </ButtonBase>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+function ClimbTrial({ map, onLeave }: { map: MapId; onLeave: () => void }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<ClimbGame | null>(null);
   const [ready, setReady] = useState(false);
@@ -73,7 +98,7 @@ export default function PreviewClimb() {
 
   useEffect(() => {
     if (!stageRef.current) return;
-    const game = startClimb(stageRef.current, {
+    const game = startClimb(stageRef.current, map, {
       onReady: () => setReady(true),
       onHeight: (meters) => {
         setHeight(meters);
@@ -91,7 +116,7 @@ export default function PreviewClimb() {
       gameRef.current = null;
       game.destroy();
     };
-  }, []);
+  }, [map]);
 
   // After the feedback: next question, or pay the round out and let the knight fly.
   useEffect(() => {
@@ -127,9 +152,8 @@ export default function PreviewClimb() {
 
   const hold = (input: keyof ClimbInput, down: boolean) => gameRef.current?.press(input, down);
 
-  // Above the TanStack devtools button, which would cover the left arrow on phones.
   return (
-    <Box sx={{ position: "fixed", inset: 0, zIndex: 100001, overflow: "hidden", bgcolor: "grey.900", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
+    <Box sx={stageSx}>
       <Box ref={stageRef} sx={{ position: "absolute", inset: 0 }} />
 
       <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1 }}>
@@ -165,12 +189,13 @@ export default function PreviewClimb() {
       )}
       {round && question && <QuestionCard key={`${round.kind}-${question.id}-${score.answered - Number(round.result !== null)}`} kind={round.kind} marks={round.marks} question={question} result={round.result} onSubmit={answer} />}
 
-      {!ready && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải núi…</Typography>}
+      {!ready && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải map…</Typography>}
       {seconds !== null && (
         <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: "rgba(12,20,44,.45)" }}>
           <Box role="dialog" aria-label="Tới đỉnh" sx={{ ...gamePanelSx, px: 5, py: 3, textAlign: "center" }}>
             <Typography variant="h4" component="h1">Tới đỉnh!</Typography>
             <Typography sx={{ my: 1.5 }}>Bạn leo 100 m trong {seconds.toFixed(1)} giây, đúng {score.right}/{score.answered} câu.</Typography>
+            <ErgButton variant="text" onClick={onLeave} sx={{ mr: 1, color: "common.white" }}>Đổi map</ErgButton>
             <ErgButton
               autoFocus
               onClick={() => {
