@@ -105,7 +105,7 @@ test.describe("GV: so dau bai tuan", () => {
     await seed(page, "lms");
     const weekOf = (weekStart: string) => ({
       weekStart, weekEnd: addDays(weekStart, 6), weekNo: 11, lagChip: null, stats: { taught: 2, confirmed: 0, pending: 2 },
-      days: [{ date: weekStart, session: "AFTERNOON", periods: [period({ date: weekStart, periodNo: 1 }), period({ date: weekStart, periodNo: 2, actualPeriod: 11 })] }],
+      days: [{ date: weekStart, session: "AFTERNOON", holiday: null, holidayAction: null, periods: [period({ date: weekStart, periodNo: 1 }), period({ date: weekStart, periodNo: 2, actualPeriod: 11 })] }],
     });
     await mockCurriculum(page);
     const calls = await mockGraphQl(page, {

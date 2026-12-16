@@ -11,6 +11,6 @@ export function week(periods: ClassLogPeriod[], stats: ClassLogWeek["stats"] = {
   const dates = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13"];
   return {
     weekStart: "2026-11-09", weekEnd: "2026-11-15", weekNo: 11, stats, lagChip: null,
-    days: dates.map((date) => ({ date, session: "AFTERNOON", periods: periods.filter((p) => p.date === date) })),
+    days: dates.map((date) => ({ date, session: "AFTERNOON", holiday: null, holidayAction: null, periods: periods.filter((p) => p.date === date) })),
   };
 }

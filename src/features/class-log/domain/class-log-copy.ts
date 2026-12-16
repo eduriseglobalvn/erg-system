@@ -63,10 +63,12 @@ export function absenteesText(absentees: ReadonlyArray<{ shortName: string; excu
 }
 
 /** "Chiều · 4 tiết", or the empty-day wording. */
-export function dayMeta(session: string | null | undefined, count: number) {
-  if (count === 0) return classLogText.noDay;
+/** A day off set by the admin leads the heading; with KEEP its periods are still taught and listed after it. */
+export function dayMeta(session: string | null | undefined, count: number, holiday?: string | null) {
   const label = sessionLabel(session);
-  return label ? `${label} · ${count} tiết` : `${count} tiết`;
+  const base = count === 0 ? classLogText.noDay : label ? `${label} · ${count} tiết` : `${count} tiết`;
+  if (!holiday) return base;
+  return count === 0 ? `Ngày nghỉ: ${holiday}` : `Ngày nghỉ: ${holiday} · ${base}`;
 }
 
 export const confirmLabel = (pending: number) => `Xác nhận ${pending} tiết`;

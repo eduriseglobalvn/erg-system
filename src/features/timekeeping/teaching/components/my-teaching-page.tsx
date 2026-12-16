@@ -39,12 +39,13 @@ function Stat({ label, sub, value }: { label: string; sub: string; value: string
 function MobileTotal({ data, missingPeriods }: { data: MyTeachingMonth; missingPeriods: number }) {
   const rows = data.rows ?? [];
   const first = rows[0];
+  const schools = [...new Set(rows.map((row) => row.schoolName).filter(Boolean))].join(", ");
   return (
     <Box sx={{ ...card, alignItems: "center", display: "flex", gap: 1.5, p: "14px" }}>
       <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
         <Box component="span" sx={muted}>Tổng tiết tính công</Box>
         <Box component="strong" sx={{ fontSize: "2rem", fontWeight: t.type.label.fontWeight, lineHeight: 1.2 }}>{data.total ?? 0}</Box>
-        <Box component="span" sx={muted}>{[first?.schoolName, first?.subjectName, first?.level].filter(Boolean).join(" · ")}</Box>
+        <Box component="span" sx={muted}>{[schools, first?.subjectName, first?.level].filter(Boolean).join(" · ")}</Box>
       </Box>
       <Box sx={{ ...muted, color: "text.primary", display: "flex", flexDirection: "column", gap: 0.5, textAlign: "right" }}>
         <span>{rows.length} lớp</span>

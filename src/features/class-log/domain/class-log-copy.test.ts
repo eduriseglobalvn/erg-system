@@ -20,6 +20,8 @@ describe("class log copy", () => {
   it("builds the day heading and confirm label", () => {
     expect(dayMeta("AFTERNOON", 4)).toBe("Chiều · 4 tiết");
     expect(dayMeta(null, 0)).toBe("Không có tiết theo TKB");
+    expect(dayMeta(null, 0, "Tết Dương lịch")).toBe("Ngày nghỉ: Tết Dương lịch");
+    expect(dayMeta("MORNING", 2, "Hội khoẻ")).toBe("Ngày nghỉ: Hội khoẻ · Sáng · 2 tiết");
     expect(confirmLabel(2)).toBe("Xác nhận 2 tiết");
   });
 
