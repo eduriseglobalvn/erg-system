@@ -79,7 +79,8 @@ export function distinctOptions<T extends { id: string; label: string }>(options
 /** Teacher: only the classes they teach (the backend's own list, 403 otherwise). */
 function useTeacherClasses(enabled: boolean) {
   const { account, session } = useAuthSession("lms");
-  const tenantId = session?.tenantId ?? "";
+  // BFF sessions on prod carry no tenantId; fall back like the other teacher hooks.
+  const tenantId = session?.tenantId?.trim() || getDefaultTenantId();
   const workspace = useQuery({
     queryKey: lmsAssignmentReadQueryKeys.homeworkWorkspace(tenantId, account?.id),
     queryFn: ({ signal }) => loadLmsTeacherHomeworkWorkspace({ page: 0, size: 50, status: "active", tenantId }, signal),

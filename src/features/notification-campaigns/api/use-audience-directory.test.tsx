@@ -21,8 +21,9 @@ vi.mock("@/features/lms/api/lms-assignment-command-api", async (importOriginal) 
   ...(await importOriginal<typeof import("@/features/lms/api/lms-assignment-command-api")>()),
   loadLmsStudentGroups: api.groups,
 }));
+const auth = vi.hoisted(() => ({ session: { tenantId: "erg" } as { tenantId?: string } }));
 vi.mock("@/platform/auth/hooks/use-auth-session", () => ({
-  useAuthSession: () => ({ account: { id: "t1" }, session: { tenantId: "erg" } }),
+  useAuthSession: () => ({ account: { id: "t1" }, session: auth.session }),
 }));
 
 const schools = Array.from({ length: 25 }, (_, i) => ({ id: `s${i}`, name: `Trường ${i}`, status: "active" }));
@@ -36,6 +37,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
+  auth.session = { tenantId: "erg" };
   api.directory.mockResolvedValue({ items: [...closedSchools, ...schools] });
   api.operations.mockImplementation(async (id: string) => ({
     id,
@@ -83,6 +85,13 @@ test("teacher classes are the classes they teach; groups only from those classes
   expect(result.current.groups).toEqual([{ id: "g1", label: "Nhóm Toán" }]);
   expect(api.directory).not.toHaveBeenCalled();
   expect(api.groups).toHaveBeenCalledWith(expect.objectContaining({ portal: undefined }), expect.anything());
+});
+
+test("teacher classes still load when the session has no tenantId (BFF login)", async () => {
+  auth.session = {};
+  const { result } = renderHook(() => useAudienceDirectory("teacher", "CLASS"), { wrapper });
+  await waitFor(() => expect(result.current.classes).toHaveLength(2));
+  expect(api.homework).toHaveBeenCalledWith(expect.objectContaining({ tenantId: expect.stringMatching(/\S/) }), expect.anything());
 });
 
 test("distinctOptions keeps one option per id and tells same-label options apart", async () => {
