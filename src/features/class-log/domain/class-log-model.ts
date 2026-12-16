@@ -27,7 +27,7 @@ export type TeacherRow = DayRow | PeriodRow;
 export function buildDays(week: ClassLogWeek): ClassLogDay[] {
   const byDate = new Map(week.days.map((day) => [day.date, day]));
   const includeSunday = week.days.some((day) => weekdayVi(day.date) === "Chủ nhật" && day.periods.length > 0);
-  return weekDates(week.weekStart, includeSunday).map((date) => byDate.get(date) ?? { date, session: null, periods: [] });
+  return weekDates(week.weekStart, includeSunday).map((date) => byDate.get(date) ?? { date, session: null, holiday: null, holidayAction: null, periods: [] });
 }
 
 export function buildTeacherRows(week: ClassLogWeek): TeacherRow[] {
@@ -35,7 +35,7 @@ export function buildTeacherRows(week: ClassLogWeek): TeacherRow[] {
     const periods = [...day.periods].sort((a, b) => a.periodNo - b.periodNo);
     const heading: DayRow = {
       kind: "day", date: day.date, weekday: weekdayVi(day.date), shortDate: shortDateVi(day.date),
-      meta: dayMeta(day.session, periods.length), empty: periods.length === 0,
+      meta: dayMeta(day.session, periods.length, day.holiday), empty: periods.length === 0,
     };
     return [heading, ...periods.map<PeriodRow>((period) => ({ kind: "period", period, key: `${period.eventId}|${period.date}|${period.periodNo}` }))];
   });
