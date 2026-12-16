@@ -1,7 +1,7 @@
 // The running match of one student: stages, the rope to the mates and what the teacher gets to see.
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 
 import { readRopeMessage } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbGame } from "@/features/games/climb/engine/start-climb";
@@ -63,7 +63,7 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
       : undefined,
   };
 
-  const deliver = useEffectEvent((from: string, message: unknown) => {
+  const deliver = (from: string, message: unknown) => {
     const theirs = stageOf(message);
     if (!roped || theirs === null || theirs < stage) return;
     if (theirs > stage) {
@@ -73,17 +73,21 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
     }
     const known = readRopeMessage(message, ledgesOf(map));
     if (known) game.current?.receive(from, known);
+  };
+  const latest = useRef(deliver);
+  useLayoutEffect(() => {
+    latest.current = deliver;
   });
   useImperativeHandle(ref, () => ({
     receive: (from, message) => {
       inbox.current.set(from, message);
-      deliver(from, message);
+      latest.current(from, message);
     },
   }), []);
 
   const onGame = useCallback((next: ClimbGame | null) => {
     game.current = next;
-    if (next) for (const [from, message] of inbox.current) deliver(from, message);
+    if (next) for (const [from, message] of inbox.current) latest.current(from, message);
   }, []);
 
   useEffect(() => {
