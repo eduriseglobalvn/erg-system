@@ -7,6 +7,8 @@ import { ClimbScene, VIEW, type ClimbEvents } from "@/features/games/climb/engin
 export type ClimbGame = {
   press: (key: keyof ClimbInput, down: boolean) => void;
   restart: () => void;
+  /** Ends the round opened by `onRound`; returns the height the player is launched to, in meters. */
+  finishRound: (correct: number) => number;
   fps: () => number;
   destroy: () => void;
 };
@@ -33,6 +35,7 @@ export function startClimb(parent: HTMLElement, events: ClimbEvents): ClimbGame 
       scene.touch[key] = down;
     },
     restart: () => scene.restart(),
+    finishRound: (correct) => scene.finishRound(correct),
     fps: () => Math.round(game.loop.actualFps),
     destroy: () => game.destroy(true),
   };

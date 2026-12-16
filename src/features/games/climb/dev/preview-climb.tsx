@@ -9,16 +9,20 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { scoreQuestion } from "@/domain/quiz/quiz";
+import type { AnswerPayload, AnswerResult } from "@/domain/quiz/types";
+import { SAMPLE_QUESTIONS } from "@/features/games/climb/dev/sample-questions";
 import type { ClimbInput } from "@/features/games/climb/engine/climb-physics";
+import { advanceDeck, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-climb";
+import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import { QuestionCard } from "@/features/games/climb/ui/question-card";
 
-const panelSx = {
-  borderRadius: "16px",
-  border: "2px solid rgba(255,255,255,.28)",
-  background: "linear-gradient(rgba(44,66,118,.94), rgba(22,36,74,.94))",
-  boxShadow: "0 8px 20px rgba(22,36,63,.35), inset 0 2px 0 rgba(255,255,255,.28)",
-  color: "common.white",
-} as const;
+/** How long the right answer stays on screen before the next question. */
+const FEEDBACK_MS = { right: 800, wrong: 1800 } as const;
+const LAUNCH_NOTE_MS = 2600;
+
+type Round = { kind: RoundKind; marks: boolean[]; result: AnswerResult | null };
 
 type HoldButtonProps = { label: string; input: keyof ClimbInput; onHold: (input: keyof ClimbInput, down: boolean) => void; children: ReactNode };
 
@@ -35,7 +39,7 @@ function HoldButton({ label, input, onHold, children }: HoldButtonProps) {
       onPointerCancel={release}
       onLostPointerCapture={release}
       onContextMenu={(event) => event.preventDefault()}
-      sx={{ ...panelSx, width: 72, height: 72, borderRadius: "50%", opacity: 0.85, touchAction: "none", WebkitTouchCallout: "none" }}
+      sx={{ ...gamePanelSx, width: 72, height: 72, borderRadius: "50%", opacity: 0.85, touchAction: "none", WebkitTouchCallout: "none" }}
     >
       {children}
     </ButtonBase>
@@ -50,6 +54,11 @@ export default function PreviewClimb() {
   const [best, setBest] = useState(0);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [fps, setFps] = useState(0);
+  const [round, setRound] = useState<Round | null>(null);
+  const [deck, setDeck] = useState<string[]>(() => SAMPLE_QUESTIONS.map((question) => question.id));
+  const [score, setScore] = useState({ right: 0, answered: 0 });
+  const [quickIn, setQuickIn] = useState<number | null>(null);
+  const [launchNote, setLaunchNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!stageRef.current) return;
@@ -60,6 +69,8 @@ export default function PreviewClimb() {
         setBest((previous) => Math.max(previous, meters));
       },
       onFinish: setSeconds,
+      onRound: (kind) => setRound({ kind, marks: [], result: null }),
+      onQuickIn: setQuickIn,
     });
     gameRef.current = game;
     const timer = window.setInterval(() => setFps(game.fps()), 1000);
@@ -70,6 +81,38 @@ export default function PreviewClimb() {
     };
   }, []);
 
+  // After the feedback: next question, or pay the round out and let the knight fly.
+  useEffect(() => {
+    if (!round?.result) return undefined;
+    const correct = round.result.correct;
+    const timer = window.setTimeout(() => {
+      setDeck((current) => advanceDeck(current, correct));
+      if (round.marks.length < ROUND.questions) {
+        setRound({ ...round, result: null });
+        return;
+      }
+      const right = round.marks.filter(Boolean).length;
+      const meters = gameRef.current?.finishRound(right) ?? 0;
+      setRound(null);
+      setLaunchNote(`Đúng ${right}/${ROUND.questions} · độ cao ${Math.floor(meters)} m`);
+    }, correct ? FEEDBACK_MS.right : FEEDBACK_MS.wrong);
+    return () => window.clearTimeout(timer);
+  }, [round]);
+
+  useEffect(() => {
+    if (!launchNote) return undefined;
+    const timer = window.setTimeout(() => setLaunchNote(null), LAUNCH_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [launchNote]);
+
+  const question = SAMPLE_QUESTIONS.find((item) => item.id === deck[0]);
+  const answer = (payload: AnswerPayload) => {
+    if (!round || round.result || !question) return;
+    const result = scoreQuestion(question, payload);
+    setScore((current) => ({ right: current.right + Number(result.correct), answered: current.answered + 1 }));
+    setRound({ ...round, marks: [...round.marks, result.correct], result });
+  };
+
   const hold = (input: keyof ClimbInput, down: boolean) => gameRef.current?.press(input, down);
 
   // Above the TanStack devtools button, which would cover the left arrow on phones.
@@ -77,13 +120,13 @@ export default function PreviewClimb() {
     <Box sx={{ position: "fixed", inset: 0, zIndex: 100001, overflow: "hidden", bgcolor: "grey.900", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
       <Box ref={stageRef} sx={{ position: "absolute", inset: 0 }} />
 
-      <Box sx={{ ...panelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1 }}>
+      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1 }}>
         <Typography variant="caption" component="p">Độ cao</Typography>
-        <Typography variant="h4" component="p" sx={{ color: "warning.main", fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
+        <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
         <Typography variant="caption" component="p">Cao nhất {best} m · đích 100 m</Typography>
       </Box>
-      <Box sx={{ ...panelSx, position: "absolute", right: 16, top: 16, px: 1.5, py: 0.5 }}>
-        <Typography variant="caption">{fps} hình/giây</Typography>
+      <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 1.5, py: 0.5 }}>
+        <Typography variant="caption">Đúng {score.right}/{score.answered} câu · {fps} hình/giây</Typography>
       </Box>
 
       <Box sx={{ position: "absolute", left: 20, bottom: 20, display: "none", gap: 2, "@media (pointer: coarse)": { display: "flex" } }}>
@@ -93,20 +136,28 @@ export default function PreviewClimb() {
       <Box sx={{ position: "absolute", right: 20, bottom: 20, display: "none", "@media (pointer: coarse)": { display: "block" } }}>
         <HoldButton label="Nhảy" input="jump" onHold={hold}><ArrowUpwardIcon fontSize="large" /></HoldButton>
       </Box>
-      <Typography variant="caption" sx={{ ...panelSx, position: "absolute", left: "50%", bottom: 16, transform: "translateX(-50%)", px: 2, py: 0.5, whiteSpace: "nowrap", "@media (pointer: coarse)": { display: "none" } }}>
+      <Typography variant="caption" sx={{ ...gamePanelSx, position: "absolute", left: "50%", bottom: 16, transform: "translateX(-50%)", px: 2, py: 0.5, whiteSpace: "nowrap", "@media (pointer: coarse)": { display: "none" } }}>
         ← → để chạy · Space để nhảy, giữ lâu nhảy cao hơn
       </Typography>
+
+      {(quickIn !== null || launchNote) && (
+        <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", px: 2.5, py: 0.75, whiteSpace: "nowrap" }}>
+          {quickIn !== null ? `Câu hỏi nhanh sau ${quickIn}` : launchNote}
+        </Typography>
+      )}
+      {round && question && <QuestionCard key={`${round.kind}-${question.id}-${score.answered - Number(round.result !== null)}`} kind={round.kind} marks={round.marks} question={question} result={round.result} onSubmit={answer} />}
 
       {!ready && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải núi…</Typography>}
       {seconds !== null && (
         <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: "rgba(12,20,44,.45)" }}>
-          <Box role="dialog" aria-label="Tới đỉnh" sx={{ ...panelSx, px: 5, py: 3, textAlign: "center" }}>
+          <Box role="dialog" aria-label="Tới đỉnh" sx={{ ...gamePanelSx, px: 5, py: 3, textAlign: "center" }}>
             <Typography variant="h4" component="h1">Tới đỉnh!</Typography>
-            <Typography sx={{ my: 1.5 }}>Bạn leo 100 m trong {seconds.toFixed(1)} giây.</Typography>
+            <Typography sx={{ my: 1.5 }}>Bạn leo 100 m trong {seconds.toFixed(1)} giây, đúng {score.right}/{score.answered} câu.</Typography>
             <ErgButton
               autoFocus
               onClick={() => {
                 setSeconds(null);
+                setScore({ right: 0, answered: 0 });
                 gameRef.current?.restart();
               }}
             >

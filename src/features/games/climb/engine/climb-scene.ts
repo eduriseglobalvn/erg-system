@@ -14,6 +14,7 @@ import ropeUrl from "@/features/games/climb/assets/rope.webp";
 import summitUrl from "@/features/games/climb/assets/summit.webp";
 import { PIXELS_PER_METER, type LevelPlatform, type PlatformArt } from "@/features/games/climb/engine/climb-level";
 import { createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
+import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 
 export const VIEW = { width: 1280, height: 720 } as const;
 
@@ -21,7 +22,14 @@ export type ClimbEvents = {
   onReady: () => void;
   onHeight: (meters: number) => void;
   onFinish: (seconds: number) => void;
+  /** The climb is on hold until `finishRound` is called with the number of right answers. */
+  onRound: (kind: RoundKind) => void;
+  /** Seconds until the next QUICK round while it is announced, otherwise null. */
+  onQuickIn: (seconds: number | null) => void;
 };
+
+/** The player is carried by a launch instead of by the movement rules. */
+type Flight = { fromX: number; fromH: number; to: number; elapsed: number };
 
 /** The art is exported at 1.5 px per game pixel. */
 const ART_SCALE = 1 / 1.5;
@@ -37,6 +45,7 @@ const GROUND_MARGIN = 118;
 const START_X = 520;
 const FRAME = { rise: 20, apex: 22, fall: 23, land: 25 } as const;
 const LAND_POSE_SECONDS = 0.09;
+const FLIGHT = { seconds: 1.2, arc: 170 } as const;
 
 type Flake = { image: Phaser.GameObjects.Image; speed: number; drift: number };
 
@@ -49,6 +58,12 @@ export class ClimbScene extends Phaser.Scene {
   private finished = false;
   private lastMeters = -1;
   private landPose = 0;
+  private round: RoundKind | null = null;
+  private flight: Flight | null = null;
+  /** Best height in game pixels since the last launch: the mark a RETURN round pays against. */
+  private peak = 0;
+  private nextQuickAt = 0;
+  private quickIn: number | null = null;
   private viewY = 0;
   private player!: Phaser.GameObjects.Sprite;
   private shadow!: Phaser.GameObjects.Image;
@@ -98,8 +113,8 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     this.keys = (this.input.keyboard?.addKeys({ left: "LEFT", right: "RIGHT", a: "A", d: "D", jump: "SPACE", up: "UP", w: "W" }) ?? null) as typeof this.keys;
-    this.restart();
     this.listeners.onReady();
+    this.restart();
   }
 
   restart() {
@@ -107,29 +122,104 @@ export class ClimbScene extends Phaser.Scene {
     this.clock = 0;
     this.finished = false;
     this.lastMeters = -1;
+    this.flight = null;
+    this.peak = 0;
+    this.nextQuickAt = ROUND.quickEvery;
+    this.announceQuick(null);
     this.viewY = this.targetViewY();
     this.draw(0);
+    this.openRound("START");
+  }
+
+  /** Pays for the answers of the open round and launches the player. Returns the height landed on, in meters. */
+  finishRound(correct: number): number {
+    const { climber, level } = this;
+    const here = climber.standingOn ?? 0;
+    if (!this.round) return climber.h / PIXELS_PER_METER;
+    const meters = launchMeters(this.round, correct, { peak: this.peak / PIXELS_PER_METER, current: climber.h / PIXELS_PER_METER });
+    const to = landingLedge(level.map((platform) => platform.h), meters * PIXELS_PER_METER, this.round === "QUICK" ? here : 1);
+    this.round = null;
+    this.nextQuickAt = this.clock + ROUND.quickEvery;
+    if (to !== here) {
+      this.flight = { fromX: climber.x, fromH: climber.h, to, elapsed: 0 };
+      this.puffs.explode(26, climber.x, -climber.h);
+    }
+    return level[to].h / PIXELS_PER_METER;
+  }
+
+  private openRound(kind: RoundKind) {
+    this.round = kind;
+    this.climber.vx = 0;
+    this.announceQuick(null);
+    this.listeners.onRound(kind);
+  }
+
+  private announceQuick(seconds: number | null) {
+    if (seconds === this.quickIn) return;
+    this.quickIn = seconds;
+    this.listeners.onQuickIn(seconds);
+  }
+
+  /** One frame of climbing. The clock, and with it the moving bridges, stands still during questions and launches. */
+  private climb(dt: number) {
+    const { climber, level } = this;
+    const events = stepClimber(climber, this.readInput(), level, this.clock, dt);
+    this.clock += dt;
+    this.peak = Math.max(this.peak, climber.h);
+
+    if (events.jumped) this.puffs.explode(6, climber.x, -climber.h);
+    if (events.landed) {
+      this.landPose = LAND_POSE_SECONDS;
+      this.puffs.explode(10, climber.x, -climber.h);
+    }
+    if (this.finished) return;
+    if (climber.standingOn === level.length - 1) {
+      this.finished = true;
+      this.announceQuick(null);
+      this.listeners.onFinish(this.clock);
+      return;
+    }
+    if (climber.standingOn === 0) {
+      this.openRound("RETURN");
+      return;
+    }
+    const left = Math.ceil(this.nextQuickAt - this.clock);
+    // Never interrupt a jump: the round waits for the feet to be on a ledge.
+    if (left <= 0 && climber.standingOn !== null) this.openRound("QUICK");
+    else this.announceQuick(left <= ROUND.quickWarning ? Math.max(1, left) : null);
+  }
+
+  private fly(flight: Flight, dt: number) {
+    const { climber } = this;
+    const target = this.level[flight.to];
+    const targetX = platformX(target, this.clock);
+    flight.elapsed += dt;
+    const t = Math.min(1, flight.elapsed / FLIGHT.seconds);
+    const before = climber.h;
+    climber.x = Phaser.Math.Linear(flight.fromX, targetX, t);
+    climber.h = Phaser.Math.Linear(flight.fromH, target.h, t) + 4 * FLIGHT.arc * t * (1 - t);
+    climber.vh = dt > 0 ? (climber.h - before) / dt : 0;
+    climber.facing = targetX >= flight.fromX ? 1 : -1;
+    climber.standingOn = null;
+    if (t < 1) return;
+    // jumpHeld: a jump key still down from before the questions must not fire on touchdown.
+    Object.assign(climber, { x: targetX, h: target.h, vx: 0, vh: 0, standingOn: flight.to, coyote: 0, buffered: 0, jumpHeld: true });
+    this.flight = null;
+    this.peak = target.h;
+    this.landPose = LAND_POSE_SECONDS;
+    this.puffs.explode(16, climber.x, -climber.h);
   }
 
   update(_time: number, deltaMs: number) {
     // A long stall (tab hidden, slow phone) must not become one giant step through a ledge.
     const dt = Math.min(deltaMs / 1000, 1 / 20);
-    const events = stepClimber(this.climber, this.readInput(), this.level, this.clock, dt);
-    this.clock += dt;
+    if (this.flight) this.fly(this.flight, dt);
+    else if (!this.round) this.climb(dt);
 
-    if (events.jumped) this.puffs.explode(6, this.climber.x, -this.climber.h);
-    if (events.landed) {
-      this.landPose = LAND_POSE_SECONDS;
-      this.puffs.explode(10, this.climber.x, -this.climber.h);
-    }
     const meters = Math.floor(Math.min(this.climber.h, this.level[this.level.length - 1].h) / PIXELS_PER_METER);
     if (meters !== this.lastMeters) {
       this.lastMeters = meters;
       this.listeners.onHeight(meters);
-    }
-    if (!this.finished && this.climber.standingOn === this.level.length - 1) {
-      this.finished = true;
-      this.listeners.onFinish(this.clock);
     }
     this.draw(dt);
   }
