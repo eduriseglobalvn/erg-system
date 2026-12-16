@@ -49,18 +49,19 @@ function TicketCard({ portal, ticket }: { portal: GraphQlPortal; ticket: Support
   });
   const setDone = useMutation({ mutationFn: (done: boolean) => setSupportTicketDone(ticket.id, done), onSuccess: refresh });
   const done = ticket.status === "DONE";
+  const answered = ticket.replies.some((item) => item.fromStaff);
   const about = [ticket.className, ticket.studentName, ticket.assignmentTitle].filter(Boolean).join(" · ");
   return (
     <Box component="article" sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: 2 }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Typography variant="subtitle2">{TICKET_KINDS[ticket.kind as SupportTicketKind] ?? ticket.kind}</Typography>
-        <ErgStatusChip label={done ? "Đã xử lý" : ticket.replies.some((item) => item.fromStaff) ? "Đã trả lời" : "Đang chờ"} tone={done ? "success" : "warning"} />
+        <ErgStatusChip label={done ? "Đã xử lý" : answered ? "Đã trả lời" : "Đang chờ"} tone={done ? "success" : answered ? "info" : "warning"} />
         <Typography color="textSecondary" variant="caption">{[staff ? ticket.createdByName : null, formatDateTimeVi(ticket.createdAt)].filter(Boolean).join(" · ")}</Typography>
       </Box>
       {about ? <Typography color="textSecondary" variant="body2" sx={{ mt: 0.5 }}>{about}</Typography> : null}
       <Typography variant="body2" sx={{ ...multiline, mt: 1 }}>{ticket.body}</Typography>
       {ticket.replies.map((item) => (
-        <Box key={item.id} sx={{ borderColor: item.fromStaff ? "primary.main" : t.color.border, borderLeft: 2, mt: 1.5, pl: 1.5 }}>
+        <Box key={item.id} sx={{ borderLeft: 2, borderLeftColor: item.fromStaff ? "primary.main" : t.color.border, mt: 1.5, pl: 1.5 }}>
           <Typography color="textSecondary" variant="caption">{`${item.senderName ?? ""}${item.fromStaff ? " (hỗ trợ)" : ""} · ${formatDateTimeVi(item.createdAt)}`}</Typography>
           <Typography variant="body2" sx={multiline}>{item.body}</Typography>
         </Box>
