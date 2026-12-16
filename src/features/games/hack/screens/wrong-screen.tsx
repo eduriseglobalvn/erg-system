@@ -1,7 +1,8 @@
 import Box from "@mui/material/Box";
 
 import { QuestionRenderer } from "@/components/quiz/question-renderer";
-import type { AnswerPayload, AnswerResult, Question } from "@/domain/quiz/types";
+import { scoreQuestion } from "@/domain/quiz/quiz";
+import type { AnswerPayload, Question } from "@/domain/quiz/types";
 import type { AnswerResultData, PlayerState, QuestionPayload } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { isTrueChoice } from "@/features/games/hack/question-meta";
@@ -45,15 +46,14 @@ function ChoiceRow({ tag, tone, label, phone }: { tag: string; tone: "wrong" | "
 }
 
 /** Choice kinds show "[A] SAI / [B] MÃ ĐÚNG" rows; every other kind reuses the shared renderer in review mode. */
-function Review({ question, result, answered, phone }: { question: Question; result: AnswerResultData; answered: AnswerPayload | null; phone: boolean }) {
+function Review({ question, answered, phone }: { question: Question; answered: AnswerPayload | null; phone: boolean }) {
   const choices = question.choices ?? [];
   if (question.kind === "single_choice" || question.kind === "true_false") {
-    const correctIds = result.correctAnswer?.correctChoiceIds ?? [];
     const letter = (id: string) => String.fromCharCode(65 + choices.findIndex((choice) => choice.id === id));
     const picked = choices.find((choice) => choice.id === answered?.choiceId);
     const rows = [
       ...(picked ? [{ choice: picked, tone: "wrong" as const, tag: `[${letter(picked.id)}] SAI` }] : []),
-      ...choices.filter((choice) => correctIds.includes(choice.id)).map((choice) => ({ choice, tone: "right" as const, tag: `[${letter(choice.id)}] MÃ ĐÚNG` })),
+      ...choices.filter((choice) => choice.correct).map((choice) => ({ choice, tone: "right" as const, tag: `[${letter(choice.id)}] MÃ ĐÚNG` })),
     ];
     return (
       <Box sx={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: phone ? "10px" : "12px" }}>
@@ -64,7 +64,6 @@ function Review({ question, result, answered, phone }: { question: Question; res
       </Box>
     );
   }
-  const reviewResult: AnswerResult = { questionId: question.id, correct: false, partiallyRight: false, awardedPoints: 0, maxPoints: question.points, message: "", ...result.correctAnswer };
   return (
     <QuestionRenderer
       question={question}
@@ -72,7 +71,7 @@ function Review({ question, result, answered, phone }: { question: Question; res
       onChange={() => undefined}
       submitted
       reviewMode
-      result={reviewResult}
+      result={scoreQuestion(question, answered ?? {})}
     />
   );
 }
@@ -94,7 +93,7 @@ export function WrongScreen({ phone, me, result, payload, answered, getRemaining
     <Panel sx={{ flex: phone ? undefined : 1, padding: phone ? "14px" : "20px 22px", display: "flex", flexDirection: "column", gap: phone ? "10px" : "12px" }}>
       <Box sx={{ fontSize: phone ? hk.fs[11] : hk.fs[12], fontWeight: hk.font.weightBold, color: c.cyan }}>GIẢI MÃ: HỌC LẠI NGAY</Box>
       {question ? <Box component="h2" sx={{ fontFamily: "inherit", margin: 0, fontSize: phone ? hk.fs[16] : hk.fs[22], lineHeight: phone ? 1.5 : 1.4, fontWeight: hk.font.weightBold, color: c.white }}>{question.title}</Box> : null}
-      {question ? <Review question={question} result={result} answered={answered} phone={phone} /> : null}
+      {question ? <Review question={question} answered={answered} phone={phone} /> : null}
       {result.solution ? (
         <Box sx={{ borderLeft: `4px solid ${c.cyan}`, padding: phone ? "0 0 0 12px" : "4px 0 4px 16px", fontSize: phone ? hk.fs[14] : hk.fs[16], lineHeight: 1.7 }}>{result.solution}</Box>
       ) : null}

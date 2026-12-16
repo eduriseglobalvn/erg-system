@@ -35,6 +35,8 @@ type QuestionScreenProps = {
   onSubmit: (questionId: string, answer: AnswerPayload) => void;
 };
 
+/** These two come with their picture from the shared question components. */
+const showsOwnImage = (kind: Question["kind"]) => kind === "matching" || kind === "fill_blank";
 const KEY_SELECTORS = "input, textarea, select, [contenteditable=true]";
 
 /** Single choice and true/false: the design's big [A] buttons (same AnswerPayload as the shared SingleChoiceQuestion). */
@@ -246,7 +248,7 @@ export function QuestionScreen({ phone, me, payload, marks, getRemainingMs, lead
             </Box>
             <Box component="h2" sx={{ fontFamily: "inherit", margin: "12px 0 0", fontSize: withSide ? titleSize : hk.fs[17], lineHeight: 1.45, fontWeight: hk.font.weightBold, color: c.white }}>{question.title}</Box>
             {question.instructions ? <Box sx={{ marginTop: "6px", fontSize: hk.fs[13], color: c.dim }}>{question.instructions}</Box> : null}
-            {withSide ? null : <Box sx={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "10px", flex: 1 }}>{question.contentImage && question.kind !== "hotspot" ? <QuestionContentImage question={question} /> : null}{body}{phoneNote(question, progress) ? <Box sx={{ marginTop: "auto", fontSize: hk.fs[12], color: c.dim }}>{phoneNote(question, progress)}</Box> : null}</Box>}
+            {withSide ? null : <Box sx={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "10px", flex: 1 }}>{question.contentImage && question.kind !== "hotspot" && !showsOwnImage(question.kind) ? <QuestionContentImage question={question} /> : null}{body}{phoneNote(question, progress) ? <Box sx={{ marginTop: "auto", fontSize: hk.fs[12], color: c.dim }}>{phoneNote(question, progress)}</Box> : null}</Box>}
           </Panel>
           {withSide && question.contentImage ? <QuestionContentImage question={question} /> : null}
           {withSide ? body : null}
@@ -275,7 +277,7 @@ export function QuestionScreen({ phone, me, payload, marks, getRemainingMs, lead
           </Box>
           <Box component="h2" sx={{ fontFamily: "inherit", margin: 0, fontSize: titleSize, lineHeight: 1.4, fontWeight: hk.font.weightBold, color: c.white }}>{question.title}</Box>
           {question.instructions ? <Box sx={{ fontSize: hk.fs[14], color: c.dim }}>{question.instructions}</Box> : null}
-          {question.contentImage && question.kind !== "hotspot" ? <QuestionContentImage question={question} /> : null}
+          {question.contentImage && question.kind !== "hotspot" && !showsOwnImage(question.kind) ? <QuestionContentImage question={question} /> : null}
           {body}
           <Box sx={{ marginTop: "auto", display: "flex", alignItems: "center", gap: "16px" }}>
             {echoLine}

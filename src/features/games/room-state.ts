@@ -1,15 +1,20 @@
+import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type {
   AnswerResultData,
   ClassStats,
   FinalEntry,
   GameScreen,
+  GameSettings,
+  GameTeam,
   LeaderboardData,
   LobbyData,
   LootResultData,
+  PlayerProgress,
   PlayerState,
   QuestionPayload,
   RoomEndedData,
   RoomStatus,
+  RoundData,
   ServerMessage,
 } from "@/features/games/game-types";
 
@@ -29,7 +34,10 @@ export type RoomViewState = {
   pausedRemainingMs: number | null;
   countdownStartsAt: number | null;
   me: PlayerState | null;
+  /** The way the normal quiz player reads it; the right answers are filled in once `answerResult` carries them. */
   question: QuestionPayload | null;
+  /** The same question as it came, to fill the right answers in. */
+  rawQuestion: unknown;
   answerResult: AnswerResultData | null;
   lootResult: LootResultData | null;
   lootOffered: boolean;
@@ -41,6 +49,13 @@ export type RoomViewState = {
   /** Host only: class.stats. */
   stats: ClassStats | null;
   marks: Record<number, QuestionMark>;
+  settings: GameSettings | null;
+  teams: GameTeam[];
+  round: RoundData | null;
+  /** Host only. */
+  players: PlayerProgress[];
+  /** Server time at which the shared game clock stood at zero; pauses move it on. */
+  clockZero: number;
   ended: RoomEndedData | null;
   error: { code: string; message: string } | null;
   /** Wall-clock ms of the moment the connection dropped (for "rớt mạng lúc"). */
@@ -59,6 +74,7 @@ export const initialRoomViewState: RoomViewState = {
   countdownStartsAt: null,
   me: null,
   question: null,
+  rawQuestion: null,
   answerResult: null,
   lootResult: null,
   lootOffered: false,
@@ -68,6 +84,11 @@ export const initialRoomViewState: RoomViewState = {
   feed: [],
   stats: null,
   marks: {},
+  settings: null,
+  teams: [],
+  round: null,
+  players: [],
+  clockZero: 0,
   ended: null,
   error: null,
   droppedAtMs: null,
@@ -77,6 +98,13 @@ const FEED_LIMIT = 6;
 
 function isLootResult(value: unknown): value is LootResultData {
   return typeof value === "object" && value !== null && "pickedSlot" in value;
+}
+
+/** The question as the quiz components show it: the same reading as in the normal player, with the answer key once it is known. */
+function readQuestion(raw: unknown, payload: QuestionPayload, answerKey?: Record<string, unknown> | null): QuestionPayload {
+  const { id } = payload.question;
+  const question = normalizeBackendQuestion(raw, 0, answerKey ? { [id]: answerKey } : {}, answerKey ? "client-first" : "server-authoritative");
+  return question ? { ...payload, question } : payload;
 }
 
 /** Pure: server message -> next view state. Messages at or below `lastSeq` are replays after a resume and are ignored; frames without seq (socket errors) always apply. */
@@ -97,7 +125,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         endsAt: data.endsAt ?? null,
         pausedRemainingMs: data.pausedRemainingMs ?? null,
         me: data.me ?? state.me,
-        question: data.question ?? null,
+        question: data.question ? readQuestion(data.question.question, data.question, result && !isLootResult(result) ? result.correctAnswer : null) : null,
+        rawQuestion: data.question?.question ?? null,
         answerResult: result && !isLootResult(result) ? result : null,
         lootResult,
         lootOffered: data.screen === "LOOT_PICK",
@@ -105,6 +134,12 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         ended: data.ended ?? state.ended,
         lobby: data.lobby ?? state.lobby,
         leaderboard: data.leaderboard ?? state.leaderboard,
+        settings: data.settings ?? state.settings,
+        teams: data.teams ?? state.teams,
+        round: data.round ?? null,
+        players: data.players ?? state.players,
+        clockZero: data.clockZero ?? state.clockZero,
+        stats: data.ended?.stats ?? state.stats,
       };
     }
     case "room.lobby":
@@ -112,11 +147,19 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "room.countdown":
       return { ...next, screen: "COUNTDOWN", clockOffsetMs: message.data.serverNow - nowMs, countdownStartsAt: message.data.startsAt };
     case "room.phase": {
-      const { phase, endsAt, pausedRemainingMs } = message.data;
-      return { ...next, phase, endsAt: endsAt ?? state.endsAt, pausedRemainingMs: pausedRemainingMs ?? null };
+      const { phase, endsAt, pausedRemainingMs, clockZero } = message.data;
+      return { ...next, phase, endsAt: endsAt ?? state.endsAt, pausedRemainingMs: pausedRemainingMs ?? null, clockZero: clockZero ?? state.clockZero };
     }
+    case "room.settings":
+      return { ...next, settings: message.data };
+    case "teams":
+      return { ...next, teams: message.data.teams };
+    case "players":
+      return { ...next, players: message.data.players };
+    case "round":
+      return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
-      return { ...next, screen: "QUESTION", question: message.data, answerResult: null, lootResult: null, lootOffered: false };
+      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null, lootResult: null, lootOffered: false };
     case "answer.result": {
       const { data } = message;
       const index = state.question?.index;
@@ -124,6 +167,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         ...next,
         me: data.me,
         answerResult: data,
+        question: state.question && data.correctAnswer ? readQuestion(state.rawQuestion, state.question, data.correctAnswer) : state.question,
+        round: data.round ?? state.round,
         screen: data.correct ? state.screen : "EXPLAIN",
         marks: index === undefined ? state.marks : { ...state.marks, [index]: data.correct ? "ok" : "wrong" },
       };
@@ -139,7 +184,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "class.stats":
       return { ...next, stats: message.data };
     case "room.ended":
-      return { ...next, phase: "ENDED", screen: "ENDED", ended: message.data };
+      // A room cancelled in the lobby ends too, but stays cancelled.
+      return { ...next, phase: state.phase === "CANCELLED" ? "CANCELLED" : "ENDED", screen: "ENDED", ended: message.data, stats: message.data.stats ?? state.stats };
     case "error":
       return { ...next, error: message.data };
     default:

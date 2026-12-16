@@ -11,11 +11,17 @@ const FRAME = { rise: 20, apex: 22, fall: 23, land: 25 } as const;
 
 export type KnightPose = { x: number; h: number; vx: number; vh: number; facing: 1 | -1; standing: boolean; landing: boolean };
 
-export function addKnight(scene: Phaser.Scene, texture: string, depth: number): Phaser.GameObjects.Sprite {
+/** Pictures of the knight, and the colour over it: blue, red, and green for the third one on a rope. */
+export const LOOKS = [{ texture: "knight", tint: 0xffffff }, { texture: "knight-2", tint: 0xffffff }, { texture: "knight", tint: 0xa8ff9e }] as const;
+
+export function addKnight(scene: Phaser.Scene, look: number, depth: number): Phaser.GameObjects.Sprite {
   const { anims } = scene;
-  anims.create({ key: `${texture}-run`, frames: anims.generateFrameNumbers(texture, { start: 0, end: 11 }), frameRate: 22, repeat: -1 });
-  anims.create({ key: `${texture}-idle`, frames: anims.generateFrameNumbers(texture, { start: 12, end: 19 }), frameRate: 8, repeat: -1 });
-  return scene.add.sprite(0, 0, texture, 12).setScale(ART_SCALE * BODY_SCALE).setDepth(depth);
+  const { texture, tint } = LOOKS[look % LOOKS.length];
+  if (!anims.exists(`${texture}-run`)) {
+    anims.create({ key: `${texture}-run`, frames: anims.generateFrameNumbers(texture, { start: 0, end: 11 }), frameRate: 22, repeat: -1 });
+    anims.create({ key: `${texture}-idle`, frames: anims.generateFrameNumbers(texture, { start: 12, end: 19 }), frameRate: 8, repeat: -1 });
+  }
+  return scene.add.sprite(0, 0, texture, 12).setScale(ART_SCALE * BODY_SCALE).setDepth(depth).setTint(tint);
 }
 
 export function poseKnight(sprite: Phaser.GameObjects.Sprite, art: ArtBox, clock: number, pose: KnightPose) {

@@ -3,11 +3,11 @@ import * as Phaser from "phaser";
 
 import { BEAM, beamState, crackState, hazardHit, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { PIXELS_PER_METER, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
-import { addKnight, ART_SCALE, BODY_SCALE, poseKnight } from "@/features/games/climb/engine/climb-knight";
+import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
 import { createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
 import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
-import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
+import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMate, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
 export const VIEW = { width: 1280, height: 720 } as const;
@@ -28,15 +28,25 @@ export type ClimbEvents = {
 export type RopeNotice = "waitStart" | "waitTop" | "taut" | "hanging" | "pull" | "carried" | "carrying";
 
 type Action = keyof ClimbInput | "pull";
-/** Which keys move this climber: two players can share one keyboard. */
-const KEYS: Record<"all" | "wasd" | "arrows", Record<Action, string[]>> = {
-  all: { left: ["LEFT", "A"], right: ["RIGHT", "D"], jump: ["SPACE", "UP", "W"], pull: ["DOWN", "S"] },
-  wasd: { left: ["A"], right: ["D"], jump: ["W", "SPACE"], pull: ["S"] },
-  arrows: { left: ["LEFT"], right: ["RIGHT"], jump: ["UP"], pull: ["DOWN"] },
+const KEYS: Record<Action, string[]> = { left: ["LEFT", "A"], right: ["RIGHT", "D"], jump: ["SPACE", "UP", "W"], pull: ["DOWN", "S"] };
+
+/** Where a player goes on after a reload of the page. */
+export type ClimbResume = {
+  meters: number;
+  hearts: number;
+  /** The round that was open. */
+  round?: RoundKind;
+  /** Right answers of opening questions that were answered but not paid out yet. */
+  opening?: number;
 };
 
-/** `player` 2 wears red. `rope` ties this climber to the one on the other screen. */
-export type ClimbSetup = { player?: 1 | 2; keys?: keyof typeof KEYS; rope?: RopeLink };
+/** `rope` ties this climber to the mates on other screens; `board` starts on the back of one of them, if they are ahead. */
+export type ClimbSetup = { resume?: ClimbResume; rope?: RopeLink; board?: boolean };
+
+/** What the teacher sees this player do. */
+export type ClimbActivity = "climbing" | "hanging" | "idle";
+/** Seconds without moving before the teacher is told. */
+const IDLE_SECONDS = 20;
 
 /** The player is carried by a launch instead of by the movement rules: first into the catapult (`load` seconds), then to the ledge. */
 type Flight = { fromX: number; fromH: number; viaX: number; viaH: number; load: number; to: number; elapsed: number };
@@ -96,15 +106,19 @@ export class ClimbScene extends Phaser.Scene {
   private flakes: Flake[] = [];
   private keys: Record<Action, Phaser.Input.Keyboard.Key[]> | null = null;
 
-  /** Roped mode only. */
-  private mate: ClimbMate | null = null;
-  private hanging = false;
-  private carried = false;
   /** Seconds without input on a ledge. */
   private idle = 0;
-  /** Right answers of the opening questions, and since when they wait for the mate's. */
-  private ready: { correct: number; since: number } | null = null;
-  private mateReady: number | null = null;
+  private startedAt = 0;
+  /** Roped mode only, by player id. */
+  private readonly mates = new Map<string, ClimbMate>();
+  /** The mate whose rope holds this player, and the one who carries them. */
+  private anchor: string | null = null;
+  private carrier: string | null = null;
+  /** Since when this player looks for a mate to ride on. */
+  private boardingSince: number | null = null;
+  /** Right answers of the opening questions, and since when they wait for the mates'. */
+  private opening: number | null = null;
+  private waitingSince: number | null = null;
   private tautFor = 0;
   private sent = { key: "", ago: 0 };
   private notice: RopeNotice | null = null;
@@ -118,7 +132,7 @@ export class ClimbScene extends Phaser.Scene {
   private readonly renderScale: number;
   private readonly listeners: ClimbEvents;
   private readonly setup: ClimbSetup;
-  private readonly startX: number;
+  private readonly rope: RopeLink | null;
 
   constructor(map: ClimbMap, renderScale: number, listeners: ClimbEvents, setup: ClimbSetup) {
     super("climb");
@@ -130,16 +144,18 @@ export class ClimbScene extends Phaser.Scene {
     this.renderScale = renderScale;
     this.listeners = listeners;
     this.setup = setup;
-    this.startX = setup.player === 2 ? START_X - 130 : START_X;
+    this.rope = setup.rope ?? null;
+  }
+
+  private startXOf(look: number) {
+    return START_X - look * 130;
   }
 
   preload() {
     const { knight, ...pictures } = this.skin.art;
-    const looks = this.setup.player === 2 ? (["knight-2", "knight"] as const) : (["knight", "knight-2"] as const);
     for (const key of ["backdrop", "rope", ...Object.keys(pictures)]) this.load.image(key, artUrl(this.map.id, key));
     const frame = { frameWidth: knight.w, frameHeight: knight.h };
-    this.load.spritesheet("knight", artUrl(this.map.id, looks[0]), frame);
-    if (this.setup.rope) this.load.spritesheet("mate", artUrl(this.map.id, looks[1]), frame);
+    for (const texture of this.rope ? ["knight", "knight-2"] : ["knight"]) this.load.spritesheet(texture, artUrl(this.map.id, texture), frame);
   }
 
   create() {
@@ -154,8 +170,10 @@ export class ClimbScene extends Phaser.Scene {
     this.catapult = { body: this.prop("catapult", 0, 0).setScale(ART_SCALE * CATAPULT.scale), arm: this.prop("catapult-arm", 0, 0).setScale(ART_SCALE * CATAPULT.scale), direction: 1, firedFor: 0 };
 
     this.shadow = this.add.image(0, 0, "dot").setTint(this.skin.shadow).setDepth(DEPTH.shadow);
-    this.player = addKnight(this, "knight", DEPTH.player);
-    if (this.setup.rope) this.mate = new ClimbMate(this, this.skin.art.knight, DEPTH.mate, this.mateAtStart());
+    const ids = this.rope ? [this.rope.me, ...this.rope.mates.map(({ id }) => id)].sort() : [];
+    const look = this.rope ? ids.indexOf(this.rope.me) : 0;
+    this.player = addKnight(this, look, DEPTH.player);
+    if (this.rope) this.setMates(this.rope.mates);
     this.bubble = this.add.image(0, 0, "dot").setTint(0x7fd4ff).setScale(2.9 * BODY_SCALE).setAlpha(0.28).setDepth(DEPTH.front);
     this.puffs = this.add
       .particles(0, 0, "dot", { tint: this.skin.dust, speed: { min: 40, max: 150 }, angle: { min: 195, max: 345 }, gravityY: 260, lifespan: { min: 260, max: 520 }, scale: { start: 0.32, end: 0 }, alpha: { start: 0.95, end: 0 }, emitting: false })
@@ -169,36 +187,56 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     const { keyboard } = this.input;
-    const names = KEYS[this.setup.keys ?? "all"];
-    const bind = (action: Action) => names[action].map((name) => keyboard!.addKey(name));
+    const bind = (action: Action) => KEYS[action].map((name) => keyboard!.addKey(name));
     this.keys = keyboard ? { left: bind("left"), right: bind("right"), jump: bind("jump"), pull: bind("pull") } : null;
     this.listeners.onReady();
-    this.restart();
+    this.begin(this.startXOf(look));
   }
 
-  restart() {
-    this.climber = createClimber(this.startX);
-    this.clock = 0;
-    this.finished = false;
-    this.lastMeters = -1;
-    this.flight = null;
-    this.hearts = ROUND.hearts;
-    this.shield = false;
-    this.safe = 0;
-    this.lastLedge = 0;
-    this.fallAsked = false;
-    this.stepped.clear();
-    this.taken.clear();
+  private begin(x: number) {
+    const { resume, board } = this.setup;
+    this.climber = createClimber(x);
+    this.clock = this.rope?.clock() ?? 0;
+    this.startedAt = this.clock;
+    if (resume) {
+      this.hearts = Phaser.Math.Clamp(resume.hearts, 1, ROUND.hearts);
+      if (resume.meters > 0) this.stand(landingLedge(this.map.path, resume.meters * PIXELS_PER_METER, 0));
+    }
     this.listeners.onHearts(this.hearts, this.shield);
-    this.placeCatapult(this.startX, 0, 1);
+    this.placeCatapult(x, 0, 1);
     // Roped players would be torn apart by a launch that only one of them gets.
-    this.nextQuickAt = this.mate ? Infinity : ROUND.quickEvery;
-    Object.assign(this, { hanging: false, carried: false, idle: 0, ready: null, mateReady: null, tautFor: 0 });
-    if (this.mate) this.mate.state = this.mateAtStart();
-    this.announceQuick(null);
+    this.nextQuickAt = this.rope ? Infinity : this.clock + ROUND.quickEvery;
     this.viewY = this.targetViewY();
     this.draw(0);
-    this.openRound("START");
+    if (this.rope && board) this.boardingSince = this.clock;
+    if (resume?.round) this.openRound(resume.round);
+    else if (resume?.opening !== undefined) this.launch(resume.opening);
+    else if (!resume && this.boardingSince === null) this.openRound("START");
+  }
+
+  /** The players on the same rope changed, or one of them lost or found the connection. */
+  setMates(mates: readonly RopeMate[]) {
+    for (const [id, mate] of this.mates) {
+      if (mates.some((other) => other.id === id)) continue;
+      mate.remove();
+      this.mates.delete(id);
+    }
+    const ids = [this.rope?.me ?? "", ...mates.map(({ id }) => id)].sort();
+    for (const { id, away } of mates) {
+      const known = this.mates.get(id);
+      if (known) known.away = away;
+      else this.mates.set(id, new ClimbMate(this, id, ids.indexOf(id) % LOOKS.length, this.skin.art.knight, DEPTH.mate, { x: this.startXOf(ids.indexOf(id)), h: 0, facing: 1, mode: "asked", ledge: 0, holds: true, opening: null, by: null }, away));
+    }
+  }
+
+  /** Back after a lost connection: the mates may be far above by now. */
+  board() {
+    if (this.rope && !this.finished) this.boardingSince = this.clock;
+  }
+
+  activity(): ClimbActivity {
+    if (this.anchor) return "hanging";
+    return this.carrier || this.idle > IDLE_SECONDS ? "idle" : "climbing";
   }
 
   /** Pays for the answers of the open round. Returns the height the player ends up at, in meters, or null while that depends on the mate. */
@@ -207,20 +245,18 @@ export class ClimbScene extends Phaser.Scene {
     if (!round) return climber.h / PIXELS_PER_METER;
     this.round = null;
     this.safe = ROUND.safeSeconds;
-    if (!this.mate) this.nextQuickAt = this.clock + ROUND.quickEvery;
+    // The keys belong to the game again, not to a text field of the question.
+    this.input.keyboard?.enableGlobalCapture();
+    if (!this.rope) this.nextQuickAt = this.clock + ROUND.quickEvery;
     if (correct === ROUND.questions) this.shield = true;
 
     let to: number | null = null;
     if (round === "PULL") {
-      if (correct > 0) this.setup.rope?.send({ type: "pull", ledge: this.lastLedge });
-    } else if (round === "START" && this.setup.rope) {
-      this.ready = { correct, since: this.clock };
-      this.setup.rope.send({ type: "ready", correct });
-      this.listeners.onHearts(this.hearts, this.shield);
-      return null;
+      if (correct > 0) this.rope?.send({ type: "pull", ledge: this.lastLedge });
     } else if (round === "START") {
-      to = landingLedge(this.map.path, launchMeters(round, correct, 0) * PIXELS_PER_METER, 1);
-      this.shoot(to);
+      to = this.launch(correct);
+      this.listeners.onHearts(this.hearts, this.shield);
+      if (to === null) return null;
     } else if (round === "QUICK") {
       const target = launchMeters(round, correct, climber.h / PIXELS_PER_METER) * PIXELS_PER_METER;
       const ledge = landingLedge(this.map.path, target, 0);
@@ -237,6 +273,18 @@ export class ClimbScene extends Phaser.Scene {
     }
     this.listeners.onHearts(this.hearts, this.shield);
     return (to === null ? climber.h : this.level[to].h) / PIXELS_PER_METER;
+  }
+
+  /** Pays the opening questions out. Roped players wait for each other: null, the launch follows. */
+  private launch(correct: number): number | null {
+    if (this.rope) {
+      this.opening = correct;
+      this.waitingSince = this.clock;
+      return null;
+    }
+    const to = landingLedge(this.map.path, launchMeters("START", correct, 0) * PIXELS_PER_METER, 1);
+    this.shoot(to);
+    return to;
   }
 
   private leap(to: number) {
@@ -268,6 +316,8 @@ export class ClimbScene extends Phaser.Scene {
     this.round = kind;
     this.climber.vx = 0;
     this.announceQuick(null);
+    // Letters and spaces have to reach the text fields of the question.
+    this.input.keyboard?.disableGlobalCapture();
     this.listeners.onRound(kind);
   }
 
@@ -279,15 +329,17 @@ export class ClimbScene extends Phaser.Scene {
 
   /** One frame of climbing. The clock, and with it everything that moves, stands still during questions and launches. */
   private climb(dt: number) {
-    const { climber, level, mate } = this;
+    const { climber, level } = this;
+    const mates = [...this.mates.values()];
     const input = this.readInput();
     const before = climber.h;
     const events = stepClimber(climber, input, level, this.clock, dt, this.solid);
     this.clock += dt;
     this.safe = Math.max(0, this.safe - dt);
 
-    if (mate && climber.vh > 0 && climber.h > ropeCeiling(mate.state, this.heights)) {
-      Object.assign(climber, { h: Math.max(before, ropeCeiling(mate.state, this.heights)), vh: 0 });
+    const ceiling = Math.min(...mates.map(({ state }) => ropeCeiling(state, this.heights)));
+    if (climber.vh > 0 && climber.h > ceiling) {
+      Object.assign(climber, { h: Math.max(before, ceiling), vh: 0 });
       this.tautFor = 0.7;
     }
     if (events.jumped) this.puffs.explode(events.doubled ? 16 : 6, climber.x, -climber.h);
@@ -306,7 +358,7 @@ export class ClimbScene extends Phaser.Scene {
     if (this.atTop()) {
       this.finished = true;
       this.announceQuick(null);
-      this.listeners.onFinish(this.clock);
+      this.listeners.onFinish(this.clock - this.startedAt);
       return;
     }
 
@@ -320,22 +372,21 @@ export class ClimbScene extends Phaser.Scene {
       }
     }
     if (this.round) return;
-    if (mate) {
-      this.idle = climber.standingOn === null || input.left || input.right || input.jump ? 0 : this.idle + dt;
-      if (climber.standingOn === null && ropeCatches(climber, this.lastLedge, mate.state, this.heights)) {
-        this.hanging = true;
-        return;
-      }
-      if (this.idle > ROPE.idleAfter && this.lastLedge !== this.summit && mate.state.mode !== "carried" && mate.state.mode !== "hanging") {
-        this.carried = true;
-        return;
-      }
-      if (mate.state.mode === "hanging" && climber.standingOn !== null && this.isDown("pull")) {
-        this.openRound("PULL");
-        return;
-      }
+    this.idle = climber.standingOn === null || input.left || input.right || input.jump ? 0 : this.idle + dt;
+    const holder = climber.standingOn === null && mates.find(({ state }) => ropeCatches(climber, this.lastLedge, state, this.heights));
+    if (holder) {
+      this.anchor = holder.id;
+      return;
     }
-    if (climber.standingOn === null && !this.fallAsked && !mate?.state.holds && level[this.lastLedge].h - climber.h > ROUND.deepFall * PIXELS_PER_METER) {
+    if (this.idle > ROPE.idleAfter && this.lastLedge !== this.summit) {
+      this.carrier = this.helper()?.id ?? null;
+      if (this.carrier) return;
+    }
+    if (climber.standingOn !== null && this.isDown("pull") && mates.some(({ state }) => state.mode === "hanging")) {
+      this.openRound("PULL");
+      return;
+    }
+    if (climber.standingOn === null && !this.fallAsked && !mates.some(({ state }) => state.holds) && level[this.lastLedge].h - climber.h > ROUND.deepFall * PIXELS_PER_METER) {
       this.openRound("FALL");
       return;
     }
@@ -346,12 +397,16 @@ export class ClimbScene extends Phaser.Scene {
     else this.announceQuick(left <= ROUND.quickWarning ? Math.max(1, left) : null);
   }
 
-  /** Finished: on the summit, and in roped mode with the mate there or on somebody's back. */
+  /** Finished: on the summit, and in roped mode with every mate there or on somebody's back. */
   private atTop(): boolean {
-    const mate = this.mate?.state;
-    const mateUp = mate?.ledge === this.summit && mate.holds;
-    if (this.carried) return mateUp;
-    return this.climber.standingOn === this.summit && (!mate || mateUp || mate.mode === "carried");
+    const up = ({ state }: ClimbMate) => state.ledge === this.summit && state.holds;
+    const carrier = this.carrier ? this.mates.get(this.carrier) : undefined;
+    return (carrier ? up(carrier) : this.climber.standingOn === this.summit) && [...this.mates.values()].every((mate) => up(mate) || mate.state.mode === "carried");
+  }
+
+  /** A mate who can carry somebody. */
+  private helper(): ClimbMate | undefined {
+    return [...this.mates.values()].find(({ state }) => state.mode === "free" || state.mode === "asked");
   }
 
   private readonly solid = (index: number) => this.crack(index) !== "gone";
@@ -385,43 +440,34 @@ export class ClimbScene extends Phaser.Scene {
     if (this.hearts === 0) this.openRound("HEARTS");
   }
 
-  private mateAtStart(): MateState {
-    return { x: this.setup.player === 2 ? START_X : START_X - 130, h: 0, facing: 1, mode: "asked", ledge: 0, holds: true };
-  }
-
-  /** What the mate's screen has to say. */
-  receive(message: RopeMessage) {
-    if (!this.mate) return;
-    if (message.type === "ready") this.mateReady = message.correct;
-    else if (message.type === "pull") {
-      if (!this.hanging) return;
-      this.hanging = false;
+  /** What a mate's screen has to say. */
+  receive(from: string, message: RopeMessage) {
+    if (message.type === "state") {
+      this.mates.get(from)?.hear(message.state);
+    } else if (this.anchor) {
+      this.anchor = null;
       this.leap(message.ledge);
-    } else {
-      this.mate.state = message.state;
-      // Both stood still: somebody has to do the carrying.
-      if (this.carried && message.state.mode === "carried") this.stand(this.lastLedge);
     }
   }
 
-  /** Off the rope or off the mate's back, onto a ledge. */
+  /** Off the rope or off a mate's back, onto a ledge. */
   private stand(ledge: number) {
     const { climber } = this;
     const platform = this.level[ledge];
     const x = platformX(platform, this.clock);
     const reach = platform.half * 0.7;
     Object.assign(climber, { x: Phaser.Math.Clamp(climber.x, x - reach, x + reach), h: platform.h, vx: 0, vh: 0, standingOn: ledge, buffered: 0, jumpHeld: true });
-    Object.assign(this, { hanging: false, carried: false, idle: 0, lastLedge: ledge, safe: ROUND.safeSeconds, landPose: LAND_POSE_SECONDS });
+    Object.assign(this, { anchor: null, carrier: null, idle: 0, lastLedge: ledge, safe: ROUND.safeSeconds, landPose: LAND_POSE_SECONDS });
     this.stepped.delete(ledge);
   }
 
   /** At the end of the rope: holding jump climbs up to the mate's ledge. */
   private hang(dt: number) {
     const { climber } = this;
-    const { state } = this.mate!;
+    const state = this.mates.get(this.anchor!)?.state;
     climber.vx = 0;
-    if (!state.holds) {
-      this.hanging = false;
+    if (!state?.holds) {
+      this.anchor = null;
       return;
     }
     climber.vh = this.readInput().jump ? ROPE.climbSpeed : 0;
@@ -438,12 +484,20 @@ export class ClimbScene extends Phaser.Scene {
 
   private ride() {
     const { climber } = this;
-    const mate = this.mate!;
+    const carrier = this.mates.get(this.carrier!);
+    // The one below stood still too, or is gone: somebody has to do the carrying.
+    const mate = carrier && carrier.state.mode !== "carried" ? carrier : this.helper();
+    if (!mate) {
+      this.stand(this.lastLedge);
+      return;
+    }
+    this.carrier = mate.id;
+    if (mate.state.holds) this.lastLedge = mate.state.ledge;
     Object.assign(climber, { x: mate.x - 18, h: mate.h + 30, vx: 0, vh: 0, facing: mate.state.facing, standingOn: null });
     const input = this.readInput();
     if (this.atTop()) {
       this.finished = true;
-      this.listeners.onFinish(this.clock);
+      this.listeners.onFinish(this.clock - this.startedAt);
     } else if (mate.state.holds && (input.left || input.right || input.jump)) this.stand(mate.state.ledge);
   }
 
@@ -452,42 +506,70 @@ export class ClimbScene extends Phaser.Scene {
     if (this.climber.standingOn !== null) stepClimber(this.climber, { left: false, right: false, jump: false }, this.level, this.clock, dt, this.solid);
   }
 
-  private followRope(rope: RopeLink, mate: ClimbMate, dt: number) {
-    const { climber, ready } = this;
+  /** Onto the back of a mate who is already on the way up; with nobody there, this player starts or goes on alone. */
+  private lookForRide() {
+    if (this.boardingSince === null || this.round || this.flight || this.anchor) return;
+    const ahead = [...this.mates.values()].find(({ state }) => state.ledge > 0 && state.holds && state.mode !== "carried");
+    if (ahead) {
+      Object.assign(this, { boardingSince: null, waitingSince: null, carrier: ahead.id });
+      return;
+    }
+    const nobodyLeft = [...this.mates.values()].every((mate) => mate.away || (mate.heard && mate.state.ledge === 0));
+    if (!nobodyLeft && this.clock - this.boardingSince < ROPE.boardWithin) return;
+    this.boardingSince = null;
+    if (!this.setup.resume && this.lastLedge === 0 && this.opening === null) this.openRound("START");
+  }
+
+  private launchTogether() {
+    if (this.waitingSince === null || this.opening === null) return;
+    const mates = [...this.mates.values()].filter(({ state }) => state.mode !== "carried");
+    // Late: the others are climbing already.
+    if (mates.some(({ state }) => state.ledge > 0) && this.boardingSince === null) this.boardingSince = this.clock;
+    const known = mates.flatMap(({ state }) => (state.opening === null ? [] : [state.opening]));
+    if (this.boardingSince !== null || (known.length < mates.length && this.clock - this.waitingSince < ROPE.waitForMates)) return;
+    this.waitingSince = null;
+    const average = Math.round(known.reduce((sum, correct) => sum + correct, this.opening) / (known.length + 1));
+    this.shoot(landingLedge(this.map.path, launchMeters("START", average, 0) * PIXELS_PER_METER, 1));
+  }
+
+  private followRope(rope: RopeLink, dt: number) {
+    const { climber } = this;
     this.clock = rope.clock();
     this.tautFor = Math.max(0, this.tautFor - dt);
-    if (ready && (this.mateReady !== null || this.clock - ready.since > ROPE.waitForMate)) {
-      const average = Math.round((ready.correct + (this.mateReady ?? ready.correct)) / 2);
-      this.ready = null;
-      this.mateReady = null;
-      this.shoot(landingLedge(this.map.path, launchMeters("START", average, 0) * PIXELS_PER_METER, 1));
-    }
+    this.launchTogether();
+    this.lookForRide();
 
-    const mode = this.carried ? "carried" : this.hanging ? "hanging" : this.round || this.ready ? "asked" : "free";
+    const mode = this.carrier ? "carried" : this.anchor ? "hanging" : this.round || this.waiting() ? "asked" : "free";
     const holds = (mode === "free" || mode === "asked") && climber.h > this.heights[this.lastLedge] - 20;
-    const key = `${mode} ${this.lastLedge} ${holds}`;
+    const key = `${mode} ${this.lastLedge} ${holds} ${this.opening} ${this.carrier}`;
     this.sent.ago += dt;
     if (key !== this.sent.key || this.sent.ago >= ROPE.sendEvery) {
       this.sent = { key, ago: 0 };
-      rope.send({ type: "state", state: { x: climber.x, h: climber.h, facing: climber.facing, mode, ledge: this.lastLedge, holds } });
+      rope.send({ type: "state", state: { x: climber.x, h: climber.h, facing: climber.facing, mode, ledge: this.lastLedge, holds, opening: this.opening, by: this.carrier } });
     }
 
-    const notice = this.ropeNotice(mate.state);
+    const notice = this.ropeNotice();
     if (notice !== this.notice) {
       this.notice = notice;
       this.listeners.onRope?.(notice);
     }
   }
 
-  private ropeNotice(mate: MateState): RopeNotice | null {
+  /** On the ground until the others are ready, or until a mate to ride on is found. */
+  private waiting() {
+    return this.waitingSince !== null || this.boardingSince !== null;
+  }
+
+  private ropeNotice(): RopeNotice | null {
     if (this.finished || this.round || this.flight) return null;
-    if (this.ready) return "waitStart";
-    if (this.carried) return "carried";
-    if (this.hanging) return "hanging";
-    if (mate.mode === "hanging") return "pull";
+    if (this.waitingSince !== null) return "waitStart";
+    if (this.carrier) return "carried";
+    if (this.anchor) return "hanging";
+    const states: MateState[] = [...this.mates.values()].map(({ state }) => state);
+    if (states.some(({ mode }) => mode === "hanging")) return "pull";
     if (this.climber.standingOn === this.summit) return "waitTop";
     if (this.tautFor > 0) return "taut";
-    return mate.mode === "carried" ? "carrying" : null;
+    return states.some(({ mode, by }) => mode === "carried" && by === this.rope?.me) ? "carrying" : null;
   }
 
   private fly(flight: Flight, dt: number) {
@@ -526,11 +608,11 @@ export class ClimbScene extends Phaser.Scene {
     // A long stall (tab hidden, slow phone) must not become one giant step through a ledge.
     const dt = Math.min(deltaMs / 1000, 1 / 20);
     if (this.flight) this.fly(this.flight, dt);
-    else if (this.hanging) this.hang(dt);
-    else if (this.carried) this.ride();
-    else if (!this.round && !this.ready) this.climb(dt);
-    else if (this.mate) this.waitOnLedge(dt);
-    if (this.mate && this.setup.rope) this.followRope(this.setup.rope, this.mate, dt);
+    else if (this.anchor) this.hang(dt);
+    else if (this.carrier) this.ride();
+    else if (!this.round && !this.waiting()) this.climb(dt);
+    else if (this.rope) this.waitOnLedge(dt);
+    if (this.rope) this.followRope(this.rope, dt);
 
     const meters = Math.floor(Math.min(this.climber.h, this.level[this.summit].h) / PIXELS_PER_METER);
     if (meters !== this.lastMeters) {
@@ -572,8 +654,8 @@ export class ClimbScene extends Phaser.Scene {
     this.landPose = Math.max(0, this.landPose - dt);
     const { x, h, vx, vh, facing } = climber;
     poseKnight(this.player, this.skin.art.knight, this.clock, { x, h, vx, vh, facing, standing: climber.standingOn !== null, landing: this.landPose > 0 });
-    this.player.setRotation(this.hanging ? Math.sin(this.clock * 2.4) * 0.09 : 0);
-    this.mate?.draw(dt, this.clock, climber, this.hanging || this.tautFor > 0);
+    this.player.setRotation(this.anchor ? Math.sin(this.clock * 2.4) * 0.09 : 0);
+    for (const mate of this.mates.values()) mate.draw(dt, this.clock, climber, this.mates.get(mate.state.by ?? "") ?? climber, this.anchor !== null || this.tautFor > 0);
 
     this.drawProps();
 

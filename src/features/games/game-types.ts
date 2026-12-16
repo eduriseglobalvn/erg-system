@@ -1,10 +1,10 @@
-import type { AnswerResult, Question } from "@/domain/quiz/types";
+import type { Question } from "@/domain/quiz/types";
 
 // Contract: wayground/HOP_DONG_API.md. Keep names in step with the backend.
 
-export type GameType = "HACK";
+export type GameType = "HACK" | "CLIMB";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
-export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "DONE_WAITING" | "ENDED";
+export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "DONE_WAITING" | "PLAYING" | "ENDED";
 export type LootKind = "EMPTY" | "SCRAP" | "SMALL_WALLET" | "BIG_WALLET" | "VAULT" | "HACK_COMMAND";
 
 export type RoomRules = {
@@ -17,6 +17,31 @@ export type RoomRules = {
 };
 
 export type QuestionSet = "ALL" | "CLASS_WRONG";
+
+/** How a room is played: the modes, group sizes and option values of a game are in the backend's games/<TYPE>.json. */
+export type GameSettings = { mode: string; /** 0 when everybody plays alone. */ groupSize: number; minutes: number; options: Record<string, string> };
+
+/** A set of questions the client asked for; `marks` holds the answers so far. Games without rounds never get one. */
+export type RoundData = { no: number; kind: string; total: number; marks: boolean[]; open: boolean };
+
+export type GameTeam = { no: number; members: { playerId: string; displayName: string; online: boolean }[] };
+
+/** Host only, twice a second while playing. `value` is where the player is now, `score` the best of the match. */
+export type PlayerProgress = {
+  playerId: string;
+  displayName: string;
+  team: number;
+  value: number;
+  score: number;
+  lives: number;
+  /** What the client last reported, or "asked" while a round is open. */
+  activity: string;
+  online: boolean;
+  correctCount: number;
+  answeredCount: number;
+  /** Ids of the questions answered wrong at least once. */
+  wrong: string[];
+};
 
 export type RoomSummary = {
   id: string;
@@ -31,6 +56,8 @@ export type RoomSummary = {
   questionSet: QuestionSet;
   durationMinutes: number;
   rules: RoomRules;
+  /** "SOLO" for games without modes; absent from older backends. */
+  mode?: string;
   playerCount: number;
   questionCount: number;
   /** Correct answers / all answers of the room (0..1); null until somebody answered. */
@@ -51,23 +78,28 @@ export type PlayerState = {
   playerCount: number;
   answeredCount: number;
   correctCount: number;
+  /** Games that report progress: best and current value, stage and lives as last reported, and the group (0 without one). */
+  score?: number;
+  value?: number;
+  stage?: number;
+  lives?: number;
+  team?: number;
 };
 
 /** The question DTO is the same one the normal quiz player gets (answer key stripped). */
 /** `index` is the 1-based mission number (correct answers + 1, at most `total`). */
-export type QuestionPayload = { index: number; total: number; question: Question };
-
-/** Correct-answer fields of the normal AnswerResult (correctChoiceIds, correctSequenceOrder, ...). */
-export type CorrectAnswer = Partial<Omit<AnswerResult, "questionId" | "correct">>;
+export type QuestionPayload = { index: number; total: number; question: Question; round?: RoundData };
 
 export type AnswerResultData = {
   questionId: string;
   correct: boolean;
-  correctAnswer?: CorrectAnswer | null;
+  /** Answer key of the question as the backend stores it (correctChoiceId, pairs, order, ...); null when the host hides it. */
+  correctAnswer?: Record<string, unknown> | null;
   solution?: string | null;
   starsGained: number;
   me: PlayerState;
   requeueAfter?: number | null;
+  round?: RoundData;
 };
 
 export type LootSlotData = { kind: LootKind; coins: number };
@@ -83,9 +115,11 @@ export type FeedItem = { at: string; text: string; tone: "info" | "loot" | "fire
  */
 export type LobbyData = { players: { playerId: string; displayName: string }[]; count: number; classSize: number; missing: { userId: string; displayName: string }[] };
 
-export type FinalEntry = LeaderEntry & { correctCount: number; answeredCount: number; longestStreak: number };
+export type FinalEntry = LeaderEntry & { correctCount: number; answeredCount: number; longestStreak: number; score?: number; team?: number };
 export type RoomEndedData = {
   final: FinalEntry[];
+  /** Host only. */
+  stats?: ClassStats;
   me?: FinalEntry & { weakQuestions: { questionId: string; title: string; /** 0-based position in the room's question list; show `index + 1` */ index: number; wrongCount: number }[] };
 };
 
@@ -116,6 +150,8 @@ export type GameSource = {
   filteredCount: number;
   /** Questions dropped by the room filter, by kind (essay, likert_scale, ...). */
   filteredByKind: Record<string, number>;
+  /** Questions a room plays, by kind; absent from older backends. */
+  playableByKind?: Record<string, number>;
   /** Only with a classId: enrolled students, and playable questions the class got wrong in earlier ended rooms. */
   classSize?: number | null;
   classWrongCount?: number | null;
@@ -148,6 +184,11 @@ export type RoomStateData = {
   /** Rebuilds the pack screen on reconnect: a result once a pack was opened, `{ slots }` while the offer is pending. */
   loot?: LootResultData | { slots: number } | null;
   countdownStartsAt?: number | null;
+  settings?: GameSettings;
+  teams?: GameTeam[];
+  round?: RoundData | null;
+  players?: PlayerProgress[];
+  clockZero?: number;
   /** Final result when the room is already ENDED. */
   ended?: RoomEndedData | null;
 };
@@ -156,7 +197,13 @@ export type ServerMessage =
   | { type: "room.state"; seq: number; data: RoomStateData }
   | { type: "room.lobby"; seq: number; data: LobbyData }
   | { type: "room.countdown"; seq: number; data: { startsAt: number; serverNow: number } }
-  | { type: "room.phase"; seq: number; data: { phase: RoomStatus; endsAt?: number | null; pausedRemainingMs?: number | null } }
+  | { type: "room.phase"; seq: number; data: { phase: RoomStatus; endsAt?: number | null; pausedRemainingMs?: number | null; clockZero?: number } }
+  | { type: "room.settings"; seq: number; data: GameSettings }
+  | { type: "teams"; seq: number; data: { teams: GameTeam[] } }
+  | { type: "players"; seq: number; data: { players: PlayerProgress[] } }
+  | { type: "round"; seq: number; data: RoundData }
+  /** Passed on from a player of the same group; only the game knows what is in it. */
+  | { type: "team"; seq: number; data: { from: string; data: unknown } }
   | { type: "question"; seq: number; data: QuestionPayload }
   | { type: "answer.result"; seq: number; data: AnswerResultData }
   | { type: "loot.offer"; seq: number; data: { slots: number } }
@@ -172,4 +219,10 @@ export type ClientMessage =
   | { type: "answer"; data: { questionId: string; answer: unknown; clientMs: number } }
   | { type: "loot.pick"; data: { slot: number } }
   | { type: "next"; data: Record<string, never> }
-  | { type: "host.start" | "host.pause" | "host.resume" | "host.end"; data: Record<string, never> };
+  | { type: "round.request"; data: { kind: string } }
+  | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
+  | { type: "team"; data: unknown }
+  | { type: "host.settings"; data: GameSettings }
+  | { type: "host.move"; data: { playerId: string; team: number } }
+  | { type: "host.time"; data: { minutes: 1 | -1 } }
+  | { type: "host.shuffle" | "host.start" | "host.pause" | "host.resume" | "host.end"; data: Record<string, never> };

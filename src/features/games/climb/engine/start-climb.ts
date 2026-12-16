@@ -1,17 +1,20 @@
 import * as Phaser from "phaser";
 
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
-import type { RopeMessage } from "@/features/games/climb/engine/climb-rope";
-import { ClimbScene, VIEW, type ClimbEvents, type ClimbSetup } from "@/features/games/climb/engine/climb-scene";
+import type { RopeMate, RopeMessage } from "@/features/games/climb/engine/climb-rope";
+import { ClimbScene, VIEW, type ClimbActivity, type ClimbEvents, type ClimbSetup } from "@/features/games/climb/engine/climb-scene";
 
 export type ClimbGame = {
   press: (key: keyof ClimbScene["touch"], down: boolean) => void;
-  restart: () => void;
   /** Ends the round opened by `onRound`; returns the height the player ends up at, in meters, or null while a roped mate is still answering. */
   finishRound: (correct: number) => number | null;
-  /** Hands over a message of the roped mate's screen. */
-  receive: (message: RopeMessage) => void;
-  fps: () => number;
+  /** Hands over a message of a roped mate's screen. */
+  receive: (from: string, message: RopeMessage) => void;
+  setMates: (mates: readonly RopeMate[]) => void;
+  /** Back after a lost connection: rides on a mate who went ahead. */
+  board: () => void;
+  pause: (on: boolean) => void;
+  activity: () => ClimbActivity;
   destroy: () => void;
 };
 
@@ -36,10 +39,15 @@ export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents,
     press: (key, down) => {
       scene.touch[key] = down;
     },
-    restart: () => scene.restart(),
     finishRound: (correct) => scene.finishRound(correct),
-    receive: (message) => scene.receive(message),
-    fps: () => Math.round(game.loop.actualFps),
+    receive: (from, message) => scene.receive(from, message),
+    setMates: (mates) => scene.setMates(mates),
+    board: () => scene.board(),
+    pause: (on) => {
+      if (on) scene.scene.pause();
+      else scene.scene.resume();
+    },
+    activity: () => scene.activity(),
     destroy: () => game.destroy(true),
   };
 }
