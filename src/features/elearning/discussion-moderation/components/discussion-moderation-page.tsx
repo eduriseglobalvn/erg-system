@@ -5,7 +5,10 @@ import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
@@ -13,6 +16,7 @@ import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import {
@@ -27,6 +31,7 @@ import {
 import { DiscussionCreateDialog } from "@/features/elearning/discussion-moderation/components/discussion-create-dialog";
 import { ModerationPostCard, type ModerationAction } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
 import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
+import { TeacherSupportTickets } from "@/features/elearning/support-tickets/components/support-ticket-pages";
 
 const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
   delete: "Đã xoá.",
@@ -159,8 +164,22 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   );
 }
 
+/** The class threads, and "Hỏi hệ thống"; a notice about an answer opens the latter with `?view=support`. */
 export function TeacherDiscussionModerationRoute() {
-  return <DiscussionModerationPage portal="lms" />;
+  const linked = new URLSearchParams(useLocation().searchStr).get("view") === "support" ? "support" : "class";
+  const [picked, setPicked] = useState<{ linked: string; view: "class" | "support" } | null>(null);
+  const view = picked?.linked === linked ? picked.view : linked;
+  return (
+    <>
+      <Box sx={{ pt: 2, px: { md: 4, xs: 2 } }}>
+        <Tabs aria-label="Thảo luận" onChange={(_, next: "class" | "support") => setPicked({ linked, view: next })} scrollButtons={false} sx={ergChipTabsSx} value={view} variant="scrollable">
+          <Tab label="Với học sinh" value="class" />
+          <Tab label="Hỏi hệ thống" value="support" />
+        </Tabs>
+      </Box>
+      {view === "support" ? <TeacherSupportTickets /> : <DiscussionModerationPage portal="lms" />}
+    </>
+  );
 }
 
 export function AdminDiscussionModerationRoute() {

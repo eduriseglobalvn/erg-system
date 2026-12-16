@@ -40,6 +40,7 @@ export const lcmsWorkspacePaths = [
   "notifications",
   "notifications/compose",
   "discussion",
+  "support",
   "leaderboard",
   "self-practice",
   "ui-kit",
