@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { TierKey } from "@/domain/student-tier/tiers";
 import { classLeaderboardKeys, loadStudentClassLeaderboard } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { loadMyRank, studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 import { asTier, rankStatusLabel } from "@/features/elearning/student-tier/tier-format";
 
@@ -33,9 +34,11 @@ export function useStudentSidebarData({ accountId, classId, leaderboardEnabled }
     queryKey: classLeaderboardKeys.student(accountId ?? "", classId, "COURSE", "CLASS"),
     retry: false,
   });
+  // The PET streak counts open days only (a weekend without work keeps it), skips pauses, and is refreshed on every hand-in.
+  const pet = useQuery({ enabled: Boolean(accountId), queryFn: ({ signal }) => loadMyPet(signal), queryKey: studentPetKeys.mine(accountId ?? ""), retry: false });
   const viewer = board.data?.enabled ? board.data.entries.find((entry) => entry.isViewer) : undefined;
   const me = mine.data;
-  const streakDays = viewer ? viewer.streakDays : null;
+  const streakDays = pet.data ? pet.data.streak : viewer ? viewer.streakDays : null;
   return {
     className: board.data?.enabled ? (board.data.className ?? "") : "",
     // Every student has a rank: a new one is Gỗ 4 · 0 XP.

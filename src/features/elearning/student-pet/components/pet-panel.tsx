@@ -100,7 +100,7 @@ function EggBody({ pet }: { pet: StudentPet }) {
         <Caption>Bài làm tốt làm trứng ấm lên</Caption>
         <Row left="Mỗi bài đạt trên 80% (tính lần nộp đầu)" right="+0,2 nấc" />
         <Row left="Mỗi ngày có làm bài" right="+1 nấc" />
-        <Row left="Giữ chuỗi mỗi 3 ngày" right="+1 nấc" />
+        <Row left="Giữ chuỗi mỗi 2 ngày" right="+1 nấc" />
         <Row left="Bỏ bài hoặc đứt chuỗi: không trừ" right="0" />
       </Stack>
     </>
@@ -171,7 +171,7 @@ export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onH
               <Typography sx={tokens.type.stat}>{warmthNac(pet.warmth)}<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{warmthNac(pet.hatchWarmth)} nấc</Box></Typography>
               <Bar value={(pet.warmth / pet.hatchWarmth) * 100} label="Độ ấm của trứng" />
               <Typography variant="body2" color="text.secondary">
-                Đủ {warmthNac(pet.hatchWarmth)} nấc trứng sẽ nở. Mỗi bài đạt trên 80% +0,2 nấc · Mỗi ngày có làm bài +1 nấc · Giữ chuỗi mỗi 3 ngày +1 nấc
+                Đủ {warmthNac(pet.hatchWarmth)} nấc trứng sẽ nở. Mỗi bài đạt trên 80% +0,2 nấc · Mỗi ngày có làm bài +1 nấc · Giữ chuỗi mỗi 2 ngày +1 nấc
               </Typography>
             </>
           )}

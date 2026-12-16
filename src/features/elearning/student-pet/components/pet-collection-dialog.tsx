@@ -14,7 +14,7 @@ import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 type Props = { open: boolean; warmth: string; onClose: () => void; onDoAssignments: () => void };
 
 const STEPS = [
-  "Mỗi bài đạt trên 80% +0,2 nấc, mỗi ngày có làm bài +1 nấc, giữ chuỗi mỗi 3 ngày +1 nấc. Đủ nấc là nở",
+  "Mỗi bài đạt trên 80% +0,2 nấc, mỗi ngày có làm bài +1 nấc, giữ chuỗi mỗi 2 ngày +1 nấc. Đủ nấc là nở",
   "Thú đầu tiên: chọn 1 trong 4 thú Sử thi. Trứng sau nở ra thú ngẫu nhiên",
   "Đặt tên. Chọn rồi không đổi được",
   "Chăm PET lớn qua 6 cấp, cấp càng cao thưởng XP càng nhiều",

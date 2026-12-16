@@ -97,7 +97,7 @@ export function ScoreSheetGrid({ controller }: { controller: ScoreSheetControlle
             const student = controller.filteredStudents[rowIndex];
             if (!student) return null;
             const classification = controller.getClassification(student);
-            const isDisabled = (controller.studentStates[student.id] ?? "active") === "disabled";
+            const isDisabled = controller.getStudentState(student) === "disabled";
             const studentName = controller.studentNameFor(student);
 
             return (

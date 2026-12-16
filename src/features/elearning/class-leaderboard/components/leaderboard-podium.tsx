@@ -19,7 +19,6 @@ import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const t = ergEnterpriseTokens;
 const NEAR_XP = 50;
-const STREAK_BONUS_DAYS = 7;
 const BADGE = { 1: "Huy hiệu Vàng", 2: "Huy hiệu Bạc", 3: "Huy hiệu Đồng" } as const;
 // Second, first, third from left to right; sizes follow the design (web / phone): front face, avatar, rank coin.
 const PLACES = [
@@ -35,7 +34,7 @@ function Note({ entry, next }: { entry: ClassLeaderboardEntry; next?: ClassLeade
     if (!entry.streakDays) return null;
     return (
       <Box component="span" sx={{ alignItems: "center", color: "text.secondary", display: "inline-flex", gap: 0.25, typography: "caption" }}>
-        <LocalFireDepartmentRoundedIcon sx={{ color: t.podium.fire, fontSize: t.size.iconSm }} />{`${entry.streakDays} ngày${entry.streakDays >= STREAK_BONUS_DAYS ? " · ×1,2" : ""}`}
+        <LocalFireDepartmentRoundedIcon sx={{ color: t.podium.fire, fontSize: t.size.iconSm }} />{`${entry.streakDays} ngày`}
       </Box>
     );
   }

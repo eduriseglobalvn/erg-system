@@ -82,7 +82,7 @@ export function WalletHistoryDialog({ open, wallet, onClose }: { open: boolean; 
       <Stack spacing={0.75}>
         <Typography variant="body2" color="text.secondary">
           Mỗi câu đúng +2 xu. Bài đạt từ 80% +5 xu, đúng hết +10 xu. Nộp trước hạn +3 xu. Làm lại bài Luyện tập chỉ tính số câu đúng tăng thêm.
-          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 3 ngày +10 xu, 7 ngày +1 ngọc.
+          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, 7 ngày +1 ngọc.
         </Typography>
         {wallet.recent.length === 0 ? <Typography variant="body2">Chưa có xu nào. Xu được tính từ bài nộp kể từ 12/12/2026.</Typography> : null}
         {wallet.recent.map((e) => {
