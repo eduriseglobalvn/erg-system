@@ -8,6 +8,8 @@ export type SwingGame = {
   /** Ends the round opened by `onRound`; returns the height the climb goes on from, in meters. */
   finishRound: (correct: number) => number;
   jump: () => void;
+  /** Stops the world while the teacher pauses the room. */
+  pause: (on: boolean) => void;
   destroy: () => void;
 };
 
@@ -45,6 +47,10 @@ export function startSwing(parent: HTMLElement, events: SwingEvents, seed = Math
   return {
     finishRound: (correct) => scene.finishRound(correct),
     jump: () => controls.jump(),
+    pause: (on) => {
+      if (on) scene.scene.pause();
+      else scene.scene.resume();
+    },
     destroy: () => {
       resized.disconnect();
       controls.destroy();
