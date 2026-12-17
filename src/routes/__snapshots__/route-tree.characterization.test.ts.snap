@@ -233,6 +233,7 @@ exports[`route tree characterization (must not change during refactors) > applie
   "/teacher/timekeeping/punch | anon=redirect:{"to":"/login","search":{"redirect":"/teacher/timekeeping/punch"}} | super=allow | none=redirect:{"to":"/access-denied","search":{"portal":"TEACHER","redirect":"/teacher/timekeeping/punch"}}",
   "/teacher/timekeeping/requests | anon=redirect:{"to":"/login","search":{"redirect":"/teacher/timekeeping/requests"}} | super=allow | none=redirect:{"to":"/access-denied","search":{"portal":"TEACHER","redirect":"/teacher/timekeeping/requests"}}",
   "/teacher/timekeeping/timesheet | anon=redirect:{"to":"/login","search":{"redirect":"/teacher/timekeeping/timesheet"}} | super=allow | none=redirect:{"to":"/access-denied","search":{"portal":"TEACHER","redirect":"/teacher/timekeeping/timesheet"}}",
+  "/teacher/xp-detail | anon=redirect:{"to":"/login","search":{"redirect":"/teacher/xp-detail"}} | super=allow | none=redirect:{"to":"/access-denied","search":{"portal":"TEACHER","redirect":"/teacher/xp-detail"}}",
   "/teaching-schedule | anon=redirect:{"href":"/teacher/calendar"} | super=redirect:{"href":"/teacher/calendar"} | none=redirect:{"href":"/teacher/calendar"}",
   "/timekeeping | anon=redirect:{"href":"/teacher/timekeeping"} | super=redirect:{"href":"/teacher/timekeeping"} | none=redirect:{"href":"/teacher/timekeeping"}",
   "/timekeeping/punch | anon=redirect:{"href":"/teacher/timekeeping/punch"} | super=redirect:{"href":"/teacher/timekeeping/punch"} | none=redirect:{"href":"/teacher/timekeeping/punch"}",
@@ -240,6 +241,7 @@ exports[`route tree characterization (must not change during refactors) > applie
   "/timekeeping/timesheet | anon=redirect:{"href":"/teacher/timekeeping/timesheet"} | super=redirect:{"href":"/teacher/timekeeping/timesheet"} | none=redirect:{"href":"/teacher/timekeeping/timesheet"}",
   "/training/lesson-reports | anon=redirect:{"href":"/admin/training/lesson-reports"} | super=redirect:{"href":"/admin/training/lesson-reports"} | none=redirect:{"href":"/admin/training/lesson-reports"}",
   "/ui-kit | anon=redirect:{"href":"/admin/ui-kit"} | super=redirect:{"href":"/admin/ui-kit"} | none=redirect:{"href":"/admin/ui-kit"}",
+  "/xp-detail | anon=redirect:{"href":"/teacher/xp-detail"} | super=redirect:{"href":"/teacher/xp-detail"} | none=redirect:{"href":"/teacher/xp-detail"}",
 ]
 `;
 
@@ -1153,6 +1155,10 @@ exports[`route tree characterization (must not change during refactors) > keeps 
   "/teacher/timekeeping/timesheet CRM -> none",
   "/teacher/timekeeping/timesheet STUDENT -> none",
   "/teacher/timekeeping/timesheet TEACHER -> timekeeping.self",
+  "/teacher/xp-detail ADMIN -> none",
+  "/teacher/xp-detail CRM -> none",
+  "/teacher/xp-detail STUDENT -> none",
+  "/teacher/xp-detail TEACHER -> elearning.leaderboard.manage",
   "/teaching-schedule ADMIN -> none",
   "/teaching-schedule CRM -> none",
   "/teaching-schedule STUDENT -> elearning.assignment.read_self",
@@ -1181,6 +1187,10 @@ exports[`route tree characterization (must not change during refactors) > keeps 
   "/ui-kit CRM -> none",
   "/ui-kit STUDENT -> elearning.assignment.read_self",
   "/ui-kit TEACHER -> lms.dashboard.read",
+  "/xp-detail ADMIN -> none",
+  "/xp-detail CRM -> none",
+  "/xp-detail STUDENT -> elearning.assignment.read_self",
+  "/xp-detail TEACHER -> elearning.leaderboard.manage",
 ]
 `;
 
@@ -1417,6 +1427,7 @@ exports[`route tree characterization (must not change during refactors) > regist
   "/teacher/timekeeping/punch | guard=true | component=true | validate=false",
   "/teacher/timekeeping/requests | guard=true | component=true | validate=false",
   "/teacher/timekeeping/timesheet | guard=true | component=true | validate=false",
+  "/teacher/xp-detail | guard=true | component=true | validate=false",
   "/teaching-schedule | guard=true | component=false | validate=false",
   "/timekeeping | guard=true | component=true | validate=false",
   "/timekeeping/punch | guard=true | component=true | validate=false",
@@ -1424,6 +1435,7 @@ exports[`route tree characterization (must not change during refactors) > regist
   "/timekeeping/timesheet | guard=true | component=true | validate=false",
   "/training/lesson-reports | guard=true | component=true | validate=false",
   "/ui-kit | guard=true | component=true | validate=false",
+  "/xp-detail | guard=true | component=true | validate=false",
 ]
 `;
 
@@ -1663,6 +1675,7 @@ exports[`route tree characterization (must not change during refactors) > resolv
   "/teacher/timekeeping/requests -> /_authed/_teacherShell/teacher/timekeeping/requests",
   "/teacher/timekeeping/timesheet -> /_authed/_teacherShell/teacher/timekeeping/timesheet",
   "/teacher/unknown/deep -> /$",
+  "/teacher/xp-detail -> /_authed/_teacherShell/teacher/xp-detail",
   "/teaching-schedule -> /teaching-schedule",
   "/timekeeping -> /timekeeping",
   "/timekeeping/punch -> /timekeeping/punch",
@@ -1671,5 +1684,6 @@ exports[`route tree characterization (must not change during refactors) > resolv
   "/training/lesson-reports -> /training/lesson-reports",
   "/ui-kit -> /ui-kit",
   "/unknown-segment -> /$",
+  "/xp-detail -> /xp-detail",
 ]
 `;

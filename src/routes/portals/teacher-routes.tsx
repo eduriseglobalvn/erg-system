@@ -49,6 +49,10 @@ const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "TeacherClassLeaderboardRoute",
 );
+const xpDetailPage = lazyRouteComponent(
+  () => import("@/features/elearning/class-leaderboard/components/xp-detail-page"),
+  "TeacherXpDetailRoute",
+);
 const timekeepingPages = () => import("@/features/timekeeping/components/timekeeping-route-pages");
 const timekeepingPage = (name: keyof Awaited<ReturnType<typeof timekeepingPages>>) => lazyRouteComponent(timekeepingPages, name);
 
@@ -75,6 +79,7 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   reports: page("TeacherReportsRoute"),
   discussion: discussionPage,
   leaderboard: leaderboardPage,
+  "xp-detail": xpDetailPage,
   timekeeping: timekeepingPage("TeacherTimekeepingHomeRoute"),
   "timekeeping/punch": timekeepingPage("TeacherTimekeepingPunchRoute"),
   "timekeeping/timesheet": timekeepingPage("TeacherTimekeepingTimesheetRoute"),

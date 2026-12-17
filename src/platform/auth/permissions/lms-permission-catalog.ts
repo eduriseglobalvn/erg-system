@@ -89,6 +89,7 @@ export const LMS_ROUTE_PERMISSIONS = {
   resources: "lms.resource.read",
   discussion: "elearning.discussion.moderate",
   leaderboard: "elearning.leaderboard.manage",
+  "xp-detail": "elearning.leaderboard.manage",
   timekeeping: "timekeeping.self",
   "timekeeping/punch": "timekeeping.self",
   "timekeeping/timesheet": "timekeeping.self",

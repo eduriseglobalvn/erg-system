@@ -27,9 +27,9 @@ export const RANKED: MyRank = {
   paused: false,
   season: SEASON,
   recentChanges: [
-    { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3 },
-    { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "a2", assignmentTitle: "Hình học không gian", at: "2026-11-18T08:00:00Z", lpAfter: 30, tierKey: "bac", division: 3 },
-    { id: "c1", delta: -50, reasons: [{ reason: "MISSED", delta: -50 }], assignmentId: "a1", assignmentTitle: null, at: "2026-11-15T08:00:00Z", lpAfter: 60, tierKey: "bac", division: 3 },
+    { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "a3", assignmentTitle: "Phân số và số thập phân", at: "2026-11-20T08:00:00Z", lpAfter: 47, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
+    { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "a2", assignmentTitle: "Hình học không gian", at: "2026-11-18T08:00:00Z", lpAfter: 30, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
+    { id: "c1", delta: -50, reasons: [{ reason: "MISSED", delta: -50 }], assignmentId: "a1", assignmentTitle: null, at: "2026-11-15T08:00:00Z", lpAfter: 60, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
   ],
   pendingMove: null,
 };

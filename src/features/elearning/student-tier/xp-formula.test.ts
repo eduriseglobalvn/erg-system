@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+
+import type { RankLpChange } from "@/features/elearning/student-tier/api/student-tier-api";
+import { xpFormula } from "@/features/elearning/student-tier/xp-formula";
+
+const row = (reasons: Array<[string, number]>, rest: Partial<RankLpChange> = {}): RankLpChange => ({
+  id: "c", delta: reasons.reduce((sum, [, delta]) => sum + delta, 0), reasons: reasons.map(([reason, delta]) => ({ reason, delta })), assignmentId: "a", assignmentTitle: "Bài", at: "2026-12-18T03:00:00Z",
+  lpAfter: 0, tierKey: "bac", division: 3, kind: "SUBMIT", run: 1, correctCount: 8, questionCount: 10, retryPct: 100, tierPct: 100, ...rest,
+});
+
+describe("xpFormula", () => {
+  it("walks through a retry: parts, its share, then the tier", () => {
+    expect(xpFormula(row([["ACCURACY", 80], ["ON_TIME", 20], ["REDO", -20], ["TIER_BONUS", 28]], { kind: "REDO", run: 2, retryPct: 80, tierPct: 135 })))
+      .toBe("Đúng 8/10: 80 + đúng hạn 20 = 100 → lần 2 ×80% = 80 → bậc Bạc ×1,35 = 108 XP");
+  });
+  it("takes a penalty after the tier, unmultiplied", () => {
+    expect(xpFormula(row([["ACCURACY", 80], ["LATE", -40], ["TIER_BONUS", 28]], { tierPct: 135 }))).toBe("Đúng 8/10: 80 → bậc Bạc ×1,35 = 108 → nộp trễ −40 = 68 XP");
+  });
+  it("says when the points, not the right answers, set the XP", () => {
+    expect(xpFormula(row([["ACCURACY", 85]]))).toBe("Đúng 8/10 (tính theo điểm): 85 XP");
+  });
+  it("shows the self-practice day limit", () => {
+    expect(xpFormula(row([["PRACTICE", 96], ["DAILY_CAP", -46]], { kind: "PRACTICE" }))).toBe("Tự ôn đúng 8/10: 96 → chạm mức tối đa mỗi ngày = 50 XP");
+  });
+  it("says why a hand-in earned nothing", () => {
+    expect(xpFormula(row([["NOT_BETTER", 0]], { kind: "REDO", run: 3 }))).toBe("Đúng 8/10: không cao hơn lần tốt nhất nên không cộng XP");
+  });
+  it("reads rows written before the answers were kept, and skips rows that are not a hand-in", () => {
+    expect(xpFormula(row([["ACCURACY", 40], ["ON_TIME", 10], ["REDO", -5]], { run: null, retryPct: null, tierPct: null, questionCount: null }))).toBe("Làm đúng: 40 + đúng hạn 10 = 50 → làm lại ×90% = 45 XP");
+    expect(xpFormula(row([["MISSED", -100]]))).toBeNull();
+  });
+});

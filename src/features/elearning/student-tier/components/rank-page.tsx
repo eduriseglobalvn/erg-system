@@ -16,7 +16,7 @@ import { RankCompare, type RankBoardView } from "@/features/elearning/student-ti
 import { RankHistoryCard, RankRulesCard } from "@/features/elearning/student-tier/components/rank-history";
 import { FramesCard, RankLadder } from "@/features/elearning/student-tier/components/rank-ladder";
 import { TierError, TierHeader, TierLoading, TierProgress, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
-import { useMyRank } from "@/features/elearning/student-tier/components/use-student-tier";
+import { useMyRank, useMyRankHistory } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -107,6 +107,7 @@ export function RankPage({ accountId, classId, className, studentName, gradeLabe
   const phone = useMediaQuery(useTheme().breakpoints.down("md"));
   const mine = useMyRank(accountId);
   const me = mine.data;
+  const history = useMyRankHistory(accountId);
   // Every student has a rank (a new one starts at Gỗ 4, so a null key is that start); a tier this build does not know shows the error.
   const tier = me ? (me.tierKey === null ? "go" : asTier(me.tierKey)) : null;
   return (
@@ -119,7 +120,7 @@ export function RankPage({ accountId, classId, className, studentName, gradeLabe
           {me.paused ? null : <RankCompare accountId={accountId} classId={classId} className={className} gradeLabel={gradeLabel} me={me} onOpenView={onOpenView} />}
           <RankLadder current={tier} challenger={me.challenger} division={me.division ?? null} studentName={studentName} wide={!phone} />
           <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
-            <RankHistoryCard changes={me.recentChanges} />
+            <RankHistoryCard changes={history.data ?? me.recentChanges} />
             <Box sx={{ display: "grid", gap: 2.5 }}>
               <RankRulesCard />
               <FramesCard accountId={accountId} studentName={studentName} tier={tier} onOpenFrames={onOpenFrames} />

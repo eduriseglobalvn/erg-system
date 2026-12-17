@@ -9,7 +9,7 @@ import { RankPage } from "@/features/elearning/student-tier/components/rank-page
 import { CHALLENGER, IN_SERIES, MY_FRAMES, NEW_STUDENT, PROMOTED, RANKED, RANK_BOARD, renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
 import { setPersistedJsonValue } from "@/stores/persisted-store";
 
-const api = vi.hoisted(() => ({ loadMyRank: vi.fn(), loadGradeRankBoard: vi.fn(), loadMasterRankBoard: vi.fn(), loadMyFrames: vi.fn(), selectFrame: vi.fn(), acknowledgeRankMove: vi.fn() }));
+const api = vi.hoisted(() => ({ loadMyRank: vi.fn(), loadMyRankHistory: vi.fn(), loadGradeRankBoard: vi.fn(), loadMasterRankBoard: vi.fn(), loadMyFrames: vi.fn(), selectFrame: vi.fn(), acknowledgeRankMove: vi.fn() }));
 vi.mock("@/features/elearning/student-tier/api/student-tier-api", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn() } }));
 
@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   api.loadMyRank.mockResolvedValue(RANKED);
+  api.loadMyRankHistory.mockRejectedValue(new Error("offline")); // the latest changes of the rank stand in
   api.loadGradeRankBoard.mockResolvedValue(RANK_BOARD);
   api.loadMasterRankBoard.mockResolvedValue([]);
   api.loadMyFrames.mockResolvedValue(MY_FRAMES);
@@ -34,8 +35,8 @@ describe("RankPage (H15)", () => {
     expect(screen.getByText("#12 / 128 khối 7")).toBeTruthy();
     expect(screen.getByText("Khiên: còn 2 bài không rớt bậc")).toBeTruthy();
     expect(screen.getByText("Lên Bạc 2")).toBeTruthy();
-    expect(screen.getByText("Còn 253 XP · dưới 0 XP thì xuống cấp")).toBeTruthy();
-    expect(screen.getByText("47 / 300 XP")).toBeTruthy();
+    expect(screen.getByText("Còn 653 XP · dưới 0 XP thì xuống cấp")).toBeTruthy();
+    expect(screen.getByText("47 / 700 XP")).toBeTruthy();
     expect(screen.queryByText(/^Thách đấu #/)).toBeNull();
     expect(screen.getByText("#12 / 128 bạn")).toBeTruthy();
     expect(screen.getByText("Bạn còn 4 bậc nữa tới Cao thủ · đang có 0 bạn khối 7")).toBeTruthy();
@@ -49,18 +50,32 @@ describe("RankPage (H15)", () => {
     const items = within(history).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(within(items[0]).getByText("Phân số và số thập phân")).toBeTruthy();
-    expect(within(items[0]).getByText("Làm đúng +17")).toBeTruthy();
+    expect(within(items[0]).getByText("Làm đúng: 17 XP")).toBeTruthy();
     expect(within(items[0]).getByText("+17 XP")).toBeTruthy();
     expect(within(items[1]).getByText("Nộp trễ −20")).toBeTruthy();
     expect(within(items[1]).getByText("−30 XP")).toBeTruthy();
     expect(within(items[2]).getByText("Bỏ bài −50")).toBeTruthy();
   });
 
+  it("shows the whole history, filtered and summed", async () => {
+    const row = RANKED.recentChanges[0];
+    api.loadMyRankHistory.mockResolvedValue([...RANKED.recentChanges, ...Array.from({ length: 20 }, (_, i) => ({ ...row, id: `old-${i}`, at: "2026-10-02T08:00:00Z" }))]);
+    renderWithQuery(<RankPage accountId="r2b" studentName="Nguyễn Minh Anh" />);
+    expect(await screen.findByText("23 dòng · được cộng +357 XP · bị trừ −80 XP")).toBeTruthy();
+    const history = screen.getByRole("region", { name: "Lịch sử XP" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(20);
+    fireEvent.click(screen.getByRole("button", { name: "Xem thêm (còn 3)" }));
+    expect(within(history).getAllByRole("listitem")).toHaveLength(23);
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Kết quả" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Bị trừ" }));
+    expect(within(history).getAllByRole("listitem")).toHaveLength(2);
+  });
+
   it("starts a new student at Gỗ 4 with no placement step", async () => {
     api.loadMyRank.mockResolvedValue(NEW_STUDENT);
     renderWithQuery(<RankPage accountId="r3" studentName="Nguyễn Minh Anh" />);
     expect(await screen.findByText("Gỗ 4 · 0 XP")).toBeTruthy();
-    expect(screen.getByText("Còn 100 XP")).toBeTruthy();
+    expect(screen.getByText("Còn 200 XP")).toBeTruthy();
     expect(screen.queryByText(/định vị/i)).toBeNull();
     expect(screen.getByText("Chưa có bài nào được tính XP trong mùa này.")).toBeTruthy();
     expect(contained()).toBe(1);
@@ -84,11 +99,11 @@ describe("RankPage (H15)", () => {
   it("drops the down-a-division hint at the floor and names the shield at division 4", async () => {
     api.loadMyRank.mockResolvedValue({ ...RANKED, tierKey: "go", division: 4, lp: 10, shieldRemaining: 0 });
     const { unmount } = renderWithQuery(<RankPage accountId="r6" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByText("Còn 90 XP")).toBeTruthy();
+    expect(await screen.findByText("Còn 190 XP")).toBeTruthy();
     unmount();
     api.loadMyRank.mockResolvedValue({ ...RANKED, division: 4 });
     renderWithQuery(<RankPage accountId="r7" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByText("Còn 253 XP · có khiên nên không rớt bậc")).toBeTruthy();
+    expect(await screen.findByText("Còn 653 XP · có khiên nên không rớt bậc")).toBeTruthy();
   });
 
   it("shows the error state for a rank with an unknown tier", async () => {
