@@ -12,13 +12,14 @@ import { ROUND } from "@/features/games/climb/engine/climb-rounds";
 import { SAMPLE_QUESTIONS } from "@/features/games/swing/dev/sample-questions";
 import { startSwing, type SwingGame } from "@/features/games/swing/engine/start-swing";
 import type { Phase, SwingRound } from "@/features/games/swing/engine/swing-run";
-import { SwingQuestion } from "@/features/games/swing/ui/swing-question";
+import { SWING_ROUND_COPY } from "@/features/games/swing/ui/round-copy";
+import { scoreQuestion } from "@/domain/quiz/quiz";
+import type { AnswerPayload } from "@/domain/quiz/types";
+import { QuestionCard, type AnswerOutcome } from "@/features/games/ui/question-card";
 
-/** How long the right answer stays on screen before the next question. */
-const FEEDBACK_MS = { right: 700, wrong: 1800 } as const;
 const NOTE_MS = 2600;
 
-type Round = { kind: SwingRound; marks: boolean[]; picked: number | null };
+type Round = { kind: SwingRound; marks: boolean[]; outcome: AnswerOutcome | null };
 
 const inkSx = { color: "common.white", textShadow: "0 1px 6px rgba(0,0,0,.65)" } as const;
 // Above the TanStack devtools button.
@@ -44,7 +45,7 @@ export default function PreviewSwing() {
       onReady: () => setReady(true),
       onHeight: setHeight,
       onHearts: (hearts, shield) => setLife({ hearts, shield }),
-      onRound: (kind) => setRound({ kind, marks: [], picked: null }),
+      onRound: (kind) => setRound({ kind, marks: [], outcome: null }),
       onQuickIn: setQuickIn,
       onPhase: setPhase,
       onBest: setBest,
@@ -56,23 +57,6 @@ export default function PreviewSwing() {
     };
   }, []);
 
-  // After the feedback: next question, or pay the round out.
-  useEffect(() => {
-    if (!round || round.picked === null) return undefined;
-    const timer = window.setTimeout(() => {
-      setAsked((count) => count + 1);
-      if (round.marks.length < ROUND.questions) {
-        setRound({ ...round, picked: null });
-        return;
-      }
-      const right = round.marks.filter(Boolean).length;
-      const meters = Math.floor(gameRef.current?.finishRound(right) ?? 0);
-      setRound(null);
-      setNote(`Đúng ${right}/${ROUND.questions} · đi tiếp từ ${meters} m${right === ROUND.questions ? " · có khiên" : ""}`);
-    }, round.marks.at(-1) ? FEEDBACK_MS.right : FEEDBACK_MS.wrong);
-    return () => window.clearTimeout(timer);
-  }, [round]);
-
   useEffect(() => {
     if (!note) return undefined;
     const timer = window.setTimeout(() => setNote(null), NOTE_MS);
@@ -80,10 +64,23 @@ export default function PreviewSwing() {
   }, [note]);
 
   const question = SAMPLE_QUESTIONS[asked % SAMPLE_QUESTIONS.length];
-  const pick = (choice: number) => {
-    if (!round || round.picked !== null) return;
-    const right = choice === question.right;
-    setRound({ ...round, marks: [...round.marks, right], picked: choice });
+  const submit = (answer: AnswerPayload) => {
+    if (!round || round.outcome) return;
+    const correct = scoreQuestion(question, answer).correct;
+    setRound({ ...round, marks: [...round.marks, correct], outcome: { correct, known: true, solution: "" } });
+  };
+  // Next question, or pay the round out.
+  const next = () => {
+    if (!round?.outcome) return;
+    setAsked((count) => count + 1);
+    if (round.marks.length < ROUND.questions) {
+      setRound({ ...round, outcome: null });
+      return;
+    }
+    const right = round.marks.filter(Boolean).length;
+    const meters = Math.floor(gameRef.current?.finishRound(right) ?? 0);
+    setRound(null);
+    setNote(`Đúng ${right}/${ROUND.questions} · đi tiếp từ ${meters} m${right === ROUND.questions ? " · có khiên" : ""}`);
   };
   const waiting = phase === "grab";
 
@@ -127,7 +124,7 @@ export default function PreviewSwing() {
         </ButtonBase>
       )}
 
-      {round && <SwingQuestion key={`${round.kind}-${question.id}-${round.marks.length - Number(round.picked !== null)}`} kind={round.kind} title={question.title} choices={question.choices} marks={round.marks} result={round.picked === null ? null : { picked: round.picked, right: question.right }} onPick={pick} />}
+      {round && <QuestionCard key={`${round.kind}-${asked}`} kind={round.kind} copy={SWING_ROUND_COPY} total={ROUND.questions} marks={round.marks} question={question} outcome={round.outcome} locked={false} onSubmit={submit} onNext={next} />}
 
       {!ready && <Typography role="status" sx={{ ...inkSx, position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>Đang tải vách đá…</Typography>}
           </Box>

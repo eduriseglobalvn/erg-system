@@ -1,9 +1,11 @@
 // DEV ONLY: questions of the trial climb. A real room gets them from the quiz the teacher picked.
-export type SampleQuestion = { id: string; title: string; choices: readonly string[]; right: number };
+import type { Question } from "@/domain/quiz/types";
+
+type SampleQuestion = { id: string; title: string; choices: readonly string[]; right: number };
 
 const TRUE_FALSE = ["Đúng", "Sai"] as const;
 
-export const SAMPLE_QUESTIONS: readonly SampleQuestion[] = [
+const SAMPLES: readonly SampleQuestion[] = [
   { id: "q1", title: "Tổ hợp phím nào dùng để sao chép tệp đang chọn trên Windows?", choices: ["Ctrl + V", "Ctrl + X", "Ctrl + C", "Ctrl + Z"], right: 2 },
   { id: "q2", title: "Khi xóa một tệp khỏi USB, tệp đó được chuyển vào Thùng rác của máy tính.", choices: TRUE_FALSE, right: 1 },
   { id: "q3", title: "Phần mở rộng nào sau đây là của một tệp hình ảnh?", choices: [".docx", ".png", ".mp3", ".xlsx"], right: 1 },
@@ -14,3 +16,10 @@ export const SAMPLE_QUESTIONS: readonly SampleQuestion[] = [
   { id: "q8", title: "Tổ hợp phím Ctrl + S dùng để lưu tệp đang mở.", choices: TRUE_FALSE, right: 0 },
   { id: "q9", title: "Thiết bị nào sau đây dùng để lưu trữ dữ liệu lâu dài?", choices: ["RAM", "CPU", "Ổ cứng", "Màn hình"], right: 2 },
 ];
+
+/** The samples as the LMS stores them, so the trial asks in the real homework player. */
+export const SAMPLE_QUESTIONS: readonly Question[] = SAMPLES.map(({ id, title, choices, right }) => ({
+  id, title, points: 1, kind: choices === TRUE_FALSE ? "true_false" : "single_choice",
+  choices: choices.map((label, index) => ({ id: String(index), label, correct: index === right })),
+  feedback: { correct: "", incorrect: "", partial: "" },
+}) as unknown as Question);

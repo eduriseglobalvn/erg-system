@@ -14,23 +14,15 @@ import { QuizThemeSurface } from "@/components/quiz/quiz-theme-surface";
 import { createInitialAnswer, isAnswerComplete, normalizeAnswerForSubmission, scoreQuestion } from "@/domain/quiz/quiz";
 import { defaultQuizTheme } from "@/domain/quiz/quiz-theme-catalog";
 import type { AnswerPayload, Attempt, Question, Quiz } from "@/domain/quiz/types";
-import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
-const ROUND_COPY: Record<RoundKind, { title: string; hint: string }> = {
-  START: { title: "Lấy đà", hint: "Đúng càng nhiều, máy bắn đá bắn càng cao" },
-  HEARTS: { title: "Hết tim!", hint: "Đúng bao nhiêu câu, hồi bấy nhiêu tim" },
-  FALL: { title: "Bạn đang rơi!", hint: "Đúng ít nhất 1 câu, máy bắn đá đưa bạn về chỗ cũ" },
-  QUICK: { title: "Câu hỏi nhanh", hint: "Đúng thì được đẩy lên cao hơn" },
-  PULL: { title: "Kéo bạn lên", hint: "Đúng là bạn bay lên ngay bệ của mình" },
-};
 
 const TYPED = ["short_answer", "numeric", "fill_blank"];
 
 // The server deals and grades one question at a time, so the homework player gets a practice quiz of this round only.
 const ROUND_QUIZ: Quiz = {
-  id: "climb-round", title: "", subtitle: "", version: "", description: "",
+  id: "game-round", title: "", subtitle: "", version: "", description: "",
   themeId: defaultQuizTheme.id, theme: defaultQuizTheme.theme, sections: [],
   settings: { mode: "training", passPercent: 0, shuffleQuestions: false, shuffleChoices: false, revealFeedbackPerStep: true },
 };
@@ -44,11 +36,15 @@ const later = async () => {};
 
 const bringIntoView = (node: HTMLElement | null) => node?.scrollIntoView?.({ block: "nearest" });
 
+/** Title and hint of each kind of round; every game words its own. */
+export type RoundCopy<K extends string = string> = Record<K, { title: string; hint: string }>;
+
 /** What came back for the answer; `known` is false when the teacher hides the right answer. */
 export type AnswerOutcome = { correct: boolean; known: boolean; solution: string };
 
-type QuestionCardProps = {
-  kind: RoundKind;
+type QuestionCardProps<K extends string> = {
+  kind: K;
+  copy: RoundCopy<K>;
   total: number;
   /** Results of this round so far; its length is the number of answered questions. */
   marks: readonly boolean[];
@@ -65,7 +61,7 @@ type QuestionCardProps = {
  * One question of a round in the homework player itself (practice mode: "Kết quả", then "Câu tiếp"), large and centred
  * over the blurred game. Only the wiring to the game server is here. Mount with a key per question.
  */
-export function QuestionCard({ kind, total, marks, question, outcome, locked, onSubmit, onNext }: QuestionCardProps) {
+export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, marks, question, outcome, locked, onSubmit, onNext }: QuestionCardProps<K>) {
   const [value, setValue] = useState<AnswerPayload>(() => createInitialAnswer(question));
   const isMobile = useIsMobile();
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -96,7 +92,7 @@ export function QuestionCard({ kind, total, marks, question, outcome, locked, on
       const next = pickChoiceAnswer(question, value, option);
       if (next) change(next);
     },
-    // One more than there are: the right arrow also leaves the last question, back to the climb.
+    // One more than there are: the right arrow also leaves the last question, back to the game.
     questionsLength: total + 1,
     submitCurrentTrainingQuestion: check, submitDialogMode: null, submitFailed: false, submitting, setCurrentIndex: move,
   });
@@ -108,7 +104,7 @@ export function QuestionCard({ kind, total, marks, question, outcome, locked, on
   };
   const [focusOnce] = useState(() => focusOnMount);
 
-  const copy = ROUND_COPY[kind];
+  const copy = roundCopy[kind];
   const result = outcome ? { ...scoreQuestion(question, value), correct: outcome.correct, message: outcome.solution } : null;
   const shown = Boolean(outcome && (outcome.known || outcome.correct));
   const done = new Set(Array.from(marks, (_, mark) => mark));
