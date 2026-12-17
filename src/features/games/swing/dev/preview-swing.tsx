@@ -117,8 +117,8 @@ function SwingTrial({ onAgain }: { onAgain: () => void }) {
         <Box sx={{ ...inkSx, position: "absolute", left: 0, right: 0, bottom: { xs: 24, md: 56 }, textAlign: "center", pointerEvents: "none" }}>
           <Typography variant="h3" component="p" sx={{ "@media (pointer: coarse)": { display: "none" } }}>Giữ chuột để bám rồi leo tiếp</Typography>
           <Typography variant="body1" component="p" sx={{ "@media (pointer: coarse)": { display: "none" } }}>Chuột trái là tay trái, chuột phải là tay phải. Bàn di chuột thì giữ phím A và D.</Typography>
-          <Typography variant="h3" component="p" sx={{ display: "none", "@media (pointer: coarse)": { display: "block" } }}>Giữ ngón cái bên trái hoặc bên phải để bám</Typography>
-          <Typography variant="body1" component="p" sx={{ display: "none", "@media (pointer: coarse)": { display: "block" } }}>Kéo ngón đang giữ để đưa tay kia đi</Typography>
+          <Typography variant="h3" component="p" sx={{ display: "none", "@media (pointer: coarse)": { display: "block" } }}>Đặt ngón tay lên mỏm đá để bám</Typography>
+          <Typography variant="body1" component="p" sx={{ display: "none", "@media (pointer: coarse)": { display: "block" } }}>Giữ một ngón, chạm ngón kia lên mỏm đá mới để với tới</Typography>
         </Box>
       )}
 

@@ -2,7 +2,7 @@
 import * as Phaser from "phaser";
 
 import { WUKONG_PARTS, WukongView } from "@/features/games/swing/engine/wukong-view";
-import type { SwingControls } from "@/features/games/swing/engine/swing-controls";
+import type { Aim, SwingControls } from "@/features/games/swing/engine/swing-controls";
 import { PIXELS_PER_METER, SUMMIT_METERS, WORLD, type Point } from "@/features/games/swing/engine/swing-map";
 import { STEP, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
 import { SwingRun, type Phase, type SwingRound } from "@/features/games/swing/engine/swing-run";
@@ -56,6 +56,8 @@ export class SwingScene extends Phaser.Scene {
   private view: Point = { x: 0, h: 0 };
   private told = { height: -1, hearts: "", quick: null as number | null, phase: "" };
   private readonly controls: SwingControls;
+  /** Where on the wall the last touch landed. */
+  private pinned: { aim: Aim; at: Point } | null = null;
   private readonly listeners: SwingEvents;
 
   constructor(controls: SwingControls, listeners: SwingEvents) {
@@ -99,7 +101,7 @@ export class SwingScene extends Phaser.Scene {
     while (this.rest >= STEP) {
       this.rest -= STEP;
       this.before = run.climber;
-      run.step({ left: controls.left, right: controls.right, jump, aim: this.aim() });
+      run.step({ left: controls.left, right: controls.right, jump, aim: this.aim(), tapped: "screen" in controls.aim && controls.aim.pinned });
       jump = false;
     }
     this.tell();
@@ -116,8 +118,16 @@ export class SwingScene extends Phaser.Scene {
     const { aim } = this.controls;
     const { climber } = this.run;
     if ("offset" in aim) return { x: climber.x + aim.offset.x, h: climber.h + aim.offset.h };
+    if (aim.pinned) {
+      if (this.pinned?.aim !== aim) this.pinned = { aim, at: this.onWall(aim.screen) };
+      return this.pinned.at;
+    }
+    return this.onWall(aim.screen);
+  }
+
+  private onWall(screen: Point): Point {
     const perPixel = this.viewWidth / Math.max(1, this.scale.canvas.clientWidth);
-    return { x: this.view.x - this.viewWidth / 2 + aim.screen.x * perPixel, h: this.view.h + this.viewHeight / 2 - aim.screen.h * perPixel };
+    return { x: this.view.x - this.viewWidth / 2 + screen.x * perPixel, h: this.view.h + this.viewHeight / 2 - screen.h * perPixel };
   }
 
   private get zoom() {

@@ -21,6 +21,9 @@ const CHIN_UP = 0.1;
 const HAND_SPEED = 1150;
 /** In the air a press catches for this long; after that the hand must let go and press again. */
 const CATCH_SECONDS = 0.3;
+const ARRIVED = 6;
+/** How near the tapped rock the hand grabs, and how long it stretches for a rock out of reach before it takes what it has. */
+const TAP = { near: 14, wait: 0.6 };
 const SLIP = { speed: 60, gain: 700 } as const;
 const JUMP = { first: 560, second: 470, side: 300, /** Seconds of holding before the next jump. */ rest: 0.9, /** No catching right after the push. */ release: 0.12 } as const;
 export const JUMPS = 2;
@@ -39,7 +42,7 @@ export type Climber = Point & {
   flying: number;
 };
 /** `aim` is where the free hand wants to go, in world coordinates. */
-export type SwingInput = { left: boolean; right: boolean; jump: boolean; aim: Point };
+export type SwingInput = { left: boolean; right: boolean; jump: boolean; aim: Point; /** A finger touched the rock at the aim: the hand grabs there, not on the way. */ tapped?: boolean };
 export type SurfaceAt = (x: number, h: number) => Surface;
 
 /** Where the chest would be if it hung right under this hand's own shoulder. */
@@ -87,7 +90,8 @@ function tether(climber: Climber, hand: Point) {
   climber.vh -= away * nh;
 }
 
-function reach(climber: Climber, hand: Hand, aim: Point, side: number) {
+/** Moves the free hand toward the aim; returns how far it still is from where it is going. */
+function reach(climber: Climber, hand: Hand, aim: Point, side: number): number {
   // Both hands free: side by side, not on top of each other.
   const spread = isHolding(climber) ? 0 : side * 26;
   const from = { x: climber.x + side * BODY.shoulder.x, h: climber.h + BODY.shoulder.h };
@@ -99,6 +103,7 @@ function reach(climber: Climber, hand: Hand, aim: Point, side: number) {
   const step = Math.min(1, (HAND_SPEED * STEP) / Math.max(1e-6, Math.hypot(toX, toH)));
   hand.x += toX * step + climber.vx * STEP * (1 - step);
   hand.h += toH * step + climber.vh * STEP * (1 - step);
+  return Math.hypot(toX, toH) * (1 - step);
 }
 
 /** One step of 1/120 second. Returns a new climber. */
@@ -119,9 +124,11 @@ export function stepClimber(before: Climber, input: SwingInput, surfaceAt: Surfa
   }
 
   for (const [index, hand] of hands.entries()) {
-    if (!hand.holds) reach(climber, hand, input.aim, index === 0 ? -1 : 1);
+    const toGo = hand.holds ? 0 : reach(climber, hand, input.aim, index === 0 ? -1 : 1);
     const other = hands[1 - index];
-    const ready = hand.down && climber.flying === 0 && (other.holds || hand.pressed < CATCH_SECONDS);
+    // Hanging by one hand after a tap, the other grabs the tapped rock, not the first one it passes on the way.
+    const there = !input.tapped || Math.hypot(hand.x - input.aim.x, hand.h - input.aim.h) < TAP.near || (toGo < ARRIVED && hand.pressed > TAP.wait);
+    const ready = hand.down && climber.flying === 0 && (other.holds ? there : hand.pressed < CATCH_SECONDS);
     const surface = hand.holds || ready ? surfaceAt(hand.x, hand.h) : null;
     if (!hand.holds && surface) Object.assign(hand, { holds: true, slip: surface === "slick" ? SLIP.speed : 0 });
     else if (hand.holds && surface === "slick") {
