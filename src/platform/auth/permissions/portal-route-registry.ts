@@ -90,6 +90,7 @@ export const lmsPaths = [
   "reports",
   "discussion",
   "leaderboard",
+  "xp-detail",
   "timekeeping",
   "timekeeping/punch",
   "timekeeping/timesheet",

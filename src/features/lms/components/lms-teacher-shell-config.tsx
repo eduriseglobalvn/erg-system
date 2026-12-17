@@ -3,6 +3,7 @@ import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
+import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
@@ -154,6 +155,12 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
         icon: <LeaderboardRoundedIcon />,
         path: teacherPath("/leaderboard"),
       },
+      {
+        id: "xp-detail",
+        label: "Chi tiết XP",
+        icon: <BoltRoundedIcon />,
+        path: teacherPath("/xp-detail"),
+      },
     ],
   },
   {
@@ -201,6 +208,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Giảng dạy", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
   { group: "Giảng dạy", icon: <CampaignRoundedIcon />, label: "Gửi thông báo", path: teacherPath("/notifications/compose") },
   { group: "Giảng dạy", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
+  { group: "Giảng dạy", icon: <BoltRoundedIcon />, label: "Chi tiết XP", path: teacherPath("/xp-detail") },
   { group: "Giảng dạy", icon: <SportsEsportsRoundedIcon />, label: "Trò chơi", path: teacherPath("/games") },
   { group: "Giảng dạy", icon: <FolderRoundedIcon />, label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { tag: RESOURCES_COMING_SOON_BADGE }) },
   { group: "Chấm công", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests"), tone: "success" },
