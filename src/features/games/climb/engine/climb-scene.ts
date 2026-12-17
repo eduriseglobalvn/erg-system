@@ -2,15 +2,17 @@
 import * as Phaser from "phaser";
 
 import { BEAM, beamState, crackState, hazardHit, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
-import { PIXELS_PER_METER, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
+import { PIXELS_PER_METER, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
-import { createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
+import { CLIMB, createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
 import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMate, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
 export const VIEW = { width: 1280, height: 720 } as const;
+/** The camera stands back so the whole wider world fits across the canvas. */
+const SEEN = { width: CLIMB.worldWidth, height: (VIEW.height * CLIMB.worldWidth) / VIEW.width };
 
 export type ClimbEvents = {
   onReady: () => void;
@@ -58,10 +60,10 @@ const BRIDGE_POST = 98;
 /** The ropes hang from "somewhere above": they fade out before their end shows. */
 const ROPE_LENGTH = 620;
 const SNOWFLAKES = 46;
-const BACKDROP_WIDTH = 1400;
+const BACKDROP_WIDTH = 1400 * WIDEN;
 /** How much of the world is visible under the ground line. */
 const GROUND_MARGIN = 118;
-const START_X = 520;
+const START_X = widenX(520);
 const LAND_POSE_SECONDS = 0.09;
 const FLIGHT = { seconds: 1.2, arc: 170 } as const;
 
@@ -148,7 +150,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private startXOf(look: number) {
-    return START_X - look * 130;
+    return START_X - look * 130 * WIDEN;
   }
 
   preload() {
@@ -159,7 +161,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setZoom(this.renderScale);
+    this.cameras.main.setZoom((this.renderScale * VIEW.width) / SEEN.width);
     this.backdrop = this.add.image(0, 0, "backdrop").setDepth(DEPTH.backdrop);
     this.backdrop.setScale(BACKDROP_WIDTH / this.backdrop.width);
     this.makeDot();
@@ -181,7 +183,7 @@ export class ClimbScene extends Phaser.Scene {
 
     for (let i = 0; i < SNOWFLAKES; i += 1) {
       const near = Math.random() ** 2;
-      const image = this.add.image(Math.random() * VIEW.width, Math.random() * VIEW.height, "dot").setScale(0.07 + near * 0.16).setAlpha(0.45 + Math.random() * 0.45).setDepth(DEPTH.snow);
+      const image = this.add.image(Math.random() * SEEN.width, Math.random() * SEEN.height, "dot").setScale(0.07 + near * 0.16).setAlpha(0.45 + Math.random() * 0.45).setDepth(DEPTH.snow);
       image.setTint(this.skin.dust);
       this.flakes.push({ image, speed: (55 + near * 130) * this.skin.wind.down, drift: (14 + near * 40) * this.skin.wind.side });
     }
@@ -635,19 +637,19 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private targetViewY() {
-    return Math.min(GROUND_MARGIN - VIEW.height / 2, -this.climber.h - 70);
+    return Math.min(GROUND_MARGIN - SEEN.height / 2, -this.climber.h - 70);
   }
 
   private draw(dt: number) {
     const { climber } = this;
     this.viewY += (this.targetViewY() - this.viewY) * (1 - Math.exp(-dt * 7));
-    this.cameras.main.centerOn(VIEW.width / 2, this.viewY);
+    this.cameras.main.centerOn(SEEN.width / 2, this.viewY);
 
     const progress = Math.min(1, climber.h / this.level[this.summit].h);
-    const slack = (this.backdrop.displayHeight - VIEW.height) / 2;
+    const slack = (this.backdrop.displayHeight - SEEN.height) / 2;
     const backdropTarget = slack * (2 * progress - 1);
     const backdropOffset = dt === 0 ? backdropTarget : Phaser.Math.Linear(this.backdrop.getData("offset") as number, backdropTarget, 1 - Math.exp(-dt * 3));
-    this.backdrop.setData("offset", backdropOffset).setPosition(VIEW.width / 2 - (climber.x - VIEW.width / 2) * 0.04, this.viewY + backdropOffset);
+    this.backdrop.setData("offset", backdropOffset).setPosition(SEEN.width / 2 - (climber.x - SEEN.width / 2) * 0.04, this.viewY + backdropOffset);
 
     for (const { platform, parts } of this.movers) {
       const x = platformX(platform, this.clock);
@@ -666,10 +668,10 @@ export class ClimbScene extends Phaser.Scene {
     const gap = Math.min(1, (climber.h - floor) / 320);
     this.shadow.setPosition(climber.x, -floor + 5).setScale((1.5 - gap * 0.7) * BODY_SCALE, (0.32 - gap * 0.14) * BODY_SCALE).setAlpha(0.5 - gap * 0.38);
 
-    const top = this.viewY - VIEW.height / 2;
+    const top = this.viewY - SEEN.height / 2;
     for (const { image, speed, drift } of this.flakes) {
-      image.x = Phaser.Math.Wrap(image.x + drift * dt, -20, VIEW.width + 20);
-      image.y = Phaser.Math.Wrap(image.y + speed * dt, top - 20, top + VIEW.height + 20);
+      image.x = Phaser.Math.Wrap(image.x + drift * dt, -20, SEEN.width + 20);
+      image.y = Phaser.Math.Wrap(image.y + speed * dt, top - 20, top + SEEN.height + 20);
     }
   }
 
@@ -771,7 +773,7 @@ export class ClimbScene extends Phaser.Scene {
 
   private addPlatform(platform: LevelPlatform) {
     const { w, h, ox, oy } = this.skin.art[platform.art];
-    const body = this.add.image(platform.x, -platform.h, platform.art).setOrigin(ox / w, oy / h).setScale(ART_SCALE).setDepth(DEPTH.ledge);
+    const body = this.add.image(platform.x, -platform.h, platform.art).setOrigin(ox / w, oy / h).setScale(platform.art === "ground" ? ART_SCALE * WIDEN : ART_SCALE, ART_SCALE).setDepth(DEPTH.ledge);
     const parts: { object: { x: number }; offset: number }[] = [{ object: body, offset: 0 }];
     if (platform.art === "bridge") {
       const ropeWidth = this.textures.get("rope").getSourceImage().width;

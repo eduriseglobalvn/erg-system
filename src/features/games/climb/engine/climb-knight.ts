@@ -6,7 +6,7 @@ import type { ArtBox } from "@/features/games/climb/engine/climb-skins";
 /** The art is exported at 1.5 px per game pixel. */
 export const ART_SCALE = 1 / 1.5;
 /** Size of a climber against the rest of the art; the body that gets hit in climb-hazards.ts follows it. */
-export const BODY_SCALE = 0.85;
+export const BODY_SCALE = 0.72;
 const FRAME = { rise: 20, apex: 22, fall: 23, land: 25 } as const;
 
 export type KnightPose = { x: number; h: number; vx: number; vh: number; facing: 1 | -1; standing: boolean; landing: boolean };

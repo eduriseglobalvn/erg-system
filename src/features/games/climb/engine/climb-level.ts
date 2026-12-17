@@ -1,5 +1,5 @@
 import type { Hazard } from "@/features/games/climb/engine/climb-hazards";
-import type { Platform } from "@/features/games/climb/engine/climb-physics";
+import { CLIMB, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "bridge" | "summit";
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
@@ -20,7 +20,7 @@ export type ClimbMap = {
 
 export const PIXELS_PER_METER = 25;
 
-const HALF: Record<PlatformArt, number> = { ground: 690, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, bridge: 105, summit: 240 };
+const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, bridge: 105, summit: 240 };
 
 const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
@@ -153,4 +153,17 @@ const FOREST_MAP: ClimbMap = {
   ],
 };
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: SNOW_MAP, desert: DESERT_MAP, forest: FOREST_MAP };
+/** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
+export const WIDEN = CLIMB.worldWidth / 1280;
+export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
+const widenHazard = (hazard: Hazard): Hazard => ("to" in hazard ? { ...hazard, x: widenX(hazard.x), to: { ...hazard.to, x: widenX(hazard.to.x) } } : { ...hazard, x: widenX(hazard.x) });
+const widen = (map: ClimbMap): ClimbMap => ({
+  ...map,
+  // The summit keeps its old distance from the ledge below: it is higher than a normal step, so a wider gap would be out of reach.
+  path: map.path.map((platform, i) => ({ ...platform, x: platform.art === "summit" ? widenX(map.path[i - 1].x) + platform.x - map.path[i - 1].x : widenX(platform.x) })),
+  side: map.side.map((platform) => ({ ...platform, x: widenX(platform.x) })),
+  hazards: map.hazards.map(widenHazard),
+  hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
+});
+
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP) };

@@ -33,7 +33,7 @@ export type Climber = {
 export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean };
 
 export const CLIMB = {
-  worldWidth: 1280,
+  worldWidth: 1700,
   edge: 40,
   runSpeed: 370,
   groundAccel: 3400,
