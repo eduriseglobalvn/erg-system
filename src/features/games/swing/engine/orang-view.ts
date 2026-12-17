@@ -1,130 +1,235 @@
-// Draws the orangutan from its parts: a trunk with three head turns, and arms and legs that bend like cloth along their bones.
+// Draws the orangutan from its parts: a trunk, a head with nine turns, and arms and legs that bend like cloth along their bones.
 import type * as Phaser from "phaser";
 
 import art from "@/features/games/swing/assets/orang.json";
+import { surfaceAt } from "@/features/games/swing/engine/swing-map";
 import { BODY, isHolding, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
 
 /** The pictures have two pixels for one game pixel. */
 const SCALE = 0.5;
-const SEGMENTS = 18;
-/** The palm lies this far past the wrist. */
+const SEGMENTS = 26;
+/** The palm lies this far past the wrist, the sole this far past the ankle. */
 const PALM = 14;
-/** Share of an elbow's or knee's neighbourhood that is rounded, in game pixels. */
-const ROUND = 26;
-const TURN_AT = 70;
+const SOLE = 12;
+/** Elbows, knees and wrists are rounded over this many game pixels to each side. */
+const ROUND = 30;
+/** A limb is never folded tighter than this share of its length: closer than that it points into the picture and looks shorter. */
+const FOLD = 0.72;
+/** The player has to look this far to the other side before the head turns round. */
+const TURN_AT = 24;
+/** From the hip to where a foot looks for the wall, and how far it may be left behind before it steps. */
+const FOOT = { x: 24, down: 62, step: 30, reach: 80 } as const;
+/** Arms and legs lie behind the back: a little darker, so the body stands out. */
+const LIMB_SHADE = 0xe2d2cc;
+const GRIPS = ["open", "half", "grip"] as const;
+const FRAMES = art.head.frames;
+
+export const ORANG_PARTS: readonly string[] = [
+  "trunk",
+  "leg-l",
+  "leg-r",
+  ...GRIPS.flatMap((grip) => [`arm-l-${grip}`, `arm-r-${grip}`]),
+  ...Array.from({ length: FRAMES }, (_, index) => `head-${index}`),
+];
 
 type Vec = { x: number; y: number };
 /** Where the joints are in a strip picture, from its top edge. */
 type Strip = { h: number; root: number; mid: number; end: number };
 type Limb = { rope: Phaser.GameObjects.Rope; strip: Strip; points: Vec[]; bend: number };
+type Foot = Vec & { planted: Vec | null };
 
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const mix = (a: Vec, b: Vec, t: number): Vec => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+const unit = (v: Vec): Vec => {
+  const length = Math.hypot(v.x, v.y) || 1;
+  return { x: v.x / length, y: v.y / length };
+};
 const ease = (from: number, to: number, rate: number, seconds: number) => to + (from - to) * Math.exp(-rate * seconds);
+
+/** Follows a value and swings a little past it, like anything with weight. */
+class Spring {
+  value = 0;
+  private speed = 0;
+  private readonly stiffness: number;
+  private readonly damping: number;
+
+  constructor(stiffness: number, damping: number) {
+    this.stiffness = stiffness;
+    this.damping = damping;
+  }
+
+  follow(target: number, seconds: number): number {
+    const steps = Math.ceil(seconds * 120);
+    const step = seconds / Math.max(1, steps);
+    for (let i = 0; i < steps; i += 1) {
+      this.speed += ((target - this.value) * this.stiffness - this.speed * this.damping) * step;
+      this.value += this.speed * step;
+    }
+    return this.value;
+  }
+}
 
 /** Elbow or knee between two ends; `bend` from -1 to 1 says to which side it sticks out. */
 function joint(a: Vec, b: Vec, first: number, second: number, bend: number): Vec {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const reach = Math.min(length, first + second);
-  const along = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach);
-  const off = Math.sqrt(Math.max(0, first ** 2 - along ** 2)) * bend;
-  const t = length > reach ? (first / (first + second)) * length : along;
-  return { x: a.x + (dx / length) * t - (dy / length) * off, y: a.y + (dy / length) * t + (dx / length) * off };
-}
-
-/** The point of the bent limb that belongs to a point of the straight picture. */
-function along(position: number, strip: Strip, root: Vec, mid: Vec, end: Vec): Vec {
-  const { root: r, mid: m, end: e } = strip;
-  const onBone = (p: number): Vec => ((p - m) * (r - m) > 0 ? mix(mid, root, (p - m) / (r - m)) : mix(mid, end, (p - m) / (e - m)));
-  const distance = Math.abs(position - m);
-  if (distance >= ROUND) return onBone(position);
-  // Round the corner: the middle of two points that straddle it.
-  const spread = ROUND - distance;
-  return mix(onBone(position - spread), onBone(position + spread), 0.5);
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const way = unit({ x: b.x - a.x, y: b.y - a.y });
+  const short = Math.min(1, Math.max(0.3, length / ((first + second) * FOLD)));
+  const upper = first * short;
+  const lower = second * short;
+  const reach = Math.max(1, Math.min(length, upper + lower));
+  const along = length > reach ? (length * first) / (first + second) : (upper ** 2 - lower ** 2 + reach ** 2) / (2 * reach);
+  const off = Math.sqrt(Math.max(0, upper ** 2 - along ** 2)) * bend;
+  return { x: a.x + way.x * along - way.y * off, y: a.y + way.y * along + way.x * off };
 }
 
 export class OrangView {
   private readonly trunk: Phaser.GameObjects.Image;
+  /** Two neighbouring turns of the head; the upper one fades in while the head turns. */
+  private readonly heads: readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
   private readonly arms: { left: Limb; right: Limb };
   private readonly legs: { left: Limb; right: Limb };
-  private tilt = 0;
-  private legSwing = 0;
-  private legSpeed = 0;
+  private readonly grips = { left: 0, right: 0 };
+  private readonly feet: { left: Foot; right: Foot } = { left: { x: 0, y: 0, planted: null }, right: { x: 0, y: 0, planted: null } };
+  private readonly tilt = new Spring(130, 15);
+  private readonly nod = new Spring(90, 11);
+  private readonly swing = new Spring(60, 7);
+  private readonly stretch = new Spring(220, 15);
+  private turn = (FRAMES - 1) / 2;
+  private side = 1;
   private tuck = 0;
-  private turn: "l" | "c" | "r" = "c";
   private clock = 0;
+  private placed = false;
+  private core: Vec = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, depth: number) {
     const limb = (texture: string, strip: Strip, at: number): Limb => {
       const points = Array.from({ length: SEGMENTS }, () => ({ x: 0, y: 0 }));
-      const rope = scene.add.rope(0, 0, texture, undefined, points, false).setScale(SCALE).setDepth(at);
-      return { rope, strip, points, bend: 0 };
+      return { rope: scene.add.rope(0, 0, texture, undefined, points, false).setColors(LIMB_SHADE).setScale(SCALE).setDepth(at), strip, points, bend: 0 };
     };
+    // Seen from behind: the wall, the limbs that reach for it, the back, the head.
     this.legs = { left: limb("leg-l", art.legs, depth), right: limb("leg-r", art.legs, depth) };
-    this.trunk = scene.add.image(0, 0, "trunk-c").setScale(SCALE).setOrigin(art.trunk.ox / art.trunk.w, art.trunk.oy / art.trunk.h).setDepth(depth + 0.1);
-    this.arms = { left: limb("arm-l-open", art["arms-open"], depth + 0.2), right: limb("arm-r-open", art["arms-open"], depth + 0.2) };
+    this.arms = { left: limb("arm-l-open", art.arms, depth + 0.1), right: limb("arm-r-open", art.arms, depth + 0.1) };
+    this.trunk = scene.add.image(0, 0, "trunk").setOrigin(art.trunk.ox / art.trunk.w, art.trunk.oy / art.trunk.h).setDepth(depth + 0.2);
+    const head = (at: number) => scene.add.image(0, 0, "head-0").setScale(SCALE).setOrigin(art.head.ox / art.head.w, art.head.oy / art.head.h).setDepth(at);
+    this.heads = [head(depth + 0.3), head(depth + 0.31)];
   }
 
-  private draw(limb: Limb, root: Vec, end: Vec, bend: number, seconds: number) {
+  /** Bends a strip from `root` to `end`; the hand or foot goes on from there in the direction `tip`. What lies before the root stays inside the body. */
+  private draw(limb: Limb, root: Vec, end: Vec, tip: Vec, bend: number, seconds: number) {
     const { strip, points, rope } = limb;
-    limb.bend = ease(limb.bend, bend, 14, seconds);
+    limb.bend = ease(limb.bend, bend, 12, seconds);
     const mid = joint(root, end, Math.abs(strip.mid - strip.root), Math.abs(strip.end - strip.mid), limb.bend);
+    const start = unit({ x: this.core.x - root.x, y: this.core.y - root.y });
+    const down = Math.sign(strip.end - strip.root);
+    const onBones = (position: number): Vec => {
+      const past = (position - strip.end) * down;
+      if (past >= 0) return { x: end.x + tip.x * past, y: end.y + tip.y * past };
+      const before = (strip.root - position) * down;
+      if (before >= 0) return { x: root.x + start.x * before, y: root.y + start.y * before };
+      const second = (position - strip.mid) * down > 0;
+      return second ? mix(mid, end, (position - strip.mid) / (strip.end - strip.mid)) : mix(mid, root, (position - strip.mid) / (strip.root - strip.mid));
+    };
     for (const [index, point] of points.entries()) {
-      const at = along((strip.h * index) / (SEGMENTS - 1), strip, root, mid, end);
-      point.x = at.x / SCALE;
-      point.y = at.y / SCALE;
+      const position = (strip.h * index) / (SEGMENTS - 1);
+      let x = 0;
+      let y = 0;
+      for (let k = -3; k <= 3; k += 1) {
+        const at = onBones(position + (k / 3) * ROUND);
+        x += at.x / 7;
+        y += at.y / 7;
+      }
+      point.x = x / SCALE;
+      point.y = y / SCALE;
     }
     rope.setDirty();
   }
 
-  /** `aimX` is where the player looks. Call once per frame. */
-  update(climber: Climber, aimX: number, seconds: number) {
+  /** `aim` is where the player looks, null while nobody does. Call once per frame. */
+  update(climber: Climber, aim: { x: number; h: number } | null, seconds: number) {
     this.clock += seconds;
     const holding = isHolding(climber);
-    const middle = { x: climber.x, y: -(climber.h + BODY.shoulder.h) };
-
     const held = [climber.left, climber.right].filter((hand) => hand.holds);
     const pull = held.length === 1 ? Math.atan2(climber.x - held[0].x + (held[0] === climber.left ? -1 : 1) * art.shoulder, Math.max(60, held[0].h - climber.h + 60)) : 0;
-    this.tilt = ease(this.tilt, holding ? -pull * 0.55 : Math.max(-0.7, Math.min(0.7, climber.vx * 0.0012)), 9, seconds);
+    const tilt = this.tilt.follow(holding ? clamp(-pull * 0.55, -0.6, 0.6) : clamp(climber.vx * 0.0012, -0.7, 0.7), seconds);
+    // Longer in a fall or a jump, shorter when the arms catch the weight, and always breathing.
+    const stretch = 1 + clamp(this.stretch.follow(holding ? 0 : Math.min(0.07, Math.abs(climber.vh) * 0.0001), seconds), -0.06, 0.09) + Math.sin(this.clock * 2.1) * 0.008;
 
-    const cos = Math.cos(this.tilt);
-    const sin = Math.sin(this.tilt);
-    const onBody = (x: number, y: number): Vec => ({ x: middle.x + x * cos - y * sin, y: middle.y + x * sin + y * cos });
+    const middle = { x: climber.x, y: -(climber.h + BODY.shoulder.h) };
+    const cos = Math.cos(tilt);
+    const sin = Math.sin(tilt);
+    const onBody = (x: number, y: number): Vec => ({ x: middle.x + (x / stretch) * cos - y * stretch * sin, y: middle.y + (x / stretch) * sin + y * stretch * cos });
+    this.trunk.setPosition(middle.x, middle.y).setRotation(tilt).setScale(SCALE / stretch, SCALE * stretch);
 
-    const look = aimX - climber.x;
-    if (Math.abs(look) < TURN_AT * 0.6) this.turn = "c";
-    else if (Math.abs(look) > TURN_AT) this.turn = look < 0 ? "l" : "r";
-    this.trunk.setTexture(`trunk-${this.turn}`).setPosition(middle.x, middle.y).setRotation(this.tilt);
-
+    this.core = onBody(0, art.hip.y * 0.5);
+    this.head(onBody(0, art.neck), climber, aim, tilt, seconds);
     this.arm("left", climber.left, onBody(-art.shoulder, 0), -1, seconds);
     this.arm("right", climber.right, onBody(art.shoulder, 0), 1, seconds);
 
-    // Legs hang from the hips and come after the body, like a pendulum.
-    const pushed = Math.max(-0.9, Math.min(0.9, -climber.vx * 0.0016));
-    this.legSpeed += ((pushed - this.legSwing) * 60 - this.legSpeed * 7) * seconds;
-    this.legSwing += this.legSpeed * seconds;
+    const swing = this.swing.follow(clamp(-climber.vx * 0.0016, -0.9, 0.9), seconds);
     this.tuck = ease(this.tuck, holding ? 0 : climber.vh > 0 ? 1 : 0.35, 8, seconds);
-    const kick = holding ? Math.sin(this.clock * 1.7) * 0.03 : Math.sin(this.clock * 13) * 0.3;
-    for (const side of [-1, 1] as const) {
-      const angle = this.tilt - this.legSwing + side * (kick - 0.32);
-      const length = 76 - this.tuck * 20;
-      const hip = onBody(side * art.hip.x, art.hip.y);
-      this.draw(side < 0 ? this.legs.left : this.legs.right, hip, { x: hip.x - Math.sin(angle) * length, y: hip.y + Math.cos(angle) * length }, -side, seconds);
+    for (const side of [-1, 1] as const) this.leg(side, onBody(side * art.hip.x, art.hip.y), holding, tilt - swing, seconds);
+    this.placed = true;
+  }
+
+  private head(neck: Vec, climber: Climber, aim: { x: number; h: number } | null, tilt: number, seconds: number) {
+    const dx = aim ? aim.x - climber.x : 0;
+    const dy = aim ? aim.h - climber.h - 50 : 0;
+    if (Math.abs(dx) > TURN_AT) this.side = Math.sign(dx);
+    // Never straight at the wall: the player should see a face. Alone it looks around a little.
+    const far = aim ? Math.abs(dx) > 70 : Math.sin(this.clock * 0.7) > -0.2;
+    const want = (FRAMES - 1) / 2 + this.side * (far ? 4 : 3);
+    const away = want - this.turn;
+    const step = seconds * (6 + Math.abs(away) * 7);
+    this.turn = Math.abs(away) <= step ? want : this.turn + Math.sign(away) * step;
+
+    const up = clamp(Math.atan2(dy, Math.max(90, Math.abs(dx))), -0.5, 0.6);
+    const nod = this.nod.follow(-up * this.side * 0.4 + clamp(climber.vx * 0.0003, -0.15, 0.15), seconds);
+    const frame = Math.min(FRAMES - 2, Math.floor(this.turn));
+    for (const [index, head] of this.heads.entries()) {
+      head.setTexture(`head-${frame + index}`).setPosition(neck.x, neck.y).setRotation(tilt * 0.5 + nod);
     }
+    const part = this.turn - frame;
+    // The lower picture stays whole until the upper one covers it, so the rock never shines through.
+    this.heads[0].setAlpha(Math.min(1, (1 - part) * 2));
+    this.heads[1].setAlpha(Math.min(1, part * 2));
   }
 
   private arm(name: "left" | "right", hand: Hand, shoulder: Vec, side: number, seconds: number) {
     const limb = this.arms[name];
-    limb.strip = art[hand.holds ? "arms-grip" : "arms-open"];
-    limb.rope.setTexture(`arm-${name === "left" ? "l" : "r"}-${hand.holds ? "grip" : "open"}`);
+    this.grips[name] = clamp(this.grips[name] + (hand.holds ? 1 : -1) * seconds * 22, 0, GRIPS.length - 1);
+    limb.rope.setTexture(`arm-${name === "left" ? "l" : "r"}-${GRIPS[Math.round(this.grips[name])]}`);
     const palm = { x: hand.x, y: -hand.h };
-    const dx = palm.x - shoulder.x;
-    const dy = palm.y - shoulder.y;
-    const length = Math.hypot(dx, dy) || 1;
-    const wrist = { x: palm.x - (dx / length) * PALM, y: palm.y - (dy / length) * PALM };
-    // The elbow points outwards and down.
-    const outward = (-dy * side * 0.9 + dx * 0.45) / length;
-    this.draw(limb, shoulder, wrist, Math.max(-1, Math.min(1, outward * 3)), seconds);
+    const way = unit({ x: palm.x - shoulder.x, y: palm.y - shoulder.y });
+    // A hand that holds hangs from its fingers: it points up more than the arm does.
+    const tip = unit({ x: way.x, y: way.y - (this.grips[name] / 2) * 0.7 - 0.15 });
+    const wrist = { x: palm.x - tip.x * PALM, y: palm.y - tip.y * PALM };
+    // The elbow points outwards and down, also when the hand is behind the head.
+    this.draw(limb, shoulder, wrist, tip, clamp((way.x - way.y * side * 0.7) * 1.8, -1, 1), seconds);
+  }
+
+  /** While the hands hold, a foot stands on the rock and steps after the body; without rock it dangles. */
+  private leg(side: -1 | 1, hip: Vec, holding: boolean, hang: number, seconds: number) {
+    const name = side < 0 ? "left" : "right";
+    const foot = this.feet[name];
+    const wall = { x: hip.x + side * FOOT.x, y: hip.y + FOOT.down };
+    const left = foot.planted && (Math.hypot(foot.planted.x - wall.x, foot.planted.y - wall.y) > FOOT.step || Math.hypot(foot.planted.x - hip.x, foot.planted.y - hip.y) > FOOT.reach);
+    if (!holding || left) foot.planted = null;
+    if (holding && !foot.planted && surfaceAt(wall.x, -wall.y)) foot.planted = wall;
+
+    const kick = holding ? Math.sin(this.clock * 1.7 + side) * 0.05 : Math.sin(this.clock * 12) * side * 0.22;
+    const angle = hang + kick - side * 0.3;
+    const length = 78 - this.tuck * 18;
+    const loose = { x: hip.x - Math.sin(angle) * length, y: hip.y + Math.cos(angle) * length };
+    const target = foot.planted ?? loose;
+    const rate = this.placed ? (foot.planted ? 16 : 22) : Infinity;
+    // Kept relative to the hip, so a fast fall does not leave the feet behind.
+    const now = this.placed ? { x: foot.x + hip.x, y: foot.y + hip.y } : target;
+    const follow = rate === Infinity ? 1 : 1 - Math.exp(-rate * seconds);
+    const at = mix(now, target, follow);
+    foot.x = at.x - hip.x;
+    foot.y = at.y - hip.y;
+
+    const tip = unit({ x: at.x - hip.x + side * 22, y: Math.max(20, at.y - hip.y) });
+    this.draw(this.legs[name], hip, { x: at.x - tip.x * SOLE, y: at.y - tip.y * SOLE }, tip, -side, seconds);
   }
 }

@@ -15,15 +15,19 @@ if kind == 'world':
 if kind == 'person':
     K = 2 / 3; art = {}; um = lambda v: round(v * K / 2, 1)  # anh 300 px moi don vi -> xuat 200, tuc 2 px cho 1 px game
     def save(im, box, name): im = im.crop(tuple(round(b) for b in box)); im.resize((round(im.width * K), round(im.height * K)), Image.LANCZOS).save(f'{out}/{name}.webp', quality=88, alpha_quality=90, method=6)
-    J = {n: json.load(open(f'{src}/{n}.json')) for n in ('trunk-c', 'arms-grip', 'legs')}; t = J['trunk-c']
-    ims = {d: Image.open(f'{src}/trunk-{d}.png') for d in 'lcr'}; solid = lambda i: i.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox(); bb = [solid(i) for i in ims.values()]; box = (min(b[0] for b in bb) - 4, min(b[1] for b in bb) - 4, max(b[2] for b in bb) + 4, max(b[3] for b in bb) + 4)
-    for d, im in ims.items(): save(im, box, f'trunk-{d}')
-    mx, my = (t['shoulder'][0][0] + t['shoulder'][1][0]) / 2, t['shoulder'][0][1]
-    art['trunk'] = dict(w=um(box[2] - box[0]), h=um(box[3] - box[1]), ox=um(mx - box[0]), oy=um(my - box[1])); art['shoulder'] = um(t['shoulder'][1][0] - mx); art['hip'] = dict(x=um(t['hip'][1][0] - mx), y=um(t['hip'][0][1] - my))
-    for job, names in (('arms-grip', ('arm-l-grip', 'arm-r-grip')), ('arms-open', ('arm-l-open', 'arm-r-open')), ('legs', ('leg-l', 'leg-r'))):
-        j = J['legs' if job == 'legs' else 'arms-grip']; im = Image.open(f'{src}/{job}.png'); R = 105  # nua be ngang mot dai
-        y0, y1 = solid(im)[1] - 3, solid(im)[3] + 3
-        for x, n in zip(j['x'], names): save(im, (x - R, y0, x + R, y1), n)
+    read = lambda n: (Image.open(f'{src}/{n}.png'), json.load(open(f'{src}/{n}.json'))); solid = lambda i: i.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox()
+    def around(boxes, pad=4): return min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad, max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
+    im, t = read('trunk'); box = around([solid(im)]); save(im, box, 'trunk'); mx, my = (t['shoulder'][0][0] + t['shoulder'][1][0]) / 2, t['shoulder'][0][1]
+    art['trunk'] = dict(w=um(box[2] - box[0]), h=um(box[3] - box[1]), ox=um(mx - box[0]), oy=um(my - box[1])); art['shoulder'] = um(t['shoulder'][1][0] - mx); art['hip'] = dict(x=um(t['hip'][1][0] - mx), y=um(t['hip'][0][1] - my)); art['neck'] = um(t['neck'][1] - my)
+    heads = []  # (anh da cat theo o quanh co, goc quay)
+    for n in ('heads-0', 'heads-1'):
+        im, j = read(n); heads += [(im.crop((round(x - 190), round(y - 360), round(x + 190), round(y + 120))), a) for (x, y), a in zip(j['neck'], j['turns'])]
+    box = around([solid(h) for h, _ in heads]); art['head'] = dict(w=um(box[2] - box[0]), h=um(box[3] - box[1]), ox=um(190 - box[0]), oy=um(360 - box[1]), frames=len(heads))
+    for k, (h, _) in enumerate(heads): save(h, box, f'head-{k}')
+    for job, ims, names in (('arms', ('arms-grip', 'arms-half', 'arms-open'), 'arm-{}-grip arm-{}-half arm-{}-open'.split()), ('legs', ('legs',), ['leg-{}'])):
+        got = [read(n) for n in ims]; j = got[0][1]; R = 105; b = around([solid(i) for i, _ in got], 3); y0, y1 = b[1], b[3]  # R: nua be ngang mot dai
+        for (im, _), n in zip(got, names):
+            for x, d in zip(j['x'], 'lr'): save(im, (x - R, y0, x + R, y1), n.format(d))
         art[job] = dict(h=um(y1 - y0), root=um(j['root'] - y0), mid=um(j['mid'] - y0), end=um(j['end'] - y0))  # tinh tu mep tren cua dai anh
     json.dump(art, open(f'{out}/orang.json', 'w', newline='\n'), indent=2); print(art)
     b = Image.open(f'{src}/../of/bg.png') if os.path.exists(f'{src}/../of/bg.png') else None

@@ -1,10 +1,10 @@
 // Draws one climb with Phaser. Knows nothing about React or the LMS: controls in, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { OrangView } from "@/features/games/swing/engine/orang-view";
+import { ORANG_PARTS, OrangView } from "@/features/games/swing/engine/orang-view";
 import type { SwingControls } from "@/features/games/swing/engine/swing-controls";
 import { PIXELS_PER_METER, SUMMIT_METERS, WORLD, type Point } from "@/features/games/swing/engine/swing-map";
-import { STEP } from "@/features/games/swing/engine/swing-physics";
+import { STEP, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
 import { SwingRun, type Phase, type SwingRound } from "@/features/games/swing/engine/swing-run";
 
 export type SwingEvents = {
@@ -30,7 +30,16 @@ const WATER_HEIGHT = 420;
 
 const assetUrls = import.meta.glob<string>("../assets/*.webp", { eager: true, query: "?url", import: "default" });
 const url = (name: string) => assetUrls[`../assets/${name}.webp`];
-const PARTS = ["trunk-l", "trunk-c", "trunk-r", "arm-l-grip", "arm-r-grip", "arm-l-open", "arm-r-open", "leg-l", "leg-r"];
+
+const part = (from: number, to: number, share: number) => from + (to - from) * share;
+const handBetween = (from: Hand, to: Hand, share: number): Hand => ({ ...to, x: part(from.x, to.x, share), h: part(from.h, to.h, share) });
+const between = (from: Climber, to: Climber, share: number): Climber => ({
+  ...to,
+  x: part(from.x, to.x, share),
+  h: part(from.h, to.h, share),
+  left: handBetween(from.left, to.left, share),
+  right: handBetween(from.right, to.right, share),
+});
 
 export class SwingScene extends Phaser.Scene {
   readonly run = new SwingRun();
@@ -42,6 +51,8 @@ export class SwingScene extends Phaser.Scene {
   private rings: Phaser.GameObjects.Arc[] = [];
   private drops!: Phaser.GameObjects.Particles.ParticleEmitter;
   private rest = 0;
+  /** The climber one step ago: what is drawn lies between it and the newest, so motion is even at any frame rate. */
+  private before!: Climber;
   private view: Point = { x: 0, h: 0 };
   private told = { height: -1, hearts: "", quick: null as number | null, phase: "" };
   private readonly controls: SwingControls;
@@ -56,7 +67,7 @@ export class SwingScene extends Phaser.Scene {
 
   preload() {
     for (let i = 0; i < WORLD.tiles; i += 1) this.load.image(`cliff-${i}`, url(`cliff-${i}`));
-    for (const part of PARTS) this.load.image(part, url(part));
+    for (const part of ORANG_PARTS) this.load.image(part, url(part));
     for (const picture of ["dusk", "night", "sea"]) this.load.image(picture, url(picture));
   }
 
@@ -70,6 +81,7 @@ export class SwingScene extends Phaser.Scene {
     this.water();
     this.orang = new OrangView(this, DEPTH.orang);
     this.rings = [0, 1].map(() => this.add.circle(0, 0, 30).setStrokeStyle(2.5, 0xffffff, 0.9).setDepth(DEPTH.ring).setVisible(false));
+    this.before = this.run.climber;
     this.view = this.wantedView();
     this.draw(0);
     this.listeners.onReady();
@@ -86,6 +98,7 @@ export class SwingScene extends Phaser.Scene {
     let jump = controls.takeJump() && run.phase === "climb";
     while (this.rest >= STEP) {
       this.rest -= STEP;
+      this.before = run.climber;
       run.step({ left: controls.left, right: controls.right, jump, aim: this.aim() });
       jump = false;
     }
@@ -125,8 +138,7 @@ export class SwingScene extends Phaser.Scene {
     return this.run.phase === "question" ? WATER_HEIGHT + 60 : 110;
   }
 
-  private wantedView(): Point {
-    const { climber } = this.run;
+  private wantedView(climber: Climber = this.run.climber): Point {
     const halfWidth = this.viewWidth / 2;
     const halfHeight = this.viewHeight / 2;
     // The question covers the lower part: the climber goes up into the free part.
@@ -158,12 +170,13 @@ export class SwingScene extends Phaser.Scene {
 
   private draw(seconds: number) {
     const { run, view } = this;
-    const want = this.wantedView();
+    const climber = between(this.before, run.climber, this.rest / STEP);
+    const want = this.wantedView(climber);
     const follow = 1 - Math.exp(-7 * seconds);
     view.x += (want.x - view.x) * follow;
     view.h += (want.h - view.h) * follow;
     // A fall or a launch is faster than the camera: the climber never leaves the picture.
-    view.h = Phaser.Math.Clamp(view.h, run.climber.h - this.viewHeight * 0.3, run.climber.h + this.viewHeight * 0.3);
+    view.h = Phaser.Math.Clamp(view.h, climber.h - this.viewHeight * 0.3, climber.h + this.viewHeight * 0.3);
     view.h = Math.max(view.h, this.viewHeight / 2 - this.deepest);
 
     const { zoom, viewWidth, viewHeight } = this;
@@ -178,10 +191,9 @@ export class SwingScene extends Phaser.Scene {
     this.sea.setPosition(view.x, top + viewHeight + climbed * SUMMIT_METERS * PIXELS_PER_METER * SEA_PARALLAX).setScale(viewWidth / this.sea.width);
     for (const [index, wave] of this.waves.entries()) wave.tilePositionX += seconds * (index ? -14 : 22);
 
-    const aim = this.aim();
-    this.orang.update(run.climber, run.phase === "climb" ? aim.x : run.climber.x, seconds);
+    this.orang.update(climber, run.phase === "climb" ? this.aim() : null, seconds);
     for (const [index, ring] of this.rings.entries()) {
-      const hand = index ? run.climber.right : run.climber.left;
+      const hand = index ? climber.right : climber.left;
       ring.setVisible(run.phase === "grab").setPosition(hand.x, -hand.h).setScale(1 + 0.12 * Math.sin(this.time.now / 180));
     }
   }
