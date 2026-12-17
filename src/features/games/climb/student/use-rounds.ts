@@ -6,10 +6,6 @@ import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import type { ClientMessage, RoundData } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 
-/** How long the right answer stays on screen before the next question comes by itself. */
-const FEEDBACK_MS = { right: 900, quickWrong: 2200, wrong: 7000 } as const;
-const QUICK_KINDS = ["single_choice", "true_false", "multiple_response"];
-
 /** `after`: the number of the last round before the one that was asked for. */
 type Wanted = { kind: RoundKind; after: number };
 
@@ -48,12 +44,6 @@ export function useRounds(state: RoomViewState, send: (message: ClientMessage) =
   const next = useCallback(() => {
     send({ type: "next", data: {} });
   }, [send]);
-  const quick = question !== null && QUICK_KINDS.includes(question.question.kind) && !answerResult?.solution;
-  useEffect(() => {
-    if (!answerResult || !playing || !mine) return undefined;
-    const timer = window.setTimeout(next, answerResult.correct ? FEEDBACK_MS.right : quick ? FEEDBACK_MS.quickWrong : FEEDBACK_MS.wrong);
-    return () => window.clearTimeout(timer);
-  }, [answerResult, mine, next, playing, quick]);
 
   const answer = useCallback((answered: AnswerPayload) => {
     if (!question) return;

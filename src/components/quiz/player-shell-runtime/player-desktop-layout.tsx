@@ -21,6 +21,8 @@ import type { AnswerRecord, Attempt, Question, QuizResultDisplay } from "@/domai
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
 export type PlayerDesktopLayoutProps = {
+  /** A round of questions over a game: no way out of the page and no flags. */
+  embedded?: boolean;
   attemptCompleted: boolean;
   canvasStyle: CSSProperties;
   cells: QuestionCell[];
@@ -64,7 +66,7 @@ export type PlayerDesktopLayoutProps = {
 /** WL2: top bar (Thoát · title · autosave · timer), position line, question card left, question list right. */
 export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
   const {
-    attemptCompleted, canvasStyle, cells, countdownProps, currentIndex, footerMessage, goToInputRef, isCurrentQuestionBookmarked,
+    embedded = false, attemptCompleted, canvasStyle, cells, countdownProps, currentIndex, footerMessage, goToInputRef, isCurrentQuestionBookmarked,
     isTestingMode, isTrainingMode, lastResult, questionBody, questionBodyRef, questions, quizTitle, quizMeta, readyAttempt, readyQuestion,
     resultDisplay, resultSummary, reviewingSubmittedAttempt, saveIndicator, submitFailed, submitting, handleRequestSubmit, handleReviewQuiz,
     onBackToList, onExit, onJumpToQuestion, onRetry, handleToggleBookmark, setCurrentIndex,
@@ -76,7 +78,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
 
   return (
     <PlayerWebPage
-      backLabel="Thoát" onBack={onExit ?? onBackToList} title={quizTitle ?? ""} meta={quizMeta}
+      backLabel="Thoát" onBack={embedded ? undefined : onExit ?? onBackToList} title={quizTitle ?? ""} meta={quizMeta}
       actions={<>{saveIndicator}{timer}</>} fill
       progress={showResult ? undefined : (currentIndex + 1) / Math.max(questions.length, 1)}
     >
@@ -92,7 +94,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
                 <MetaTag>{questionKindLabel(readyQuestion.kind)}</MetaTag>
                 {readyQuestion.points > 0 ? <span>{pointsLabel(readyQuestion.points)}</span> : null}
                 <Box sx={{ flex: 1 }} />
-                <Button
+                {embedded ? null : <Button
                   aria-label={isCurrentQuestionBookmarked ? "Bỏ đánh dấu câu hỏi" : "Đánh dấu câu hỏi"}
                   aria-pressed={isCurrentQuestionBookmarked}
                   size="small"
@@ -104,7 +106,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
                 >
                   {isCurrentQuestionBookmarked ? "Đã đánh dấu" : "Đánh dấu"}
                   <Box component="span" sx={{ ml: 0.75 }}><Kbd>F</Kbd></Box>
-                </Button>
+                </Button>}
               </Box>
               <Typography component="h2" sx={{ color: tk.color.text, fontSize: playerFluid.title, maxWidth: playerFluid.measure, overflowWrap: "anywhere" }} variant="h2">
                 {readyQuestion.title}
