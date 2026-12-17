@@ -97,13 +97,12 @@ export class SwingRun {
     if (right === ROUND.questions) this.shield = true;
     if (kind === "START") return this.launch(hangAt(this.restNear(launchMeters(kind, right, 0))));
     if (kind === "QUICK") {
-      const target = this.restNear(launchMeters(kind, right, meters(this.lastHold.h)));
-      // Nothing won, or nowhere higher to go: on from the same hold.
-      return this.launch(right > 0 && target.h > this.lastHold.h ? hangAt(target) : this.rescue());
+      // Nothing won: on from the same hold.
+      return this.launch(right > 0 ? hangAt(this.restAbove(launchMeters(kind, right, meters(this.lastHold.h)))) : this.rescue());
     }
     if (kind === "HEARTS") {
       this.hearts = Math.max(1, right);
-      return this.launch(right > 0 ? this.rescue() : hangAt(this.restNear(Math.max(0, meters(this.lastHold.h) - ROUND.heartsDrop))));
+      return this.launch(right > 0 ? this.rescue() : hangAt(this.restBelow(Math.max(0, meters(this.lastHold.h) - ROUND.heartsDrop) * PIXELS_PER_METER)));
     }
     return this.launch(right > 0 ? this.rescue() : hangAt(this.restBelow(this.climber.h)));
   }
@@ -116,6 +115,12 @@ export class SwingRun {
   private restNear(target: number): Point {
     const rests = this.cliff.restsUpTo((target + 20) * PIXELS_PER_METER);
     return rests.reduce((best, rest) => (Math.abs(meters(rest.h) - target) < Math.abs(meters(best.h) - target) ? rest : best));
+  }
+
+  /** The highest rest above the last hold and at most `target` meters up; the lowest one above it when none is that close. */
+  private restAbove(target: number): Point {
+    const above = this.cliff.restsUpTo((target + 20) * PIXELS_PER_METER).filter((rest) => rest.h > this.lastHold.h);
+    return above.findLast((rest) => meters(rest.h) <= target) ?? above[0];
   }
 
   private restBelow(h: number): Point {

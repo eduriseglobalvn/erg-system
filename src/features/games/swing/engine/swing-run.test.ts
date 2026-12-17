@@ -135,6 +135,28 @@ describe("SwingRun", () => {
     expect(quick.finishRound(3)).toBeGreaterThan(before);
   });
 
+  it("up in the sparse hard chunks, a quick round with any right answer lands higher, and more right never lands lower", () => {
+    for (let m = 240; m <= 420; m += 7) {
+      const landed = [1, 2, 3].map((right) => {
+        const quick = climbing(m);
+        quick.round = "QUICK";
+        return { before: quick.meters, after: quick.finishRound(right) };
+      });
+      for (const { before, after } of landed) expect(after, `at ${m} m`).toBeGreaterThan(before);
+      expect(landed[1].after, `at ${m} m`).toBeGreaterThanOrEqual(landed[0].after);
+      expect(landed[2].after, `at ${m} m`).toBeGreaterThanOrEqual(landed[1].after);
+    }
+  });
+
+  it("a hearts round lost with nothing right never lands above where the climber was", () => {
+    for (let m = 20; m <= 420; m += 7) {
+      const lost = climbing(m);
+      lost.round = "HEARTS";
+      const before = lost.meters;
+      expect(lost.finishRound(0), `at ${m} m`).toBeLessThanOrEqual(before);
+    }
+  });
+
   it("a deep fall from just above a seam lands on a rest in the chunk below", () => {
     const seam = 20 * 4 - 150 / PIXELS_PER_METER;
     const high = climbing(seam + 3);

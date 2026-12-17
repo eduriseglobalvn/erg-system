@@ -9,13 +9,13 @@ const REACH = BODY.arm * 0.95;
 const key = (point: Point) => `${point.x},${point.h}`;
 const snap = (point: Point) => ({ x: Math.round(point.x / GRID) * GRID, h: Math.round(point.h / GRID) * GRID });
 
-/** Holds from a start to the goal height, each within an easy reach of the one before. */
-function findRoute(surfaceAt: (x: number, h: number) => Surface, start: Point, goal: number): Point[] {
+/** Holds from a start until `done`, each within an easy reach of the one before. */
+function findRoute(surfaceAt: (x: number, h: number) => Surface, start: Point, done: (at: Point) => boolean): Point[] {
   const first = snap(start);
   const cameFrom = new Map<string, Point | null>([[key(first), null]]);
   const queue = [first];
   for (const at of queue) {
-    if (at.h >= goal) {
+    if (done(at)) {
       const route: Point[] = [];
       for (let point: Point | null = at; point; point = cameFrom.get(key(point)) ?? null) route.unshift(point);
       return route;
@@ -34,12 +34,14 @@ function findRoute(surfaceAt: (x: number, h: number) => Surface, start: Point, g
 
 const low = SEAMS.filter((seam) => seam.h < CHUNK.height / 2);
 const high = SEAMS.filter((seam) => seam.h > CHUNK.height / 2);
+// The next chunk only promises its seam holds, so a route must end within reach of one of them.
+const nearTopSeam = (at: Point) => high.some((seam) => Math.hypot(at.x - seam.x, Math.max(0, seam.h - at.h)) <= REACH);
 
 describe("every chunk", () => {
   terrain.chunks.forEach((chunk, i) => {
     it(`${chunk.name} can be climbed from a seam below to a seam above`, () => {
       const starts = chunk.tier === "base" ? chunk.rests.slice(0, 1) : low;
-      for (const start of starts) expect(findRoute(forgiving((x, h) => chunkSurfaceAt(i, x, h)), start, high[0].h - GRID).length).toBeGreaterThan(1);
+      for (const start of starts) expect(findRoute(forgiving((x, h) => chunkSurfaceAt(i, x, h)), start, nearTopSeam).length).toBeGreaterThan(1);
     });
   });
 
@@ -58,7 +60,7 @@ it("can be climbed past 60 m, hand over hand, without a jump", () => {
   // A player keeps clear of slick rock, so this route does too: a hand pressed down slides a little before it holds.
   const clear = (x: number, h: number): Surface =>
     [[0, 0], [GRID, 0], [-GRID, 0], [0, GRID], [0, -GRID]].some(([dx, dh]) => cliff.surfaceAt(x + dx, h + dh) === "slick") ? "slick" : cliff.surfaceAt(x, h);
-  const route = findRoute(clear, start, goal);
+  const route = findRoute(clear, start, (at) => at.h >= goal);
   let climber = hangAt(start);
   let holding: HandName = "left";
   let seconds = 0;
