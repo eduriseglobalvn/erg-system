@@ -1,0 +1,36 @@
+"""Dong goi hinh va luoi bam cua game Du vach.  python pack.py world <png cua world.py> <assets>   |   python pack.py person <png cua parts.py> <assets>   |   python pack.py sky - <assets>
+terrain.json: luoi o 10 px game tu cac tam mask (g = bam duoc, s = tron, . = trong), hang duoi truoc."""
+import sys, os, json, math, itertools
+from PIL import Image
+kind, src, out = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); os.makedirs(out, exist_ok=True)
+if kind == 'world':
+    MAP = json.load(open(os.path.join(HERE, 'map.json'))); C = math.cos(math.radians(5)); W = MAP['width'] * 100; TH = W * 9 // 16; CELL = 10; n = 0; rows = []
+    while os.path.exists(f'{src}/mask{n}.png'):
+        m = Image.open(f'{src}/mask{n}.png').convert('RGBA').resize((W // CELL, TH // CELL), Image.NEAREST); px = m.load()
+        for y in range(m.height - 1, -1, -1):
+            row = ''.join('.' if px[x, y][3] < 128 else 'g' if px[x, y][1] > 128 else 's' for x in range(m.width)); rows.append(''.join(f'{len(list(g))}{k}' for k, g in itertools.groupby(row)))
+        if os.path.exists(f'{src}/tile{n}.png'): Image.open(f'{src}/tile{n}.png').save(f'{out}/cliff-{n}.webp', quality=82, alpha_quality=80, method=6)
+        n += 1
+    json.dump(dict(width=W, bottom=-150, top=-150 + n * TH, tileHeight=TH, tiles=n, cell=CELL, rests=[dict(x=round(x * 100), h=round(z * C * 100)) for x, z in MAP['rests']], rows=rows), open(f'{out}/terrain.json', 'w', newline='\n'), separators=(',', ':')); print(n, 'tam', len(rows), 'hang')
+if kind == 'person':
+    K = 2 / 3; art = {}; um = lambda v: round(v * K / 2, 1)  # anh 300 px moi don vi -> xuat 200, tuc 2 px cho 1 px game
+    def save(im, box, name): im = im.crop(tuple(round(b) for b in box)); im.resize((round(im.width * K), round(im.height * K)), Image.LANCZOS).save(f'{out}/{name}.webp', quality=88, alpha_quality=90, method=6)
+    J = {n: json.load(open(f'{src}/{n}.json')) for n in ('trunk-c', 'arms-grip', 'legs')}; t = J['trunk-c']
+    ims = {d: Image.open(f'{src}/trunk-{d}.png') for d in 'lcr'}; solid = lambda i: i.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox(); bb = [solid(i) for i in ims.values()]; box = (min(b[0] for b in bb) - 4, min(b[1] for b in bb) - 4, max(b[2] for b in bb) + 4, max(b[3] for b in bb) + 4)
+    for d, im in ims.items(): save(im, box, f'trunk-{d}')
+    mx, my = (t['shoulder'][0][0] + t['shoulder'][1][0]) / 2, t['shoulder'][0][1]
+    art['trunk'] = dict(w=um(box[2] - box[0]), h=um(box[3] - box[1]), ox=um(mx - box[0]), oy=um(my - box[1])); art['shoulder'] = um(t['shoulder'][1][0] - mx); art['hip'] = dict(x=um(t['hip'][1][0] - mx), y=um(t['hip'][0][1] - my))
+    for job, names in (('arms-grip', ('arm-l-grip', 'arm-r-grip')), ('arms-open', ('arm-l-open', 'arm-r-open')), ('legs', ('leg-l', 'leg-r'))):
+        j = J['legs' if job == 'legs' else 'arms-grip']; im = Image.open(f'{src}/{job}.png'); R = 105  # nua be ngang mot dai
+        y0, y1 = solid(im)[1] - 3, solid(im)[3] + 3
+        for x, n in zip(j['x'], names): save(im, (x - R, y0, x + R, y1), n)
+        art[job] = dict(h=um(y1 - y0), root=um(j['root'] - y0), mid=um(j['mid'] - y0), end=um(j['end'] - y0))  # tinh tu mep tren cua dai anh
+    json.dump(art, open(f'{out}/orang.json', 'w', newline='\n'), indent=2); print(art)
+    b = Image.open(f'{src}/../of/bg.png') if os.path.exists(f'{src}/../of/bg.png') else None
+    if b: x = b.getbbox(); b.crop((0, x[1], b.width, b.height)).save(f'{out}/sea.webp', quality=85, method=6)
+if kind == 'sky':  # dai troi tu tren xuong: hoang hon do tu video, dem la cua minh
+    for name, hexes in dict(dusk='1c4a78 36709e 4682af 5d8cb2 8190a5 b69588 f8a457', night='07142b 0c2140 143257 1f5180 36709e 4682af 5d8cb2').items():
+        cs = [bytes.fromhex(h) for h in hexes.split()]; im = Image.new('RGB', (4, 512))
+        for y in range(512):
+            f = y / 511 * (len(cs) - 1); i = min(int(f), len(cs) - 2); im.paste(tuple(round(a + (b - a) * (f - i)) for a, b in zip(cs[i], cs[i + 1])), (0, y, 4, y + 1))
+        im.save(f'{out}/{name}.webp', lossless=True)
