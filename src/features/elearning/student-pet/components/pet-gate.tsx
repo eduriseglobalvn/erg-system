@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -6,6 +6,7 @@ import Drawer from "@mui/material/Drawer";
 import Popover from "@mui/material/Popover";
 
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
+import { formatDateVi, inputDateToVi, todayInput } from "@/domain/formatters/format-date";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
@@ -13,19 +14,20 @@ import { PetCollectionDialog } from "@/features/elearning/student-pet/components
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, eggArt, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, takeReminder, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { accountId: string; mobile: boolean; floating: boolean; onDoAssignments: () => void; onOpenShop: () => void };
+type Props = { accountId: string; mobile: boolean; floating: boolean; assignments: { status: string; dueAt?: string | null }[]; onDoAssignments: () => void; onOpenShop: () => void };
 
 const SIZE = 96;
 const HEIGHT = SIZE + 26; // button + chip below it
+const REMIND_MS = 8000; // the 2 s wave, four times
 
 const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : warmthText(pet));
 
 /** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
-export default function PetGate({ accountId, mobile, floating, onDoAssignments, onOpenShop }: Props) {
+export default function PetGate({ accountId, mobile, floating, assignments, onDoAssignments, onOpenShop }: Props) {
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(() => isHiddenToday(accountId));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -51,6 +53,21 @@ export default function PetGate({ accountId, mobile, floating, onDoAssignments, 
   });
 
   const data = pet.data;
+  const [reminding, setReminding] = useState(false);
+  const reminded = useRef(false);
+  const dueToday = assignments.some((a) => a.status === "not_started" && formatDateVi(a.dueAt) === inputDateToVi(todayInput()));
+  const callable = dueToday && floating && data?.hatched && !data.paused ? data.species : null;
+  // Once per opening of the portal; the PET's tier decides whether it waves (see takeReminder).
+  useEffect(() => {
+    if (!callable || reminded.current) return;
+    const timer = window.setTimeout(() => { reminded.current = true; setReminding(takeReminder(accountId, callable)); }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [accountId, callable]);
+  useEffect(() => {
+    if (!reminding) return;
+    const timer = window.setTimeout(() => setReminding(false), REMIND_MS);
+    return () => window.clearTimeout(timer);
+  }, [reminding]);
   if (hidden || !data || data.paused) return null;
   const close = () => setAnchor(null);
   const doAssignments = () => { close(); setCollection(false); onDoAssignments(); };
@@ -89,6 +106,11 @@ export default function PetGate({ accountId, mobile, floating, onDoAssignments, 
           ...(position ? { left: position.x, top: position.y } : { right: { xs: 16, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
         }}
       >
+        {reminding && tierOf(data.species) === "S" ? (
+          <Box role="status" sx={{ ...tokens.type.small, position: "absolute", bottom: "100%", right: 0, mb: 1, width: 200, px: 1.5, py: 1, borderRadius: `${tokens.radius.card}px`, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: tokens.shadow.float }}>
+            Hôm nay có bài đến hạn, mình làm cùng nhé!
+          </Box>
+        ) : null}
         <ButtonBase
           aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${warmthText(data)}`}
           aria-haspopup="dialog"
@@ -112,7 +134,7 @@ export default function PetGate({ accountId, mobile, floating, onDoAssignments, 
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}
         >
-          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : undefined} worn={wallet.data?.worn} />
+          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : reminding ? "remind" : undefined} worn={wallet.data?.worn} egg={eggArt(data)} />
         </ButtonBase>
         <Box
           component="span"

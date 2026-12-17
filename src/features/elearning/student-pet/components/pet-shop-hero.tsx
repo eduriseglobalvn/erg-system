@@ -9,7 +9,7 @@ import DiamondRoundedIcon from "@mui/icons-material/DiamondRounded";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { petName, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { eggArt, petName, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
@@ -53,11 +53,11 @@ export function PetShopHero({ pet, wallet, worn, mobile, onHistory, onDoAssignme
         <Box sx={{ position: "relative", flex: "none", width: size, height: size }}>
           <Box sx={{ position: "absolute", left: "10%", right: "10%", bottom: "2%", height: "22%", background: shop.pedestal, opacity: 0.85 }} />
           <Box sx={{ position: "relative" }}>
-            <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={size} worn={worn} />
+            <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={size} worn={worn} egg={eggArt(pet)} />
           </Box>
         </Box>
         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ ...tokens.type.smallStrong, color: shop.heroMuted }}>Ví của {petName(pet)}</Typography>
+          <Typography sx={{ ...tokens.type.smallStrong, color: shop.heroMuted }}>{pet.hatched ? `Ví của ${petName(pet)}` : "Ví của bạn"}</Typography>
           <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
             <Typography component="span" aria-live="polite" sx={{ ...tokens.type.display, color: shop.coinText, textShadow: shop.coinShadow }}>
               {viNumber(coins)}
