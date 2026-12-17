@@ -1,15 +1,22 @@
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 
-import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { MetaTag, questionKindLabel } from "@/components/quiz/player-web-frame";
+import { MobilePlayerShell } from "@/components/quiz/mobile-player-shell";
+import { AnswerKeyCard } from "@/components/quiz/player-shell-parts";
+import { defaultResultDisplay } from "@/components/quiz/player-shell-runtime-model";
+import { PlayerDesktopLayout } from "@/components/quiz/player-shell-runtime/player-desktop-layout";
+import { buildTakingCells, pickChoiceAnswer } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
+import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player-shell-styles";
+import { usePlayerKeyboard } from "@/components/quiz/player-shell-runtime/use-player-keyboard";
 import { PracticeFeedbackPanel } from "@/components/quiz/practice-feedback-panel";
 import { QuestionRenderer } from "@/components/quiz/question-renderer";
+import { QuizThemeSurface } from "@/components/quiz/quiz-theme-surface";
 import { createInitialAnswer, isAnswerComplete, normalizeAnswerForSubmission, scoreQuestion } from "@/domain/quiz/quiz";
-import type { AnswerPayload, Question } from "@/domain/quiz/types";
+import { defaultQuizTheme } from "@/domain/quiz/quiz-theme-catalog";
+import type { AnswerPayload, Attempt, Question, Quiz } from "@/domain/quiz/types";
 import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
-import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
 const ROUND_COPY: Record<RoundKind, { title: string; hint: string }> = {
   START: { title: "Lấy đà", hint: "Đúng càng nhiều, máy bắn đá bắn càng cao" },
@@ -19,13 +26,23 @@ const ROUND_COPY: Record<RoundKind, { title: string; hint: string }> = {
   PULL: { title: "Kéo bạn lên", hint: "Đúng là bạn bay lên ngay bệ của mình" },
 };
 
-/** One tap answers these; every other kind is sent with the button. */
-const ONE_TAP = ["single_choice", "true_false"];
 const TYPED = ["short_answer", "numeric", "fill_blank"];
-/** The picture takes what the card has left, so the whole of it and the hint show without scrolling. */
-const SHRINKING_IMAGE = { "&&": { flexShrink: 1 }, minHeight: 200, display: "flex", flexDirection: "column" } as const;
 
-const bringIntoView = (node: HTMLElement | null) => node?.scrollIntoView({ block: "nearest" });
+// The server deals and grades one question at a time, so the homework player gets a practice quiz of this round only.
+const ROUND_QUIZ: Quiz = {
+  id: "climb-round", title: "", subtitle: "", version: "", description: "",
+  themeId: defaultQuizTheme.id, theme: defaultQuizTheme.theme, sections: [],
+  settings: { mode: "training", passPercent: 0, shuffleQuestions: false, shuffleChoices: false, revealFeedbackPerStep: true },
+};
+const ROUND_ATTEMPT: Attempt = {
+  id: ROUND_QUIZ.id, quizId: ROUND_QUIZ.id, submittedCount: 0, totalQuestions: 0, totalScore: 0, maxScore: 0, percent: 0, passed: false, answers: {},
+};
+const NO_COUNTDOWN = { active: false, deadlineAt: null, session: null, onExpiredChange: () => {} };
+const STYLES = buildPlayerStyles(true);
+const nothing = () => {};
+const later = async () => {};
+
+const bringIntoView = (node: HTMLElement | null) => node?.scrollIntoView?.({ block: "nearest" });
 
 /** What came back for the answer; `known` is false when the teacher hides the right answer. */
 export type AnswerOutcome = { correct: boolean; known: boolean; solution: string };
@@ -45,87 +62,100 @@ type QuestionCardProps = {
 };
 
 /**
- * One question of a round, shown by the same components as in the student's homework: every kind a teacher can pick for
- * a game looks and works the way the class knows it. Mount with a key per question.
+ * One question of a round in the homework player itself (practice mode: "Kết quả", then "Câu tiếp"), large and centred
+ * over the blurred game. Only the wiring to the game server is here. Mount with a key per question.
  */
 export function QuestionCard({ kind, total, marks, question, outcome, locked, onSubmit, onNext }: QuestionCardProps) {
   const [value, setValue] = useState<AnswerPayload>(() => createInitialAnswer(question));
-  const oneTap = ONE_TAP.includes(question.kind);
-  const closed = locked || outcome !== null;
+  const isMobile = useIsMobile();
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const submitted = outcome !== null;
+  const closed = locked || submitted;
+  const submitting = locked && !submitted;
   const complete = isAnswerComplete(question, value);
+  const index = Math.min(marks.length - Number(submitted), total - 1);
+  const isLast = index === total - 1;
 
-  const send = (answer: AnswerPayload) => {
-    if (!closed && isAnswerComplete(question, answer)) onSubmit(normalizeAnswerForSubmission(question, answer));
-  };
   const change = (next: AnswerPayload) => {
-    if (closed) return;
-    setValue(next);
-    if (oneTap) send(next);
+    if (!closed) setValue(next);
+  };
+  const check = async () => {
+    if (!closed && complete) onSubmit(normalizeAnswerForSubmission(question, value));
+  };
+  /** The player asks for a position; a round only goes forward, one question at a time. */
+  const move = (update: number | ((index: number) => number)) => {
+    if (submitted && (typeof update === "number" ? update : update(index)) > index) onNext();
   };
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (event.key === "Enter") {
-        // On a focused button Enter already presses that button.
-        if (target?.closest("button, [role=button], [role=combobox]")) return;
-        if (outcome) onNext();
-        else send(value);
-        return;
-      }
-      if (target?.closest("input, textarea, select")) return;
-      const choice = question.choices?.[Number(event.key) - 1];
-      if (!choice) return;
-      if (oneTap) change({ choiceId: choice.id });
-      else if (question.kind === "multiple_response") {
-        const ids = value.choiceIds ?? [];
-        change({ choiceIds: ids.includes(choice.id) ? ids.filter((id) => id !== choice.id) : [...ids, choice.id] });
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  usePlayerKeyboard({
+    allQuestionsAnswered: false, attemptExpired: false, attemptCompleted: false, reviewingSubmittedAttempt: false,
+    beginAttempt: later, finalizeAttempt: later, requestSubmit: nothing,
+    currentAnswerComplete: complete, currentQuestionSubmitted: submitted,
+    isTestingMode: false, isTrainingMode: true, loadStatus: "ready", started: true,
+    onPickOption: (option) => {
+      const next = pickChoiceAnswer(question, value, option);
+      if (next) change(next);
+    },
+    // One more than there are: the right arrow also leaves the last question, back to the climb.
+    questionsLength: total + 1,
+    submitCurrentTrainingQuestion: check, submitDialogMode: null, submitFailed: false, submitting, setCurrentIndex: move,
   });
 
-  // Moves the keyboard into the card: to the text field of a typed answer, otherwise to the card itself.
+  // Moves the keyboard into the player: to the text field of a typed answer, otherwise to the player itself.
   const focusOnMount = (node: HTMLElement | null) => {
     const field = TYPED.includes(question.kind) ? node?.querySelector<HTMLElement>("input, textarea") : null;
     (field ?? node)?.focus();
   };
   const [focusOnce] = useState(() => focusOnMount);
-  const result = outcome ? { ...scoreQuestion(question, value), correct: outcome.correct, message: outcome.solution } : null;
+
   const copy = ROUND_COPY[kind];
+  const result = outcome ? { ...scoreQuestion(question, value), correct: outcome.correct, message: outcome.solution } : null;
+  const shown = Boolean(outcome && (outcome.known || outcome.correct));
+  const done = new Set(Array.from(marks, (_, mark) => mark));
+  const cells = buildTakingCells(total, done, new Set(), index, new Map(marks.map((right, mark) => [mark, right ? "correct" : "wrong"])));
+
+  const body = (
+    <>
+      <QuestionRenderer question={question} value={value} onChange={change} submitted={closed} reviewMode={shown} result={result} />
+      {shown && question.kind === "hotspot" ? <AnswerKeyCard question={question} /> : null}
+      {result ? <Box ref={bringIntoView}><PracticeFeedbackPanel result={result} /></Box> : null}
+    </>
+  );
+  const shared = {
+    embedded: true, attemptCompleted: false, canvasStyle: STYLES.canvasStyle, cells, currentAnswerComplete: complete,
+    footerMessage: submitted ? "" : "Trả lời rồi bấm Kết quả để xem đúng sai.",
+    isFirstQuestion: true, isLastQuestion: isLast, isTestingMode: false, isTrainingMode: true,
+    questions: Array.from({ length: total }, () => question), reviewingSubmittedAttempt: false, saveIndicator: null,
+    submitFailed: false, submitting, onJumpToQuestion: nothing,
+  } satisfies Partial<ComponentProps<typeof PlayerDesktopLayout>>;
 
   return (
-    <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", p: 1.5, bgcolor: "rgba(12,20,44,.35)" }}>
-      <Box ref={focusOnce} tabIndex={-1} role="dialog" aria-label={copy.title} sx={{ ...gamePanelSx, width: "min(860px, 100%)", maxHeight: "100%", display: "flex", flexDirection: "column", overflow: "hidden", outline: "none", touchAction: "auto" }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, px: { xs: 2, md: 3 }, py: { xs: 1, md: 1.5 } }}>
-          <Box>
-            <Typography variant="subtitle1" component="p">{copy.title}</Typography>
-            <Typography variant="caption" component="p">{copy.hint}</Typography>
-          </Box>
-          <Box role="img" aria-label={`Đã đúng ${marks.filter(Boolean).length} trên ${total} câu`} sx={{ display: "flex", gap: 0.75 }}>
-            {Array.from({ length: total }, (_, index) => (
-              <Box key={index} sx={{ width: 18, height: 18, borderRadius: "50%", border: "2px solid", borderColor: "common.white", bgcolor: marks[index] === undefined ? "transparent" : marks[index] ? "success.main" : "error.main" }} />
-            ))}
-          </Box>
-        </Box>
-
-        <Box sx={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", "& > *": { flexShrink: 0 }, bgcolor: "background.paper", color: "text.primary", userSelect: "text", px: { xs: 2, md: 3 }, py: { xs: 1.5, md: 2.5 } }}>
-          <Box><MetaTag>{questionKindLabel(question.kind)}</MetaTag></Box>
-          <Typography variant="h3" component="h1" sx={{ mt: 1, overflowWrap: "anywhere" }}>{question.title}</Typography>
-          {question.instructions ? <Typography variant="body2" sx={{ mt: 0.5, color: "text.secondary" }}>{question.instructions}</Typography> : null}
-          <Box sx={{ mt: { xs: 1.5, md: 2 }, ...(question.kind === "hotspot" && SHRINKING_IMAGE) }}>
-            <QuestionRenderer question={question} value={value} onChange={change} submitted={closed} reviewMode={Boolean(outcome && (outcome.known || outcome.correct))} result={result} />
-          </Box>
-          {result && <Box ref={bringIntoView}><PracticeFeedbackPanel result={result} /></Box>}
-        </Box>
-
-        {(outcome ? !outcome.correct : !oneTap) && (
-          <Box sx={{ display: "flex", justifyContent: "flex-end", px: { xs: 2, md: 3 }, py: 1 }}>
-            {outcome ? <ErgButton onClick={onNext}>Tiếp tục</ErgButton> : <ErgButton disabled={closed || !complete} onClick={() => send(value)} sx={{ "&.Mui-disabled": { color: "rgba(255,255,255,.5)", bgcolor: "rgba(255,255,255,.14)" } }}>Trả lời</ErgButton>}
-          </Box>
-        )}
+    <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: "rgba(12,20,44,.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}>
+      <Box
+        ref={focusOnce} tabIndex={-1} role="dialog" aria-modal="true" aria-label={copy.title}
+        sx={{
+          width: isMobile ? "100%" : "min(1600px, 94%)", height: isMobile ? "100%" : "92%", overflow: isMobile ? "auto" : "hidden",
+          borderRadius: isMobile ? 0 : `${tk.radius.shell}px`, boxShadow: tk.shadow.float, bgcolor: tk.color.surface,
+          outline: "none", touchAction: "auto", userSelect: "text", WebkitUserSelect: "text",
+        }}
+      >
+        <QuizThemeSurface quiz={ROUND_QUIZ} className="quiz-player-shell" style={isMobile ? undefined : { height: "100%" }}>
+          {isMobile ? (
+            <MobilePlayerShell
+              {...shared} {...STYLES} allQuestionsAnswered={false} answeredCount={marks.length} currentQuestionSubmitted={submitted}
+              isBookmarked={false} question={question} quiz={{ ...ROUND_QUIZ, title: `${copy.title} · ${copy.hint}` }} started body={body}
+              onNext={onNext} onPrev={nothing} onRequestSubmit={onNext} onStart={nothing} onSubmitCurrentQuestion={() => void check()} onToggleBookmark={nothing}
+            />
+          ) : (
+            <PlayerDesktopLayout
+              {...shared} countdownProps={NO_COUNTDOWN} currentIndex={index} isCurrentQuestionBookmarked={false} lastResult={result}
+              questionBody={body} questionBodyRef={bodyRef} quizTitle={copy.title} quizMeta={copy.hint}
+              readyAttempt={ROUND_ATTEMPT} readyQuestion={question} resultDisplay={defaultResultDisplay} submitted={submitted}
+              handleRequestSubmit={onNext} handleReviewQuiz={nothing} handleToggleBookmark={later} onBackToList={nothing}
+              setCurrentIndex={move} submitCurrentTrainingQuestion={check}
+            />
+          )}
+        </QuizThemeSurface>
       </Box>
     </Box>
   );
