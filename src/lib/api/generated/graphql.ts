@@ -613,6 +613,25 @@ export type ElearningSetStudentDiscussionReactionAsTeacherMutationVariables = Ex
 
 export type ElearningSetStudentDiscussionReactionAsTeacherMutation = { readonly setStudentDiscussionReactionAsTeacher: { readonly targetType: string, readonly targetId: string, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }> } };
 
+export type ElearningTeacherQuestionThreadsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ElearningTeacherQuestionThreadsQuery = { readonly elearning: { readonly teacherQuestionThreads: ReadonlyArray<{ readonly id: string, readonly assignmentTitle: string | null, readonly className: string | null, readonly questionIndex: number, readonly studentName: string | null, readonly status: string, readonly lastMessageAt: string | null, readonly lastMessagePreview: string | null }> } };
+
+export type ElearningTeacherQuestionThreadQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type ElearningTeacherQuestionThreadQuery = { readonly elearning: { readonly teacherQuestionThread: { readonly id: string, readonly assignmentTitle: string | null, readonly className: string | null, readonly questionIndex: number, readonly questionPrompt: string | null, readonly studentName: string | null, readonly studentAnswerText: string | null, readonly correctAnswerText: string | null, readonly status: string, readonly messages: ReadonlyArray<{ readonly id: string, readonly senderName: string | null, readonly senderRole: string, readonly body: string, readonly createdAt: string }> } } };
+
+export type ElearningAnswerQuestionThreadMutationVariables = Exact<{
+  input: SendQuestionThreadMessageInput;
+}>;
+
+
+export type ElearningAnswerQuestionThreadMutation = { readonly answerQuestionThread: { readonly id: string } };
+
 export type ElearningSelfPracticeTopicsQueryVariables = Exact<{
   tenantId?: string | null | undefined;
 }>;
