@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
-import { getRequestAccessToken } from "@/lib/api-client/refresh";
+import { getRequestAccessToken, refreshStoredAuthSession } from "@/lib/api-client/refresh";
 import { getApiBase } from "@/lib/platform";
 import { resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
 import { isBffAuthEnabled } from "@/platform/auth/bff/auth-mode";
@@ -35,8 +35,9 @@ export type RealtimeClientOptions = {
   /**
    * Subprotocols for each connect, read fresh every time. A browser cannot put `Authorization` on a WebSocket
    * upgrade, so the access token travels as `bearer.<token>` next to `erg` (the protocol the server answers).
+   * `refused` is true once after a socket closed before it opened: the browser hides a 401, so the token may be dead.
    */
-  protocols?: () => Promise<string[] | undefined>;
+  protocols?: (refused: boolean) => Promise<string[] | undefined>;
 };
 
 export const REALTIME_MAX_RETRIES = 5;
@@ -66,6 +67,8 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
   let attempt = 0;
+  /** Sockets in a row that closed before they opened. */
+  let refusals = 0;
   let status: RealtimeStatus = "connecting";
   /** Bumped by every connect/disconnect so a slow `protocols()` from an older connect is dropped. */
   let generation = 0;
@@ -99,7 +102,7 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
     const mine = ++generation;
     opening = true;
     void options
-      .protocols()
+      .protocols(refusals === 1)
       .catch(() => undefined)
       .then((protocols) => {
         if (mine !== generation) return;
@@ -112,8 +115,10 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
     const current = protocols?.length ? new Impl(options.url, protocols) : new Impl(options.url);
     socket = current;
     let heard = true;
+    let opened = false;
     current.onopen = () => {
       if (socket !== current) return;
+      opened = true;
       attempt = 0;
       status = "open"; // subs go out before onStatus, so a handler may send right away
       for (const [topic, handlers] of topics) sub(topic, handlers);
@@ -147,7 +152,10 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
       }
       if (!frame.op) handlers.onFrame(frame);
     };
-    current.onclose = () => lost(current);
+    current.onclose = () => {
+      if (socket === current) refusals = opened ? 0 : refusals + 1;
+      lost(current);
+    };
   }
 
   function lost(current: WebSocket) {
@@ -200,10 +208,15 @@ export function createRealtimeClient(options: RealtimeClientOptions) {
 
 let shared: ReturnType<typeof createRealtimeClient> | null = null;
 
-/** `erg` + `bearer.<token>`: refreshed first when the stored access token expired (it lives 15 minutes). */
-async function socketProtocols(): Promise<string[] | undefined> {
+/**
+ * `erg` + `bearer.<token>`: refreshed first when the stored access token expired (it lives 15 minutes), or when the
+ * server just refused it: another tab of the same sign-in that refreshes ends this tab's token before its time.
+ */
+async function socketProtocols(refused: boolean): Promise<string[] | undefined> {
   if (isBffAuthEnabled()) return undefined; // the cookie session rides on the upgrade by itself
-  const token = await getRequestAccessToken(resolveCurrentPortal(), API_ENDPOINTS.realtime.socket, { auth: "required" });
+  const portal = resolveCurrentPortal();
+  const stored = await getRequestAccessToken(portal, API_ENDPOINTS.realtime.socket, { auth: "required" });
+  const token = refused && stored ? ((await refreshStoredAuthSession(portal, stored)) ?? stored) : stored;
   return token ? [REALTIME_PROTOCOL, `bearer.${token}`] : undefined;
 }
 

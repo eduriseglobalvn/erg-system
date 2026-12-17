@@ -8,6 +8,7 @@ import { ClimbMatch, type ClimbMailbox } from "@/features/games/climb/student/cl
 import { firstMap } from "@/features/games/climb/student/climb-run";
 import { ClimbCountdown, ClimbLobby, ClimbNotice, ClimbResult } from "@/features/games/climb/student/climb-screens";
 import type { RoomSummary } from "@/features/games/game-types";
+import { roomProblem } from "@/features/games/room-problem";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
@@ -26,7 +27,8 @@ export default function ClimbRoom({ roomId, room }: { roomId: string; room: Room
   }, [state.error]);
 
   const playing = (phase === "RUNNING" || phase === "PAUSED") && me !== null;
-  const lost = connection === "reconnecting" || connection === "failed";
+  const problem = roomProblem(state);
+  const lost = connection === "reconnecting" || connection === "failed" || problem !== null;
   let screen;
   if (phase === "CANCELLED") screen = <ClimbNotice map={map} title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={{ label: "Về trang trò chơi", onClick: leave }} />;
   else if (ended) screen = <ClimbResult ended={ended} map={map} onLeave={leave} />;
@@ -46,8 +48,8 @@ export default function ClimbRoom({ roomId, room }: { roomId: string; room: Room
     <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
       {screen}
       {lost && !ended && phase !== "CANCELLED" && (
-        connection === "failed"
-          ? <ClimbNotice title="Không vào được phòng" text="Phòng đã đóng, hoặc tài khoản này đang mở ở máy khác." action={{ label: "Thử lại", onClick: retryNow }} />
+        problem
+          ? <ClimbNotice title={problem.title} text={problem.text} action={{ label: "Thử lại", onClick: retryNow }} />
           : <ClimbNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ leo tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} />
       )}
     </Box>

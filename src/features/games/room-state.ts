@@ -140,6 +140,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         players: data.players ?? state.players,
         clockZero: data.clockZero ?? state.clockZero,
         stats: data.ended?.stats ?? state.stats,
+        error: null, // in the room again: an older refusal no longer holds
       };
     }
     case "room.lobby":

@@ -162,4 +162,26 @@ describe("realtime client", () => {
     expect(FakeSocket.instances).toHaveLength(2);
     expect(last().protocols).toEqual(["erg", "bearer.t2"]);
   });
+
+  it("asks for a new token once when the server refuses the socket, not on every retry", async () => {
+    const asked: boolean[] = [];
+    const client = createRealtimeClient({
+      url: "wss://x/ws",
+      WebSocketImpl: FakeSocket as unknown as typeof WebSocket,
+      backoffMs: () => 100,
+      protocols: async (refused) => { asked.push(refused); return ["erg", "bearer.t"]; },
+    });
+    client.subscribe("game:r1", { onFrame: () => {} });
+    const refuse = async () => { await Promise.resolve(); await Promise.resolve(); last().drop(); vi.advanceTimersByTime(100); };
+    await refuse();
+    await refuse();
+    await refuse();
+    expect(asked).toEqual([false, true, false, false]);
+    await Promise.resolve();
+    await Promise.resolve();
+    last().open(); // got in: a later drop of an open socket is not a refusal
+    last().drop();
+    vi.advanceTimersByTime(100);
+    expect(asked.at(-1)).toBe(false);
+  });
 });

@@ -16,7 +16,10 @@ import { ResultScreen } from "@/features/games/hack/screens/result-screen";
 import { WrongScreen } from "@/features/games/hack/screens/wrong-screen";
 import { useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
 import { hk } from "@/features/games/hack/hack-tokens";
+import { roomProblem } from "@/features/games/room-problem";
 import { remainingMs, selectHackScreen, type RoomViewState } from "@/features/games/room-state";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
@@ -100,6 +103,8 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const locked = state.connection !== "open" || state.phase === "PAUSED";
   const screen = selectHackScreen(state);
   const { me } = state;
+  const problem = roomProblem(state);
+  if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<ErgButton onClick={retryNow}>Thử lại</ErgButton>} /></Box>;
 
   switch (screen) {
     case "LOBBY":
