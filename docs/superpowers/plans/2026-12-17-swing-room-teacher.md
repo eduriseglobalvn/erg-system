@@ -35,6 +35,8 @@
 
 ### Task 1: QuestionCard dùng chung, to, nền mờ
 
+> **Cập nhật:** `claude/game` (commit `56768ffa`) đã đổi `climb/ui/question-card.tsx` sang màn làm bài LMS (`PlayerDesktopLayout` / `MobilePlayerShell`, prop `embedded`, nền mờ, luồng Kết quả / Câu tiếp / Nộp bài). **Bước 0:** hỏi user rồi merge `refs/heads/claude/game` vào nhánh này, và lấy bản đó làm gốc: chỉ chuyển file sang `games/ui/` và thêm prop `copy`, không viết lại màn thứ hai. Test ở Step 1 kiểm chữ theo `copy` và việc Đu vách dùng đúng component đó; bỏ các kiểm về blur/960px nếu bản LMS đã tự lo.
+
 **Files:**
 - Move: `src/features/games/climb/ui/question-card.tsx` → `src/features/games/ui/question-card.tsx`
 - Modify: `src/features/games/climb/student/climb-play.tsx:191`, `src/features/games/climb/student/use-rounds.ts` (import `AnswerOutcome`)
