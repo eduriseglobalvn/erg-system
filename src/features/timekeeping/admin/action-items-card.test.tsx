@@ -10,8 +10,8 @@ vi.mock("../api/timekeeping-admin-api", () => ({ timekeepingAdminApi: h.api }));
 vi.mock("sonner", () => ({ toast: { success: h.toast, error: vi.fn() } }));
 
 const ITEMS: ActionItem[] = [
-  { kind: "NOT_PUNCHED_PERIOD_SOON", targetId: "u1", userId: "u1", userName: "Lê Thị B", label: "Lê Thị B chưa chấm, có tiết lúc 07:45" },
-  { kind: "REQUEST_OVERDUE", targetId: "r9", userId: "u2", userName: "Trần C", label: "Đơn của Trần C quá hạn" },
+  { kind: "NOT_PUNCHED_PERIOD_SOON", targetId: "u1", userId: "u1", userName: "Lê Thị B", label: "Chưa chấm công, có tiết trong 30 phút tới" },
+  { kind: "REQUEST_OVERDUE", targetId: "r9", userId: "u2", userName: "Trần C", label: "Đơn ĐN-01 quá hạn duyệt hơn 24 giờ" },
   { kind: "UNCOVERED_PERIODS", targetId: "p1", label: "2 tiết chưa có người dạy thay" },
 ];
 
@@ -31,6 +31,12 @@ describe("ActionItemsCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nhắc Lê Thị B" }));
     await waitFor(() => expect(h.api.remind).toHaveBeenCalledWith(["u1"]));
     await waitFor(() => expect(h.toast).toHaveBeenCalledWith("Đã nhắc 1 người"));
+  });
+
+  it("names the person of each item, since the label does not", () => {
+    renderCard();
+    expect(screen.getByText("Lê Thị B:")).toBeInTheDocument();
+    expect(screen.getByText("Trần C:")).toBeInTheDocument();
   });
 
   it("opens an overdue request and hides items without a known kind (no substitute assignment, D15)", () => {
