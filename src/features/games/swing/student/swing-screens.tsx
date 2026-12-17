@@ -8,6 +8,7 @@ import { myTeam } from "@/features/games/climb/student/climb-run";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import type { RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
+import logoUrl from "@/features/games/assets/logos/swing.webp";
 import duskUrl from "@/features/games/swing/assets/dusk.webp";
 import { MODES, type ClimbMode } from "@/features/games/teacher/host/host-room";
 import { bigText, glassButtonSx, glassLine } from "@/features/games/teacher/host/host-styles";
@@ -39,9 +40,12 @@ export function SwingLobby({ state, room, onLeave }: { state: RoomViewState; roo
   return (
     <Backdrop label="Phòng chờ Đu vách">
       <Box sx={cardSx}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h3" component="h1">Chào {state.me?.displayName}</Typography>
-          <Typography variant="body2" noWrap>{[room?.className, room?.quizTitle].filter(Boolean).join(" · ")}</Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box component="img" src={logoUrl} alt="Đu vách" sx={{ height: 96 }} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="h3" component="h1">Chào {state.me?.displayName}</Typography>
+            <Typography variant="body2" noWrap>{[room?.className, room?.quizTitle].filter(Boolean).join(" · ")}</Typography>
+          </Box>
         </Box>
         <Box sx={{ borderTop: glassLine, pt: 1.5 }}>
           <Typography variant="subtitle1" component="h2">{mode.name}{state.settings ? ` · ${state.settings.minutes} phút` : ""}</Typography>

@@ -1,6 +1,7 @@
 import climbBackdrop from "@/features/games/climb/assets/snow/backdrop.webp";
 import climbLogo from "@/features/games/assets/logos/climb.webp";
 import hackLogo from "@/features/games/assets/logos/hack.webp";
+import swingLogo from "@/features/games/assets/logos/swing.webp";
 import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
 import type { GameType, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
@@ -28,7 +29,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
   },
   SWING: {
     name: "Đu vách",
-    logo: climbLogo, // shortcut: Leo núi logo until the Đu vách logo is rendered (Task 7).
+    logo: swingLogo,
     stage: `url(${swingBackdrop}) 50% 60% / cover`,
     blurb: "Chạm vào mỏm đá để chú khỉ phóng tới, đu từng mỏm lên cao. Vách cao mãi không hết, trượt tay là rơi.",
     facts: [["Cách chơi", "Đơn, đội"], ["Kỹ năng", "Trả lời và canh nhịp đu"], ["Thời lượng hợp lý", "8-15 phút"], ["Vách", "Cao vô hạn, khó dần"]],
