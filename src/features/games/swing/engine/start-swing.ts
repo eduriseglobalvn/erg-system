@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 
 import { SwingControls } from "@/features/games/swing/engine/swing-controls";
+import type { SwingResume } from "@/features/games/swing/engine/swing-run";
 import { SwingScene, type SwingEvents } from "@/features/games/swing/engine/swing-scene";
 
 export type SwingGame = {
@@ -14,9 +15,9 @@ export type SwingGame = {
 const SHARPEST = 1.5;
 
 /** The only door between the LMS and the game engine. */
-export function startSwing(parent: HTMLElement, events: SwingEvents, seed = Math.floor(Math.random() * 2 ** 31)): SwingGame {
+export function startSwing(parent: HTMLElement, events: SwingEvents, seed = Math.floor(Math.random() * 2 ** 31), resume?: SwingResume): SwingGame {
   const controls = new SwingControls(parent);
-  const scene = new SwingScene(controls, events, seed);
+  const scene = new SwingScene(controls, events, seed, resume);
   const ratio = Math.min(SHARPEST, window.devicePixelRatio);
   const size = () => [Math.max(1, Math.round(parent.clientWidth * ratio)), Math.max(1, Math.round(parent.clientHeight * ratio))] as const;
   const [width, height] = size();

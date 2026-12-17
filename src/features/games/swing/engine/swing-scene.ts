@@ -5,7 +5,7 @@ import { WUKONG_PARTS, WukongView } from "@/features/games/swing/engine/wukong-v
 import type { Aim, SwingControls } from "@/features/games/swing/engine/swing-controls";
 import { CHUNK, PIXELS_PER_METER, createCliff, type Point } from "@/features/games/swing/engine/swing-map";
 import { STEP, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
-import { SwingRun, type Phase, type SwingRound } from "@/features/games/swing/engine/swing-run";
+import { SwingRun, type Phase, type SwingResume, type SwingRound } from "@/features/games/swing/engine/swing-run";
 
 export type SwingEvents = {
   onReady: () => void;
@@ -65,9 +65,9 @@ export class SwingScene extends Phaser.Scene {
   private pinned: { aim: Aim; at: Point } | null = null;
   private readonly listeners: SwingEvents;
 
-  constructor(controls: SwingControls, listeners: SwingEvents, seed: number) {
+  constructor(controls: SwingControls, listeners: SwingEvents, seed: number, resume?: SwingResume) {
     super("swing");
-    this.run = new SwingRun(createCliff(seed));
+    this.run = new SwingRun(createCliff(seed), resume);
     this.controls = controls;
     this.listeners = listeners;
     controls.onAway = () => this.run.hangOn();

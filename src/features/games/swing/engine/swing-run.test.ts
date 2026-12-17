@@ -165,6 +165,20 @@ describe("SwingRun", () => {
     expect(high.finishRound(0)).toBeLessThan(before);
   });
 
+  it("comes back at the height and hearts it had, without the opening questions", () => {
+    const back = new SwingRun(createCliff(1), { meters: 120, hearts: 2 });
+    expect(back.hearts).toBe(2);
+    expect(back.meters).toBeGreaterThanOrEqual(110);
+    expect(back.meters).toBeLessThanOrEqual(120);
+    expect(back.best).toBeGreaterThanOrEqual(120);
+    expect(back.phase).toBe("grab");
+    expect(back.takeEvents()).toEqual([]);
+  });
+
+  it("comes back with at least one heart", () => {
+    expect(new SwingRun(createCliff(1), { meters: 40, hearts: 0 }).hearts).toBe(1);
+  });
+
   it("ends when the room says so", () => {
     run.end();
     const before = run.climber;

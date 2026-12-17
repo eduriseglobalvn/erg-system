@@ -14,6 +14,9 @@ export type Phase = "question" | "flight" | "grab" | "climb" | "done";
 
 export type RunEvent = { type: "round"; kind: SwingRound } | { type: "splash" } | { type: "heart" };
 
+/** Where a player who comes back into a room goes on from. */
+export type SwingResume = { meters: number; hearts: number };
+
 const FLIGHT_SECONDS = 1.1;
 /** Both hands around the last hold: close enough together that both are on it. */
 const RESCUE_SPREAD = 8;
@@ -39,10 +42,18 @@ export class SwingRun {
 
   readonly cliff: Cliff;
 
-  constructor(cliff: Cliff) {
+  /** `resume`: back in a room already under way, on the highest rest not above the old height; any open round comes back from the room. */
+  constructor(cliff: Cliff, resume?: SwingResume) {
     this.cliff = cliff;
-    this.lastHold = this.start;
-    this.climber = hangAt(this.start);
+    const from = resume ? this.restBelow(resume.meters * PIXELS_PER_METER) : this.start;
+    this.lastHold = from;
+    this.climber = hangAt(from);
+    if (!resume) return;
+    this.hearts = Math.max(1, resume.hearts);
+    this.best = resume.meters;
+    this.phase = "grab";
+    this.round = null;
+    this.events = [];
   }
 
   private get start(): Point {
