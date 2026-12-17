@@ -2,7 +2,7 @@ import type { Question } from "@/domain/quiz/types";
 
 // Contract: wayground/HOP_DONG_API.md. Keep names in step with the backend.
 
-export type GameType = "HACK" | "CLIMB";
+export type GameType = "HACK" | "CLIMB" | "SWING";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
 export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "DONE_WAITING" | "PLAYING" | "ENDED";
 export type LootKind = "EMPTY" | "SCRAP" | "SMALL_WALLET" | "BIG_WALLET" | "VAULT" | "HACK_COMMAND";

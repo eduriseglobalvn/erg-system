@@ -11,6 +11,7 @@ import { RoutePendingSkeleton } from "@/routes/route-feedback";
 
 // Brings Phaser and the maps: only for this game.
 const ClimbRoom = lazy(() => import("@/features/games/climb/student/climb-room"));
+const SwingRoom = lazy(() => import("@/features/games/swing/student/swing-room"));
 // Dev-only visual preview with fixed states (no socket): /student/games/preview?screen=loot&kind=matching. Dropped from production builds.
 const PreviewRoom = import.meta.env.DEV ? lazy(() => import("@/features/games/hack/dev/preview-room")) : null;
 
@@ -29,6 +30,7 @@ function GameRoom({ roomId }: { roomId: string }) {
   if (room.isPending) return <RoutePendingSkeleton />;
   if (room.isError) return <Box sx={{ p: 3 }}><ErgErrorState title="Chưa mở được phòng chơi" description="Kiểm tra mạng rồi thử lại. Nếu vẫn lỗi, hỏi lại thầy cô mã phòng." action={<ErgButton onClick={() => void room.refetch()} loading={room.isFetching}>Thử lại</ErgButton>} /></Box>;
   if (room.data.gameType === "CLIMB") return <Suspense fallback={<RoutePendingSkeleton />}><ClimbRoom roomId={roomId} room={room.data} /></Suspense>;
+  if (room.data.gameType === "SWING") return <Suspense fallback={<RoutePendingSkeleton />}><SwingRoom roomId={roomId} room={room.data} /></Suspense>;
   return <HackThemeProvider><HackRoom roomId={roomId} /></HackThemeProvider>;
 }
 
