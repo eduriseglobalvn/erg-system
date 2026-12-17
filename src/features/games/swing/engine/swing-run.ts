@@ -37,7 +37,10 @@ export class SwingRun {
   private flight: { from: Point; to: Climber; elapsed: number } | null = null;
   private events: RunEvent[] = [{ type: "round", kind: "START" }];
 
-  constructor(readonly cliff: Cliff) {
+  readonly cliff: Cliff;
+
+  constructor(cliff: Cliff) {
+    this.cliff = cliff;
     this.lastHold = this.start;
     this.climber = hangAt(this.start);
   }

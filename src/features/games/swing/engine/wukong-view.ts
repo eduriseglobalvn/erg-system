@@ -108,7 +108,10 @@ export class WukongView {
   private placed = false;
   private core: Vec = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, depth: number, private readonly surfaceAt: (x: number, h: number) => Surface) {
+  private readonly surfaceAt: (x: number, h: number) => Surface;
+
+  constructor(scene: Phaser.Scene, depth: number, surfaceAt: (x: number, h: number) => Surface) {
+    this.surfaceAt = surfaceAt;
     const limb = (texture: string, strip: Strip, at: number): Limb => {
       const points = Array.from({ length: SEGMENTS }, () => ({ x: 0, y: 0 }));
       return { rope: scene.add.rope(0, 0, texture, undefined, points, false).setColors(LIMB_SHADE).setScale(SCALE).setDepth(at), strip, points, bend: 0 };
