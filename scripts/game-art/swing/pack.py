@@ -1,17 +1,19 @@
-"""Dong goi hinh va luoi bam cua game Du vach.  python pack.py world <png cua world.py> <assets>   |   python pack.py person <png cua parts.py> <assets>   |   python pack.py sky - <assets>
-terrain.json: luoi o 10 px game tu cac tam mask (g = bam duoc, s = tron, . = trong), hang duoi truoc."""
+"""Dong goi hinh va luoi bam cua game Du vach.  python pack.py chunks <png cua world.py> <assets>   |   python pack.py person <png cua parts.py> <assets>   |   python pack.py sky - <assets>
+terrain.json: moi doan vach 2400x1600 px game, luoi o 10 px tu mask (g = bam duoc, s = tron, . = trong), hang duoi truoc."""
 import sys, os, json, math, itertools
 from PIL import Image
 kind, src, out = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); os.makedirs(out, exist_ok=True)
-if kind == 'world':
-    MAP = json.load(open(os.path.join(HERE, 'map.json'))); C = math.cos(math.radians(5)); W = MAP['width'] * 100; TH = W * 9 // 16; CELL = 10; n = 0; rows = []
-    while os.path.exists(f'{src}/mask{n}.png'):
-        m = Image.open(f'{src}/mask{n}.png').convert('RGBA').resize((W // CELL, TH // CELL), Image.NEAREST); px = m.load()
+NAMES = ('base', 'easy-1', 'easy-2', 'medium-1', 'medium-2', 'medium-3', 'hard-1', 'hard-2')  # so thu tu = N trong chunk-N.webp
+if kind == 'chunks':  # src: thu muc co <ten>-tile.png va <ten>-mask.png cua world.py ... chunk
+    W, CH, CELL, chunks = 2400, 1600, 10, []
+    for n, name in enumerate(NAMES):
+        MAP = json.load(open(os.path.join(HERE, 'chunks', name + '.json'))); rows = []
+        m = Image.open(f'{src}/{name}-mask.png').convert('RGBA').resize((W // CELL, CH // CELL), Image.NEAREST); px = m.load()
         for y in range(m.height - 1, -1, -1):
             row = ''.join('.' if px[x, y][3] < 128 else 'g' if px[x, y][1] > 128 else 's' for x in range(m.width)); rows.append(''.join(f'{len(list(g))}{k}' for k, g in itertools.groupby(row)))
-        if os.path.exists(f'{src}/tile{n}.png'): Image.open(f'{src}/tile{n}.png').save(f'{out}/cliff-{n}.webp', quality=82, alpha_quality=80, method=6)
-        n += 1
-    json.dump(dict(width=W, bottom=-150, top=-150 + n * TH, tileHeight=TH, tiles=n, cell=CELL, rests=[dict(x=round(x * 100), h=round(z * C * 100)) for x, z in MAP['rests']], rows=rows), open(f'{out}/terrain.json', 'w', newline='\n'), separators=(',', ':')); print(n, 'tam', len(rows), 'hang')
+        Image.open(f'{src}/{name}-tile.png').save(f'{out}/chunk-{n}.webp', quality=80, alpha_quality=80, method=6)
+        chunks.append(dict(name=name, tier=MAP['tier'], rows=rows, rests=[dict(x=round(x * 100), h=round(z * 100)) for x, z in sorted(MAP['rests'], key=lambda r: r[1])]))
+    json.dump(dict(cell=CELL, width=W, chunkHeight=CH, bottom=-150, chunks=chunks), open(f'{out}/terrain.json', 'w', newline='\n'), separators=(',', ':')); print(len(chunks), 'doan')
 if kind == 'person':
     K = 2 / 3; art = {}; um = lambda v: round(v * K / 2, 1)  # anh 300 px moi don vi -> xuat 200, tuc 2 px cho 1 px game
     def save(im, box, name): im = im.crop(tuple(round(b) for b in box)); im.resize((round(im.width * K), round(im.height * K)), Image.LANCZOS).save(f'{out}/{name}.webp', quality=88, alpha_quality=90, method=6)

@@ -2,7 +2,7 @@
 import type * as Phaser from "phaser";
 
 import art from "@/features/games/swing/assets/wukong.json";
-import { surfaceAt } from "@/features/games/swing/engine/swing-map";
+import type { Surface } from "@/features/games/swing/engine/swing-map";
 import { Streamer } from "@/features/games/swing/engine/streamer";
 import { BODY, isHolding, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
 
@@ -108,7 +108,7 @@ export class WukongView {
   private placed = false;
   private core: Vec = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, depth: number) {
+  constructor(scene: Phaser.Scene, depth: number, private readonly surfaceAt: (x: number, h: number) => Surface) {
     const limb = (texture: string, strip: Strip, at: number): Limb => {
       const points = Array.from({ length: SEGMENTS }, () => ({ x: 0, y: 0 }));
       return { rope: scene.add.rope(0, 0, texture, undefined, points, false).setColors(LIMB_SHADE).setScale(SCALE).setDepth(at), strip, points, bend: 0 };
@@ -247,7 +247,7 @@ export class WukongView {
     const wall = { x: hip.x + side * FOOT.x, y: hip.y + FOOT.down };
     const left = foot.planted && (Math.hypot(foot.planted.x - wall.x, foot.planted.y - wall.y) > FOOT.step || Math.hypot(foot.planted.x - hip.x, foot.planted.y - hip.y) > FOOT.reach);
     if (!holding || left) foot.planted = null;
-    if (holding && !foot.planted && surfaceAt(wall.x, -wall.y)) foot.planted = wall;
+    if (holding && !foot.planted && this.surfaceAt(wall.x, -wall.y)) foot.planted = wall;
 
     const kick = holding ? Math.sin(this.clock * 1.7 + side) * 0.05 : Math.sin(this.clock * 12) * side * 0.22;
     const angle = hang + kick - side * 0.3;

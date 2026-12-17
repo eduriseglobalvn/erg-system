@@ -1,18 +1,21 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { PIXELS_PER_METER, RESTS, SUMMIT_METERS, surfaceAt, type Point } from "@/features/games/swing/engine/swing-map";
+import terrain from "@/features/games/swing/assets/terrain.json";
+import { CHUNK, chunkSurfaceAt, createCliff, forgiving, PIXELS_PER_METER, SEAMS, type Point, type Surface } from "@/features/games/swing/engine/swing-map";
 import { BODY, hangAt, STEP, stepClimber, type HandName } from "@/features/games/swing/engine/swing-physics";
 
 const GRID = 25;
+const REACH = BODY.arm * 0.95;
 const key = (point: Point) => `${point.x},${point.h}`;
+const snap = (point: Point) => ({ x: Math.round(point.x / GRID) * GRID, h: Math.round(point.h / GRID) * GRID });
 
-/** Holds from the sea to the summit, each within an easy reach of the one before. */
-function findRoute(): Point[] {
-  const start = { x: Math.round(RESTS[0].x / GRID) * GRID, h: Math.round(RESTS[0].h / GRID) * GRID };
-  const cameFrom = new Map<string, Point | null>([[key(start), null]]);
-  const queue = [start];
+/** Holds from a start to the goal height, each within an easy reach of the one before. */
+function findRoute(surfaceAt: (x: number, h: number) => Surface, start: Point, goal: number): Point[] {
+  const first = snap(start);
+  const cameFrom = new Map<string, Point | null>([[key(first), null]]);
+  const queue = [first];
   for (const at of queue) {
-    if (at.h >= SUMMIT_METERS * PIXELS_PER_METER + 10) {
+    if (at.h >= goal) {
       const route: Point[] = [];
       for (let point: Point | null = at; point; point = cameFrom.get(key(point)) ?? null) route.unshift(point);
       return route;
@@ -20,18 +23,43 @@ function findRoute(): Point[] {
     for (let dh = 75; dh >= -100; dh -= GRID)
       for (let dx = -100; dx <= 100; dx += GRID) {
         const next = { x: at.x + dx, h: at.h + dh };
-        if (Math.hypot(dx, Math.max(0, dh)) > BODY.arm * 0.95 || cameFrom.has(key(next)) || surfaceAt(next.x, next.h) !== "grip") continue;
+        if (Math.hypot(dx, Math.max(0, dh)) > REACH || cameFrom.has(key(next)) || surfaceAt(next.x, next.h) !== "grip") continue;
         cameFrom.set(key(next), at);
         queue.push(next);
       }
   }
   const highest = Math.max(...queue.map((point) => point.h));
-  throw new Error(`no way up past ${highest / PIXELS_PER_METER} m, at x ${queue.find((point) => point.h === highest)?.x}`);
+  throw new Error(`no way up past ${highest} px, at x ${queue.find((point) => point.h === highest)?.x}`);
 }
 
-it("can be climbed from the sea to the summit, hand over hand, without a jump", () => {
-  const route = findRoute();
-  let climber = hangAt(RESTS[0]);
+const low = SEAMS.filter((seam) => seam.h < CHUNK.height / 2);
+const high = SEAMS.filter((seam) => seam.h > CHUNK.height / 2);
+
+describe("every chunk", () => {
+  terrain.chunks.forEach((chunk, i) => {
+    it(`${chunk.name} can be climbed from a seam below to a seam above`, () => {
+      const starts = chunk.tier === "base" ? chunk.rests.slice(0, 1) : low;
+      for (const start of starts) expect(findRoute(forgiving((x, h) => chunkSurfaceAt(i, x, h)), start, high[0].h - GRID).length).toBeGreaterThan(1);
+    });
+  });
+
+  it("reaches the next chunk across every seam, whatever comes next", () => {
+    for (const top of high) {
+      const bottom = low.find((seam) => seam.x === top.x)!;
+      expect(Math.hypot(0, bottom.h + CHUNK.height - top.h)).toBeLessThanOrEqual(REACH);
+    }
+  });
+});
+
+it("can be climbed past 60 m, hand over hand, without a jump", () => {
+  const cliff = createCliff(3);
+  const goal = 60 * PIXELS_PER_METER;
+  const start = cliff.restsUpTo(0)[0];
+  // A player keeps clear of slick rock, so this route does too: a hand pressed down slides a little before it holds.
+  const clear = (x: number, h: number): Surface =>
+    [[0, 0], [GRID, 0], [-GRID, 0], [0, GRID], [0, -GRID]].some(([dx, dh]) => cliff.surfaceAt(x + dx, h + dh) === "slick") ? "slick" : cliff.surfaceAt(x, h);
+  const route = findRoute(clear, start, goal);
+  let climber = hangAt(start);
   let holding: HandName = "left";
   let seconds = 0;
   for (const hold of route.slice(1)) {
@@ -39,13 +67,14 @@ it("can be climbed from the sea to the summit, hand over hand, without a jump", 
     let caught = false;
     for (let i = 0; i < 4 / STEP && !caught; i += 1) {
       const close = Math.hypot(climber[free].x - hold.x, climber[free].h - hold.h) < 12;
-      climber = stepClimber(climber, { left: holding === "left" || close, right: holding === "right" || close, jump: false, aim: hold }, surfaceAt);
+      climber = stepClimber(climber, { left: holding === "left" || close, right: holding === "right" || close, jump: false, aim: hold }, cliff.surfaceAt);
       caught = climber[free].holds;
       seconds += STEP;
     }
     expect(caught, `stuck before ${JSON.stringify(hold)}: ${JSON.stringify(climber)}`).toBe(true);
     holding = free;
   }
-  expect(climber[holding].h).toBeGreaterThanOrEqual(SUMMIT_METERS * PIXELS_PER_METER);
+  // The hand closes on the edge of the last hold, up to a grid step short of its middle.
+  expect(climber[holding].h).toBeGreaterThanOrEqual(goal - GRID);
   console.info(`${route.length} holds, ${Math.round(seconds)} s`);
 });

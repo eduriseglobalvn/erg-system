@@ -3,7 +3,7 @@ import * as Phaser from "phaser";
 
 import { WUKONG_PARTS, WukongView } from "@/features/games/swing/engine/wukong-view";
 import type { Aim, SwingControls } from "@/features/games/swing/engine/swing-controls";
-import { PIXELS_PER_METER, SUMMIT_METERS, WORLD, type Point } from "@/features/games/swing/engine/swing-map";
+import { CHUNK, PIXELS_PER_METER, createCliff, type Point } from "@/features/games/swing/engine/swing-map";
 import { STEP, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
 import { SwingRun, type Phase, type SwingRound } from "@/features/games/swing/engine/swing-run";
 
@@ -16,14 +16,17 @@ export type SwingEvents = {
   /** Seconds until the next quick round while it is announced, otherwise null. */
   onQuickIn: (seconds: number | null) => void;
   onPhase: (phase: Phase) => void;
-  onFinish: (seconds: number) => void;
+  /** The highest meters reached, each time it goes up. */
+  onBest: (meters: number) => void;
 };
 
 /** The whole view is this high; a narrow screen shows more height instead of less width. */
-const VIEW = { height: 720, minWidth: 900 } as const;
+const VIEW = { height: 1100, minWidth: 1400 } as const;
 const DEPTH = { sky: 0, sea: 1, cliff: 2, climber: 3, water: 4, splash: 5, ring: 6 } as const;
-/** Share of the climb the mountains far away take part in. */
-const SEA_PARALLAX = 0.05;
+/** The sea sinks out of the picture over the first meters, then stays gone. */
+const SEA_SINKS = 20 * PIXELS_PER_METER;
+/** Day turns to night and back once in this many pixels of height. */
+const DAY = 200 * PIXELS_PER_METER;
 /** Longer frames are cut: after a hidden tab the climb goes on where it was. */
 const LONGEST_FRAME = 0.1;
 const WATER_HEIGHT = 420;
@@ -42,8 +45,10 @@ const between = (from: Climber, to: Climber, share: number): Climber => ({
 });
 
 export class SwingScene extends Phaser.Scene {
-  readonly run = new SwingRun();
+  readonly run: SwingRun;
   private wukong!: WukongView;
+  /** One picture per chunk on screen, moved to whichever chunk comes into view. */
+  private cliffs = new Map<number, Phaser.GameObjects.Image>();
   private dusk!: Phaser.GameObjects.Image;
   private night!: Phaser.GameObjects.Image;
   private sea!: Phaser.GameObjects.Image;
@@ -54,21 +59,22 @@ export class SwingScene extends Phaser.Scene {
   /** The climber one step ago: what is drawn lies between it and the newest, so motion is even at any frame rate. */
   private before!: Climber;
   private view: Point = { x: 0, h: 0 };
-  private told = { height: -1, hearts: "", quick: null as number | null, phase: "" };
+  private told = { height: -1, best: -1, hearts: "", quick: null as number | null, phase: "" };
   private readonly controls: SwingControls;
   /** Where on the wall the last touch landed. */
   private pinned: { aim: Aim; at: Point } | null = null;
   private readonly listeners: SwingEvents;
 
-  constructor(controls: SwingControls, listeners: SwingEvents) {
+  constructor(controls: SwingControls, listeners: SwingEvents, seed: number) {
     super("swing");
+    this.run = new SwingRun(createCliff(seed));
     this.controls = controls;
     this.listeners = listeners;
     controls.onAway = () => this.run.hangOn();
   }
 
   preload() {
-    for (let i = 0; i < WORLD.tiles; i += 1) this.load.image(`cliff-${i}`, url(`cliff-${i}`));
+    for (let i = 0; i < CHUNK.count; i += 1) this.load.image(`chunk-${i}`, url(`chunk-${i}`));
     for (const part of WUKONG_PARTS) this.load.image(part, url(part));
     for (const picture of ["dusk", "night", "sea"]) this.load.image(picture, url(picture));
   }
@@ -77,11 +83,8 @@ export class SwingScene extends Phaser.Scene {
     this.dusk = this.add.image(0, 0, "dusk").setOrigin(0).setDepth(DEPTH.sky);
     this.night = this.add.image(0, 0, "night").setOrigin(0).setDepth(DEPTH.sky);
     this.sea = this.add.image(0, 0, "sea").setOrigin(0.5, 1).setDepth(DEPTH.sea);
-    for (let i = 0; i < WORLD.tiles; i += 1) {
-      this.add.image(0, -(WORLD.bottom + i * WORLD.tileHeight), `cliff-${i}`).setOrigin(0, 1).setDisplaySize(WORLD.width, WORLD.tileHeight).setDepth(DEPTH.cliff);
-    }
     this.water();
-    this.wukong = new WukongView(this, DEPTH.climber);
+    this.wukong = new WukongView(this, DEPTH.climber, this.run.cliff.surfaceAt);
     this.rings = [0, 1].map(() => this.add.circle(0, 0, 30).setStrokeStyle(2.5, 0xffffff, 0.9).setDepth(DEPTH.ring).setVisible(false));
     this.before = this.run.climber;
     this.view = this.wantedView();
@@ -132,7 +135,7 @@ export class SwingScene extends Phaser.Scene {
 
   private get zoom() {
     const { width, height } = this.scale;
-    return Math.max(Math.min(height / VIEW.height, width / VIEW.minWidth), width / WORLD.width);
+    return Math.max(Math.min(height / VIEW.height, width / VIEW.minWidth), width / CHUNK.width);
   }
 
   private get viewWidth() {
@@ -154,8 +157,8 @@ export class SwingScene extends Phaser.Scene {
     // The question covers the lower part: the climber goes up into the free part.
     const lift = this.run.phase === "question" ? -0.2 : 0.08;
     return {
-      x: Phaser.Math.Clamp(climber.x, halfWidth, Math.max(halfWidth, WORLD.width - halfWidth)),
-      h: Phaser.Math.Clamp(climber.h + this.viewHeight * lift, halfHeight - this.deepest, WORLD.top - halfHeight),
+      x: Phaser.Math.Clamp(climber.x, halfWidth, Math.max(halfWidth, CHUNK.width - halfWidth)),
+      h: Math.max(climber.h + this.viewHeight * lift, halfHeight - this.deepest),
     };
   }
 
@@ -163,12 +166,13 @@ export class SwingScene extends Phaser.Scene {
     const { run, told, listeners } = this;
     for (const event of run.takeEvents()) {
       if (event.type === "round") listeners.onRound(event.kind);
-      else if (event.type === "finish") listeners.onFinish(event.seconds);
       else if (event.type === "splash") this.drops.explode(40, run.climber.x, 0);
       else this.cameras.main.shake(260, 0.006);
     }
     const height = Math.floor(run.meters);
     if (height !== told.height) listeners.onHeight((told.height = height));
+    const best = Math.floor(run.best);
+    if (best !== told.best) listeners.onBest((told.best = best));
     const hearts = `${run.hearts}${run.shield}`;
     if (hearts !== told.hearts) {
       told.hearts = hearts;
@@ -196,9 +200,9 @@ export class SwingScene extends Phaser.Scene {
     const left = view.x - viewWidth / 2;
     const top = -view.h - viewHeight / 2;
     for (const sky of [this.dusk, this.night]) sky.setPosition(left, top).setDisplaySize(viewWidth, viewHeight);
-    const climbed = Phaser.Math.Clamp(view.h / (SUMMIT_METERS * PIXELS_PER_METER), 0, 1);
-    this.night.setAlpha(climbed);
-    this.sea.setPosition(view.x, top + viewHeight + climbed * SUMMIT_METERS * PIXELS_PER_METER * SEA_PARALLAX).setScale(viewWidth / this.sea.width);
+    this.night.setAlpha((1 - Math.cos((2 * Math.PI * Math.max(0, view.h)) / DAY)) / 2);
+    this.sea.setPosition(view.x, top + viewHeight + Phaser.Math.Clamp(view.h, 0, SEA_SINKS) * 0.05).setScale(viewWidth / this.sea.width);
+    this.placeCliffs(-top - viewHeight, -top);
     for (const [index, wave] of this.waves.entries()) wave.tilePositionX += seconds * (index ? -14 : 22);
 
     this.wukong.update(climber, run.phase === "climb" ? this.aim() : null, seconds);
@@ -206,6 +210,21 @@ export class SwingScene extends Phaser.Scene {
       const hand = index ? climber.right : climber.left;
       ring.setVisible(run.phase === "grab").setPosition(hand.x, -hand.h).setScale(1 + 0.12 * Math.sin(this.time.now / 180));
     }
+  }
+
+  /** Shows the chunks between two heights, plus one either side; pictures that leave the view are reused. */
+  private placeCliffs(bottom: number, top: number) {
+    const from = Math.max(0, Math.floor((bottom - CHUNK.bottom) / CHUNK.height) - 1);
+    const to = Math.floor((top - CHUNK.bottom) / CHUNK.height) + 1;
+    const spare = [...this.cliffs].filter(([k]) => k < from || k > to);
+    for (const [k] of spare) this.cliffs.delete(k);
+    for (let k = from; k <= to; k += 1) {
+      if (this.cliffs.has(k)) continue;
+      const texture = `chunk-${this.run.cliff.chunkAt(k)}`;
+      const image = spare.pop()?.[1].setTexture(texture) ?? this.add.image(0, 0, texture).setOrigin(0, 1).setDepth(DEPTH.cliff);
+      this.cliffs.set(k, image.setPosition(0, -(CHUNK.bottom + k * CHUNK.height)).setDisplaySize(CHUNK.width, CHUNK.height));
+    }
+    for (const [, image] of spare) image.destroy();
   }
 
   /** The sea in front of the rocks: two see-through bands that drift past each other. */
@@ -232,7 +251,7 @@ export class SwingScene extends Phaser.Scene {
       context.stroke();
       texture.refresh();
     }
-    this.waves = [0, 1].map((index) => this.add.tileSprite(WORLD.width / 2, index * 16 - 8, WORLD.width + 200, WATER_HEIGHT, "water").setOrigin(0.5, 0).setDepth(index ? DEPTH.water : DEPTH.cliff + 0.5).setAlpha(index ? 0.85 : 0.7));
+    this.waves = [0, 1].map((index) => this.add.tileSprite(CHUNK.width / 2, index * 16 - 8, CHUNK.width + 200, WATER_HEIGHT, "water").setOrigin(0.5, 0).setDepth(index ? DEPTH.water : DEPTH.cliff + 0.5).setAlpha(index ? 0.85 : 0.7));
     const drop = this.textures.createCanvas("drop", 12, 12);
     if (drop) {
       const context = drop.getContext();

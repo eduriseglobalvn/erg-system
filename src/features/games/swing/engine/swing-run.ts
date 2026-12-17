@@ -1,6 +1,6 @@
-// One climb from the sea to the summit: hearts, falls and when the questions come. The question rules are those of the climbing game.
-import { landingLedge, launchMeters, ROUND } from "@/features/games/climb/engine/climb-rounds";
-import { PIXELS_PER_METER, REST_PATH, RESTS, SUMMIT_METERS, surfaceAt, type Point } from "@/features/games/swing/engine/swing-map";
+// One climb up the endless cliff: hearts, falls and when the questions come. The question rules are those of the climbing game.
+import { launchMeters, ROUND } from "@/features/games/climb/engine/climb-rounds";
+import { PIXELS_PER_METER, type Cliff, type Point } from "@/features/games/swing/engine/swing-map";
 import { hangAt, isHolding, STEP, stepClimber, type Climber, type SwingInput } from "@/features/games/swing/engine/swing-physics";
 
 /** Why questions are asked; this game has no roped mate to pull. */
@@ -8,11 +8,11 @@ export type SwingRound = "START" | "HEARTS" | "FALL" | "QUICK";
 
 /**
  * `question`: everything stands still until `finishRound`. `flight`: carried to the next place to hang.
- * `grab`: waits until the player holds a button again, so nobody falls because of a question.
+ * `grab`: waits until the player holds a button again, so nobody falls because of a question. `done`: the room ended the run.
  */
 export type Phase = "question" | "flight" | "grab" | "climb" | "done";
 
-export type RunEvent = { type: "round"; kind: SwingRound } | { type: "finish"; seconds: number } | { type: "splash" } | { type: "heart" };
+export type RunEvent = { type: "round"; kind: SwingRound } | { type: "splash" } | { type: "heart" };
 
 const FLIGHT_SECONDS = 1.1;
 /** Both hands around the last hold: close enough together that both are on it. */
@@ -21,19 +21,30 @@ const RESCUE_SPREAD = 8;
 const meters = (h: number) => h / PIXELS_PER_METER;
 
 export class SwingRun {
-  climber: Climber = hangAt(RESTS[0]);
+  climber: Climber;
   phase: Phase = "question";
   round: SwingRound | null = "START";
   hearts: number = ROUND.hearts;
   shield = false;
   /** Seconds of climbing, without questions and flights. */
   clock = 0;
+  /** The highest meters reached. */
+  best = 0;
 
   private quickAt: number = ROUND.quickEvery;
   /** The last hold that carried the climber: falls are measured from here and rescues end here. */
-  private lastHold: Point = RESTS[0];
+  private lastHold: Point;
   private flight: { from: Point; to: Climber; elapsed: number } | null = null;
   private events: RunEvent[] = [{ type: "round", kind: "START" }];
+
+  constructor(readonly cliff: Cliff) {
+    this.lastHold = this.start;
+    this.climber = hangAt(this.start);
+  }
+
+  private get start(): Point {
+    return this.cliff.restsUpTo(0)[0];
+  }
 
   /** What happened since the last call. */
   takeEvents(): RunEvent[] {
@@ -45,7 +56,7 @@ export class SwingRun {
   get meters(): number {
     const { climber } = this;
     const held = [climber.left, climber.right].filter((hand) => hand.holds).map((hand) => hand.h);
-    return Math.min(SUMMIT_METERS, Math.max(0, meters(held.length ? Math.max(...held) : climber.h)));
+    return Math.max(0, meters(held.length ? Math.max(...held) : climber.h));
   }
 
   /** Seconds until the next quick round while it is announced. */
@@ -55,6 +66,7 @@ export class SwingRun {
   }
 
   step(input: SwingInput) {
+    if (this.phase === "done") return;
     if (this.phase === "flight") this.fly();
     else if (this.phase === "grab" && (input.left || input.right)) this.phase = "climb";
     if (this.phase === "climb") this.climb(input);
@@ -67,6 +79,12 @@ export class SwingRun {
     this.phase = "grab";
   }
 
+  /** The room is over: nothing moves any more. */
+  end() {
+    this.phase = "done";
+    this.round = null;
+  }
+
   /** Pays the open round out. Returns the height of the place the climber goes on from, in meters. */
   finishRound(correct: number): number {
     const kind = this.round;
@@ -74,15 +92,15 @@ export class SwingRun {
     const right = Math.min(ROUND.questions, Math.max(0, correct));
     this.round = null;
     if (right === ROUND.questions) this.shield = true;
-    if (kind === "START") return this.launch(hangAt(RESTS[this.restNear(launchMeters(kind, right, 0))]));
+    if (kind === "START") return this.launch(hangAt(this.restNear(launchMeters(kind, right, 0))));
     if (kind === "QUICK") {
-      const target = RESTS[this.restNear(launchMeters(kind, right, meters(this.lastHold.h)))];
+      const target = this.restNear(launchMeters(kind, right, meters(this.lastHold.h)));
       // Nothing won, or nowhere higher to go: on from the same hold.
       return this.launch(right > 0 && target.h > this.lastHold.h ? hangAt(target) : this.rescue());
     }
     if (kind === "HEARTS") {
       this.hearts = Math.max(1, right);
-      return this.launch(right > 0 ? this.rescue() : hangAt(RESTS[this.restNear(Math.max(0, meters(this.lastHold.h) - ROUND.heartsDrop))]));
+      return this.launch(right > 0 ? this.rescue() : hangAt(this.restNear(Math.max(0, meters(this.lastHold.h) - ROUND.heartsDrop))));
     }
     return this.launch(right > 0 ? this.rescue() : hangAt(this.restBelow(this.climber.h)));
   }
@@ -91,12 +109,14 @@ export class SwingRun {
     return hangAt(this.lastHold, RESCUE_SPREAD);
   }
 
-  private restNear(target: number): number {
-    return landingLedge(REST_PATH, target, 0);
+  /** The rest closest to `target` meters; the cliff is built far enough above it first. */
+  private restNear(target: number): Point {
+    const rests = this.cliff.restsUpTo((target + 20) * PIXELS_PER_METER);
+    return rests.reduce((best, rest) => (Math.abs(meters(rest.h) - target) < Math.abs(meters(best.h) - target) ? rest : best));
   }
 
   private restBelow(h: number): Point {
-    return RESTS.findLast((rest) => rest.h <= h) ?? RESTS[0];
+    return this.cliff.restsUpTo(h).findLast((rest) => rest.h <= h) ?? this.start;
   }
 
   private launch(to: Climber): number {
@@ -124,15 +144,13 @@ export class SwingRun {
 
   private climb(input: SwingInput) {
     this.clock += STEP;
-    this.climber = stepClimber(this.climber, input, surfaceAt);
+    this.climber = stepClimber(this.climber, input, this.cliff.surfaceAt);
     const { climber } = this;
     const hold = [climber.left, climber.right].filter((hand) => hand.holds && hand.slip === 0).sort((a, b) => b.h - a.h)[0];
     if (hold) {
       this.lastHold = { x: hold.x, h: hold.h };
-      if (meters(hold.h) >= SUMMIT_METERS) {
-        this.phase = "done";
-        this.events.push({ type: "finish", seconds: this.clock });
-      } else if (this.clock >= this.quickAt) {
+      this.best = Math.max(this.best, meters(hold.h));
+      if (this.clock >= this.quickAt) {
         this.quickAt = this.clock + ROUND.quickEvery;
         this.ask("QUICK");
       }
@@ -142,7 +160,7 @@ export class SwingRun {
     if (meters(this.lastHold.h - climber.h) > ROUND.deepFall) this.fall();
     else if (climber.h < 0) {
       this.events.push({ type: "splash" });
-      this.launch(hangAt(RESTS[0]));
+      this.launch(hangAt(this.start));
     }
   }
 
