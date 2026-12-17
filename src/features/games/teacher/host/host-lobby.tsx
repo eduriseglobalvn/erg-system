@@ -4,20 +4,20 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { badGroups, GROUP_LIMITS, MODES, rankGroups, type ClimbRoom, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
-import { HostSettings, type ClimbSettings } from "@/features/games/climb/teacher/host-settings";
-import { alertColor, bigText, glassButtonSx, glassLine, glassRowSx } from "@/features/games/climb/teacher/host-styles";
-import { BigTitle, GlassPanel, GroupDot, HostStage, Knight } from "@/features/games/climb/teacher/host-ui";
-import logoUrl from "@/features/games/assets/logos/climb.webp";
+import { badGroups, GROUP_LIMITS, MODES, rankGroups, type HostRoom, type RoomClimber } from "@/features/games/teacher/host/host-room";
+import { alertColor, bigText, glassButtonSx, glassLine, glassRowSx } from "@/features/games/teacher/host/host-styles";
+import { BigTitle, GlassPanel, GroupDot, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
 
 const MISSING_SHOWN = 6;
 
 type HostLobbyProps = {
-  room: ClimbRoom;
-  onSettings: (next: ClimbSettings) => void;
+  game: HostGame;
+  room: HostRoom;
+  /** The game's own settings form. */
+  settings: ReactNode;
   /** Draws all pairs or teams again. */
   onShuffle: () => void;
   onMove: (climberId: string, group: number) => void;
@@ -26,7 +26,7 @@ type HostLobbyProps = {
 };
 
 /** Before the match: the code, the settings, who is in and who plays with whom. */
-export function HostLobby({ room, onSettings, onShuffle, onMove, onStart, onCancel }: HostLobbyProps) {
+export function HostLobby({ game, room, settings, onShuffle, onMove, onStart, onCancel }: HostLobbyProps) {
   const { mode, climbers, missing } = room;
   const [moving, setMoving] = useState<{ climber: RoomClimber; anchor: HTMLElement } | null>(null);
   const groups = rankGroups(mode, climbers).sort((a, b) => a.no - b.no);
@@ -36,17 +36,17 @@ export function HostLobby({ room, onSettings, onShuffle, onMove, onStart, onCanc
   const tip = mode === "SOLO" ? "Bạn vào muộn vẫn chơi được." : `Bấm vào tên để đổi ${word.toLowerCase()}. Bạn vào muộn được ghép vào ${word.toLowerCase()} ít người nhất.`;
 
   return (
-    <HostStage map={room.map} label="Phòng chờ Leo núi">
+    <HostStage backdrop={game.backdrop} label={`Phòng chờ ${game.name}`}>
       <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(340px, 30%) 1fr", gap: 2 }}>
         <GlassPanel sx={{ overflowY: "auto" }}>
           <Box sx={{ textAlign: "center" }}>
-            <Box component="img" src={logoUrl} alt="Leo núi" sx={{ height: "clamp(90px, 18vh, 190px)", display: "block", mx: "auto", mb: 1 }} />
+            <Box component="img" src={game.logo} alt={game.name} sx={{ height: "clamp(90px, 18vh, 190px)", display: "block", mx: "auto", mb: 1 }} />
             <Typography variant="subtitle1" component="p">Mã phòng</Typography>
             <Typography component="p" variant="h1" aria-label={`Mã phòng ${room.code}`} sx={{ fontSize: bigText.code, lineHeight: 1 }}>{room.code}</Typography>
             <Typography variant="body1">Vào trang học sinh, mở Trò chơi rồi nhập mã</Typography>
           </Box>
           <Box sx={{ borderTop: glassLine, pt: 1.5 }}>
-            <HostSettings settings={{ mode, teamSize: room.teamSize, map: room.map, minutes: room.minutes }} onChange={onSettings} />
+            {settings}
           </Box>
         </GlassPanel>
 
@@ -64,7 +64,7 @@ export function HostLobby({ room, onSettings, onShuffle, onMove, onStart, onCanc
             {mode === "SOLO"
               ? climbers.map((climber) => (
                   <Box key={climber.id} sx={{ display: "flex", alignItems: "center", gap: 1, border: glassLine, borderRadius: "12px", px: 1, py: 0.5 }}>
-                    <Knight size={34} />
+                    <game.Avatar size={34} />
                     <Typography variant="subtitle2" component="span" noWrap>{climber.name}</Typography>
                   </Box>
                 ))
@@ -76,7 +76,7 @@ export function HostLobby({ room, onSettings, onShuffle, onMove, onStart, onCanc
                     </Typography>
                     {members.map((climber) => (
                       <ButtonBase key={climber.id} aria-haspopup="menu" aria-label={`Đổi ${word.toLowerCase()} cho ${climber.name}`} onClick={(event) => setMoving({ climber, anchor: event.currentTarget })} sx={{ ...glassRowSx, px: 0.5, py: 0.25 }}>
-                        <Knight size={30} red={no % 2 === 0} />
+                        <game.Avatar size={30} red={no % 2 === 0} />
                         <Typography variant="body1" component="span" noWrap>{climber.name}</Typography>
                       </ButtonBase>
                     ))}

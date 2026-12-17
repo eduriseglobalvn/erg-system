@@ -2,9 +2,9 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { MODES, rankClimbers, rankGroups, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
-import { alertColor, bigText, glassButtonSx, glassLine } from "@/features/games/climb/teacher/host-styles";
-import { BigTitle, GlassPanel, GroupDot, HostStage, Knight } from "@/features/games/climb/teacher/host-ui";
+import { MODES, rankClimbers, rankGroups, type HostRoom } from "@/features/games/teacher/host/host-room";
+import { alertColor, bigText, glassButtonSx, glassLine } from "@/features/games/teacher/host/host-styles";
+import { BigTitle, GlassPanel, GroupDot, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 
 const TOP = 5;
@@ -31,7 +31,8 @@ const stepSx = (index: number) => ({
 });
 
 type HostEndedProps = {
-  room: ClimbRoom;
+  game: HostGame;
+  room: HostRoom;
   /** Out of time, not stopped by the teacher. */
   timeUp: boolean;
   onAgain: () => void;
@@ -39,10 +40,10 @@ type HostEndedProps = {
 };
 
 /** The match is over: the five best from first to fifth, then the groups, the rest of the class and what to teach again. */
-export function HostEnded({ room, timeUp, onAgain, onExit }: HostEndedProps) {
+export function HostEnded({ game, room, timeUp, onAgain, onExit }: HostEndedProps) {
   if (room.phase === "CANCELLED") {
     return (
-      <HostStage map={room.map} label="Phòng đã hủy">
+      <HostStage backdrop={game.backdrop} label="Phòng đã hủy">
         <GlassPanel sx={{ m: "auto", alignItems: "center", px: 6, py: 4 }}>
           <BigTitle>Phòng đã hủy</BigTitle>
           <Typography variant="body1">Trò chơi chưa bắt đầu nên không có kết quả.</Typography>
@@ -57,7 +58,7 @@ export function HostEnded({ room, timeUp, onAgain, onExit }: HostEndedProps) {
   const word = MODES[mode].group;
 
   return (
-    <HostStage map={room.map} label="Kết quả Leo núi">
+    <HostStage backdrop={game.backdrop} label={`Kết quả ${game.name}`}>
       <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 3 }}>
         <Box sx={{ minHeight: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
           <Box sx={{ ...gamePanelSx, alignSelf: "flex-start", px: 3, py: 1 }}>
@@ -67,7 +68,7 @@ export function HostEnded({ room, timeUp, onAgain, onExit }: HostEndedProps) {
             {ranked.slice(0, TOP).map((climber, index) => (
               <Box component="li" key={climber.id} sx={stepSx(index)}>
                 <Typography component="span" variant="h1" sx={{ fontSize: bigText.number, width: "1.4em", height: "1.4em", display: "grid", placeItems: "center", flex: "none", borderRadius: "50%", bgcolor: MEDALS[index] ?? "rgba(255,255,255,.18)", color: MEDALS[index] ? "rgb(22,36,74)" : "inherit" }}>{index + 1}</Typography>
-                <Knight size={84} pose={index === 0 ? "jump" : "idle"} red={mode !== "SOLO" && climber.group % 2 === 0} />
+                <game.Avatar size={84} pose={index === 0 ? "jump" : "idle"} red={mode !== "SOLO" && climber.group % 2 === 0} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography component="p" variant="h1" noWrap sx={{ fontSize: bigText.title }}>{climber.name}</Typography>
                   <Typography variant="body1" component="p">Đúng {climber.correct}/{climber.answered} câu{word && ` · ${word} ${climber.group}`}</Typography>

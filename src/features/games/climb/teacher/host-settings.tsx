@@ -7,8 +7,9 @@ import Typography from "@mui/material/Typography";
 
 import { ErgIconButton } from "@/components/erg-mui/erg-actions";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
-import { MODES, TEAM_SIZES, type ClimbMode, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
-import { glassIconSx, glassToggleSx } from "@/features/games/climb/teacher/host-styles";
+import type { ClimbRoom } from "@/features/games/climb/teacher/climb-room";
+import { MODES, TEAM_SIZES, type ClimbMode } from "@/features/games/teacher/host/host-room";
+import { glassIconSx, glassToggleSx } from "@/features/games/teacher/host/host-styles";
 import { MAP_NAMES } from "@/features/games/climb/ui/map-names";
 import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teacher/room-settings";
 
