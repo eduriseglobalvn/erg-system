@@ -4,8 +4,7 @@ import type { Question } from "@/domain/quiz/types";
 
 export type GameType = "HACK" | "CLIMB";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
-export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "DONE_WAITING" | "PLAYING" | "ENDED";
-export type LootKind = "EMPTY" | "SCRAP" | "SMALL_WALLET" | "BIG_WALLET" | "VAULT" | "HACK_COMMAND";
+export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
 export type RoomRules = {
   allowHack: boolean;
@@ -73,7 +72,6 @@ export type PlayerState = {
   stars: number;
   coins: number;
   streak: number;
-  firewall: boolean;
   rank: number;
   playerCount: number;
   answeredCount: number;
@@ -88,7 +86,33 @@ export type PlayerState = {
 
 /** The question DTO is the same one the normal quiz player gets (answer key stripped). */
 /** `index` is the 1-based mission number (correct answers + 1, at most `total`). */
-export type QuestionPayload = { index: number; total: number; question: Question; round?: RoundData };
+export type QuestionPayload = { index: number; total: number; question: Question; round?: RoundData; /** Tường Lửa: what the question is for. */ action?: FirewallAction };
+
+/** Tường Lửa: what a student does with the next question. */
+export type FirewallActionKind = "DECODE" | "PATCH" | "HACK" | "STORE" | "RECOVER" | "SERVER";
+export type FirewallAction = { kind: FirewallActionKind; target: string };
+/** EMPTY: no question on it yet; LOCKED: a question the owner solved; STRONG: solved twice; BROKEN: somebody hacked it. */
+export type DoorState = "EMPTY" | "LOCKED" | "STRONG" | "BROKEN";
+export type FirewallTarget = { playerId: string; displayName: string; total: number; team: number; doors: DoorState[]; holes: number; shielded: boolean };
+export type FirewallMate = { playerId: string; displayName: string; total: number; online: boolean; holes: { index: number; ready: boolean }[]; thefts: number };
+/** The student's own machine, in room.state while a Tường Lửa room runs. */
+export type MachineView = {
+  banked: number;
+  unsaved: number;
+  doors: DoorState[];
+  holes: { index: number; ready: boolean }[];
+  thefts: { byName: string; amount: number }[];
+  shieldUntil: number;
+  targets: FirewallTarget[];
+  mates: FirewallMate[];
+  finale: { opensAt: number; locks: number; broken: number };
+  maxHoles: number;
+  canDecode: boolean;
+  canStore: boolean;
+  action?: FirewallAction;
+};
+/** What a Tường Lửa answer did. */
+export type FirewallOutcome = "MISSED" | "LOCKED" | "PATCHED" | "HACKED" | "STORED" | "RECOVERED" | "SERVER";
 
 export type AnswerResultData = {
   questionId: string;
@@ -96,20 +120,19 @@ export type AnswerResultData = {
   /** Answer key of the question as the backend stores it (correctChoiceId, pairs, order, ...); null when the host hides it. */
   correctAnswer?: Record<string, unknown> | null;
   solution?: string | null;
-  starsGained: number;
+  /** Tường Lửa only: points the answer moved, what it did, and the action kind. */
+  gained?: number;
+  outcome?: FirewallOutcome;
+  action?: FirewallActionKind;
   me: PlayerState;
   requeueAfter?: number | null;
   round?: RoundData;
 };
 
-export type LootSlotData = { kind: LootKind; coins: number };
-export type LootResultData = { pickedSlot: number; slots: LootSlotData[]; me: PlayerState };
-
 export type LeaderEntry = { playerId: string; displayName: string; stars: number; coins: number; total: number; rank: number };
-/** `firewall` drives the "[TL]" mark next to a player on the question screen. */
 /** `me` is the student's own line; the host has none. */
-export type LeaderboardData = { top: (LeaderEntry & { firewall: boolean })[]; me?: { rank: number; total: number } };
-export type FeedItem = { at: string; text: string; tone: "info" | "loot" | "firewall" };
+export type LeaderboardData = { top: LeaderEntry[]; me?: { rank: number; total: number } };
+export type FeedItem = { at: string; text: string; tone: string };
 /**
  * `classSize` = enrolled students of the class (for "28 / 32 MÁY" and "còn chờ N máy").
  * `missing` = class students not in the room yet; only the host receives it (students get []).
@@ -135,7 +158,6 @@ export type ClassStats = {
   avgProgress: number;
   /** Missions in the game. */
   questionTotal: number;
-  firewallOn: number;
   hackWins: number;
 };
 
@@ -178,12 +200,11 @@ export type RoomStateData = {
   me?: PlayerState | null;
   screen: GameScreen;
   question?: QuestionPayload | null;
-  /** Assumption: an answer.result shape on EXPLAIN, a loot.result shape on LOOT_RESULT. */
-  lastResult?: AnswerResultData | LootResultData | null;
+  lastResult?: AnswerResultData | null;
   leaderboard?: LeaderboardData | null;
   lobby?: LobbyData | null;
-  /** Rebuilds the pack screen on reconnect: a result once a pack was opened, `{ slots }` while the offer is pending. */
-  loot?: LootResultData | { slots: number } | null;
+  /** Tường Lửa players once the room runs. */
+  machine?: MachineView | null;
   countdownStartsAt?: number | null;
   settings?: GameSettings;
   teams?: GameTeam[];
@@ -207,8 +228,6 @@ export type ServerMessage =
   | { type: "team"; seq: number; data: { from: string; data: unknown } }
   | { type: "question"; seq: number; data: QuestionPayload }
   | { type: "answer.result"; seq: number; data: AnswerResultData }
-  | { type: "loot.offer"; seq: number; data: { slots: number } }
-  | { type: "loot.result"; seq: number; data: LootResultData }
   | { type: "leaderboard"; seq: number; data: LeaderboardData }
   | { type: "feed"; seq: number; data: { items: FeedItem[] } }
   | { type: "class.stats"; seq: number; data: ClassStats }
@@ -218,7 +237,7 @@ export type ServerMessage =
 
 export type ClientMessage =
   | { type: "answer"; data: { questionId: string; answer: unknown; clientMs: number } }
-  | { type: "loot.pick"; data: { slot: number } }
+  | { type: "act"; data: { kind: FirewallActionKind; target?: string; door?: number; item?: number } }
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }

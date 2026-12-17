@@ -17,7 +17,8 @@ import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-
 import type { useRounds } from "@/features/games/climb/student/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
-import { QuestionCard } from "@/features/games/climb/ui/question-card";
+import { CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
+import { QuestionCard } from "@/features/games/ui/question-card";
 
 const LAUNCH_NOTE_MS = 2600;
 
@@ -188,7 +189,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
       {note && (
         <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", px: 2.5, py: 0.75, whiteSpace: "nowrap" }}>{note}</Typography>
       )}
-      {rounds.card && <QuestionCard {...rounds.card} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
+      {rounds.card && <QuestionCard {...rounds.card} copy={CLIMB_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
       {!game && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải map…</Typography>}
     </Box>
   );

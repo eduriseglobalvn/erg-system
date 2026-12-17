@@ -32,7 +32,7 @@ type LiveViewProps = {
   onEnd: () => void;
 };
 
-const feedTone = (tone: string) => (tone === "loot" ? c.yellow : tone === "firewall" ? c.green : c.pink);
+const feedTone = (tone: string) => (tone === "server" ? c.green : tone === "hack" ? c.pink : c.yellow);
 
 function Clock({ getRemainingMs, paused }: { getRemainingMs: () => number; paused: boolean }) {
   useNow(250);
@@ -124,10 +124,9 @@ export function LiveView({ roomCode, teacherLabel, phase, getRemainingMs, getCou
             ))}
             <Box sx={{ marginTop: "auto", color: c.dim, fontSize: hk.fs[12] }}>Danh sách này được lưu vào LMS để cô giảng lại sau trận.</Box>
           </Panel>
-          <Panel sx={{ display: "grid", gridTemplateColumns: `repeat(${allowHack ? 3 : 2}, minmax(0, 1fr))`, gap: "8px", padding: "14px 18px", textAlign: "center" }}>
+          <Panel sx={{ display: "grid", gridTemplateColumns: `repeat(${allowHack ? 2 : 1}, minmax(0, 1fr))`, gap: "8px", padding: "14px 18px", textAlign: "center" }}>
             <Stat value={`${formatProgress(stats?.avgProgress ?? 0)}/${stats?.questionTotal ?? 0}`} label="tiến độ trung bình" color={c.white} />
             {allowHack ? <Stat value={formatNumber(stats?.hackWins ?? 0)} label="lần hack thắng" color={c.green} /> : null}
-            <Stat value={formatNumber(stats?.firewallOn ?? 0)} label="máy bật tường lửa" color={c.yellow} />
           </Panel>
         </Box>
       </Box>

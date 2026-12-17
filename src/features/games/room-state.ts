@@ -8,7 +8,7 @@ import type {
   GameTeam,
   LeaderboardData,
   LobbyData,
-  LootResultData,
+  MachineView,
   PlayerProgress,
   PlayerState,
   QuestionPayload,
@@ -39,10 +39,8 @@ export type RoomViewState = {
   /** The same question as it came, to fill the right answers in. */
   rawQuestion: unknown;
   answerResult: AnswerResultData | null;
-  lootResult: LootResultData | null;
-  lootOffered: boolean;
-  /** My rank just before the last loot pack was opened, for "lên hạng N" on screen 07. */
-  rankBeforeLoot: number | null;
+  /** Tường Lửa: the student's machine as the last room.state showed it. */
+  machine: MachineView | null;
   lobby: LobbyData | null;
   leaderboard: LeaderboardData | null;
   feed: { at: string; text: string; tone: string }[];
@@ -76,9 +74,7 @@ export const initialRoomViewState: RoomViewState = {
   question: null,
   rawQuestion: null,
   answerResult: null,
-  lootResult: null,
-  lootOffered: false,
-  rankBeforeLoot: null,
+  machine: null,
   lobby: null,
   leaderboard: null,
   feed: [],
@@ -96,10 +92,6 @@ export const initialRoomViewState: RoomViewState = {
 
 const FEED_LIMIT = 6;
 
-function isLootResult(value: unknown): value is LootResultData {
-  return typeof value === "object" && value !== null && "pickedSlot" in value;
-}
-
 /** The question as the quiz components show it: the same reading as in the normal player, with the answer key once it is known. */
 function readQuestion(raw: unknown, payload: QuestionPayload, answerKey?: Record<string, unknown> | null): QuestionPayload {
   const { id } = payload.question;
@@ -115,8 +107,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
   switch (message.type) {
     case "room.state": {
       const { data } = message;
-      const result = data.lastResult;
-      const lootResult = isLootResult(data.loot) ? data.loot : isLootResult(result) ? result : null;
+      const result = data.lastResult ?? null;
       return {
         ...next,
         phase: data.phase,
@@ -125,11 +116,10 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         endsAt: data.endsAt ?? null,
         pausedRemainingMs: data.pausedRemainingMs ?? null,
         me: data.me ?? state.me,
-        question: data.question ? readQuestion(data.question.question, data.question, result && !isLootResult(result) ? result.correctAnswer : null) : null,
+        question: data.question ? readQuestion(data.question.question, data.question, result?.correctAnswer) : null,
         rawQuestion: data.question?.question ?? null,
-        answerResult: result && !isLootResult(result) ? result : null,
-        lootResult,
-        lootOffered: data.screen === "LOOT_PICK",
+        answerResult: result,
+        machine: data.machine ?? state.machine,
         countdownStartsAt: data.countdownStartsAt ?? state.countdownStartsAt,
         ended: data.ended ?? state.ended,
         lobby: data.lobby ?? state.lobby,
@@ -160,7 +150,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "round":
       return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
-      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null, lootResult: null, lootOffered: false };
+      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null };
     case "answer.result": {
       const { data } = message;
       const index = state.question?.index;
@@ -170,14 +160,11 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         answerResult: data,
         question: state.question && data.correctAnswer ? readQuestion(state.rawQuestion, state.question, data.correctAnswer) : state.question,
         round: data.round ?? state.round,
-        screen: data.correct ? state.screen : "EXPLAIN",
+        // Every answer shows its result until the student moves on: the server is on EXPLAIN too.
+        screen: "EXPLAIN",
         marks: index === undefined ? state.marks : { ...state.marks, [index]: data.correct ? "ok" : "wrong" },
       };
     }
-    case "loot.offer":
-      return { ...next, screen: "LOOT_PICK", lootOffered: true };
-    case "loot.result":
-      return { ...next, screen: "LOOT_RESULT", lootResult: message.data, me: message.data.me, lootOffered: false, rankBeforeLoot: state.me?.rank ?? null };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":
@@ -194,16 +181,13 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
   }
 }
 
-/** Every screen the student client can show; the 08-12 hack screens are a later batch and fall back to "WAITING". */
+/** Every screen the Tường Lửa student client can show. QUESTION also shows the result of the answer, until the student moves on. */
 export type HackScreenId =
   | "JOIN"
   | "LOBBY"
   | "COUNTDOWN"
+  | "MACHINE"
   | "QUESTION"
-  | "WRONG"
-  | "LOOT"
-  | "LOOT_OPEN"
-  | "LOOT_EMPTY"
   | "RECONNECT"
   | "TIME_UP"
   | "RESULT"
@@ -220,17 +204,11 @@ export function selectHackScreen(state: RoomViewState): HackScreenId {
       return "LOBBY";
     case "COUNTDOWN":
       return "COUNTDOWN";
+    case "PLAYING":
+      return state.machine ? "MACHINE" : "LOADING";
     case "QUESTION":
-      return state.question ? "QUESTION" : "LOADING";
     case "EXPLAIN":
-      return state.answerResult ? "WRONG" : "LOADING";
-    case "LOOT_PICK":
-      return "LOOT";
-    case "LOOT_RESULT": {
-      const picked = state.lootResult?.slots[state.lootResult.pickedSlot];
-      if (!picked) return "LOADING";
-      return picked.kind === "EMPTY" ? "LOOT_EMPTY" : "LOOT_OPEN";
-    }
+      return state.question ? "QUESTION" : "LOADING";
     case "DONE_WAITING":
       return "WAITING";
     default:

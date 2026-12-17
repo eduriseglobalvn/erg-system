@@ -1,7 +1,7 @@
 // Terminal-hacker palette for the Hack game. Taken 1:1 from wayground/design/*.dc.html; only the
 // game routes use it (see hack-theme.tsx). Hard-coded hex lives here on purpose: the design-token
 // baseline counts this file and nothing else in features/games.
-export const HACK_GAME_DISPLAY_NAME = "ERG Hack";
+export const HACK_GAME_DISPLAY_NAME = "Tường Lửa";
 
 export const hk = {
   color: {

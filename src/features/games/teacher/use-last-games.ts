@@ -13,7 +13,7 @@ export function useCanHostGames() {
   return evaluatePermission({ permission: "lms.games.host", grantedPermissions: auth.session?.permissions, deniedPermissions: auth.session?.deniedPermissions });
 }
 
-/** "ERG Hack · 7A2 · 18/11", or "Chưa chơi". */
+/** "Tường Lửa · 7A2 · 18/11", or "Chưa chơi". */
 export function describeLastGame(lastGame: GameSource["lastGame"]): string {
   if (!lastGame) return "Chưa chơi";
   const day = formatDateVi(lastGame.endedAt).slice(0, 5); // dd/MM of dd/MM/yyyy

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Question } from "@/domain/quiz/types";
-import { QuestionCard } from "@/features/games/climb/ui/question-card";
+import { QuestionCard } from "@/features/games/ui/question-card";
 
 const question = {
   id: "q1", kind: "true_false", title: "Byte lớn hơn bit?", points: 1,
@@ -12,13 +12,17 @@ const question = {
 
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 
-describe("a climb question in the homework player", () => {
+const copy = { START: { title: "Xuất phát", hint: "Mỗi game tự ghi gợi ý" } };
+
+describe("a game question in the homework player", () => {
   it("checks with Kết quả, not with the first tap, and moves on by hand", () => {
     const onSubmit = vi.fn();
     const onNext = vi.fn();
-    const props = { kind: "START" as const, total: 3, question, locked: false, onSubmit, onNext };
+    const props = { kind: "START" as const, copy, total: 3, question, locked: false, onSubmit, onNext };
     const { rerender } = render(<QuestionCard {...props} marks={[]} outcome={null} />);
     expect(screen.queryByRole("button", { name: "Thoát" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Xuất phát" })).toBeInTheDocument();
+    expect(screen.getByText("Mỗi game tự ghi gợi ý")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kết quả" })).toBeDisabled();
 
     fireEvent.keyDown(window, { key: "1" });
