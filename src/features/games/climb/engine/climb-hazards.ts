@@ -14,12 +14,12 @@ export type Hazard =
   /** Snowman, statue... Only the ball hurts, not the one who throws it. */
   | (Spot & { kind: "thrower"; facing: 1 | -1; phase?: number });
 
-export const BEAM = { off: 1.3, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
-export const THROWER = { period: 3.2, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
+export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
+export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
 const FENCE = { half: 46, height: 58 } as const;
 const SAW_RADIUS = 38;
 const BALL_RADIUS = 16;
-const BODY = { half: 20, foot: 5, head: 92 } as const;
+const BODY = { half: 17, foot: 5, head: 78 } as const;
 
 const cycle = (time: number, period: number, phase = 0) => (((time + phase) % period) + period) % period;
 
@@ -79,7 +79,7 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
   }
 }
 
-const CRACK = { holds: 0.9, gone: 3 } as const;
+const CRACK = { holds: 0.7, gone: 3 } as const;
 
 /** State of a cracked ledge, by the seconds since somebody stepped on it. */
 export function crackState(since: number | undefined): "whole" | "shaking" | "gone" {

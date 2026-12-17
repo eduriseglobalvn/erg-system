@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLIMB_MAPS } from "@/features/games/climb/engine/climb-level";
+import { CLIMB_MAPS, stageTempo } from "@/features/games/climb/engine/climb-level";
 import { CLIMB, createClimber, platformX, stepClimber, type ClimbInput, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 const still: ClimbInput = { left: false, right: false, jump: false };
@@ -85,5 +85,16 @@ describe("stepClimber", () => {
       const reach = (from.move?.range ?? 0) + (to.move?.range ?? 0) + from.half + to.half;
       expect(Math.abs(to.x - from.x) - reach, `ledge ${i} is too far`).toBeLessThan(airTime * CLIMB.runSpeed * 0.85);
     }
+  });
+
+  it("speeds obstacles up on each stage, up to a cap", () => {
+    expect(stageTempo(0)).toBe(1);
+    expect(stageTempo(2)).toBeGreaterThan(stageTempo(1));
+    expect(stageTempo(50)).toBe(1.6);
+  });
+
+  it("adds small steps for a run to the side where spread ledges are too far apart", () => {
+    const steps = Object.values(CLIMB_MAPS).flatMap(({ path }) => path.filter((p, i) => i > 0 && p.h === path[i - 1].h));
+    expect(steps.length).toBeGreaterThan(0);
   });
 });

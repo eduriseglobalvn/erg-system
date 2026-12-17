@@ -33,11 +33,11 @@ export type Climber = {
 export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean };
 
 export const CLIMB = {
-  worldWidth: 1280,
+  worldWidth: 2600,
   edge: 40,
-  runSpeed: 370,
-  groundAccel: 3400,
-  airAccel: 2300,
+  runSpeed: 470,
+  groundAccel: 4300,
+  airAccel: 2900,
   gravity: 2600,
   jumpSpeed: 1080,
   /** The second jump, as a share of the first: together they clear two ledges, never three. */
