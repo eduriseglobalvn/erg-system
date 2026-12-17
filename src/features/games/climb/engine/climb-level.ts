@@ -157,13 +157,42 @@ const FOREST_MAP: ClimbMap = {
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
 const widenHazard = (hazard: Hazard): Hazard => ("to" in hazard ? { ...hazard, x: widenX(hazard.x), to: { ...hazard.to, x: widenX(hazard.to.x) } } : { ...hazard, x: widenX(hazard.x) });
+/** Widest gap, edge to edge, left between two ledges when the map is spread out. */
+const STEP_GAP = 180;
+
+/** Spread ledges leave gaps too wide to jump: fill them with small steps at the lower ledge's height, a run to the side. */
+function withSteps(path: readonly LevelPlatform[]): LevelPlatform[] {
+  const out: LevelPlatform[] = [path[0]];
+  for (const to of path.slice(1)) {
+    const from = out[out.length - 1];
+    const side = Math.sign(to.x - from.x);
+    const start = from.half + (from.move?.range ?? 0);
+    const gap = Math.abs(to.x - from.x) - start - to.half - (to.move?.range ?? 0);
+    const steps = Math.max(0, Math.ceil((gap - STEP_GAP) / (STEP_GAP + 2 * HALF["ledge-small"])));
+    const space = (gap - steps * 2 * HALF["ledge-small"]) / (steps + 1);
+    for (let i = 1; i <= steps; i += 1) out.push(at("ledge-small", from.x + side * (start + i * space + (2 * i - 1) * HALF["ledge-small"]), from.h));
+    out.push(to);
+  }
+  return out;
+}
+
 const widen = (map: ClimbMap): ClimbMap => ({
   ...map,
   // The summit keeps its old distance from the ledge below: it is higher than a normal step, so a wider gap would be out of reach.
-  path: map.path.map((platform, i) => ({ ...platform, x: platform.art === "summit" ? widenX(map.path[i - 1].x) + platform.x - map.path[i - 1].x : widenX(platform.x) })),
+  path: withSteps(
+    map.path.map((platform, i) => ({
+      ...platform,
+      half: platform.art === "ground" ? platform.half * WIDEN : platform.half,
+      x: platform.art === "summit" ? widenX(map.path[i - 1].x) + platform.x - map.path[i - 1].x : widenX(platform.x),
+    })),
+  ),
   side: map.side.map((platform) => ({ ...platform, x: widenX(platform.x) })),
   hazards: map.hazards.map(widenHazard),
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
 });
 
 export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP) };
+
+/** How much faster the obstacles move on each stage after the first, up to `max`. */
+export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;
+export const stageTempo = (stage: number) => Math.min(STAGE_TEMPO.max, 1 + Math.max(0, stage) * STAGE_TEMPO.step);

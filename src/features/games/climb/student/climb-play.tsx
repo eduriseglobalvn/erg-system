@@ -113,7 +113,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
         onHearts: (hearts, shield) => setLife({ hearts, shield }),
         onRope: setRope,
       },
-      setup,
+      { ...setup, stage },
     );
     return started;
   });
