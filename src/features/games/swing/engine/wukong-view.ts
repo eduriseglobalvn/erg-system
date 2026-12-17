@@ -1,15 +1,16 @@
-// Draws the orangutan from its parts: a trunk, a head with nine turns, and arms and legs that bend like cloth along their bones.
+// Draws Sun Wukong from his parts: a trunk, a head with nine turns, arms and legs that bend along their bones, and what flies after him.
 import type * as Phaser from "phaser";
 
-import art from "@/features/games/swing/assets/orang.json";
+import art from "@/features/games/swing/assets/wukong.json";
 import { surfaceAt } from "@/features/games/swing/engine/swing-map";
+import { Streamer } from "@/features/games/swing/engine/streamer";
 import { BODY, isHolding, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
 
 /** The pictures have two pixels for one game pixel. */
 const SCALE = 0.5;
 const SEGMENTS = 26;
 /** The palm lies this far past the wrist, the sole this far past the ankle. */
-const PALM = 14;
+const PALM = 12;
 const SOLE = 12;
 /** Elbows, knees and wrists are rounded over this many game pixels to each side. */
 const ROUND = 30;
@@ -20,14 +21,17 @@ const TURN_AT = 24;
 /** From the hip to where a foot looks for the wall, and how far it may be left behind before it steps. */
 const FOOT = { x: 24, down: 62, step: 30, reach: 80 } as const;
 /** Arms and legs lie behind the back: a little darker, so the body stands out. */
-const LIMB_SHADE = 0xe2d2cc;
+const LIMB_SHADE = 0xeee4e0;
 const GRIPS = ["open", "half", "grip"] as const;
 const FRAMES = art.head.frames;
 
-export const ORANG_PARTS: readonly string[] = [
+export const WUKONG_PARTS: readonly string[] = [
   "trunk",
   "leg-l",
   "leg-r",
+  "scarf",
+  "tail",
+  "feather",
   ...GRIPS.flatMap((grip) => [`arm-l-${grip}`, `arm-r-${grip}`]),
   ...Array.from({ length: FRAMES }, (_, index) => `head-${index}`),
 ];
@@ -82,12 +86,15 @@ function joint(a: Vec, b: Vec, first: number, second: number, bend: number): Vec
   return { x: a.x + way.x * along - way.y * off, y: a.y + way.y * along + way.x * off };
 }
 
-export class OrangView {
+export class WukongView {
   private readonly trunk: Phaser.GameObjects.Image;
   /** Two neighbouring turns of the head; the upper one fades in while the head turns. */
   private readonly heads: readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
   private readonly arms: { left: Limb; right: Limb };
   private readonly legs: { left: Limb; right: Limb };
+  private readonly scarf: readonly Streamer[];
+  private readonly tail: Streamer;
+  private readonly feathers: readonly Streamer[];
   private readonly grips = { left: 0, right: 0 };
   private readonly feet: { left: Foot; right: Foot } = { left: { x: 0, y: 0, planted: null }, right: { x: 0, y: 0, planted: null } };
   private readonly tilt = new Spring(130, 15);
@@ -112,6 +119,9 @@ export class OrangView {
     this.trunk = scene.add.image(0, 0, "trunk").setOrigin(art.trunk.ox / art.trunk.w, art.trunk.oy / art.trunk.h).setDepth(depth + 0.2);
     const head = (at: number) => scene.add.image(0, 0, "head-0").setScale(SCALE).setOrigin(art.head.ox / art.head.w, art.head.oy / art.head.h).setDepth(at);
     this.heads = [head(depth + 0.3), head(depth + 0.31)];
+    this.tail = new Streamer(scene, "tail", depth + 0.22, { length: art.lengths.tail * 0.9, air: 1.4, wave: 0.28 });
+    this.scarf = [-1, 1].map((side) => new Streamer(scene, "scarf", depth + 0.24, { length: art.lengths.scarf * (side < 0 ? 0.86 : 0.7), air: 2.6, wave: 0.34, phase: side * 1.3 }));
+    this.feathers = [-1, 1].map((side) => new Streamer(scene, "feather", depth + 0.28, { length: art.lengths.feather * 0.8, air: 1.1, wave: 0.1, phase: side, fromTip: true }));
   }
 
   /** Bends a strip from `root` to `end`; the hand or foot goes on from there in the direction `tip`. What lies before the root stays inside the body. */
@@ -161,7 +171,8 @@ export class OrangView {
     this.trunk.setPosition(middle.x, middle.y).setRotation(tilt).setScale(SCALE / stretch, SCALE * stretch);
 
     this.core = onBody(0, art.hip.y * 0.5);
-    this.head(onBody(0, art.neck), climber, aim, tilt, seconds);
+    const lean = this.head(onBody(0, art.neck), climber, aim, tilt, seconds);
+    this.fly(onBody, onBody(0, art.neck), tilt, lean, seconds);
     this.arm("left", climber.left, onBody(-art.shoulder, 0), -1, seconds);
     this.arm("right", climber.right, onBody(art.shoulder, 0), 1, seconds);
 
@@ -171,7 +182,7 @@ export class OrangView {
     this.placed = true;
   }
 
-  private head(neck: Vec, climber: Climber, aim: { x: number; h: number } | null, tilt: number, seconds: number) {
+  private head(neck: Vec, climber: Climber, aim: { x: number; h: number } | null, tilt: number, seconds: number): number {
     const dx = aim ? aim.x - climber.x : 0;
     const dy = aim ? aim.h - climber.h - 50 : 0;
     if (Math.abs(dx) > TURN_AT) this.side = Math.sign(dx);
@@ -184,14 +195,36 @@ export class OrangView {
 
     const up = clamp(Math.atan2(dy, Math.max(90, Math.abs(dx))), -0.5, 0.6);
     const nod = this.nod.follow(-up * this.side * 0.4 + clamp(climber.vx * 0.0003, -0.15, 0.15), seconds);
+    const lean = tilt * 0.5 + nod;
     const frame = Math.min(FRAMES - 2, Math.floor(this.turn));
     for (const [index, head] of this.heads.entries()) {
-      head.setTexture(`head-${frame + index}`).setPosition(neck.x, neck.y).setRotation(tilt * 0.5 + nod);
+      head.setTexture(`head-${frame + index}`).setPosition(neck.x, neck.y).setRotation(lean);
     }
     const part = this.turn - frame;
     // The lower picture stays whole until the upper one covers it, so the rock never shines through.
     this.heads[0].setAlpha(Math.min(1, (1 - part) * 2));
     this.heads[1].setAlpha(Math.min(1, part * 2));
+    return lean;
+  }
+
+  /** Scarf, tail and feathers: each starts on the body and comes after it. */
+  private fly(onBody: (x: number, y: number) => Vec, neck: Vec, tilt: number, lean: number, seconds: number) {
+    // Blown a little to the side he turns his back to.
+    for (const [index, scarf] of this.scarf.entries()) scarf.update(onBody(index ? 4 : -4, art.knot), seconds, (t) => ({ x: -this.side * (index ? 0.15 : 0.55) * (0.5 + t), y: 1 - 0.3 * t }));
+    const turning = (v: Vec, angle: number): Vec => ({ x: v.x * Math.cos(angle) - v.y * Math.sin(angle), y: v.x * Math.sin(angle) + v.y * Math.cos(angle) });
+    // The tail comes out from under the belt, swings out and curls up at its end.
+    this.tail.update(onBody(0, art.tail), seconds, (t) => {
+      const angle = 1.15 - 3 * t * t;
+      return turning({ x: -this.side * Math.cos(angle), y: Math.sin(angle) }, tilt);
+    });
+    const turned = (this.turn - (FRAMES - 1) / 2) / ((FRAMES - 1) / 2);
+    const open = 1 - Math.abs(turned);
+    for (const [index, feather] of this.feathers.entries()) {
+      const side = index ? 1 : -1;
+      const root = turning({ x: side * (3 + 10 * open) + turned * 12, y: -44 }, lean);
+      // Up from the crown, then over to the back of the head.
+      feather.update({ x: neck.x + root.x, y: neck.y + root.y }, seconds, (t) => turning({ x: side * (0.16 + 0.75 * open * t) - turned * 1.5 * t, y: -1 + 0.75 * t }, lean));
+    }
   }
 
   private arm(name: "left" | "right", hand: Hand, shoulder: Vec, side: number, seconds: number) {

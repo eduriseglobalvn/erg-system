@@ -1,5 +1,5 @@
-"""Canh mau game Du vach: duoi uoi leo vach da bien luc hoang hon. blender -b --factory-startup --python scene.py -- <out> <scale%> <samples> <viec,>
-viec: bg (nen), body (duoi uoi can canh), hoac ten the trong POSES. Moi lan chay mot viec: GPU 4 GB hay loi khi gop. Dung lai ham cua ../climb/scene.py. 1 don vi = 100 px game."""
+"""Canh mau game Du vach: Ton Ngo Khong leo vach da bien luc hoang hon. blender -b --factory-startup --python scene.py -- <out> <scale%> <samples> <viec,>
+viec: bg (nen), cliff (vach khong nguoi), body (Ton Ngo Khong can canh), hoac ten the trong POSES. Moi lan chay mot viec: GPU 4 GB hay loi khi gop. Dung lai ham cua ../climb/scene.py. 1 don vi = 100 px game."""
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); ARG = sys.argv[sys.argv.index('--') + 1:]; JOBS = ARG[3].split(',')
 sys.argv = ['x', '--', ARG[0], ARG[1], ARG[2], 'none']
@@ -68,7 +68,7 @@ def mass(c, rad, seed, size=.8, core=1.7):
     return out
 
 
-# ---------- duoi uoi ----------
+# ---------- Ton Ngo Khong ----------
 def two_bone(a, b, l1, l2, pole):
     """Diem khuyu / goi khi biet hai dau va do dai hai doan xuong."""
     a, b = Vector(a), Vector(b); d = b - a; n = min(d.length, (l1 + l2) * .999); u = d.normalized(); x = (l1 * l1 - l2 * l2 + n * n) / (2 * n)
@@ -76,7 +76,7 @@ def two_bone(a, b, l1, l2, pole):
 
 
 from mathutils import Euler
-exec(compile(open(os.path.join(HERE, 'orang.py'), encoding='utf8').read(), 'orang.py', 'exec'))
+exec(compile(open(os.path.join(HERE, 'wukong.py'), encoding='utf8').read(), 'wukong.py', 'exec'))
 
 
 # ---------- canh ----------
@@ -131,13 +131,14 @@ def stage(cx=6.4, cz=3.6, width=12.8):
 
 h_ = lambda k, dz=-.22: (H[k][0], -.08, H[k][1] + dz)  # co tay thap hon cho nam
 POSES = {
-    'main': lambda: orang((4.1, -.5, 2.75), -6, (h_('a'), (5.1, -.45, 4.05)), ((3.75, -.25, 2.0), (4.5, -.35, 2.02)), look=(98, 4), grip=(True, False)),
-    'hang': lambda: orang((4.4, -.5, 2.95), 0, (h_('a'), h_('b')), ((3.95, -.25, 2.25), (4.85, -.25, 2.3)), look=(0, 25)),
-    'swing': lambda: orang((7.35, -.3, 3.95), -30, ((6.45, -.05, 5.98), (8.2, -.25, 4.9)), ((7.65, -.4, 3.2), (8.15, -.3, 3.4)), look=(98, 2), grip=(True, False)),
-    'jump': lambda: orang((7.1, -.4, 2.7), 24, ((7.75, -.35, 4.85), (8.65, -.3, 4.35)), ((6.35, -.55, 2.25), (6.75, -.3, 1.95)), look=(95, 6), grip=(False, False)),
-    'fall': lambda: orang((7.3, -.4, 3.8), -58, ((5.35, -.5, 4.15), (6.25, -.45, 5.35)), ((8.1, -.6, 3.45), (8.05, -.4, 4.25)), look=(-98, 4), grip=(False, False)),
+    'main': lambda: wukong((4.1, -.5, 2.75), -6, (h_('a'), (5.1, -.45, 4.05)), ((3.75, -.25, 2.0), (4.5, -.35, 2.02)), look=(98, 4), grip=(True, False)),
+    'hang': lambda: wukong((4.4, -.5, 2.95), 0, (h_('a'), h_('b')), ((3.95, -.25, 2.25), (4.85, -.25, 2.3)), look=(0, 25)),
+    'swing': lambda: wukong((7.35, -.3, 3.95), -30, ((6.45, -.05, 5.98), (8.2, -.25, 4.9)), ((7.65, -.4, 3.2), (8.15, -.3, 3.4)), look=(98, 2), grip=(True, False)),
+    'jump': lambda: wukong((7.1, -.4, 2.7), 24, ((7.75, -.35, 4.85), (8.65, -.3, 4.35)), ((6.35, -.55, 2.25), (6.75, -.3, 1.95)), look=(95, 6), grip=(False, False)),
+    'fall': lambda: wukong((7.3, -.4, 3.8), -58, ((5.35, -.5, 4.15), (6.25, -.45, 5.35)), ((8.1, -.6, 3.45), (8.05, -.4, 4.25)), look=(-98, 4), grip=(False, False)),
 }
 if 'bg' in JOBS: sea_backdrop()
+if 'cliff' in JOBS: coll('stage'); stage(); cliff(); shoot('cliff', True)
 for n in JOBS:
     if n in POSES: coll('stage'); stage(); cliff(); coll(n); POSES[n](); shoot(n, True)
 if 'body' in JOBS: coll('body'); stage(4.4, 3.3, 6.6); POSES['main'](); shoot('body', True)

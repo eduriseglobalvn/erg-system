@@ -1,7 +1,7 @@
 // Draws one climb with Phaser. Knows nothing about React or the LMS: controls in, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { ORANG_PARTS, OrangView } from "@/features/games/swing/engine/orang-view";
+import { WUKONG_PARTS, WukongView } from "@/features/games/swing/engine/wukong-view";
 import type { SwingControls } from "@/features/games/swing/engine/swing-controls";
 import { PIXELS_PER_METER, SUMMIT_METERS, WORLD, type Point } from "@/features/games/swing/engine/swing-map";
 import { STEP, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
@@ -21,7 +21,7 @@ export type SwingEvents = {
 
 /** The whole view is this high; a narrow screen shows more height instead of less width. */
 const VIEW = { height: 720, minWidth: 900 } as const;
-const DEPTH = { sky: 0, sea: 1, cliff: 2, orang: 3, water: 4, splash: 5, ring: 6 } as const;
+const DEPTH = { sky: 0, sea: 1, cliff: 2, climber: 3, water: 4, splash: 5, ring: 6 } as const;
 /** Share of the climb the mountains far away take part in. */
 const SEA_PARALLAX = 0.05;
 /** Longer frames are cut: after a hidden tab the climb goes on where it was. */
@@ -43,7 +43,7 @@ const between = (from: Climber, to: Climber, share: number): Climber => ({
 
 export class SwingScene extends Phaser.Scene {
   readonly run = new SwingRun();
-  private orang!: OrangView;
+  private wukong!: WukongView;
   private dusk!: Phaser.GameObjects.Image;
   private night!: Phaser.GameObjects.Image;
   private sea!: Phaser.GameObjects.Image;
@@ -67,7 +67,7 @@ export class SwingScene extends Phaser.Scene {
 
   preload() {
     for (let i = 0; i < WORLD.tiles; i += 1) this.load.image(`cliff-${i}`, url(`cliff-${i}`));
-    for (const part of ORANG_PARTS) this.load.image(part, url(part));
+    for (const part of WUKONG_PARTS) this.load.image(part, url(part));
     for (const picture of ["dusk", "night", "sea"]) this.load.image(picture, url(picture));
   }
 
@@ -79,7 +79,7 @@ export class SwingScene extends Phaser.Scene {
       this.add.image(0, -(WORLD.bottom + i * WORLD.tileHeight), `cliff-${i}`).setOrigin(0, 1).setDisplaySize(WORLD.width, WORLD.tileHeight).setDepth(DEPTH.cliff);
     }
     this.water();
-    this.orang = new OrangView(this, DEPTH.orang);
+    this.wukong = new WukongView(this, DEPTH.climber);
     this.rings = [0, 1].map(() => this.add.circle(0, 0, 30).setStrokeStyle(2.5, 0xffffff, 0.9).setDepth(DEPTH.ring).setVisible(false));
     this.before = this.run.climber;
     this.view = this.wantedView();
@@ -191,7 +191,7 @@ export class SwingScene extends Phaser.Scene {
     this.sea.setPosition(view.x, top + viewHeight + climbed * SUMMIT_METERS * PIXELS_PER_METER * SEA_PARALLAX).setScale(viewWidth / this.sea.width);
     for (const [index, wave] of this.waves.entries()) wave.tilePositionX += seconds * (index ? -14 : 22);
 
-    this.orang.update(climber, run.phase === "climb" ? this.aim() : null, seconds);
+    this.wukong.update(climber, run.phase === "climb" ? this.aim() : null, seconds);
     for (const [index, ring] of this.rings.entries()) {
       const hand = index ? climber.right : climber.left;
       ring.setVisible(run.phase === "grab").setPosition(hand.x, -hand.h).setScale(1 + 0.12 * Math.sin(this.time.now / 180));

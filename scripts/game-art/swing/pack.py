@@ -18,7 +18,7 @@ if kind == 'person':
     read = lambda n: (Image.open(f'{src}/{n}.png'), json.load(open(f'{src}/{n}.json'))); solid = lambda i: i.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox()
     def around(boxes, pad=4): return min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad, max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
     im, t = read('trunk'); box = around([solid(im)]); save(im, box, 'trunk'); mx, my = (t['shoulder'][0][0] + t['shoulder'][1][0]) / 2, t['shoulder'][0][1]
-    art['trunk'] = dict(w=um(box[2] - box[0]), h=um(box[3] - box[1]), ox=um(mx - box[0]), oy=um(my - box[1])); art['shoulder'] = um(t['shoulder'][1][0] - mx); art['hip'] = dict(x=um(t['hip'][1][0] - mx), y=um(t['hip'][0][1] - my)); art['neck'] = um(t['neck'][1] - my)
+    art['trunk'] = dict(w=um(box[2] - box[0]), h=um(box[3] - box[1]), ox=um(mx - box[0]), oy=um(my - box[1])); art['shoulder'] = um(t['shoulder'][1][0] - mx); art['hip'] = dict(x=um(t['hip'][1][0] - mx), y=um(t['hip'][0][1] - my)); art.update({n: um(t[n][1] - my) for n in ('neck', 'knot', 'tail')})
     heads = []  # (anh da cat theo o quanh co, goc quay)
     for n in ('heads-0', 'heads-1'):
         im, j = read(n); heads += [(im.crop((round(x - 190), round(y - 360), round(x + 190), round(y + 120))), a) for (x, y), a in zip(j['neck'], j['turns'])]
@@ -29,7 +29,10 @@ if kind == 'person':
         for (im, _), n in zip(got, names):
             for x, d in zip(j['x'], 'lr'): save(im, (x - R, y0, x + R, y1), n.format(d))
         art[job] = dict(h=um(y1 - y0), root=um(j['root'] - y0), mid=um(j['mid'] - y0), end=um(j['end'] - y0))  # tinh tu mep tren cua dai anh
-    json.dump(art, open(f'{out}/orang.json', 'w', newline='\n'), indent=2); print(art)
+    im, j = read('streamers'); art['lengths'] = {}
+    for (x, y), name, R, up in zip(j['at'], ('scarf', 'tail', 'feather'), (48, 48, 30), (0, 0, 1)):  # cac dai bay: cat sat tu goc toi ngon
+        strip = im.crop((round(x - R), 0, round(x + R), im.height)); b = solid(strip); y0, y1 = (b[1], y) if up else (y, b[3]); save(strip, (0, y0, 2 * R, y1), name); art['lengths'][name] = um(y1 - y0)
+    json.dump(art, open(f'{out}/wukong.json', 'w', newline='\n'), indent=2); print(art)
     b = Image.open(f'{src}/../of/bg.png') if os.path.exists(f'{src}/../of/bg.png') else None
     if b: x = b.getbbox(); b.crop((0, x[1], b.width, b.height)).save(f'{out}/sea.webp', quality=85, method=6)
 if kind == 'sky':  # dai troi tu tren xuong: hoang hon do tu video, dem la cua minh

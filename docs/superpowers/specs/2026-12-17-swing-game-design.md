@@ -33,7 +33,7 @@ Chủ dự án chốt ngày 17/12: hình và giao diện phải giống video í
 | Màn hình gần như trống, không bảng thông tin | Nhảy hai lần |
 | Rơi là mất độ cao thật | Map 100 m |
 
-**Khác video, có chủ ý:** người leo là đười ươi tự dựng (chủ dự án đổi ngày 17/12 sau khi duyệt, vì ngại bản quyền của nhân vật gốc), bố cục đá là map riêng (có xích và mỏ neo tàu đắm), không dùng tên, logo, âm thanh. Lý do: đó là tài sản của game gốc. Thêm ba trái tim và độ cao dạng chữ trắng nhỏ, vì luật 3 tim cần nhìn thấy.
+**Khác video, có chủ ý:** người leo là Tôn Ngộ Không tự dựng (chủ dự án đổi ngày 17/12 sau khi duyệt, vì ngại bản quyền của nhân vật gốc; hình tượng Tây Du Ký là của chung, tạo hình của mình), bố cục đá là map riêng (có xích và mỏ neo tàu đắm), không dùng tên, logo, âm thanh. Lý do: đó là tài sản của game gốc. Thêm ba trái tim và độ cao dạng chữ trắng nhỏ, vì luật 3 tim cần nhìn thấy.
 
 ## 3. Cách chơi
 
