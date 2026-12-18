@@ -5,7 +5,7 @@ export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" |
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud";
 
 export type ClimbMap = {
   id: MapId;
@@ -251,6 +251,51 @@ const STORM_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of sky islands in three towers, with clouds between them: the white ones melt under the feet, the pink ones throw upwards. Birds cross the gaps. */
+const CLOUD_MAP: ClimbMap = {
+  id: "cloud",
+  crack: { holds: 1.5, gone: 2.5 },
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 440, 130),
+    at("ledge-small", 300, 260),
+    at("ledge-crack", 400, 390, { cracks: true }),
+    at("ledge-small", 290, 520),
+    at("ledge-crack", 390, 650, { cracks: true }),
+    at("ledge-lamp", 280, 780),
+    at("ledge-crack", 480, 910, { cracks: true }),
+    at("ledge-bounce", 680, 1040, { bouncy: true }),
+    at("ledge-small", 880, 1170),
+    at("ledge-mid", 980, 1300),
+    at("ledge-crack", 880, 1430, { cracks: true }),
+    at("ledge-wide", 1000, 1560),
+    at("bridge", 800, 1690, { move: { range: 50, period: 5 } }),
+    at("ledge-bounce", 640, 1820, { bouncy: true }),
+    at("ledge-crack", 520, 1950, { cracks: true }),
+    at("ledge-small", 700, 2080),
+    at("ledge-mid", 600, 2210),
+    at("ledge-lamp", 500, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 80, 520), at("ledge-small", 1205, 1300), at("ledge-small", 80, 2080)],
+  hazards: [
+    { kind: "thrower", x: 80, h: 520, facing: 1 },
+    { kind: "fence", x: 280, h: 780 },
+    { kind: "saw", x: 380, h: 1060, to: { x: 590, h: 1060 }, period: 3.6 },
+    { kind: "beam", x: 980, h: 1300 },
+    { kind: "thrower", x: 1205, h: 1300, facing: -1, phase: 1.6 },
+    { kind: "fence", x: 1040, h: 1560 },
+    { kind: "saw", x: 740, h: 1840, to: { x: 960, h: 1840 }, period: 3.4 },
+    { kind: "saw", x: 490, h: 2100, to: { x: 570, h: 2100 }, period: 2.6 },
+    { kind: "thrower", x: 80, h: 2080, facing: 1 },
+    { kind: "fence", x: 500, h: 2340 },
+  ],
+  hearts: [
+    { x: 390, h: 820 },
+    { x: 880, h: 1600 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -309,7 +354,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP) };
 
 /** How much faster the obstacles move on each stage after the first, up to `max`. */
 export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;

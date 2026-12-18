@@ -118,6 +118,16 @@ describe("stepClimber", () => {
     expect(apex).toBeLessThan(4 * 130);
   });
 
+  it("a springy cloud of the cloud map throws straight up onto the ledge three above it", () => {
+    const { path } = CLIMB_MAPS.cloud;
+    const pad = path.map((ledge) => ledge.bouncy).lastIndexOf(true);
+    const climber = createClimber(path[pad].x);
+    Object.assign(climber, { h: path[pad].h + 40, standingOn: null });
+    for (let i = 0; i < 120 && climber.standingOn === null; i += 1) stepClimber(climber, still, path, i / 60, 1 / 60);
+    expect(climber.standingOn).not.toBeNull();
+    expect(path[climber.standingOn!].h).toBe(path[pad].h + 3 * 130);
+  });
+
   it("is carried by a conveyor while standing on it", () => {
     const belt: Platform = { ...ground, belt: -140 };
     const climber = createClimber(640);
