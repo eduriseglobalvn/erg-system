@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; sno
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web" | "swamp";
 
 export type ClimbMap = {
   id: MapId;
@@ -637,6 +637,51 @@ const WEB_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of swamp in slow meanders. Every other ledge is a raft of lily pads that sinks under the feet, so nobody rests where the next jump starts; mud bubbles pop on the firm ledges between. */
+const SWAMP_MAP: ClimbMap = {
+  id: "swamp",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 420, 130),
+    at("ledge-sink", 200, 260, { sinks: true }),
+    at("ledge-mid", 400, 390),
+    at("ledge-sink", 620, 520, { sinks: true }),
+    at("ledge-wide", 860, 650),
+    at("ledge-sink", 1090, 780, { sinks: true }),
+    at("ledge-mid", 900, 910),
+    at("ledge-crack", 690, 1040, { cracks: true }),
+    at("ledge-sink", 480, 1170, { sinks: true }),
+    at("ledge-lamp", 250, 1300),
+    at("ledge-sink", 450, 1430, { sinks: true }),
+    at("bridge", 660, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-wide", 900, 1690),
+    at("ledge-sink", 1100, 1820, { sinks: true }),
+    at("ledge-mid", 890, 1950),
+    at("ledge-sink", 680, 2080, { sinks: true }),
+    at("ledge-small", 470, 2210),
+    at("ledge-sink", 260, 2340, { sinks: true }),
+    at("summit", 700, 2500),
+  ],
+  side: [at("ledge-small", 1205, 430), at("ledge-small", 80, 1000), at("ledge-small", 1205, 2100)],
+  hazards: [
+    { kind: "mud", x: 400, h: 390 },
+    { kind: "thrower", x: 1205, h: 430, facing: -1 },
+    { kind: "boulder", x: 798, h: 688, to: { x: 922, h: 688 }, period: 3.4 },
+    { kind: "mud", x: 900, h: 910, phase: 1.2 },
+    { kind: "thrower", x: 80, h: 1000, facing: 1, phase: 1.6 },
+    { kind: "fence", x: 250, h: 1300 },
+    { kind: "mud", x: 860, h: 1690, phase: 0.6 },
+    { kind: "beam", x: 940, h: 1690 },
+    { kind: "mud", x: 890, h: 1950, phase: 2 },
+    { kind: "thrower", x: 1205, h: 2100, facing: -1 },
+    { kind: "saw", x: 575, h: 2110, to: { x: 575, h: 2330 }, period: 3 },
+  ],
+  hearts: [
+    { x: 690, h: 1210 },
+    { x: 470, h: 2380 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -697,7 +742,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP), swamp: widen(SWAMP_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;

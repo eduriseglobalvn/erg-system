@@ -237,6 +237,17 @@ it("the webs of the web map are never two ledges in a row, and no spider drops i
   for (const spider of spiders) expect(path.find((ledge) => ledge.h === spider.h - spider.drop - SPIDER.over && Math.abs(ledge.x - spider.x) < ledge.half)?.sticky, `spider at ${spider.h}`).toBeUndefined();
 });
 
+it("every other ledge of the swamp map sinks, and nothing stands on a ledge that does", () => {
+  const { path, hazards } = CLIMB_MAPS.swamp;
+  const sinking = path.filter((ledge) => ledge.sinks);
+  expect(sinking).toHaveLength(8);
+  expect(path.some((ledge, i) => ledge.sinks && path[i + 1].sinks)).toBe(false);
+  expect(sinking.every((ledge) => ledge.art === "ledge-sink")).toBe(true);
+  for (const hazard of hazards) expect(sinking.some((ledge) => ledge.h === hazard.h && Math.abs(ledge.x - hazard.x) < ledge.half), `${hazard.kind} at ${hazard.h}`).toBe(false);
+  // The summit is a higher step: a jump and a second one still reach it from a raft that is all the way down.
+  expect(160 + SINK.depth).toBeLessThan(2 * 130);
+});
+
 describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   const map = CLIMB_MAPS[id];
 
