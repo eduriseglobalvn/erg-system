@@ -4,15 +4,15 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { EggFigure, PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
-import { FIRST_PICK_TIER, PET_NAME_MAX, PET_SPECIES, petName, speciesName, tierOf, TIER_LABELS, warmthNac } from "@/features/elearning/student-pet/pet-model";
+import { eggArt, FIRST_PICK_TIER, PET_NAME_MAX, PET_SPECIES, petName, speciesName, tierOf, TIER_LABELS } from "@/features/elearning/student-pet/pet-model";
 
 type Props = { open: boolean; pet: StudentPet; saving: boolean; onClose: () => void; onChoose: (species: string | null, name: string | null) => void };
 
 function hatchSummary(pet: StudentPet): string {
   const stats = pet.hatchStats;
-  if (!stats) return `Trứng đã đủ ${warmthNac(pet.hatchWarmth)} nấc.`;
+  if (!stats) return `Bạn đã làm đúng đủ ${pet.hatchWarmth} câu.`;
   const average = stats.averageScore == null ? "" : `, điểm trung bình ${stats.averageScore.toLocaleString("vi-VN")}`;
   const early = stats.early > 0 ? `, ${stats.early} bài nộp sớm` : "";
   return `Bạn đã nộp đúng hạn ${stats.onTime} bài${average}${early}.`;
@@ -51,6 +51,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
           : `${hatchSummary(pet)} Mở trứng để biết bạn đồng hành là thú nào.`}
         actions={<ErgButton loading={saving} onClick={() => onChoose(null, name.trim() || null)}>Mở trứng</ErgButton>}
       >
+        {eggArt(pet) ? <Stack sx={{ alignItems: "center" }}><EggFigure egg={eggArt(pet)} size={120} hatching /></Stack> : null}
         {nameField}
       </ErgDialog>
     );
@@ -73,7 +74,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
 }
 
 /** After "Mở trứng": the species the server drew. */
-export function PetRevealDialog({ pet, onClose }: { pet: StudentPet; onClose: () => void }) {
+export function PetRevealDialog({ pet, onClose }: { pet: Pick<StudentPet, "species" | "name" | "stage">; onClose: () => void }) {
   const tier = tierOf(pet.species);
   return (
     <ErgDialog open onClose={onClose} title={`Bạn nhận được ${speciesName(pet.species).toLowerCase()}!`} actions={<ErgButton onClick={onClose}>Tuyệt vời</ErgButton>}>
