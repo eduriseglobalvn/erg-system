@@ -13,10 +13,10 @@ import { glassIconSx, glassToggleSx } from "@/features/games/teacher/host/host-s
 import { MAP_NAMES } from "@/features/games/climb/ui/map-names";
 import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teacher/room-settings";
 
-export type ClimbSettings = Pick<ClimbRoom, "mode" | "teamSize" | "map" | "minutes">;
+export type ClimbSettings = Pick<ClimbRoom, "mode" | "teamSize" | "minutes"> & { map?: MapId };
 
-/** Mode, length and first map of the match; open until the teacher starts it. */
-export function HostSettings({ settings, onChange }: { settings: ClimbSettings; onChange: (next: ClimbSettings) => void }) {
+/** Mode, length and (when the game has maps) first map of the match; open until the teacher starts it. */
+export function HostSettings({ settings, modes = Object.keys(MODES) as ClimbMode[], onChange }: { settings: ClimbSettings; modes?: readonly ClimbMode[]; onChange: (next: ClimbSettings) => void }) {
   const { mode, teamSize, map, minutes } = settings;
   const setMinutes = (next: number) => onChange({ ...settings, minutes: clampDuration(next) });
   return (
@@ -24,7 +24,7 @@ export function HostSettings({ settings, onChange }: { settings: ClimbSettings; 
       <Box>
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Chế độ chơi</Typography>
         <ToggleButtonGroup exclusive fullWidth size="small" aria-label="Chế độ chơi" value={mode} onChange={(_, next: ClimbMode | null) => next && onChange({ ...settings, mode: next })}>
-          {(Object.keys(MODES) as ClimbMode[]).map((id) => <ToggleButton key={id} value={id} sx={glassToggleSx}>{MODES[id].name}</ToggleButton>)}
+          {modes.map((id) => <ToggleButton key={id} value={id} sx={glassToggleSx}>{MODES[id].name}</ToggleButton>)}
         </ToggleButtonGroup>
         <Typography variant="caption" component="p" sx={{ mt: 0.5, minHeight: "3em" }}>{MODES[mode].hint}</Typography>
         {mode === "TEAM" && (
@@ -42,12 +42,12 @@ export function HostSettings({ settings, onChange }: { settings: ClimbSettings; 
         </Box>
         <Typography variant="caption" component="p">Hết giờ, trò chơi dừng và hiện top 5.</Typography>
       </Box>
-      <Box>
+      {map && <Box>
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Màn đầu tiên</Typography>
         <ToggleButtonGroup exclusive fullWidth size="small" aria-label="Màn đầu tiên" value={map} onChange={(_, next: MapId | null) => next && onChange({ ...settings, map: next })}>
           {(Object.keys(MAP_NAMES) as MapId[]).map((id) => <ToggleButton key={id} value={id} sx={glassToggleSx}>{MAP_NAMES[id]}</ToggleButton>)}
         </ToggleButtonGroup>
-      </Box>
+      </Box>}
     </Box>
   );
 }

@@ -44,7 +44,7 @@ export default function ClimbHostRoom({ roomId, room: summary }: { roomId: strin
         timeUp={!stopped}
         getRemainingMs={() => remainingMs(state, Date.now())}
         getCountdownMs={() => (state.countdownStartsAt ?? 0) - (Date.now() + state.clockOffsetMs)}
-        onSettings={({ mode, teamSize, minutes, map }) => command({ type: "host.settings", data: { mode, groupSize: mode === "TEAM" ? teamSize : 0, minutes, options: { map } } })}
+        onSettings={({ mode, teamSize, minutes, map }) => command({ type: "host.settings", data: { mode, groupSize: mode === "TEAM" ? teamSize : 0, minutes, options: map ? { map } : {} } })}
         onShuffle={() => command({ type: "host.shuffle", data: {} })}
         onMove={(playerId, team) => command({ type: "host.move", data: { playerId, team } })}
         onStart={() => command({ type: "host.start", data: {} })}
