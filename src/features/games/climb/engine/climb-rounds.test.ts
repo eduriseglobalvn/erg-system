@@ -21,9 +21,13 @@ describe("climb rounds", () => {
     expect(landingLedge(path, 500, 1)).toBe(4);
   });
 
-  it("never launches anybody onto a ledge that breaks", () => {
+  it("never launches anybody onto a ledge that breaks or fades away", () => {
     for (const { path } of Object.values(CLIMB_MAPS)) {
-      for (let target = 0; target <= 2500; target += 25) expect(path[landingLedge(path, target, 1)].cracks).toBeFalsy();
+      for (let target = 0; target <= 2500; target += 25) {
+        const { cracks, fades } = path[landingLedge(path, target, 1)];
+        expect(cracks).toBeFalsy();
+        expect(fades).toBeUndefined();
+      }
     }
   });
 });

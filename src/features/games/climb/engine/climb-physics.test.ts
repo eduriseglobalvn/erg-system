@@ -274,6 +274,37 @@ describe("stepClimber", () => {
     expect(lows.map((low) => gears.some((ledge) => ledge.h === low - 90))).toEqual([true, true]);
   });
 
+  it("a web slows the run, and the first jump in it only tears the feet free", () => {
+    const web: Platform = { ...ground, sticky: true };
+    const run = (ledge: Platform) => {
+      const climber = createClimber(300);
+      for (let i = 0; i < 60; i += 1) stepClimber(climber, { ...still, right: true }, [ledge], i / 60, 1 / 60);
+      return climber.vx;
+    };
+    expect(run(web)).toBeCloseTo(run(ground) * CLIMB.webRun);
+
+    const climber = createClimber(640);
+    const press = (jump: boolean, frame: number) => stepClimber(climber, { ...still, jump }, [web], frame / 60, 1 / 60);
+    expect(press(true, 0)).toMatchObject({ tore: true, jumped: false });
+    // Holding the button does not jump: it takes a second press.
+    for (let i = 1; i < 20; i += 1) expect(press(true, i).jumped).toBe(false);
+    expect(climber.standingOn).toBe(0);
+    press(false, 20);
+    expect(press(true, 21)).toMatchObject({ tore: false, jumped: true });
+    // Back in the web after the jump, the feet stick again.
+    for (let i = 22; i < 120 && climber.standingOn === null; i += 1) press(false, i);
+    expect(climber).toMatchObject({ standingOn: 0, torn: false });
+  });
+
+  it("the feet go down with a ledge that sinks", () => {
+    const ledge: Platform = { x: 640, h: 300, half: 100 };
+    const climber = createClimber(640);
+    Object.assign(climber, { h: 300 });
+    ledge.h = 280;
+    stepClimber(climber, still, [ledge], 0, 1 / 60);
+    expect(climber).toMatchObject({ standingOn: 0, h: 280 });
+  });
+
   it("swaps left and right for a dizzy climber", () => {
     expect(mirrored({ left: true, right: false, jump: true })).toEqual({ left: false, right: true, jump: true });
   });

@@ -1,14 +1,14 @@
 import type { CrackTiming, Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB, STILL, type Flow, type Platform } from "@/features/games/climb/engine/climb-physics";
 
-export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "ledge-moss" | "bridge" | "summit";
-/** `cracks`: breaks shortly after somebody steps on it, then grows back. `snowy`: snow hangs under it and falls on whoever bumps it from below. */
-export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; snowy?: boolean };
+export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "ledge-moss" | "ledge-web" | "ledge-sink" | "ledge-plate" | "ledge-ghost" | "bridge" | "summit";
+/** `cracks`: breaks shortly after somebody steps on it, then grows back. `snowy`: snow hangs under it and falls on whoever bumps it from below. `sinks`: goes down under the feet. `arrow`: a pressure plate, whose arrow flies to this side. `fades`: comes and goes, this many seconds ahead of the clock. */
+export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; snowy?: boolean; sinks?: boolean; arrow?: 1 | -1; fades?: number };
 
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web" | "swamp" | "pyramid" | "castle";
 
 export type ClimbMap = {
   id: MapId;
@@ -35,12 +35,12 @@ export type ClimbMap = {
 
 export const PIXELS_PER_METER = 25;
 
-const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, "ledge-moss": 115, bridge: 105, summit: 240 };
+const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, "ledge-moss": 115, "ledge-web": 115, "ledge-sink": 115, "ledge-plate": 115, "ledge-ghost": 115, bridge: 105, summit: 240 };
 
 /** Pixels per second of a conveyor: a third of a run. */
 const BELT = 140;
 
-const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy" | "snowy">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
+const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy" | "snowy" | "sticky" | "sinks" | "arrow" | "fades">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
 /** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. Snow hangs under the ledges that have the route, or a ledge a double jump below, right under them. */
 const SNOW_MAP: ClimbMap = {
@@ -591,6 +591,187 @@ const CLOCK_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of spider cave in long diagonals: three ledges one way, then back. Every third ledge or so is covered in web that holds the feet, and spiders drop on their threads over the plain ones between. */
+const WEB_MAP: ClimbMap = {
+  id: "web",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 860, 130),
+    at("ledge-web", 1080, 260, { sticky: true }),
+    at("ledge-lamp", 880, 390),
+    at("ledge-small", 660, 520),
+    at("ledge-web", 440, 650, { sticky: true }),
+    at("ledge-wide", 200, 780),
+    at("ledge-crack", 420, 910, { cracks: true }),
+    at("ledge-mid", 640, 1040),
+    at("ledge-web", 860, 1170, { sticky: true }),
+    at("ledge-lamp", 1090, 1300),
+    at("ledge-mid", 870, 1430),
+    at("bridge", 640, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-web", 420, 1690, { sticky: true }),
+    at("ledge-wide", 190, 1820),
+    at("ledge-web", 410, 1950, { sticky: true }),
+    at("ledge-small", 630, 2080),
+    at("ledge-crack", 850, 2210, { cracks: true }),
+    at("ledge-web", 1070, 2340, { sticky: true }),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 80, 560), at("ledge-small", 1205, 1040), at("ledge-small", 80, 2110)],
+  // A spider hangs 200 px over its ledge and comes down to the chest: 390 + 45 + 200.
+  hazards: [
+    { kind: "spider", x: 880, h: 635, drop: 200 },
+    { kind: "thrower", x: 80, h: 560, facing: 1 },
+    { kind: "boulder", x: 138, h: 818, to: { x: 262, h: 818 }, period: 3.4 },
+    { kind: "spider", x: 640, h: 1285, drop: 200, phase: 1.2 },
+    { kind: "thrower", x: 1205, h: 1040, facing: -1, phase: 1.6 },
+    { kind: "fence", x: 1090, h: 1300 },
+    { kind: "beam", x: 870, h: 1430 },
+    { kind: "fence", x: 150, h: 1820 },
+    { kind: "spider", x: 240, h: 2065, drop: 200, phase: 2.4 },
+    { kind: "spider", x: 630, h: 2325, drop: 200, phase: 0.6 },
+    { kind: "thrower", x: 80, h: 2110, facing: 1 },
+  ],
+  hearts: [
+    { x: 420, h: 1080 },
+    { x: 850, h: 2380 },
+  ],
+};
+
+/** 100 m of swamp in slow meanders. Every other ledge is a raft of lily pads that sinks under the feet, so nobody rests where the next jump starts; mud bubbles pop on the firm ledges between. */
+const SWAMP_MAP: ClimbMap = {
+  id: "swamp",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 420, 130),
+    at("ledge-sink", 200, 260, { sinks: true }),
+    at("ledge-mid", 400, 390),
+    at("ledge-sink", 620, 520, { sinks: true }),
+    at("ledge-wide", 860, 650),
+    at("ledge-sink", 1090, 780, { sinks: true }),
+    at("ledge-mid", 900, 910),
+    at("ledge-crack", 690, 1040, { cracks: true }),
+    at("ledge-sink", 480, 1170, { sinks: true }),
+    at("ledge-lamp", 250, 1300),
+    at("ledge-sink", 450, 1430, { sinks: true }),
+    at("bridge", 660, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-wide", 900, 1690),
+    at("ledge-sink", 1100, 1820, { sinks: true }),
+    at("ledge-mid", 890, 1950),
+    at("ledge-sink", 680, 2080, { sinks: true }),
+    at("ledge-small", 470, 2210),
+    at("ledge-sink", 260, 2340, { sinks: true }),
+    at("summit", 700, 2500),
+  ],
+  side: [at("ledge-small", 1205, 430), at("ledge-small", 80, 1000), at("ledge-small", 1205, 2100)],
+  hazards: [
+    { kind: "mud", x: 400, h: 390 },
+    { kind: "thrower", x: 1205, h: 430, facing: -1 },
+    { kind: "boulder", x: 798, h: 688, to: { x: 922, h: 688 }, period: 3.4 },
+    { kind: "mud", x: 900, h: 910, phase: 1.2 },
+    { kind: "thrower", x: 80, h: 1000, facing: 1, phase: 1.6 },
+    { kind: "fence", x: 250, h: 1300 },
+    { kind: "mud", x: 860, h: 1690, phase: 0.6 },
+    { kind: "beam", x: 940, h: 1690 },
+    { kind: "mud", x: 890, h: 1950, phase: 2 },
+    { kind: "thrower", x: 1205, h: 2100, facing: -1 },
+    { kind: "saw", x: 575, h: 2110, to: { x: 575, h: 2330 }, period: 3 },
+  ],
+  hearts: [
+    { x: 690, h: 1210 },
+    { x: 470, h: 2380 },
+  ],
+};
+
+/** 100 m inside a pyramid, back and forth between its walls. Every third ledge or so is a pressure plate: a step on it shoots an arrow along the row, from the middle of the hall towards the nearer wall. Stones roll on the wide ledges. */
+const PYRAMID_MAP: ClimbMap = {
+  id: "pyramid",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 430, 130),
+    at("ledge-lamp", 210, 260),
+    at("ledge-plate", 420, 390, { arrow: -1 }),
+    at("ledge-wide", 660, 520),
+    at("ledge-plate", 900, 650, { arrow: 1 }),
+    at("ledge-mid", 1110, 780),
+    at("ledge-crack", 900, 910, { cracks: true }),
+    at("ledge-plate", 690, 1040, { arrow: 1 }),
+    at("ledge-mid", 480, 1170),
+    at("ledge-wide", 250, 1300),
+    at("ledge-plate", 470, 1430, { arrow: -1 }),
+    at("bridge", 690, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-lamp", 910, 1690),
+    at("ledge-plate", 1110, 1820, { arrow: 1 }),
+    at("ledge-wide", 880, 1950),
+    at("ledge-plate", 660, 2080, { arrow: 1 }),
+    at("ledge-crack", 450, 2210, { cracks: true }),
+    at("ledge-plate", 240, 2340, { arrow: -1 }),
+    at("summit", 690, 2500),
+  ],
+  side: [at("ledge-small", 1205, 430), at("ledge-small", 80, 1000), at("ledge-small", 1205, 2100)],
+  hazards: [
+    { kind: "thrower", x: 1205, h: 430, facing: -1 },
+    { kind: "boulder", x: 598, h: 558, to: { x: 722, h: 558 }, period: 3.6 },
+    { kind: "fence", x: 1110, h: 780 },
+    { kind: "thrower", x: 80, h: 1000, facing: 1, phase: 1.6 },
+    { kind: "beam", x: 480, h: 1170 },
+    { kind: "boulder", x: 188, h: 1338, to: { x: 312, h: 1338 }, period: 3.2 },
+    { kind: "fence", x: 880, h: 1690 },
+    { kind: "beam", x: 940, h: 1690, phase: 1 },
+    { kind: "boulder", x: 818, h: 1988, to: { x: 942, h: 1988 }, period: 3 },
+    { kind: "thrower", x: 1205, h: 2100, facing: -1 },
+    { kind: "saw", x: 555, h: 2110, to: { x: 555, h: 2330 }, period: 3 },
+  ],
+  hearts: [
+    { x: 900, h: 1080 },
+    { x: 450, h: 2380 },
+  ],
+};
+
+/** 100 m of haunted castle, hall to hall. Nine ledges are ghostly: solid, then a flicker, then away for a moment. Two in a row never go together, so there is always a way; ghosts drift across it and hurt only while they are all there. */
+const CASTLE_MAP: ClimbMap = {
+  id: "castle",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 850, 130),
+    at("ledge-mid", 1070, 260),
+    at("ledge-ghost", 860, 390, { fades: 0 }),
+    at("ledge-mid", 650, 520),
+    at("ledge-ghost", 440, 650, { fades: 1.9 }),
+    at("ledge-wide", 210, 780),
+    at("ledge-ghost", 430, 910, { fades: 0 }),
+    at("ledge-ghost", 650, 1040, { fades: 1.9 }),
+    at("ledge-lamp", 870, 1170),
+    at("ledge-crack", 1080, 1300, { cracks: true }),
+    at("ledge-ghost", 870, 1430, { fades: 0 }),
+    at("ledge-mid", 660, 1560),
+    at("ledge-ghost", 450, 1690, { fades: 1.9 }),
+    at("ledge-wide", 230, 1820),
+    at("ledge-ghost", 440, 1950, { fades: 0 }),
+    at("ledge-ghost", 650, 2080, { fades: 1.9 }),
+    at("ledge-mid", 860, 2210),
+    at("ledge-ghost", 1070, 2340, { fades: 0 }),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 1205, 560), at("ledge-small", 80, 1300), at("ledge-small", 1205, 2110)],
+  hazards: [
+    { kind: "thrower", x: 1205, h: 560, facing: -1 },
+    { kind: "ghost", x: 590, h: 560, to: { x: 710, h: 560 }, period: 4 },
+    { kind: "fence", x: 240, h: 780 },
+    { kind: "ghost", x: 760, h: 1080, to: { x: 760, h: 1300 }, period: 3.6, phase: 1 },
+    { kind: "thrower", x: 80, h: 1300, facing: 1, phase: 1.6 },
+    { kind: "beam", x: 870, h: 1170 },
+    { kind: "fence", x: 660, h: 1560 },
+    { kind: "ghost", x: 170, h: 1860, to: { x: 290, h: 1860 }, period: 3.4, phase: 2 },
+    { kind: "log", x: 545, h: 2560, length: 420, swing: 0.45, period: 4.2 },
+    { kind: "thrower", x: 1205, h: 2110, facing: -1 },
+    { kind: "beam", x: 860, h: 2210, phase: 1 },
+  ],
+  hearts: [
+    { x: 1080, h: 1470 },
+    { x: 230, h: 1990 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -651,7 +832,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP), swamp: widen(SWAMP_MAP), pyramid: widen(PYRAMID_MAP), castle: widen(CASTLE_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;

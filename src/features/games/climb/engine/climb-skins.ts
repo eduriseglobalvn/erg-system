@@ -1,4 +1,5 @@
 // Pictures and colours of each map. The rules never look in here.
+import castleArt from "@/features/games/climb/assets/castle/art.json";
 import clockArt from "@/features/games/climb/assets/clock/art.json";
 import cloudArt from "@/features/games/climb/assets/cloud/art.json";
 import desertArt from "@/features/games/climb/assets/desert/art.json";
@@ -6,12 +7,15 @@ import factoryArt from "@/features/games/climb/assets/factory/art.json";
 import forestArt from "@/features/games/climb/assets/forest/art.json";
 import iceArt from "@/features/games/climb/assets/ice/art.json";
 import mushroomArt from "@/features/games/climb/assets/mushroom/art.json";
+import pyramidArt from "@/features/games/climb/assets/pyramid/art.json";
 import seaArt from "@/features/games/climb/assets/sea/art.json";
 import sharedArt from "@/features/games/climb/assets/shared/art.json";
 import snowArt from "@/features/games/climb/assets/snow/art.json";
 import stormArt from "@/features/games/climb/assets/storm/art.json";
+import swampArt from "@/features/games/climb/assets/swamp/art.json";
 import thunderArt from "@/features/games/climb/assets/thunder/art.json";
 import waterfallArt from "@/features/games/climb/assets/waterfall/art.json";
+import webArt from "@/features/games/climb/assets/web/art.json";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 
 /** Size of a picture and the point in it that stands on the spot, in pixels of the picture. */
@@ -45,6 +49,10 @@ export const SKINS: Record<MapId, Skin> = {
   sea: { art: { ...sharedArt, ...seaArt }, shadow: 0x10305a, dust: 0xcfefff, wind: { down: -0.5, side: 0.2 }, beam: { edge: "90,230,255", core: "240,255,255", spray: [0xffffff, 0xbff3ff, 0x7fdcef] }, saw: { spins: false, rail: false } },
   thunder: { art: { ...sharedArt, ...thunderArt }, shadow: 0x14162e, dust: 0xbfd4ff, wind: { down: 9, side: -2.5 }, streak: { x: 0.3, y: 5 }, beam: { edge: "150,170,255", core: "255,255,255", spray: [0xffffff, 0xbfd0ff, 0xfff3a0] } },
   clock: { art: { ...sharedArt, ...clockArt }, shadow: 0x2a1c14, dust: 0xffe2a0, wind: { down: 0.15, side: 0.2 }, beam: { edge: "255,225,180", core: "255,255,255", spray: [0xffffff, 0xfff0d8, 0xffd9a0] } },
+  web: { art: { ...sharedArt, ...webArt }, shadow: 0x1a1430, dust: 0xe6dcff, wind: { down: 0.2, side: 0.3 }, beam: { edge: "120,255,90", core: "240,255,225", spray: [0xffffff, 0xc8ff9a, 0x7fe84a] } },
+  swamp: { art: { ...sharedArt, ...swampArt }, shadow: 0x1c2a14, dust: 0xd9c890, wind: { down: -0.15, side: 0.3 }, beam: { edge: "150,255,120", core: "245,255,220", spray: [0xffffff, 0xd8ff9a, 0x8fe060] }, saw: { spins: false, rail: false } },
+  pyramid: { art: { ...sharedArt, ...pyramidArt }, shadow: 0x3a2412, dust: 0xffe0a0, wind: { down: 0.6, side: 0.1 }, beam: { edge: "255,96,0", core: "255,226,120", spray: [0xffd23f, 0xff8a1f, 0xff4a12] } },
+  castle: { art: { ...sharedArt, ...castleArt }, shadow: 0x14122a, dust: 0xcfe0ff, wind: { down: 0.15, side: -0.3 }, beam: { edge: "90,255,220", core: "240,255,250", spray: [0xffffff, 0xbffff0, 0x6fe8d0] } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });
