@@ -1,7 +1,7 @@
-import type { Hazard } from "@/features/games/climb/engine/climb-hazards";
+import type { CrackTiming, Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB, type Platform } from "@/features/games/climb/engine/climb-physics";
 
-export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "bridge" | "summit";
+export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "bridge" | "summit";
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
@@ -18,13 +18,17 @@ export type ClimbMap = {
   hearts: readonly { x: number; h: number }[];
   /** Every ledge but the ground and the summit is ice. */
   slippery?: boolean;
+  /** Gusts push the climbers sideways. */
+  wind?: boolean;
+  /** How long the cracked ledges of this map hold and stay away, when not the usual. */
+  crack?: CrackTiming;
 };
 
 export const PIXELS_PER_METER = 25;
 
-const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, bridge: 105, summit: 240 };
+const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, bridge: 105, summit: 240 };
 
-const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
+const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
 /** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. */
 const SNOW_MAP: ClimbMap = {

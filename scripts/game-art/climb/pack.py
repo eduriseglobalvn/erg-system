@@ -15,7 +15,8 @@ if os.path.exists(f'{src}/knight_run00.png'):
     sheet.save(f'{out}/knight.webp', quality=90, method=6)
     W, H = ims[0].size; art['knight'] = dict(w=w, h=h, ox=round(W / 2 - x0 + 1), oy=round(H / 2 + .95 * C * PX - y0 + 1))
 CZ = {'ground': .6, 'ledge-wide': -.1, 'ledge-lamp': -.1, 'ledge-mid': -.2, 'ledge-small': -.3, 'summit': -.4, 'bridge': 0,
-      'fence': .3, 'thrower': .8, 'thrower-armed': .8, 'ball': 0, 'saw': 0, 'boulder': 0, 'log': 0, 'beam': .2, 'catapult': .5, 'catapult-arm': 0, 'heart': 0, 'ledge-crack': -.3, 'icicle': -.4}
+      'fence': .3, 'thrower': .8, 'thrower-armed': .8, 'ball': 0, 'saw': 0, 'boulder': 0, 'log': 0, 'beam': .2, 'catapult': .5, 'catapult-arm': 0, 'heart': 0, 'ledge-crack': -.3, 'icicle': -.4,
+      'gust': 0, 'ledge-bounce': -.3, 'ledge-belt': -.4, 'belt': -.13, 'spore': .3}
 for n, cz in CZ.items():
     if not os.path.exists(f'{src}/prop_{n}.png'): continue
     im = Image.open(f'{src}/prop_{n}.png'); b = im.getbbox(); im.crop(b).save(f'{out}/{n}.webp', quality=88, method=6)

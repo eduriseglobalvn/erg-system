@@ -14,11 +14,17 @@ export type Hazard =
   /** Snowman, statue... Only the ball hurts, not the one who throws it. */
   | (Spot & { kind: "thrower"; facing: 1 | -1; phase?: number })
   /** Hangs at its spot, shakes, falls `drop` pixels, then grows back. */
-  | (Spot & { kind: "icicle"; drop: number; phase?: number });
+  | (Spot & { kind: "icicle"; drop: number; phase?: number })
+  /** A mushroom that swells, then puffs a cloud. The cloud takes no heart: it swaps left and right for a while. */
+  | (Spot & { kind: "spore"; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
 export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
 export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
+/** `dizzy`: seconds the keys stay swapped. The cloud is a ball of `radius` whose centre floats `lift` above the mushroom. */
+export const SPORE = { rest: 2.4, warn: 0.8, puff: 1.4, radius: 105, lift: 70, dizzy: 3 } as const;
+/** Seconds of calm, of warning and of blowing, and how fast a gust pushes: a run (470) still beats it. */
+export const WIND = { calm: 3, warn: 1, gust: 2.5, push: 170 } as const;
 const FENCE = { half: 46, height: 58 } as const;
 const SAW_RADIUS = 38;
 const BALL_RADIUS = 16;
@@ -57,6 +63,27 @@ export function icicleAt(icicle: Extract<Hazard, { kind: "icicle" }>, time: numb
   if (t < ICICLE.hang + ICICLE.shake) return { state: t < ICICLE.hang ? "hang" : "shake", h: icicle.h };
   const s = t - ICICLE.hang - ICICLE.shake;
   return s < fall ? { state: "fall", h: icicle.h - (ICICLE.gravity * s * s) / 2 } : { state: "gone", h: icicle.h };
+}
+
+export function sporeState(spore: Extract<Hazard, { kind: "spore" }>, time: number): "rest" | "warn" | "puff" {
+  const t = cycle(time, SPORE.rest + SPORE.warn + SPORE.puff, spore.phase);
+  if (t < SPORE.rest) return "rest";
+  return t < SPORE.rest + SPORE.warn ? "warn" : "puff";
+}
+
+/** The wind of a stormy map: calm, a warning, a gust, and the next gust blows the other way. `side` is where the coming or blowing gust goes. */
+export function windAt(time: number): { state: "calm" | "warn" | "gust"; side: 1 | -1 } {
+  const period = WIND.calm + WIND.warn + WIND.gust;
+  const t = cycle(time, period);
+  const side = Math.floor(time / period) % 2 === 0 ? 1 : -1;
+  if (t < WIND.calm) return { state: "calm", side };
+  return { state: t < WIND.calm + WIND.warn ? "warn" : "gust", side };
+}
+
+/** Pixels per second the wind pushes a climber sideways right now. */
+export function windPush(time: number): number {
+  const { state, side } = windAt(time);
+  return state === "gust" ? side * WIND.push : 0;
 }
 
 const FENCE_CLEAR = FENCE.half + BODY.half + 6;
@@ -102,13 +129,20 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
       const now = icicleAt(hazard, time);
       return now.state === "fall" && boxHits(climber, hazard.x, ICICLE.half, now.h - ICICLE.length, now.h) ? hazard : null;
     }
+    case "spore":
+      return sporeState(hazard, time) === "puff" && ballHits(climber, { x: hazard.x, h: hazard.h + SPORE.lift }, SPORE.radius) ? hazard : null;
   }
 }
 
-const CRACK = { holds: 0.7, gone: 3 } as const;
+/** What a touch does: most obstacles take a heart, a spore cloud makes dizzy. */
+export const hazardEffect = (hazard: Hazard): "hurt" | "dizzy" => (hazard.kind === "spore" ? "dizzy" : "hurt");
+
+/** Seconds a cracked ledge still holds, and stays away. */
+export type CrackTiming = { holds: number; gone: number };
+const CRACK: CrackTiming = { holds: 0.7, gone: 3 };
 
 /** State of a cracked ledge, by the seconds since somebody stepped on it. */
-export function crackState(since: number | undefined): "whole" | "shaking" | "gone" {
-  if (since === undefined || since >= CRACK.holds + CRACK.gone) return "whole";
-  return since < CRACK.holds ? "shaking" : "gone";
+export function crackState(since: number | undefined, { holds, gone }: CrackTiming = CRACK): "whole" | "shaking" | "gone" {
+  if (since === undefined || since >= holds + gone) return "whole";
+  return since < holds ? "shaking" : "gone";
 }

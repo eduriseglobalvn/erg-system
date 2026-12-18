@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardHit, outOfFences, BEAM, beamState, ICICLE, icicleAt, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { crackState, hazardEffect, hazardHit, outOfFences, BEAM, beamState, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -70,7 +70,35 @@ describe("climb hazards", () => {
   });
 
   it("a cracked ledge shakes, breaks and grows back", () => {
-    expect([undefined, 0.5, 2, 10].map(crackState)).toEqual(["whole", "shaking", "gone", "whole"]);
+    expect([undefined, 0.5, 2, 10].map((since) => crackState(since))).toEqual(["whole", "shaking", "gone", "whole"]);
+  });
+
+  it("a map may give its cracked ledges other timings", () => {
+    const slow = { holds: 1.5, gone: 2.5 };
+    expect([0.5, 1.4, 2, 3.9, 4.1].map((since) => crackState(since, slow))).toEqual(["shaking", "shaking", "gone", "gone", "whole"]);
+  });
+
+  it("a spore mushroom swells first, and its cloud makes dizzy instead of hurting", () => {
+    const spore: Hazard = { kind: "spore", x: 500, h: 100 };
+    const near = { x: 560, h: 100 };
+    expect(sporeState(spore, 0)).toBe("rest");
+    expect(sporeState(spore, SPORE.rest + 0.1)).toBe("warn");
+    expect(hazardHit(spore, near, SPORE.rest + 0.1)).toBeNull();
+    expect(hazardHit(spore, near, SPORE.rest + SPORE.warn + 0.1)).not.toBeNull();
+    expect(hazardHit(spore, { x: 700, h: 100 }, SPORE.rest + SPORE.warn + 0.1)).toBeNull();
+    expect(hazardEffect(spore)).toBe("dizzy");
+    expect(hazardEffect({ kind: "fence", x: 0, h: 0 })).toBe("hurt");
+  });
+
+  it("the wind warns, blows, rests, and then blows the other way", () => {
+    const period = WIND.calm + WIND.warn + WIND.gust;
+    expect(windAt(1)).toEqual({ state: "calm", side: 1 });
+    expect(windAt(WIND.calm + 0.5)).toEqual({ state: "warn", side: 1 });
+    expect(windPush(WIND.calm + 0.5)).toBe(0);
+    expect(windPush(WIND.calm + WIND.warn + 1)).toBe(WIND.push);
+    expect(windPush(period + 1)).toBe(0);
+    expect(windAt(period + WIND.calm + 0.5)).toEqual({ state: "warn", side: -1 });
+    expect(windPush(period + WIND.calm + WIND.warn + 1)).toBe(-WIND.push);
   });
 });
 
