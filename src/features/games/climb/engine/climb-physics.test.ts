@@ -141,6 +141,10 @@ describe("stepClimber", () => {
     expect(blown({ ...still, left: true }, 0)).toBeLessThan(-100);
   });
 
+  it("only the storm map has wind", () => {
+    expect(Object.values(CLIMB_MAPS).filter((map) => map.wind).map((map) => map.id)).toEqual(["storm"]);
+  });
+
   it("swaps left and right for a dizzy climber", () => {
     expect(mirrored({ left: true, right: false, jump: true })).toEqual({ left: false, right: true, jump: true });
   });

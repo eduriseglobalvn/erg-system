@@ -5,7 +5,7 @@ export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" |
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
-export type MapId = "snow" | "desert" | "forest" | "ice";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm";
 
 export type ClimbMap = {
   id: MapId;
@@ -206,6 +206,51 @@ const ICE_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of sandstorm: one long stair to the right and one back, in gusts that push off the small ledges. Tumbleweeds roll on the wide ones. */
+const STORM_MAP: ClimbMap = {
+  id: "storm",
+  wind: true,
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 430, 130),
+    at("ledge-mid", 220, 260),
+    at("ledge-wide", 170, 390),
+    at("ledge-small", 290, 520),
+    at("ledge-mid", 400, 650),
+    at("ledge-crack", 510, 780, { cracks: true }),
+    at("ledge-small", 610, 910),
+    at("ledge-wide", 730, 1040),
+    at("ledge-small", 850, 1170),
+    at("ledge-mid", 950, 1300),
+    at("ledge-crack", 1040, 1430, { cracks: true }),
+    at("ledge-lamp", 1120, 1560),
+    at("ledge-mid", 960, 1690),
+    at("bridge", 780, 1820, { move: { range: 50, period: 5 } }),
+    at("ledge-wide", 590, 1950),
+    at("ledge-crack", 420, 2080, { cracks: true }),
+    at("ledge-small", 280, 2210),
+    at("ledge-lamp", 170, 2340),
+    at("summit", 560, 2500),
+  ],
+  side: [at("ledge-small", 1205, 600), at("ledge-small", 80, 1300), at("ledge-small", 1205, 2080)],
+  hazards: [
+    { kind: "boulder", x: 110, h: 428, to: { x: 235, h: 428 }, period: 3.6 },
+    { kind: "thrower", x: 1205, h: 600, facing: -1 },
+    { kind: "fence", x: 400, h: 650 },
+    { kind: "boulder", x: 670, h: 1078, to: { x: 795, h: 1078 }, period: 3.2 },
+    { kind: "thrower", x: 80, h: 1300, facing: 1, phase: 1.6 },
+    { kind: "beam", x: 1120, h: 1560 },
+    { kind: "fence", x: 960, h: 1690 },
+    { kind: "boulder", x: 530, h: 1988, to: { x: 655, h: 1988 }, period: 3 },
+    { kind: "thrower", x: 1205, h: 2080, facing: -1 },
+    { kind: "beam", x: 170, h: 2340, phase: 1 },
+  ],
+  hearts: [
+    { x: 510, h: 950 },
+    { x: 420, h: 2250 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -264,7 +309,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP) };
 
 /** How much faster the obstacles move on each stage after the first, up to `max`. */
 export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;
