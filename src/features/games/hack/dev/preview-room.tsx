@@ -53,6 +53,8 @@ function stateFor(screen: string, kind: string): RoomViewState {
       return { ...open, screen: "LOOT_RESULT", lootResult };
     case "hack-guess":
       return { ...open, screen: "HACK_GUESS", hackGuess: { targetId: "p0", targetName: "HOANG_BAO", coins: 5480, options: ["Cá Heo", "Robot", "Tên Lửa"] } };
+    case "hack-target":
+      return { ...open, screen: "HACK_TARGET", leaderboard: { top, me: { rank: 12, total: 630 }, teams: new URLSearchParams(window.location.search).has("teams") ? [{ no: 2, total: 9120 }, { no: 1, total: 8340 }] : undefined }, lootResult: { ...lootResult, slots: [{ kind: "HACK_COMMAND", coins: 0 }, ...lootResult.slots.slice(1)], pickedSlot: 0 }, hackTargets: top.slice(0, 5).map((row) => ({ playerId: row.playerId, displayName: row.displayName, coins: row.total })) };
     case "hack-result":
       return { ...open, screen: "LOOT_RESULT", lootResult: { ...lootResult, slots: [{ kind: "HACK_COMMAND", coins: 0 }, ...lootResult.slots.slice(1)], pickedSlot: 0 }, hackResult: { correct: true, amount: 1370, targetId: "p0", targetName: "HOANG_BAO", me } };
     case "reconnect":

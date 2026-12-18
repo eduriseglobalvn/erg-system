@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { HackGuessData, HackResultData, LeaderboardData, LootResultData, LootSlotData, PlayerState } from "@/features/games/game-types";
+import type { HackGuessData, HackResultData, HackTargetChoice, LeaderboardData, LootResultData, LootSlotData, PlayerState } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
 import { startHackStage, type HackStage, type StageTone } from "@/features/games/hack/stage/hack-stage";
 import { HackScreen, formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
@@ -17,7 +17,7 @@ const BOX_RESULT_MS = 2200;
 const HACK_RESULT_MS = 4500;
 const COUNT_MS = 900;
 
-export type PlayStep = "QUESTION" | "LOOT" | "LOOT_RESULT" | "HACK_GUESS";
+export type PlayStep = "QUESTION" | "LOOT" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS";
 
 /** What a machine held, in the words the student reads. */
 export function lootText(slot: LootSlotData): string {
@@ -68,7 +68,7 @@ function GameBar({ phone, me, getRemainingMs }: { phone: boolean; me: PlayerStat
   );
 }
 
-/** One of the three choices under the network; the same choice can be made on the picture or with keys 1-3. */
+/** One choice under the network; the same choice can be made on the picture or with the number keys. */
 function Choice({ phone, tone, disabled, onClick, children, hint }: { phone: boolean; tone: string; disabled: boolean; onClick: () => void; children: ReactNode; hint: string }) {
   return (
     <ButtonBase type="button" disabled={disabled} onClick={onClick} sx={{ flex: 1, minHeight: phone ? "56px" : "72px", flexDirection: "column", gap: "2px", border: `2px solid ${tone}`, borderRadius: `${hk.radius.panel}px`, bgcolor: c.panel, color: tone, fontFamily: "inherit", fontSize: phone ? hk.fs[17] : hk.fs[22], fontWeight: hk.font.weightBold, "&:hover:not(.Mui-disabled), &.Mui-focusVisible": { bgcolor: c.selected }, "&.Mui-focusVisible": { outline: `2px solid ${c.white}`, outlineOffset: "2px" }, "&.Mui-disabled": { opacity: 0.45 } }}>
@@ -78,17 +78,40 @@ function Choice({ phone, tone, disabled, onClick, children, hint }: { phone: boo
   );
 }
 
-function Board({ board, myId }: { board: LeaderboardData; myId: string }) {
+/** Rows the board shows; a student below them still sees their own line. */
+const BOARD_ROWS = 5;
+const BOARD_ROWS_PHONE = 3;
+
+function BoardRow({ rank, name, total, mine }: { rank: number; name: string; total: number; mine: boolean }) {
   return (
-    <Box component="aside" aria-label="Bảng xếp hạng" sx={{ borderLeft: `1px solid ${c.border}`, bgcolor: c.panel, padding: "14px", fontSize: hk.fs[14], display: "flex", flexDirection: "column", gap: "8px", overflow: "hidden" }}>
+    <Box sx={{ display: "flex", gap: "8px", color: mine ? c.yellow : c.text, fontWeight: mine ? hk.font.weightBold : hk.font.weightMedium }}>
+      <Box component="span" sx={{ width: "26px", color: c.dim }}>{rank}</Box>
+      <Box component="span" sx={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</Box>
+      <span>{formatNumber(total)}</span>
+    </Box>
+  );
+}
+
+/** Group totals first when the class plays in groups, then the top players and the student's own line. */
+function Board({ board, me, phone }: { board: LeaderboardData; me: PlayerState; phone: boolean }) {
+  const top = board.top.slice(0, phone ? BOARD_ROWS_PHONE : BOARD_ROWS);
+  const own = board.me && !top.some((row) => row.playerId === me.playerId) ? board.me : null;
+  return (
+    <Box component="aside" aria-label="Bảng xếp hạng" sx={phone ? { borderTop: `1px solid ${c.border}`, bgcolor: c.panel, padding: "10px 12px", fontSize: hk.fs[13], display: "flex", flexDirection: "column", gap: "6px" } : { borderLeft: `1px solid ${c.border}`, bgcolor: c.panel, padding: "14px", fontSize: hk.fs[14], display: "flex", flexDirection: "column", gap: "8px", overflow: "hidden" }}>
+      {board.teams?.length ? (
+        <>
+          <Box sx={{ color: c.dim, fontWeight: hk.font.weightBold, fontSize: hk.fs[12] }}>ĐỘI</Box>
+          {board.teams.map((team, index) => <BoardRow key={team.no} rank={index + 1} name={`Đội ${team.no}`} total={team.total} mine={team.no === me.team} />)}
+        </>
+      ) : null}
       <Box sx={{ color: c.dim, fontWeight: hk.font.weightBold, fontSize: hk.fs[12] }}>BẢNG XẾP HẠNG</Box>
-      {board.top.slice(0, 8).map((row) => (
-        <Box key={row.playerId} sx={{ display: "flex", gap: "8px", color: row.playerId === myId ? c.yellow : c.text, fontWeight: row.playerId === myId ? hk.font.weightBold : hk.font.weightMedium }}>
-          <Box component="span" sx={{ width: "22px", color: c.dim }}>{row.rank}</Box>
-          <Box component="span" sx={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.displayName}</Box>
-          <span>{formatNumber(row.total)}</span>
-        </Box>
-      ))}
+      {top.map((row) => <BoardRow key={row.playerId} rank={row.rank} name={row.displayName} total={row.total} mine={row.playerId === me.playerId} />)}
+      {own ? (
+        <>
+          <Box aria-hidden sx={{ color: c.dim, lineHeight: 1 }}>…</Box>
+          <BoardRow rank={own.rank} name={`${me.displayName} (bạn)`} total={own.total} mine />
+        </>
+      ) : null}
     </Box>
   );
 }
@@ -100,11 +123,13 @@ type PlayScreenProps = {
   getRemainingMs: (nowMs: number) => number;
   locked: boolean;
   loot: LootResultData | null;
+  targets: HackTargetChoice[] | null;
   guess: HackGuessData | null;
   hack: HackResultData | null;
   hacked: { by: string; amount: number; seq: number } | null;
   board: LeaderboardData | null;
   onPick: (slot: number) => void;
+  onAim: (playerId: string) => void;
   onGuess: (option: number) => void;
   onNext: () => void;
   /** The question card, over the network. */
@@ -112,14 +137,21 @@ type PlayScreenProps = {
 };
 
 /** Everything between two questions happens here, on one network picture that stays up for the whole game. */
-export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, guess, hack, hacked, board, onPick, onGuess, onNext, children }: PlayScreenProps) {
+export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, targets, guess, hack, hacked, board, onPick, onAim, onGuess, onNext, children }: PlayScreenProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const stage = useRef<HackStage | null>(null);
   const pickRef = useRef<(slot: number) => void>(() => undefined);
   const [sent, setSent] = useState(false);
 
   const canPick = step === "LOOT" && !locked && !sent;
+  const canAim = step === "HACK_TARGET" && !locked && !sent;
   const canGuess = step === "HACK_GUESS" && !locked && !sent;
+  const aim = (index: number) => {
+    const target = targets?.[index];
+    if (!canAim || !target) return;
+    setSent(true);
+    onAim(target.playerId);
+  };
   const pick = (slot: number) => {
     if (!canPick) return;
     setSent(true);
@@ -155,6 +187,7 @@ export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, gues
     if (!s) return;
     if (step === "QUESTION") s.idle();
     else if (step === "LOOT") s.pick();
+    else if (step === "HACK_TARGET" && loot) s.reveal(loot.pickedSlot, lootText(loot.slots[loot.pickedSlot]), "hack");
     else if (step === "HACK_GUESS" && guess) s.guess(guess.targetName);
     else if (step === "LOOT_RESULT" && hack) s.hackResult(hack.correct, hack.correct ? `LẤY ĐƯỢC +${formatNumber(hack.amount)} XU` : "SAI MẬT KHẨU");
     else if (step === "LOOT_RESULT" && loot) s.reveal(loot.pickedSlot, lootText(loot.slots[loot.pickedSlot]), lootTone(loot.slots[loot.pickedSlot]));
@@ -171,11 +204,12 @@ export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, gues
   }, [step, locked, onNext, hack]);
 
   useEffect(() => {
-    if (step !== "LOOT" && step !== "HACK_GUESS") return undefined;
+    if (step !== "LOOT" && step !== "HACK_TARGET" && step !== "HACK_GUESS") return undefined;
     const handler = (event: KeyboardEvent) => {
-      const index = ["1", "2", "3"].indexOf(event.key);
+      const index = ["1", "2", "3", "4", "5"].indexOf(event.key);
       if (index < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
       if (step === "LOOT") pickRef.current(index);
+      else if (step === "HACK_TARGET") aim(index);
       else tryGuess(index);
     };
     window.addEventListener("keydown", handler);
@@ -185,6 +219,7 @@ export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, gues
   const prize = guess ? Math.floor((guess.coins * STEAL_PERCENT) / 100) : 0;
   const line =
     step === "LOOT" ? "Đúng rồi! Chọn 1 trong 3 máy: bên trong có thể là xu, x2, x3, lệnh hack hoặc trống."
+    : step === "HACK_TARGET" ? `LỆNH HACK! Chọn người để hack, đúng mật khẩu thì lấy ${STEAL_PERCENT}% xu của họ.`
     : step === "HACK_GUESS" && guess ? `Mật khẩu của ${guess.targetName} là gì? Đoán 1 lần, đúng thì lấy ${formatNumber(prize)} xu.`
     : step === "LOOT_RESULT" && hack ? (hack.correct ? `Bạn lấy ${STEAL_PERCENT}% xu của ${hack.targetName}.` : `${hack.targetName} giữ nguyên xu.`)
     : step === "LOOT_RESULT" ? `Bạn đang có ${formatNumber(me.coins)} xu.`
@@ -205,14 +240,24 @@ export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, gues
                 {[0, 1, 2].map((slot) => <Choice key={slot} phone={phone} tone={c.green} disabled={!canPick} onClick={() => pick(slot)} hint={phone ? "" : `phím ${slot + 1}`}>Máy {slot + 1}</Choice>)}
               </Box>
             ) : null}
+            {step === "HACK_TARGET" && targets ? (
+              <Box role="group" aria-label="Chọn người để hack" sx={{ display: "flex", gap: "10px", flexDirection: phone ? "column" : "row" }}>
+                {targets.map((target, index) => (
+                  <Choice key={target.playerId} phone={phone} tone={c.red} disabled={!canAim} onClick={() => aim(index)} hint={phone ? `${formatNumber(target.coins)} xu` : `${formatNumber(target.coins)} xu · phím ${index + 1}`}>
+                    {target.displayName}
+                  </Choice>
+                ))}
+              </Box>
+            ) : null}
             {step === "HACK_GUESS" && guess ? (
               <Box role="group" aria-label="Các mật khẩu" sx={{ display: "flex", gap: "10px", flexDirection: phone ? "column" : "row" }}>
                 {guess.options.map((word, option) => <Choice key={word} phone={phone} tone={c.cyan} disabled={!canGuess} onClick={() => tryGuess(option)} hint={phone ? "" : `phím ${option + 1}`}>{word}</Choice>)}
               </Box>
             ) : null}
           </Box>
+          {phone && board ? <Board board={board} me={me} phone /> : null}
         </Box>
-        {phone || !board ? null : <Board board={board} myId={me.playerId} />}
+        {phone || !board ? null : <Board board={board} me={me} phone={false} />}
       </Box>
       {children}
     </HackScreen>

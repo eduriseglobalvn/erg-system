@@ -8,6 +8,8 @@ import { HostBar } from "@/features/games/teacher/host-bar";
 const c = hk.color;
 const SHOWN = 15;
 const MISSING_SHOWN = 6;
+/** 0 is everybody alone; the rest are the group sizes HACK.json allows. */
+const GROUP_SIZES = [0, 4, 5, 6];
 
 type LobbyViewProps = {
   room: RoomSummary | undefined;
@@ -16,12 +18,15 @@ type LobbyViewProps = {
   /** Where students type the code, shown under it. */
   joinUrl: string;
   busy: boolean;
+  /** Current group size; 0 when everybody plays alone. */
+  groupSize: number;
+  onGroupSize: (size: number) => void;
   onStart: () => void;
   onChangeQuestions: () => void;
 };
 
 /** GV 2 · Phòng chờ (HTeacherLobby), while the room is LOBBY. */
-export function LobbyView({ room, lobby, teacherLabel, joinUrl, busy, onStart, onChangeQuestions }: LobbyViewProps) {
+export function LobbyView({ room, lobby, teacherLabel, joinUrl, busy, groupSize, onGroupSize, onStart, onChangeQuestions }: LobbyViewProps) {
   const players = lobby?.players ?? [];
   const count = lobby?.count ?? room?.playerCount ?? 0;
   const classSize = Math.max(lobby?.classSize ?? 0, count);
@@ -40,6 +45,16 @@ export function LobbyView({ room, lobby, teacherLabel, joinUrl, busy, onStart, o
           <Box sx={{ color: c.dim, fontSize: hk.fs[13], fontWeight: hk.font.weightBold }}>MÃ PHÒNG</Box>
           <Box aria-label={`Mã phòng ${room?.code ?? ""}`} sx={{ color: c.green, fontSize: hk.fs[120], fontWeight: hk.font.weightBold, lineHeight: 1, letterSpacing: "0.04em" }}>{room?.code ?? "----"}</Box>
           <Box sx={{ color: c.white, fontSize: hk.fs[18], fontWeight: hk.font.weightBold, overflowWrap: "anywhere" }}>{joinUrl}</Box>
+          <Box role="radiogroup" aria-label="Chế độ chơi" sx={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+            {GROUP_SIZES.map((size) => (
+              <HackButton key={size} outline={size !== groupSize} disabled={busy} onClick={() => onGroupSize(size)} fontSize={hk.fs[14]} minHeight={44} paddingX={14}>
+                {size === 0 ? "CÁ NHÂN" : `ĐỘI ${size} BẠN`}
+              </HackButton>
+            ))}
+          </Box>
+          <Box sx={{ color: c.dim, fontSize: hk.fs[13], lineHeight: 1.6 }}>
+            {groupSize > 0 ? `Máy chia lớp thành đội ${groupSize} bạn, cộng xu theo đội; không hack được bạn cùng đội.` : "Mỗi bạn tự kiếm xu và hack bất kỳ ai."}
+          </Box>
           <Box sx={{ marginTop: "auto", color: c.dim, fontSize: hk.fs[13], lineHeight: 1.7 }}>
             Học sinh đã đăng nhập LMS chỉ cần nhập mã phòng. Phòng không tự đóng khi đang chờ.
           </Box>

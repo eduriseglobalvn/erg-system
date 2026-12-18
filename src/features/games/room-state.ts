@@ -9,6 +9,7 @@ import type {
   LeaderboardData,
   LobbyData,
   HackGuessData,
+  HackTargetChoice,
   HackResultData,
   LootResultData,
   PlayerProgress,
@@ -42,6 +43,7 @@ export type RoomViewState = {
   rawQuestion: unknown;
   answerResult: AnswerResultData | null;
   lootResult: LootResultData | null;
+  hackTargets: HackTargetChoice[] | null;
   hackGuess: HackGuessData | null;
   hackResult: HackResultData | null;
   passwords: string[];
@@ -81,6 +83,7 @@ export const initialRoomViewState: RoomViewState = {
   rawQuestion: null,
   answerResult: null,
   lootResult: null,
+  hackTargets: null,
   hackGuess: null,
   hackResult: null,
   passwords: [],
@@ -130,6 +133,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         rawQuestion: data.question?.question ?? null,
         answerResult: result,
         lootResult: data.loot && "pickedSlot" in data.loot ? data.loot : null,
+        hackTargets: data.hackTargets ?? null,
         hackGuess: data.hackGuess ?? null,
         hackResult: data.hackResult ?? null,
         passwords: data.passwords ?? state.passwords,
@@ -163,7 +167,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "round":
       return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
-      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null, lootResult: null, hackGuess: null, hackResult: null };
+      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null, lootResult: null, hackTargets: null, hackGuess: null, hackResult: null };
     case "answer.result": {
       const { data } = message;
       const index = state.question?.index;
@@ -182,7 +186,12 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, screen: "LOOT_PICK" };
     case "loot.result": {
       const hackGuess = message.data.hackGuess ?? null;
-      return { ...next, screen: hackGuess ? "HACK_GUESS" : "LOOT_RESULT", lootResult: message.data, hackGuess, hackResult: null, me: message.data.me };
+      const hackTargets = message.data.hackTargets ?? null;
+      const screen = hackTargets ? "HACK_TARGET" : hackGuess ? "HACK_GUESS" : "LOOT_RESULT";
+      return { ...next, screen, lootResult: message.data, hackTargets, hackGuess, hackResult: null, me: message.data.me };
+    }
+    case "hack.aimed": {
+      return { ...next, screen: "HACK_GUESS", hackTargets: null, hackGuess: message.data };
     }
     case "hack.result":
       return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
@@ -212,6 +221,7 @@ export type HackScreenId =
   | "QUESTION"
   | "LOOT"
   | "LOOT_RESULT"
+  | "HACK_TARGET"
   | "HACK_GUESS"
   | "RECONNECT"
   | "TIME_UP"
@@ -236,6 +246,8 @@ export function selectHackScreen(state: RoomViewState): HackScreenId {
       return "LOOT";
     case "LOOT_RESULT":
       return state.lootResult ? "LOOT_RESULT" : "LOADING";
+    case "HACK_TARGET":
+      return state.hackTargets ? "HACK_TARGET" : "LOADING";
     case "HACK_GUESS":
       return state.hackGuess ? "HACK_GUESS" : "LOADING";
     case "DONE_WAITING":

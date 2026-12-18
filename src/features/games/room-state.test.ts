@@ -40,6 +40,13 @@ describe("room state machine", () => {
     expect(state).toMatchObject({ hackResult: null, hacked: { by: "Bình", amount: 25 }, me: { coins: 75 } });
     state = run([{ type: "question", seq: 13, data: { index: 2, total: 20, question } }], state);
     expect(state.lootResult).toBeNull();
+    // With several victims the player first chooses whom to hack.
+    const hackTargets = [{ playerId: "p2", displayName: "Bình", coins: 400 }, { playerId: "p3", displayName: "Chi", coins: 300 }];
+    state = run([{ type: "loot.result", seq: 14, data: { pickedSlot: 0, slots, me, hackTargets } }], state);
+    expect(selectHackScreen(state)).toBe("HACK_TARGET");
+    state = run([{ type: "hack.aimed", seq: 15, data: { targetId: "p3", targetName: "Chi", coins: 300, options: ["Robot", "Cá Heo", "La Bàn"] } }], state);
+    expect(selectHackScreen(state)).toBe("HACK_GUESS");
+    expect(state).toMatchObject({ hackTargets: null, hackGuess: { targetName: "Chi" } });
   });
 
   it("shows the right answer only when the server sends the key", () => {

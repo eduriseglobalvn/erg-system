@@ -80,6 +80,7 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const next = useCallback(() => { send({ type: "next", data: {} }); }, [send]);
   const pick = useCallback((slot: number) => { send({ type: "loot.pick", data: { slot } }); }, [send]);
   const password = useCallback((word: string) => { send({ type: "password", data: { word } }); }, [send]);
+  const aim = useCallback((playerId: string) => { send({ type: "hack.aim", data: { playerId } }); }, [send]);
   const guess = useCallback((option: number) => { send({ type: "hack.guess", data: { option } }); }, [send]);
   const lastSubmitAt = useRef(0);
   const submit = useCallback(
@@ -106,12 +107,13 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
     case "QUESTION":
     case "LOOT":
     case "LOOT_RESULT":
+    case "HACK_TARGET":
     case "HACK_GUESS": {
       if (!me) return <WaitingScreen phone={phone} />;
       const q = screen === "QUESTION" ? state.question : null;
       const r = state.answerResult;
       return (
-        <PlayScreen phone={phone} me={me} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onGuess={guess} onNext={next}>
+        <PlayScreen phone={phone} me={me} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} targets={state.hackTargets} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onAim={aim} onGuess={guess} onNext={next}>
           {q ? (
             <QuestionCard
               key={q.question.id}

@@ -4,7 +4,7 @@ import type { Question } from "@/domain/quiz/types";
 
 export type GameType = "HACK" | "CLIMB";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
-export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
+export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
 export type LootKind = "EMPTY" | "SCRAP" | "SMALL_WALLET" | "DOUBLE" | "TRIPLE" | "HACK_COMMAND";
 
@@ -107,13 +107,15 @@ export type AnswerResultData = {
 export type LootSlotData = { kind: LootKind; coins: number };
 /** The victim's password hidden among other words; the server chooses the victim. */
 export type HackGuessData = { targetId: string; targetName: string; coins: number; options: string[] };
-/** `hackGuess` comes with a hack command when somebody has coins to take. */
-export type LootResultData = { pickedSlot: number; slots: LootSlotData[]; me: PlayerState; hackGuess?: HackGuessData };
+/** Whom a hack command may hit, richest first; the player picks one. */
+export type HackTargetChoice = { playerId: string; displayName: string; coins: number };
+/** A hack command brings `hackGuess` when there is one possible victim, `hackTargets` when the player must pick. */
+export type LootResultData = { pickedSlot: number; slots: LootSlotData[]; me: PlayerState; hackGuess?: HackGuessData; hackTargets?: HackTargetChoice[] };
 export type HackResultData = { correct: boolean; amount: number; targetId: string; targetName: string; me: PlayerState };
 
-export type LeaderEntry = { playerId: string; displayName: string; stars: number; coins: number; total: number; rank: number };
+export type LeaderEntry = { playerId: string; displayName: string; stars: number; coins: number; total: number; rank: number; team?: number };
 /** `me` is the student's own line; the host has none. */
-export type LeaderboardData = { top: LeaderEntry[]; me?: { rank: number; total: number } };
+export type LeaderboardData = { top: LeaderEntry[]; me?: { rank: number; total: number }; teams?: { no: number; total: number }[] };
 export type FeedItem = { at: string; text: string; tone: string };
 /**
  * `classSize` = enrolled students of the class (for "28 / 32 MÁY" and "còn chờ N máy").
@@ -188,6 +190,7 @@ export type RoomStateData = {
   lobby?: LobbyData | null;
   /** Rebuilds the box screens on reconnect: a result once a box was opened, `{ slots }` while the offer is pending. */
   loot?: LootResultData | { slots: number } | null;
+  hackTargets?: HackTargetChoice[] | null;
   hackGuess?: HackGuessData | null;
   hackResult?: HackResultData | null;
   /** Words a player may choose as password. */
@@ -217,6 +220,7 @@ export type ServerMessage =
   | { type: "answer.result"; seq: number; data: AnswerResultData }
   | { type: "loot.offer"; seq: number; data: { slots: number } }
   | { type: "loot.result"; seq: number; data: LootResultData }
+  | { type: "hack.aimed"; seq: number; data: HackGuessData }
   | { type: "hack.result"; seq: number; data: HackResultData }
   | { type: "hacked"; seq: number; data: { by: string; amount: number; me: PlayerState } }
   | { type: "leaderboard"; seq: number; data: LeaderboardData }
@@ -230,6 +234,7 @@ export type ClientMessage =
   | { type: "answer"; data: { questionId: string; answer: unknown; clientMs: number } }
   | { type: "loot.pick"; data: { slot: number } }
   | { type: "password"; data: { word: string } }
+  | { type: "hack.aim"; data: { playerId: string } }
   | { type: "hack.guess"; data: { option: number } }
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
