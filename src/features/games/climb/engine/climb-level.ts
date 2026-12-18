@@ -208,6 +208,21 @@ export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
 const widenHazard = (hazard: Hazard): Hazard => ("to" in hazard ? { ...hazard, x: widenX(hazard.x), to: { ...hazard.to, x: widenX(hazard.to.x) } } : { ...hazard, x: widenX(hazard.x) });
 /** Widest gap, edge to edge, left between two ledges when the map is spread out. */
 const STEP_GAP = 180;
+/** Gaps a player can read: `touch` is one walkway (inside the foot reach), `clear` and wider is a jump. Anything between looks joined and still drops the player. */
+export const GAP = { touch: 10, clear: 110, widest: 200 } as const;
+
+/** The `steps + 1` gaps that share `free` pixels: joined ones first, then the jumps. */
+function stepGaps(free: number, steps: number): number[] {
+  const even = free / (steps + 1);
+  if (even <= 2 * CLIMB.footReach - 4 || even >= GAP.clear) return Array<number>(steps + 1).fill(even);
+  const size = (jumps: number) => (free - (steps + 1 - jumps) * GAP.touch) / jumps;
+  let jumps = 1;
+  while (jumps < steps && size(jumps) > GAP.widest) jumps += 1;
+  const jump = Math.max(GAP.clear, size(jumps));
+  const joined = steps + 1 - jumps;
+  // Too little room for a clear jump: the joined steps overlap instead.
+  return [...Array<number>(joined).fill((free - jumps * jump) / joined), ...Array<number>(jumps).fill(jump)];
+}
 
 /** Spread ledges leave gaps too wide to jump: fill them with small steps at the lower ledge's height, a run to the side. */
 function withSteps(path: readonly LevelPlatform[]): LevelPlatform[] {
@@ -218,8 +233,13 @@ function withSteps(path: readonly LevelPlatform[]): LevelPlatform[] {
     const start = from.half + (from.move?.range ?? 0);
     const gap = Math.abs(to.x - from.x) - start - to.half - (to.move?.range ?? 0);
     const steps = Math.max(0, Math.ceil((gap - STEP_GAP) / (STEP_GAP + 2 * HALF["ledge-small"])));
-    const space = (gap - steps * 2 * HALF["ledge-small"]) / (steps + 1);
-    for (let i = 1; i <= steps; i += 1) out.push(at("ledge-small", from.x + side * (start + i * space + (2 * i - 1) * HALF["ledge-small"]), from.h));
+    const gaps = stepGaps(gap - steps * 2 * HALF["ledge-small"], steps);
+    let edge = start;
+    for (let i = 0; i < steps; i += 1) {
+      edge += gaps[i];
+      out.push(at("ledge-small", from.x + side * (edge + HALF["ledge-small"]), from.h));
+      edge += 2 * HALF["ledge-small"];
+    }
     out.push(to);
   }
   return out;
