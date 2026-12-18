@@ -437,6 +437,7 @@ r.image_settings.file_format = 'PNG'; r.threads_mode = 'FIXED'; r.threads = 12
 SC.cycles.samples = SPP; SC.cycles.use_denoising = True; SC.cycles.max_bounces = 6; SC.cycles.use_adaptive_sampling = True
 dev = 'CPU'
 try:
+    if os.environ.get('CYCLES_CPU'): raise RuntimeError('CYCLES_CPU set')  # GTX 1650 doi khi loi "Illegal address" CUDA va hong ca tien trinh
     pr = bpy.context.preferences.addons['cycles'].preferences
     for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI'):
         try: pr.compute_device_type = t
@@ -456,7 +457,9 @@ print('VIEW', SC.view_settings.view_transform)
 
 def shoot(name, transparent):
     r.film_transparent = transparent; r.image_settings.color_mode = 'RGBA' if transparent else 'RGB'
-    r.filepath = os.path.join(OUT, name + '.png'); bpy.ops.render.render(write_still=True); print('SAVED', name)
+    r.filepath = os.path.join(OUT, name + '.png')
+    bpy.ops.render.render(write_still=True)
+    print('SAVED', name)
 
 
 if 'bg' in LAYERS:

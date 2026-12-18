@@ -6,8 +6,8 @@ export type Platform = {
   h: number;
   /** Half of the width the player can stand on. */
   half: number;
-  /** Horizontal shuttle around `x`. */
-  move?: { range: number; period: number };
+  /** Horizontal shuttle around `x`. `tick`: moves in eight jerks per period, like a clock hand, and holds still between them. */
+  move?: { range: number; period: number; tick?: boolean };
   /** Ice: speeding up, turning and stopping all take longer. */
   icy?: boolean;
   /** Springy: whoever lands on it is thrown up again. */
@@ -67,7 +67,16 @@ export function createClimber(x: number): Climber {
 
 export function platformX(platform: Platform, time: number): number {
   if (!platform.move) return platform.x;
-  return platform.x + platform.move.range * Math.sin((time / platform.move.period) * Math.PI * 2);
+  const { range, period, tick } = platform.move;
+  return platform.x + range * Math.sin((tick ? tickTime(time / period) : time / period) * Math.PI * 2);
+}
+
+/** Turns of a ticking ledge: a quick eased jerk every eighth of a turn, then a still pause. */
+function tickTime(turns: number) {
+  const steps = turns * 8;
+  const step = Math.floor(steps);
+  const f = Math.min(1, (steps - step) / 0.25);
+  return (step + f * f * (3 - 2 * f)) / 8;
 }
 
 function approach(value: number, target: number, amount: number) {
@@ -79,10 +88,11 @@ const within = (x: number, platform: Platform, time: number) => Math.abs(x - pla
 /** Left and right swapped: what a dizzy climber's keys do. */
 export const mirrored = (input: ClimbInput): ClimbInput => ({ ...input, left: input.right, right: input.left });
 
-/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. `push` is the wind, in pixels per second. */
-export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true, push = 0): StepEvents {
+/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. `push` is the wind, in pixels per second. `gravity` is a share of the usual pull: jumps reach as high but hang longer, so they carry further. */
+export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true, push = 0, gravity = 1): StepEvents {
   const events: StepEvents = { jumped: false, doubled: false, landed: false, bounced: false };
   const now = time + dt;
+  const lift = Math.sqrt(gravity);
   const direction = Number(input.right) - Number(input.left);
   if (direction !== 0) climber.facing = direction > 0 ? 1 : -1;
 
@@ -96,13 +106,13 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   if (wasStanding) climber.airJumps = 1;
   climber.coyote = wasStanding ? CLIMB.coyote : Math.max(0, climber.coyote - dt);
   if (climber.buffered > 0 && climber.coyote > 0) {
-    climber.vh = CLIMB.jumpSpeed;
+    climber.vh = CLIMB.jumpSpeed * lift;
     climber.standingOn = null;
     climber.coyote = 0;
     climber.buffered = 0;
     events.jumped = true;
   } else if (climber.buffered > 0 && climber.airJumps > 0) {
-    climber.vh = CLIMB.jumpSpeed * CLIMB.airJump;
+    climber.vh = CLIMB.jumpSpeed * CLIMB.airJump * lift;
     climber.airJumps -= 1;
     climber.buffered = 0;
     events.jumped = true;
@@ -119,7 +129,7 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
 
   // Trapezoid integration: the jump height does not depend on the frame rate.
   const before = climber.h;
-  const vhAfter = Math.max(-CLIMB.maxFall, climber.vh - CLIMB.gravity * dt);
+  const vhAfter = Math.max(-CLIMB.maxFall * lift, climber.vh - CLIMB.gravity * gravity * dt);
   climber.h += ((climber.vh + vhAfter) / 2) * dt;
   climber.vh = vhAfter;
   if (climber.vh > 0) return events;
@@ -132,7 +142,7 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   if (landing < 0) return events;
   climber.h = platforms[landing].h;
   if (platforms[landing].bouncy) {
-    climber.vh = CLIMB.jumpSpeed * CLIMB.bounce;
+    climber.vh = CLIMB.jumpSpeed * CLIMB.bounce * lift;
     climber.airJumps = 1;
     events.bounced = true;
   } else {

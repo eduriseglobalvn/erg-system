@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardEffect, hazardHit, outOfFences, BEAM, beamState, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { crackState, hazardEffect, hazardHit, outOfFences, BEAM, columnState, COLUMNS, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -26,10 +26,22 @@ describe("climb hazards", () => {
 
   it("a beam warns before it burns", () => {
     const beam = { kind: "beam", x: 500, h: 0 } as const;
-    expect(beamState(beam, 0)).toBe("off");
-    expect(beamState(beam, BEAM.off + 0.1)).toBe("warn");
+    expect(columnState(beam, 0)).toBe("off");
+    expect(columnState(beam, BEAM.off + 0.1)).toBe("warn");
     expect(hazardHit(beam, { x: 500, h: 0 }, BEAM.off + 0.1)).toBeNull();
     expect(hazardHit(beam, { x: 500, h: 0 }, BEAM.off + BEAM.warn + 0.1)).not.toBeNull();
+  });
+
+  it("a geyser washes off instead of hurting, a bolt strikes wide but briefly", () => {
+    const stream = { kind: "stream", x: 500, h: 0 } as const;
+    const bolt = { kind: "bolt", x: 500, h: 0 } as const;
+    const on = (c: (typeof COLUMNS)["stream" | "bolt"]) => c.off + c.warn + 0.05;
+    expect(hazardHit(stream, { x: 500, h: 0 }, COLUMNS.stream.off + 0.1)).toBeNull();
+    expect(hazardHit(stream, { x: 500, h: 0 }, on(COLUMNS.stream))).not.toBeNull();
+    expect(hazardEffect(stream)).toBe("wash");
+    expect(hazardHit(bolt, { x: 560, h: 0 }, on(COLUMNS.bolt))).not.toBeNull();
+    expect(hazardHit(bolt, { x: 560, h: 0 }, on(COLUMNS.bolt) + COLUMNS.bolt.on)).toBeNull();
+    expect(hazardEffect(bolt)).toBe("hurt");
   });
 
   it("a saw shuttles between its two ends", () => {
@@ -117,7 +129,7 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
 
   it("has a picture for everything on it", () => {
     const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : [])];
-    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[], extras as never[])) {
+    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => (hazard.kind in COLUMNS ? "beam" : hazard.kind)) as never[], extras as never[])) {
       expect(SKINS[id].art[key], key).toBeDefined();
       expect(artUrl(id, key)).toContain(key);
     }

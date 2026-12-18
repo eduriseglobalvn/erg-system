@@ -5,7 +5,7 @@ export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" |
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "seabed" | "thunder" | "clock";
 
 export type ClimbMap = {
   id: MapId;
@@ -22,6 +22,8 @@ export type ClimbMap = {
   wind?: boolean;
   /** How long the cracked ledges of this map hold and stay away, when not the usual. */
   crack?: CrackTiming;
+  /** Share of the usual pull, under water: jumps reach as high but carry further. */
+  gravity?: number;
 };
 
 export const PIXELS_PER_METER = 25;
@@ -387,6 +389,183 @@ const FACTORY_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m up a waterfall: geysers on the ledges wash climbers off, logs drift along the wide pools. */
+const WATERFALL_MAP: ClimbMap = {
+  id: "waterfall",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 830, 130),
+    at("ledge-wide", 1060, 260),
+    at("ledge-small", 840, 390),
+    at("ledge-crack", 620, 520, { cracks: true }),
+    at("ledge-lamp", 400, 650),
+    at("ledge-wide", 170, 780),
+    at("ledge-small", 400, 910),
+    at("ledge-mid", 620, 1040),
+    at("bridge", 850, 1170, { move: { range: 60, period: 5 } }),
+    at("ledge-small", 1080, 1300),
+    at("ledge-wide", 860, 1430),
+    at("ledge-crack", 640, 1560, { cracks: true }),
+    at("ledge-mid", 420, 1690),
+    at("ledge-lamp", 180, 1820),
+    at("ledge-small", 400, 1950),
+    at("ledge-wide", 630, 2080),
+    at("ledge-crack", 860, 2210, { cracks: true }),
+    at("ledge-mid", 1080, 2340),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 80, 520), at("ledge-small", 1205, 1100), at("ledge-small", 80, 1960)],
+  hazards: [
+    { kind: "stream", x: 1100, h: 260 },
+    { kind: "thrower", x: 80, h: 520, facing: 1 },
+    { kind: "boulder", x: 110, h: 818, to: { x: 230, h: 818 }, period: 3.6 },
+    { kind: "stream", x: 620, h: 1040, phase: 1.2 },
+    { kind: "thrower", x: 1205, h: 1100, facing: -1, phase: 1.6 },
+    { kind: "boulder", x: 800, h: 1468, to: { x: 920, h: 1468 }, period: 3.2 },
+    { kind: "stream", x: 420, h: 1690, phase: 0.6 },
+    { kind: "thrower", x: 80, h: 1960, facing: 1 },
+    { kind: "boulder", x: 570, h: 2118, to: { x: 690, h: 2118 }, period: 3 },
+    { kind: "stream", x: 1080, h: 2340, phase: 2 },
+  ],
+  hearts: [
+    { x: 400, h: 950 },
+    { x: 860, h: 2250 },
+  ],
+};
+
+/** 100 m of seabed: everything floats, so jumps hang long. Bubbles throw upwards, jellyfish bob in the gaps, vents boil. */
+const SEABED_MAP: ClimbMap = {
+  id: "seabed",
+  gravity: 0.6,
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 450, 130),
+    at("ledge-mid", 230, 260),
+    at("ledge-bounce", 450, 390, { bouncy: true }),
+    at("ledge-small", 680, 520),
+    at("ledge-mid", 900, 650),
+    at("ledge-crack", 1120, 780, { cracks: true }),
+    at("ledge-wide", 880, 910),
+    at("ledge-small", 640, 1040),
+    at("ledge-bounce", 420, 1170, { bouncy: true }),
+    at("ledge-mid", 200, 1300),
+    at("ledge-lamp", 430, 1430),
+    at("bridge", 660, 1560, { move: { range: 60, period: 5 } }),
+    at("ledge-mid", 900, 1690),
+    at("ledge-bounce", 1120, 1820, { bouncy: true }),
+    at("ledge-small", 880, 1950),
+    at("ledge-wide", 640, 2080),
+    at("ledge-crack", 420, 2210, { cracks: true }),
+    at("ledge-lamp", 200, 2340),
+    at("summit", 680, 2500),
+  ],
+  side: [at("ledge-small", 1205, 560), at("ledge-small", 80, 1100), at("ledge-small", 1205, 2000)],
+  hazards: [
+    { kind: "beam", x: 230, h: 260 },
+    { kind: "thrower", x: 1205, h: 560, facing: -1 },
+    { kind: "saw", x: 790, h: 560, to: { x: 790, h: 760 }, period: 3.4 },
+    { kind: "fence", x: 880, h: 910 },
+    { kind: "thrower", x: 80, h: 1100, facing: 1, phase: 1.6 },
+    { kind: "saw", x: 540, h: 1080, to: { x: 540, h: 1290 }, period: 3 },
+    { kind: "beam", x: 900, h: 1690, phase: 1 },
+    { kind: "thrower", x: 1205, h: 2000, facing: -1 },
+    { kind: "saw", x: 760, h: 1990, to: { x: 760, h: 2200 }, period: 2.8 },
+    { kind: "beam", x: 640, h: 2080, phase: 0.4 },
+  ],
+  hearts: [
+    { x: 1120, h: 820 },
+    { x: 420, h: 2250 },
+  ],
+};
+
+/** 100 m of thunderstorm on a ridge: gusts push sideways, lightning strikes the rods after a crackle, stones roll on the wide ledges. */
+const THUNDER_MAP: ClimbMap = {
+  id: "thunder",
+  wind: true,
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 860, 130),
+    at("ledge-lamp", 1090, 260),
+    at("ledge-wide", 870, 390),
+    at("ledge-small", 640, 520),
+    at("ledge-mid", 420, 650),
+    at("ledge-crack", 200, 780, { cracks: true }),
+    at("ledge-mid", 420, 910),
+    at("ledge-wide", 680, 1040),
+    at("ledge-small", 920, 1170),
+    at("bridge", 1110, 1300, { move: { range: 50, period: 5 } }),
+    at("ledge-mid", 880, 1430),
+    at("ledge-crack", 650, 1560, { cracks: true }),
+    at("ledge-lamp", 420, 1690),
+    at("ledge-wide", 180, 1820),
+    at("ledge-small", 400, 1950),
+    at("ledge-mid", 630, 2080),
+    at("ledge-crack", 860, 2210, { cracks: true }),
+    at("ledge-lamp", 1080, 2340),
+    at("summit", 600, 2500),
+  ],
+  side: [at("ledge-small", 80, 480), at("ledge-small", 1205, 1650), at("ledge-small", 80, 2150)],
+  hazards: [
+    { kind: "boulder", x: 810, h: 428, to: { x: 930, h: 428 }, period: 3.6 },
+    { kind: "thrower", x: 80, h: 480, facing: 1 },
+    { kind: "bolt", x: 420, h: 650 },
+    { kind: "bolt", x: 680, h: 1040, phase: 1.5 },
+    { kind: "fence", x: 880, h: 1430 },
+    { kind: "thrower", x: 1205, h: 1650, facing: -1, phase: 1.6 },
+    { kind: "boulder", x: 120, h: 1858, to: { x: 240, h: 1858 }, period: 3.2 },
+    { kind: "bolt", x: 630, h: 2080, phase: 2.5 },
+    { kind: "thrower", x: 80, h: 2150, facing: 1 },
+  ],
+  hearts: [
+    { x: 200, h: 820 },
+    { x: 860, h: 2250 },
+  ],
+};
+
+/** 100 m inside a clock tower: plank ledges jerk along like the hands, pendulums sweep the gaps, gears roll on rails. */
+const CLOCK_MAP: ClimbMap = {
+  id: "clock",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 420, 130),
+    at("ledge-mid", 200, 260),
+    at("ledge-small", 420, 390),
+    at("bridge", 660, 520, { move: { range: 70, period: 6, tick: true } }),
+    at("ledge-mid", 900, 650),
+    at("ledge-wide", 1120, 780),
+    at("ledge-small", 900, 910),
+    at("ledge-crack", 680, 1040, { cracks: true }),
+    at("bridge", 450, 1170, { move: { range: 70, period: 6, tick: true } }),
+    at("ledge-mid", 210, 1300),
+    at("ledge-lamp", 430, 1430),
+    at("ledge-wide", 680, 1560),
+    at("ledge-small", 920, 1690),
+    at("bridge", 1110, 1820, { move: { range: 70, period: 6, tick: true } }),
+    at("ledge-mid", 880, 1950),
+    at("ledge-crack", 650, 2080, { cracks: true }),
+    at("bridge", 420, 2210, { move: { range: 70, period: 6, tick: true } }),
+    at("ledge-lamp", 190, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 1205, 420), at("ledge-small", 80, 1000), at("ledge-small", 1205, 2250)],
+  hazards: [
+    { kind: "beam", x: 200, h: 260 },
+    { kind: "thrower", x: 1205, h: 420, facing: -1 },
+    { kind: "saw", x: 840, h: 688, to: { x: 960, h: 688 }, period: 3 },
+    { kind: "log", x: 1010, h: 1380, length: 540, swing: 0.4, period: 4.4 },
+    { kind: "thrower", x: 80, h: 1000, facing: 1, phase: 1.6 },
+    { kind: "fence", x: 210, h: 1300 },
+    { kind: "beam", x: 430, h: 1430, phase: 1 },
+    { kind: "log", x: 800, h: 2160, length: 540, swing: 0.45, period: 4 },
+    { kind: "saw", x: 820, h: 1988, to: { x: 940, h: 1988 }, period: 2.8 },
+    { kind: "thrower", x: 1205, h: 2250, facing: -1 },
+  ],
+  hearts: [
+    { x: 1120, h: 820 },
+    { x: 650, h: 2120 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -445,7 +624,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), seabed: widen(SEABED_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP) };
 
 /** How much faster the obstacles move on each stage after the first, up to `max`. */
 export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;

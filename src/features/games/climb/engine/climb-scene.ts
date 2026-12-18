@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { COLUMNS, columnState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, WASH, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { PIXELS_PER_METER, stageTempo, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
@@ -362,7 +362,7 @@ export class ClimbScene extends Phaser.Scene {
     const mates = [...this.mates.values()];
     const input = this.readInput();
     const before = climber.h;
-    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0);
+    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0, this.map.gravity);
     this.clock += dt;
     this.safe = Math.max(0, this.safe - dt);
     this.dizzy = Math.max(0, this.dizzy - dt);
@@ -398,8 +398,13 @@ export class ClimbScene extends Phaser.Scene {
       for (const hazard of this.map.hazards) {
         const blow = hazardHit(hazard, climber, this.hazardClock);
         if (!blow) continue;
-        if (hazardEffect(hazard) === "dizzy") {
+        const effect = hazardEffect(hazard);
+        if (effect === "dizzy") {
           this.dizzy = SPORE.dizzy;
+          continue;
+        }
+        if (effect === "wash") {
+          Object.assign(climber, { vx: (climber.x < hazard.x ? -1 : 1) * WASH.push, vh: Math.max(climber.vh, WASH.lift), standingOn: null });
           continue;
         }
         if (hazard.kind === "fence") climber.x = outOfFences(climber.x, hazard.h, [hazard]);
@@ -544,7 +549,7 @@ export class ClimbScene extends Phaser.Scene {
   /** The clock of a roped pair never stops, so a moving ledge keeps carrying a player who is answering. A conveyor does not: it would drop them. */
   private waitOnLedge(dt: number) {
     const ledge = this.climber.standingOn;
-    if (ledge !== null && this.level[ledge].move) stepClimber(this.climber, { left: false, right: false, jump: false }, this.level, this.clock, dt, this.solid);
+    if (ledge !== null && this.level[ledge].move) stepClimber(this.climber, { left: false, right: false, jump: false }, this.level, this.clock, dt, this.solid, 0, this.map.gravity);
   }
 
   /** Onto the back of a mate who is already on the way up; with nobody there, this player starts or goes on alone. */
@@ -818,20 +823,22 @@ export class ClimbScene extends Phaser.Scene {
       });
       return;
     }
-    if (hazard.kind === "beam") {
+    if (hazard.kind === "beam" || hazard.kind === "stream" || hazard.kind === "bolt") {
+      const column = COLUMNS[hazard.kind];
+      const wide = { beam: 46, stream: 64, bolt: 70 }[hazard.kind];
       this.prop("beam", x, h);
-      const beam = this.add.image(x, -h - BEAM.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
+      const beam = this.add.image(x, -h - column.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
       const { spray } = this.skin.beam;
       const drops = spray
         ? this.add
-            .particles(x, -h - BEAM.foot, "dot", { tint: spray, blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
+            .particles(x, -h - column.foot, "dot", { tint: spray, blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
             .setDepth(DEPTH.front)
         : null;
       this.hazardViews.push(() => {
-        const state = beamState(hazard, this.hazardClock);
+        const state = columnState(hazard, this.hazardClock);
         const pulse = 0.85 + 0.15 * Math.sin(this.clock * 40);
         if (drops) drops.emitting = state === "on";
-        beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? 46 * pulse : 10, BEAM.length - BEAM.foot);
+        beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? wide * pulse : 10, column.length - column.foot);
       });
       return;
     }
