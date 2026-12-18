@@ -45,14 +45,31 @@ Dashboard bị xoá: `erg-backend-slo` («ERG Backend SLO & Student Activity») 
 («ERG Server Upgrade & Operations»). Nội dung đã chuyển sang «Tổng quan», «Backend», «Dữ liệu». Đường dẫn cũ tới
 hai dashboard này sẽ không còn mở được. Muốn lấy lại: khôi phục hai file JSON từ lịch sử git của `erg-spring`.
 
-Cần kiểm sau khi deploy:
+Kết quả sau deploy (18/12/2026, PR erg-spring-boot#197 đã merge và deploy production, kiểm qua giao diện Grafana):
 
-- `https://monitor.erg.edu.vn` mở ra «ERG · Tổng quan»; các ô ở hàng đầu có số.
-- «ERG · Backend», hàng WebSocket có số liệu (trước deploy sẽ trống vì backend cũ chưa xuất metric).
-- Prometheus → Status → Targets: 5 job mới (`prometheus`, `alertmanager`, `loki`, `promtail`, `grafana`) ở trạng thái UP.
-  Job nào DOWN thì cảnh báo `ScrapeTargetDown` sẽ kêu sau 2 phút.
+- Trang chủ Grafana là «ERG · Tổng quan»; ba dashboard mới hiện số liệu.
+- Backend xuất `erg_realtime_*` (lúc kiểm có 1 kết nối, 1 lượt theo dõi).
+- 5 job scrape mới (`prometheus`, `alertmanager`, `loki`, `promtail`, `grafana`) đều UP; 8 nhóm rule nạp không lỗi.
+- Hai dashboard cũ **chưa biến mất**: `deploy.sh` chép đè `ops/docker` lên server mà không xoá file đã gỡ khỏi repo, nên
+  hai file JSON cũ vẫn nằm ở `/opt/erg/ops/docker/monitor/grafana/dashboards/`. Đã sửa `deploy.sh` (PR erg-spring-boot#198) để
+  xoá file dashboard không còn trong commit; hai dashboard cũ sẽ mất ở lần deploy chạy bằng script mới.
+- Cảnh báo mới `ModuleEventsQuarantined` kêu ngay: log backend ghi «Quarantined 16 Modulith event publication(s)» mỗi 30 giây,
+  lần nào cũng đúng 16. Đây là lỗi có sẵn của backend mà trước giờ không ai thấy, chưa xử lý trong đợt này.
+- `NotificationOutboxDeadLetters` vẫn kêu (49 thông báo hết lượt gửi lại), có từ trước.
+
+Bổ sung cùng ngày (PR erg-spring-boot#198):
+
+- Dashboard thứ 8 «ERG · Khi học sinh làm bài»: bắt đầu / lưu câu trả lời / nộp bài mỗi phút, p95, tỷ lệ lỗi, và các nút thắt
+  (pool DB, Postgres, MongoDB, CPU, heap, WebSocket) trên một màn hình. Chỉ dùng metric đã có.
+- Bỏ panel trùng: 2 biểu đồ ở «Tổng quan» (đã có ở «API chi tiết»), pool HikariCP ở «Sức chứa» (đã có ở «Backend»).
+- «Giờ cao điểm»: panel «Phiên Tomcat đang mở» đổi thành «Kết nối realtime đang mở (đỉnh mỗi giờ)».
+- Thanh liên kết giữa các dashboard gộp thành một menu «ERG».
+
+Việc còn lại:
+
 - Ngưỡng `RealtimeDisconnectStorm` (trên 70% và từ 30 kết nối đứt bất thường trong 10 phút) là ước lượng ban đầu;
   chỉnh lại sau một tuần có số liệu thật.
+- Tìm nguyên nhân 16 sự kiện module bị cách ly lặp lại (xem `ModuleEventRecoveryJob`).
 
 Chưa làm, để sau nếu cần:
 
