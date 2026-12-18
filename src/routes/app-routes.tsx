@@ -4,7 +4,7 @@ import { shouldUseHashRouter } from "@/lib/platform";
 import { getAdaptiveLoadingPolicy } from "@/lib/network-quality";
 import { RouteErrorBoundary, RoutePendingSkeleton } from "@/routes/route-feedback";
 import { adminAuthedRoutes, adminRoutes } from "@/routes/portals/admin-routes";
-import { amsRoutes } from "@/routes/portals/ams-routes";
+import { amsPublicRoutes, amsRoutes } from "@/routes/portals/ams-routes";
 import { authRoutes } from "@/routes/portals/auth-routes";
 import { crmRoutes } from "@/routes/portals/crm-routes";
 import { catchAllRoute, legacyRoutes } from "@/routes/portals/legacy-routes";
@@ -15,6 +15,7 @@ import { teacherRoutes } from "@/routes/portals/teacher-routes";
 
 export const routeTree = rootRoute.addChildren([
   ...publicRoutes,
+  ...amsPublicRoutes,
   ...authRoutes,
   ...adminRoutes,
   authedRoute.addChildren([...adminAuthedRoutes, ...teacherRoutes, ...studentRoutes, ...crmRoutes, ...amsRoutes]),

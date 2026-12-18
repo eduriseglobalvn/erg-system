@@ -66,6 +66,8 @@ const SAFE_REDIRECT_PATH_PREFIXES = [
   "/kho-hoc-lieu",
   "/chuong-trinh",
   "/schools",
+  // AMS label deep link /t/{token}, so sign-in returns to the scanned label.
+  "/t",
 ];
 
 export function buildRedirectPath(pathname: string, search = "", hash = "") {
