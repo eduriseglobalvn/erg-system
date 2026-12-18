@@ -175,6 +175,14 @@ describe("SwingRun", () => {
     expect(back.takeEvents()).toEqual([]);
   });
 
+  it("comes back into the question that was open, with its hearts", () => {
+    const back = new SwingRun(createCliff(1), { meters: 60, hearts: 0, round: "HEARTS" });
+    expect(back.phase).toBe("question");
+    expect(back.round).toBe("HEARTS");
+    expect(back.hearts).toBe(0);
+    expect(back.takeEvents()).toEqual([{ type: "round", kind: "HEARTS" }]);
+  });
+
   it("comes back with at least one heart", () => {
     expect(new SwingRun(createCliff(1), { meters: 40, hearts: 0 }).hearts).toBe(1);
   });

@@ -10,7 +10,7 @@ import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, type RoomViewState } from "@/features/games/room-state";
 import { startSwing, type SwingGame } from "@/features/games/swing/engine/start-swing";
 import type { Phase, SwingRound } from "@/features/games/swing/engine/swing-run";
-import { firstSwing, seedFromRoom, toProgress } from "@/features/games/swing/student/room-seed";
+import { firstSwing, progressToSend, seedFromRoom } from "@/features/games/swing/student/room-seed";
 import { SWING_ROUND_COPY } from "@/features/games/swing/ui/round-copy";
 import { SwingHud, stageSx } from "@/features/games/swing/ui/swing-hud";
 import { QuestionCard } from "@/features/games/ui/question-card";
@@ -44,7 +44,7 @@ export function SwingMatch({ roomId, state, me, send }: SwingMatchProps) {
 
   const opened = useEffectEvent((kind: SwingRound) => rounds.open(kind));
   // Mounted once: a reload starts again from the height the server kept.
-  const resume = useRef(firstSwing(me));
+  const resume = useRef(firstSwing(me, state.round));
   useEffect(() => {
     if (!stageRef.current) return undefined;
     const started = startSwing(stageRef.current, {
@@ -90,15 +90,13 @@ export function SwingMatch({ roomId, state, me, send }: SwingMatchProps) {
   }, [note]);
 
   useEffect(() => {
-    if (held) return undefined;
+    if (held || !ready) return undefined;
     const timer = window.setInterval(() => {
-      const { sent, ...now } = report.current;
-      const data = toProgress(now);
-      const key = JSON.stringify(data);
-      if (key !== sent && send({ type: "progress", data })) report.current.sent = key;
+      const next = progressToSend(report.current, ready);
+      if (next && send({ type: "progress", data: next.data })) report.current.sent = next.key;
     }, REPORT_MS);
     return () => window.clearInterval(timer);
-  }, [held, send]);
+  }, [held, ready, send]);
 
   const shown = rounds.card ? null : rounds.waiting ? "Đang lấy câu hỏi…" : (note ?? (quickIn !== null ? `Câu hỏi nhanh sau ${quickIn}` : null));
   return (

@@ -7,4 +7,8 @@ describe("game catalog", () => {
     expect(GAMES.SWING.name).toBe("Vượt vách");
     expect(GAME_TYPES).toContain("SWING");
   });
+
+  it("never says đu about Vượt vách", () => {
+    expect(JSON.stringify(GAMES.SWING)).not.toMatch(/(^|[^\p{L}])đu([^\p{L}]|$)/iu);
+  });
 });

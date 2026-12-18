@@ -15,7 +15,7 @@ export type Phase = "question" | "flight" | "grab" | "climb" | "done";
 export type RunEvent = { type: "round"; kind: SwingRound } | { type: "splash" } | { type: "heart" };
 
 /** Where a player who comes back into a room goes on from. */
-export type SwingResume = { meters: number; hearts: number };
+export type SwingResume = { meters: number; hearts: number; round?: SwingRound };
 
 const FLIGHT_SECONDS = 1.1;
 /** Both hands around the last hold: close enough together that both are on it. */
@@ -49,11 +49,12 @@ export class SwingRun {
     this.lastHold = from;
     this.climber = hangAt(from);
     if (!resume) return;
-    this.hearts = Math.max(1, resume.hearts);
+    this.hearts = resume.round === "HEARTS" ? 0 : Math.max(1, resume.hearts);
     this.best = resume.meters;
     this.phase = "grab";
     this.round = null;
     this.events = [];
+    if (resume.round) this.ask(resume.round);
   }
 
   private get start(): Point {

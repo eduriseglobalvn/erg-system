@@ -32,7 +32,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
     logo: swingLogo,
     stage: `url(${swingBackdrop}) 50% 60% / cover`,
     blurb: "Chạm vào mỏm đá để chú khỉ phóng tới, leo từng mỏm lên cao. Vách cao mãi không hết, trượt tay là rơi.",
-    facts: [["Cách chơi", "Đơn, đội"], ["Kỹ năng", "Trả lời và canh nhịp đu"], ["Thời lượng hợp lý", "8-15 phút"], ["Vách", "Cao vô hạn, khó dần"]],
+    facts: [["Cách chơi", "Đơn, đội"], ["Kỹ năng", "Trả lời và canh nhịp lấy đà"], ["Thời lượng hợp lý", "8-15 phút"], ["Vách", "Cao vô hạn, khó dần"]],
     note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
   },
   HACK: {

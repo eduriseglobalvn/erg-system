@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstSwing, seedFromRoom, toProgress } from "./room-seed";
+import { firstSwing, progressToSend, seedFromRoom, toProgress } from "./room-seed";
 
 describe("seedFromRoom", () => {
   it("is stable, differs between rooms and stays a positive int below 2^31", () => {
@@ -21,6 +21,24 @@ describe("toProgress", () => {
       activity: "climb",
     });
   });
+
+  it("calls an open question asked, so the teacher sees who is answering", () => {
+    expect(toProgress({ meters: 5, hearts: 3, phase: "question" }).activity).toBe("asked");
+  });
+});
+
+describe("progressToSend", () => {
+  const report = { meters: 0, hearts: 3, phase: "question", sent: "" };
+
+  it("sends nothing before the cliff is on screen, so a reload never reports 0 m and full hearts", () => {
+    expect(progressToSend(report, false)).toBeNull();
+  });
+
+  it("sends what changed once the cliff is ready, and nothing when it is the same", () => {
+    const first = progressToSend(report, true);
+    expect(first?.data).toEqual(toProgress(report));
+    expect(progressToSend({ ...report, sent: first!.key }, true)).toBeNull();
+  });
 });
 
 describe("firstSwing", () => {
@@ -31,6 +49,21 @@ describe("firstSwing", () => {
   it("starts fresh when nothing was reported yet", () => {
     expect(firstSwing({ value: 0, lives: 0 })).toBeUndefined();
     expect(firstSwing(null)).toBeUndefined();
+  });
+
+  it("brings back a fall question that was open, at the height it was asked", () => {
+    const open = { no: 2, kind: "FALL", total: 3, marks: [], open: true };
+    expect(firstSwing({ value: 30, lives: 2 }, open)).toEqual({ meters: 30, hearts: 2, round: "FALL" });
+  });
+
+  it("brings back an open hearts question with no hearts left", () => {
+    const open = { no: 2, kind: "HEARTS", total: 3, marks: [], open: true };
+    expect(firstSwing({ value: 30, lives: 0 }, open)).toEqual({ meters: 30, hearts: 0, round: "HEARTS" });
+  });
+
+  it("ignores a round that is already closed", () => {
+    const closed = { no: 2, kind: "FALL", total: 3, marks: [], open: false };
+    expect(firstSwing({ value: 30, lives: 2 }, closed)).toEqual({ meters: 30, hearts: 2 });
   });
 
   it("keeps the default hearts when lives were not reported", () => {
