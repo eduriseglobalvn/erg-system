@@ -10,6 +10,7 @@ import type { MapId } from "@/features/games/climb/engine/climb-level";
 import { MODES, TEAM_SIZES, type ClimbMode, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
 import { glassIconSx, glassToggleSx } from "@/features/games/climb/teacher/host-styles";
 import { MAP_NAMES } from "@/features/games/climb/ui/map-names";
+import { MinutesInput } from "@/features/games/teacher/minutes-input";
 import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teacher/room-settings";
 
 export type ClimbSettings = Pick<ClimbRoom, "mode" | "teamSize" | "map" | "minutes">;
@@ -36,7 +37,7 @@ export function HostSettings({ settings, onChange }: { settings: ClimbSettings; 
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Thời gian chơi</Typography>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
           <ErgIconButton label="Bớt 1 phút" disabled={minutes <= DURATION_MIN} onClick={() => setMinutes(minutes - 1)} sx={glassIconSx}><RemoveIcon /></ErgIconButton>
-          <Typography variant="h3" component="p" aria-live="polite">{minutes} phút</Typography>
+          <MinutesInput variant="h3" value={minutes} onChange={setMinutes} />
           <ErgIconButton label="Thêm 1 phút" disabled={minutes >= DURATION_MAX} onClick={() => setMinutes(minutes + 1)} sx={glassIconSx}><AddIcon /></ErgIconButton>
         </Box>
         <Typography variant="caption" component="p">Hết giờ, trò chơi dừng và hiện top 5.</Typography>
