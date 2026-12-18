@@ -1,7 +1,8 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import type { GameType } from "@/features/games/game-types";
 import { createGameRoom, fetchGameSources } from "@/features/games/game-api";
 import { PickerStep } from "@/features/games/teacher/picker-step";
 import { buildCreateRoomBody, DEFAULT_SETTINGS, pickSource, validateSettings, type RoomSettings } from "@/features/games/teacher/room-settings";
@@ -17,15 +18,16 @@ function createErrorMessage(error: unknown) {
 }
 
 /** /teacher/games/new?quizId=...: pick the game, then the room settings; POST /rooms and open the control room. */
-export function CreateRoomPage({ quizId, classId: initialClassId }: { quizId?: string; classId?: string }) {
+export function CreateRoomPage({ quizId, classId: initialClassId, game: initialGame }: { quizId?: string; classId?: string; game?: GameType }) {
   const navigate = useNavigate();
   const { classes } = useTeacherClasses();
   const [step, setStep] = useState<"pick" | "settings">("pick");
+  const [game, setGame] = useState<GameType>(initialGame ?? "CLIMB");
   const [draft, setDraft] = useState<RoomSettings>({ ...DEFAULT_SETTINGS, classId: initialClassId ?? "" });
   // Default: the class open in the shell switcher, when it is one of this teacher's classes.
   const [shellClassId] = useState(shellSelectedClassId);
   const classId = draft.classId || (classes.some((c) => c.id === shellClassId) ? shellClassId : classes[0]?.id) || "";
-  const sources = useQuery({ queryKey: ["games", "sources", classId], queryFn: () => fetchGameSources(classId || undefined), staleTime: 60_000 });
+  const sources = useQuery({ queryKey: ["games", "sources", classId, game], queryFn: () => fetchGameSources({ classId, gameType: game }), staleTime: 60_000, placeholderData: keepPreviousData });
   const source = pickSource(sources.data ?? [], quizId);
   // A class with no wrong questions cannot play CLASS_WRONG: fall back to the whole quiz.
   const questionSet = source?.classWrongCount ? draft.questionSet : "ALL";
@@ -40,9 +42,10 @@ export function CreateRoomPage({ quizId, classId: initialClassId }: { quizId?: s
   const back = () => { void navigate({ href: teacherPath("/homework/exercise-bank") }); };
 
   return step === "pick" ? (
-    <PickerStep quizTitle={source?.title} source={source} loading={sources.isPending} onBack={back} onNext={() => setStep("settings")} />
+    <PickerStep game={game} onGame={setGame} quizTitle={source?.title} source={source} loading={sources.isPending} onBack={back} onNext={() => setStep("settings")} />
   ) : (
     <SettingsStep
+      game={game}
       settings={settings}
       classes={classes}
       source={source}
@@ -51,7 +54,7 @@ export function CreateRoomPage({ quizId, classId: initialClassId }: { quizId?: s
       busy={create.isPending}
       onChange={setDraft}
       onBack={() => setStep("pick")}
-      onSubmit={() => { if (source && !problem) create.mutate(buildCreateRoomBody(settings, source)); }}
+      onSubmit={() => { if (source && !problem) create.mutate(buildCreateRoomBody(settings, source, game)); }}
     />
   );
 }

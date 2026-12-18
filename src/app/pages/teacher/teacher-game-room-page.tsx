@@ -1,8 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 
+import { fetchGameRoomAsHost } from "@/features/games/game-api";
 import { HackThemeProvider } from "@/features/games/hack/hack-theme";
 import { HostRoom } from "@/features/games/teacher/host-room";
+import { RoutePendingSkeleton } from "@/routes/route-feedback";
 
+// Brings the maps: only for this game.
+const ClimbHostRoom = lazy(() => import("@/features/games/climb/teacher/climb-host-room"));
 // Dev-only visual preview with fixed states (no socket): /teacher/games/preview?screen=live. Dropped from production builds.
 const PreviewTeacher = import.meta.env.DEV ? lazy(() => import("@/features/games/teacher/dev/preview-teacher")) : null;
 
@@ -10,11 +15,14 @@ const PreviewTeacher = import.meta.env.DEV ? lazy(() => import("@/features/games
 export function TeacherGameRoomPage({ roomId }: { roomId: string }) {
   // The preview picks its own theme per screen (the picker, settings and list are the normal LMS look).
   if (PreviewTeacher && roomId === "preview") return <Suspense fallback={null}><PreviewTeacher /></Suspense>;
-  return (
-    <HackThemeProvider>
-      <HostRoom key={roomId} roomId={roomId} />
-    </HackThemeProvider>
-  );
+  return <GameRoom key={roomId} roomId={roomId} />;
+}
+
+function GameRoom({ roomId }: { roomId: string }) {
+  const room = useQuery({ queryKey: ["games", "host-room", roomId], queryFn: () => fetchGameRoomAsHost(roomId), staleTime: 60_000, retry: 1 });
+  if (room.isPending) return <RoutePendingSkeleton />;
+  if (room.data?.gameType === "CLIMB") return <Suspense fallback={<RoutePendingSkeleton />}><ClimbHostRoom roomId={roomId} room={room.data} /></Suspense>;
+  return <HackThemeProvider><HostRoom roomId={roomId} /></HackThemeProvider>;
 }
 
 export default TeacherGameRoomPage;

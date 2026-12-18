@@ -14,6 +14,8 @@ import type { Question, QuestionKind, Quiz } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
 type MobilePlayerShellProps = {
+  /** A round of questions over a game: no flags. */
+  embedded?: boolean;
   allQuestionsAnswered: boolean;
   answeredCount: number;
   attemptCompleted: boolean;
@@ -128,7 +130,7 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
                 {question.points ? <Typography sx={{ flexShrink: 0, fontWeight: "fontWeightBold" }} variant="caption">{`${String(question.points).replace(".", ",")} điểm`}</Typography> : null}
                 <Box sx={{ flex: 1 }} />
                 {saveIndicator ? <Box sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{saveIndicator}</Box> : null}
-                <Button
+                {props.embedded ? null : <Button
                   aria-label={isBookmarked ? "Bỏ đánh dấu câu hỏi" : "Đánh dấu câu hỏi"}
                   aria-pressed={isBookmarked}
                   size="small"
@@ -139,7 +141,7 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
                   onClick={onToggleBookmark}
                 >
                   {isBookmarked ? "Đã đánh dấu" : "Đánh dấu"}
-                </Button>
+                </Button>}
               </Box>
               <Box>
                 <Typography className="quiz-player-question-title" component="p" sx={{ color: tk.color.text, lineHeight: 1.5, overflowWrap: "anywhere" }} variant="h3">{question.title}</Typography>

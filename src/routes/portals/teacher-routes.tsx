@@ -4,6 +4,7 @@ import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { lmsPaths } from "@/app/portal-route-registry";
 import { enforcePermissionRoute } from "@/app/router/route-guards";
 import { AssignQuizThemeSlotProvider } from "@/features/lms/components/assign-quiz-theme-slot";
+import type { GameType } from "@/features/games/game-types";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import {
   authedRoute,
@@ -118,17 +119,18 @@ const teacherGamesRoute = createRoute({
 });
 
 function TeacherGameCreate() {
-  const { quizId, classId } = teacherGameCreateRoute.useSearch();
-  return <Suspense fallback={null}><CreateRoomPage quizId={quizId} classId={classId} /></Suspense>;
+  const { quizId, classId, game } = teacherGameCreateRoute.useSearch();
+  return <Suspense fallback={null}><CreateRoomPage quizId={quizId} classId={classId} game={game} /></Suspense>;
 }
 
 const teacherGameCreateRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: "/teacher/games/new",
   staticData: permissionStaticData("/teacher/games", "TEACHER"),
-  validateSearch: (search: Record<string, unknown>): { quizId?: string; classId?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { quizId?: string; classId?: string; game?: GameType } => ({
     ...(typeof search.quizId === "string" && search.quizId ? { quizId: search.quizId } : {}),
     ...(typeof search.classId === "string" && search.classId ? { classId: search.classId } : {}),
+    ...(search.game === "CLIMB" || search.game === "HACK" ? { game: search.game } : {}),
   }),
   component: TeacherGameCreate,
 });

@@ -1,0 +1,198 @@
+import type { Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { CLIMB, type Platform } from "@/features/games/climb/engine/climb-physics";
+
+export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "bridge" | "summit";
+/** `cracks`: breaks shortly after somebody steps on it, then grows back. */
+export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
+
+export type MapId = "snow" | "desert" | "forest";
+
+export type ClimbMap = {
+  id: MapId;
+  /** The way up: index 0 is the ground, the last one is the finish. */
+  path: readonly LevelPlatform[];
+  /** Ledges beside the way, for the things that stand there. */
+  side: readonly LevelPlatform[];
+  hazards: readonly Hazard[];
+  /** Hearts to pick up. */
+  hearts: readonly { x: number; h: number }[];
+};
+
+export const PIXELS_PER_METER = 25;
+
+const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, bridge: 105, summit: 240 };
+
+const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
+
+/** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. */
+const SNOW_MAP: ClimbMap = {
+  id: "snow",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 800, 130),
+    at("ledge-mid", 1080, 260),
+    at("ledge-mid", 850, 390),
+    at("ledge-small", 620, 520),
+    at("ledge-crack", 400, 650, { cracks: true }),
+    at("ledge-lamp", 170, 780),
+    at("ledge-mid", 430, 910),
+    at("ledge-small", 650, 1040),
+    at("ledge-small", 860, 1170),
+    at("ledge-wide", 1080, 1300),
+    at("ledge-mid", 830, 1430),
+    at("bridge", 610, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-crack", 390, 1690, { cracks: true }),
+    at("ledge-mid", 170, 1820),
+    at("ledge-small", 420, 1950),
+    at("ledge-mid", 640, 2080),
+    at("ledge-crack", 860, 2210, { cracks: true }),
+    at("ledge-lamp", 1080, 2340),
+    at("summit", 600, 2500),
+  ],
+  side: [at("ledge-small", 1200, 470), at("ledge-small", 80, 1560)],
+  hazards: [
+    { kind: "fence", x: 850, h: 390 },
+    { kind: "thrower", x: 1200, h: 470, facing: -1 },
+    { kind: "beam", x: 430, h: 910 },
+    { kind: "saw", x: 755, h: 1080, to: { x: 755, h: 1330 }, period: 3.4 },
+    { kind: "fence", x: 830, h: 1430 },
+    { kind: "thrower", x: 80, h: 1560, facing: 1, phase: 1.6 },
+    { kind: "saw", x: 300, h: 1870, to: { x: 300, h: 2110 }, period: 3 },
+    { kind: "beam", x: 640, h: 2080, phase: 1 },
+    { kind: "fence", x: 1080, h: 2340 },
+  ],
+  hearts: [
+    { x: 400, h: 820 },
+    { x: 390, h: 1860 },
+  ],
+};
+
+/** 100 m of desert, mirrored: left first, with boulders that roll along the wide ledges. */
+const DESERT_MAP: ClimbMap = {
+  id: "desert",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 330, 130),
+    at("ledge-mid", 150, 260),
+    at("ledge-wide", 440, 390),
+    at("ledge-small", 720, 520),
+    at("ledge-crack", 930, 650, { cracks: true }),
+    at("ledge-mid", 1130, 780),
+    at("ledge-mid", 880, 910),
+    at("bridge", 640, 1040, { move: { range: 60, period: 5 } }),
+    at("ledge-small", 400, 1170),
+    at("ledge-lamp", 170, 1300),
+    at("ledge-mid", 430, 1430),
+    at("ledge-crack", 640, 1560, { cracks: true }),
+    at("ledge-small", 850, 1690),
+    at("ledge-wide", 1080, 1820),
+    at("ledge-mid", 800, 1950),
+    at("ledge-crack", 580, 2080, { cracks: true }),
+    at("ledge-crack", 370, 2210, { cracks: true }),
+    at("ledge-lamp", 170, 2340),
+    at("summit", 660, 2500),
+  ],
+  side: [at("ledge-small", 80, 550), at("ledge-small", 1205, 1010), at("ledge-small", 1205, 2110)],
+  hazards: [
+    { kind: "boulder", x: 310, h: 428, to: { x: 575, h: 428 }, period: 4 },
+    { kind: "thrower", x: 80, h: 550, facing: 1 },
+    { kind: "beam", x: 880, h: 910 },
+    { kind: "thrower", x: 1205, h: 1010, facing: -1, phase: 1.6 },
+    { kind: "fence", x: 430, h: 1430 },
+    { kind: "saw", x: 745, h: 1590, to: { x: 745, h: 1840 }, period: 3.2 },
+    { kind: "boulder", x: 950, h: 1858, to: { x: 1210, h: 1858 }, period: 3.6 },
+    { kind: "beam", x: 800, h: 1950, phase: 1 },
+    { kind: "thrower", x: 1205, h: 2110, facing: -1 },
+  ],
+  hearts: [
+    { x: 930, h: 820 },
+    { x: 370, h: 2380 },
+  ],
+};
+
+/** 100 m of forest. The logs hang from the rocks of a higher ledge. */
+const FOREST_MAP: ClimbMap = {
+  id: "forest",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 780, 130),
+    at("ledge-lamp", 1080, 260),
+    at("ledge-small", 850, 390),
+    at("ledge-mid", 620, 520),
+    at("ledge-crack", 400, 650, { cracks: true }),
+    at("ledge-small", 180, 780),
+    at("ledge-crack", 400, 910, { cracks: true }),
+    at("ledge-wide", 680, 1040),
+    at("ledge-small", 920, 1170),
+    at("ledge-mid", 1130, 1300),
+    at("ledge-small", 900, 1430),
+    at("bridge", 670, 1560, { move: { range: 60, period: 5 } }),
+    at("ledge-mid", 430, 1690),
+    at("ledge-lamp", 170, 1820),
+    at("ledge-crack", 400, 1950, { cracks: true }),
+    at("ledge-small", 620, 2080),
+    at("ledge-mid", 850, 2210),
+    at("ledge-small", 1090, 2340),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 1205, 490), at("ledge-small", 80, 1010), at("ledge-small", 1205, 2010)],
+  hazards: [
+    { kind: "log", x: 905, h: 1015, length: 555, swing: 0.4, period: 4.4 },
+    { kind: "thrower", x: 1205, h: 490, facing: -1 },
+    { kind: "fence", x: 620, h: 520 },
+    { kind: "thrower", x: 80, h: 1010, facing: 1, phase: 1.6 },
+    { kind: "beam", x: 680, h: 1040 },
+    { kind: "log", x: 870, h: 2010, length: 500, swing: 0.45, period: 4 },
+    { kind: "fence", x: 430, h: 1690 },
+    { kind: "thrower", x: 1205, h: 2010, facing: -1 },
+    { kind: "beam", x: 850, h: 2210, phase: 1 },
+  ],
+  hearts: [
+    { x: 400, h: 1090 },
+    { x: 400, h: 2130 },
+  ],
+};
+
+/** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
+export const WIDEN = CLIMB.worldWidth / 1280;
+export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
+const widenHazard = (hazard: Hazard): Hazard => ("to" in hazard ? { ...hazard, x: widenX(hazard.x), to: { ...hazard.to, x: widenX(hazard.to.x) } } : { ...hazard, x: widenX(hazard.x) });
+/** Widest gap, edge to edge, left between two ledges when the map is spread out. */
+const STEP_GAP = 180;
+
+/** Spread ledges leave gaps too wide to jump: fill them with small steps at the lower ledge's height, a run to the side. */
+function withSteps(path: readonly LevelPlatform[]): LevelPlatform[] {
+  const out: LevelPlatform[] = [path[0]];
+  for (const to of path.slice(1)) {
+    const from = out[out.length - 1];
+    const side = Math.sign(to.x - from.x);
+    const start = from.half + (from.move?.range ?? 0);
+    const gap = Math.abs(to.x - from.x) - start - to.half - (to.move?.range ?? 0);
+    const steps = Math.max(0, Math.ceil((gap - STEP_GAP) / (STEP_GAP + 2 * HALF["ledge-small"])));
+    const space = (gap - steps * 2 * HALF["ledge-small"]) / (steps + 1);
+    for (let i = 1; i <= steps; i += 1) out.push(at("ledge-small", from.x + side * (start + i * space + (2 * i - 1) * HALF["ledge-small"]), from.h));
+    out.push(to);
+  }
+  return out;
+}
+
+const widen = (map: ClimbMap): ClimbMap => ({
+  ...map,
+  // The summit keeps its old distance from the ledge below: it is higher than a normal step, so a wider gap would be out of reach.
+  path: withSteps(
+    map.path.map((platform, i) => ({
+      ...platform,
+      half: platform.art === "ground" ? platform.half * WIDEN : platform.half,
+      x: platform.art === "summit" ? widenX(map.path[i - 1].x) + platform.x - map.path[i - 1].x : widenX(platform.x),
+    })),
+  ),
+  side: map.side.map((platform) => ({ ...platform, x: widenX(platform.x) })),
+  hazards: map.hazards.map(widenHazard),
+  hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
+});
+
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP) };
+
+/** How much faster the obstacles move on each stage after the first, up to `max`. */
+export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;
+export const stageTempo = (stage: number) => Math.min(STAGE_TEMPO.max, 1 + Math.max(0, stage) * STAGE_TEMPO.step);

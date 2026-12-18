@@ -14,8 +14,7 @@ import { ErgTable } from "@/components/erg-mui/erg-table";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { fetchGameRooms } from "@/features/games/game-api";
 import type { RoomStatus, RoomSummary } from "@/features/games/game-types";
-import { HACK_GAME_DISPLAY_NAME } from "@/features/games/hack/hack-tokens";
-import { HACK_FACTS } from "@/features/games/teacher/game-catalog";
+import { GAME_TYPES, gameName, GAMES, newGameHref } from "@/features/games/teacher/game-catalog";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 const STATUS_LABEL: Record<RoomStatus, { label: string; tone: "info" | "success" | "warning" | "neutral" | "error" }> = {
@@ -46,7 +45,7 @@ function RoomRow({ room, onEnter, onReplay }: { room: RoomSummary; onEnter: (roo
   const status = STATUS_LABEL[room.status];
   return (
     <TableRow hover>
-      <TableCell>{HACK_GAME_DISPLAY_NAME}</TableCell>
+      <TableCell>{gameName(room.gameType)}</TableCell>
       <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{room.quizTitle}</TableCell>
       <TableCell>{room.className}</TableCell>
       <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateTimeVi(room.createdAt)} · {room.durationMinutes} phút</TableCell>
@@ -78,23 +77,21 @@ export function GamesView({ rooms, loading, onNew, onEnter, onReplay }: GamesVie
         <ErgButton variant="contained" onClick={onNew}>Mở phòng mới</ErgButton>
       </Box>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: 1.5 }}>
-        <Paper variant="outlined" sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}>
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: "fontWeightBold" }}>{HACK_GAME_DISPLAY_NAME}</Typography>
-            <ErgStatusChip label="Sẵn sàng" tone="success" />
-          </Box>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>{HACK_FACTS.blurb}</Typography>
-          <ErgButton variant="outlined" size="small" onClick={onNew} sx={{ mt: "auto" }}>Chọn bài để chơi</ErgButton>
-        </Paper>
-        {[2, 3, 4].map((n) => (
-          <Paper key={n} variant="outlined" sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1, opacity: 0.7 }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: "fontWeightBold" }}>Trò chơi {n}</Typography>
-              <ErgStatusChip label="Sắp có" tone="neutral" />
-            </Box>
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>Chỗ dành cho trò tiếp theo.</Typography>
-          </Paper>
-        ))}
+        {GAME_TYPES.map((type) => {
+          const { name, logo, stage, blurb } = GAMES[type];
+          return (
+            <Paper key={type} variant="outlined" sx={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
+              <Box sx={{ background: stage, aspectRatio: "16 / 9", position: "relative" }}>
+                <Box component="img" src={logo} alt="" sx={{ position: "absolute", left: "8%", top: "8%", width: "84%", height: "84%", objectFit: "contain" }} />
+              </Box>
+              <Box sx={{ p: 2, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
+                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "fontWeightBold" }}>{name}</Typography>
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>{blurb}</Typography>
+                <ErgButton variant="outlined" size="small" onClick={onNew} sx={{ mt: "auto" }}>Chọn bài để chơi</ErgButton>
+              </Box>
+            </Paper>
+          );
+        })}
       </Box>
       {rooms.length === 0 && !loading ? (
         <ErgEmptyState title="Chưa có phòng nào" description="Chọn một bài trong Kho bài tập rồi bấm Mở trò chơi để tạo phòng đầu tiên." />
@@ -135,7 +132,7 @@ export function TeacherGamesPage() {
       loading={rooms.isPending}
       onNew={() => { void navigate({ href: teacherPath("/homework/exercise-bank") }); }}
       onEnter={(roomId) => { void navigate({ href: teacherPath(`/games/${encodeURIComponent(roomId)}`) }); }}
-      onReplay={(room) => { void navigate({ href: `${teacherPath("/games/new")}?quizId=${encodeURIComponent(room.quizId)}&classId=${encodeURIComponent(room.classId)}` }); }}
+      onReplay={(room) => { void navigate({ href: newGameHref(room) }); }}
     />
   );
 }

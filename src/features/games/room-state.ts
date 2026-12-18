@@ -1,15 +1,20 @@
+import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type {
   AnswerResultData,
   ClassStats,
   FinalEntry,
   GameScreen,
+  GameSettings,
+  GameTeam,
   LeaderboardData,
   LobbyData,
-  LootResultData,
+  MachineView,
+  PlayerProgress,
   PlayerState,
   QuestionPayload,
   RoomEndedData,
   RoomStatus,
+  RoundData,
   ServerMessage,
 } from "@/features/games/game-types";
 
@@ -29,18 +34,26 @@ export type RoomViewState = {
   pausedRemainingMs: number | null;
   countdownStartsAt: number | null;
   me: PlayerState | null;
+  /** The way the normal quiz player reads it; the right answers are filled in once `answerResult` carries them. */
   question: QuestionPayload | null;
+  /** The same question as it came, to fill the right answers in. */
+  rawQuestion: unknown;
   answerResult: AnswerResultData | null;
-  lootResult: LootResultData | null;
-  lootOffered: boolean;
-  /** My rank just before the last loot pack was opened, for "lên hạng N" on screen 07. */
-  rankBeforeLoot: number | null;
+  /** Tường Lửa: the student's machine as the last room.state showed it. */
+  machine: MachineView | null;
   lobby: LobbyData | null;
   leaderboard: LeaderboardData | null;
   feed: { at: string; text: string; tone: string }[];
   /** Host only: class.stats. */
   stats: ClassStats | null;
   marks: Record<number, QuestionMark>;
+  settings: GameSettings | null;
+  teams: GameTeam[];
+  round: RoundData | null;
+  /** Host only. */
+  players: PlayerProgress[];
+  /** Server time at which the shared game clock stood at zero; pauses move it on. */
+  clockZero: number;
   ended: RoomEndedData | null;
   error: { code: string; message: string } | null;
   /** Wall-clock ms of the moment the connection dropped (for "rớt mạng lúc"). */
@@ -59,15 +72,19 @@ export const initialRoomViewState: RoomViewState = {
   countdownStartsAt: null,
   me: null,
   question: null,
+  rawQuestion: null,
   answerResult: null,
-  lootResult: null,
-  lootOffered: false,
-  rankBeforeLoot: null,
+  machine: null,
   lobby: null,
   leaderboard: null,
   feed: [],
   stats: null,
   marks: {},
+  settings: null,
+  teams: [],
+  round: null,
+  players: [],
+  clockZero: 0,
   ended: null,
   error: null,
   droppedAtMs: null,
@@ -75,8 +92,11 @@ export const initialRoomViewState: RoomViewState = {
 
 const FEED_LIMIT = 6;
 
-function isLootResult(value: unknown): value is LootResultData {
-  return typeof value === "object" && value !== null && "pickedSlot" in value;
+/** The question as the quiz components show it: the same reading as in the normal player, with the answer key once it is known. */
+function readQuestion(raw: unknown, payload: QuestionPayload, answerKey?: Record<string, unknown> | null): QuestionPayload {
+  const { id } = payload.question;
+  const question = normalizeBackendQuestion(raw, 0, answerKey ? { [id]: answerKey } : {}, answerKey ? "client-first" : "server-authoritative");
+  return question ? { ...payload, question } : payload;
 }
 
 /** Pure: server message -> next view state. Messages at or below `lastSeq` are replays after a resume and are ignored; frames without seq (socket errors) always apply. */
@@ -87,8 +107,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
   switch (message.type) {
     case "room.state": {
       const { data } = message;
-      const result = data.lastResult;
-      const lootResult = isLootResult(data.loot) ? data.loot : isLootResult(result) ? result : null;
+      const result = data.lastResult ?? null;
       return {
         ...next,
         phase: data.phase,
@@ -97,14 +116,21 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         endsAt: data.endsAt ?? null,
         pausedRemainingMs: data.pausedRemainingMs ?? null,
         me: data.me ?? state.me,
-        question: data.question ?? null,
-        answerResult: result && !isLootResult(result) ? result : null,
-        lootResult,
-        lootOffered: data.screen === "LOOT_PICK",
+        question: data.question ? readQuestion(data.question.question, data.question, result?.correctAnswer) : null,
+        rawQuestion: data.question?.question ?? null,
+        answerResult: result,
+        machine: data.machine ?? state.machine,
         countdownStartsAt: data.countdownStartsAt ?? state.countdownStartsAt,
         ended: data.ended ?? state.ended,
         lobby: data.lobby ?? state.lobby,
         leaderboard: data.leaderboard ?? state.leaderboard,
+        settings: data.settings ?? state.settings,
+        teams: data.teams ?? state.teams,
+        round: data.round ?? null,
+        players: data.players ?? state.players,
+        clockZero: data.clockZero ?? state.clockZero,
+        stats: data.ended?.stats ?? state.stats,
+        error: null, // in the room again: an older refusal no longer holds
       };
     }
     case "room.lobby":
@@ -112,11 +138,19 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "room.countdown":
       return { ...next, screen: "COUNTDOWN", clockOffsetMs: message.data.serverNow - nowMs, countdownStartsAt: message.data.startsAt };
     case "room.phase": {
-      const { phase, endsAt, pausedRemainingMs } = message.data;
-      return { ...next, phase, endsAt: endsAt ?? state.endsAt, pausedRemainingMs: pausedRemainingMs ?? null };
+      const { phase, endsAt, pausedRemainingMs, clockZero } = message.data;
+      return { ...next, phase, endsAt: endsAt ?? state.endsAt, pausedRemainingMs: pausedRemainingMs ?? null, clockZero: clockZero ?? state.clockZero };
     }
+    case "room.settings":
+      return { ...next, settings: message.data };
+    case "teams":
+      return { ...next, teams: message.data.teams };
+    case "players":
+      return { ...next, players: message.data.players };
+    case "round":
+      return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
-      return { ...next, screen: "QUESTION", question: message.data, answerResult: null, lootResult: null, lootOffered: false };
+      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null };
     case "answer.result": {
       const { data } = message;
       const index = state.question?.index;
@@ -124,14 +158,13 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         ...next,
         me: data.me,
         answerResult: data,
-        screen: data.correct ? state.screen : "EXPLAIN",
+        question: state.question && data.correctAnswer ? readQuestion(state.rawQuestion, state.question, data.correctAnswer) : state.question,
+        round: data.round ?? state.round,
+        // Every answer shows its result until the student moves on: the server is on EXPLAIN too.
+        screen: "EXPLAIN",
         marks: index === undefined ? state.marks : { ...state.marks, [index]: data.correct ? "ok" : "wrong" },
       };
     }
-    case "loot.offer":
-      return { ...next, screen: "LOOT_PICK", lootOffered: true };
-    case "loot.result":
-      return { ...next, screen: "LOOT_RESULT", lootResult: message.data, me: message.data.me, lootOffered: false, rankBeforeLoot: state.me?.rank ?? null };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":
@@ -139,7 +172,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "class.stats":
       return { ...next, stats: message.data };
     case "room.ended":
-      return { ...next, phase: "ENDED", screen: "ENDED", ended: message.data };
+      // A room cancelled in the lobby ends too, but stays cancelled.
+      return { ...next, phase: state.phase === "CANCELLED" ? "CANCELLED" : "ENDED", screen: "ENDED", ended: message.data, stats: message.data.stats ?? state.stats };
     case "error":
       return { ...next, error: message.data };
     default:
@@ -147,16 +181,13 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
   }
 }
 
-/** Every screen the student client can show; the 08-12 hack screens are a later batch and fall back to "WAITING". */
+/** Every screen the Tường Lửa student client can show. QUESTION also shows the result of the answer, until the student moves on. */
 export type HackScreenId =
   | "JOIN"
   | "LOBBY"
   | "COUNTDOWN"
+  | "MACHINE"
   | "QUESTION"
-  | "WRONG"
-  | "LOOT"
-  | "LOOT_OPEN"
-  | "LOOT_EMPTY"
   | "RECONNECT"
   | "TIME_UP"
   | "RESULT"
@@ -173,17 +204,11 @@ export function selectHackScreen(state: RoomViewState): HackScreenId {
       return "LOBBY";
     case "COUNTDOWN":
       return "COUNTDOWN";
+    case "PLAYING":
+      return state.machine ? "MACHINE" : "LOADING";
     case "QUESTION":
-      return state.question ? "QUESTION" : "LOADING";
     case "EXPLAIN":
-      return state.answerResult ? "WRONG" : "LOADING";
-    case "LOOT_PICK":
-      return "LOOT";
-    case "LOOT_RESULT": {
-      const picked = state.lootResult?.slots[state.lootResult.pickedSlot];
-      if (!picked) return "LOADING";
-      return picked.kind === "EMPTY" ? "LOOT_EMPTY" : "LOOT_OPEN";
-    }
+      return state.question ? "QUESTION" : "LOADING";
     case "DONE_WAITING":
       return "WAITING";
     default:
