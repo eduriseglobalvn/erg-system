@@ -263,6 +263,23 @@ it("the plates of the pyramid map are never two ledges in a row, and each arrow 
   }
 });
 
+it("of two ghostly ledges in a row on the castle map one is always there, and the ground and the summit never fade", () => {
+  const { path, hazards } = CLIMB_MAPS.castle;
+  const ghostly = path.filter((ledge) => ledge.fades !== undefined);
+  expect(ghostly).toHaveLength(9);
+  expect(ghostly.every((ledge) => ledge.art === "ledge-ghost")).toBe(true);
+  expect([path[0].fades, path[path.length - 1].fades]).toEqual([undefined, undefined]);
+  path.forEach((ledge, i) => {
+    const next = path[i + 1];
+    if (ledge.fades === undefined || next?.fades === undefined) return;
+    expect(next.fades, `ledges ${i} and ${i + 1}`).not.toBe(ledge.fades);
+    for (let time = 0; time < FADE.solid + FADE.flicker + FADE.gone; time += 0.05) expect(fadeState(ledge.fades, time) === "gone" && fadeState(next.fades, time) === "gone", `at ${time}`).toBe(false);
+  });
+  // Nothing stands on a ledge that goes away under it.
+  for (const hazard of hazards) expect(ghostly.some((ledge) => ledge.h === hazard.h && Math.abs(ledge.x - hazard.x) < ledge.half), `${hazard.kind} at ${hazard.h}`).toBe(false);
+  expect(hazards.filter((hazard) => hazard.kind === "ghost")).toHaveLength(3);
+});
+
 describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   const map = CLIMB_MAPS[id];
 

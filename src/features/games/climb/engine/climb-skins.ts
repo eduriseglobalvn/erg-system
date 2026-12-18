@@ -1,4 +1,5 @@
 // Pictures and colours of each map. The rules never look in here.
+import castleArt from "@/features/games/climb/assets/castle/art.json";
 import clockArt from "@/features/games/climb/assets/clock/art.json";
 import cloudArt from "@/features/games/climb/assets/cloud/art.json";
 import desertArt from "@/features/games/climb/assets/desert/art.json";
@@ -51,6 +52,7 @@ export const SKINS: Record<MapId, Skin> = {
   web: { art: { ...sharedArt, ...webArt }, shadow: 0x1a1430, dust: 0xe6dcff, wind: { down: 0.2, side: 0.3 }, beam: { edge: "120,255,90", core: "240,255,225", spray: [0xffffff, 0xc8ff9a, 0x7fe84a] } },
   swamp: { art: { ...sharedArt, ...swampArt }, shadow: 0x1c2a14, dust: 0xd9c890, wind: { down: -0.15, side: 0.3 }, beam: { edge: "150,255,120", core: "245,255,220", spray: [0xffffff, 0xd8ff9a, 0x8fe060] }, saw: { spins: false, rail: false } },
   pyramid: { art: { ...sharedArt, ...pyramidArt }, shadow: 0x3a2412, dust: 0xffe0a0, wind: { down: 0.6, side: 0.1 }, beam: { edge: "255,96,0", core: "255,226,120", spray: [0xffd23f, 0xff8a1f, 0xff4a12] } },
+  castle: { art: { ...sharedArt, ...castleArt }, shadow: 0x14122a, dust: 0xcfe0ff, wind: { down: 0.15, side: -0.3 }, beam: { edge: "90,255,220", core: "240,255,250", spray: [0xffffff, 0xbffff0, 0x6fe8d0] } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });

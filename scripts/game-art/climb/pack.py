@@ -18,7 +18,7 @@ CZ = {'ground': .6, 'ledge-wide': -.1, 'ledge-lamp': -.1, 'ledge-mid': -.2, 'led
       'fence': .3, 'thrower': .8, 'thrower-armed': .8, 'ball': 0, 'saw': 0, 'boulder': 0, 'log': 0, 'beam': .2, 'catapult': .5, 'catapult-arm': 0, 'heart': 0, 'ledge-crack': -.3, 'icicle': -.4,
       'gust': 0, 'ledge-bounce': -.3, 'ledge-belt': -.4, 'belt': -.13, 'spore': .3,
       'ledge-moss': -.2, 'stream': 0, 'bubbles': 0, 'bolt': 2.9, 'cog': 0, 'snow-load': -.35,
-      'ledge-web': -.2, 'spider': 0, 'ledge-sink': -.2, 'mud': .3, 'ledge-plate': -.2, 'slot': .4, 'arrow': .4}
+      'ledge-web': -.2, 'spider': 0, 'ledge-sink': -.2, 'mud': .3, 'ledge-plate': -.2, 'slot': .4, 'arrow': .4, 'ledge-ghost': -.2, 'ghost': 0}
 for n, cz in CZ.items():
     if not os.path.exists(f'{src}/prop_{n}.png'): continue
     im = Image.open(f'{src}/prop_{n}.png'); b = im.getbbox(); im.crop(b).save(f'{out}/{n}.webp', quality=88, method=6)

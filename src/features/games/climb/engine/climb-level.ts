@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; sno
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web" | "swamp" | "pyramid";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web" | "swamp" | "pyramid" | "castle";
 
 export type ClimbMap = {
   id: MapId;
@@ -727,6 +727,51 @@ const PYRAMID_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of haunted castle, hall to hall. Nine ledges are ghostly: solid, then a flicker, then away for a moment. Two in a row never go together, so there is always a way; ghosts drift across it and hurt only while they are all there. */
+const CASTLE_MAP: ClimbMap = {
+  id: "castle",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 850, 130),
+    at("ledge-mid", 1070, 260),
+    at("ledge-ghost", 860, 390, { fades: 0 }),
+    at("ledge-mid", 650, 520),
+    at("ledge-ghost", 440, 650, { fades: 1.9 }),
+    at("ledge-wide", 210, 780),
+    at("ledge-ghost", 430, 910, { fades: 0 }),
+    at("ledge-ghost", 650, 1040, { fades: 1.9 }),
+    at("ledge-lamp", 870, 1170),
+    at("ledge-crack", 1080, 1300, { cracks: true }),
+    at("ledge-ghost", 870, 1430, { fades: 0 }),
+    at("ledge-mid", 660, 1560),
+    at("ledge-ghost", 450, 1690, { fades: 1.9 }),
+    at("ledge-wide", 230, 1820),
+    at("ledge-ghost", 440, 1950, { fades: 0 }),
+    at("ledge-ghost", 650, 2080, { fades: 1.9 }),
+    at("ledge-mid", 860, 2210),
+    at("ledge-ghost", 1070, 2340, { fades: 0 }),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 1205, 560), at("ledge-small", 80, 1300), at("ledge-small", 1205, 2110)],
+  hazards: [
+    { kind: "thrower", x: 1205, h: 560, facing: -1 },
+    { kind: "ghost", x: 590, h: 560, to: { x: 710, h: 560 }, period: 4 },
+    { kind: "fence", x: 240, h: 780 },
+    { kind: "ghost", x: 760, h: 1080, to: { x: 760, h: 1300 }, period: 3.6, phase: 1 },
+    { kind: "thrower", x: 80, h: 1300, facing: 1, phase: 1.6 },
+    { kind: "beam", x: 870, h: 1170 },
+    { kind: "fence", x: 660, h: 1560 },
+    { kind: "ghost", x: 170, h: 1860, to: { x: 290, h: 1860 }, period: 3.4, phase: 2 },
+    { kind: "log", x: 545, h: 2560, length: 420, swing: 0.45, period: 4.2 },
+    { kind: "thrower", x: 1205, h: 2110, facing: -1 },
+    { kind: "beam", x: 860, h: 2210, phase: 1 },
+  ],
+  hearts: [
+    { x: 1080, h: 1470 },
+    { x: 230, h: 1990 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -787,7 +832,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP), swamp: widen(SWAMP_MAP), pyramid: widen(PYRAMID_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP), swamp: widen(SWAMP_MAP), pyramid: widen(PYRAMID_MAP), castle: widen(CASTLE_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;
