@@ -64,7 +64,7 @@ query ElearningStudentRankHistory($input: StudentRankHistoryInput!) {
       placementRemaining
       placementWins
       season { key label startsOn endsOn }
-      changes { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division }
+      changes { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct }
       moves { id kind fromKey fromDivision toKey toDivision at }
     }
   }

@@ -40,7 +40,7 @@ function LateAction({ a, onAsk, onOpen }: { a: StudentDashboardAssignment; onAsk
 }
 
 function Notice({ count, mobile }: { count: number; mobile: boolean }) {
-  const open = "Bài còn mở thì vẫn nộp muộn được và vẫn nhận XP hoàn thành, chỉ mất +10 XP nộp trước hạn.";
+  const open = "Bài còn mở thì vẫn nộp muộn được và vẫn nhận XP theo số câu đúng, chỉ mất +20 XP nộp đúng hạn.";
   return (
     <Box data-design="overdue-notice" sx={{ alignItems: "center", bgcolor: t.statusTint.error.bg, border: 1, borderColor: "error.light", borderRadius: `${t.radius.card}px`, color: t.statusTint.error.color, display: "flex", gap: 2, p: 2 }}>
       <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, height: 40, justifyContent: "center", width: 40 }}><EventBusyRoundedIcon sx={{ color: "error.main", fontSize: t.size.iconLg }} /></Box>

@@ -1,15 +1,28 @@
 import { existsSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, takeReminder, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
 
 describe("pet model", () => {
-  it("shows warmth units of 0.2 as nấc", () => {
-    expect(warmthText({ warmth: 17, hatchWarmth: 50 })).toBe("3,4/10 nấc");
-    expect(warmthText({ warmth: 15, hatchWarmth: 50 })).toBe("3/10 nấc");
+  it("shows an egg's warmth as correct answers", () => {
+    expect(warmthText({ warmth: 12, hatchWarmth: 30 })).toBe("12/30 câu đúng");
+    expect(Object.values(EGG_ODDS).reduce((sum, odds) => sum + odds, 0)).toBe(100);
+  });
+
+  describe("waving when work is due", () => {
+    beforeEach(() => localStorage.clear());
+
+    it("never, once, twice or at every opening, by tier", () => {
+      const waves = (account: string, species: string | null) => [1, 2, 3].map(() => takeReminder(account, species));
+      expect(waves("c", "meo")).toEqual([false, false, false]);
+      expect(waves("b", "soi")).toEqual([true, false, false]);
+      expect(waves("a", "sutu")).toEqual([true, true, false]);
+      expect(waves("s", "kylan")).toEqual([true, true, true]);
+      expect(waves("egg", null)).toEqual([false, false, false]);
+    });
   });
 
   it("picks sad before hungry before asleep", () => {
@@ -41,8 +54,10 @@ describe("pet model", () => {
 
   it("has art for the egg and for every species, stage and motion", () => {
     const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
-    const files = ["egg/idle.webp", ...PET_SPECIES.flatMap((s) => [1, 2, 3, 4, 5, 6].flatMap((stage) => motions.map((m) => `${s.key}/s${stage}/${m}.webp`)))];
-    expect(files).toHaveLength(1 + 18 * 6 * 11);
+    // Every element and rarity that has a species (PetEngine.ELEMENTS on the backend).
+    const eggs = ["gio_C", "dat_C", "lua_C", "gio_B", "dat_B", "lua_B", "nuoc_B", "gio_A", "lua_A", "sam_A", "lua_S", "nuoc_S", "sam_S", "anhsang_S"];
+    const files = ["egg/idle.webp", "egg/random/idle.webp", ...eggs.flatMap((e) => [`egg/${e}/idle.webp`, `egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [1, 2, 3, 4, 5, 6].flatMap((stage) => motions.map((m) => `${s.key}/s${stage}/${m}.webp`)))];
+    expect(files).toHaveLength(2 + 14 * 2 + 18 * 6 * 11);
     expect(files.filter((f) => !existsSync(`public/pets/${f}`))).toEqual([]);
   });
 

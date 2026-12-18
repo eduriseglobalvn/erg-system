@@ -84,10 +84,47 @@ export function petLine(mood: PetMood): string {
   }
 }
 
-/** Warmth comes in units of 0.2 nấc (StudentPet.warmth, hatchWarmth). "3,4", "10". */
-export const warmthNac = (units: number) => (units / 5).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
-/** "3,4/10 nấc" */
-export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${warmthNac(pet.warmth)}/${warmthNac(pet.hatchWarmth)} nấc`;
+/** An egg warms up with correct answers: "12/30 câu đúng". */
+export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${pet.warmth}/${pet.hatchWarmth} câu đúng`;
+
+const ELEMENT_LABELS: Record<string, string> = { gio: "Gió", dat: "Đất", lua: "Lửa", nuoc: "Nước", sam: "Sấm", anhsang: "Ánh sáng" };
+export const elementLabel = (element: string) => ELEMENT_LABELS[element] ?? element;
+/** PetEgg.rarity holds a PetTier; anything else shows as a common egg. */
+export const eggTier = (rarity: string): PetTier => (rarity in TIER_LABELS ? (rarity as PetTier) : "C");
+/** The art folder in public/pets/egg; null for the first egg, which has no element. */
+export const eggArt = (pet: Pick<StudentPet, "eggElement" | "eggRarity">) => (pet.eggElement && pet.eggRarity ? `${pet.eggElement}_${pet.eggRarity}` : null);
+
+/** PetEngine: correct answers to hatch by rarity, and the random egg's odds in percent (public). */
+export const EGG_NEED: Record<PetTier, number> = { C: 30, B: 45, A: 60, S: 100 };
+export const EGG_ODDS: Record<PetTier, number> = { C: 60, B: 28, A: 10, S: 2 };
+export const EGG_SLOTS = 3;
+export const PET_PLACES = 2;
+/** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
+export const EGG_OFFERS = {
+  random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 150, gems: 0 },
+  common: { key: "egg_c", name: "Trứng Thường", coins: 150, gems: 0 },
+  rare: { key: "egg_b", name: "Trứng Hiếm", coins: 400, gems: 0 },
+  epic: { key: "egg_a", name: "Trứng Sử thi", coins: 0, gems: 3 },
+  weekly: { key: "egg_week", name: "Trứng tuần", coins: 400, gems: 0 },
+} as const;
+export type EggOffer = (typeof EGG_OFFERS)[keyof typeof EGG_OFFERS];
+/** Egg slots in use: the bought eggs plus the first place's egg while it has not hatched. */
+export const eggsHeld = (pet: Pick<StudentPet, "hatched" | "eggs">) => pet.eggs.length + (pet.hatched ? 0 : 1);
+
+/** Board "Lâu không làm bài": how many times a day the PET waves when work is due today and not opened yet. */
+const REMINDERS: Record<PetTier, number> = { C: 0, B: 1, A: 2, S: Infinity };
+const remindedKey = (accountId: string) => `erg.student-pet.reminded.${accountId}`;
+
+/** Counts one reminder for today; false when the PET's tier has none left. */
+export function takeReminder(accountId: string, species: string | null | undefined): boolean {
+  const tier = tierOf(species);
+  const saved = getPersistedJsonValue<{ day: string; count: number } | null>(remindedKey(accountId), null);
+  const count = saved?.day === todayInput() ? saved.count : 0;
+  if (!tier || count >= REMINDERS[tier]) return false;
+  setPersistedJsonValue(remindedKey(accountId), { day: todayInput(), count: count + 1 });
+  return true;
+}
+
 /** The first species choice is free among these; later eggs draw at random on the server. */
 export const FIRST_PICK_TIER: PetTier = "A";
 export const tierOf = (key: string | null | undefined): PetTier | null => PET_SPECIES.find((s) => s.key === key)?.tier ?? null;
@@ -104,7 +141,7 @@ export function stageProgress(pet: Pick<StudentPet, "growth" | "stageFrom" | "ne
   return span ? Math.round((span.done / span.total) * 100) : 100;
 }
 
-/** "+1 nấc", "+18 EXP", "+3 hạt". */
+/** "+18 EXP", "+3 hạt". */
 export function signed(value: number, unit = ""): string {
   return `${value < 0 ? "−" : "+"}${Math.abs(value)}${unit}`;
 }
@@ -149,7 +186,7 @@ export const SHOP_ITEMS: readonly { key: string; name: string; slot: WearSlot; c
   { key: "cape", name: "Áo choàng", slot: "body", coins: 200, gems: 0 },
 ];
 export const FOOD = { key: "food", coins: 10, gems: 0, fullness: 25 } as const;
-export const itemName = (key: string | null | undefined) => (key === FOOD.key ? "Thức ăn" : SHOP_ITEMS.find((i) => i.key === key)?.name ?? "Món đồ");
+export const itemName = (key: string | null | undefined) => (key === FOOD.key ? "Thức ăn" : [...SHOP_ITEMS, ...Object.values(EGG_OFFERS)].find((i) => i.key === key)?.name ?? "Món đồ");
 export type ItemRarity = "common" | "rare" | "epic" | "legend";
 export const RARITY_LABELS: Record<ItemRarity, string> = { common: "Thường", rare: "Hiếm", epic: "Sử thi", legend: "Huyền thoại" };
 /** Shop frame colour by price: gems are legendary, 180+ xu epic, 120+ xu rare. */

@@ -11,6 +11,7 @@ import HowToRegRoundedIcon from "@mui/icons-material/HowToRegRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
+import SupportAgentRoundedIcon from "@mui/icons-material/SupportAgentRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 import { ADMIN_ENTERPRISE_CONNECTORS_PATH, ADMIN_LEARNING_STANDARDS_PATH } from "@/app/portal-route-registry";
 
@@ -130,6 +131,13 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         icon: <ForumRoundedIcon />,
         path: "/discussion",
         description: "Xem bài viết và bình luận của học viên theo lớp; ẩn hoặc xoá nội dung không phù hợp.",
+      }),
+      item({
+        id: "admin-support",
+        label: "Hỗ trợ giáo viên",
+        icon: <SupportAgentRoundedIcon />,
+        path: "/support",
+        description: "Trả lời câu hỏi và báo sai điểm, XP hoặc lỗi của giáo viên.",
       }),
       item({
         id: "admin-leaderboard",
