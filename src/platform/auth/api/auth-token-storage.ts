@@ -122,7 +122,7 @@ export function readStoredAuthSession(portal?: StoredAuthSession["portal"]): Sto
   if (portal === "elearning") {
     // The canonical /student route may reuse a teacher/admin credential.
     // Workspace guards and the backend still enforce the actual entitlement.
-    return studentSessions.find((session) => session.portal === "elearning") ?? studentSessions[0] ?? teacherSessions[0] ?? null;
+    return studentSessions.find((session) => session.portal === "elearning") ?? studentSessions[0] ?? teacherSessions[0] ?? (AUTH_BYPASS_ENABLED ? DEFAULT_BYPASS_SESSION : null);
   }
 
   return teacherSessions.find((session) => sessionMatchesRequestedPortal(session, portal)) ?? (AUTH_BYPASS_ENABLED ? DEFAULT_BYPASS_SESSION : null);

@@ -1,0 +1,128 @@
+// Movement rules of the climbing game: no Phaser, no DOM, so they can be tested and reused by a server check.
+// Units are game pixels (1280 x 720 view). `h` is the height above the ground and grows upwards.
+
+export type Platform = {
+  x: number;
+  h: number;
+  /** Half of the width the player can stand on. */
+  half: number;
+  /** Horizontal shuttle around `x`. */
+  move?: { range: number; period: number };
+};
+
+export type ClimbInput = { left: boolean; right: boolean; jump: boolean };
+
+export type Climber = {
+  x: number;
+  h: number;
+  vx: number;
+  vh: number;
+  facing: 1 | -1;
+  /** Index of the platform under the feet, or null in the air. */
+  standingOn: number | null;
+  /** Seconds left in which a jump still counts after leaving a platform. */
+  coyote: number;
+  /** Seconds left in which an early jump press is remembered. */
+  buffered: number;
+  jumpHeld: boolean;
+  /** Jumps left in the air: a second press before landing. */
+  airJumps: number;
+};
+
+/** `doubled`: the jump started in the air. */
+export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean };
+
+export const CLIMB = {
+  worldWidth: 2600,
+  edge: 40,
+  runSpeed: 470,
+  groundAccel: 4300,
+  airAccel: 2900,
+  gravity: 2600,
+  jumpSpeed: 1080,
+  /** The second jump, as a share of the first: together they clear two ledges, never three. */
+  airJump: 0.8,
+  /** Releasing the button early keeps this share of the upward speed (short hop). */
+  shortHop: 0.45,
+  maxFall: 1500,
+  coyote: 0.09,
+  buffer: 0.12,
+  /** The feet may overhang a ledge by this much. */
+  footReach: 14,
+} as const;
+
+export function createClimber(x: number): Climber {
+  return { x, h: 0, vx: 0, vh: 0, facing: 1, standingOn: 0, coyote: 0, buffered: 0, jumpHeld: false, airJumps: 1 };
+}
+
+export function platformX(platform: Platform, time: number): number {
+  if (!platform.move) return platform.x;
+  return platform.x + platform.move.range * Math.sin((time / platform.move.period) * Math.PI * 2);
+}
+
+function approach(value: number, target: number, amount: number) {
+  return value < target ? Math.min(value + amount, target) : Math.max(value - amount, target);
+}
+
+const within = (x: number, platform: Platform, time: number) => Math.abs(x - platformX(platform, time)) <= platform.half + CLIMB.footReach;
+
+/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. */
+export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true): StepEvents {
+  const events: StepEvents = { jumped: false, doubled: false, landed: false };
+  const now = time + dt;
+  const direction = Number(input.right) - Number(input.left);
+  if (direction !== 0) climber.facing = direction > 0 ? 1 : -1;
+
+  const wasStanding = climber.standingOn !== null;
+  climber.vx = approach(climber.vx, direction * CLIMB.runSpeed, (wasStanding ? CLIMB.groundAccel : CLIMB.airAccel) * dt);
+  if (climber.standingOn !== null) {
+    const platform = platforms[climber.standingOn];
+    climber.x += platformX(platform, now) - platformX(platform, time);
+  }
+  climber.x = Math.min(CLIMB.worldWidth - CLIMB.edge, Math.max(CLIMB.edge, climber.x + climber.vx * dt));
+
+  climber.buffered = input.jump && !climber.jumpHeld ? CLIMB.buffer : Math.max(0, climber.buffered - dt);
+  if (wasStanding) climber.airJumps = 1;
+  climber.coyote = wasStanding ? CLIMB.coyote : Math.max(0, climber.coyote - dt);
+  if (climber.buffered > 0 && climber.coyote > 0) {
+    climber.vh = CLIMB.jumpSpeed;
+    climber.standingOn = null;
+    climber.coyote = 0;
+    climber.buffered = 0;
+    events.jumped = true;
+  } else if (climber.buffered > 0 && climber.airJumps > 0) {
+    climber.vh = CLIMB.jumpSpeed * CLIMB.airJump;
+    climber.airJumps -= 1;
+    climber.buffered = 0;
+    events.jumped = true;
+    events.doubled = true;
+  } else if (!input.jump && climber.jumpHeld && climber.vh > 0) {
+    climber.vh *= CLIMB.shortHop;
+  }
+  climber.jumpHeld = input.jump;
+
+  if (climber.standingOn !== null) {
+    if (solid(climber.standingOn) && within(climber.x, platforms[climber.standingOn], now)) return events;
+    climber.standingOn = null;
+  }
+
+  // Trapezoid integration: the jump height does not depend on the frame rate.
+  const before = climber.h;
+  const vhAfter = Math.max(-CLIMB.maxFall, climber.vh - CLIMB.gravity * dt);
+  climber.h += ((climber.vh + vhAfter) / 2) * dt;
+  climber.vh = vhAfter;
+  if (climber.vh > 0) return events;
+
+  let landing = -1;
+  platforms.forEach((platform, index) => {
+    const crossed = before >= platform.h && climber.h <= platform.h;
+    if (crossed && solid(index) && within(climber.x, platform, now) && (landing < 0 || platform.h > platforms[landing].h)) landing = index;
+  });
+  if (landing >= 0) {
+    climber.h = platforms[landing].h;
+    climber.vh = 0;
+    climber.standingOn = landing;
+    events.landed = true;
+  }
+  return events;
+}

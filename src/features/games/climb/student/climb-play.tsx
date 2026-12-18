@@ -1,0 +1,196 @@
+// The climb itself: the engine on the whole screen, with the HUD and the questions over it.
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ShieldIcon from "@mui/icons-material/Shield";
+import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Typography from "@mui/material/Typography";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent, type ReactNode } from "react";
+
+import heartUrl from "@/features/games/climb/assets/shared/heart.webp";
+import { ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import type { MapId } from "@/features/games/climb/engine/climb-level";
+import type { RopeMate } from "@/features/games/climb/engine/climb-rope";
+import type { ClimbSetup, RopeNotice } from "@/features/games/climb/engine/climb-scene";
+import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-climb";
+import type { useRounds } from "@/features/games/climb/student/use-rounds";
+import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
+import { CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
+import { QuestionCard } from "@/features/games/ui/question-card";
+
+const LAUNCH_NOTE_MS = 2600;
+
+function roundNote(kind: RoundKind, right: number, meters: number | null) {
+  if (kind === "PULL") return right ? "Kéo được bạn lên rồi!" : "Sai rồi, bấm kéo để thử câu khác";
+  const shield = right === ROUND.questions ? " · có khiên" : "";
+  const score = `Đúng ${right}/${ROUND.questions}`;
+  if (meters === null) return score;
+  if (kind === "HEARTS") return right === 0 ? `${score} · rơi xuống ${Math.floor(meters)} m, còn 1 tim` : `${score} · hồi ${right} tim${shield}`;
+  if (kind === "FALL") return right === 0 ? `${score} · rơi luôn!` : `${score} · bắn về ${Math.floor(meters)} m${shield}`;
+  return `${score} · độ cao ${Math.floor(meters)} m${shield}`;
+}
+
+const ROPE_NOTES: Record<RopeNotice, string> = {
+  waitStart: "Chờ bạn trả lời xong để cùng bắn lên",
+  waitTop: "Tới đỉnh rồi, chờ bạn lên cùng",
+  taut: "Dây căng! Chờ bạn leo lên",
+  hanging: "Bạn đang treo trên dây · giữ nhảy để leo lên",
+  pull: "Bạn mình đang treo · bấm S hoặc nút Kéo để kéo lên",
+  carried: "Đang được cõng · bấm phím di chuyển để xuống",
+  carrying: "Bạn mình đứng yên, mình đang cõng",
+};
+
+type Control = "left" | "right" | "jump" | "pull";
+type HoldButtonProps = { label: string; input: Control; onHold: (input: Control, down: boolean) => void; children: ReactNode };
+
+function HoldButton({ label, input, onHold, children }: HoldButtonProps) {
+  const release = () => onHold(input, false);
+  return (
+    <ButtonBase
+      aria-label={label}
+      onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        onHold(input, true);
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
+      onContextMenu={(event) => event.preventDefault()}
+      sx={{ ...gamePanelSx, width: 72, height: 72, borderRadius: "50%", opacity: 0.85, touchAction: "none", WebkitTouchCallout: "none" }}
+    >
+      {children}
+    </ButtonBase>
+  );
+}
+
+type ClimbPlayProps = {
+  /** Mount with a key per stage: every stage is a new game. */
+  map: MapId;
+  /** Summits already reached: each one is worth its meters. */
+  stage: number;
+  /** Read once, when the game starts. */
+  setup: ClimbSetup;
+  /** Everybody else on the rope; empty in the other modes. */
+  mates: readonly RopeMate[];
+  rounds: ReturnType<typeof useRounds>;
+  /** Paused by the teacher or without a connection. */
+  held: boolean;
+  /** Clock, rank and mates, at the top right. */
+  corner: ReactNode;
+  /** The running game, or null when it is gone. */
+  onGame: (game: ClimbGame | null) => void;
+  onMove: (meters: number, hearts: number) => void;
+  onFinish: () => void;
+};
+
+export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGame, onMove, onFinish }: ClimbPlayProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [game, setGame] = useState<ClimbGame | null>(null);
+  const [height, setHeight] = useState(0);
+  const [life, setLife] = useState<{ hearts: number; shield: boolean }>({ hearts: setup.resume?.hearts ?? ROUND.hearts, shield: false });
+  const [quickIn, setQuickIn] = useState<number | null>(null);
+  const [rope, setRope] = useState<RopeNotice | null>(null);
+  const [launchNote, setLaunchNote] = useState<string | null>(null);
+
+  // The game lives as long as the component; it always calls the newest callbacks.
+  const opened = useEffectEvent((kind: RoundKind) => rounds.open(kind));
+  const finished = useEffectEvent(() => onFinish());
+  const announce = useEffectEvent((next: ClimbGame | null) => onGame(next));
+  const start = useEffectEvent((parent: HTMLElement) => {
+    const started: ClimbGame = startClimb(
+      parent,
+      map,
+      {
+        onReady: () => {
+          setGame(started);
+          announce(started);
+        },
+        onHeight: (meters) => setHeight(stage * STAGE_METERS + meters),
+        onFinish: finished,
+        onRound: opened,
+        onQuickIn: setQuickIn,
+        onHearts: (hearts, shield) => setLife({ hearts, shield }),
+        onRope: setRope,
+      },
+      { ...setup, stage },
+    );
+    return started;
+  });
+  useEffect(() => {
+    if (!stageRef.current) return undefined;
+    const started = start(stageRef.current);
+    return () => {
+      setGame(null);
+      announce(null);
+      started.destroy();
+    };
+  }, []);
+
+  useEffect(() => game?.pause(held), [game, held]);
+  useEffect(() => game?.setMates(mates), [game, mates]);
+
+  const moved = useEffectEvent(() => onMove(height, life.hearts));
+  useEffect(() => moved(), [height, life.hearts]);
+
+  const payOut = useEffectEvent(() => {
+    if (!game || !rounds.paid) return;
+    const { kind, right } = rounds.paid;
+    const landing = game.finishRound(right);
+    setLaunchNote(roundNote(kind, right, landing === null ? null : landing + stage * STAGE_METERS));
+  });
+  const paidNo = rounds.paid?.no;
+  useEffect(() => payOut(), [game, paidNo]);
+
+  useEffect(() => {
+    if (!launchNote) return undefined;
+    const timer = window.setTimeout(() => setLaunchNote(null), LAUNCH_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [launchNote]);
+
+  const hold = useCallback((input: Control, down: boolean) => game?.press(input, down), [game]);
+  const note = rounds.waiting ? "Đang lấy câu hỏi…" : quickIn !== null ? `Câu hỏi nhanh sau ${quickIn}` : rope ? ROPE_NOTES[rope] : launchNote;
+
+  return (
+    <Box sx={{ position: "absolute", inset: 0, overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
+      <Box ref={stageRef} sx={{ position: "absolute", inset: 0 }} />
+
+      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1 }}>
+        <Typography variant="caption" component="p">Màn {stage + 1} · {MAP_NAMES[map]}</Typography>
+        <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
+        <Typography variant="caption" component="p">Đỉnh màn này {(stage + 1) * STAGE_METERS} m</Typography>
+        <Box role="img" aria-label={`Còn ${life.hearts} trên ${ROUND.hearts} tim${life.shield ? ", có khiên" : ""}`} sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
+          {Array.from({ length: ROUND.hearts }, (_, index) => (
+            <Box key={index} component="img" src={heartUrl} alt="" sx={{ width: 26, filter: index < life.hearts ? "none" : "grayscale(1) brightness(.55)" }} />
+          ))}
+          {life.shield && <ShieldIcon fontSize="small" />}
+        </Box>
+      </Box>
+      <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
+
+      <Box sx={{ position: "absolute", left: 20, bottom: 20, display: "none", gap: 2, "@media (pointer: coarse)": { display: "flex" } }}>
+        <HoldButton label="Sang trái" input="left" onHold={hold}><ArrowBackIcon fontSize="large" /></HoldButton>
+        <HoldButton label="Sang phải" input="right" onHold={hold}><ArrowForwardIcon fontSize="large" /></HoldButton>
+      </Box>
+      <Box sx={{ position: "absolute", right: 20, bottom: 20, display: "none", "@media (pointer: coarse)": { display: "block" } }}>
+        <HoldButton label="Nhảy" input="jump" onHold={hold}><ArrowUpwardIcon fontSize="large" /></HoldButton>
+      </Box>
+      {rope === "pull" ? (
+        <Box sx={{ position: "absolute", left: "50%", bottom: 20, transform: "translateX(-50%)" }}>
+          <HoldButton label="Kéo bạn lên" input="pull" onHold={hold}><Typography variant="subtitle2" component="span">Kéo</Typography></HoldButton>
+        </Box>
+      ) : (
+        <Typography variant="caption" sx={{ ...gamePanelSx, position: "absolute", left: "50%", bottom: 16, transform: "translateX(-50%)", px: 2, py: 0.5, whiteSpace: "nowrap", "@media (pointer: coarse)": { display: "none" } }}>
+          ← → để chạy · Space để nhảy, bấm thêm lần nữa để nhảy hai lần
+        </Typography>
+      )}
+
+      {note && (
+        <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", px: 2.5, py: 0.75, whiteSpace: "nowrap" }}>{note}</Typography>
+      )}
+      {rounds.card && <QuestionCard {...rounds.card} copy={CLIMB_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
+      {!game && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải map…</Typography>}
+    </Box>
+  );
+}

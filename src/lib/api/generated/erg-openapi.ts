@@ -12441,6 +12441,7 @@ export interface components {
             readonly endedAt?: string;
             readonly gameType?: string;
             readonly id?: string;
+            readonly mode?: string;
             /** Format: int32 */
             readonly playerCount?: number;
             /** Format: int32 */
@@ -12916,6 +12917,9 @@ export interface components {
             /** Format: int32 */
             readonly filteredCount?: number;
             readonly lastGame?: components["schemas"]["LastGame"];
+            readonly playableByKind?: {
+                readonly [key: string]: number;
+            };
             /** Format: int32 */
             readonly playableCount?: number;
             readonly publishedAt?: string;
@@ -20443,6 +20447,7 @@ export interface operations {
         readonly parameters: {
             readonly query?: {
                 readonly classId?: string;
+                readonly gameType?: string;
             };
             readonly header?: never;
             readonly path?: never;

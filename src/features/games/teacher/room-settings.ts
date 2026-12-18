@@ -1,4 +1,6 @@
-import type { CreateRoomBody, GameSource, QuestionSet, RoomRules } from "@/features/games/game-types";
+import { questionKindLabel } from "@/components/quiz/player-web-frame";
+import { normalizeQuestionKind } from "@/domain/quiz/quiz-value-normalizers";
+import type { CreateRoomBody, GameSource, GameType, QuestionSet, RoomRules } from "@/features/games/game-types";
 
 export const DURATION_MIN = 5;
 export const DURATION_MAX = 30;
@@ -32,14 +34,15 @@ export function pickSource(sources: GameSource[], quizId: string | undefined): G
   return sources.filter((source) => source.quizId === quizId).sort((a, b) => b.versionNumber - a.versionNumber)[0];
 }
 
-const KIND_LABELS: Record<string, string> = { essay: "tự luận", likert_scale: "thang đánh giá", judgement_matrix: "nhận định" };
-
-/** "1 tự luận, 1 thang đánh giá" for the questions the room filter drops; "" when nothing is dropped. */
-export function describeFiltered(filteredByKind: Record<string, number>): string {
-  return Object.entries(filteredByKind)
+/** Questions per kind, most first, with the names students and teachers know from the homework player. */
+export function kindCounts(byKind: Record<string, number> | undefined): { label: string; count: number }[] {
+  return Object.entries(byKind ?? {})
     .filter(([, count]) => count > 0)
-    .map(([kind, count]) => `${count} ${KIND_LABELS[kind] ?? kind}`)
-    .join(", ");
+    .sort(([, a], [, b]) => b - a)
+    .map(([kind, count]) => {
+      const known = normalizeQuestionKind(kind);
+      return { label: known ? questionKindLabel(known) : kind, count };
+    });
 }
 
 /** The first problem that blocks "Tạo phòng", as a sentence for the teacher; null when the settings are valid. */
@@ -55,9 +58,9 @@ export function validateSettings(settings: RoomSettings, source: GameSource | un
 }
 
 /** Wave 1 has no hack: allowHack and emergencyPatch are always sent as false, whatever the form holds. */
-export function buildCreateRoomBody(settings: RoomSettings, source: GameSource): CreateRoomBody {
+export function buildCreateRoomBody(settings: RoomSettings, source: GameSource, gameType: GameType): CreateRoomBody {
   return {
-    gameType: "HACK",
+    gameType,
     quizVersionId: source.quizVersionId,
     classId: settings.classId,
     durationMinutes: settings.durationMinutes,

@@ -32,7 +32,8 @@ const fillMainSx = {
 
 type PlayerWebPageProps = {
   backLabel: string;
-  onBack: () => void;
+  /** Omitted inside a game: there is no page to go back to. */
+  onBack?: () => void;
   title: string;
   meta?: string;
   /** Right side of the bar: autosave status and timer while playing. */
@@ -58,7 +59,7 @@ export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progres
       }}
     >
       <Box component="header" sx={{ alignItems: "center", bgcolor: tk.color.surface, borderBottom: "1px solid", borderColor: tk.color.border, display: "flex", flexShrink: 0, gap: 1.5, px: 3, py: playerFluid.headerPadY }}>
-        <Button startIcon={<ArrowBackRounded />} sx={{ color: quizAccent, flexShrink: 0, px: 1.25 }} variant="text" onClick={onBack}>{backLabel}</Button>
+        {onBack ? <Button startIcon={<ArrowBackRounded />} sx={{ color: quizAccent, flexShrink: 0, px: 1.25 }} variant="text" onClick={onBack}>{backLabel}</Button> : null}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ color: tk.color.text }} variant="subtitle1">{title}</Typography>
           {meta ? <Typography noWrap component="div" sx={{ color: tk.color.textMuted }} variant="caption">{meta}</Typography> : null}

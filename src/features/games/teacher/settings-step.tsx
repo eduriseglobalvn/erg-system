@@ -13,12 +13,14 @@ import Typography from "@mui/material/Typography";
 
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import type { GameSource, RoomRules } from "@/features/games/game-types";
-import { HACK_GAME_DISPLAY_NAME } from "@/features/games/hack/hack-tokens";
+import type { GameSource, GameType, RoomRules } from "@/features/games/game-types";
+import { GAMES } from "@/features/games/teacher/game-catalog";
 import { darkOutlineSx, stageSx } from "@/features/games/teacher/picker-step";
-import { clampDuration, describeFiltered, DURATION_MAX, DURATION_MIN, type RoomSettings } from "@/features/games/teacher/room-settings";
+import { QuestionKinds } from "@/features/games/teacher/question-kinds";
+import { clampDuration, DURATION_MAX, DURATION_MIN, type RoomSettings } from "@/features/games/teacher/room-settings";
 
 type SettingsStepProps = {
+  game: GameType;
   settings: RoomSettings;
   classes: { id: string; label: string }[];
   source: GameSource | undefined;
@@ -67,15 +69,15 @@ function Choice({ title, hint, selected, disabled, onSelect }: { title: string; 
 }
 
 /** LMS 3 · Cài đặt phòng (LmsSettings): class, duration, question set and the room rules. */
-export function SettingsStep({ settings, classes, source, problem, failure, busy, onChange, onBack, onSubmit }: SettingsStepProps) {
+export function SettingsStep({ game, settings, classes, source, problem, failure, busy, onChange, onBack, onSubmit }: SettingsStepProps) {
   const set = <K extends keyof RoomSettings>(key: K, value: RoomSettings[K]) => onChange({ ...settings, [key]: value });
   const classWrongCount = source?.classWrongCount ?? 0;
-  const filtered = source ? describeFiltered(source.filteredByKind) : "";
+  const { name, logo } = GAMES[game];
   return (
     <Box sx={{ ...stageSx, p: { xs: 2, md: 3 }, display: "flex", flexDirection: "column", gap: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
         <ErgButton variant="outlined" size="small" leadingIcon={<ArrowBackIcon />} onClick={onBack} sx={darkOutlineSx}>Chọn trò khác</ErgButton>
-        <Chip label={`> ${HACK_GAME_DISPLAY_NAME}`} variant="outlined" sx={{ color: "inherit", borderColor: "inherit" }} />
+        <Box component="img" src={logo} alt={name} sx={{ height: 72 }} />
         <Typography component="h1" variant="h4" sx={{ fontWeight: "fontWeightBold" }}>Cài đặt phòng</Typography>
         <Typography variant="body2" sx={{ ml: "auto", opacity: 0.8 }}>Bước 2/2{source ? ` · ${source.title}` : ""}</Typography>
       </Box>
@@ -84,8 +86,8 @@ export function SettingsStep({ settings, classes, source, problem, failure, busy
           <Box>
             <Label>Ván kết thúc khi</Label>
             <Box sx={{ display: "flex", gap: 1.5 }}>
-              <Choice title="Hết giờ" hint="Dừng khi hết thời gian đã đặt." selected />
-              <Choice title="Đủ sao · đợt sau" hint="Dừng khi có người đạt số sao đặt trước." disabled />
+              <Choice title="Hết giờ" hint={game === "CLIMB" ? "Trò chơi dừng và hiện top 5 bạn cao nhất." : "Dừng khi hết thời gian đã đặt."} selected />
+              {game === "HACK" && <Choice title="Đủ sao · đợt sau" hint="Dừng khi có người đạt số sao đặt trước." disabled />}
             </Box>
           </Box>
           <Box>
@@ -125,20 +127,21 @@ export function SettingsStep({ settings, classes, source, problem, failure, busy
                   <Chip size="small" color="success" label={`${source.playableCount} câu chơi được`} />
                   {source.filteredCount > 0 ? <Chip size="small" color="warning" label={`${source.filteredCount} câu bị lọc`} /> : null}
                 </Box>
-                {filtered ? <Typography variant="caption" sx={{ color: "text.secondary" }}>Bị lọc: {filtered}.</Typography> : null}
+                <QuestionKinds source={source} />
               </>
             ) : <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có bài để chơi.</Typography>}
           </Box>
         </Box>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          <Typography variant="subtitle2">Luật riêng của {HACK_GAME_DISPLAY_NAME} <Typography component="span" variant="caption" sx={{ color: "text.secondary" }}>· phần này mỗi trò một khác</Typography></Typography>
-          {LOCKED.map((row) => (
+          <Typography variant="subtitle2">Luật riêng của {name}</Typography>
+          {game === "CLIMB" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đôi, đội), màn đầu tiên và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
+          {game === "HACK" && LOCKED.map((row) => (
             <Box key={row.label} sx={{ display: "flex", alignItems: "center", gap: 2, opacity: 0.6 }}>
               <Box sx={{ flex: 1 }}><Typography variant="subtitle2">{row.label}</Typography><Typography variant="caption" sx={{ color: "text.secondary" }}>{row.hint}</Typography></Box>
               <Switch checked={false} disabled slotProps={{ input: { "aria-label": row.label } }} />
             </Box>
           ))}
-          <Alert severity="info" variant="outlined">Hack và vá khẩn cấp chưa mở ở đợt này, hai công tắc trên đang khóa tắt.</Alert>
+          {game === "HACK" && <Alert severity="info" variant="outlined">Hack và vá khẩn cấp chưa mở ở đợt này, hai công tắc trên đang khóa tắt.</Alert>}
           {SWITCHES.map((row) => (
             <Box key={row.key} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
               <Box sx={{ flex: 1 }}><Typography variant="subtitle2">{row.label}</Typography><Typography variant="caption" sx={{ color: "text.secondary" }}>{row.hint}</Typography></Box>

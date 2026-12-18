@@ -1,25 +1,45 @@
-import { HACK_GAME_DISPLAY_NAME } from "@/features/games/hack/hack-tokens";
+import climbBackdrop from "@/features/games/climb/assets/snow/backdrop.webp";
+import climbLogo from "@/features/games/assets/logos/climb.webp";
+import hackLogo from "@/features/games/assets/logos/hack.webp";
+import type { GameType, RoomSummary } from "@/features/games/game-types";
+import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type CatalogGame = {
-  id: string;
   name: string;
-  playable: boolean;
+  logo: string;
+  /** What stands behind the logo: CSS background. */
+  stage: string;
+  blurb: string;
+  facts: readonly (readonly [label: string, value: string])[];
+  note: string;
 };
 
-/** The picker shows the playable game first, then placeholders for the games to come (names are not decided). */
-export const GAME_CATALOG: CatalogGame[] = [
-  { id: "HACK", name: HACK_GAME_DISPLAY_NAME, playable: true },
-  ...[2, 3, 4, 5, 6].map((n) => ({ id: `SOON_${n}`, name: `Trò chơi ${n}`, playable: false })),
-];
+/** Fixed copy of every game a teacher can open, in the order of the picker. */
+export const GAMES: Record<GameType, CatalogGame> = {
+  CLIMB: {
+    name: "Leo núi",
+    logo: climbLogo,
+    stage: `url(${climbBackdrop}) 50% 75% / cover`,
+    blurb: "Trả lời đúng để máy bắn đá đưa lên cao, né vật cản và leo tới đỉnh 100 m rồi sang màn mới.",
+    facts: [["Cách chơi", "Đơn, đôi, đội"], ["Kỹ năng", "Trả lời và leo trèo"], ["Thời lượng hợp lý", "8-15 phút"], ["Màn", "Tuyết, sa mạc, rừng"]],
+    note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi và màn đầu chọn ở phòng chờ.",
+  },
+  HACK: {
+    name: HACK_GAME_DISPLAY_NAME,
+    logo: hackLogo,
+    stage: `linear-gradient(${hk.color.panel}, ${hk.color.bg})`,
+    blurb: "Giải mã lấy xu, hack máy bạn, vá lỗ hổng của chính mình.",
+    facts: [["Độ khó làm quen", "Dễ"], ["Kỹ năng / may rủi", "50 / 50"], ["Thời lượng hợp lý", "8-10 phút"], ["Người chơi", "2-60"]],
+    note: "Bước sau: chọn lớp, thời lượng và luật riêng của trò.",
+  },
+};
+export const GAME_TYPES = Object.keys(GAMES) as GameType[];
 
-/** Facts about ERG Hack shown in the picker's side panel (fixed copy from the design, not from the API). */
-export const HACK_FACTS = {
-  blurb: "Giải mã lấy xu, hack máy bạn, vá lỗ hổng của chính mình.",
-  cells: [
-    ["Độ khó làm quen", "Dễ"],
-    ["Kỹ năng / may rủi", "50 / 50"],
-    ["Thời lượng hợp lý", "8-10 phút"],
-    ["Người chơi", "2-60"],
-  ] as const,
-  note: "Bước sau: chọn lớp, thời lượng và luật riêng của trò.",
-} as const;
+/** Name of the game of a room; one this build does not know yet keeps its code. */
+export const gameName = (type: GameType) => GAMES[type]?.name ?? type;
+
+/** A new room with the same game, quiz and class. */
+export function newGameHref(room: Pick<RoomSummary, "gameType" | "quizId" | "classId">) {
+  return `${teacherPath("/games/new")}?${new URLSearchParams({ quizId: room.quizId, classId: room.classId, game: room.gameType }).toString()}`;
+}
