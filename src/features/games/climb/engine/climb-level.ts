@@ -31,6 +31,10 @@ export type ClimbMap = {
   bubbles?: readonly Column[];
   /** How long the cracked ledges of this map hold and stay away, when not the usual. */
   crack?: CrackTiming;
+  /** Lava rises from under the ground. */
+  lava?: boolean;
+  /** A dark cave: the climber sees only a circle around them, and wider for a while after touching one of these crystals. */
+  crystals?: readonly { x: number; h: number }[];
 };
 
 export const PIXELS_PER_METER = 25;
@@ -828,6 +832,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   side: map.side.map((platform) => ({ ...platform, x: widenX(platform.x) })),
   hazards: map.hazards.map(widenHazard),
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
+  crystals: map.crystals?.map((crystal) => ({ ...crystal, x: widenX(crystal.x) })),
   streams: map.streams?.map((column) => ({ ...column, x: widenX(column.x) })),
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });

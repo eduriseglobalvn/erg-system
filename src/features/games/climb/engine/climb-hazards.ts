@@ -268,3 +268,32 @@ export function fadeState(phase: number, time: number): "solid" | "flicker" | "g
   if (t < FADE.solid) return "solid";
   return t < FADE.solid + FADE.flicker ? "flicker" : "gone";
 }
+
+/** Lava of the volcano map: it waits `grace` seconds under the ground, then rises `speed` px a second, never nearer than `below` to the summit. After a blow, a round or a launch it is at least `back` under the climber. */
+export const LAVA = { grace: 8, speed: 18, start: -130, below: 260, back: 400 } as const;
+
+/** Where the lava stood on the clock `at`; it rises from there. */
+export type Lava = { h: number; at: number };
+
+/** The lava of a stage that starts on this clock. */
+export const lavaStart = (clock: number): Lava => ({ h: LAVA.start, at: clock + LAVA.grace });
+
+/** Height of the lava on this clock, under a summit at height `summit`. */
+export const lavaLevel = (lava: Lava, clock: number, summit: number) => Math.min(summit - LAVA.below, lava.h + LAVA.speed * Math.max(0, clock - lava.at));
+
+/** The lava once it lets go of a climber who is at height `h` now: it goes on from where it is, or from `back` under them. What is left of the grace stays. */
+export const lavaBack = (lava: Lava, clock: number, summit: number, h: number): Lava => ({ h: Math.min(lavaLevel(lava, clock, summit), h - LAVA.back), at: Math.max(lava.at, clock) });
+
+/** In a dark cave the climber sees `radius` px around; a crystal widens that to `wide` within `grow` seconds, `seconds` after the touch it starts to shrink and `back` seconds later it is small again. */
+export const LIGHT = { radius: 230, wide: 520, grow: 0.3, seconds: 5, back: 1.2 } as const;
+
+/** How far the climber sees, by the seconds since a crystal was touched. */
+export function lightRadius(since: number | undefined): number {
+  if (since === undefined || since >= LIGHT.seconds + LIGHT.back) return LIGHT.radius;
+  const share = since < LIGHT.grow ? since / LIGHT.grow : since < LIGHT.seconds ? 1 : 1 - (since - LIGHT.seconds) / LIGHT.back;
+  // Eased at both ends: the dark does not jump.
+  return LIGHT.radius + (LIGHT.wide - LIGHT.radius) * share * share * (3 - 2 * share);
+}
+
+/** A climber at this spot touches the heart or the crystal that floats at `spot`. */
+export const touches = (climber: Pick<Climber, "x" | "h">, spot: Spot) => Math.hypot(climber.x - spot.x, climber.h + 60 - spot.h) <= 75;
