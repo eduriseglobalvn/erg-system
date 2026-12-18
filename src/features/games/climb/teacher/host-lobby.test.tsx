@@ -19,4 +19,10 @@ describe("HostLobby", () => {
     expect(screen.getByRole("img", { name: `QR ${joinUrl}` })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Chép link" })).toBeTruthy();
   });
+
+  it("picks the first map from a list that holds any number of maps", () => {
+    const noop = () => undefined;
+    render(<HostLobby room={room} joinUrl="https://lms.erg.edu.vn/student/games/room-1" onSettings={noop} onShuffle={noop} onMove={noop} onStart={noop} onCancel={noop} />);
+    expect(screen.getByRole("combobox", { name: "Màn đầu tiên" }).textContent).toBe("Núi tuyết");
+  });
 });

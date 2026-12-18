@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CLIMB_MAPS, GAP, stageTempo } from "@/features/games/climb/engine/climb-level";
-import { CLIMB, createClimber, platformX, stepClimber, type ClimbInput, type Platform } from "@/features/games/climb/engine/climb-physics";
+import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 const still: ClimbInput = { left: false, right: false, jump: false };
 const ground: Platform = { x: 640, h: 0, half: 690 };
@@ -100,6 +100,63 @@ describe("stepClimber", () => {
     expect(slide(true)).toBeGreaterThan(70);
     expect(slide(true)).toBeLessThan(100);
     expect(CLIMB_MAPS.ice.path.filter((ledge) => !ledge.icy).map((ledge) => ledge.art)).toEqual(["ground", "summit"]);
+  });
+
+  it("is thrown three ledges up by a springy ledge, and never stands on it", () => {
+    const climber = createClimber(640);
+    climber.h = 60;
+    climber.standingOn = null;
+    let apex = 0;
+    let bounces = 0;
+    for (let i = 0; i < 60; i += 1) {
+      bounces += Number(stepClimber(climber, still, [{ ...ground, bouncy: true }], i / 60, 1 / 60).bounced);
+      if (bounces) apex = Math.max(apex, climber.h);
+      expect(climber.standingOn).toBeNull();
+    }
+    expect(bounces).toBe(1);
+    expect(apex).toBeGreaterThan(3 * 130);
+    expect(apex).toBeLessThan(4 * 130);
+  });
+
+  it("a springy cloud of the cloud map throws straight up onto the ledge three above it", () => {
+    const { path } = CLIMB_MAPS.cloud;
+    const pad = path.map((ledge) => ledge.bouncy).lastIndexOf(true);
+    const climber = createClimber(path[pad].x);
+    Object.assign(climber, { h: path[pad].h + 40, standingOn: null });
+    for (let i = 0; i < 120 && climber.standingOn === null; i += 1) stepClimber(climber, still, path, i / 60, 1 / 60);
+    expect(climber.standingOn).not.toBeNull();
+    expect(path[climber.standingOn!].h).toBe(path[pad].h + 3 * 130);
+  });
+
+  it("is carried by a conveyor while standing on it", () => {
+    const belt: Platform = { ...ground, belt: -140 };
+    const climber = createClimber(640);
+    for (let i = 0; i < 60; i += 1) stepClimber(climber, still, [belt], i / 60, 1 / 60);
+    expect(climber.x).toBeCloseTo(500, 3);
+    climber.standingOn = null;
+    climber.h = 400;
+    stepClimber(climber, still, [belt], 1, 1 / 60);
+    expect(climber.x).toBeCloseTo(500, 3);
+  });
+
+  it("is pushed by the wind on a ledge and in the air, and can run against it", () => {
+    const blown = (input: ClimbInput, h: number) => {
+      const climber = createClimber(640);
+      Object.assign(climber, { h, standingOn: h === 0 ? 0 : null });
+      for (let i = 0; i < 30; i += 1) stepClimber(climber, input, [ground], i / 60, 1 / 60, undefined, 170);
+      return climber.x - 640;
+    };
+    expect(blown(still, 0)).toBeCloseTo(85, 3);
+    expect(blown(still, 2000)).toBeCloseTo(85, 3);
+    expect(blown({ ...still, left: true }, 0)).toBeLessThan(-100);
+  });
+
+  it("only the storm map has wind", () => {
+    expect(Object.values(CLIMB_MAPS).filter((map) => map.wind).map((map) => map.id)).toEqual(["storm"]);
+  });
+
+  it("swaps left and right for a dizzy climber", () => {
+    expect(mirrored({ left: true, right: false, jump: true })).toEqual({ left: false, right: true, jump: true });
   });
 
   it.each(Object.values(CLIMB_MAPS))("ledges of one height on the $id map either join or leave a gap anyone can see", ({ path }) => {

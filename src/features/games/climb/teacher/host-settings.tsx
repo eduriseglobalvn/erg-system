@@ -6,9 +6,10 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 
 import { ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 import { MODES, TEAM_SIZES, type ClimbMode, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
-import { glassIconSx, glassToggleSx } from "@/features/games/climb/teacher/host-styles";
+import { glassIconSx, glassSelectSx, glassToggleSx } from "@/features/games/climb/teacher/host-styles";
 import { MAP_NAMES } from "@/features/games/climb/ui/map-names";
 import { MinutesInput } from "@/features/games/teacher/minutes-input";
 import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teacher/room-settings";
@@ -44,9 +45,14 @@ export function HostSettings({ settings, onChange }: { settings: ClimbSettings; 
       </Box>
       <Box>
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Màn đầu tiên</Typography>
-        <ToggleButtonGroup exclusive fullWidth size="small" aria-label="Màn đầu tiên" value={map} onChange={(_, next: MapId | null) => next && onChange({ ...settings, map: next })}>
-          {(Object.keys(MAP_NAMES) as MapId[]).map((id) => <ToggleButton key={id} value={id} sx={glassToggleSx}>{MAP_NAMES[id]}</ToggleButton>)}
-        </ToggleButtonGroup>
+        <ErgSelect
+          size="small"
+          value={map}
+          options={(Object.keys(MAP_NAMES) as MapId[]).map((id) => ({ value: id, label: MAP_NAMES[id] }))}
+          onChange={(event) => onChange({ ...settings, map: event.target.value as MapId })}
+          slotProps={{ select: { SelectDisplayProps: { "aria-label": "Màn đầu tiên" } } }}
+          sx={glassSelectSx}
+        />
       </Box>
     </Box>
   );
