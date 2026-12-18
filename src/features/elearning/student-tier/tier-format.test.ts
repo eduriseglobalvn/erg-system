@@ -24,6 +24,7 @@ describe("XP formatting", () => {
     expect(reasonLabel({ reason: "SEASON_RESET", delta: -40 })).toBe("Reset mùa: trừ XP −40");
     expect(reasonLabel({ reason: "PLACEMENT_DONE", delta: 0 })).toBe("Kết quả xếp hạng đầu mùa");
     expect(reasonLabel({ reason: "RULES", delta: 7 })).toContain("Điều chỉnh do đổi luật");
+    expect(reasonLabel({ reason: "REDO_BACKFILL", delta: 96 })).toBe("Bù XP làm lại (đổi luật) +96");
   });
 });
 

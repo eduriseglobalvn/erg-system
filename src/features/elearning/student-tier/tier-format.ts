@@ -72,6 +72,7 @@ const REASON_NAMES: Record<string, string> = {
   PLACEMENT: "Xếp hạng đầu mùa",
   PLACEMENT_DONE: "Kết quả xếp hạng đầu mùa",
   RULES: "Điều chỉnh do đổi luật",
+  REDO_BACKFILL: "Bù XP làm lại (đổi luật)",
 };
 
 /** Chip text for one XP reason: "Nộp trễ −20". */
