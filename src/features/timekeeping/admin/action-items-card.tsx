@@ -37,7 +37,11 @@ export function ActionItemsCard({ items, onOpen, onReview, onView }: ActionItems
         <Box component="ul" sx={{ listStyle: "none", m: 0, mt: 1, p: 0 }}>
           {shown.map((item) => (
             <Box component="li" key={`${item.kind}-${item.targetId}`} sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", py: 1 }}>
-              <Typography sx={{ flex: 1, minWidth: 180 }} variant="body2">{item.label}</Typography>
+              <Typography sx={{ flex: 1, minWidth: 180 }} variant="body2">
+                {/* the backend label does not name the person (BUG-135) */}
+                {item.userName ? <Box component="strong" sx={{ fontWeight: "fontWeightMedium" }}>{item.userName}: </Box> : null}
+                {item.label}
+              </Typography>
               <Box sx={{ display: "flex", gap: 0.5 }}>
                 {item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId ? (
                   <ErgButton aria-label={`Nhắc ${item.userName ?? ""}`.trim()} disabled={remind.isPending} onClick={() => sendReminder(item)} size="small" variant="text">Nhắc</ErgButton>

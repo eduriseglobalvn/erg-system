@@ -14,7 +14,10 @@ export const TIER_NAMES: Record<TierKey, string> = {
 };
 
 /** XP one division of a tier takes (Rank v2, same table as RankEngine.divisionXp); Cao thủ is uncapped. */
-export const TIER_DIVISION_XP: Record<Exclude<TierKey, "ct">, number> = { go: 100, sat: 150, dong: 200, bac: 300, vang: 400, bk: 500, kc: 600 };
+export const TIER_DIVISION_XP: Record<Exclude<TierKey, "ct">, number> = { go: 200, sat: 300, dong: 450, bac: 700, vang: 1000, bk: 1500, kc: 2200 };
+
+/** Percent of the base XP a hand-in earns at each tier (same table as erg-spring RankEngine.TIER_PCT). */
+export const TIER_XP_PCT: Record<TierKey, number> = { go: 100, sat: 110, dong: 120, bac: 135, vang: 150, bk: 175, kc: 200, ct: 200 };
 
 export function divisionXp(key: TierKey): number | null {
   return key === "ct" ? null : TIER_DIVISION_XP[key];

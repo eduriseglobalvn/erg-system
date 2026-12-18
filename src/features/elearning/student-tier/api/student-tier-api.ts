@@ -11,6 +11,8 @@ import type {
   ElearningMasterRankBoardQueryVariables,
   ElearningMyFramesQuery,
   ElearningMyFramesQueryVariables,
+  ElearningMyRankHistoryQuery,
+  ElearningMyRankHistoryQueryVariables,
   ElearningMyRankQuery,
   ElearningMyRankQueryVariables,
   ElearningSelectFrameMutation,
@@ -42,6 +44,7 @@ export const studentTierKeys = {
 export const studentRankKeys = {
   root: ["student-rank"] as const,
   mine: (accountId: string) => ["student-rank", accountId, "mine"] as const,
+  history: (accountId: string) => ["student-rank", accountId, "history"] as const,
   board: (accountId: string) => ["student-rank", accountId, "board"] as const,
   master: (accountId: string) => ["student-rank", accountId, "master"] as const,
   xpPreview: (accountId: string, assignmentId: string) => ["student-rank", accountId, "xp-preview", assignmentId] as const,
@@ -56,6 +59,13 @@ export async function loadMyRank(signal?: AbortSignal): Promise<MyRank> {
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningMyRankQuery, ElearningMyRankQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyRank", signal, variables: { tenantId } });
   return validateResponse(response, (v): v is ElearningMyRankQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myRank), "elearning.my-rank").elearning.myRank;
+}
+
+/** Every XP row of the signed-in student, newest first ("recentChanges" of the rank holds only the latest 20). */
+export async function loadMyRankHistory(signal?: AbortSignal): Promise<RankLpChange[]> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningMyRankHistoryQuery, ElearningMyRankHistoryQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyRankHistory", signal, variables: { tenantId } });
+  return [...validateResponse(response, (v): v is ElearningMyRankHistoryQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myRankHistory) && Array.isArray(v.elearning.myRankHistory.changes), "elearning.my-rank-history").elearning.myRankHistory.changes];
 }
 
 /** CLASS = the student's class, SCHOOL = their grade in their school, SYSTEM = their grade in every school. */

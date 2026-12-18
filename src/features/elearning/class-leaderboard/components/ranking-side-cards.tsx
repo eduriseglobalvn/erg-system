@@ -17,7 +17,6 @@ import { chaseOf } from "@/features/elearning/class-leaderboard/components/chase
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
-const STREAK_BONUS_DAYS = 7;
 
 const cardSx = { bgcolor: t.color.surface, border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, overflow: "hidden" } as const;
 
@@ -74,10 +73,9 @@ export function RankPositionCard({ entries, size, periodWord }: { entries: reado
             <Typography variant="body2" sx={{ color: "text.secondary" }}>{detail}</Typography>
           </Box>
         </Box>
-        <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
           <Tile icon={<BoltRoundedIcon color="primary" fontSize="small" />} label={`XP ${periodWord}`} value={formatViNumber(me.xp)} />
           <Tile icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.podium.fire }} fontSize="small" />} label="ngày chuỗi" value={String(me.streakDays)} />
-          <Tile label="thưởng chuỗi" value={me.streakDays >= STREAK_BONUS_DAYS ? "×1,2" : "×1"} />
         </Box>
       </Box>
     </Box>
@@ -115,7 +113,7 @@ const REWARDS = [
   { title: "Bứt phá", note: "Lên 3 hạng", icon: TrendingUpRoundedIcon, tint: t.statusTint.success, color: t.color.success },
 ] as const;
 
-export const XP_RULES = "XP: hoàn thành bài +10–40 · nộp trước hạn +10 · chuỗi ≥ 7 ngày ×1,2. Không hiện điểm số của ai.";
+export const XP_RULES = "XP: hoàn thành bài +10–40 · nộp trước hạn +10. Không hiện điểm số của ai.";
 
 /** "Phần thưởng năm học" (design H08, owner 08/12/2026: per school year): the three badges and the XP rules line. */
 export function WeekRewardsCard() {

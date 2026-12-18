@@ -20,6 +20,8 @@ describe("class log copy", () => {
   it("builds the day heading and confirm label", () => {
     expect(dayMeta("AFTERNOON", 4)).toBe("Chiều · 4 tiết");
     expect(dayMeta(null, 0)).toBe("Không có tiết theo TKB");
+    expect(dayMeta(null, 0, "Tết Dương lịch")).toBe("Ngày nghỉ: Tết Dương lịch");
+    expect(dayMeta("MORNING", 2, "Hội khoẻ")).toBe("Ngày nghỉ: Hội khoẻ · Sáng · 2 tiết");
     expect(confirmLabel(2)).toBe("Xác nhận 2 tiết");
   });
 
@@ -35,7 +37,7 @@ describe("class log copy", () => {
     expect(lessonLogErrorKind({ message: "ACTUAL_PERIOD_OUT_OF_RANGE" })).toBe("ACTUAL_PERIOD_OUT_OF_RANGE");
     expect(lessonLogErrorKind(new Error("boom"))).toBeNull();
     expect(lessonLogErrorText({ message: "MONTH_CLOSED" })).toBe("Tháng đã chốt, không sửa được.");
-    expect(lessonLogErrorText({ message: "PERIOD_NOT_HAPPENED" })).toBe("Tiết này chưa diễn ra nên chưa điểm danh được.");
+    expect(lessonLogErrorText({ message: "PERIOD_NOT_HAPPENED" })).toBe("Tiết này chưa bắt đầu nên chưa điểm danh, chưa ghi sổ được.");
     expect(lessonLogErrorText({ message: "STALE_VERSION" })).toBe("Dữ liệu vừa được người khác sửa, đã tải lại.");
   });
 

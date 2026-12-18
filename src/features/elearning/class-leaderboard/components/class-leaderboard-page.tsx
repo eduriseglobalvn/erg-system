@@ -43,7 +43,7 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
-const RULE = "Mỗi bài nộp lần đầu +10–40 XP theo số câu, nộp trước hạn +10, chuỗi ≥ 7 ngày ×1,2. Không dùng điểm số. Học sinh chưa có XP đứng cuối, không có hạng.";
+const RULE = "Mỗi bài tối đa 100 XP theo tỉ lệ câu đúng, nộp đúng hạn +20, làm nhanh tới +30, nhân theo bậc; làm lại lần 2 được 80%, từ lần 3 được 70%. Nộp trễ, nộp vội, bỏ bài bị trừ. Học sinh chưa có XP đứng cuối, không có hạng.";
 
 /**
  * "Thi đua" (XP board) for Teacher (classes of the selected school) and Admin (every class of the tenant): view and switch on/off for students.

@@ -50,7 +50,7 @@ describe("ranking side cards (H08)", () => {
     expect(screen.getByText("Còn 40 XP lên hạng 3")).toBeTruthy();
     expect(screen.getByText("380 / 420 XP · làm thêm 1 bài là vượt Gia Bảo")).toBeTruthy();
     expect(screen.getByText("Lên 2 hạng")).toBeTruthy();
-    expect(screen.getByText("×1,2")).toBeTruthy();
+    expect(screen.queryByText("×1,2")).toBeNull();
     expect((document.querySelector("[data-design='H08.ring']") as HTMLElement)).toBeTruthy();
   });
 

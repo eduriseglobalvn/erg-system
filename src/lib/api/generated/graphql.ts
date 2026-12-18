@@ -39,6 +39,15 @@ export type CreateStudentDiscussionInput = {
   readonly title: string;
 };
 
+export type CreateSupportTicketInput = {
+  readonly assignmentId?: string | null | undefined;
+  readonly body: string;
+  readonly classId?: string | null | undefined;
+  readonly kind: string;
+  readonly studentId?: string | null | undefined;
+  readonly tenantId?: string | null | undefined;
+};
+
 export type CreateTeacherDiscussionInput = {
   readonly classId: string;
   readonly content: string;
@@ -375,9 +384,9 @@ export type UpsertGradebookStudentNoteInput = {
   readonly tenantId?: string | null | undefined;
 };
 
-export type ClassLogPeriodFieldsFragment = { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> };
+export type ClassLogPeriodFieldsFragment = { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> };
 
-export type ClassLogWeekFieldsFragment = { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null };
+export type ClassLogWeekFieldsFragment = { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null };
 
 export type ClassLogTeacherWeekQueryVariables = Exact<{
   weekStart: string;
@@ -386,7 +395,7 @@ export type ClassLogTeacherWeekQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogTeacherWeekQuery = { readonly lms: { readonly lessonLogTeacherWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null } } };
+export type ClassLogTeacherWeekQuery = { readonly lms: { readonly lessonLogTeacherWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null } } };
 
 export type ClassLogClassWeekQueryVariables = Exact<{
   classId: string | number;
@@ -394,7 +403,7 @@ export type ClassLogClassWeekQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogClassWeekQuery = { readonly lms: { readonly lessonLogClassWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null } } };
+export type ClassLogClassWeekQuery = { readonly lms: { readonly lessonLogClassWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null } } };
 
 export type ClassLogChangesQueryVariables = Exact<{
   weekStart: string;
@@ -425,7 +434,7 @@ export type ClassLogUpdateEntryMutationVariables = Exact<{
 }>;
 
 
-export type ClassLogUpdateEntryMutation = { readonly updateLessonLogEntry: { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> } };
+export type ClassLogUpdateEntryMutation = { readonly updateLessonLogEntry: { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> } };
 
 export type ClassLogConfirmWeekMutationVariables = Exact<{
   weekStart: string;
@@ -441,7 +450,7 @@ export type ClassLogClassYearQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogClassYearQuery = { readonly lms: { readonly lessonLogClassYear: { readonly from: string, readonly to: string, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> } } };
+export type ClassLogClassYearQuery = { readonly lms: { readonly lessonLogClassYear: { readonly from: string, readonly to: string, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> } } };
 
 export type ClassLogLessonReportMatrixQueryVariables = Exact<{
   weekStart: string;
@@ -490,7 +499,7 @@ export type ElearningStudentRankHistoryQueryVariables = Exact<{
 }>;
 
 
-export type ElearningStudentRankHistoryQuery = { readonly elearning: { readonly studentRankHistory: { readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly placementRemaining: number, readonly placementWins: number, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly changes: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly moves: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string }> } } };
+export type ElearningStudentRankHistoryQuery = { readonly elearning: { readonly studentRankHistory: { readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly placementRemaining: number, readonly placementWins: number, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly changes: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly moves: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string }> } } };
 
 export type ElearningRankSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -603,6 +612,25 @@ export type ElearningSetStudentDiscussionReactionAsTeacherMutationVariables = Ex
 
 
 export type ElearningSetStudentDiscussionReactionAsTeacherMutation = { readonly setStudentDiscussionReactionAsTeacher: { readonly targetType: string, readonly targetId: string, readonly viewerReaction: string | null, readonly reactions: ReadonlyArray<{ readonly reaction: string, readonly count: number }> } };
+
+export type ElearningTeacherQuestionThreadsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ElearningTeacherQuestionThreadsQuery = { readonly elearning: { readonly teacherQuestionThreads: ReadonlyArray<{ readonly id: string, readonly assignmentTitle: string | null, readonly className: string | null, readonly questionIndex: number, readonly studentName: string | null, readonly status: string, readonly lastMessageAt: string | null, readonly lastMessagePreview: string | null }> } };
+
+export type ElearningTeacherQuestionThreadQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type ElearningTeacherQuestionThreadQuery = { readonly elearning: { readonly teacherQuestionThread: { readonly id: string, readonly assignmentTitle: string | null, readonly className: string | null, readonly questionIndex: number, readonly questionPrompt: string | null, readonly studentName: string | null, readonly studentAnswerText: string | null, readonly correctAnswerText: string | null, readonly status: string, readonly messages: ReadonlyArray<{ readonly id: string, readonly senderName: string | null, readonly senderRole: string, readonly body: string, readonly createdAt: string }> } } };
+
+export type ElearningAnswerQuestionThreadMutationVariables = Exact<{
+  input: SendQuestionThreadMessageInput;
+}>;
+
+
+export type ElearningAnswerQuestionThreadMutation = { readonly answerQuestionThread: { readonly id: string } };
 
 export type ElearningSelfPracticeTopicsQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -733,14 +761,16 @@ export type ElearningSetMyThemeMutationVariables = Exact<{
 
 export type ElearningSetMyThemeMutation = { readonly setMyTheme: string };
 
-export type StudentPetFieldsFragment = { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null };
+export type StudentPetFieldsFragment = { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null };
+
+export type PetEggFieldsFragment = { readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean };
 
 export type ElearningMyPetQueryVariables = Exact<{
   tenantId?: string | null | undefined;
 }>;
 
 
-export type ElearningMyPetQuery = { readonly elearning: { readonly myPet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null } } };
+export type ElearningMyPetQuery = { readonly elearning: { readonly myPet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } } };
 
 export type ElearningChoosePetMutationVariables = Exact<{
   species?: string | null | undefined;
@@ -749,14 +779,53 @@ export type ElearningChoosePetMutationVariables = Exact<{
 }>;
 
 
-export type ElearningChoosePetMutation = { readonly choosePet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null } };
+export type ElearningChoosePetMutation = { readonly choosePet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } };
 
 export type ElearningFeedPetMutationVariables = Exact<{
   tenantId?: string | null | undefined;
 }>;
 
 
-export type ElearningFeedPetMutation = { readonly feedPet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null } };
+export type ElearningFeedPetMutation = { readonly feedPet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } };
+
+export type ElearningBuyPetEggMutationVariables = Exact<{
+  offer: string;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningBuyPetEggMutation = { readonly buyPetEgg: { readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean } };
+
+export type ElearningIncubatePetEggMutationVariables = Exact<{
+  eggId: string | number;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningIncubatePetEggMutation = { readonly incubatePetEgg: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } };
+
+export type ElearningOpenPetEggMutationVariables = Exact<{
+  eggId: string | number;
+  name?: string | null | undefined;
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningOpenPetEggMutation = { readonly openPetEgg: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } };
+
+export type ElearningSwapPetsMutationVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningSwapPetsMutation = { readonly swapPets: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } };
+
+export type ElearningReleaseRestingPetMutationVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningReleaseRestingPetMutation = { readonly releaseRestingPet: { readonly warmth: number, readonly hatchWarmth: number, readonly firstPick: boolean, readonly paused: boolean, readonly hatched: boolean, readonly hatchedAt: string | null, readonly species: string | null, readonly name: string | null, readonly growth: number, readonly stage: number, readonly stageFrom: number, readonly nextStageAt: number | null, readonly bonusPct: number, readonly seeds: number, readonly fullness: number, readonly sad: boolean, readonly streak: number, readonly streakDays: ReadonlyArray<string>, readonly hungryDays: number, readonly eggElement: string | null, readonly eggRarity: string | null, readonly weeklyEggElement: string, readonly weeklyEggDaysLeft: number, readonly hatchStats: { readonly onTime: number, readonly averageScore: number | null, readonly early: number } | null, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly warmthDelta: number, readonly growthDelta: number, readonly seedsDelta: number, readonly bonusPct: number, readonly at: string, readonly streak: number | null }>, readonly leftPet: { readonly species: string | null, readonly name: string | null, readonly stage: number, readonly days: number, readonly at: string } | null, readonly eggs: ReadonlyArray<{ readonly id: string, readonly element: string, readonly rarity: string, readonly warmth: number, readonly need: number, readonly incubating: boolean }>, readonly restingPet: { readonly species: string, readonly name: string | null, readonly growth: number, readonly stage: number } | null } };
 
 export type StudentWalletFieldsFragment = { readonly coins: number, readonly gems: number, readonly earnedToday: number, readonly dailyCap: number, readonly owned: ReadonlyArray<string>, readonly worn: ReadonlyArray<string>, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> };
 
@@ -788,7 +857,14 @@ export type ElearningMyRankQueryVariables = Exact<{
 }>;
 
 
-export type ElearningMyRankQuery = { readonly elearning: { readonly myRank: { readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly inSeries: boolean, readonly seriesWins: number, readonly seriesLosses: number, readonly seriesGamesLeft: number, readonly challenger: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly shieldRemaining: number, readonly placementRemaining: number, readonly placementWins: number, readonly paused: boolean, readonly nextReset: { readonly startsOn: string, readonly name: string | null, readonly announcement: string | null } | null, readonly events: ReadonlyArray<{ readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number }>, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly recentChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly pendingMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null } } };
+export type ElearningMyRankQuery = { readonly elearning: { readonly myRank: { readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly inSeries: boolean, readonly seriesWins: number, readonly seriesLosses: number, readonly seriesGamesLeft: number, readonly challenger: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly shieldRemaining: number, readonly placementRemaining: number, readonly placementWins: number, readonly paused: boolean, readonly nextReset: { readonly startsOn: string, readonly name: string | null, readonly announcement: string | null } | null, readonly events: ReadonlyArray<{ readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number }>, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly recentChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly pendingMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null } } };
+
+export type ElearningMyRankHistoryQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningMyRankHistoryQuery = { readonly elearning: { readonly myRankHistory: { readonly changes: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }> } } };
 
 export type ElearningGradeRankBoardQueryVariables = Exact<{
   limit?: number | null | undefined;
@@ -813,7 +889,7 @@ export type ElearningAssignmentXpPreviewQueryVariables = Exact<{
 }>;
 
 
-export type ElearningAssignmentXpPreviewQuery = { readonly elearning: { readonly assignmentXpPreview: { readonly counts: boolean, readonly accuracyXp: number, readonly speedXp: number, readonly speedMinAccuracyPct: number, readonly timeLimitMinutes: number | null, readonly secondsPerQuestion: number, readonly deadlineXp: number, readonly dueAt: string | null, readonly maxXp: number } } };
+export type ElearningAssignmentXpPreviewQuery = { readonly elearning: { readonly assignmentXpPreview: { readonly counts: boolean, readonly accuracyXp: number, readonly speedXp: number, readonly speedMinAccuracyPct: number, readonly timeLimitMinutes: number | null, readonly secondsPerQuestion: number, readonly deadlineXp: number, readonly dueAt: string | null, readonly maxXp: number, readonly retryPct: number, readonly tierPct: number } } };
 
 export type ElearningAssignmentRankChangesQueryVariables = Exact<{
   assignmentId: string;
@@ -821,7 +897,7 @@ export type ElearningAssignmentRankChangesQueryVariables = Exact<{
 }>;
 
 
-export type ElearningAssignmentRankChangesQuery = { readonly elearning: { readonly assignmentRankChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }> } };
+export type ElearningAssignmentRankChangesQuery = { readonly elearning: { readonly assignmentRankChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }> } };
 
 export type ElearningMyFramesQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -861,6 +937,36 @@ export type ElearningSelfPracticePartQuestionIdsQueryVariables = Exact<{
 
 
 export type ElearningSelfPracticePartQuestionIdsQuery = { readonly elearning: { readonly selfPracticePartQuestionIds: ReadonlyArray<string> } };
+
+export type ElearningSupportTicketsQueryVariables = Exact<{
+  mine: boolean;
+}>;
+
+
+export type ElearningSupportTicketsQuery = { readonly elearning: { readonly supportTickets: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly body: string, readonly status: string, readonly createdByName: string | null, readonly className: string | null, readonly studentName: string | null, readonly assignmentTitle: string | null, readonly createdAt: string, readonly handledByName: string | null, readonly handledAt: string | null, readonly replies: ReadonlyArray<{ readonly id: string, readonly senderName: string | null, readonly fromStaff: boolean, readonly body: string, readonly createdAt: string }> }> } };
+
+export type ElearningCreateSupportTicketMutationVariables = Exact<{
+  input: CreateSupportTicketInput;
+}>;
+
+
+export type ElearningCreateSupportTicketMutation = { readonly createSupportTicket: { readonly id: string } };
+
+export type ElearningReplySupportTicketMutationVariables = Exact<{
+  ticketId: string | number;
+  body: string;
+}>;
+
+
+export type ElearningReplySupportTicketMutation = { readonly replySupportTicket: { readonly id: string } };
+
+export type ElearningSetSupportTicketDoneMutationVariables = Exact<{
+  ticketId: string | number;
+  done: boolean;
+}>;
+
+
+export type ElearningSetSupportTicketDoneMutation = { readonly setSupportTicketDone: { readonly id: string } };
 
 export type LmsAttendanceWorkspaceQueryVariables = Exact<{
   input: AttendanceWorkspaceInput;

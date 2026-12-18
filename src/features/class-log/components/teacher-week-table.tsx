@@ -80,7 +80,7 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
       <TableCell sx={{ ...cell, color: absent ? t.classLog.absentK.color : t.classLog.placeholder }}>{absenteesText(period.absentees)}</TableCell>
       <TableCell sx={{ ...cell, color: t.color.textMuted, textAlign: "center" }}>{period.ppctPeriod}</TableCell>
       <TableCell sx={cell}>
-        <ActualPeriodSelect lessons={lessons} label={`Tiết thực tế · ${label}`} lagging={warn} onChange={(picked) => onEdit(period, splitLessons(picked))} ppct={period.ppctPeriod} curriculumPeriodCount={period.curriculumPeriodCount} />
+        <ActualPeriodSelect disabled={!period.started} lessons={lessons} label={`Tiết thực tế · ${label}`} lagging={warn} onChange={(picked) => onEdit(period, splitLessons(picked))} ppct={period.ppctPeriod} curriculumPeriodCount={period.curriculumPeriodCount} />
       </TableCell>
       <TableCell sx={{ ...bodyCellSx, py: 0.5 }}>
         <Typography noWrap sx={{ fontSize: t.type.small.fontSize }}>{period.lessonTitle ?? classLogText.noLesson}</Typography>
@@ -88,10 +88,11 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
       </TableCell>
       <TableCell sx={cell}>
         <InputBase
+          disabled={!period.started}
           fullWidth
           inputProps={{ "aria-label": `Nhận xét · ${label}`, maxLength: 500 }}
           onChange={(event) => onEdit(period, { comment: event.target.value })}
-          placeholder={classLogText.commentPlaceholder}
+          placeholder={period.started ? classLogText.commentPlaceholder : classLogText.notStarted}
           sx={{ color: t.color.textSecondary, fontSize: t.type.small.fontSize }}
           value={comment}
         />

@@ -30,7 +30,7 @@ export function rankStatusLabel(rank: RankStatus): string {
   return rankLpLabel(asTier(rank.tierKey) ?? "go", rank.division ?? 4, rank.lp);
 }
 
-/** Share of the tier's XP per division (100 for Gỗ … 600 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
+/** Share of the tier's XP per division (200 for Gỗ … 2200 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
 export function lpProgress(lp: number, tier: TierKey = "go"): number {
   const cap = divisionXp(tier);
   return cap === null ? 1 : Math.min(1, Math.max(0, lp / cap));
@@ -58,7 +58,11 @@ const REASON_NAMES: Record<string, string> = {
   LATE: "Nộp trễ",
   RUSHED: "Nộp vội",
   MISSED: "Bỏ bài",
-  REDO: "Làm lại: chỉ cộng phần điểm tăng thêm",
+  REDO: "Làm lại: giảm",
+  TIER_BONUS: "Thưởng theo bậc",
+  DAILY_CAP: "Quá mức tối đa mỗi ngày",
+  NOT_BETTER: "Không cao hơn lần tốt nhất",
+  RULES_V2: "Đổi sang luật XP mới: giữ nguyên bậc và cấp",
   PET_BONUS: "Thưởng PET",
   PRACTICE: "Tự ôn",
   SEASON_RESET: "Sang mùa mới",

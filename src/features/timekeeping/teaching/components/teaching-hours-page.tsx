@@ -55,7 +55,7 @@ export function TeachingHoursPage() {
   const [exporting, setExporting] = useState(false);
   const runExport = async () => {
     setExporting(true);
-    await exportTeachingExcel(() => timekeepingTeachingApi.adminExport(search.year), search.year);
+    await exportTeachingExcel(() => timekeepingTeachingApi.adminExport(search.year, search.schoolId || undefined), search.year);
     setExporting(false);
   };
   const change = (patch: Parameters<typeof update>[0]) => { setPage(0); update(patch); };

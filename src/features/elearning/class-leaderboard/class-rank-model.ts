@@ -4,6 +4,9 @@ import type { ClassRankStudent } from "@/features/elearning/class-leaderboard/ap
 import { asTier, emblemOf, reasonLabel } from "@/features/elearning/student-tier/tier-format";
 import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
 
+/** Negative parts of a calculation that still ends at 0 or more: the 80% / 70% of a retry and the self-practice day limit. */
+const NOT_PENALTIES = new Set(["REDO", "DAILY_CAP"]);
+
 export type ClassRankRow = ClassRankStudent & {
   place: number;
   emblem: RankEmblemTier | null;
@@ -45,7 +48,7 @@ export function classRankRows(students: readonly ClassRankStudent[], streaks: Re
         submitted: student.weekReasons.some((reason) => reason.reason === "ON_TIME" || reason.reason === "LATE"),
         promoted: student.weekMove?.kind === "PROMOTED",
         demoted: student.weekMove?.kind === "DEMOTED",
-        penalties: student.weekReasons.filter((reason) => reason.delta < 0).map((reason) => (reason.count > 1 ? `${reasonLabel(reason)} (${reason.count} lần)` : reasonLabel(reason))),
+        penalties: student.weekReasons.filter((reason) => reason.delta < 0 && !NOT_PENALTIES.has(reason.reason)).map((reason) => (reason.count > 1 ? `${reasonLabel(reason)} (${reason.count} lần)` : reasonLabel(reason))),
       };
     });
 }

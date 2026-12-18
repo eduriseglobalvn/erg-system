@@ -31,6 +31,10 @@ const discussionPage = lazyRouteComponent(
   () => import("@/features/elearning/discussion-moderation/components/discussion-moderation-page"),
   "AdminDiscussionModerationRoute",
 );
+const supportPage = lazyRouteComponent(
+  () => import("@/features/elearning/support-tickets/components/support-ticket-pages"),
+  "AdminSupportTicketsRoute",
+);
 const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "AdminClassLeaderboardRoute",
@@ -73,6 +77,7 @@ function adminPageFor(wPath: string) {
   if (wPath === "notifications") return inboxPage("AdminNotificationsPage");
   if (wPath === "notifications/compose") return composePage("AdminNotificationComposePage");
   if (wPath === "discussion") return discussionPage;
+  if (wPath === "support") return supportPage;
   if (wPath === "leaderboard") return leaderboardPage;
   if (wPath === "self-practice") return selfPracticePage;
   if (wPath === "schools" || wPath.startsWith("schools/")) return page("AdminSchoolsRoute");

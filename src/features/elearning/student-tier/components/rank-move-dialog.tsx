@@ -130,7 +130,7 @@ function toastChange(change: RankLpChange) {
   const message = `${formatLpDelta(change.delta)} XP${tier ? ` · ${tierLabel(tier, change.division)}` : ""}`;
   const options = { description: change.assignmentTitle ?? undefined };
   if (change.delta < 0) toast.warning(message, options);
-  else toast.success(message, options);
+  else if (change.delta > 0) toast.success(message, options);
 }
 
 /**

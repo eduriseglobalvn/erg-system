@@ -98,11 +98,11 @@ function TodoCard({ group, confirming, onEdit, onConfirm }: { group: PeriodGroup
         <Box component="span" sx={{ flex: 1, fontWeight: t.type.label.fontWeight }}>{whenText(group)}</Box>
         {group.upcoming ? null : <Box component="span" sx={{ bgcolor: t.color.danger, borderRadius: "50%", height: 8, width: 8 }} />}
       </Box>
-      <ButtonBase aria-label={`Đổi bài dạy ${group.className}`} onClick={onEdit} sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: `${t.radius.control}px`, color: t.statusTint.info.color, display: "flex", fontSize: t.type.small.fontSize, gap: 1, justifyContent: "flex-start", minHeight: 44, px: 1.5, py: 1.25, textAlign: "left" }}>
+      <ButtonBase aria-label={`Đổi bài dạy ${group.className}`} disabled={!group.started} onClick={onEdit} sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: `${t.radius.control}px`, color: t.statusTint.info.color, display: "flex", fontSize: t.type.small.fontSize, gap: 1, justifyContent: "flex-start", minHeight: 44, px: 1.5, py: 1.25, textAlign: "left" }}>
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.25 }}>{lessonLines(group).map((line) => <span key={line}>{line}</span>)}</Box>
-        <Box component="span" sx={{ fontWeight: t.type.label.fontWeight }}>Đổi</Box>
+        <Box component="span" sx={{ fontWeight: t.type.label.fontWeight }}>{group.started ? "Đổi" : classLogText.notStarted}</Box>
       </ButtonBase>
-      {/* An upcoming period is filled in ahead but confirmed only after it was taught. */}
+      {/* A period is reported once it begins and confirmed only after it was taught. */}
       {group.upcoming ? null : <ErgButton loading={confirming} onClick={onConfirm} sx={{ minHeight: 44 }} variant="outlined">Xác nhận</ErgButton>}
     </Box>
   );

@@ -18,7 +18,7 @@ const addDays = (iso: string, days: number) => {
 };
 
 const period = (over: Record<string, unknown> = {}) => ({
-  absentees: [], actualPeriod: 10, className: "6A4", classId: "c4", comment: null, eventId: "e1", happened: true, late: false, lessonTitle: "Bài 7: Hành vi bất hợp pháp",
+  absentees: [], actualPeriod: 10, className: "6A4", classId: "c4", comment: null, eventId: "e1", happened: true, started: true, late: false, lessonTitle: "Bài 7: Hành vi bất hợp pháp",
   periodNo: 1, ppctPeriod: 10, status: "PENDING", subjectName: "Tin học IC3", version: 0, extraPeriods: [], backfilled: false, ...over,
 });
 
@@ -105,7 +105,7 @@ test.describe("GV: so dau bai tuan", () => {
     await seed(page, "lms");
     const weekOf = (weekStart: string) => ({
       weekStart, weekEnd: addDays(weekStart, 6), weekNo: 11, lagChip: null, stats: { taught: 2, confirmed: 0, pending: 2 },
-      days: [{ date: weekStart, session: "AFTERNOON", periods: [period({ date: weekStart, periodNo: 1 }), period({ date: weekStart, periodNo: 2, actualPeriod: 11 })] }],
+      days: [{ date: weekStart, session: "AFTERNOON", holiday: null, holidayAction: null, periods: [period({ date: weekStart, periodNo: 1 }), period({ date: weekStart, periodNo: 2, actualPeriod: 11 })] }],
     });
     await mockCurriculum(page);
     const calls = await mockGraphQl(page, {

@@ -11,7 +11,8 @@ import { ConfirmBuyDialog, RevealDialog, WalletHistoryDialog } from "@/features/
 import { PetShopHero } from "@/features/elearning/student-pet/components/pet-shop-hero";
 import { cardGrid, ItemCard, PriceButton, ShelfTiles, SlotTabs, type CardAction, type ShopShelf, type SlotFilter } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { FOOD, petName, SHOP_ITEMS, toggleWorn } from "@/features/elearning/student-pet/pet-model";
+import { PetEggShelf } from "@/features/elearning/student-pet/components/pet-egg-shelf";
+import { eggArt, FOOD, petName, SHOP_ITEMS, toggleWorn } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { accountId: string; pet: StudentPet; mobile: boolean; onDoAssignments: () => void };
@@ -23,7 +24,7 @@ function cardAction(item: { key: string; coins: number; gems: number }, wallet: 
   return { kind: "buy" };
 }
 
-/** The student's game shop page (menu "Cửa hàng"): hero wallet, shelves of wearables and food, the closet, and soon-to-come shelves. */
+/** The student's game shop page (menu "Cửa hàng"): hero wallet, shelves of wearables, food and eggs, the closet, and soon-to-come shelves. */
 export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }: Props) {
   const queryClient = useQueryClient();
   const key = studentWalletKeys.mine(accountId);
@@ -59,6 +60,7 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
     if (a.kind === "buy") setConfirm(item.key);
     else if (a.kind !== "short") wear.mutate(toggleWorn(data.worn, item.key));
   };
+  const wearables = shelf === "wear" || shelf === "closet";
   const foodBlocked = !pet.hatched || pet.fullness >= 100;
 
   return (
@@ -70,7 +72,7 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
 
       {shelf === "food" ? (
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", p: 2, border: "1px solid", borderColor: "divider", borderRadius: `${tokens.radius.card}px`, bgcolor: "background.paper" }}>
-          <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={104} worn={data.worn} motion={buy.isPending ? "eat" : undefined} />
+          <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={104} worn={data.worn} motion={buy.isPending ? "eat" : undefined} egg={eggArt(pet)} />
           <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={tokens.type.smallStrong}>Thức ăn</Typography>
             <Typography variant="body2" color="text.secondary">
@@ -83,11 +85,13 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
         </Stack>
       ) : null}
 
-      {shelf !== "food" && items.length === 0 ? (
+      {shelf === "eggs" ? <PetEggShelf accountId={accountId} pet={pet} wallet={data} actionOf={(offer) => cardAction(offer, data)} /> : null}
+
+      {wearables && items.length === 0 ? (
         <ErgEmptyState title="Tủ đồ còn trống" description="Mua đồ ở kệ Đồ mặc, đồ đã mua sẽ nằm ở đây để mặc hay cởi." />
       ) : null}
 
-      {shelf !== "food" && items.length > 0 ? (
+      {wearables && items.length > 0 ? (
         <Box sx={cardGrid}>
           {items.map((item) => (
             <ItemCard key={item.key} item={item} model={model} trying={tryKey === item.key} worn={data.worn.includes(item.key)} action={cardAction(item, data)} busy={busy}
