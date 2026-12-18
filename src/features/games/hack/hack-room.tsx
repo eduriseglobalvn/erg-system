@@ -9,14 +9,17 @@ import { fetchGameRoom } from "@/features/games/game-api";
 import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { CountdownScreen, ReconnectScreen, TimeUpScreen, WaitingScreen } from "@/features/games/hack/screens/transition-screens";
 import { LobbyScreen } from "@/features/games/hack/screens/lobby-screen";
-import { LootScreen } from "@/features/games/hack/screens/loot-screen";
-import { LootEmptyScreen, LootOpenScreen } from "@/features/games/hack/screens/loot-result-screens";
-import { QuestionScreen } from "@/features/games/hack/screens/question-screen";
 import { ResultScreen } from "@/features/games/hack/screens/result-screen";
-import { WrongScreen } from "@/features/games/hack/screens/wrong-screen";
+import { CARRIES, FIREWALL_COPY, outcomeLine } from "@/features/games/hack/machine/firewall-copy";
+import { MachineScreen } from "@/features/games/hack/machine/machine-screen";
+import type { Act } from "@/features/games/hack/machine/firewall-actions";
+import { QuestionCard } from "@/features/games/ui/question-card";
 import { useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
 import { hk } from "@/features/games/hack/hack-tokens";
+import { roomProblem } from "@/features/games/room-problem";
 import { remainingMs, selectHackScreen, type RoomViewState } from "@/features/games/room-state";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
@@ -62,13 +65,22 @@ export function HackRoomView(props: HackRoomViewProps) {
 function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const phone = useHackPhone();
   const navigate = useNavigate();
-  const [sent, setSent] = useState<{ questionId: string; answer: AnswerPayload } | null>(null);
+  const [carry, setCarry] = useState<{ key: string; from: string | null } | null>(null);
   const shownAt = useRef(0);
   const questionId = state.question?.question.id;
 
   useEffect(() => {
     shownAt.current = Date.now();
   }, [questionId]);
+
+  // The bot brings the data home once the card closes; remember where it came from while the question is still known.
+  const result = state.answerResult;
+  const from = state.question?.action?.target ?? null;
+  const [seenResult, setSeenResult] = useState(result);
+  if (result !== seenResult) {
+    setSeenResult(result);
+    if (result?.outcome && CARRIES.has(result.outcome)) setCarry({ key: `${result.questionId}:${result.outcome}`, from });
+  }
 
   useEffect(() => {
     if (state.error) toast.error(state.error.message);
@@ -77,62 +89,53 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const leave = useCallback(() => { void navigate({ href: studentPath("/games") }); }, [navigate]);
   const getRemainingMs = useCallback((nowMs: number) => remainingMs(state, nowMs), [state]);
   const next = useCallback(() => { send({ type: "next", data: {} }); }, [send]);
-  const pick = useCallback((slot: number) => { send({ type: "loot.pick", data: { slot } }); }, [send]);
+  const act = useCallback<Act>((kind, extra) => { send({ type: "act", data: { kind, ...extra } }); }, [send]);
   const lastSubmitAt = useRef(0);
   const submit = useCallback(
     (id: string, answer: AnswerPayload) => {
       // The server takes 1 answer per second per player; swallow a double tap instead of getting an error.
       if (Date.now() - lastSubmitAt.current < SUBMIT_GAP_MS) return;
       lastSubmitAt.current = Date.now();
-      setSent({ questionId: id, answer });
       send({ type: "answer", data: { questionId: id, answer, clientMs: Date.now() - shownAt.current } });
     },
     [send],
   );
 
-  const feedClock = useCallback(
-    (at: string) => {
-      const stamp = Date.parse(at);
-      return state.endsAt === null || Number.isNaN(stamp) ? null : formatClock(state.endsAt - stamp);
-    },
-    [state.endsAt],
-  );
   const locked = state.connection !== "open" || state.phase === "PAUSED";
   const screen = selectHackScreen(state);
   const { me } = state;
+  const problem = roomProblem(state);
+  if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<ErgButton onClick={retryNow}>Thử lại</ErgButton>} /></Box>;
 
   switch (screen) {
     case "LOBBY":
       return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} onLeave={leave} />;
     case "COUNTDOWN":
       return <CountdownScreen phone={phone} startsAt={state.countdownStartsAt} clockOffsetMs={state.clockOffsetMs} questionCount={room?.questionCount} durationMinutes={room?.durationMinutes} />;
-    case "QUESTION":
-      if (!me || !state.question) return <WaitingScreen phone={phone} />;
+    case "MACHINE":
+    case "QUESTION": {
+      if (!me || !state.machine) return <WaitingScreen phone={phone} />;
+      const q = screen === "QUESTION" ? state.question : null;
+      const r = state.answerResult;
       return (
-        <QuestionScreen
-          key={state.question.question.id}
-          phone={phone}
-          me={me}
-          payload={state.question}
-          marks={state.marks}
-          getRemainingMs={getRemainingMs}
-          leaderboard={state.leaderboard}
-          feed={state.feed}
-          locked={locked}
-          feedClock={feedClock}
-          onSubmit={submit}
-        />
+        <MachineScreen phone={phone} myId={me.playerId} machine={state.machine} clockOffsetMs={state.clockOffsetMs} getRemainingMs={getRemainingMs} locked={locked} onAct={act} carry={carry}>
+          {q ? (
+            <QuestionCard
+              key={q.question.id}
+              kind={q.action?.kind ?? "DECODE"}
+              copy={FIREWALL_COPY}
+              total={1}
+              marks={r ? [r.correct] : []}
+              question={q.question}
+              outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: [outcomeLine(r), r.solution].filter(Boolean).join("\n") } : null}
+              locked={locked}
+              onSubmit={(answer) => submit(q.question.id, answer)}
+              onNext={next}
+            />
+          ) : null}
+        </MachineScreen>
       );
-    case "WRONG":
-      if (!me || !state.answerResult) return <WaitingScreen phone={phone} />;
-      return <WrongScreen phone={phone} me={me} result={state.answerResult} payload={state.question} answered={sent && sent.questionId === questionId ? sent.answer : null} getRemainingMs={getRemainingMs} locked={locked} onNext={next} />;
-    case "LOOT":
-      if (!me) return <WaitingScreen phone={phone} />;
-      return <LootScreen phone={phone} me={me} starsGained={state.answerResult?.starsGained ?? 0} getRemainingMs={getRemainingMs} locked={locked} onPick={pick} />;
-    case "LOOT_OPEN":
-      return state.lootResult ? <LootOpenScreen phone={phone} result={state.lootResult} rankBefore={state.rankBeforeLoot} locked={locked} onNext={next} /> : <WaitingScreen phone={phone} />;
-    case "LOOT_EMPTY":
-      return state.lootResult ? <LootEmptyScreen phone={phone} result={state.lootResult} starsGained={state.answerResult?.starsGained ?? 0} getRemainingMs={getRemainingMs} locked={locked} onNext={next} /> : <WaitingScreen phone={phone} />;
+    }
     case "RECONNECT":
       return <ReconnectScreen phone={phone} attempt={state.attempt} failed={state.connection === "failed"} droppedClock={state.droppedAtMs ? formatClock(remainingMs(state, state.droppedAtMs)) : null} me={me} onRetry={retryNow} onLeave={leave} />;
     case "TIME_UP":

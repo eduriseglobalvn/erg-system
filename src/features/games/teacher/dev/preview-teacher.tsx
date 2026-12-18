@@ -22,7 +22,7 @@ const top = [["HOANG_BAO", 3200, 2280], ["THU_KHANH", 3000, 2120], ["GIA_HUY", 2
   playerId: `p${index}`, displayName: String(displayName), stars: Number(stars), coins: Number(coins), total: Number(stars) + Number(coins), rank: index + 1, firewall: index === 1,
 }));
 const stats = {
-  answeredTotal: 612, accuracy: 0.74, playersOnline: 32, playerCount: 32, avgProgress: 11, questionTotal: 20, firewallOn: 6, hackWins: 23,
+  answeredTotal: 612, accuracy: 0.74, playersOnline: 32, playerCount: 32, avgProgress: 11, questionTotal: 20, hackWins: 23,
   perQuestion: [
     { questionId: "a", title: "Sắp xếp các bước nén một thư mục", wrongRate: 0.59, wrongPlayers: 19, answeredPlayers: 32 },
     { questionId: "b", title: "Xóa tệp trên USB có vào Thùng rác không", wrongRate: 0.44, wrongPlayers: 14, answeredPlayers: 32 },
@@ -46,7 +46,7 @@ function states(): Record<string, RoomViewState> {
   const live: RoomViewState = {
     ...base, phase: "RUNNING", screen: null, endsAt: now + 6 * 60_000 + 48_000,
     feed: [
-      { at: new Date(now - 60_000).toISOString(), text: "GIA_HUY giải mã kho mật +1 600 xu", tone: "loot" },
+      { at: new Date(now - 60_000).toISOString(), text: "GIA_HUY phá khóa máy của DUC_TRI", tone: "hack" },
       { at: new Date(now - 120_000).toISOString(), text: "THU_KHANH bật tường lửa (chuỗi x3)", tone: "firewall" },
       { at: new Date(now - 180_000).toISOString(), text: "DUC_TRI vượt câu khó", tone: "info" },
     ],
