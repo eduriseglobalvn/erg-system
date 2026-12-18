@@ -140,7 +140,11 @@ if 'props' in GROUPS:
             w = rnd.uniform(.3, .46); stone((x + w / 2, .1, -.17), (w * 1.08, 1.0, .34), M['ice'], rnd.random()); x += w
         for x in (-.5, -.1, .3, .55): tube([(x, -.2, -.3), (x, -.2, -.44), (x + .01, -.2, -.62 - rnd.uniform(0, .16))], [.1, .07, .003], M['ice'])
         blob([((x, .05, .0), (.17, .5, .06)) for x in (-.62, -.42, -.2, .05, .3, .52)], M['snow'], .02, 8)
+    def snow_load():  # dong tuyet bam duoi mep truoc cua be: rong 0.52, treo tu -.16 den -.6 duoi mat be
+        blob([((-.12, -.5, -.26), (.15, .15, .1)), ((.1, -.5, -.25), (.16, .15, .1)), ((0, -.5, -.36), (.2, .16, .12)), ((-.04, -.5, -.48), (.13, .13, .1))], M['snow'], .02, 6)
+        for x, ln in ((-.14, .1), (.12, .13)): tube([(x, -.5, -.42), (x, -.5, -.46 - ln * .5), (x, -.5, -.48 - ln)], [.035, .024, .002], M['ice'])
     items = {
+        'snow-load': (1.2, 1.2, -.35, snow_load),
         'fence': (2, 2, .3, fence), 'thrower': (2.6, 2.6, .8, lambda: snowman(False)), 'thrower-armed': (2.6, 2.6, .8, lambda: snowman(True)), 'ball': (1, 1, 0, lambda: ball((0, 0, 0), .17, M['snow'])),
         'saw': (1.2, 1.2, 0, saw), 'beam': (1.4, 1.4, .2, emitter), 'catapult': (2.4, 2.4, .5, catapult), 'catapult-arm': (3, 3, 0, arm), 'heart': (1.4, 1.4, 0, heart), 'ledge-crack': (3, 3, -.3, ice),
         'ground': (14.2, 5, .6, ground),

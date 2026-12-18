@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, BOLT, boltState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { BEAM, beamState, BOLT, boltState, crackState, hazardEffect, hazardHit, headBumps, icicleAt, logAt, outOfFences, sawAt, SNOW, snowHits, snowLoad, snowSpots, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
@@ -102,6 +102,9 @@ export class ClimbScene extends Phaser.Scene {
   private fallAsked = false;
   /** Cracked ledges: the clock when somebody stepped on them. */
   private readonly stepped = new Map<number, number>();
+  /** Snowy ledges: the clock when a head bumped them, and which load came loose. */
+  private readonly bumped = new Map<number, { at: number; spot: number }>();
+  private readonly snowViews: { index: number; spots: number[]; views: Phaser.GameObjects.Image[] }[] = [];
   private readonly taken = new Set<number>();
   private nextQuickAt = 0;
   /** Until then a deep fall asks nothing. */
@@ -402,6 +405,11 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     this.pickHearts();
+    this.bumpSnow(before);
+    if (this.safe === 0) {
+      const snow = this.snowOnHead();
+      if (snow !== null) this.hurt(snow);
+    }
     if (this.safe === 0) {
       for (const hazard of this.map.hazards) {
         const blow = hazardHit(hazard, climber, this.hazardClock);
@@ -462,6 +470,32 @@ export class ClimbScene extends Phaser.Scene {
   private crack(index: number) {
     const since = this.stepped.get(index);
     return crackState(since === undefined ? undefined : (this.clock - since) * this.tempo, this.map.crack);
+  }
+
+  private snowSince(index: number) {
+    const bump = this.bumped.get(index);
+    return bump && this.clock - bump.at;
+  }
+
+  /** A head that goes up through a snowy ledge shakes the nearest load loose. */
+  private bumpSnow(before: number) {
+    const { climber } = this;
+    for (const { index, spots } of this.snowViews) {
+      if (snowLoad(this.snowSince(index)).state !== "hang" || !headBumps(this.level[index], climber.x, before, climber.h)) continue;
+      const spot = spots.reduce((best, x, i) => (Math.abs(x - climber.x) < Math.abs(spots[best] - climber.x) ? i : best), 0);
+      this.bumped.set(index, { at: this.clock, spot });
+    }
+  }
+
+  /** Where a falling snow load lands on the player, or null. The load is spent: it goes on as "gone". */
+  private snowOnHead(): number | null {
+    for (const { index, spots } of this.snowViews) {
+      const bump = this.bumped.get(index);
+      if (!bump || !snowHits(this.climber, spots[bump.spot], this.level[index].h, this.clock - bump.at)) continue;
+      bump.at = this.clock - SNOW.shake - Math.sqrt((2 * SNOW.drop) / SNOW.gravity);
+      return spots[bump.spot];
+    }
+    return null;
   }
 
   private pickHearts() {
@@ -758,6 +792,14 @@ export class ClimbScene extends Phaser.Scene {
       if (state === "gone" && view.visible) this.puffs.explode(22, ledge.x, -ledge.h);
       view.setVisible(state !== "gone").setX(ledge.x + (state === "shaking" ? Math.sin(this.clock * 70) * 3 : 0));
     });
+    for (const { index, spots, views } of this.snowViews) {
+      const load = snowLoad(this.snowSince(index));
+      const loose = this.bumped.get(index)?.spot;
+      views.forEach((view, spot) => {
+        const mine = spot === loose;
+        view.setVisible(!mine || load.state !== "gone").setPosition(spots[spot] + (mine && load.state === "shake" ? Math.sin(this.clock * 70) * 3 : 0), -this.level[index].h + (mine ? load.fall : 0));
+      });
+    }
     const swing = Math.min(1, catapult.firedFor / CATAPULT.swing);
     catapult.arm.setRotation(catapult.direction * Phaser.Math.Linear(-CATAPULT.loaded, CATAPULT.fired, swing));
     this.bubble.setVisible(this.shield).setPosition(climber.x, -climber.h - 62 * BODY_SCALE);
@@ -902,6 +944,10 @@ export class ClimbScene extends Phaser.Scene {
         const cog = this.prop("cog", platform.x, platform.h - COG.drop).setDepth(DEPTH.ledge);
         this.hazardViews.push(() => cog.setRotation((belt * this.clock) / COG.radius));
       }
+    }
+    if (platform.snowy) {
+      const spots = snowSpots(platform);
+      this.snowViews.push({ index: this.ledgeViews.length, spots, views: spots.map((x) => this.prop("snow-load", x, platform.h)) });
     }
     this.ledgeViews.push(body);
     if (platform.move) this.movers.push({ platform, parts });

@@ -2,8 +2,8 @@ import type { CrackTiming, Hazard } from "@/features/games/climb/engine/climb-ha
 import { CLIMB, STILL, type Flow, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "ledge-moss" | "bridge" | "summit";
-/** `cracks`: breaks shortly after somebody steps on it, then grows back. */
-export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
+/** `cracks`: breaks shortly after somebody steps on it, then grows back. `snowy`: snow hangs under it and falls on whoever bumps it from below. */
+export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; snowy?: boolean };
 
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
@@ -40,28 +40,28 @@ const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "led
 /** Pixels per second of a conveyor: a third of a run. */
 const BELT = 140;
 
-const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
+const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy" | "snowy">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
-/** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. */
+/** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. Snow hangs under the ledges that have the route, or a ledge a double jump below, right under them. */
 const SNOW_MAP: ClimbMap = {
   id: "snow",
   path: [
     at("ground", 640, 0),
     at("ledge-lamp", 800, 130),
     at("ledge-mid", 1080, 260),
-    at("ledge-mid", 850, 390),
+    at("ledge-mid", 850, 390, { snowy: true }),
     at("ledge-small", 620, 520),
     at("ledge-crack", 400, 650, { cracks: true }),
     at("ledge-lamp", 170, 780),
-    at("ledge-mid", 430, 910),
+    at("ledge-mid", 430, 910, { snowy: true }),
     at("ledge-small", 650, 1040),
     at("ledge-small", 860, 1170),
-    at("ledge-wide", 1080, 1300),
-    at("ledge-mid", 830, 1430),
+    at("ledge-wide", 1080, 1300, { snowy: true }),
+    at("ledge-mid", 830, 1430, { snowy: true }),
     at("bridge", 610, 1560, { move: { range: 50, period: 5 } }),
     at("ledge-crack", 390, 1690, { cracks: true }),
     at("ledge-mid", 170, 1820),
-    at("ledge-small", 420, 1950),
+    at("ledge-small", 420, 1950, { snowy: true }),
     at("ledge-mid", 640, 2080),
     at("ledge-crack", 860, 2210, { cracks: true }),
     at("ledge-lamp", 1080, 2340),

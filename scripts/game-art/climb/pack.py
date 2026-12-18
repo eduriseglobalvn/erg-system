@@ -17,7 +17,7 @@ if os.path.exists(f'{src}/knight_run00.png'):
 CZ = {'ground': .6, 'ledge-wide': -.1, 'ledge-lamp': -.1, 'ledge-mid': -.2, 'ledge-small': -.3, 'summit': -.4, 'bridge': 0,
       'fence': .3, 'thrower': .8, 'thrower-armed': .8, 'ball': 0, 'saw': 0, 'boulder': 0, 'log': 0, 'beam': .2, 'catapult': .5, 'catapult-arm': 0, 'heart': 0, 'ledge-crack': -.3, 'icicle': -.4,
       'gust': 0, 'ledge-bounce': -.3, 'ledge-belt': -.4, 'belt': -.13, 'spore': .3,
-      'ledge-moss': -.2, 'stream': 0, 'bubbles': 0, 'bolt': 2.9, 'cog': 0}
+      'ledge-moss': -.2, 'stream': 0, 'bubbles': 0, 'bolt': 2.9, 'cog': 0, 'snow-load': -.35}
 for n, cz in CZ.items():
     if not os.path.exists(f'{src}/prop_{n}.png'): continue
     im = Image.open(f'{src}/prop_{n}.png'); b = im.getbbox(); im.crop(b).save(f'{out}/{n}.webp', quality=88, method=6)

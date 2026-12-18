@@ -115,6 +115,34 @@ function ballHits(climber: Pick<Climber, "x" | "h">, ball: Spot, radius: number)
   return dx * dx + dh * dh < radius * radius;
 }
 
+/** Snow under a ledge of the snow map. Loads hang `every` px apart, `top` under the ledge; a head that bumps the ledge from below shakes the nearest one loose: it falls `drop` px and is back `back` seconds after the bump. */
+export const SNOW = { shake: 0.35, gravity: 1500, drop: 300, back: 4, every: 70, half: 26, top: 16, height: 44 } as const;
+
+/** A snow load by the seconds since a head bumped it; `fall` is how far it has dropped. */
+export function snowLoad(since: number | undefined): { state: "hang" | "shake" | "fall" | "gone"; fall: number } {
+  if (since === undefined || since >= SNOW.back) return { state: "hang", fall: 0 };
+  if (since < SNOW.shake) return { state: "shake", fall: 0 };
+  const fall = (SNOW.gravity * (since - SNOW.shake) ** 2) / 2;
+  return fall < SNOW.drop ? { state: "fall", fall } : { state: "gone", fall: 0 };
+}
+
+/** Where the loads hang under a ledge. */
+export function snowSpots(ledge: { x: number; half: number }): number[] {
+  const count = Math.floor((2 * ledge.half) / SNOW.every);
+  return Array.from({ length: count }, (_, i) => ledge.x + (i - (count - 1) / 2) * SNOW.every);
+}
+
+/** The head went up through the underside of the ledge while the feet rose from `before` to `after`. */
+export const headBumps = (ledge: { x: number; h: number; half: number }, x: number, before: number, after: number) =>
+  Math.abs(x - ledge.x) <= ledge.half && before + BODY.head < ledge.h && after + BODY.head >= ledge.h;
+
+/** The load that hangs at `x` under a ledge at height `h` is falling and lands on the climber. */
+export function snowHits(climber: Pick<Climber, "x" | "h">, x: number, h: number, since: number | undefined): boolean {
+  const load = snowLoad(since);
+  const top = h - SNOW.top - load.fall;
+  return load.state === "fall" && boxHits(climber, x, SNOW.half, top - SNOW.height, top);
+}
+
 /** Where the blow comes from, or null when nothing touches the climber. */
 export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, time: number): { x: number } | null {
   switch (hazard.kind) {

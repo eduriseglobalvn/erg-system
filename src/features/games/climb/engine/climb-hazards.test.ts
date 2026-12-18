@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardEffect, hazardHit, outOfFences, BEAM, beamState, BOLT, boltState, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { crackState, hazardEffect, hazardHit, outOfFences, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -103,6 +103,32 @@ describe("climb hazards", () => {
     expect(boltState({ ...bolt, phase: 1 }, BOLT.rest - 0.5)).toBe("warn");
   });
 
+  it("snow under a ledge shakes when a head bumps it, falls on whoever is still under it, and grows back", () => {
+    const ledge = { x: 500, h: 300, half: 115 };
+    expect(snowSpots(ledge)).toEqual([430, 500, 570]);
+    expect(headBumps(ledge, 520, 210, 230)).toBe(true);
+    expect(headBumps(ledge, 520, 230, 250)).toBe(false);
+    expect(headBumps(ledge, 520, 230, 210)).toBe(false);
+    expect(headBumps(ledge, 700, 210, 230)).toBe(false);
+    expect([undefined, 0.2, 0.5, 2, SNOW.back + 0.1].map((since) => snowLoad(since).state)).toEqual(["hang", "shake", "fall", "gone", "hang"]);
+    expect(snowLoad(0.55).fall).toBeCloseTo(30);
+    const under = { x: 500, h: 170 };
+    expect(snowHits(under, 500, 300, 0.2)).toBe(false);
+    expect(snowHits(under, 500, 300, 0.45)).toBe(true);
+    expect(snowHits({ x: 560, h: 170 }, 500, 300, 0.45)).toBe(false);
+    expect(snowHits({ x: 500, h: 300 }, 500, 300, 0.45)).toBe(false);
+    expect(snowHits(under, 500, 300, 2)).toBe(false);
+  });
+
+  it("the snowy ledges of the snow map hang over the route: a jump from a ledge one or two below goes through them", () => {
+    const { path } = CLIMB_MAPS.snow;
+    const snowy = path.filter((ledge) => ledge.snowy);
+    expect(snowy.map((ledge) => ledge.h)).toEqual([390, 910, 1300, 1430, 1950]);
+    // 24 px: how far a running jump gets before the head is one ledge up.
+    for (const ledge of snowy) expect(path.some((below) => ledge.h - below.h > 0 && ledge.h - below.h <= 260 && Math.abs(below.x - ledge.x) < below.half + ledge.half + 24), `ledge at ${ledge.h}`).toBe(true);
+    expect(Object.values(CLIMB_MAPS).filter((map) => map.path.some((ledge) => ledge.snowy)).map((map) => map.id)).toEqual(["snow"]);
+  });
+
   it("the wind warns, blows, rests, and then blows the other way", () => {
     const period = WIND.calm + WIND.warn + WIND.gust;
     expect(windAt(1)).toEqual({ state: "calm", side: 1 });
@@ -140,7 +166,7 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   });
 
   it("has a picture for everything on it", () => {
-    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : [])];
+    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : []), ...(map.path.some((ledge) => ledge.snowy) ? ["snow-load"] : [])];
     for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[], extras as never[])) {
       expect(SKINS[id].art[key], key).toBeDefined();
       expect(artUrl(id, key)).toContain(key);
