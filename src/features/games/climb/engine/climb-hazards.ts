@@ -25,8 +25,8 @@ export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight:
 export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
 /** `dizzy`: seconds the keys stay swapped. The cloud is a ball of `radius` whose centre floats `lift` above the mushroom. */
 export const SPORE = { rest: 2.4, warn: 0.8, puff: 1.4, radius: 105, lift: 70, dizzy: 3 } as const;
-/** The strike is a column of `length` above the spot: about one screen. */
-export const BOLT = { rest: 2.4, warn: 0.8, strike: 0.3, length: 900, half: 22 } as const;
+/** The strike is a column of `length` above the spot: up to the top of the screen of a climber who stands there. */
+export const BOLT = { rest: 2.4, warn: 0.8, strike: 0.3, length: 560, half: 22 } as const;
 /** Seconds of calm, of warning and of blowing, and how fast a gust pushes: a run (470) still beats it. */
 export const WIND = { calm: 3, warn: 1, gust: 2.5, push: 170 } as const;
 const FENCE = { half: 46, height: 58 } as const;

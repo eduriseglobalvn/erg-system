@@ -115,6 +115,17 @@ describe("climb hazards", () => {
   });
 });
 
+it("lightning of the thunder map strikes only the ledge it is marked on, and no two bolts at once", () => {
+  const { path, hazards } = CLIMB_MAPS.thunder;
+  const bolts = hazards.filter((hazard) => hazard.kind === "bolt");
+  expect(bolts).toHaveLength(7);
+  for (const bolt of bolts) {
+    const struck = path.filter((ledge) => ledge.h >= bolt.h && ledge.h < bolt.h + BOLT.length && Math.abs(ledge.x - bolt.x) < ledge.half + BOLT.half + 17);
+    expect(struck.map((ledge) => ledge.h), `bolt at ${bolt.x}`).toEqual([bolt.h]);
+  }
+  for (let time = 0; time < 7; time += 0.05) expect(bolts.filter((bolt) => boltState(bolt, time) === "strike").length).toBeLessThan(2);
+});
+
 describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   const map = CLIMB_MAPS[id];
 

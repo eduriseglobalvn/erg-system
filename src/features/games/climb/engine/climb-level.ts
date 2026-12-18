@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder";
 
 export type ClimbMap = {
   id: MapId;
@@ -499,6 +499,53 @@ const SEA_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of storm crags in a sawtooth: three stairs to the right, and from the top of each a long row of steps back to the left wall. Lightning strikes the ends of the stairs and the rows between them. */
+const THUNDER_MAP: ClimbMap = {
+  id: "thunder",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 420, 130),
+    at("ledge-small", 560, 260),
+    at("ledge-lamp", 700, 390),
+    at("ledge-small", 840, 520),
+    at("ledge-crack", 980, 650, { cracks: true }),
+    at("ledge-wide", 1120, 780),
+    at("ledge-mid", 260, 910),
+    at("ledge-small", 400, 1040),
+    at("ledge-mid", 540, 1170),
+    at("ledge-crack", 680, 1300, { cracks: true }),
+    at("ledge-lamp", 820, 1430),
+    at("ledge-small", 960, 1560),
+    at("ledge-wide", 1100, 1690),
+    at("ledge-mid", 240, 1820),
+    at("ledge-small", 380, 1950),
+    at("ledge-lamp", 520, 2080),
+    at("ledge-crack", 660, 2210, { cracks: true }),
+    at("ledge-mid", 800, 2340),
+    at("summit", 760, 2500),
+  ],
+  side: [at("ledge-small", 980, 300), at("ledge-small", 480, 1480)],
+  // The bolts at 911, 753, 891 and 733 stand on steps that `withSteps` puts into the rows.
+  hazards: [
+    { kind: "thrower", x: 980, h: 300, facing: -1 },
+    { kind: "fence", x: 700, h: 390 },
+    { kind: "bolt", x: 1150, h: 780 },
+    { kind: "bolt", x: 911, h: 780, phase: 1.2 },
+    { kind: "bolt", x: 753, h: 780, phase: 2.4 },
+    { kind: "beam", x: 540, h: 1170 },
+    { kind: "fence", x: 820, h: 1430 },
+    { kind: "thrower", x: 480, h: 1480, facing: 1, phase: 1.6 },
+    { kind: "bolt", x: 1130, h: 1690, phase: 0.6 },
+    { kind: "bolt", x: 891, h: 1690, phase: 1.8 },
+    { kind: "bolt", x: 733, h: 1690, phase: 3 },
+    { kind: "bolt", x: 550, h: 2080, phase: 1.5 },
+  ],
+  hearts: [
+    { x: 560, h: 430 },
+    { x: 960, h: 1730 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -559,7 +606,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;

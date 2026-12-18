@@ -733,7 +733,7 @@ export class ClimbScene extends Phaser.Scene {
       const left = this.viewX - SEEN.width / 2;
       image.x = Phaser.Math.Wrap(image.x + (drift + gust * GUST.speed * (0.5 + size * 4)) * dt, left - 20, left + SEEN.width + 20);
       image.y = Phaser.Math.Wrap(image.y + speed * dt, top - 20, top + SEEN.height + 20);
-      image.setScale(size * (gust ? GUST.stretch : 1), size * (this.skin.streak ?? 1));
+      image.setScale(size * (gust ? GUST.stretch : (this.skin.streak?.x ?? 1)), size * (this.skin.streak?.y ?? 1));
     }
     // Blinks while the gust is coming, stays while it blows.
     this.gustArrow
