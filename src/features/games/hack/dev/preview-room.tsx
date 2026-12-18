@@ -1,7 +1,7 @@
 // DEV ONLY: /student/games/preview?screen=<id>&kind=<question kind> renders one screen from a fixed state,
 // without a socket or backend. Reached through a dynamic import behind import.meta.env.DEV, so it is not in production builds.
 import type { Question } from "@/domain/quiz/types";
-import type { MachineView, PlayerState, RoomSummary } from "@/features/games/game-types";
+import type { PlayerState, RoomSummary } from "@/features/games/game-types";
 import { HackRoomView } from "@/features/games/hack/hack-room";
 import { initialRoomViewState, type RoomViewState } from "@/features/games/room-state";
 
@@ -26,14 +26,9 @@ const QUESTIONS: Record<string, Question> = {
   drag_drop: { ...base, id: "q11", kind: "drag_drop", title: "Xếp mỗi thiết bị vào đúng nhóm.", dropTargets: [{ id: "in", label: "THIẾT BỊ VÀO" }, { id: "out", label: "THIẾT BỊ RA" }], dragDropItems: [{ id: "d1", label: "Chuột", correctTargetId: "in" }, { id: "d2", label: "Máy in", correctTargetId: "out" }, { id: "d3", label: "Bàn phím", correctTargetId: "in" }] },
 };
 
-const me: PlayerState = { playerId: "me", displayName: "Minh Anh", stars: 1540, coins: 630, streak: 2, rank: 4, playerCount: 32, answeredCount: 11, correctCount: 9 };
-const answerResult = { questionId: "q2", correct: false, correctAnswer: { correctChoiceIds: ["f"] }, solution: "Thùng rác chỉ giữ tệp xóa từ ổ cứng của máy. Tệp trên USB bị xóa thẳng, không khôi phục được từ Thùng rác. Vì vậy hãy sao lưu trước khi xóa.", gained: 0, outcome: "MISSED" as const, me: { ...me, streak: 0, stars: 1760, coins: 950 }, requeueAfter: 3 };
-const machine: MachineView = {
-  banked: 1200, unsaved: 340, doors: ["STRONG", "LOCKED", "EMPTY"], holes: [{ index: 0, ready: true }, { index: 1, ready: false }],
-  thefts: [{ byName: "GIA_HUY", amount: 150 }], shieldUntil: 0,
-  targets: [["HOANG_BAO", 5480, 1], ["THU_KHANH", 5120, 0], ["GIA_HUY", 3840, 2], ["PHUONG_LINH", 2050, 0], ["DUC_TRI", 1990, 1]].map(([name, total, holes], index) => ({ playerId: `p${index}`, displayName: String(name), total: Number(total), team: 0, doors: index === 1 ? ["STRONG", "STRONG", "LOCKED"] : ["LOCKED", "BROKEN", "EMPTY"], holes: Number(holes), shielded: index === 2 })),
-  mates: [], finale: { opensAt: Date.now() + 102_000, locks: 6, broken: 1 }, maxHoles: 3, canDecode: true, canStore: true,
-};
+const me: PlayerState = { playerId: "me", displayName: "Minh Anh", stars: 0, coins: 630, password: "Robot", streak: 2, rank: 4, playerCount: 32, answeredCount: 11, correctCount: 9 };
+const answerResult = { questionId: "q2", correct: false, correctAnswer: { correctChoiceIds: ["f"] }, solution: "Thùng rác chỉ giữ tệp xóa từ ổ cứng của máy. Tệp trên USB bị xóa thẳng, không khôi phục được từ Thùng rác. Vì vậy hãy sao lưu trước khi xóa.", me: { ...me, streak: 0, stars: 1760, coins: 950 }, requeueAfter: 3 };
+const lootResult = { pickedSlot: 1, slots: [{ kind: "SCRAP" as const, coins: 30 }, { kind: "DOUBLE" as const, coins: 630 }, { kind: "EMPTY" as const, coins: 0 }], me: { ...me, coins: 1260 } };
 const players = ["HOANG_BAO", "THU_KHANH", "GIA_HUY", "PHUONG_LINH", "DUC_TRI", "VAN_HA", "KHANH_LY", "QUOC_AN", "BAO_NGOC", "TUAN_KIET"].map((name, index) => ({ playerId: `p${index}`, displayName: name }));
 const top = [["HOANG_BAO", 5480], ["THU_KHANH", 5120], ["GIA_HUY", 3840], ["Minh Anh", 2170], ["PHUONG_LINH", 2050]].map(([name, total], index) => ({ playerId: index === 3 ? "me" : `p${index}`, displayName: String(name), stars: 0, coins: 0, total: Number(total), rank: index + 1 }));
 const finalRows: [string, number, number][] = [["THU_KHANH", 2450, 3790], ["HOANG_BAO", 2280, 3430], ["Minh Anh", 2330, 1980], ["GIA_HUY", 1870, 2335], ["PHUONG_LINH", 2100, 1390], ["DUC_TRI", 1650, 1470], ["VAN_HA", 1760, 1120]];
@@ -42,8 +37,8 @@ const final = finalRows.map(([name, stars, coins], index) => ({ playerId: name =
 const room: RoomSummary = { id: "preview", gameType: "HACK", code: "4253", status: "RUNNING", classId: "c1", className: "7A2", quizId: "q1", quizVersionId: "v1", quizTitle: "IC3 GS6 Level 1", questionSet: "ALL", durationMinutes: 10, rules: { allowHack: false, emergencyPatch: false, showLeaderboard: true, showSolution: true, allowLateJoin: false, questionOrder: "LESSON" }, playerCount: 32, questionCount: 20, accuracy: null, createdAt: "2026-11-20T08:00:00" };
 
 function stateFor(screen: string, kind: string): RoomViewState {
-  const open: RoomViewState = { ...initialRoomViewState, connection: "open", phase: "RUNNING", screen: "PLAYING", endsAt: Date.now() + 222_000, me, machine };
-  const question = { index: 12, total: 20, question: QUESTIONS[kind] ?? QUESTIONS.single_choice, action: { kind: "HACK" as const, target: "p0" } };
+  const open: RoomViewState = { ...initialRoomViewState, connection: "open", phase: "RUNNING", screen: "QUESTION", endsAt: Date.now() + 222_000, me, passwords: ["Sao Băng", "Cá Heo", "Rồng Lửa", "Bàn Phím", "Tên Lửa", "Robot"] };
+  const question = { index: 12, total: 20, question: QUESTIONS[kind] ?? QUESTIONS.single_choice };
   const withQuestion = { ...open, screen: "QUESTION" as const, question, marks: { 1: "ok", 2: "ok", 3: "ok", 4: "wrong", 5: "ok", 6: "ok", 7: "wrong", 8: "ok", 9: "ok", 10: "ok", 11: "ok" } as RoomViewState["marks"], leaderboard: { top, me: { rank: 4, total: 2170 } }, feed: [[231, "GIA_HUY giải mã ví nhỏ +150", "loot"], [234, "DUC_TRI vá lỗ hổng +64", "info"], [238, "THU_KHANH bật tường lửa", "firewall"]].map(([left, text, tone]) => ({ at: new Date((open.endsAt ?? 0) - Number(left) * 1000).toISOString(), text: String(text), tone: String(tone) })) };
   switch (screen) {
     case "lobby":
@@ -52,8 +47,14 @@ function stateFor(screen: string, kind: string): RoomViewState {
       return { ...open, phase: "COUNTDOWN", screen: "COUNTDOWN", countdownStartsAt: Date.now() + 2_500 };
     case "wrong":
       return { ...withQuestion, screen: "EXPLAIN", answerResult };
-    case "machine":
-      return open;
+    case "loot":
+      return { ...open, screen: "LOOT_PICK", answerResult: { ...answerResult, correct: true } };
+    case "loot-result":
+      return { ...open, screen: "LOOT_RESULT", lootResult };
+    case "hack-guess":
+      return { ...open, screen: "HACK_GUESS", hackGuess: { targetId: "p0", targetName: "HOANG_BAO", coins: 5480, options: ["Cá Heo", "Robot", "Tên Lửa"] } };
+    case "hack-result":
+      return { ...open, screen: "LOOT_RESULT", lootResult: { ...lootResult, slots: [{ kind: "HACK_COMMAND", coins: 0 }, ...lootResult.slots.slice(1)], pickedSlot: 0 }, hackResult: { correct: true, amount: 1370, targetId: "p0", targetName: "HOANG_BAO", me } };
     case "reconnect":
       return { ...withQuestion, connection: "reconnecting", attempt: 2, droppedAtMs: Date.now() - 5_000 };
     case "timeup":

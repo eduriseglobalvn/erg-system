@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import type { AnswerPayload } from "@/domain/quiz/types";
@@ -10,11 +10,9 @@ import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { CountdownScreen, ReconnectScreen, TimeUpScreen, WaitingScreen } from "@/features/games/hack/screens/transition-screens";
 import { LobbyScreen } from "@/features/games/hack/screens/lobby-screen";
 import { ResultScreen } from "@/features/games/hack/screens/result-screen";
-import { CARRIES, FIREWALL_COPY, outcomeLine } from "@/features/games/hack/machine/firewall-copy";
-import { MachineScreen } from "@/features/games/hack/machine/machine-screen";
-import type { Act } from "@/features/games/hack/machine/firewall-actions";
-import { QuestionCard } from "@/features/games/ui/question-card";
-import { useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
+import { GameBar, HackGuessScreen, LootPickScreen, LootResultScreen } from "@/features/games/hack/screens/loot-flow";
+import { QuestionCard, type RoundCopy } from "@/features/games/ui/question-card";
+import { HackScreen, formatNumber, useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { roomProblem } from "@/features/games/room-problem";
 import { remainingMs, selectHackScreen, type RoomViewState } from "@/features/games/room-state";
@@ -24,6 +22,7 @@ import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 const SUBMIT_GAP_MS = 1000;
+const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để mở hộp", hint: "Đúng thì được mở 1 trong 3 hộp" } };
 
 type HackRoomViewProps = {
   state: RoomViewState;
@@ -65,7 +64,6 @@ export function HackRoomView(props: HackRoomViewProps) {
 function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const phone = useHackPhone();
   const navigate = useNavigate();
-  const [carry, setCarry] = useState<{ key: string; from: string | null } | null>(null);
   const shownAt = useRef(0);
   const questionId = state.question?.question.id;
 
@@ -73,14 +71,10 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
     shownAt.current = Date.now();
   }, [questionId]);
 
-  // The bot brings the data home once the card closes; remember where it came from while the question is still known.
-  const result = state.answerResult;
-  const from = state.question?.action?.target ?? null;
-  const [seenResult, setSeenResult] = useState(result);
-  if (result !== seenResult) {
-    setSeenResult(result);
-    if (result?.outcome && CARRIES.has(result.outcome)) setCarry({ key: `${result.questionId}:${result.outcome}`, from });
-  }
+  const { hacked } = state;
+  useEffect(() => {
+    if (hacked) toast.warning(`${hacked.by} vừa hack bạn, lấy ${formatNumber(hacked.amount)} xu`);
+  }, [hacked]);
 
   useEffect(() => {
     if (state.error) toast.error(state.error.message);
@@ -89,7 +83,9 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const leave = useCallback(() => { void navigate({ href: studentPath("/games") }); }, [navigate]);
   const getRemainingMs = useCallback((nowMs: number) => remainingMs(state, nowMs), [state]);
   const next = useCallback(() => { send({ type: "next", data: {} }); }, [send]);
-  const act = useCallback<Act>((kind, extra) => { send({ type: "act", data: { kind, ...extra } }); }, [send]);
+  const pick = useCallback((slot: number) => { send({ type: "loot.pick", data: { slot } }); }, [send]);
+  const password = useCallback((word: string) => { send({ type: "password", data: { word } }); }, [send]);
+  const guess = useCallback((option: number) => { send({ type: "hack.guess", data: { option } }); }, [send]);
   const lastSubmitAt = useRef(0);
   const submit = useCallback(
     (id: string, answer: AnswerPayload) => {
@@ -104,38 +100,43 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const locked = state.connection !== "open" || state.phase === "PAUSED";
   const screen = selectHackScreen(state);
   const { me } = state;
+  const common = { phone, getRemainingMs, locked };
   const problem = roomProblem(state);
   if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<ErgButton onClick={retryNow}>Thử lại</ErgButton>} /></Box>;
 
   switch (screen) {
     case "LOBBY":
-      return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} onLeave={leave} />;
+      return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} />;
     case "COUNTDOWN":
       return <CountdownScreen phone={phone} startsAt={state.countdownStartsAt} clockOffsetMs={state.clockOffsetMs} questionCount={room?.questionCount} durationMinutes={room?.durationMinutes} />;
-    case "MACHINE":
     case "QUESTION": {
-      if (!me || !state.machine) return <WaitingScreen phone={phone} />;
-      const q = screen === "QUESTION" ? state.question : null;
+      const q = state.question;
+      if (!me || !q) return <WaitingScreen phone={phone} />;
       const r = state.answerResult;
       return (
-        <MachineScreen phone={phone} myId={me.playerId} machine={state.machine} clockOffsetMs={state.clockOffsetMs} getRemainingMs={getRemainingMs} locked={locked} onAct={act} carry={carry}>
-          {q ? (
-            <QuestionCard
-              key={q.question.id}
-              kind={q.action?.kind ?? "DECODE"}
-              copy={FIREWALL_COPY}
-              total={1}
-              marks={r ? [r.correct] : []}
-              question={q.question}
-              outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: [outcomeLine(r), r.solution].filter(Boolean).join("\n") } : null}
-              locked={locked}
-              onSubmit={(answer) => submit(q.question.id, answer)}
-              onNext={next}
-            />
-          ) : null}
-        </MachineScreen>
+        <HackScreen phone={phone} label="Câu hỏi">
+          <GameBar phone={phone} me={me} getRemainingMs={getRemainingMs} />
+          <QuestionCard
+            key={q.question.id}
+            kind="ASK"
+            copy={QUESTION_COPY}
+            total={1}
+            marks={r ? [r.correct] : []}
+            question={q.question}
+            outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: r.solution ?? "" } : null}
+            locked={locked}
+            onSubmit={(answer) => submit(q.question.id, answer)}
+            onNext={next}
+          />
+        </HackScreen>
       );
     }
+    case "LOOT":
+      return me ? <LootPickScreen {...common} me={me} onPick={pick} /> : <WaitingScreen phone={phone} />;
+    case "LOOT_RESULT":
+      return me && state.lootResult ? <LootResultScreen {...common} me={me} result={state.lootResult} hack={state.hackResult} onNext={next} /> : <WaitingScreen phone={phone} />;
+    case "HACK_GUESS":
+      return me && state.hackGuess ? <HackGuessScreen {...common} me={me} guess={state.hackGuess} onGuess={guess} /> : <WaitingScreen phone={phone} />;
     case "RECONNECT":
       return <ReconnectScreen phone={phone} attempt={state.attempt} failed={state.connection === "failed"} droppedClock={state.droppedAtMs ? formatClock(remainingMs(state, state.droppedAtMs)) : null} me={me} onRetry={retryNow} onLeave={leave} />;
     case "TIME_UP":

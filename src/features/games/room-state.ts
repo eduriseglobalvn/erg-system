@@ -8,7 +8,9 @@ import type {
   GameTeam,
   LeaderboardData,
   LobbyData,
-  MachineView,
+  HackGuessData,
+  HackResultData,
+  LootResultData,
   PlayerProgress,
   PlayerState,
   QuestionPayload,
@@ -39,8 +41,12 @@ export type RoomViewState = {
   /** The same question as it came, to fill the right answers in. */
   rawQuestion: unknown;
   answerResult: AnswerResultData | null;
-  /** Tường Lửa: the student's machine as the last room.state showed it. */
-  machine: MachineView | null;
+  lootResult: LootResultData | null;
+  hackGuess: HackGuessData | null;
+  hackResult: HackResultData | null;
+  passwords: string[];
+  /** Somebody just took coins from this player; `seq` tells one notice from the next. */
+  hacked: { by: string; amount: number; seq: number } | null;
   lobby: LobbyData | null;
   leaderboard: LeaderboardData | null;
   feed: { at: string; text: string; tone: string }[];
@@ -74,7 +80,11 @@ export const initialRoomViewState: RoomViewState = {
   question: null,
   rawQuestion: null,
   answerResult: null,
-  machine: null,
+  lootResult: null,
+  hackGuess: null,
+  hackResult: null,
+  passwords: [],
+  hacked: null,
   lobby: null,
   leaderboard: null,
   feed: [],
@@ -119,7 +129,10 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         question: data.question ? readQuestion(data.question.question, data.question, result?.correctAnswer) : null,
         rawQuestion: data.question?.question ?? null,
         answerResult: result,
-        machine: data.machine ?? state.machine,
+        lootResult: data.loot && "pickedSlot" in data.loot ? data.loot : null,
+        hackGuess: data.hackGuess ?? null,
+        hackResult: data.hackResult ?? null,
+        passwords: data.passwords ?? state.passwords,
         countdownStartsAt: data.countdownStartsAt ?? state.countdownStartsAt,
         ended: data.ended ?? state.ended,
         lobby: data.lobby ?? state.lobby,
@@ -150,7 +163,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "round":
       return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
-      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null };
+      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null, lootResult: null, hackGuess: null, hackResult: null };
     case "answer.result": {
       const { data } = message;
       const index = state.question?.index;
@@ -160,11 +173,21 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         answerResult: data,
         question: state.question && data.correctAnswer ? readQuestion(state.rawQuestion, state.question, data.correctAnswer) : state.question,
         round: data.round ?? state.round,
-        // Every answer shows its result until the student moves on: the server is on EXPLAIN too.
-        screen: "EXPLAIN",
+        // A right answer of the hacking game goes on to the boxes (loot.offer); every other answer shows its result.
+        screen: data.correct && state.screen === "QUESTION" && !state.round ? state.screen : "EXPLAIN",
         marks: index === undefined ? state.marks : { ...state.marks, [index]: data.correct ? "ok" : "wrong" },
       };
     }
+    case "loot.offer":
+      return { ...next, screen: "LOOT_PICK" };
+    case "loot.result": {
+      const hackGuess = message.data.hackGuess ?? null;
+      return { ...next, screen: hackGuess ? "HACK_GUESS" : "LOOT_RESULT", lootResult: message.data, hackGuess, hackResult: null, me: message.data.me };
+    }
+    case "hack.result":
+      return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
+    case "hacked":
+      return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":
@@ -181,13 +204,15 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
   }
 }
 
-/** Every screen the Tường Lửa student client can show. QUESTION also shows the result of the answer, until the student moves on. */
+/** Every screen the hacking game's student client can show. QUESTION also shows the result of a wrong answer, until the student moves on. */
 export type HackScreenId =
   | "JOIN"
   | "LOBBY"
   | "COUNTDOWN"
-  | "MACHINE"
   | "QUESTION"
+  | "LOOT"
+  | "LOOT_RESULT"
+  | "HACK_GUESS"
   | "RECONNECT"
   | "TIME_UP"
   | "RESULT"
@@ -204,11 +229,15 @@ export function selectHackScreen(state: RoomViewState): HackScreenId {
       return "LOBBY";
     case "COUNTDOWN":
       return "COUNTDOWN";
-    case "PLAYING":
-      return state.machine ? "MACHINE" : "LOADING";
     case "QUESTION":
     case "EXPLAIN":
       return state.question ? "QUESTION" : "LOADING";
+    case "LOOT_PICK":
+      return "LOOT";
+    case "LOOT_RESULT":
+      return state.lootResult ? "LOOT_RESULT" : "LOADING";
+    case "HACK_GUESS":
+      return state.hackGuess ? "HACK_GUESS" : "LOADING";
     case "DONE_WAITING":
       return "WAITING";
     default:

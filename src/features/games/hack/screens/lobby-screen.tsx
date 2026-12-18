@@ -12,6 +12,9 @@ type LobbyScreenProps = {
   me: PlayerState | null;
   lobby: LobbyData | null;
   room: RoomSummary | undefined;
+  /** Words to choose a password from; the server gives a random one to who chose none. */
+  passwords: string[];
+  onPassword: (word: string) => void;
   onLeave: () => void;
 };
 
@@ -47,10 +50,10 @@ function PlayerTile({ name, you, phone }: { name: string; you?: boolean; phone: 
 
 function HowToPlay({ phone }: { phone: boolean }) {
   const rows: [string, string, string][] = [
-    ["SAO", c.cyan, phone ? "đúng là có, khóa trong két" : "trả lời đúng là có, khóa trong két"],
-    ["XU", c.yellow, phone ? "giải mã gói, có thể bị hack" : "giải mã gói dữ liệu, có thể bị hack"],
-    ["HACK", c.red, phone ? "vượt 1 câu khó, rút 10% xu" : "vượt 1 câu khó để rút 10% xu"],
-    ["TƯỜNG LỬA", c.green, phone ? "đúng 3 câu liền là bật" : "đúng 3 câu liên tiếp là bật"],
+    ["1", c.cyan, "trả lời đúng là được mở 1 trong 3 hộp"],
+    ["2", c.yellow, phone ? "hộp: xu, x2, x3, lệnh hack" : "trong hộp: thêm xu, nhân đôi, nhân ba, lệnh hack hoặc rỗng"],
+    ["3", c.red, phone ? "hack: đoán mật khẩu 1 bạn" : "lệnh hack: đoán đúng mật khẩu của 1 bạn là lấy 25% xu"],
+    ["4", c.green, "hết giờ ai nhiều xu nhất thắng"],
   ];
   return (
     <>
@@ -63,7 +66,7 @@ function HowToPlay({ phone }: { phone: boolean }) {
 }
 
 /** 02 · Phòng chờ (HLobby / HPLobby). */
-export function LobbyScreen({ phone, me, lobby, room, onLeave }: LobbyScreenProps) {
+export function LobbyScreen({ phone, me, lobby, room, passwords, onPassword, onLeave }: LobbyScreenProps) {
   const myId = me?.playerId;
   const count = lobby?.count ?? room?.playerCount ?? 0;
   const others = (lobby?.players ?? []).filter((player) => player.playerId !== myId);
@@ -90,8 +93,18 @@ export function LobbyScreen({ phone, me, lobby, room, onLeave }: LobbyScreenProp
 
   const noteBox = (
     <Panel sx={{ marginTop: "auto", borderColor: c.yellow, padding: phone ? "12px 14px" : "16px 20px", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: phone ? 1.6 : 1.7 }}>
-      <Box component="span" sx={{ color: c.yellow, fontWeight: hk.font.weightBold }}>GHI NHỚ:</Box>{" "}
-      {phone ? "thuộc bài thì két sao luôn đầy, không ai lấy được." : "thuộc bài thì két sao luôn đầy, không ai lấy được. May mắn chỉ quyết định túi xu."}
+      <Box sx={{ color: c.yellow, fontWeight: hk.font.weightBold }}>CHỌN MẬT KHẨU CỦA BẠN{me?.password ? "" : " (không chọn thì máy chọn giúp)"}</Box>
+      <Box role="group" aria-label="Mật khẩu" sx={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
+        {passwords.map((word) => {
+          const mine = word === me?.password;
+          return (
+            <ButtonBase key={word} type="button" aria-pressed={mine} onClick={() => onPassword(word)} sx={{ minHeight: "40px", padding: "0 12px", border: `1px solid ${mine ? c.green : c.border}`, borderRadius: `${hk.radius.chip}px`, bgcolor: mine ? c.green : "transparent", color: mine ? c.bg : c.text, fontFamily: "inherit", fontSize: "inherit", fontWeight: hk.font.weightBold }}>
+              {word}
+            </ButtonBase>
+          );
+        })}
+      </Box>
+      <Box sx={{ marginTop: "8px", color: c.dim }}>Giữ kín nhé: ai đoán đúng mật khẩu này sẽ lấy được xu của bạn.</Box>
     </Panel>
   );
 
