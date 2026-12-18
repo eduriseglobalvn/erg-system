@@ -79,7 +79,7 @@ const STREAM_SPEED = 900;
 /** The cog that drives a turning ledge: how far its axle is under the top, and its size. */
 const COG = { drop: 86, radius: 52 } as const;
 /** Under its picture the lava goes on in the colour of the picture's lower edge; the picture drifts this far to each side. */
-const LAVA_VIEW = { deep: 0xb81e08, drift: 40 } as const;
+const LAVA_VIEW = { deep: 0xb91d14, drift: 40 } as const;
 /** Pixels of the picture of the dark, the share of its radius that is fully lit, the size of the black around it, and half the distance between the eyes of a bat. */
 const DARK = { size: 256, lit: 0.55, around: 3000, eyes: 9 } as const;
 

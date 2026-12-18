@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; sno
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web" | "swamp" | "pyramid" | "castle";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web" | "swamp" | "pyramid" | "castle" | "volcano" | "dark";
 
 export type ClimbMap = {
   id: MapId;
@@ -765,7 +765,7 @@ const CASTLE_MAP: ClimbMap = {
     { kind: "thrower", x: 80, h: 1300, facing: 1, phase: 1.6 },
     { kind: "beam", x: 870, h: 1170 },
     { kind: "fence", x: 660, h: 1560 },
-    { kind: "ghost", x: 170, h: 1860, to: { x: 290, h: 1860 }, period: 3.4, phase: 2 },
+    { kind: "ghost", x: 170, h: 1860, to: { x: 290, h: 1860 }, period: 3.4 },
     { kind: "log", x: 545, h: 2560, length: 420, swing: 0.45, period: 4.2 },
     { kind: "thrower", x: 1205, h: 2110, facing: -1 },
     { kind: "beam", x: 860, h: 2210, phase: 1 },
@@ -773,6 +773,103 @@ const CASTLE_MAP: ClimbMap = {
   hearts: [
     { x: 1080, h: 1470 },
     { x: 230, h: 1990 },
+  ],
+};
+
+/** 100 m up a volcano. Lava rises from the ground while the clock runs and sinks back after each question: keep climbing. Vents blow, lava drips from the ledges above, golems throw fireballs. */
+const VOLCANO_MAP: ClimbMap = {
+  id: "volcano",
+  lava: true,
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 420, 130),
+    at("ledge-mid", 190, 260),
+    at("ledge-wide", 460, 390),
+    at("ledge-crack", 720, 520, { cracks: true }),
+    at("ledge-mid", 940, 650),
+    at("ledge-lamp", 1130, 780),
+    at("ledge-mid", 890, 910),
+    at("ledge-crack", 660, 1040, { cracks: true }),
+    at("ledge-wide", 410, 1170),
+    at("ledge-small", 180, 1300),
+    at("ledge-mid", 420, 1430),
+    at("bridge", 650, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-mid", 880, 1690),
+    at("ledge-wide", 1100, 1820),
+    at("ledge-crack", 870, 1950, { cracks: true }),
+    at("ledge-mid", 640, 2080),
+    at("ledge-small", 420, 2210),
+    at("ledge-lamp", 190, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 1205, 430), at("ledge-small", 80, 1000), at("ledge-small", 1205, 2110)],
+  hazards: [
+    { kind: "thrower", x: 1205, h: 430, facing: -1 },
+    { kind: "fence", x: 520, h: 390 },
+    { kind: "beam", x: 940, h: 650 },
+    { kind: "icicle", x: 890, h: 1210, drop: 208 },
+    { kind: "thrower", x: 80, h: 1000, facing: 1, phase: 1.6 },
+    { kind: "fence", x: 350, h: 1170 },
+    { kind: "icicle", x: 420, h: 1730, drop: 208, phase: 0.8 },
+    { kind: "beam", x: 880, h: 1690, phase: 1 },
+    { kind: "fence", x: 1160, h: 1820 },
+    { kind: "icicle", x: 640, h: 2380, drop: 208, phase: 1.4 },
+    { kind: "thrower", x: 1205, h: 2110, facing: -1 },
+    { kind: "beam", x: 190, h: 2340, phase: 0.5 },
+  ],
+  hearts: [
+    { x: 660, h: 1080 },
+    { x: 420, h: 2250 },
+  ],
+};
+
+/** 100 m of dark cave: each climber sees only a little around them, more for a while after touching a crystal. Bats fly, stones fall from the roof, stalagmites stand on the ledges. */
+const DARK_MAP: ClimbMap = {
+  id: "dark",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 860, 130),
+    at("ledge-lamp", 1090, 260),
+    at("ledge-mid", 860, 390),
+    at("ledge-wide", 600, 520),
+    at("ledge-crack", 350, 650, { cracks: true }),
+    at("ledge-mid", 150, 780),
+    at("ledge-small", 380, 910),
+    at("ledge-wide", 630, 1040),
+    at("ledge-mid", 880, 1170),
+    at("ledge-lamp", 1110, 1300),
+    at("ledge-crack", 880, 1430, { cracks: true }),
+    at("bridge", 650, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-mid", 420, 1690),
+    at("ledge-wide", 190, 1820),
+    at("ledge-small", 420, 1950),
+    at("ledge-mid", 650, 2080),
+    at("ledge-crack", 880, 2210, { cracks: true }),
+    at("ledge-lamp", 1100, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [],
+  hazards: [
+    { kind: "fence", x: 1150, h: 260 },
+    { kind: "saw", x: 480, h: 600, to: { x: 720, h: 600 }, period: 3.6 },
+    { kind: "icicle", x: 150, h: 1080, drop: 208 },
+    { kind: "fence", x: 690, h: 1040 },
+    { kind: "saw", x: 990, h: 1230, to: { x: 990, h: 1400 }, period: 3.2 },
+    { kind: "icicle", x: 420, h: 1990, drop: 208, phase: 0.6 },
+    { kind: "fence", x: 130, h: 1820 },
+    { kind: "saw", x: 540, h: 2010, to: { x: 760, h: 2010 }, period: 3.4 },
+    { kind: "icicle", x: 1100, h: 2640, drop: 208, phase: 1.2 },
+  ],
+  hearts: [
+    { x: 380, h: 950 },
+    { x: 650, h: 2120 },
+  ],
+  crystals: [
+    { x: 1090, h: 300 },
+    { x: 150, h: 820 },
+    { x: 1110, h: 1340 },
+    { x: 190, h: 1860 },
+    { x: 1100, h: 2380 },
   ],
 };
 
@@ -837,7 +934,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP), swamp: widen(SWAMP_MAP), pyramid: widen(PYRAMID_MAP), castle: widen(CASTLE_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP), swamp: widen(SWAMP_MAP), pyramid: widen(PYRAMID_MAP), castle: widen(CASTLE_MAP), volcano: widen(VOLCANO_MAP), dark: widen(DARK_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;
