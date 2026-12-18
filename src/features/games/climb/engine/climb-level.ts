@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock";
 
 export type ClimbMap = {
   id: MapId;
@@ -546,6 +546,51 @@ const THUNDER_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of clock tower in the swing of a pendulum: a shaft of ledges up the middle, and a shelf to the right, then to the left, between each two. Every other ledge of the shaft is a turning gear that carries whoever stands on it, and two pendulums swing across the shaft. */
+const CLOCK_MAP: ClimbMap = {
+  id: "clock",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-lamp", 960, 130),
+    at("ledge-belt", 640, 260, { belt: -BELT }),
+    at("ledge-mid", 320, 390),
+    at("ledge-mid", 660, 520),
+    at("ledge-wide", 980, 650),
+    at("ledge-belt", 640, 780, { belt: BELT }),
+    at("ledge-lamp", 300, 910),
+    at("ledge-crack", 620, 1040, { cracks: true }),
+    at("ledge-mid", 940, 1170),
+    at("ledge-belt", 640, 1300, { belt: -BELT }),
+    at("ledge-wide", 320, 1430),
+    at("ledge-small", 660, 1560),
+    at("ledge-lamp", 980, 1690),
+    at("ledge-belt", 640, 1820, { belt: BELT }),
+    at("ledge-mid", 300, 1950),
+    at("ledge-crack", 620, 2080, { cracks: true }),
+    at("ledge-mid", 940, 2210),
+    at("ledge-belt", 640, 2340, { belt: -BELT }),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 1000, 420), at("ledge-small", 250, 1200), at("ledge-small", 1000, 1980)],
+  hazards: [
+    { kind: "thrower", x: 1000, h: 420, facing: -1 },
+    { kind: "saw", x: 820, h: 560, to: { x: 820, h: 800 }, period: 3.2 },
+    { kind: "fence", x: 1010, h: 650 },
+    { kind: "log", x: 640, h: 1270, length: 400, swing: 0.5, period: 4.4 },
+    { kind: "beam", x: 940, h: 1170 },
+    { kind: "thrower", x: 250, h: 1200, facing: 1, phase: 1.6 },
+    { kind: "fence", x: 290, h: 1430 },
+    { kind: "saw", x: 480, h: 1470, to: { x: 480, h: 1700 }, period: 3 },
+    { kind: "log", x: 640, h: 2330, length: 420, swing: 0.5, period: 4 },
+    { kind: "thrower", x: 1000, h: 1980, facing: -1 },
+    { kind: "beam", x: 940, h: 2210, phase: 1 },
+  ],
+  hearts: [
+    { x: 320, h: 560 },
+    { x: 980, h: 1860 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -606,7 +651,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;

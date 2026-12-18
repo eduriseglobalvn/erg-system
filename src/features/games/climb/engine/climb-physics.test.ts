@@ -266,6 +266,14 @@ describe("stepClimber", () => {
     }
   });
 
+  it("the gears of the clock map turn alternately left and right, and a pendulum swings low over two of them", () => {
+    const { path, hazards } = CLIMB_MAPS.clock;
+    const gears = path.filter((ledge) => ledge.belt);
+    expect(gears.map((ledge) => Math.sign(ledge.belt!))).toEqual([-1, 1, -1, 1, -1]);
+    const lows = hazards.flatMap((hazard) => (hazard.kind === "log" ? [hazard.h - hazard.length] : []));
+    expect(lows.map((low) => gears.some((ledge) => ledge.h === low - 90))).toEqual([true, true]);
+  });
+
   it("swaps left and right for a dizzy climber", () => {
     expect(mirrored({ left: true, right: false, jump: true })).toEqual({ left: false, right: true, jump: true });
   });
