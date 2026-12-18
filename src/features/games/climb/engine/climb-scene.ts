@@ -134,6 +134,8 @@ export class ClimbScene extends Phaser.Scene {
   private bubble!: Phaser.GameObjects.Image;
   /** Circle the head of a dizzy player. */
   private daze: Phaser.GameObjects.Image[] = [];
+  /** Tells a dizzy player why the keys feel wrong. */
+  private dazeLabel!: Phaser.GameObjects.Text;
   /** Points where the wind will blow; only on a windy map. */
   private gustArrow: Phaser.GameObjects.Image | null = null;
   private catapult!: { body: Phaser.GameObjects.Image; arm: Phaser.GameObjects.Image; direction: 1 | -1; firedFor: number };
@@ -228,6 +230,12 @@ export class ClimbScene extends Phaser.Scene {
     if (this.rope) this.setMates(this.rope.mates);
     this.bubble = this.add.image(0, 0, "dot").setTint(0x7fd4ff).setScale(2.9 * BODY_SCALE).setAlpha(0.28).setDepth(DEPTH.front);
     this.daze = [0, 1, 2].map(() => this.add.image(0, 0, "dot").setTint(0xc9ff5a).setScale(0.22).setDepth(DEPTH.front));
+    this.dazeLabel = this.add
+      .text(0, 0, "Đảo phím!", { fontFamily: "'Be Vietnam Pro', sans-serif", fontStyle: "bold", color: "white", stroke: "black", strokeThickness: 5 })
+      .setFontSize(24)
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.front)
+      .setVisible(false);
     if (this.map.wind) this.gustArrow = this.prop("gust", 0, 0).setDepth(DEPTH.snow);
     this.puffs = this.add
       .particles(0, 0, "dot", { tint: this.skin.dust, speed: { min: 40, max: 150 }, angle: { min: 195, max: 345 }, gravityY: 260, lifespan: { min: 260, max: 520 }, scale: { start: 0.32, end: 0 }, alpha: { start: 0.95, end: 0 }, emitting: false })
@@ -894,6 +902,7 @@ export class ClimbScene extends Phaser.Scene {
       const turn = this.clock * 7 + (index * Math.PI * 2) / 3;
       dot.setVisible(this.dizzy > 0).setPosition(climber.x + Math.cos(turn) * 26, -climber.h - 128 * BODY_SCALE + Math.sin(turn) * 7);
     });
+    this.dazeLabel.setVisible(this.dizzy > 0).setPosition(climber.x, -climber.h - 128 * BODY_SCALE - 14);
     this.player.setAlpha(this.safe > 0 && !this.flight && Math.floor(this.clock * 14) % 2 ? 0.45 : 1);
     this.lavaView?.setPosition(CLIMB.worldWidth / 2 + Math.sin(this.clock * 0.6) * LAVA_VIEW.drift, -this.lavaTop());
     if (this.darkView) {
