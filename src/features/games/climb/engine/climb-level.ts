@@ -5,7 +5,7 @@ export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" |
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory";
 
 export type ClimbMap = {
   id: MapId;
@@ -27,6 +27,9 @@ export type ClimbMap = {
 export const PIXELS_PER_METER = 25;
 
 const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, bridge: 105, summit: 240 };
+
+/** Pixels per second of a conveyor: a third of a run. */
+const BELT = 140;
 
 const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
@@ -340,6 +343,50 @@ const MUSHROOM_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of toy factory: shafts straight up at the walls and conveyors across the hall between them, some with the way, some against it. Pistons pound on the belts. */
+const FACTORY_MAP: ClimbMap = {
+  id: "factory",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 860, 130),
+    at("ledge-lamp", 1080, 260),
+    at("ledge-small", 1000, 390),
+    at("ledge-mid", 1090, 520),
+    at("ledge-belt", 820, 650, { belt: -BELT }),
+    at("ledge-belt", 500, 780, { belt: BELT }),
+    at("ledge-wide", 190, 910),
+    at("ledge-small", 280, 1040),
+    at("ledge-mid", 180, 1170),
+    at("ledge-small", 270, 1300),
+    at("ledge-belt", 520, 1430, { belt: BELT }),
+    at("ledge-mid", 790, 1560),
+    at("ledge-belt", 1040, 1690, { belt: -BELT }),
+    at("ledge-small", 1130, 1820),
+    at("ledge-crack", 1040, 1950, { cracks: true }),
+    at("ledge-lamp", 1120, 2080),
+    at("ledge-belt", 860, 2210, { belt: -BELT }),
+    at("ledge-mid", 620, 2340),
+    at("summit", 560, 2500),
+  ],
+  side: [at("ledge-small", 80, 420), at("ledge-small", 1205, 1240), at("ledge-small", 80, 1960)],
+  hazards: [
+    { kind: "thrower", x: 80, h: 420, facing: 1 },
+    { kind: "fence", x: 1090, h: 520 },
+    { kind: "saw", x: 840, h: 688, to: { x: 840, h: 900 }, period: 3 },
+    { kind: "beam", x: 180, h: 1170 },
+    { kind: "thrower", x: 1205, h: 1240, facing: -1, phase: 1.6 },
+    { kind: "saw", x: 520, h: 1468, to: { x: 520, h: 1680 }, period: 2.8 },
+    { kind: "fence", x: 790, h: 1560 },
+    { kind: "thrower", x: 80, h: 1960, facing: 1 },
+    { kind: "beam", x: 1120, h: 2080, phase: 1 },
+    { kind: "saw", x: 880, h: 2248, to: { x: 880, h: 2450 }, period: 2.6 },
+  ],
+  hearts: [
+    { x: 280, h: 1210 },
+    { x: 1040, h: 2120 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -398,7 +445,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP) };
 
 /** How much faster the obstacles move on each stage after the first, up to `max`. */
 export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;

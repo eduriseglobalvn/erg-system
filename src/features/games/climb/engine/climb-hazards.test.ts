@@ -116,7 +116,8 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   });
 
   it("has a picture for everything on it", () => {
-    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[])) {
+    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : [])];
+    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[], extras as never[])) {
       expect(SKINS[id].art[key], key).toBeDefined();
       expect(artUrl(id, key)).toContain(key);
     }

@@ -1,6 +1,7 @@
 // Pictures and colours of each map. The rules never look in here.
 import cloudArt from "@/features/games/climb/assets/cloud/art.json";
 import desertArt from "@/features/games/climb/assets/desert/art.json";
+import factoryArt from "@/features/games/climb/assets/factory/art.json";
 import forestArt from "@/features/games/climb/assets/forest/art.json";
 import iceArt from "@/features/games/climb/assets/ice/art.json";
 import mushroomArt from "@/features/games/climb/assets/mushroom/art.json";
@@ -33,6 +34,7 @@ export const SKINS: Record<MapId, Skin> = {
   storm: { art: { ...sharedArt, ...stormArt }, shadow: 0x5a2f1c, dust: 0xf6c98a, wind: { down: 0.3, side: -2 }, beam: { edge: "224,150,60", core: "255,236,190", spray: [0xffe2a6, 0xf0b060, 0xd98a3c] } },
   cloud: { art: { ...sharedArt, ...cloudArt }, shadow: 0x4a5a9c, dust: 0xffffff, wind: { down: 0.15, side: 1.2 }, beam: { edge: "255,200,60", core: "255,250,220", spray: [0xffffff, 0xffe680, 0xffc23f] }, saw: { spins: false, rail: false } },
   mushroom: { art: { ...sharedArt, ...mushroomArt }, shadow: 0x1a2a5a, dust: 0x9fffe0, wind: { down: -0.2, side: 0.5 }, beam: { edge: "60,255,200", core: "235,255,245", spray: [0xffffff, 0x9fffe0, 0x4fe0c0] } },
+  factory: { art: { ...sharedArt, ...factoryArt }, shadow: 0x1c2440, dust: 0xffe9b0, wind: { down: 0.2, side: 0.3 }, beam: { edge: "170,215,255", core: "255,255,255", spray: [0xffffff, 0xdfeeff, 0xb8d4f5] }, saw: { spins: false, rail: true } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });
