@@ -1,8 +1,8 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
-import { PIXELS_PER_METER, stageTempo, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
+import { BEAM, beamState, BOLT, boltState, crackState, hazardEffect, hazardHit, headBumps, icicleAt, logAt, outOfFences, sawAt, SNOW, snowHits, snowLoad, snowSpots, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
 import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
@@ -24,6 +24,8 @@ export type ClimbEvents = {
   /** Seconds until the next QUICK round while it is announced, otherwise null. */
   onQuickIn: (seconds: number | null) => void;
   onHearts: (hearts: number, shield: boolean) => void;
+  /** The player touched a heart on the map: taken, or left there because the hearts are full. */
+  onHeartTouch?: (taken: boolean) => void;
   /** Roped mode: what the player should know about the rope right now. */
   onRope?: (notice: RopeNotice | null) => void;
 };
@@ -70,6 +72,12 @@ const LAND_POSE_SECONDS = 0.09;
 const FLIGHT = { seconds: 1.2, arc: 170 } as const;
 /** In a gust the drifting dust becomes streaks: this fast, this much longer. */
 const GUST = { speed: 1300, stretch: 7 } as const;
+/** A column of water is drawn in pieces of this height, a whole number of its picture: one tall strip would be too large a texture for a phone. */
+const COLUMN_PIECE = 600;
+/** Pixels per second the picture of falling water runs at. */
+const STREAM_SPEED = 900;
+/** The cog that drives a turning ledge: how far its axle is under the top, and its size. */
+const COG = { drop: 86, radius: 52 } as const;
 
 type Flake = { image: Phaser.GameObjects.Image; size: number; speed: number; drift: number };
 
@@ -96,7 +104,12 @@ export class ClimbScene extends Phaser.Scene {
   private fallAsked = false;
   /** Cracked ledges: the clock when somebody stepped on them. */
   private readonly stepped = new Map<number, number>();
+  /** Snowy ledges: the clock when a head bumped them, and which load came loose. */
+  private readonly bumped = new Map<number, { at: number; spot: number }>();
+  private readonly snowViews: { index: number; spots: number[]; views: Phaser.GameObjects.Image[] }[] = [];
   private readonly taken = new Set<number>();
+  /** Hearts the player stands in without taking them. */
+  private readonly touching = new Set<number>();
   private nextQuickAt = 0;
   /** Until then a deep fall asks nothing. */
   private nextFallAt = 0;
@@ -190,6 +203,8 @@ export class ClimbScene extends Phaser.Scene {
     this.makeBeam();
     this.level.forEach((platform) => this.addPlatform(platform));
     this.map.hazards.forEach((hazard) => this.addHazard(hazard));
+    this.map.streams?.forEach((column) => this.addColumn("stream", column, -STREAM_SPEED));
+    this.map.bubbles?.forEach((column) => this.addColumn("bubbles", column, WATER.bubble));
     this.heartViews = this.map.hearts.map(({ x, h }) => this.prop("heart", x, h).setScale(ART_SCALE * 0.8));
     this.catapult = { body: this.prop("catapult", 0, 0).setScale(ART_SCALE * CATAPULT.scale), arm: this.prop("catapult-arm", 0, 0).setScale(ART_SCALE * CATAPULT.scale), direction: 1, firedFor: 0 };
 
@@ -362,7 +377,7 @@ export class ClimbScene extends Phaser.Scene {
     const mates = [...this.mates.values()];
     const input = this.readInput();
     const before = climber.h;
-    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0);
+    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0, flowAt(this.map, climber.x, climber.h));
     this.clock += dt;
     this.safe = Math.max(0, this.safe - dt);
     this.dizzy = Math.max(0, this.dizzy - dt);
@@ -394,6 +409,11 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     this.pickHearts();
+    this.bumpSnow(before);
+    if (this.safe === 0) {
+      const snow = this.snowOnHead();
+      if (snow !== null) this.hurt(snow);
+    }
     if (this.safe === 0) {
       for (const hazard of this.map.hazards) {
         const blow = hazardHit(hazard, climber, this.hazardClock);
@@ -456,14 +476,53 @@ export class ClimbScene extends Phaser.Scene {
     return crackState(since === undefined ? undefined : (this.clock - since) * this.tempo, this.map.crack);
   }
 
+  private snowSince(index: number) {
+    const bump = this.bumped.get(index);
+    return bump && this.clock - bump.at;
+  }
+
+  /** A head that goes up through a snowy ledge shakes the nearest load loose. */
+  private bumpSnow(before: number) {
+    const { climber } = this;
+    for (const { index, spots } of this.snowViews) {
+      if (snowLoad(this.snowSince(index)).state !== "hang" || !headBumps(this.level[index], climber.x, before, climber.h)) continue;
+      const spot = spots.reduce((best, x, i) => (Math.abs(x - climber.x) < Math.abs(spots[best] - climber.x) ? i : best), 0);
+      this.bumped.set(index, { at: this.clock, spot });
+    }
+  }
+
+  /** Where a falling snow load lands on the player, or null. The load is spent: it goes on as "gone". */
+  private snowOnHead(): number | null {
+    for (const { index, spots } of this.snowViews) {
+      const bump = this.bumped.get(index);
+      if (!bump || !snowHits(this.climber, spots[bump.spot], this.level[index].h, this.clock - bump.at)) continue;
+      bump.at = this.clock - SNOW.shake - Math.sqrt((2 * SNOW.drop) / SNOW.gravity);
+      return spots[bump.spot];
+    }
+    return null;
+  }
+
   private pickHearts() {
     const { climber } = this;
     this.map.hearts.forEach(({ x, h }, index) => {
-      if (this.hearts >= ROUND.hearts || this.taken.has(index) || Math.hypot(climber.x - x, climber.h + 60 - h) > 75) return;
+      if (this.taken.has(index) || Math.hypot(climber.x - x, climber.h + 60 - h) > 75) {
+        this.touching.delete(index);
+        return;
+      }
+      if (this.hearts >= ROUND.hearts) {
+        // Said once per touch, not on every frame inside the heart.
+        if (!this.touching.has(index)) this.listeners.onHeartTouch?.(false);
+        this.touching.add(index);
+        return;
+      }
       this.taken.add(index);
       this.hearts += 1;
       this.puffs.explode(14, x, -h);
+      const view = this.heartViews[index];
+      const pop = this.prop("heart", x, h).setScale(view.scale).setY(view.y).setDepth(DEPTH.front);
+      this.tweens.add({ targets: pop, scale: view.scale * 2.4, alpha: 0, y: view.y - 70, duration: 380, ease: "Cubic.easeOut", onComplete: () => pop.destroy() });
       this.listeners.onHearts(this.hearts, this.shield);
+      this.listeners.onHeartTouch?.(true);
     });
   }
 
@@ -725,7 +784,7 @@ export class ClimbScene extends Phaser.Scene {
       const left = this.viewX - SEEN.width / 2;
       image.x = Phaser.Math.Wrap(image.x + (drift + gust * GUST.speed * (0.5 + size * 4)) * dt, left - 20, left + SEEN.width + 20);
       image.y = Phaser.Math.Wrap(image.y + speed * dt, top - 20, top + SEEN.height + 20);
-      image.setScale(size * (gust ? GUST.stretch : 1), size);
+      image.setScale(size * (gust ? GUST.stretch : (this.skin.streak?.x ?? 1)), size * (this.skin.streak?.y ?? 1));
     }
     // Blinks while the gust is coming, stays while it blows.
     this.gustArrow
@@ -750,6 +809,14 @@ export class ClimbScene extends Phaser.Scene {
       if (state === "gone" && view.visible) this.puffs.explode(22, ledge.x, -ledge.h);
       view.setVisible(state !== "gone").setX(ledge.x + (state === "shaking" ? Math.sin(this.clock * 70) * 3 : 0));
     });
+    for (const { index, spots, views } of this.snowViews) {
+      const load = snowLoad(this.snowSince(index));
+      const loose = this.bumped.get(index)?.spot;
+      views.forEach((view, spot) => {
+        const mine = spot === loose;
+        view.setVisible(!mine || load.state !== "gone").setPosition(spots[spot] + (mine && load.state === "shake" ? Math.sin(this.clock * 70) * 3 : 0), -this.level[index].h + (mine ? load.fall : 0));
+      });
+    }
     const swing = Math.min(1, catapult.firedFor / CATAPULT.swing);
     catapult.arm.setRotation(catapult.direction * Phaser.Math.Linear(-CATAPULT.loaded, CATAPULT.fired, swing));
     this.bubble.setVisible(this.shield).setPosition(climber.x, -climber.h - 62 * BODY_SCALE);
@@ -818,6 +885,19 @@ export class ClimbScene extends Phaser.Scene {
       });
       return;
     }
+    if (hazard.kind === "bolt") {
+      const mark = this.add.image(x, -h, "dot").setTint(0xfff3a0).setDepth(DEPTH.front);
+      const line = this.add.image(x, -h, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
+      const flash = this.prop("bolt", x, h).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const state = boltState(hazard, this.hazardClock);
+        const pulse = 0.6 + 0.4 * Math.abs(Math.sin(this.clock * 18));
+        mark.setVisible(state !== "rest").setScale(state === "strike" ? 1.7 : pulse, 0.36);
+        line.setVisible(state === "warn").setAlpha(0.55 * pulse).setDisplaySize(9, BOLT.length);
+        flash.setVisible(state === "strike").setFlipX(Math.floor(this.clock * 20) % 2 === 0);
+      });
+      return;
+    }
     if (hazard.kind === "beam") {
       this.prop("beam", x, h);
       const beam = this.add.image(x, -h - BEAM.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
@@ -876,9 +956,29 @@ export class ClimbScene extends Phaser.Scene {
       this.hazardViews.push(() => {
         band.tilePositionX = (-speed * this.clock) / ART_SCALE;
       });
+      if ("cog" in this.skin.art) {
+        const { belt } = platform;
+        const cog = this.prop("cog", platform.x, platform.h - COG.drop).setDepth(DEPTH.ledge);
+        this.hazardViews.push(() => cog.setRotation((belt * this.clock) / COG.radius));
+      }
+    }
+    if (platform.snowy) {
+      const spots = snowSpots(platform);
+      this.snowViews.push({ index: this.ledgeViews.length, spots, views: spots.map((x) => this.prop("snow-load", x, platform.h)) });
     }
     this.ledgeViews.push(body);
     if (platform.move) this.movers.push({ platform, parts });
+  }
+
+  /** Water that runs down (`speed` below zero) or up through a column, as fast as `speed` pixels per second. */
+  private addColumn(key: string, column: Column, speed: number) {
+    const { w } = this.skin.art[key];
+    for (let top = column.top; top > column.h; top -= COLUMN_PIECE) {
+      const piece = this.add.tileSprite(column.x, -top, w, Math.min(COLUMN_PIECE, top - column.h) / ART_SCALE, key).setOrigin(0.5, 0).setScale(ART_SCALE).setAlpha(0.8).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        piece.tilePositionY = (speed * this.clock) / ART_SCALE;
+      });
+    }
   }
 
   /** Hot core, coloured glow, fading out at the top. */

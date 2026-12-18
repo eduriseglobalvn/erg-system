@@ -16,13 +16,17 @@ export type Hazard =
   /** Hangs at its spot, shakes, falls `drop` pixels, then grows back. */
   | (Spot & { kind: "icicle"; drop: number; phase?: number })
   /** A mushroom that swells, then puffs a cloud. The cloud takes no heart: it swaps left and right for a while. */
-  | (Spot & { kind: "spore"; phase?: number });
+  | (Spot & { kind: "spore"; phase?: number })
+  /** Lightning: marks its spot on a ledge, then strikes down on it. */
+  | (Spot & { kind: "bolt"; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
 export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
 export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
 /** `dizzy`: seconds the keys stay swapped. The cloud is a ball of `radius` whose centre floats `lift` above the mushroom. */
 export const SPORE = { rest: 2.4, warn: 0.8, puff: 1.4, radius: 105, lift: 70, dizzy: 3 } as const;
+/** The strike is a column of `length` above the spot: up to the top of the screen of a climber who stands there. */
+export const BOLT = { rest: 2.4, warn: 0.8, strike: 0.3, length: 560, half: 22 } as const;
 /** Seconds of calm, of warning and of blowing, and how fast a gust pushes: a run (470) still beats it. */
 export const WIND = { calm: 3, warn: 1, gust: 2.5, push: 170 } as const;
 const FENCE = { half: 46, height: 58 } as const;
@@ -71,6 +75,12 @@ export function sporeState(spore: Extract<Hazard, { kind: "spore" }>, time: numb
   return t < SPORE.rest + SPORE.warn ? "warn" : "puff";
 }
 
+export function boltState(bolt: Extract<Hazard, { kind: "bolt" }>, time: number): "rest" | "warn" | "strike" {
+  const t = cycle(time, BOLT.rest + BOLT.warn + BOLT.strike, bolt.phase);
+  if (t < BOLT.rest) return "rest";
+  return t < BOLT.rest + BOLT.warn ? "warn" : "strike";
+}
+
 /** The wind of a stormy map: calm, a warning, a gust, and the next gust blows the other way. `side` is where the coming or blowing gust goes. */
 export function windAt(time: number): { state: "calm" | "warn" | "gust"; side: 1 | -1 } {
   const period = WIND.calm + WIND.warn + WIND.gust;
@@ -105,6 +115,34 @@ function ballHits(climber: Pick<Climber, "x" | "h">, ball: Spot, radius: number)
   return dx * dx + dh * dh < radius * radius;
 }
 
+/** Snow under a ledge of the snow map. Loads hang `every` px apart, `top` under the ledge; a head that bumps the ledge from below shakes the nearest one loose: it falls `drop` px and is back `back` seconds after the bump. */
+export const SNOW = { shake: 0.35, gravity: 1500, drop: 300, back: 4, every: 70, half: 26, top: 16, height: 44 } as const;
+
+/** A snow load by the seconds since a head bumped it; `fall` is how far it has dropped. */
+export function snowLoad(since: number | undefined): { state: "hang" | "shake" | "fall" | "gone"; fall: number } {
+  if (since === undefined || since >= SNOW.back) return { state: "hang", fall: 0 };
+  if (since < SNOW.shake) return { state: "shake", fall: 0 };
+  const fall = (SNOW.gravity * (since - SNOW.shake) ** 2) / 2;
+  return fall < SNOW.drop ? { state: "fall", fall } : { state: "gone", fall: 0 };
+}
+
+/** Where the loads hang under a ledge. */
+export function snowSpots(ledge: { x: number; half: number }): number[] {
+  const count = Math.floor((2 * ledge.half) / SNOW.every);
+  return Array.from({ length: count }, (_, i) => ledge.x + (i - (count - 1) / 2) * SNOW.every);
+}
+
+/** The head went up through the underside of the ledge while the feet rose from `before` to `after`. */
+export const headBumps = (ledge: { x: number; h: number; half: number }, x: number, before: number, after: number) =>
+  Math.abs(x - ledge.x) <= ledge.half && before + BODY.head < ledge.h && after + BODY.head >= ledge.h;
+
+/** The load that hangs at `x` under a ledge at height `h` is falling and lands on the climber. */
+export function snowHits(climber: Pick<Climber, "x" | "h">, x: number, h: number, since: number | undefined): boolean {
+  const load = snowLoad(since);
+  const top = h - SNOW.top - load.fall;
+  return load.state === "fall" && boxHits(climber, x, SNOW.half, top - SNOW.height, top);
+}
+
 /** Where the blow comes from, or null when nothing touches the climber. */
 export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, time: number): { x: number } | null {
   switch (hazard.kind) {
@@ -131,6 +169,8 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
     }
     case "spore":
       return sporeState(hazard, time) === "puff" && ballHits(climber, { x: hazard.x, h: hazard.h + SPORE.lift }, SPORE.radius) ? hazard : null;
+    case "bolt":
+      return boltState(hazard, time) === "strike" && boxHits(climber, hazard.x, BOLT.half, hazard.h, hazard.h + BOLT.length) ? hazard : null;
   }
 }
 

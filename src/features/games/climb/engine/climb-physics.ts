@@ -35,6 +35,10 @@ export type Climber = {
   airJumps: number;
 };
 
+/** What the water around a climber does: `gravity` and `fall` scale the pull and the fastest fall; `lift` is the speed bubbles carry upwards at, instead of any pull. */
+export type Flow = { gravity: number; fall: number; lift: number };
+export const STILL: Flow = { gravity: 1, fall: 1, lift: 0 };
+
 /** `doubled`: the jump started in the air. */
 export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean; bounced: boolean };
 
@@ -80,7 +84,7 @@ const within = (x: number, platform: Platform, time: number) => Math.abs(x - pla
 export const mirrored = (input: ClimbInput): ClimbInput => ({ ...input, left: input.right, right: input.left });
 
 /** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. `push` is the wind, in pixels per second. */
-export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true, push = 0): StepEvents {
+export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true, push = 0, flow: Flow = STILL): StepEvents {
   const events: StepEvents = { jumped: false, doubled: false, landed: false, bounced: false };
   const now = time + dt;
   const direction = Number(input.right) - Number(input.left);
@@ -113,13 +117,14 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   climber.jumpHeld = input.jump;
 
   if (climber.standingOn !== null) {
-    if (solid(climber.standingOn) && within(climber.x, platforms[climber.standingOn], now)) return events;
+    // Bubbles take a climber off the ledge.
+    if (flow.lift === 0 && solid(climber.standingOn) && within(climber.x, platforms[climber.standingOn], now)) return events;
     climber.standingOn = null;
   }
 
   // Trapezoid integration: the jump height does not depend on the frame rate.
   const before = climber.h;
-  const vhAfter = Math.max(-CLIMB.maxFall, climber.vh - CLIMB.gravity * dt);
+  const vhAfter = flow.lift > 0 ? approach(climber.vh, flow.lift, CLIMB.gravity * dt) : Math.max(-CLIMB.maxFall * flow.fall, climber.vh - CLIMB.gravity * flow.gravity * dt);
   climber.h += ((climber.vh + vhAfter) / 2) * dt;
   climber.vh = vhAfter;
   if (climber.vh > 0) return events;

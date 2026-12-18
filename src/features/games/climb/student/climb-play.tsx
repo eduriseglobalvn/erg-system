@@ -2,18 +2,17 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import ShieldIcon from "@mui/icons-material/Shield";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-import heartUrl from "@/features/games/climb/assets/shared/heart.webp";
 import { ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 import type { RopeMate } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbSetup, RopeNotice } from "@/features/games/climb/engine/climb-scene";
 import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-climb";
+import { HeartHud, type HeartNote } from "@/features/games/climb/student/heart-hud";
 import type { useRounds } from "@/features/games/climb/student/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
@@ -21,6 +20,7 @@ import { CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
 import { QuestionCard } from "@/features/games/ui/question-card";
 
 const LAUNCH_NOTE_MS = 2600;
+const HEART_NOTE_MS = 1600;
 
 function roundNote(kind: RoundKind, right: number, meters: number | null) {
   if (kind === "PULL") return right ? "Kéo được bạn lên rồi!" : "Sai rồi, bấm kéo để thử câu khác";
@@ -93,6 +93,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
   const [quickIn, setQuickIn] = useState<number | null>(null);
   const [rope, setRope] = useState<RopeNotice | null>(null);
   const [launchNote, setLaunchNote] = useState<string | null>(null);
+  const [heartNote, setHeartNote] = useState<HeartNote | null>(null);
 
   // The game lives as long as the component; it always calls the newest callbacks.
   const opened = useEffectEvent((kind: RoundKind) => rounds.open(kind));
@@ -112,6 +113,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
         onRound: opened,
         onQuickIn: setQuickIn,
         onHearts: (hearts, shield) => setLife({ hearts, shield }),
+        onHeartTouch: (taken) => setHeartNote((last) => ({ taken, no: (last?.no ?? 0) + 1 })),
         onRope: setRope,
       },
       { ...setup, stage },
@@ -149,6 +151,12 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
     return () => window.clearTimeout(timer);
   }, [launchNote]);
 
+  useEffect(() => {
+    if (!heartNote) return undefined;
+    const timer = window.setTimeout(() => setHeartNote(null), HEART_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [heartNote]);
+
   const hold = useCallback((input: Control, down: boolean) => game?.press(input, down), [game]);
   const note = rounds.waiting ? "Đang lấy câu hỏi…" : quickIn !== null ? `Câu hỏi nhanh sau ${quickIn}` : rope ? ROPE_NOTES[rope] : launchNote;
 
@@ -160,12 +168,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
         <Typography variant="caption" component="p">Màn {stage + 1} · {MAP_NAMES[map]}</Typography>
         <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
         <Typography variant="caption" component="p">Đỉnh màn này {(stage + 1) * STAGE_METERS} m</Typography>
-        <Box role="img" aria-label={`Còn ${life.hearts} trên ${ROUND.hearts} tim${life.shield ? ", có khiên" : ""}`} sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
-          {Array.from({ length: ROUND.hearts }, (_, index) => (
-            <Box key={index} component="img" src={heartUrl} alt="" sx={{ width: 26, filter: index < life.hearts ? "none" : "grayscale(1) brightness(.55)" }} />
-          ))}
-          {life.shield && <ShieldIcon fontSize="small" />}
-        </Box>
+        <HeartHud hearts={life.hearts} shield={life.shield} note={heartNote} />
       </Box>
       <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
 
