@@ -3,6 +3,7 @@ import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
+import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -16,6 +17,7 @@ import type { StudentSidebarData } from "@/features/elearning/student-dashboard/
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import { viNumber } from "@/features/elearning/student-pet/pet-model";
+import { studentPath } from "@/platform/workspaces/workspace-paths";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -134,8 +136,15 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
         <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
         <NavGroup activePage={activePage} items={classItems} label="Lớp của tôi" onPageChange={onPageChange} />
         {shopCoins === undefined ? null : <NavGroup activePage={activePage} items={[{ key: "shop", label: "Cửa hàng", badge: `${viNumber(shopCoins)} xu` }]} label="PET" onPageChange={onPageChange} />}
+        {signedIn ? (
+          // A plain link: the games page is full screen, outside this shell.
+          <ListItemButton component="a" disableRipple href={studentPath("/games")} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, mt: 1.5, px: 1.25 }}>
+            <SportsEsportsOutlinedIcon sx={{ fontSize: NAV_ICON_SIZE }} />
+            <Typography color="inherit" component="span" variant="subtitle2">Trò chơi</Typography>
+          </ListItemButton>
+        ) : null}
         {onHelpOpen ? (
-          <ListItemButton disableRipple onClick={onHelpOpen} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, mt: 1.5, px: 1.25 }}>
+          <ListItemButton disableRipple onClick={onHelpOpen} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, px: 1.25 }}>
             <HelpOutlineRoundedIcon sx={{ fontSize: NAV_ICON_SIZE }} />
             <Typography color="inherit" component="span" variant="subtitle2">Hướng dẫn</Typography>
           </ListItemButton>

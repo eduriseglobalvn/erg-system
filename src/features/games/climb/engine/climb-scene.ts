@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardHit, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { BEAM, beamState, crackState, hazardHit, logAt, outOfFences, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { PIXELS_PER_METER, stageTempo, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
@@ -94,6 +94,8 @@ export class ClimbScene extends Phaser.Scene {
   private readonly stepped = new Map<number, number>();
   private readonly taken = new Set<number>();
   private nextQuickAt = 0;
+  /** Until then a deep fall asks nothing. */
+  private nextFallAt = 0;
   private quickIn: number | null = null;
   private viewY = 0;
   private viewX = SEEN.width / 2;
@@ -263,6 +265,7 @@ export class ClimbScene extends Phaser.Scene {
     // The keys belong to the game again, not to a text field of the question.
     this.input.keyboard?.enableGlobalCapture();
     if (!this.rope) this.nextQuickAt = this.clock + ROUND.quickEvery;
+    if (round !== "START") this.nextFallAt = this.clock + ROUND.fallEvery;
     if (correct === ROUND.questions) this.shield = true;
 
     let to: number | null = null;
@@ -382,6 +385,7 @@ export class ClimbScene extends Phaser.Scene {
       for (const hazard of this.map.hazards) {
         const blow = hazardHit(hazard, climber, this.hazardClock);
         if (!blow) continue;
+        if (hazard.kind === "fence") climber.x = outOfFences(climber.x, hazard.h, [hazard]);
         this.hurt(blow.x);
         break;
       }
@@ -402,8 +406,12 @@ export class ClimbScene extends Phaser.Scene {
       return;
     }
     if (climber.standingOn === null && !this.fallAsked && !mates.some(({ state }) => state.holds) && level[this.lastLedge].h - climber.h > ROUND.deepFall * PIXELS_PER_METER) {
-      this.openRound("FALL");
-      return;
+      // Questions after every slip were more questions than climbing: soon after a round the fall just goes on.
+      if (this.clock >= this.nextFallAt) {
+        this.openRound("FALL");
+        return;
+      }
+      this.fallAsked = true;
     }
 
     const left = Math.ceil(this.nextQuickAt - this.clock);
@@ -471,7 +479,7 @@ export class ClimbScene extends Phaser.Scene {
     const platform = this.level[ledge];
     const x = platformX(platform, this.clock);
     const reach = platform.half * 0.7;
-    Object.assign(climber, { x: Phaser.Math.Clamp(climber.x, x - reach, x + reach), h: platform.h, vx: 0, vh: 0, standingOn: ledge, buffered: 0, jumpHeld: true });
+    Object.assign(climber, { x: outOfFences(Phaser.Math.Clamp(climber.x, x - reach, x + reach), platform.h, this.map.hazards), h: platform.h, vx: 0, vh: 0, standingOn: ledge, buffered: 0, jumpHeld: true });
     Object.assign(this, { anchor: null, carrier: null, idle: 0, lastLedge: ledge, safe: ROUND.safeSeconds, landPose: LAND_POSE_SECONDS });
     this.stepped.delete(ledge);
   }
@@ -590,7 +598,7 @@ export class ClimbScene extends Phaser.Scene {
   private fly(flight: Flight, dt: number) {
     const { climber } = this;
     const target = this.level[flight.to];
-    const targetX = platformX(target, this.clock);
+    const targetX = outOfFences(platformX(target, this.clock), target.h, this.map.hazards);
     const before = climber.h;
     const wasLoading = flight.elapsed < flight.load;
     flight.elapsed += dt;
@@ -613,6 +621,8 @@ export class ClimbScene extends Phaser.Scene {
     // jumpHeld: a jump key still down from before the questions must not fire on touchdown.
     Object.assign(climber, { x: targetX, h: target.h, vx: 0, vh: 0, standingOn: flight.to, coyote: 0, buffered: 0, jumpHeld: true });
     this.flight = null;
+    // Whatever stands or passes on the landing ledge leaves time to step away.
+    this.safe = ROUND.safeSeconds;
     this.lastLedge = flight.to;
     this.stepped.delete(flight.to);
     this.landPose = LAND_POSE_SECONDS;

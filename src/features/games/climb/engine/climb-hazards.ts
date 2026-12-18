@@ -47,6 +47,16 @@ export function throwerAt(thrower: Extract<Hazard, { kind: "thrower" }>, time: n
   return { armed: false, ball: { x: thrower.x + thrower.facing * THROWER.speed * t, h: thrower.h + THROWER.handHeight + THROWER.lift * t - (THROWER.gravity * t * t) / 2 } };
 }
 
+const FENCE_CLEAR = FENCE.half + BODY.half + 6;
+
+/** `x` moved out of a fence that stands at height `h`, to the nearer side: nobody lands or stays inside one. */
+export function outOfFences(x: number, h: number, hazards: readonly Hazard[]): number {
+  for (const hazard of hazards) {
+    if (hazard.kind === "fence" && hazard.h === h && Math.abs(x - hazard.x) < FENCE_CLEAR) return hazard.x + (x < hazard.x ? -FENCE_CLEAR : FENCE_CLEAR);
+  }
+  return x;
+}
+
 const boxHits = (climber: Pick<Climber, "x" | "h">, x: number, half: number, low: number, high: number) =>
   Math.abs(climber.x - x) < half + BODY.half && climber.h + BODY.foot < high && climber.h + BODY.head > low;
 

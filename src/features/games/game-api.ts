@@ -11,6 +11,16 @@ export function joinGameRoom(code: string) {
   });
 }
 
+/** The room a teacher has open for the student's class right now, or null. No code: the server looks the class up. */
+export async function fetchOpenGameRoom(): Promise<RoomSummary | null> {
+  try {
+    const { roomId } = await joinGameRoom("");
+    return await fetchGameRoom(roomId);
+  } catch {
+    return null; // nothing open (404), or a problem the code field below reports when used
+  }
+}
+
 export function fetchGameRoom(roomId: string) {
   return apiRequest<RoomSummary>(API_ENDPOINTS.games.room(roomId), { portal: "elearning" });
 }

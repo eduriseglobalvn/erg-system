@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardHit, BEAM, beamState, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { crackState, hazardHit, outOfFences, BEAM, beamState, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -10,6 +10,18 @@ describe("climb hazards", () => {
     expect(hazardHit(fence, { x: 480, h: 100 }, 0)).not.toBeNull();
     expect(hazardHit(fence, { x: 500, h: 170 }, 0)).toBeNull();
     expect(hazardHit(fence, { x: 600, h: 100 }, 0)).toBeNull();
+  });
+
+  it("nobody lands or stays inside a fence", () => {
+    const fence: Hazard = { kind: "fence", x: 500, h: 100 };
+    for (const x of [470, 500, 530]) expect(hazardHit(fence, { x: outOfFences(x, 100, [fence]), h: 100 }, 0)).toBeNull();
+    expect(outOfFences(470, 100, [fence])).toBeLessThan(500);
+    expect(outOfFences(700, 100, [fence])).toBe(700);
+    expect(outOfFences(500, 230, [fence])).toBe(500);
+    for (const id of Object.keys(CLIMB_MAPS) as MapId[]) {
+      const { path, hazards } = CLIMB_MAPS[id];
+      for (const ledge of path) expect(Math.abs(outOfFences(ledge.x, ledge.h, hazards) - ledge.x), `${id} ${ledge.h}`).toBeLessThan(ledge.half);
+    }
   });
 
   it("a beam warns before it burns", () => {

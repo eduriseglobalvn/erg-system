@@ -13,11 +13,13 @@ type JoinScreenProps = {
   busy?: boolean;
   /** Message of the last failed attempt; stays on this screen. */
   error?: string | null;
+  /** The room the teacher has open for this student's class; null while there is none. */
+  openRoom?: { label: string; onEnter: () => void } | null;
   onSubmit: (code: string) => void;
 };
 
 /** 01 · Nhập mã phòng (HJoin / HPJoin). */
-export function JoinScreen({ phone, studentName, busy, error, onSubmit }: JoinScreenProps) {
+export function JoinScreen({ phone, studentName, busy, error, openRoom, onSubmit }: JoinScreenProps) {
   const [code, setCode] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const ready = code.length === CODE_LENGTH;
@@ -69,6 +71,17 @@ export function JoinScreen({ phone, studentName, busy, error, onSubmit }: JoinSc
     </Box>
   );
 
+  const roomLine = openRoom ? (
+    <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: "8px" }}>
+      <Box role="status" sx={{ fontSize: phone ? hk.fs[13] : hk.fs[14], color: c.white }}>
+        <Box component="span" sx={{ color: c.green }}>[MỞ]</Box> Thầy cô đang mở phòng: <Box component="span" sx={{ fontWeight: hk.font.weightBold }}>{openRoom.label}</Box>
+      </Box>
+      <HackButton onClick={openRoom.onEnter} fullWidth fontSize={phone ? hk.fs[17] : hk.fs[20]} minHeight={phone ? 56 : 60}>{"> VÀO CHƠI NGAY"}</HackButton>
+    </Box>
+  ) : (
+    <Box role="status" sx={{ position: "relative", fontSize: phone ? hk.fs[12] : hk.fs[13], color: c.dim }}>Chưa có phòng nào đang mở cho lớp em. Khi thầy cô mở phòng, nút vào chơi sẽ hiện ở đây.</Box>
+  );
+
   const errorLine = error ? <Box role="alert" sx={{ fontSize: phone ? hk.fs[12] : hk.fs[13], lineHeight: phone ? 1.6 : undefined, color: c.pink }}>{error}</Box> : null;
   const button = (
     <HackButton disabled={!ready || busy} onClick={submit} fullWidth fontSize={phone ? hk.fs[17] : hk.fs[20]} minHeight={phone ? 56 : 60} sx={phone ? { marginTop: "auto" } : undefined}>
@@ -85,6 +98,7 @@ export function JoinScreen({ phone, studentName, busy, error, onSubmit }: JoinSc
           {studentName ? <><Box component="span" sx={{ color: c.white, fontWeight: hk.font.weightBold }}>{studentName}</Box><br /></> : null}
           <Box component="span" sx={{ color: c.green }}>$</Box> nhập mã cô chiếu trên bảng
         </Panel>
+        {roomLine}
         <Box component="label" htmlFor="join-code" sx={{ position: "relative", fontSize: hk.fs[12], fontWeight: hk.font.weightBold, color: c.dim }}>MÃ PHÒNG (4 SỐ)</Box>
         {digits}
         {errorLine}
@@ -105,6 +119,7 @@ export function JoinScreen({ phone, studentName, busy, error, onSubmit }: JoinSc
             <br />
             <Box component="span" sx={{ color: c.green }}>$</Box> nhập mã phòng cô giáo chiếu trên bảng
           </Box>
+          {roomLine}
           <Box component="label" htmlFor="join-code" sx={{ fontSize: hk.fs[12], fontWeight: hk.font.weightBold, color: c.dim }}>MÃ PHÒNG (4 SỐ)</Box>
           {digits}
           {errorLine}

@@ -15,6 +15,8 @@ export const ROUND = {
   safeSeconds: 1.5,
   /** Falling this many meters below the last ledge opens a FALL round. */
   deepFall: 12,
+  /** Seconds of climbing after a round in which a deep fall asks nothing: the player just lands lower. */
+  fallEvery: 40,
   /** No right answer in a HEARTS round: one heart, and this many meters down. */
   heartsDrop: 12,
 } as const;
