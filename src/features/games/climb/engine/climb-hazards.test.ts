@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardEffect, hazardHit, outOfFences, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { ARROW, arrowAt, arrowFrom, arrowHit, crackState, FADE, fadeState, GHOST, ghostShown, hazardEffect, hazardHit, MUD, mudAt, outOfFences, SINK, sinkStep, SPIDER, spiderAt, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -127,6 +127,80 @@ describe("climb hazards", () => {
     // 24 px: how far a running jump gets before the head is one ledge up.
     for (const ledge of snowy) expect(path.some((below) => ledge.h - below.h > 0 && ledge.h - below.h <= 260 && Math.abs(below.x - ledge.x) < below.half + ledge.half + 24), `ledge at ${ledge.h}`).toBe(true);
     expect(Object.values(CLIMB_MAPS).filter((map) => map.path.some((ledge) => ledge.snowy)).map((map) => map.id)).toEqual(["snow"]);
+  });
+
+  it("a spider shakes first, drops on its thread to the chest of whoever stands under it, and climbs back", () => {
+    const spider: Hazard = { kind: "spider", x: 500, h: 300 + SPIDER.over + 200, drop: 200 };
+    const under = { x: 500, h: 300 };
+    expect(spiderAt(spider, 1).state).toBe("hide");
+    expect(spiderAt(spider, SPIDER.hide + 0.1)).toEqual({ state: "warn", h: spider.h });
+    expect(hazardHit(spider, under, SPIDER.hide + 0.1)).toBeNull();
+    const low = SPIDER.hide + SPIDER.warn + SPIDER.drop + 0.1;
+    expect(spiderAt(spider, low)).toEqual({ state: "low", h: 300 + SPIDER.over });
+    expect(hazardHit(spider, under, low)).not.toBeNull();
+    expect(hazardHit(spider, { x: 560, h: 300 }, low)).toBeNull();
+    const back = low + SPIDER.low + SPIDER.climb - 0.2;
+    expect(spiderAt(spider, back).state).toBe("climb");
+    expect(hazardHit(spider, under, back)).toBeNull();
+    // On its way up it still hurts who jumps into it.
+    expect(hazardHit(spider, { x: 500, h: spiderAt(spider, back).h - 40 }, back)).not.toBeNull();
+  });
+
+  it("a mud bubble swells first, and only its pop hurts", () => {
+    const mud: Hazard = { kind: "mud", x: 500, h: 100 };
+    const near = { x: 540, h: 100 };
+    expect(mudAt(mud, 1)).toEqual({ state: "rest", size: 0 });
+    expect(mudAt(mud, MUD.rest + MUD.swell / 2).state).toBe("swell");
+    expect(mudAt(mud, MUD.rest + MUD.swell / 2).size).toBeCloseTo(0.5);
+    expect(hazardHit(mud, near, MUD.rest + MUD.swell / 2)).toBeNull();
+    const pop = MUD.rest + MUD.swell + 0.1;
+    expect(hazardHit(mud, near, pop)).not.toBeNull();
+    expect(hazardHit(mud, { x: 600, h: 100 }, pop)).toBeNull();
+    expect(hazardHit(mud, { x: 500, h: 200 }, pop)).toBeNull();
+  });
+
+  it("a ghost drifts between its two ends and hurts only while it is all there", () => {
+    const ghost: Hazard = { kind: "ghost", x: 100, h: 50, to: { x: 300, h: 50 }, period: 4 };
+    expect(ghostShown(ghost, 1)).toBe(1);
+    expect(ghostShown(ghost, GHOST.seen + GHOST.fade / 2)).toBeCloseTo(0.5);
+    expect(ghostShown(ghost, GHOST.seen + GHOST.fade + 0.1)).toBe(0);
+    expect(ghostShown(ghost, GHOST.seen + GHOST.fade + GHOST.away + GHOST.fade / 2)).toBeCloseTo(0.5);
+    const at = (time: number) => ({ x: sawAt(ghost, time).x, h: 10 });
+    expect(hazardHit(ghost, at(1), 1)).not.toBeNull();
+    expect(hazardHit(ghost, { x: 300, h: 10 }, 1)).toBeNull();
+    for (const time of [GHOST.seen + 0.1, GHOST.seen + GHOST.fade + 0.5, GHOST.seen + GHOST.fade + GHOST.away + 0.4]) expect(hazardHit(ghost, at(time), time)).toBeNull();
+  });
+
+  it("a sinking ledge goes down slowly under the feet, stops at its depth and comes back up faster", () => {
+    expect(sinkStep(0, true, 1)).toBe(SINK.speed);
+    expect(sinkStep(SINK.depth - 1, true, 1)).toBe(SINK.depth);
+    expect(sinkStep(SINK.depth, false, 1)).toBe(SINK.depth - SINK.rise);
+    expect(sinkStep(10, false, 1)).toBe(0);
+    expect(SINK.depth / SINK.speed).toBeGreaterThan(2);
+  });
+
+  it("a pressure plate warns, then its arrow flies along the row and hurts only where it is", () => {
+    const plate = { x: 1000, h: 300 };
+    const flight = (2 * ARROW.reach) / ARROW.speed;
+    expect(arrowAt(undefined).state).toBe("ready");
+    expect(arrowAt(ARROW.warn - 0.1).state).toBe("warn");
+    expect(arrowHit(plate, 1, { x: arrowFrom(1000, 1), h: 300 }, ARROW.warn - 0.1)).toBeNull();
+    const half = ARROW.warn + flight / 2;
+    expect(arrowAt(half)).toEqual({ state: "fly", along: ARROW.reach });
+    expect(arrowHit(plate, 1, plate, half)).toEqual(plate);
+    expect(arrowHit(plate, -1, plate, half)).toEqual(plate);
+    // Early in the flight it is still on its way; a jump is over it; the row above is safe.
+    expect(arrowHit(plate, 1, plate, ARROW.warn + 0.1)).toBeNull();
+    expect(arrowHit(plate, 1, { x: arrowFrom(1000, 1) + 90, h: 300 }, ARROW.warn + 0.1)).not.toBeNull();
+    expect(arrowHit(plate, 1, { x: 1000, h: 300 + ARROW.high }, half)).toBeNull();
+    expect(arrowAt(ARROW.warn + flight + 0.1).state).toBe("rest");
+    expect(arrowAt(ARROW.warn + flight + ARROW.rest).state).toBe("ready");
+  });
+
+  it("a fading ledge is solid, flickers as a warning and is gone, and one half a cycle ahead is solid meanwhile", () => {
+    const cycle = FADE.solid + FADE.flicker + FADE.gone;
+    expect([0.1, FADE.solid + 0.1, FADE.solid + FADE.flicker + 0.1, cycle + 0.1].map((time) => fadeState(0, time))).toEqual(["solid", "flicker", "gone", "solid"]);
+    for (let time = 0; time < cycle; time += 0.05) expect(fadeState(0, time) === "gone" && fadeState(cycle / 2, time) !== "solid", `at ${time}`).toBe(false);
   });
 
   it("the wind warns, blows, rests, and then blows the other way", () => {

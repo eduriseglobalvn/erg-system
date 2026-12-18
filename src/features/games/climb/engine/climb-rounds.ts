@@ -30,10 +30,10 @@ export function launchMeters(kind: "START" | "QUICK", correct: number, current: 
   return kind === "START" ? START_METERS[right] : current + QUICK_METERS[right];
 }
 
-/** Ledge nearest to the target: never below `lowest`, never a cracked one, which would drop the player again, and never the finish, which must be climbed. */
-export function landingLedge(path: readonly { h: number; cracks?: boolean }[], target: number, lowest: number): number {
+/** Ledge nearest to the target: never below `lowest`, never a cracked or fading one, which would drop the player again, and never the finish, which must be climbed. */
+export function landingLedge(path: readonly { h: number; cracks?: boolean; fades?: number }[], target: number, lowest: number): number {
   const last = path.length - 2;
   let best = Math.min(lowest, last);
-  for (let i = best; i <= last; i += 1) if (!path[i].cracks && Math.abs(path[i].h - target) < Math.abs(path[best].h - target)) best = i;
+  for (let i = best; i <= last; i += 1) if (!path[i].cracks && path[i].fades === undefined && Math.abs(path[i].h - target) < Math.abs(path[best].h - target)) best = i;
   return best;
 }

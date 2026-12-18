@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, BOLT, boltState, crackState, hazardEffect, hazardHit, headBumps, icicleAt, logAt, outOfFences, sawAt, SNOW, snowHits, snowLoad, snowSpots, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { ARROW, arrowAt, arrowFrom, arrowHit, BEAM, beamState, BOLT, boltState, crackState, fadeState, ghostShown, hazardEffect, hazardHit, headBumps, icicleAt, logAt, MUD, mudAt, outOfFences, sawAt, SINK, sinkStep, SNOW, snowHits, snowLoad, snowSpots, spiderAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
@@ -102,7 +102,7 @@ export class ClimbScene extends Phaser.Scene {
   private lastLedge = 0;
   /** This fall was already asked about: it goes on until something catches the player. */
   private fallAsked = false;
-  /** Cracked ledges: the clock when somebody stepped on them. */
+  /** Cracked ledges and pressure plates: the clock when somebody stepped on them. */
   private readonly stepped = new Map<number, number>();
   /** Snowy ledges: the clock when a head bumped them, and which load came loose. */
   private readonly bumped = new Map<number, { at: number; spot: number }>();
@@ -153,7 +153,7 @@ export class ClimbScene extends Phaser.Scene {
 
   private readonly map: ClimbMap;
   private readonly skin: (typeof SKINS)[ClimbMap["id"]];
-  /** Every ledge to stand on: the path first, so path indexes are valid here too. */
+  /** Every ledge to stand on: the path first, so path indexes are valid here too. The sinking ones are this player's own: their height changes. */
   private readonly level: readonly LevelPlatform[];
   private readonly heights: readonly number[];
   private readonly summit: number;
@@ -166,7 +166,7 @@ export class ClimbScene extends Phaser.Scene {
     super("climb");
     this.map = map;
     this.skin = SKINS[map.id];
-    this.level = [...map.path, ...map.side];
+    this.level = [...map.path, ...map.side].map((ledge) => (ledge.sinks ? { ...ledge } : ledge));
     this.heights = this.level.map((ledge) => ledge.h);
     this.summit = map.path.length - 1;
     this.renderScale = renderScale;
@@ -309,8 +309,8 @@ export class ClimbScene extends Phaser.Scene {
       this.hearts = Math.max(1, correct);
       if (correct === 0) this.leap((to = landingLedge(this.map.path, climber.h - ROUND.heartsDrop * PIXELS_PER_METER, 0)));
     } else if (correct > 0) {
-      const { h, cracks } = this.level[this.lastLedge];
-      to = cracks ? landingLedge(this.map.path, h, 0) : this.lastLedge;
+      const { h, cracks, fades } = this.level[this.lastLedge];
+      to = cracks || fades !== undefined ? landingLedge(this.map.path, h, 0) : this.lastLedge;
       this.shoot(to);
     } else {
       this.fallAsked = true;
@@ -379,6 +379,7 @@ export class ClimbScene extends Phaser.Scene {
     const before = climber.h;
     const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0, flowAt(this.map, climber.x, climber.h));
     this.clock += dt;
+    this.sink(dt);
     this.safe = Math.max(0, this.safe - dt);
     this.dizzy = Math.max(0, this.dizzy - dt);
 
@@ -393,13 +394,15 @@ export class ClimbScene extends Phaser.Scene {
       this.puffs.explode(10, climber.x, -climber.h);
     }
     if (events.bounced) this.puffs.explode(18, climber.x, -climber.h);
+    if (events.tore) this.puffs.explode(8, climber.x, -climber.h);
     if (this.finished) return;
 
     const ledge = climber.standingOn;
     if (ledge !== null) {
       this.lastLedge = ledge;
       this.fallAsked = false;
-      if (level[ledge].cracks && this.crack(ledge) === "whole") this.stepped.set(ledge, this.clock);
+      const { cracks, arrow } = level[ledge];
+      if ((cracks && this.crack(ledge) === "whole") || (arrow && arrowAt(this.since(ledge)).state === "ready")) this.stepped.set(ledge, this.clock);
     }
     if (this.atTop()) {
       this.finished = true;
@@ -411,8 +414,8 @@ export class ClimbScene extends Phaser.Scene {
     this.pickHearts();
     this.bumpSnow(before);
     if (this.safe === 0) {
-      const snow = this.snowOnHead();
-      if (snow !== null) this.hurt(snow);
+      const blow = this.snowOnHead() ?? this.arrowOnRow();
+      if (blow !== null) this.hurt(blow);
     }
     if (this.safe === 0) {
       for (const hazard of this.map.hazards) {
@@ -469,11 +472,35 @@ export class ClimbScene extends Phaser.Scene {
     return [...this.mates.values()].find(({ state }) => state.mode === "free" || state.mode === "asked");
   }
 
-  private readonly solid = (index: number) => this.crack(index) !== "gone";
+  private readonly solid = (index: number) => {
+    const { h, fades } = this.level[index];
+    return this.crack(index) !== "gone" && this.heights[index] - h < SINK.depth && (fades === undefined || fadeState(fades, this.hazardClock) !== "gone");
+  };
+
+  /** Seconds, on the obstacles' clock, since somebody stepped on a cracked ledge or a plate. */
+  private since(index: number) {
+    const at = this.stepped.get(index);
+    return at === undefined ? undefined : (this.clock - at) * this.tempo;
+  }
 
   private crack(index: number) {
-    const since = this.stepped.get(index);
-    return crackState(since === undefined ? undefined : (this.clock - since) * this.tempo, this.map.crack);
+    return crackState(this.level[index].cracks ? this.since(index) : undefined, this.map.crack);
+  }
+
+  /** The ledges of the swamp go down under the feet and come back up without them. */
+  private sink(dt: number) {
+    this.level.forEach((ledge, index) => {
+      if (ledge.sinks) ledge.h = this.heights[index] - sinkStep(this.heights[index] - ledge.h, this.climber.standingOn === index, dt);
+    });
+  }
+
+  /** Where the arrow of a pressure plate hits the player, or null. */
+  private arrowOnRow(): number | null {
+    for (const [index, ledge] of this.level.entries()) {
+      const hit = ledge.arrow ? arrowHit(ledge, ledge.arrow, this.climber, this.since(index)) : null;
+      if (hit) return hit.x;
+    }
+    return null;
   }
 
   private snowSince(index: number) {
@@ -795,7 +822,7 @@ export class ClimbScene extends Phaser.Scene {
 
   /** Height of the highest whole ledge under the point. */
   private floorUnder(x: number, h: number): number {
-    return this.level.reduce((best, p, index) => (p.h <= h + 1 && p.h > best && Math.abs(x - platformX(p, this.clock)) <= p.half && this.crack(index) !== "gone" ? p.h : best), 0);
+    return this.level.reduce((best, p, index) => (p.h <= h + 1 && p.h > best && Math.abs(x - platformX(p, this.clock)) <= p.half && this.solid(index) ? p.h : best), 0);
   }
 
   private drawProps() {
@@ -803,9 +830,14 @@ export class ClimbScene extends Phaser.Scene {
     this.hazardViews.forEach((place) => place());
     this.heartViews.forEach((view, index) => view.setVisible(!this.taken.has(index)).setY(-this.map.hearts[index].h + Math.sin(this.clock * 3 + index) * 6));
     this.level.forEach((ledge, index) => {
+      const view = this.ledgeViews[index];
+      if (ledge.sinks) view.setY(-ledge.h);
+      if (ledge.fades !== undefined) {
+        const fade = fadeState(ledge.fades, this.hazardClock);
+        view.setAlpha(fade === "gone" ? 0.16 : fade === "flicker" && Math.floor(this.clock * 16) % 2 ? 0.45 : 1);
+      }
       if (!ledge.cracks) return;
       const state = this.crack(index);
-      const view = this.ledgeViews[index];
       if (state === "gone" && view.visible) this.puffs.explode(22, ledge.x, -ledge.h);
       view.setVisible(state !== "gone").setX(ledge.x + (state === "shaking" ? Math.sin(this.clock * 70) * 3 : 0));
     });
@@ -849,6 +881,40 @@ export class ClimbScene extends Phaser.Scene {
       this.hazardViews.push(() => {
         const now = icicleAt(hazard, this.hazardClock);
         ice.setVisible(now.state !== "gone").setPosition(x + (now.state === "shake" ? Math.sin(this.clock * 70) * 3 : 0), -now.h);
+      });
+      return;
+    }
+    if (hazard.kind === "ghost") {
+      const ghost = this.prop("ghost", x, h).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const spot = sawAt(hazard, this.hazardClock);
+        const shown = ghostShown(hazard, this.hazardClock);
+        if (spot.x !== ghost.x) ghost.setFlipX(spot.x < ghost.x);
+        // Half there, it is harmless: clearly paler than whole.
+        ghost.setPosition(spot.x, -spot.h).setAlpha(shown === 1 ? 1 : shown * 0.5);
+      });
+      return;
+    }
+    if (hazard.kind === "spider") {
+      const thread = this.add.tileSprite(x, -h, this.textures.get("rope").getSourceImage().width, ROPE_LENGTH / ART_SCALE, "rope").setOrigin(0.5, 1).setScale(ART_SCALE).setDepth(DEPTH.rope).setAlpha(0, 0, 1, 1);
+      const body = this.prop("spider", x, h).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const now = spiderAt(hazard, this.hazardClock);
+        const at = x + (now.state === "warn" ? Math.sin(this.clock * 70) * 3 : 0);
+        thread.setPosition(at, -now.h);
+        body.setPosition(at, -now.h);
+      });
+      return;
+    }
+    if (hazard.kind === "mud") {
+      const bubble = this.prop("mud", x, h);
+      const splash = this.add
+        .particles(x, -h - MUD.lift, "dot", { tint: this.skin.dust, speed: { min: 120, max: 320 }, lifespan: { min: 200, max: 340 }, scale: { start: 0.9, end: 0.2 }, alpha: { start: 0.95, end: 0 }, frequency: 8, emitting: false })
+        .setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const now = mudAt(hazard, this.hazardClock);
+        splash.emitting = now.state === "pop";
+        bubble.setVisible(now.state !== "pop").setScale(ART_SCALE * (0.4 + 0.6 * now.size));
       });
       return;
     }
@@ -961,6 +1027,19 @@ export class ClimbScene extends Phaser.Scene {
         const cog = this.prop("cog", platform.x, platform.h - COG.drop).setDepth(DEPTH.ledge);
         this.hazardViews.push(() => cog.setRotation((belt * this.clock) / COG.radius));
       }
+    }
+    if (platform.arrow) {
+      const side = platform.arrow;
+      const index = this.ledgeViews.length;
+      const from = arrowFrom(platform.x, side);
+      this.prop("slot", from, platform.h).setFlipX(side < 0);
+      const glow = this.add.image(from, -platform.h - (ARROW.low + ARROW.high) / 2, "dot").setTint(0xff5a3c).setDepth(DEPTH.front);
+      const arrow = this.prop("arrow", from, platform.h).setFlipX(side < 0).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const { state, along } = arrowAt(this.since(index));
+        glow.setVisible(state === "warn").setScale(0.5 + 0.4 * Math.abs(Math.sin(this.clock * 18)));
+        arrow.setVisible(state === "fly").setX(from + side * along);
+      });
     }
     if (platform.snowy) {
       const spots = snowSpots(platform);

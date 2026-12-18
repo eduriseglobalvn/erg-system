@@ -7,6 +7,8 @@ export type Hazard =
   | (Spot & { kind: "fence" })
   /** Shuttles between its spot and `to`. */
   | (Spot & { kind: "saw" | "boulder"; to: Spot; period: number })
+  /** Drifts between its spot and `to`, and fades away and back on the way: it hurts only while it is all there. */
+  | (Spot & { kind: "ghost"; to: Spot; period: number; phase?: number })
   /** Swings on a rope from its spot, `swing` radians to each side. */
   | (Spot & { kind: "log"; length: number; swing: number; period: number })
   /** Laser, fire or water that shoots straight up from the spot. */
@@ -18,7 +20,11 @@ export type Hazard =
   /** A mushroom that swells, then puffs a cloud. The cloud takes no heart: it swaps left and right for a while. */
   | (Spot & { kind: "spore"; phase?: number })
   /** Lightning: marks its spot on a ledge, then strikes down on it. */
-  | (Spot & { kind: "bolt"; phase?: number });
+  | (Spot & { kind: "bolt"; phase?: number })
+  /** Hides at its spot, shakes, drops `drop` pixels on its thread, hangs there and climbs back. */
+  | (Spot & { kind: "spider"; drop: number; phase?: number })
+  /** A bubble of mud on a ledge: swells, then pops. Only the pop hurts. */
+  | (Spot & { kind: "mud"; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
 export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
@@ -27,6 +33,12 @@ export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length:
 export const SPORE = { rest: 2.4, warn: 0.8, puff: 1.4, radius: 105, lift: 70, dizzy: 3 } as const;
 /** The strike is a column of `length` above the spot: up to the top of the screen of a climber who stands there. */
 export const BOLT = { rest: 2.4, warn: 0.8, strike: 0.3, length: 560, half: 22 } as const;
+/** Seconds a spider hides, shakes, drops, hangs low and climbs back. Low, its middle is `over` the ledge: at the chest of whoever stands there. */
+export const SPIDER = { hide: 1.6, warn: 0.6, drop: 0.3, low: 0.9, climb: 1.1, radius: 30, over: 45 } as const;
+/** The pop is a ball of `radius` whose centre is `lift` above the ledge: a jump clears it. */
+export const MUD = { rest: 2, swell: 1, pop: 0.35, radius: 62, lift: 28 } as const;
+/** Seconds a ghost is all there, fades (out, and later back in) and is away. */
+export const GHOST = { seen: 2.4, fade: 0.5, away: 1.3, radius: 34 } as const;
 /** Seconds of calm, of warning and of blowing, and how fast a gust pushes: a run (470) still beats it. */
 export const WIND = { calm: 3, warn: 1, gust: 2.5, push: 170 } as const;
 const FENCE = { half: 46, height: 58 } as const;
@@ -79,6 +91,30 @@ export function boltState(bolt: Extract<Hazard, { kind: "bolt" }>, time: number)
   const t = cycle(time, BOLT.rest + BOLT.warn + BOLT.strike, bolt.phase);
   if (t < BOLT.rest) return "rest";
   return t < BOLT.rest + BOLT.warn ? "warn" : "strike";
+}
+
+/** `h` is the middle of the spider. It hurts from the drop until it is back up. */
+export function spiderAt(spider: Extract<Hazard, { kind: "spider" }>, time: number): { state: "hide" | "warn" | "drop" | "low" | "climb"; h: number } {
+  const t = cycle(time, SPIDER.hide + SPIDER.warn + SPIDER.drop + SPIDER.low + SPIDER.climb, spider.phase) - SPIDER.hide - SPIDER.warn;
+  if (t < 0) return { state: t < -SPIDER.warn ? "hide" : "warn", h: spider.h };
+  if (t < SPIDER.drop) return { state: "drop", h: spider.h - spider.drop * (t / SPIDER.drop) ** 2 };
+  const s = t - SPIDER.drop - SPIDER.low;
+  return s < 0 ? { state: "low", h: spider.h - spider.drop } : { state: "climb", h: spider.h - spider.drop * (1 - s / SPIDER.climb) };
+}
+
+/** `size` is how far the bubble has swollen, from 0 to 1. */
+export function mudAt(mud: Extract<Hazard, { kind: "mud" }>, time: number): { state: "rest" | "swell" | "pop"; size: number } {
+  const t = cycle(time, MUD.rest + MUD.swell + MUD.pop, mud.phase) - MUD.rest;
+  if (t < 0) return { state: "rest", size: 0 };
+  return t < MUD.swell ? { state: "swell", size: t / MUD.swell } : { state: "pop", size: 1 };
+}
+
+/** How much of a ghost is there, from 0 to 1. */
+export function ghostShown(ghost: Extract<Hazard, { kind: "ghost" }>, time: number): number {
+  const t = cycle(time, GHOST.seen + GHOST.away + 2 * GHOST.fade, ghost.phase) - GHOST.seen;
+  if (t < 0) return 1;
+  if (t < GHOST.fade) return 1 - t / GHOST.fade;
+  return Math.max(0, (t - GHOST.fade - GHOST.away) / GHOST.fade);
 }
 
 /** The wind of a stormy map: calm, a warning, a gust, and the next gust blows the other way. `side` is where the coming or blowing gust goes. */
@@ -171,6 +207,16 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
       return sporeState(hazard, time) === "puff" && ballHits(climber, { x: hazard.x, h: hazard.h + SPORE.lift }, SPORE.radius) ? hazard : null;
     case "bolt":
       return boltState(hazard, time) === "strike" && boxHits(climber, hazard.x, BOLT.half, hazard.h, hazard.h + BOLT.length) ? hazard : null;
+    case "ghost": {
+      const ghost = sawAt(hazard, time);
+      return ghostShown(hazard, time) === 1 && ballHits(climber, ghost, GHOST.radius) ? ghost : null;
+    }
+    case "spider": {
+      const { state, h } = spiderAt(hazard, time);
+      return state !== "hide" && state !== "warn" && ballHits(climber, { x: hazard.x, h }, SPIDER.radius) ? hazard : null;
+    }
+    case "mud":
+      return mudAt(hazard, time).state === "pop" && ballHits(climber, { x: hazard.x, h: hazard.h + MUD.lift }, MUD.radius) ? hazard : null;
   }
 }
 
@@ -185,4 +231,40 @@ const CRACK: CrackTiming = { holds: 0.7, gone: 3 };
 export function crackState(since: number | undefined, { holds, gone }: CrackTiming = CRACK): "whole" | "shaking" | "gone" {
   if (since === undefined || since >= holds + gone) return "whole";
   return since < holds ? "shaking" : "gone";
+}
+
+/** A ledge of the swamp sinks `speed` px a second under whoever stands on it and comes back at `rise`; `depth` down, it lets them through. */
+export const SINK = { speed: 35, rise: 70, depth: 90 } as const;
+
+/** How deep a sinking ledge is after `dt` more seconds, with or without somebody on it. */
+export const sinkStep = (depth: number, loaded: boolean, dt: number) => (loaded ? Math.min(SINK.depth, depth + SINK.speed * dt) : Math.max(0, depth - SINK.rise * dt));
+
+/** A pressure plate shoots an arrow along its row, `warn` seconds after the step: from `reach` px on one side to `reach` px on the other, at the chest of whoever stands there. It takes another step `rest` seconds after the arrow is gone. */
+export const ARROW = { warn: 0.6, speed: 900, reach: 420, rest: 0.8, low: 34, high: 50, half: 34 } as const;
+
+/** The arrow of a plate by the seconds since somebody stepped on it; `along` is how far it has flown. */
+export function arrowAt(since: number | undefined): { state: "ready" | "warn" | "fly" | "rest"; along: number } {
+  const flight = (2 * ARROW.reach) / ARROW.speed;
+  if (since === undefined || since >= ARROW.warn + flight + ARROW.rest) return { state: "ready", along: 0 };
+  if (since < ARROW.warn) return { state: "warn", along: 0 };
+  return since < ARROW.warn + flight ? { state: "fly", along: (since - ARROW.warn) * ARROW.speed } : { state: "rest", along: 0 };
+}
+
+/** Where the arrow of the plate at `x` starts; it flies towards `side`. */
+export const arrowFrom = (x: number, side: 1 | -1) => x - side * ARROW.reach;
+
+/** Where the flying arrow of a plate hits the climber, or null. */
+export function arrowHit(plate: Spot, side: 1 | -1, climber: Pick<Climber, "x" | "h">, since: number | undefined): Spot | null {
+  const { state, along } = arrowAt(since);
+  const x = arrowFrom(plate.x, side) + side * along;
+  return state === "fly" && boxHits(climber, x, ARROW.half, plate.h + ARROW.low, plate.h + ARROW.high) ? { x, h: plate.h } : null;
+}
+
+/** Seconds a ledge of the haunted castle is solid, flickers (still solid) and is away. */
+export const FADE = { solid: 2.2, flicker: 0.4, gone: 1.2 } as const;
+
+export function fadeState(phase: number, time: number): "solid" | "flicker" | "gone" {
+  const t = cycle(time, FADE.solid + FADE.flicker + FADE.gone, phase);
+  if (t < FADE.solid) return "solid";
+  return t < FADE.solid + FADE.flicker ? "flicker" : "gone";
 }

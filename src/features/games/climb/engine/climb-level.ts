@@ -1,9 +1,9 @@
 import type { CrackTiming, Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB, STILL, type Flow, type Platform } from "@/features/games/climb/engine/climb-physics";
 
-export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "ledge-moss" | "bridge" | "summit";
-/** `cracks`: breaks shortly after somebody steps on it, then grows back. `snowy`: snow hangs under it and falls on whoever bumps it from below. */
-export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; snowy?: boolean };
+export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "ledge-moss" | "ledge-web" | "ledge-sink" | "ledge-plate" | "ledge-ghost" | "bridge" | "summit";
+/** `cracks`: breaks shortly after somebody steps on it, then grows back. `snowy`: snow hangs under it and falls on whoever bumps it from below. `sinks`: goes down under the feet. `arrow`: a pressure plate, whose arrow flies to this side. `fades`: comes and goes, this many seconds ahead of the clock. */
+export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; snowy?: boolean; sinks?: boolean; arrow?: 1 | -1; fades?: number };
 
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
@@ -35,12 +35,12 @@ export type ClimbMap = {
 
 export const PIXELS_PER_METER = 25;
 
-const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, "ledge-moss": 115, bridge: 105, summit: 240 };
+const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, "ledge-moss": 115, "ledge-web": 115, "ledge-sink": 115, "ledge-plate": 115, "ledge-ghost": 115, bridge: 105, summit: 240 };
 
 /** Pixels per second of a conveyor: a third of a run. */
 const BELT = 140;
 
-const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy" | "snowy">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
+const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy" | "snowy" | "sticky" | "sinks" | "arrow" | "fades">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
 /** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. Snow hangs under the ledges that have the route, or a ledge a double jump below, right under them. */
 const SNOW_MAP: ClimbMap = {
