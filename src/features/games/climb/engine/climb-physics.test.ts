@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLIMB_MAPS, stageTempo } from "@/features/games/climb/engine/climb-level";
+import { CLIMB_MAPS, GAP, stageTempo } from "@/features/games/climb/engine/climb-level";
 import { CLIMB, createClimber, platformX, stepClimber, type ClimbInput, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 const still: ClimbInput = { left: false, right: false, jump: false };
@@ -84,6 +84,31 @@ describe("stepClimber", () => {
       // A bridge may be at its far end: the player can wait, so only its nearest position matters.
       const reach = (from.move?.range ?? 0) + (to.move?.range ?? 0) + from.half + to.half;
       expect(Math.abs(to.x - from.x) - reach, `ledge ${i} is too far`).toBeLessThan(airTime * CLIMB.runSpeed * 0.85);
+    }
+  });
+
+  it("slides further on ice before it stops", () => {
+    const slide = (icy: boolean) => {
+      const ledge: Platform = { x: 640, h: 0, half: 690, icy };
+      const climber = createClimber(300);
+      for (let i = 0; i < 60; i += 1) stepClimber(climber, { ...still, right: true }, [ledge], i / 60, 1 / 60);
+      const from = climber.x;
+      for (let i = 60; i < 180; i += 1) stepClimber(climber, still, [ledge], i / 60, 1 / 60);
+      return climber.x - from;
+    };
+    expect(slide(false)).toBeLessThan(40);
+    expect(slide(true)).toBeGreaterThan(70);
+    expect(slide(true)).toBeLessThan(100);
+    expect(CLIMB_MAPS.ice.path.filter((ledge) => !ledge.icy).map((ledge) => ledge.art)).toEqual(["ground", "summit"]);
+  });
+
+  it.each(Object.values(CLIMB_MAPS))("ledges of one height on the $id map either join or leave a gap anyone can see", ({ path }) => {
+    for (let i = 1; i < path.length; i += 1) {
+      const from = path[i - 1];
+      const to = path[i];
+      if (from.h !== to.h) continue;
+      const gap = Math.abs(to.x - from.x) - from.half - to.half - (from.move?.range ?? 0);
+      expect(gap <= 2 * CLIMB.footReach || gap >= GAP.clear - 1, `gap of ${Math.round(gap)} px before ledge ${i}`).toBe(true);
     }
   });
 

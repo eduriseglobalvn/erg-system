@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardHit, logAt, outOfFences, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { BEAM, beamState, crackState, hazardHit, icicleAt, logAt, outOfFences, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { PIXELS_PER_METER, stageTempo, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
@@ -743,6 +743,14 @@ export class ClimbScene extends Phaser.Scene {
         const spot = logAt(hazard, this.hazardClock);
         rope.setRotation(-spot.angle);
         wood.setPosition(spot.x, -spot.h).setRotation(-spot.angle);
+      });
+      return;
+    }
+    if (hazard.kind === "icicle") {
+      const ice = this.prop("icicle", x, h).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const now = icicleAt(hazard, this.hazardClock);
+        ice.setVisible(now.state !== "gone").setPosition(x + (now.state === "shake" ? Math.sin(this.clock * 70) * 3 : 0), -now.h);
       });
       return;
     }

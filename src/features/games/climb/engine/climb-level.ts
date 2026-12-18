@@ -5,7 +5,7 @@ export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" |
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
-export type MapId = "snow" | "desert" | "forest";
+export type MapId = "snow" | "desert" | "forest" | "ice";
 
 export type ClimbMap = {
   id: MapId;
@@ -16,6 +16,8 @@ export type ClimbMap = {
   hazards: readonly Hazard[];
   /** Hearts to pick up. */
   hearts: readonly { x: number; h: number }[];
+  /** Every ledge but the ground and the summit is ice. */
+  slippery?: boolean;
 };
 
 export const PIXELS_PER_METER = 25;
@@ -153,12 +155,74 @@ const FOREST_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of ice cave: every ledge is slippery, and icicles fall on the ledges they hang over. */
+const ICE_MAP: ClimbMap = {
+  id: "ice",
+  slippery: true,
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 470, 130),
+    at("ledge-lamp", 200, 260),
+    at("ledge-wide", 480, 390),
+    at("ledge-small", 760, 520),
+    at("ledge-mid", 990, 650),
+    at("ledge-crack", 1150, 780, { cracks: true }),
+    at("ledge-mid", 900, 910),
+    at("ledge-wide", 620, 1040),
+    at("ledge-small", 380, 1170),
+    at("ledge-lamp", 170, 1300),
+    at("ledge-mid", 420, 1430),
+    at("bridge", 650, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-mid", 880, 1690),
+    at("ledge-wide", 1100, 1820),
+    at("ledge-crack", 860, 1950, { cracks: true }),
+    at("ledge-mid", 630, 2080),
+    at("ledge-small", 410, 2210),
+    at("ledge-lamp", 180, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 80, 560), at("ledge-small", 1205, 1500)],
+  hazards: [
+    { kind: "icicle", x: 480, h: 690, drop: 208 },
+    { kind: "thrower", x: 80, h: 560, facing: 1 },
+    { kind: "beam", x: 900, h: 910 },
+    { kind: "icicle", x: 560, h: 1340, drop: 208 },
+    { kind: "icicle", x: 690, h: 1340, drop: 208, phase: 0.7 },
+    { kind: "fence", x: 170, h: 1300 },
+    { kind: "icicle", x: 420, h: 1730, drop: 208, phase: 1.1 },
+    { kind: "thrower", x: 1205, h: 1500, facing: -1, phase: 1.6 },
+    { kind: "beam", x: 880, h: 1690, phase: 1 },
+    { kind: "fence", x: 1180, h: 1820 },
+    { kind: "icicle", x: 1040, h: 2120, drop: 208, phase: 0.4 },
+    { kind: "icicle", x: 630, h: 2380, drop: 208, phase: 1.5 },
+  ],
+  hearts: [
+    { x: 1150, h: 950 },
+    { x: 860, h: 2120 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
 const widenHazard = (hazard: Hazard): Hazard => ("to" in hazard ? { ...hazard, x: widenX(hazard.x), to: { ...hazard.to, x: widenX(hazard.to.x) } } : { ...hazard, x: widenX(hazard.x) });
 /** Widest gap, edge to edge, left between two ledges when the map is spread out. */
 const STEP_GAP = 180;
+/** Gaps a player can read: `touch` is one walkway (inside the foot reach), `clear` and wider is a jump. Anything between looks joined and still drops the player. */
+export const GAP = { touch: 10, clear: 110, widest: 200 } as const;
+
+/** The `steps + 1` gaps that share `free` pixels: joined ones first, then the jumps. */
+function stepGaps(free: number, steps: number): number[] {
+  const even = free / (steps + 1);
+  if (even <= 2 * CLIMB.footReach - 4 || even >= GAP.clear) return Array<number>(steps + 1).fill(even);
+  const size = (jumps: number) => (free - (steps + 1 - jumps) * GAP.touch) / jumps;
+  let jumps = 1;
+  while (jumps < steps && size(jumps) > GAP.widest) jumps += 1;
+  const jump = Math.max(GAP.clear, size(jumps));
+  const joined = steps + 1 - jumps;
+  // Too little room for a clear jump: the joined steps overlap instead.
+  return [...Array<number>(joined).fill((free - jumps * jump) / joined), ...Array<number>(jumps).fill(jump)];
+}
 
 /** Spread ledges leave gaps too wide to jump: fill them with small steps at the lower ledge's height, a run to the side. */
 function withSteps(path: readonly LevelPlatform[]): LevelPlatform[] {
@@ -169,8 +233,13 @@ function withSteps(path: readonly LevelPlatform[]): LevelPlatform[] {
     const start = from.half + (from.move?.range ?? 0);
     const gap = Math.abs(to.x - from.x) - start - to.half - (to.move?.range ?? 0);
     const steps = Math.max(0, Math.ceil((gap - STEP_GAP) / (STEP_GAP + 2 * HALF["ledge-small"])));
-    const space = (gap - steps * 2 * HALF["ledge-small"]) / (steps + 1);
-    for (let i = 1; i <= steps; i += 1) out.push(at("ledge-small", from.x + side * (start + i * space + (2 * i - 1) * HALF["ledge-small"]), from.h));
+    const gaps = stepGaps(gap - steps * 2 * HALF["ledge-small"], steps);
+    let edge = start;
+    for (let i = 0; i < steps; i += 1) {
+      edge += gaps[i];
+      out.push(at("ledge-small", from.x + side * (edge + HALF["ledge-small"]), from.h));
+      edge += 2 * HALF["ledge-small"];
+    }
     out.push(to);
   }
   return out;
@@ -185,13 +254,13 @@ const widen = (map: ClimbMap): ClimbMap => ({
       half: platform.art === "ground" ? platform.half * WIDEN : platform.half,
       x: platform.art === "summit" ? widenX(map.path[i - 1].x) + platform.x - map.path[i - 1].x : widenX(platform.x),
     })),
-  ),
+  ).map((platform) => (map.slippery && platform.art !== "ground" && platform.art !== "summit" ? { ...platform, icy: true } : platform)),
   side: map.side.map((platform) => ({ ...platform, x: widenX(platform.x) })),
   hazards: map.hazards.map(widenHazard),
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP) };
 
 /** How much faster the obstacles move on each stage after the first, up to `max`. */
 export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;

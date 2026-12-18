@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crackState, hazardHit, outOfFences, BEAM, beamState, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { crackState, hazardHit, outOfFences, BEAM, beamState, ICICLE, icicleAt, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -57,6 +57,18 @@ describe("climb hazards", () => {
     expect(hazardHit(thrower, { x: 100, h: 0 }, 1.2)).toBeNull();
   });
 
+  it("an icicle shakes first and hurts only while it falls", () => {
+    const icicle: Hazard = { kind: "icicle", x: 500, h: 300, drop: 208 };
+    const under = { x: 500, h: 0 };
+    expect(icicleAt(icicle, ICICLE.hang + 0.1).state).toBe("shake");
+    expect(hazardHit(icicle, { x: 500, h: 200 }, ICICLE.hang + 0.1)).toBeNull();
+    const hits = [0.1, 0.2, 0.3, 0.4, 0.5].map((s) => hazardHit(icicle, under, ICICLE.hang + ICICLE.shake + s));
+    expect(hits.slice(0, 3)).toEqual([null, null, null]);
+    expect(hits[4]).not.toBeNull();
+    expect(hazardHit(icicle, { x: 560, h: 0 }, ICICLE.hang + ICICLE.shake + 0.5)).toBeNull();
+    expect(icicleAt(icicle, ICICLE.hang + ICICLE.shake + 0.8).state).toBe("gone");
+  });
+
   it("a cracked ledge shakes, breaks and grows back", () => {
     expect([undefined, 0.5, 2, 10].map(crackState)).toEqual(["whole", "shaking", "gone", "whole"]);
   });
@@ -69,7 +81,9 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
     const ledges = [...map.path, ...map.side];
     for (const hazard of map.hazards) {
       if ("to" in hazard || hazard.kind === "log") continue;
-      expect(ledges.some((ledge) => ledge.h === hazard.h && Math.abs(ledge.x - hazard.x) < ledge.half)).toBe(true);
+      // An icicle hangs over a ledge and its tip stops on it.
+      const h = hazard.kind === "icicle" ? hazard.h - hazard.drop - ICICLE.length : hazard.h;
+      expect(ledges.some((ledge) => ledge.h === h && Math.abs(ledge.x - hazard.x) < ledge.half)).toBe(true);
     }
   });
 
