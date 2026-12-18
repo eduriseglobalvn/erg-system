@@ -31,6 +31,26 @@ function doubleApex(flow: Flow) {
   return apex;
 }
 
+/** A plain player on the way from ledge `i - 1` to ledge `i`: runs there, jumps `lead` px before the edge and once more when the upward speed is down to `again`. */
+function reaches(map: ClimbMap, i: number, lead: number, again: number): boolean {
+  const from = map.path[i - 1];
+  const to = map.path[i];
+  const side = Math.sign(to.x - from.x) || 1;
+  const climber = createClimber(from.x);
+  Object.assign(climber, { h: from.h, standingOn: i - 1 });
+  let jumps = 0;
+  for (let frame = 0; frame < 300; frame += 1) {
+    const over = Math.abs(climber.x - to.x) < to.half * 0.6;
+    let jump = jumps > 0;
+    if (climber.standingOn === i - 1) jump = over || (climber.x - from.x) * side >= from.half - lead;
+    else if (jumps === 1 && climber.vh <= again) jump = false;
+    if (jump && !climber.jumpHeld) jumps += 1;
+    stepClimber(climber, { left: !over && side < 0, right: !over && side > 0, jump }, map.path, frame / 60, 1 / 60, undefined, 0, flowAt(map, climber.x, climber.h));
+    if (climber.standingOn === i) return true;
+  }
+  return false;
+}
+
 describe("stepClimber", () => {
   it("jumps equally high on slow and fast screens", () => {
     expect(Math.abs(jumpApex(30) - jumpApex(120))).toBeLessThan(4);
@@ -213,6 +233,23 @@ describe("stepClimber", () => {
     expect(flowAt({ ...base, streams: [column] }, 570, 200)).toBe(STILL);
     expect(flowAt({ ...base, sunk: true, bubbles: [column] }, 540, 100).lift).toBe(WATER.bubble);
     expect(flowAt({ ...base, sunk: true, bubbles: [column] }, 540, 400)).toBe(WATER.sea);
+  });
+
+  it.each(Object.values(CLIMB_MAPS).filter((map) => map.sunk || map.streams))("a plain player gets up every ledge of the $id map through its water", (map) => {
+    for (let i = 1; i < map.path.length; i += 1) {
+      const ways = [0, 14, 30, 60].flatMap((lead) => [300, 0, -300, -600].map((again) => reaches(map, i, lead, again)));
+      // More than one lucky timing: a quarter of the ways tried.
+      expect(ways.filter(Boolean).length, `ledge ${i}`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it("the falls of the waterfall map run through the gaps of the route, and one bank of each crossing is wet moss", () => {
+    const { path, streams } = CLIMB_MAPS.waterfall;
+    const crossings = path.flatMap((to, i) => (i > 0 && streams!.some(({ x }) => (path[i - 1].x - x) * (to.x - x) < 0) ? [[path[i - 1], to]] : []));
+    expect(crossings).toHaveLength(4);
+    for (const stream of streams!) for (const ledge of path.slice(1)) expect(Math.abs(ledge.x - stream.x), `ledge at ${ledge.h}`).toBeGreaterThan(ledge.half + stream.half);
+    for (const banks of crossings) expect(banks.filter((ledge) => ledge.icy)).toHaveLength(1);
+    expect(path.filter((ledge) => ledge.icy).every((ledge) => ledge.art === "ledge-moss")).toBe(true);
   });
 
   it("swaps left and right for a dizzy climber", () => {

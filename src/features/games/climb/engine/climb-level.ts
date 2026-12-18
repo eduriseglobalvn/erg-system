@@ -1,14 +1,14 @@
 import type { CrackTiming, Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB, STILL, type Flow, type Platform } from "@/features/games/climb/engine/climb-physics";
 
-export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "bridge" | "summit";
+export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "ledge-moss" | "bridge" | "summit";
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall";
 
 export type ClimbMap = {
   id: MapId;
@@ -35,7 +35,7 @@ export type ClimbMap = {
 
 export const PIXELS_PER_METER = 25;
 
-const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, bridge: 105, summit: 240 };
+const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "ledge-lamp": 150, "ledge-mid": 115, "ledge-small": 75, "ledge-crack": 75, "ledge-bounce": 75, "ledge-belt": 150, "ledge-moss": 115, bridge: 105, summit: 240 };
 
 /** Pixels per second of a conveyor: a third of a run. */
 const BELT = 140;
@@ -396,6 +396,59 @@ const FACTORY_MAP: ClimbMap = {
   ],
 };
 
+/** Width of a waterfall, and how far it reaches: from the pool to above the summit. */
+const STREAM = { half: 60, h: 0, top: 2800 } as const;
+
+/** 100 m of jungle cliff split in three banks by two waterfalls: up the middle, over to the right bank, back across both falls to the left bank, and home to the middle. Each crossing is a jump through the water, and one of its banks is wet moss. */
+const WATERFALL_MAP: ClimbMap = {
+  id: "waterfall",
+  streams: [
+    { x: 440, ...STREAM },
+    { x: 840, ...STREAM },
+  ],
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 600, 130),
+    at("ledge-small", 700, 260),
+    at("ledge-mid", 740, 390),
+    at("ledge-moss", 940, 520, { icy: true }),
+    at("ledge-lamp", 1130, 650),
+    at("ledge-small", 1010, 780),
+    at("ledge-wide", 1120, 910),
+    at("ledge-moss", 940, 1040, { icy: true }),
+    at("ledge-mid", 740, 1170),
+    at("ledge-moss", 540, 1300, { icy: true }),
+    at("ledge-mid", 340, 1430),
+    at("ledge-lamp", 150, 1560),
+    at("ledge-crack", 270, 1690, { cracks: true }),
+    at("ledge-wide", 150, 1820),
+    at("ledge-moss", 340, 1950, { icy: true }),
+    at("ledge-mid", 540, 2080),
+    at("ledge-crack", 700, 2210, { cracks: true }),
+    at("ledge-lamp", 600, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 640, 700), at("ledge-small", 640, 1690), at("ledge-small", 1000, 2140)],
+  hazards: [
+    { kind: "thrower", x: 640, h: 700, facing: 1 },
+    { kind: "fence", x: 1130, h: 650 },
+    { kind: "icicle", x: 1010, h: 1080, drop: 208 },
+    { kind: "boulder", x: 1058, h: 948, to: { x: 1182, h: 948 }, period: 3.4 },
+    { kind: "icicle", x: 940, h: 1340, drop: 208, phase: 1.1 },
+    { kind: "icicle", x: 540, h: 1600, drop: 208, phase: 0.5 },
+    { kind: "fence", x: 150, h: 1560 },
+    { kind: "thrower", x: 640, h: 1690, facing: -1, phase: 1.6 },
+    { kind: "boulder", x: 88, h: 1858, to: { x: 212, h: 1858 }, period: 3 },
+    { kind: "icicle", x: 340, h: 2250, drop: 208, phase: 1.7 },
+    { kind: "thrower", x: 1000, h: 2140, facing: -1 },
+    { kind: "beam", x: 600, h: 2340, phase: 1 },
+  ],
+  hearts: [
+    { x: 150, h: 1730 },
+    { x: 700, h: 2380 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -456,10 +509,10 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP) };
 
-/** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall doubles the pull: a jump inside it no longer reaches the next ledge. Bubbles rise a little slower than a run. */
-export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 2, fall: 1.2, lift: 0 }, bubble: 420 } as const;
+/** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
+export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;
 
 const inside = (columns: readonly Column[] | undefined, x: number, h: number) => columns?.some((column) => Math.abs(x - column.x) <= column.half && h >= column.h && h < column.top) ?? false;
 
