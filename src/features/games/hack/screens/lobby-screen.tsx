@@ -50,8 +50,8 @@ function PlayerTile({ name, you, phone }: { name: string; you?: boolean; phone: 
 
 function HowToPlay({ phone }: { phone: boolean }) {
   const rows: [string, string, string][] = [
-    ["1", c.cyan, "trả lời đúng là được mở 1 trong 3 hộp"],
-    ["2", c.yellow, phone ? "hộp: xu, x2, x3, lệnh hack" : "trong hộp: thêm xu, nhân đôi, nhân ba, lệnh hack hoặc rỗng"],
+    ["1", c.cyan, "trả lời đúng là được xâm nhập 1 trong 3 máy"],
+    ["2", c.yellow, phone ? "máy có: xu, x2, x3, lệnh hack" : "trong máy có: thêm xu, nhân đôi, nhân ba, lệnh hack hoặc trống"],
     ["3", c.red, phone ? "hack: đoán mật khẩu 1 bạn" : "lệnh hack: đoán đúng mật khẩu của 1 bạn là lấy 25% xu"],
     ["4", c.green, "hết giờ ai nhiều xu nhất thắng"],
   ];

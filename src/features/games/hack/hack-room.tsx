@@ -10,9 +10,9 @@ import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { CountdownScreen, ReconnectScreen, TimeUpScreen, WaitingScreen } from "@/features/games/hack/screens/transition-screens";
 import { LobbyScreen } from "@/features/games/hack/screens/lobby-screen";
 import { ResultScreen } from "@/features/games/hack/screens/result-screen";
-import { GameBar, HackGuessScreen, LootPickScreen, LootResultScreen } from "@/features/games/hack/screens/loot-flow";
+import { PlayScreen } from "@/features/games/hack/screens/play-screen";
 import { QuestionCard, type RoundCopy } from "@/features/games/ui/question-card";
-import { HackScreen, formatNumber, useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
+import { useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { roomProblem } from "@/features/games/room-problem";
 import { remainingMs, selectHackScreen, type RoomViewState } from "@/features/games/room-state";
@@ -22,7 +22,7 @@ import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 const SUBMIT_GAP_MS = 1000;
-const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để mở hộp", hint: "Đúng thì được mở 1 trong 3 hộp" } };
+const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để xâm nhập", hint: "Đúng thì được xâm nhập 1 trong 3 máy" } };
 
 type HackRoomViewProps = {
   state: RoomViewState;
@@ -71,11 +71,6 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
     shownAt.current = Date.now();
   }, [questionId]);
 
-  const { hacked } = state;
-  useEffect(() => {
-    if (hacked) toast.warning(`${hacked.by} vừa hack bạn, lấy ${formatNumber(hacked.amount)} xu`);
-  }, [hacked]);
-
   useEffect(() => {
     if (state.error) toast.error(state.error.message);
   }, [state.error]);
@@ -100,7 +95,6 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const locked = state.connection !== "open" || state.phase === "PAUSED";
   const screen = selectHackScreen(state);
   const { me } = state;
-  const common = { phone, getRemainingMs, locked };
   const problem = roomProblem(state);
   if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<ErgButton onClick={retryNow}>Thử lại</ErgButton>} /></Box>;
 
@@ -109,34 +103,33 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
       return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} />;
     case "COUNTDOWN":
       return <CountdownScreen phone={phone} startsAt={state.countdownStartsAt} clockOffsetMs={state.clockOffsetMs} questionCount={room?.questionCount} durationMinutes={room?.durationMinutes} />;
-    case "QUESTION": {
-      const q = state.question;
-      if (!me || !q) return <WaitingScreen phone={phone} />;
+    case "QUESTION":
+    case "LOOT":
+    case "LOOT_RESULT":
+    case "HACK_GUESS": {
+      if (!me) return <WaitingScreen phone={phone} />;
+      const q = screen === "QUESTION" ? state.question : null;
       const r = state.answerResult;
       return (
-        <HackScreen phone={phone} label="Câu hỏi">
-          <GameBar phone={phone} me={me} getRemainingMs={getRemainingMs} />
-          <QuestionCard
-            key={q.question.id}
-            kind="ASK"
-            copy={QUESTION_COPY}
-            total={1}
-            marks={r ? [r.correct] : []}
-            question={q.question}
-            outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: r.solution ?? "" } : null}
-            locked={locked}
-            onSubmit={(answer) => submit(q.question.id, answer)}
-            onNext={next}
-          />
-        </HackScreen>
+        <PlayScreen phone={phone} me={me} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onGuess={guess} onNext={next}>
+          {q ? (
+            <QuestionCard
+              key={q.question.id}
+              kind="ASK"
+              copy={QUESTION_COPY}
+              total={1}
+              marks={r ? [r.correct] : []}
+              question={q.question}
+              outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: r.solution ?? "" } : null}
+              locked={locked}
+              onSubmit={(answer) => submit(q.question.id, answer)}
+              onNext={next}
+              quick
+            />
+          ) : null}
+        </PlayScreen>
       );
     }
-    case "LOOT":
-      return me ? <LootPickScreen {...common} me={me} onPick={pick} /> : <WaitingScreen phone={phone} />;
-    case "LOOT_RESULT":
-      return me && state.lootResult ? <LootResultScreen {...common} me={me} result={state.lootResult} hack={state.hackResult} onNext={next} /> : <WaitingScreen phone={phone} />;
-    case "HACK_GUESS":
-      return me && state.hackGuess ? <HackGuessScreen {...common} me={me} guess={state.hackGuess} onGuess={guess} /> : <WaitingScreen phone={phone} />;
     case "RECONNECT":
       return <ReconnectScreen phone={phone} attempt={state.attempt} failed={state.connection === "failed"} droppedClock={state.droppedAtMs ? formatClock(remainingMs(state, state.droppedAtMs)) : null} me={me} onRetry={retryNow} onLeave={leave} />;
     case "TIME_UP":
