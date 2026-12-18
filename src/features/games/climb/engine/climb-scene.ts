@@ -24,6 +24,8 @@ export type ClimbEvents = {
   /** Seconds until the next QUICK round while it is announced, otherwise null. */
   onQuickIn: (seconds: number | null) => void;
   onHearts: (hearts: number, shield: boolean) => void;
+  /** The player touched a heart on the map: taken, or left there because the hearts are full. */
+  onHeartTouch?: (taken: boolean) => void;
   /** Roped mode: what the player should know about the rope right now. */
   onRope?: (notice: RopeNotice | null) => void;
 };
@@ -106,6 +108,8 @@ export class ClimbScene extends Phaser.Scene {
   private readonly bumped = new Map<number, { at: number; spot: number }>();
   private readonly snowViews: { index: number; spots: number[]; views: Phaser.GameObjects.Image[] }[] = [];
   private readonly taken = new Set<number>();
+  /** Hearts the player stands in without taking them. */
+  private readonly touching = new Set<number>();
   private nextQuickAt = 0;
   /** Until then a deep fall asks nothing. */
   private nextFallAt = 0;
@@ -501,11 +505,24 @@ export class ClimbScene extends Phaser.Scene {
   private pickHearts() {
     const { climber } = this;
     this.map.hearts.forEach(({ x, h }, index) => {
-      if (this.hearts >= ROUND.hearts || this.taken.has(index) || Math.hypot(climber.x - x, climber.h + 60 - h) > 75) return;
+      if (this.taken.has(index) || Math.hypot(climber.x - x, climber.h + 60 - h) > 75) {
+        this.touching.delete(index);
+        return;
+      }
+      if (this.hearts >= ROUND.hearts) {
+        // Said once per touch, not on every frame inside the heart.
+        if (!this.touching.has(index)) this.listeners.onHeartTouch?.(false);
+        this.touching.add(index);
+        return;
+      }
       this.taken.add(index);
       this.hearts += 1;
       this.puffs.explode(14, x, -h);
+      const view = this.heartViews[index];
+      const pop = this.prop("heart", x, h).setScale(view.scale).setY(view.y).setDepth(DEPTH.front);
+      this.tweens.add({ targets: pop, scale: view.scale * 2.4, alpha: 0, y: view.y - 70, duration: 380, ease: "Cubic.easeOut", onComplete: () => pop.destroy() });
       this.listeners.onHearts(this.hearts, this.shield);
+      this.listeners.onHeartTouch?.(true);
     });
   }
 
