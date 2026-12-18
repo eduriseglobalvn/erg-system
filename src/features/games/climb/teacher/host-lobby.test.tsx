@@ -1,0 +1,22 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { ClimbRoom } from "@/features/games/climb/teacher/climb-room";
+import { HostLobby } from "@/features/games/climb/teacher/host-lobby";
+
+const room: ClimbRoom = {
+  phase: "LOBBY", code: "7417", quizTitle: "Công dân số", className: "9A3", classSize: 44, questionCount: 49, missing: [],
+  mode: "SOLO", teamSize: 5, map: "snow", minutes: 30, climbers: [], worst: [],
+};
+
+describe("HostLobby", () => {
+  it("shows the room's link as text and as a QR next to the code", () => {
+    const joinUrl = "https://lms.erg.edu.vn/student/games/room-1";
+    const noop = () => undefined;
+    render(<HostLobby room={room} joinUrl={joinUrl} onSettings={noop} onShuffle={noop} onMove={noop} onStart={noop} onCancel={noop} />);
+    expect(screen.getByLabelText("Mã phòng 7417")).toBeTruthy();
+    expect(screen.getByText(joinUrl)).toBeTruthy();
+    expect(screen.getByRole("img", { name: `QR ${joinUrl}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Chép link" })).toBeTruthy();
+  });
+});

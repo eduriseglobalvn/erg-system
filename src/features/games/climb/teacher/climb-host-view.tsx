@@ -10,6 +10,8 @@ import type { ClimbSettings } from "@/features/games/climb/teacher/host-settings
 
 type ClimbHostViewProps = {
   room: ClimbRoom;
+  /** The student's page of this room: opening it joins without typing the code. */
+  joinUrl: string;
   timeUp: boolean;
   getRemainingMs: () => number;
   getCountdownMs: () => number;
@@ -27,7 +29,7 @@ type ClimbHostViewProps = {
 };
 
 /** Every screen the teacher sees of one room. Pure view: the room comes in, the buttons go out. */
-export function ClimbHostView({ room, timeUp, getRemainingMs, getCountdownMs, onEnd, ...actions }: ClimbHostViewProps) {
+export function ClimbHostView({ room, joinUrl, timeUp, getRemainingMs, getCountdownMs, onEnd, ...actions }: ClimbHostViewProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const ranked = rankClimbers(room.climbers);
@@ -38,7 +40,7 @@ export function ClimbHostView({ room, timeUp, getRemainingMs, getCountdownMs, on
   return (
     <>
       {inLobby ? (
-        <HostLobby room={room} onSettings={actions.onSettings} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
+        <HostLobby room={room} joinUrl={joinUrl} onSettings={actions.onSettings} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
       ) : over ? (
         <HostEnded room={room} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
       ) : (
