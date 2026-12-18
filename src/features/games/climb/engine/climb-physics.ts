@@ -8,6 +8,12 @@ export type Platform = {
   half: number;
   /** Horizontal shuttle around `x`. */
   move?: { range: number; period: number };
+  /** Ice: speeding up, turning and stopping all take longer. */
+  icy?: boolean;
+  /** Springy: whoever lands on it is thrown up again. */
+  bouncy?: boolean;
+  /** Conveyor: carries whoever stands on it sideways, in pixels per second. */
+  belt?: number;
 };
 
 export type ClimbInput = { left: boolean; right: boolean; jump: boolean };
@@ -30,18 +36,22 @@ export type Climber = {
 };
 
 /** `doubled`: the jump started in the air. */
-export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean };
+export type StepEvents = { jumped: boolean; doubled: boolean; landed: boolean; bounced: boolean };
 
 export const CLIMB = {
   worldWidth: 2600,
   edge: 40,
   runSpeed: 470,
   groundAccel: 4300,
+  /** On ice a full run slides on for about 85 px. */
+  iceAccel: 1300,
   airAccel: 2900,
   gravity: 2600,
   jumpSpeed: 1080,
   /** The second jump, as a share of the first: together they clear two ledges, never three. */
   airJump: 0.8,
+  /** A springy ledge throws this much harder than a jump: three ledges up. */
+  bounce: 1.35,
   /** Releasing the button early keeps this share of the upward speed (short hop). */
   shortHop: 0.45,
   maxFall: 1500,
@@ -66,20 +76,21 @@ function approach(value: number, target: number, amount: number) {
 
 const within = (x: number, platform: Platform, time: number) => Math.abs(x - platformX(platform, time)) <= platform.half + CLIMB.footReach;
 
-/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. */
-export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true): StepEvents {
-  const events: StepEvents = { jumped: false, doubled: false, landed: false };
+/** Left and right swapped: what a dizzy climber's keys do. */
+export const mirrored = (input: ClimbInput): ClimbInput => ({ ...input, left: input.right, right: input.left });
+
+/** Advances the climber by `dt` seconds, from `time` to `time + dt`. Platforms are one-way: solid only from above, and only while `solid` says so. `push` is the wind, in pixels per second. */
+export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true, push = 0): StepEvents {
+  const events: StepEvents = { jumped: false, doubled: false, landed: false, bounced: false };
   const now = time + dt;
   const direction = Number(input.right) - Number(input.left);
   if (direction !== 0) climber.facing = direction > 0 ? 1 : -1;
 
   const wasStanding = climber.standingOn !== null;
-  climber.vx = approach(climber.vx, direction * CLIMB.runSpeed, (wasStanding ? CLIMB.groundAccel : CLIMB.airAccel) * dt);
-  if (climber.standingOn !== null) {
-    const platform = platforms[climber.standingOn];
-    climber.x += platformX(platform, now) - platformX(platform, time);
-  }
-  climber.x = Math.min(CLIMB.worldWidth - CLIMB.edge, Math.max(CLIMB.edge, climber.x + climber.vx * dt));
+  const under = climber.standingOn === null ? null : platforms[climber.standingOn];
+  climber.vx = approach(climber.vx, direction * CLIMB.runSpeed, (under ? (under.icy ? CLIMB.iceAccel : CLIMB.groundAccel) : CLIMB.airAccel) * dt);
+  if (under) climber.x += platformX(under, now) - platformX(under, time) + (under.belt ?? 0) * dt;
+  climber.x = Math.min(CLIMB.worldWidth - CLIMB.edge, Math.max(CLIMB.edge, climber.x + (climber.vx + push) * dt));
 
   climber.buffered = input.jump && !climber.jumpHeld ? CLIMB.buffer : Math.max(0, climber.buffered - dt);
   if (wasStanding) climber.airJumps = 1;
@@ -118,8 +129,13 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
     const crossed = before >= platform.h && climber.h <= platform.h;
     if (crossed && solid(index) && within(climber.x, platform, now) && (landing < 0 || platform.h > platforms[landing].h)) landing = index;
   });
-  if (landing >= 0) {
-    climber.h = platforms[landing].h;
+  if (landing < 0) return events;
+  climber.h = platforms[landing].h;
+  if (platforms[landing].bouncy) {
+    climber.vh = CLIMB.jumpSpeed * CLIMB.bounce;
+    climber.airJumps = 1;
+    events.bounced = true;
+  } else {
     climber.vh = 0;
     climber.standingOn = landing;
     events.landed = true;

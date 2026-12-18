@@ -5,7 +5,10 @@ import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
@@ -13,6 +16,7 @@ import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import {
@@ -27,6 +31,8 @@ import {
 import { DiscussionCreateDialog } from "@/features/elearning/discussion-moderation/components/discussion-create-dialog";
 import { ModerationPostCard, type ModerationAction } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
 import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
+import { TeacherQuestionThreads } from "@/features/elearning/discussion-moderation/components/teacher-question-threads";
+import { TeacherSupportTickets } from "@/features/elearning/support-tickets/components/support-ticket-pages";
 
 const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
   delete: "Đã xoá.",
@@ -159,8 +165,36 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   );
 }
 
+type TeacherView = "class" | "questions" | "support";
+
+/** The class threads, the private questions and "Hỏi hệ thống"; notices link here with `?view=support` or `?view=questions&thread=<id>`. */
 export function TeacherDiscussionModerationRoute() {
-  return <DiscussionModerationPage portal="lms" />;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.searchStr);
+  const asked = params.get("view");
+  const view: TeacherView = asked === "questions" || asked === "support" ? asked : "class";
+  const open = (next: TeacherView, thread = "") => {
+    const search = new URLSearchParams(location.searchStr);
+    search.set("view", next);
+    if (thread) search.set("thread", thread);
+    else search.delete("thread");
+    void navigate({ href: `${location.pathname}?${search.toString()}` });
+  };
+  return (
+    <>
+      <Box sx={{ pt: 2, px: { md: 4, xs: 2 } }}>
+        <Tabs aria-label="Thảo luận" onChange={(_, next: TeacherView) => open(next)} scrollButtons={false} sx={ergChipTabsSx} value={view} variant="scrollable">
+          <Tab label="Với học sinh" value="class" />
+          <Tab label="Học sinh hỏi riêng" value="questions" />
+          <Tab label="Hỏi hệ thống" value="support" />
+        </Tabs>
+      </Box>
+      {view === "support" ? <TeacherSupportTickets />
+        : view === "questions" ? <TeacherQuestionThreads onOpen={(thread) => open("questions", thread)} threadId={params.get("thread") ?? ""} />
+        : <DiscussionModerationPage portal="lms" />}
+    </>
+  );
 }
 
 export function AdminDiscussionModerationRoute() {

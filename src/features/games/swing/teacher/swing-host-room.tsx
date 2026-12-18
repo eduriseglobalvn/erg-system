@@ -9,7 +9,7 @@ import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { remainingMs } from "@/features/games/room-state";
 import { newGameHref } from "@/features/games/teacher/game-catalog";
 import { useGameSocket } from "@/features/games/use-game-socket";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 
 /** The teacher's control room of Vượt vách: socket state in, commands out. */
 export default function SwingHostRoom({ roomId, room: summary }: { roomId: string; room: RoomSummary }) {
@@ -41,6 +41,7 @@ export default function SwingHostRoom({ roomId, room: summary }: { roomId: strin
     <>
       <SwingHostView
         room={room}
+        joinUrl={`${window.location.origin}${studentPath(`/games/${encodeURIComponent(roomId)}`)}`}
         timeUp={!stopped}
         getRemainingMs={() => remainingMs(state, Date.now())}
         getCountdownMs={() => (state.countdownStartsAt ?? 0) - (Date.now() + state.clockOffsetMs)}

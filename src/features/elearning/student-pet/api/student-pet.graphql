@@ -21,6 +21,21 @@ fragment StudentPetFields on StudentPet {
   streakDays
   hungryDays
   leftPet { species name stage days at }
+  eggElement
+  eggRarity
+  eggs { ...PetEggFields }
+  restingPet { species name growth stage }
+  weeklyEggElement
+  weeklyEggDaysLeft
+}
+
+fragment PetEggFields on PetEgg {
+  id
+  element
+  rarity
+  warmth
+  need
+  incubating
 }
 
 query ElearningMyPet($tenantId: String) {
@@ -35,4 +50,24 @@ mutation ElearningChoosePet($species: String, $name: String, $tenantId: String) 
 
 mutation ElearningFeedPet($tenantId: String) {
   feedPet(tenantId: $tenantId) { ...StudentPetFields }
+}
+
+mutation ElearningBuyPetEgg($offer: String!, $tenantId: String) {
+  buyPetEgg(offer: $offer, tenantId: $tenantId) { ...PetEggFields }
+}
+
+mutation ElearningIncubatePetEgg($eggId: ID!, $tenantId: String) {
+  incubatePetEgg(eggId: $eggId, tenantId: $tenantId) { ...StudentPetFields }
+}
+
+mutation ElearningOpenPetEgg($eggId: ID!, $name: String, $tenantId: String) {
+  openPetEgg(eggId: $eggId, name: $name, tenantId: $tenantId) { ...StudentPetFields }
+}
+
+mutation ElearningSwapPets($tenantId: String) {
+  swapPets(tenantId: $tenantId) { ...StudentPetFields }
+}
+
+mutation ElearningReleaseRestingPet($tenantId: String) {
+  releaseRestingPet(tenantId: $tenantId) { ...StudentPetFields }
 }

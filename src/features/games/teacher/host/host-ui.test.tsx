@@ -15,7 +15,7 @@ describe("host frame", () => {
   });
 
   it("shows the name of the game in the lobby", () => {
-    render(<HostLobby game={game} room={room} settings={null} onShuffle={() => {}} onMove={() => {}} onStart={() => {}} onCancel={() => {}} />);
+    render(<HostLobby game={game} room={room} joinUrl="https://lms.erg.edu.vn/student/games/r1" settings={null} onShuffle={() => {}} onMove={() => {}} onStart={() => {}} onCancel={() => {}} />);
     expect(screen.getByRole("img", { name: "Vượt vách" })).toBeTruthy();
     expect(screen.getByRole("main", { name: "Phòng chờ Vượt vách" })).toBeTruthy();
   });

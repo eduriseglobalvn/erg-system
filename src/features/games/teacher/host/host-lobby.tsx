@@ -1,3 +1,4 @@
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ShuffleIcon from "@mui/icons-material/Shuffle";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -5,8 +6,10 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { AmsQrCode } from "@/features/ams/labels/ams-qr-code";
 import { badGroups, GROUP_LIMITS, MODES, rankGroups, type HostRoom, type RoomClimber } from "@/features/games/teacher/host/host-room";
 import { alertColor, bigText, glassButtonSx, glassLine, glassRowSx } from "@/features/games/teacher/host/host-styles";
 import { BigTitle, GlassPanel, GroupDot, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
@@ -16,6 +19,8 @@ const MISSING_SHOWN = 6;
 type HostLobbyProps = {
   game: HostGame;
   room: HostRoom;
+  /** Link students can open to land in this room. */
+  joinUrl: string;
   /** The game's own settings form. */
   settings: ReactNode;
   /** Draws all pairs or teams again. */
@@ -26,13 +31,16 @@ type HostLobbyProps = {
 };
 
 /** Before the match: the code, the settings, who is in and who plays with whom. */
-export function HostLobby({ game, room, settings, onShuffle, onMove, onStart, onCancel }: HostLobbyProps) {
+export function HostLobby({ game, room, joinUrl, settings, onShuffle, onMove, onStart, onCancel }: HostLobbyProps) {
   const { mode, climbers, missing } = room;
   const [moving, setMoving] = useState<{ climber: RoomClimber; anchor: HTMLElement } | null>(null);
   const groups = rankGroups(mode, climbers).sort((a, b) => a.no - b.no);
   const bad = badGroups(mode, climbers);
   const word = MODES[mode].group;
   const problem = climbers.length === 0 ? "Chưa có bạn nào vào phòng." : bad.length > 0 ? `${word} ${bad.join(", ")} chưa đúng số người (${mode === "SOLO" ? "" : GROUP_LIMITS[mode].join("–")} bạn).` : null;
+  const copyLink = () => {
+    navigator.clipboard.writeText(joinUrl).then(() => toast.success("Đã chép link vào phòng"), () => toast.error("Chưa chép được, hãy chép tay link trên màn hình"));
+  };
   const tip = mode === "SOLO" ? "Bạn vào muộn vẫn chơi được." : `Bấm vào tên để đổi ${word.toLowerCase()}. Bạn vào muộn được ghép vào ${word.toLowerCase()} ít người nhất.`;
 
   return (
@@ -44,6 +52,14 @@ export function HostLobby({ game, room, settings, onShuffle, onMove, onStart, on
             <Typography variant="subtitle1" component="p">Mã phòng</Typography>
             <Typography component="p" variant="h1" aria-label={`Mã phòng ${room.code}`} sx={{ fontSize: bigText.code, lineHeight: 1 }}>{room.code}</Typography>
             <Typography variant="body1">Vào trang học sinh, mở Trò chơi rồi nhập mã</Typography>
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1.5, mt: 1.5, mb: 1.5, textAlign: "left" }}>
+              <AmsQrCode value={joinUrl} size={112} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2">Hoặc quét mã, hay mở link này:</Typography>
+                <Typography variant="body2" sx={{ wordBreak: "break-all", mb: 0.5 }}>{joinUrl}</Typography>
+                <ErgButton variant="outlined" size="small" leadingIcon={<ContentCopyIcon />} onClick={copyLink} sx={glassButtonSx}>Chép link</ErgButton>
+              </Box>
+            </Box>
           </Box>
           <Box sx={{ borderTop: glassLine, pt: 1.5 }}>
             {settings}

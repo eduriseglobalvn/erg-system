@@ -32,7 +32,8 @@ export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents,
     transparent: false,
     banner: false,
     audio: { noAudio: true },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // Covers the whole window: a screen that is not 16:9 loses a strip of scenery instead of showing empty bands.
+    scale: { mode: Phaser.Scale.ENVELOP, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene,
   });
   return {

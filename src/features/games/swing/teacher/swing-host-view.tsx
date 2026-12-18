@@ -20,6 +20,8 @@ const GAME: HostGame = { name: "Vượt vách", logo: logoUrl, backdrop: duskUrl
 
 type SwingHostViewProps = {
   room: SwingRoom;
+  /** The student's page of this room: opening it joins without typing the code. */
+  joinUrl: string;
   timeUp: boolean;
   getRemainingMs: () => number;
   getCountdownMs: () => number;
@@ -37,7 +39,7 @@ type SwingHostViewProps = {
 };
 
 /** Every screen the teacher sees of one swing room. Pure view: the room comes in, the buttons go out. */
-export function SwingHostView({ room, timeUp, getRemainingMs, getCountdownMs, onEnd, ...actions }: SwingHostViewProps) {
+export function SwingHostView({ room, joinUrl, timeUp, getRemainingMs, getCountdownMs, onEnd, ...actions }: SwingHostViewProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const ranked = rankClimbers(room.climbers);
@@ -49,7 +51,7 @@ export function SwingHostView({ room, timeUp, getRemainingMs, getCountdownMs, on
   return (
     <>
       {inLobby ? (
-        <HostLobby game={GAME} room={room} settings={<HostSettings settings={settings} modes={SWING_MODES} onChange={actions.onSettings} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
+        <HostLobby game={GAME} room={room} joinUrl={joinUrl} settings={<HostSettings settings={settings} modes={SWING_MODES} onChange={actions.onSettings} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
       ) : over ? (
         <HostEnded game={GAME} room={room} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
       ) : (

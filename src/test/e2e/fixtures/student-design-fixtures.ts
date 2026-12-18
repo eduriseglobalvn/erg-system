@@ -73,9 +73,9 @@ export const myRank = {
   tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
   season: { key: "2026-2027", label: "Mùa 2026–2027", startsOn: "2026-09-01", endsOn: "2027-08-31" },
   recentChanges: [
-    { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3 },
-    { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "d4", assignmentTitle: "KHTN: Nguyên tử và phân tử", at: "2026-11-08T15:30:00+07:00", lpAfter: 30, tierKey: "bac", division: 3 },
-    { id: "c1", delta: -30, reasons: [{ reason: "MISSED", delta: -30 }], assignmentId: "o2", assignmentTitle: "Kiểm tra 15 phút: Phân số", at: "2026-11-07T08:00:00+07:00", lpAfter: 60, tierKey: "bac", division: 3 },
+    { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
+    { id: "c2", delta: -30, reasons: [{ reason: "RUSHED", delta: -10 }, { reason: "LATE", delta: -20 }], assignmentId: "d4", assignmentTitle: "KHTN: Nguyên tử và phân tử", at: "2026-11-08T15:30:00+07:00", lpAfter: 30, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
+    { id: "c1", delta: -30, reasons: [{ reason: "MISSED", delta: -30 }], assignmentId: "o2", assignmentTitle: "Kiểm tra 15 phút: Phân số", at: "2026-11-07T08:00:00+07:00", lpAfter: 60, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
   ],
   pendingMove: null,
 };
@@ -107,6 +107,7 @@ export const leaderboardFor = (period: string | undefined) => ({ ...leaderboard,
 export const graphQlFixtures: Record<string, unknown> = {
   ElearningStudentDashboard: { elearning: { studentDashboard: dashboard } },
   ElearningMyRank: { elearning: { myRank } },
+  ElearningMyRankHistory: { elearning: { myRankHistory: { changes: myRank.recentChanges } } },
   ElearningGradeRankBoard: { elearning: { gradeRankBoard } },
   ElearningMasterRankBoard: { elearning: { masterRankBoard } },
   ElearningMyFrames: { elearning: { myFrames } },

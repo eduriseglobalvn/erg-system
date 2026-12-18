@@ -1,11 +1,11 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardHit, logAt, sawAt, throwerAt, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { BEAM, beamState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { PIXELS_PER_METER, stageTempo, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
-import { CLIMB, createClimber, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
+import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
 import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMate, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
@@ -68,8 +68,10 @@ const GROUND_MARGIN = 118;
 const START_X = widenX(520);
 const LAND_POSE_SECONDS = 0.09;
 const FLIGHT = { seconds: 1.2, arc: 170 } as const;
+/** In a gust the drifting dust becomes streaks: this fast, this much longer. */
+const GUST = { speed: 1300, stretch: 7 } as const;
 
-type Flake = { image: Phaser.GameObjects.Image; speed: number; drift: number };
+type Flake = { image: Phaser.GameObjects.Image; size: number; speed: number; drift: number };
 
 export class ClimbScene extends Phaser.Scene {
   /** Written by the on-screen buttons, merged with the keyboard. */
@@ -86,6 +88,8 @@ export class ClimbScene extends Phaser.Scene {
   private shield = false;
   /** Seconds in which nothing hurts. */
   private safe = 0;
+  /** Seconds in which left and right are swapped. */
+  private dizzy = 0;
   /** The ledge a fall is measured from, and where the catapult shoots back to. */
   private lastLedge = 0;
   /** This fall was already asked about: it goes on until something catches the player. */
@@ -94,6 +98,8 @@ export class ClimbScene extends Phaser.Scene {
   private readonly stepped = new Map<number, number>();
   private readonly taken = new Set<number>();
   private nextQuickAt = 0;
+  /** Until then a deep fall asks nothing. */
+  private nextFallAt = 0;
   private quickIn: number | null = null;
   private viewY = 0;
   private viewX = SEEN.width / 2;
@@ -102,10 +108,14 @@ export class ClimbScene extends Phaser.Scene {
   private backdrop!: Phaser.GameObjects.Image;
   private puffs!: Phaser.GameObjects.Particles.ParticleEmitter;
   private bubble!: Phaser.GameObjects.Image;
+  /** Circle the head of a dizzy player. */
+  private daze: Phaser.GameObjects.Image[] = [];
+  /** Points where the wind will blow; only on a windy map. */
+  private gustArrow: Phaser.GameObjects.Image | null = null;
   private catapult!: { body: Phaser.GameObjects.Image; arm: Phaser.GameObjects.Image; direction: 1 | -1; firedFor: number };
   private ledgeViews: Phaser.GameObjects.Image[] = [];
   private heartViews: Phaser.GameObjects.Image[] = [];
-  /** Moves one obstacle to where the clock says it is. */
+  /** Moves one obstacle or conveyor to where the clock says it is. */
   private hazardViews: (() => void)[] = [];
   private movers: { platform: LevelPlatform; parts: { object: { x: number }; offset: number }[] }[] = [];
   private flakes: Flake[] = [];
@@ -189,15 +199,18 @@ export class ClimbScene extends Phaser.Scene {
     this.player = addKnight(this, look, DEPTH.player);
     if (this.rope) this.setMates(this.rope.mates);
     this.bubble = this.add.image(0, 0, "dot").setTint(0x7fd4ff).setScale(2.9 * BODY_SCALE).setAlpha(0.28).setDepth(DEPTH.front);
+    this.daze = [0, 1, 2].map(() => this.add.image(0, 0, "dot").setTint(0xc9ff5a).setScale(0.22).setDepth(DEPTH.front));
+    if (this.map.wind) this.gustArrow = this.prop("gust", 0, 0).setDepth(DEPTH.snow);
     this.puffs = this.add
       .particles(0, 0, "dot", { tint: this.skin.dust, speed: { min: 40, max: 150 }, angle: { min: 195, max: 345 }, gravityY: 260, lifespan: { min: 260, max: 520 }, scale: { start: 0.32, end: 0 }, alpha: { start: 0.95, end: 0 }, emitting: false })
       .setDepth(DEPTH.puff);
 
     for (let i = 0; i < SNOWFLAKES; i += 1) {
       const near = Math.random() ** 2;
-      const image = this.add.image(Math.random() * SEEN.width, Math.random() * SEEN.height, "dot").setScale(0.07 + near * 0.16).setAlpha(0.45 + Math.random() * 0.45).setDepth(DEPTH.snow);
+      const size = 0.07 + near * 0.16;
+      const image = this.add.image(Math.random() * SEEN.width, Math.random() * SEEN.height, "dot").setScale(size).setAlpha(0.45 + Math.random() * 0.45).setDepth(DEPTH.snow);
       image.setTint(this.skin.dust);
-      this.flakes.push({ image, speed: (55 + near * 130) * this.skin.wind.down, drift: (14 + near * 40) * this.skin.wind.side });
+      this.flakes.push({ image, size, speed: (55 + near * 130) * this.skin.wind.down, drift: (14 + near * 40) * this.skin.wind.side });
     }
 
     const { keyboard } = this.input;
@@ -263,6 +276,7 @@ export class ClimbScene extends Phaser.Scene {
     // The keys belong to the game again, not to a text field of the question.
     this.input.keyboard?.enableGlobalCapture();
     if (!this.rope) this.nextQuickAt = this.clock + ROUND.quickEvery;
+    if (round !== "START") this.nextFallAt = this.clock + ROUND.fallEvery;
     if (correct === ROUND.questions) this.shield = true;
 
     let to: number | null = null;
@@ -348,9 +362,10 @@ export class ClimbScene extends Phaser.Scene {
     const mates = [...this.mates.values()];
     const input = this.readInput();
     const before = climber.h;
-    const events = stepClimber(climber, input, level, this.clock, dt, this.solid);
+    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0);
     this.clock += dt;
     this.safe = Math.max(0, this.safe - dt);
+    this.dizzy = Math.max(0, this.dizzy - dt);
 
     const ceiling = Math.min(...mates.map(({ state }) => ropeCeiling(state, this.heights)));
     if (climber.vh > 0 && climber.h > ceiling) {
@@ -362,6 +377,7 @@ export class ClimbScene extends Phaser.Scene {
       this.landPose = LAND_POSE_SECONDS;
       this.puffs.explode(10, climber.x, -climber.h);
     }
+    if (events.bounced) this.puffs.explode(18, climber.x, -climber.h);
     if (this.finished) return;
 
     const ledge = climber.standingOn;
@@ -382,6 +398,11 @@ export class ClimbScene extends Phaser.Scene {
       for (const hazard of this.map.hazards) {
         const blow = hazardHit(hazard, climber, this.hazardClock);
         if (!blow) continue;
+        if (hazardEffect(hazard) === "dizzy") {
+          this.dizzy = SPORE.dizzy;
+          continue;
+        }
+        if (hazard.kind === "fence") climber.x = outOfFences(climber.x, hazard.h, [hazard]);
         this.hurt(blow.x);
         break;
       }
@@ -402,8 +423,12 @@ export class ClimbScene extends Phaser.Scene {
       return;
     }
     if (climber.standingOn === null && !this.fallAsked && !mates.some(({ state }) => state.holds) && level[this.lastLedge].h - climber.h > ROUND.deepFall * PIXELS_PER_METER) {
-      this.openRound("FALL");
-      return;
+      // Questions after every slip were more questions than climbing: soon after a round the fall just goes on.
+      if (this.clock >= this.nextFallAt) {
+        this.openRound("FALL");
+        return;
+      }
+      this.fallAsked = true;
     }
 
     const left = Math.ceil(this.nextQuickAt - this.clock);
@@ -428,7 +453,7 @@ export class ClimbScene extends Phaser.Scene {
 
   private crack(index: number) {
     const since = this.stepped.get(index);
-    return crackState(since === undefined ? undefined : (this.clock - since) * this.tempo);
+    return crackState(since === undefined ? undefined : (this.clock - since) * this.tempo, this.map.crack);
   }
 
   private pickHearts() {
@@ -471,7 +496,7 @@ export class ClimbScene extends Phaser.Scene {
     const platform = this.level[ledge];
     const x = platformX(platform, this.clock);
     const reach = platform.half * 0.7;
-    Object.assign(climber, { x: Phaser.Math.Clamp(climber.x, x - reach, x + reach), h: platform.h, vx: 0, vh: 0, standingOn: ledge, buffered: 0, jumpHeld: true });
+    Object.assign(climber, { x: outOfFences(Phaser.Math.Clamp(climber.x, x - reach, x + reach), platform.h, this.map.hazards), h: platform.h, vx: 0, vh: 0, standingOn: ledge, buffered: 0, jumpHeld: true });
     Object.assign(this, { anchor: null, carrier: null, idle: 0, lastLedge: ledge, safe: ROUND.safeSeconds, landPose: LAND_POSE_SECONDS });
     this.stepped.delete(ledge);
   }
@@ -516,9 +541,10 @@ export class ClimbScene extends Phaser.Scene {
     } else if (mate.state.holds && (input.left || input.right || input.jump)) this.stand(mate.state.ledge);
   }
 
-  /** The clock of a roped pair never stops, so a moving ledge keeps carrying a player who is answering. */
+  /** The clock of a roped pair never stops, so a moving ledge keeps carrying a player who is answering. A conveyor does not: it would drop them. */
   private waitOnLedge(dt: number) {
-    if (this.climber.standingOn !== null) stepClimber(this.climber, { left: false, right: false, jump: false }, this.level, this.clock, dt, this.solid);
+    const ledge = this.climber.standingOn;
+    if (ledge !== null && this.level[ledge].move) stepClimber(this.climber, { left: false, right: false, jump: false }, this.level, this.clock, dt, this.solid);
   }
 
   /** Onto the back of a mate who is already on the way up; with nobody there, this player starts or goes on alone. */
@@ -590,7 +616,7 @@ export class ClimbScene extends Phaser.Scene {
   private fly(flight: Flight, dt: number) {
     const { climber } = this;
     const target = this.level[flight.to];
-    const targetX = platformX(target, this.clock);
+    const targetX = outOfFences(platformX(target, this.clock), target.h, this.map.hazards);
     const before = climber.h;
     const wasLoading = flight.elapsed < flight.load;
     flight.elapsed += dt;
@@ -613,6 +639,8 @@ export class ClimbScene extends Phaser.Scene {
     // jumpHeld: a jump key still down from before the questions must not fire on touchdown.
     Object.assign(climber, { x: targetX, h: target.h, vx: 0, vh: 0, standingOn: flight.to, coyote: 0, buffered: 0, jumpHeld: true });
     this.flight = null;
+    // Whatever stands or passes on the landing ledge leaves time to step away.
+    this.safe = ROUND.safeSeconds;
     this.lastLedge = flight.to;
     this.stepped.delete(flight.to);
     this.landPose = LAND_POSE_SECONDS;
@@ -642,7 +670,8 @@ export class ClimbScene extends Phaser.Scene {
 
   private readInput(): ClimbInput {
     if (this.finished) return { left: false, right: false, jump: false };
-    return { left: this.isDown("left"), right: this.isDown("right"), jump: this.isDown("jump") };
+    const input = { left: this.isDown("left"), right: this.isDown("right"), jump: this.isDown("jump") };
+    return this.dizzy > 0 ? mirrored(input) : input;
   }
 
   private isDown(action: Action): boolean {
@@ -650,7 +679,10 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private targetViewX() {
-    return Phaser.Math.Clamp(this.climber.x, SEEN.width / 2, CLIMB.worldWidth - SEEN.width / 2);
+    // The canvas covers the window, so a window narrower than 16:9 shows less than SEEN.width: follow by what is visible.
+    const { parentSize, displaySize } = this.scale;
+    const half = (SEEN.width * Math.min(1, parentSize.width / displaySize.width)) / 2;
+    return Phaser.Math.Clamp(this.climber.x, half, CLIMB.worldWidth - half);
   }
 
   private targetViewY() {
@@ -687,11 +719,19 @@ export class ClimbScene extends Phaser.Scene {
     this.shadow.setPosition(climber.x, -floor + 5).setScale((1.5 - gap * 0.7) * BODY_SCALE, (0.32 - gap * 0.14) * BODY_SCALE).setAlpha(0.5 - gap * 0.38);
 
     const top = this.viewY - SEEN.height / 2;
-    for (const { image, speed, drift } of this.flakes) {
+    const wind = this.map.wind ? windAt(this.hazardClock) : null;
+    const gust = wind?.state === "gust" ? wind.side : 0;
+    for (const { image, size, speed, drift } of this.flakes) {
       const left = this.viewX - SEEN.width / 2;
-      image.x = Phaser.Math.Wrap(image.x + drift * dt, left - 20, left + SEEN.width + 20);
+      image.x = Phaser.Math.Wrap(image.x + (drift + gust * GUST.speed * (0.5 + size * 4)) * dt, left - 20, left + SEEN.width + 20);
       image.y = Phaser.Math.Wrap(image.y + speed * dt, top - 20, top + SEEN.height + 20);
+      image.setScale(size * (gust ? GUST.stretch : 1), size);
     }
+    // Blinks while the gust is coming, stays while it blows.
+    this.gustArrow
+      ?.setVisible(wind !== null && wind.state !== "calm" && (wind.state === "gust" || Math.floor(this.clock * 6) % 2 === 0))
+      .setFlipX(wind?.side === -1)
+      .setPosition(this.viewX, top + 150);
   }
 
   /** Height of the highest whole ledge under the point. */
@@ -713,6 +753,10 @@ export class ClimbScene extends Phaser.Scene {
     const swing = Math.min(1, catapult.firedFor / CATAPULT.swing);
     catapult.arm.setRotation(catapult.direction * Phaser.Math.Linear(-CATAPULT.loaded, CATAPULT.fired, swing));
     this.bubble.setVisible(this.shield).setPosition(climber.x, -climber.h - 62 * BODY_SCALE);
+    this.daze.forEach((dot, index) => {
+      const turn = this.clock * 7 + (index * Math.PI * 2) / 3;
+      dot.setVisible(this.dizzy > 0).setPosition(climber.x + Math.cos(turn) * 26, -climber.h - 128 * BODY_SCALE + Math.sin(turn) * 7);
+    });
     this.player.setAlpha(this.safe > 0 && !this.flight && Math.floor(this.clock * 14) % 2 ? 0.45 : 1);
   }
 
@@ -733,6 +777,14 @@ export class ClimbScene extends Phaser.Scene {
       });
       return;
     }
+    if (hazard.kind === "icicle") {
+      const ice = this.prop("icicle", x, h).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const now = icicleAt(hazard, this.hazardClock);
+        ice.setVisible(now.state !== "gone").setPosition(x + (now.state === "shake" ? Math.sin(this.clock * 70) * 3 : 0), -now.h);
+      });
+      return;
+    }
     if (hazard.kind === "boulder") {
       const rock = this.prop("boulder", x, h);
       this.hazardViews.push(() => {
@@ -742,11 +794,27 @@ export class ClimbScene extends Phaser.Scene {
       return;
     }
     if (hazard.kind === "saw") {
-      this.add.line(0, 0, x, -h, hazard.to.x, -hazard.to.h, 0x2b3350).setOrigin(0).setLineWidth(3).setDepth(DEPTH.rope);
+      const { spins, rail } = this.skin.saw ?? { spins: true, rail: true };
+      if (rail) this.add.line(0, 0, x, -h, hazard.to.x, -hazard.to.h, 0x2b3350).setOrigin(0).setLineWidth(3).setDepth(DEPTH.rope);
       const blade = this.prop("saw", x, h);
       this.hazardViews.push(() => {
         const spot = sawAt(hazard, this.hazardClock);
-        blade.setPosition(spot.x, -spot.h).setRotation(this.clock * 11);
+        // What does not spin looks where it goes.
+        if (spins) blade.setRotation(this.clock * 11);
+        else if (spot.x !== blade.x) blade.setFlipX(spot.x < blade.x);
+        blade.setPosition(spot.x, -spot.h);
+      });
+      return;
+    }
+    if (hazard.kind === "spore") {
+      const cap = this.prop("spore", x, h);
+      const cloud = this.add
+        .particles(x, -h - SPORE.lift, "dot", { tint: [0xc9ff5a, 0xd58bff, 0xffffff], x: { min: -70, max: 70 }, y: { min: -70, max: 70 }, speed: { min: 10, max: 60 }, lifespan: { min: 380, max: 620 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.5, end: 0 }, frequency: 22, emitting: false })
+        .setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const state = sporeState(hazard, this.hazardClock);
+        cloud.emitting = state === "puff";
+        cap.setScale(ART_SCALE * (state === "warn" ? 1 + 0.12 * Math.abs(Math.sin(this.clock * 16)) : 1));
       });
       return;
     }
@@ -800,6 +868,14 @@ export class ClimbScene extends Phaser.Scene {
         const rope = this.add.tileSprite(platform.x + offset, -platform.h - 30, ropeWidth, ROPE_LENGTH / ART_SCALE, "rope").setOrigin(0.5, 1).setScale(ART_SCALE).setDepth(DEPTH.rope).setAlpha(0, 0, 1, 1);
         parts.push({ object: rope, offset });
       }
+    }
+    if (platform.belt) {
+      const { h: height, oy } = this.skin.art.belt;
+      const speed = Math.abs(platform.belt);
+      const band = this.add.tileSprite(platform.x, -platform.h, (2 * platform.half) / ART_SCALE, height, "belt").setOrigin(0.5, oy / height).setScale(ART_SCALE).setFlipX(platform.belt < 0).setDepth(DEPTH.ledge);
+      this.hazardViews.push(() => {
+        band.tilePositionX = (-speed * this.clock) / ART_SCALE;
+      });
     }
     this.ledgeViews.push(body);
     if (platform.move) this.movers.push({ platform, parts });

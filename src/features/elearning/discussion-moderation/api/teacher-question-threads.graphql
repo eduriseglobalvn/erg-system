@@ -1,0 +1,20 @@
+query ElearningTeacherQuestionThreads {
+  elearning {
+    teacherQuestionThreads(includeCorrectAnswer: false) {
+      id assignmentTitle className questionIndex studentName status lastMessageAt lastMessagePreview
+    }
+  }
+}
+
+query ElearningTeacherQuestionThread($id: String!) {
+  elearning {
+    teacherQuestionThread(id: $id) {
+      id assignmentTitle className questionIndex questionPrompt studentName studentAnswerText correctAnswerText status
+      messages { id senderName senderRole body createdAt }
+    }
+  }
+}
+
+mutation ElearningAnswerQuestionThread($input: SendQuestionThreadMessageInput!) {
+  answerQuestionThread(input: $input) { id }
+}

@@ -17,9 +17,17 @@ query ElearningMyRank($tenantId: String) {
       nextReset { startsOn name announcement }
       events { id title note startsAt endsAt multiplier }
       season { key label startsOn endsOn }
-      recentChanges { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division }
+      recentChanges { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct }
       pendingMove { id kind fromKey fromDivision toKey toDivision at }
       paused
+    }
+  }
+}
+
+query ElearningMyRankHistory($tenantId: String) {
+  elearning {
+    myRankHistory(tenantId: $tenantId) {
+      changes { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct }
     }
   }
 }
@@ -74,13 +82,15 @@ query ElearningAssignmentXpPreview($assignmentId: String!, $tenantId: String) {
       deadlineXp
       dueAt
       maxXp
+      retryPct
+      tierPct
     }
   }
 }
 
 query ElearningAssignmentRankChanges($assignmentId: String!, $tenantId: String) {
   elearning {
-    assignmentRankChanges(assignmentId: $assignmentId, tenantId: $tenantId) { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division }
+    assignmentRankChanges(assignmentId: $assignmentId, tenantId: $tenantId) { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct }
   }
 }
 

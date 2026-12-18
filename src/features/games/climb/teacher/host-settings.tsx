@@ -6,11 +6,13 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 
 import { ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 import type { ClimbRoom } from "@/features/games/climb/teacher/climb-room";
 import { MODES, TEAM_SIZES, type ClimbMode } from "@/features/games/teacher/host/host-room";
-import { glassIconSx, glassToggleSx } from "@/features/games/teacher/host/host-styles";
+import { glassIconSx, glassSelectSx, glassToggleSx } from "@/features/games/teacher/host/host-styles";
 import { MAP_NAMES } from "@/features/games/climb/ui/map-names";
+import { MinutesInput } from "@/features/games/teacher/minutes-input";
 import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teacher/room-settings";
 
 export type ClimbSettings = Pick<ClimbRoom, "mode" | "teamSize" | "minutes"> & { map?: MapId };
@@ -37,16 +39,21 @@ export function HostSettings({ settings, modes = Object.keys(MODES) as ClimbMode
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Thời gian chơi</Typography>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
           <ErgIconButton label="Bớt 1 phút" disabled={minutes <= DURATION_MIN} onClick={() => setMinutes(minutes - 1)} sx={glassIconSx}><RemoveIcon /></ErgIconButton>
-          <Typography variant="h3" component="p" aria-live="polite">{minutes} phút</Typography>
+          <MinutesInput variant="h3" value={minutes} onChange={setMinutes} />
           <ErgIconButton label="Thêm 1 phút" disabled={minutes >= DURATION_MAX} onClick={() => setMinutes(minutes + 1)} sx={glassIconSx}><AddIcon /></ErgIconButton>
         </Box>
         <Typography variant="caption" component="p">Hết giờ, trò chơi dừng và hiện top 5.</Typography>
       </Box>
       {map && <Box>
         <Typography variant="subtitle2" component="h2" sx={{ mb: 0.5 }}>Màn đầu tiên</Typography>
-        <ToggleButtonGroup exclusive fullWidth size="small" aria-label="Màn đầu tiên" value={map} onChange={(_, next: MapId | null) => next && onChange({ ...settings, map: next })}>
-          {(Object.keys(MAP_NAMES) as MapId[]).map((id) => <ToggleButton key={id} value={id} sx={glassToggleSx}>{MAP_NAMES[id]}</ToggleButton>)}
-        </ToggleButtonGroup>
+        <ErgSelect
+          size="small"
+          value={map}
+          options={(Object.keys(MAP_NAMES) as MapId[]).map((id) => ({ value: id, label: MAP_NAMES[id] }))}
+          onChange={(event) => onChange({ ...settings, map: event.target.value as MapId })}
+          slotProps={{ select: { SelectDisplayProps: { "aria-label": "Màn đầu tiên" } } }}
+          sx={glassSelectSx}
+        />
       </Box>}
     </Box>
   );
