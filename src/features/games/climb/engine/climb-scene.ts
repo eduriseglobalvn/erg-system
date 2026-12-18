@@ -660,7 +660,10 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private targetViewX() {
-    return Phaser.Math.Clamp(this.climber.x, SEEN.width / 2, CLIMB.worldWidth - SEEN.width / 2);
+    // The canvas covers the window, so a window narrower than 16:9 shows less than SEEN.width: follow by what is visible.
+    const { parentSize, displaySize } = this.scale;
+    const half = (SEEN.width * Math.min(1, parentSize.width / displaySize.width)) / 2;
+    return Phaser.Math.Clamp(this.climber.x, half, CLIMB.worldWidth - half);
   }
 
   private targetViewY() {
