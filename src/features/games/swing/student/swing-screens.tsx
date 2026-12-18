@@ -38,10 +38,10 @@ export function SwingLobby({ state, room, onLeave }: { state: RoomViewState; roo
   const mode = MODES[state.settings?.mode as ClimbMode] ?? MODES.SOLO;
   const team = myTeam(state.teams, state.me?.playerId);
   return (
-    <Backdrop label="Phòng chờ Đu vách">
+    <Backdrop label="Phòng chờ Vượt vách">
       <Box sx={cardSx}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Box component="img" src={logoUrl} alt="Đu vách" sx={{ height: 96 }} />
+          <Box component="img" src={logoUrl} alt="Vượt vách" sx={{ height: 96 }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h3" component="h1">Chào {state.me?.displayName}</Typography>
             <Typography variant="body2" noWrap>{[room?.className, room?.quizTitle].filter(Boolean).join(" · ")}</Typography>
@@ -86,7 +86,7 @@ export function SwingNotice({ backdrop, title, text, action }: { backdrop?: bool
 export function SwingResult({ ended, onLeave }: { ended: RoomEndedData; onLeave: () => void }) {
   const { final, me } = ended;
   return (
-    <Backdrop label="Kết quả Đu vách">
+    <Backdrop label="Kết quả Vượt vách">
       <Box sx={cardSx}>
         <Box>
           <Typography variant="h2" component="h1">{me ? `Bạn leo được ${me.score ?? 0} m` : "Trò chơi đã kết thúc"}</Typography>

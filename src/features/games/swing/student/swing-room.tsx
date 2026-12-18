@@ -40,7 +40,7 @@ export default function SwingRoom({ roomId, room }: { roomId: string; room: Room
   } else if (phase === "LOBBY") screen = <SwingLobby state={state} room={room} onLeave={leave} />;
   else if (phase === "COUNTDOWN") screen = <SwingCountdown state={state} />;
   else if (phase === "ENDING") screen = <SwingNotice backdrop title="Hết giờ!" text="Đang chốt kết quả…" />;
-  else if (!lost) screen = <SwingNotice backdrop title="Đu vách" text="Đang vào phòng…" />;
+  else if (!lost) screen = <SwingNotice backdrop title="Vượt vách" text="Đang vào phòng…" />;
 
   return (
     <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>

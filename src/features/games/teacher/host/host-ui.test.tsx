@@ -5,7 +5,7 @@ import type { HostRoom } from "@/features/games/teacher/host/host-room";
 import { HostLobby } from "@/features/games/teacher/host/host-lobby";
 import { HostStage } from "@/features/games/teacher/host/host-ui";
 
-const game = { name: "Đu vách", logo: "/logo.webp", backdrop: "/x.webp", fieldName: "Vách đá", Avatar: () => null };
+const game = { name: "Vượt vách", logo: "/logo.webp", backdrop: "/x.webp", fieldName: "Vách đá", Avatar: () => null };
 const room: HostRoom = { phase: "LOBBY", code: "123456", quizTitle: "Phân số", className: "6A", classSize: 30, questionCount: 10, missing: [], mode: "SOLO", teamSize: 4, minutes: 10, climbers: [], worst: [] };
 
 describe("host frame", () => {
@@ -16,7 +16,7 @@ describe("host frame", () => {
 
   it("shows the name of the game in the lobby", () => {
     render(<HostLobby game={game} room={room} settings={null} onShuffle={() => {}} onMove={() => {}} onStart={() => {}} onCancel={() => {}} />);
-    expect(screen.getByRole("img", { name: "Đu vách" })).toBeTruthy();
-    expect(screen.getByRole("main", { name: "Phòng chờ Đu vách" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Vượt vách" })).toBeTruthy();
+    expect(screen.getByRole("main", { name: "Phòng chờ Vượt vách" })).toBeTruthy();
   });
 });

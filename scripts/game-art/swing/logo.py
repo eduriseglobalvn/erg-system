@@ -1,4 +1,4 @@
-"""Logo Du vach: chu DU VACH, Ton Ngo Khong treo tren mom da o cuoi chu. blender -b --factory-startup --python logo.py -- <out> <samples>
+"""Logo Vuot vach: chu VUOT VACH, Ton Ngo Khong treo tren mom da o cuoi chu. blender -b --factory-startup --python logo.py -- <out> <samples>
 Anh nen trong suot; cat vien va nen WebP bang: python logo.py <out> <assets/logos>"""
 import sys, os
 if '--' not in sys.argv:
@@ -20,9 +20,16 @@ def text(s, subset, size, depth, m, x, y, bevel):
     me.transform(w); me.materials.clear(); n = bpy.data.objects.new('text', me); COL.objects.link(n); me.materials.append(m); bpy.context.view_layer.update(); return n
 
 
-def word(m, y, dx, depth, bevel, S=2.05):
-    d = text('Đ', 'vietnamese', S, depth, m, dx, y, bevel); right = max(v.co.x for v in d.data.vertices)
-    return [d, text('U VÁCH', 'latin', S, depth, m, right + .1, y, bevel)]
+def word(m, y, dx, depth, bevel, S=2.05, s='VƯỢT VÁCH'):
+    # chu ngoai Latin-1 (Ư, Ợ) nam o tap vietnamese: chia chuoi thanh tung doan cung tap, noi tiep theo x
+    runs, out, x = [], [], dx
+    for ch in s:
+        sub = 'latin' if ord(ch) < 256 else 'vietnamese'
+        if runs and runs[-1][0] == sub: runs[-1][1] += ch
+        else: runs.append([sub, ch])
+    for sub, part in runs:
+        o = text(part, sub, S, depth, m, x, y, bevel); out.append(o); x = max(v.co.x for v in o.data.vertices) + .1
+    return out
 
 
 coll('logo')

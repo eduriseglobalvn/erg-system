@@ -1,4 +1,4 @@
-# Game "Đu vách" (tên tạm): thiết kế ngắn
+# Game "Vượt vách" (tên tạm): thiết kế ngắn
 
 > Ngày 17/12/2026 · Trạng thái: **đã duyệt**.
 > Yêu cầu: làm game như video https://www.youtube.com/watch?v=BonldC9qWq4, lồng luật của game Leo núi.

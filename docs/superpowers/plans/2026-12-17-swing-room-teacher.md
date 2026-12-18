@@ -1,10 +1,10 @@
-# Đu vách — phòng chơi + màn giáo viên — Implementation Plan
+# Vượt vách — phòng chơi + màn giáo viên — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Đu vách chơi được trong phòng do giáo viên mở (mã phòng, phòng chờ, đếm ngược, chơi, kết quả), câu hỏi dùng màn câu hỏi LMS to giữa màn hình với nền mờ, giáo viên theo dõi trên màn riêng dùng chung khung với Leo núi.
+**Goal:** Vượt vách chơi được trong phòng do giáo viên mở (mã phòng, phòng chờ, đếm ngược, chơi, kết quả), câu hỏi dùng màn câu hỏi LMS to giữa màn hình với nền mờ, giáo viên theo dõi trên màn riêng dùng chung khung với Leo núi.
 
-**Architecture:** Tách phần màn GV không phụ thuộc game của Leo núi sang `src/features/games/teacher/host/`, và `QuestionCard` sang `src/features/games/ui/`. Mỗi game cắm phần riêng (tên, logo, nền, cài đặt phòng chờ, hình sân). Đu vách thêm `swing/student/` (phòng học sinh) và `swing/teacher/` (màn GV) dùng lại `useGameSocket`, `useRounds`. Server chỉ thêm `SWING.json`.
+**Architecture:** Tách phần màn GV không phụ thuộc game của Leo núi sang `src/features/games/teacher/host/`, và `QuestionCard` sang `src/features/games/ui/`. Mỗi game cắm phần riêng (tên, logo, nền, cài đặt phòng chờ, hình sân). Vượt vách thêm `swing/student/` (phòng học sinh) và `swing/teacher/` (màn GV) dùng lại `useGameSocket`, `useRounds`. Server chỉ thêm `SWING.json`.
 
 **Tech Stack:** React 19, MUI 9, Phaser 4, TanStack Router/Query, Vitest; backend Spring (chỉ file JSON + test).
 
@@ -35,7 +35,7 @@
 
 ### Task 1: QuestionCard dùng chung, to, nền mờ
 
-> **Cập nhật:** `claude/game` (commit `56768ffa`) đã đổi `climb/ui/question-card.tsx` sang màn làm bài LMS (`PlayerDesktopLayout` / `MobilePlayerShell`, prop `embedded`, nền mờ, luồng Kết quả / Câu tiếp / Nộp bài). **Bước 0:** hỏi user rồi merge `refs/heads/claude/game` vào nhánh này, và lấy bản đó làm gốc: chỉ chuyển file sang `games/ui/` và thêm prop `copy`, không viết lại màn thứ hai. Test ở Step 1 kiểm chữ theo `copy` và việc Đu vách dùng đúng component đó; bỏ các kiểm về blur/960px nếu bản LMS đã tự lo.
+> **Cập nhật:** `claude/game` (commit `56768ffa`) đã đổi `climb/ui/question-card.tsx` sang màn làm bài LMS (`PlayerDesktopLayout` / `MobilePlayerShell`, prop `embedded`, nền mờ, luồng Kết quả / Câu tiếp / Nộp bài). **Bước 0:** hỏi user rồi merge `refs/heads/claude/game` vào nhánh này, và lấy bản đó làm gốc: chỉ chuyển file sang `games/ui/` và thêm prop `copy`, không viết lại màn thứ hai. Test ở Step 1 kiểm chữ theo `copy` và việc Vượt vách dùng đúng component đó; bỏ các kiểm về blur/960px nếu bản LMS đã tự lo.
 
 **Files:**
 - Move: `src/features/games/climb/ui/question-card.tsx` → `src/features/games/ui/question-card.tsx`
@@ -51,7 +51,7 @@
 
 - [ ] **Step 1: Viết test fail** — `question-card.test.tsx`: render với `copy={SWING_ROUND_COPY}`, kind `"START"` → thấy `SWING_ROUND_COPY.START.title`; overlay (`data-testid="question-overlay"`) có style `backdropFilter` chứa `blur(` và `WebkitBackdropFilter` chứa `blur(`; panel có `maxWidth` 960.
 - [ ] **Step 2: Chạy** `bunx vitest run src/features/games/ui` → FAIL (module chưa có).
-- [ ] **Step 3: Chuyển file, thêm prop `copy`, overlay `position: fixed; inset: 0; zIndex: modal`, nền tối + blur 6px, panel `width: min(960px, 100%)`, trên `xs` gần full màn (`maxHeight: 100dvh` có fallback `100vh`), cuộn trong panel.** Copy Đu vách theo spec (vd START: "Đúng càng nhiều, càng được đưa lên cao"; không nhắc "máy bắn đá"). Climb truyền `CLIMB_ROUND_COPY` (giữ nguyên chữ cũ). `preview-swing` thay `SwingQuestion` bằng `QuestionCard` với câu hỏi mẫu dạng LMS (`SINGLE_CHOICE`), xoá `swing-question.tsx`.
+- [ ] **Step 3: Chuyển file, thêm prop `copy`, overlay `position: fixed; inset: 0; zIndex: modal`, nền tối + blur 6px, panel `width: min(960px, 100%)`, trên `xs` gần full màn (`maxHeight: 100dvh` có fallback `100vh`), cuộn trong panel.** Copy Vượt vách theo spec (vd START: "Đúng càng nhiều, càng được đưa lên cao"; không nhắc "máy bắn đá"). Climb truyền `CLIMB_ROUND_COPY` (giữ nguyên chữ cũ). `preview-swing` thay `SwingQuestion` bằng `QuestionCard` với câu hỏi mẫu dạng LMS (`SINGLE_CHOICE`), xoá `swing-question.tsx`.
 - [ ] **Step 4: Chạy** `bunx vitest run src/features/games/ui src/features/games/climb src/features/games/swing` → PASS.
 - [ ] **Step 5: Commit** `refactor(games): one LMS question screen for both games, centred and blurred`.
 
@@ -94,12 +94,12 @@
 - [ ] **Step 4: Chạy** `bunx vitest run src/features/games/swing` → PASS.
 - [ ] **Step 5: Commit** `feat(games): swing climb resumes height and hearts`.
 
-### Task 4: Phòng học sinh Đu vách
+### Task 4: Phòng học sinh Vượt vách
 
 **Files:**
 - Create: `src/features/games/swing/student/swing-room.tsx` (vỏ: lobby/đếm ngược/chơi/tạm dừng/mất mạng/kết quả/huỷ; mẫu `climb-room.tsx`)
 - Create: `src/features/games/swing/student/swing-match.tsx` (gắn `startSwing`, `useRounds`, gửi progress)
-- Create: `src/features/games/swing/student/swing-screens.tsx` (Lobby, Countdown, Notice, Result — art Đu vách, không dùng map Leo núi)
+- Create: `src/features/games/swing/student/swing-screens.tsx` (Lobby, Countdown, Notice, Result — art Vượt vách, không dùng map Leo núi)
 - Create: `src/features/games/swing/student/room-seed.ts`
 - Test: `src/features/games/swing/student/room-seed.test.ts`, `src/features/games/swing/student/swing-progress.test.ts`
 
@@ -117,18 +117,18 @@
 
 **Files:**
 - Modify: `src/features/games/game-types.ts` (`GameType` thêm `"SWING"`)
-- Modify: `src/features/games/teacher/game-catalog.ts` (mục SWING: tên "Đu vách", logo, nền, mô tả)
+- Modify: `src/features/games/teacher/game-catalog.ts` (mục SWING: tên "Vượt vách", logo, nền, mô tả)
 - Modify: `src/app/pages/student/student-game-room-page.tsx:31`, `src/app/pages/teacher/teacher-game-room-page.tsx:24` (lazy theo `gameType`)
 - Modify: `src/routes/portals/teacher-routes.tsx:128` (nhận `game=SWING`)
 - Modify: `src/features/games/teacher/settings-step.tsx:89,137` (chữ theo game: SWING "Trò chơi dừng và hiện top 5 bạn leo cao nhất."; Alert SWING: "Chế độ chơi (đơn, đội) và thời lượng còn đổi được ở phòng chờ…")
-- Modify: `src/features/games/teacher/dev/preview-teacher.tsx` (thêm Đu vách)
+- Modify: `src/features/games/teacher/dev/preview-teacher.tsx` (thêm Vượt vách)
 - Test: `src/features/games/teacher/game-catalog.test.ts`
 
 **Interfaces:**
 - Consumes: `SwingRoom` (Task 4). Trang GV chưa nối ở task này (nối ở Task 9).
 - Produces: `GAMES.SWING`.
 
-- [ ] **Step 1: Test fail** — `GAMES.SWING.name === "Đu vách"`, `modes` = `["SOLO","TEAM"]`.
+- [ ] **Step 1: Test fail** — `GAMES.SWING.name === "Vượt vách"`, `modes` = `["SOLO","TEAM"]`.
 - [ ] **Step 2: Chạy** `bunx vitest run src/features/games/teacher/game-catalog.test.ts` → FAIL.
 - [ ] **Step 3: Cài đặt.** Kiểm `ROUTE_PERMISSION_MATRIX`: route game hiện có dùng chung path có tham số → không thêm dòng nếu không có path mới; nếu có, thêm.
 - [ ] **Step 4: Chạy** `bunx vitest run src/features/games` → PASS; `bunx tsc -p tsconfig.app.json --noEmit` sạch; `bunx eslint src/features/games src/app/pages src/routes` 0 lỗi.
@@ -147,7 +147,7 @@
 - [ ] **Step 5: Chạy lại** → PASS.
 - [ ] **Step 6: Commit** trên `claude/game`: `feat(games): swing game definition`.
 
-### Task 7: Logo Đu vách (Blender)
+### Task 7: Logo Vượt vách (Blender)
 
 **Files:**
 - Create: `scripts/game-art/swing/logo.py`
@@ -159,10 +159,10 @@
 
 ### Task 8: Thiết kế màn GV trong artifact, chờ duyệt
 
-- [ ] **Step 1:** Thêm 3 khung vào page "Đu vách" của artifact `3cb87fdf-…` (phòng chờ GV, theo dõi vách, kết quả), dựng trên khung thật của Leo núi, gắn nhãn "Mới" cho phần khác.
+- [ ] **Step 1:** Thêm 3 khung vào page "Vượt vách" của artifact `3cb87fdf-…` (phòng chờ GV, theo dõi vách, kết quả), dựng trên khung thật của Leo núi, gắn nhãn "Mới" cho phần khác.
 - [ ] **Step 2:** Gửi user duyệt. **Dừng** đến khi user duyệt.
 
-### Task 9: Màn GV Đu vách
+### Task 9: Màn GV Vượt vách
 
 **Files:**
 - Create: `src/features/games/swing/teacher/swing-host-room.tsx`
@@ -178,7 +178,7 @@
 - [ ] **Step 1: Test fail** — `rankSwing`: 80 m/3 đúng đứng trên 80 m/2 đúng; `rankSwingTeams` dùng trung bình; `cliffScale(0).top === 50`, `cliffScale(230).top === 275`.
 - [ ] **Step 2: Chạy** `bunx vitest run src/features/games/swing/teacher` → FAIL.
 - [ ] **Step 3: Cài đặt** theo thiết kế đã duyệt ở Task 8. Cài đặt phòng chờ: chế độ (Đơn/Đội) + thời lượng.
-- [ ] **Step 4: Chạy** `bunx vitest run src/features/games` → PASS; mở preview-teacher Đu vách trên 3012 xem cả 3 màn.
+- [ ] **Step 4: Chạy** `bunx vitest run src/features/games` → PASS; mở preview-teacher Vượt vách trên 3012 xem cả 3 màn.
 - [ ] **Step 5: Commit** `feat(games): swing teacher screens`.
 
 ### Task 10: Kiểm tra cuối

@@ -1,4 +1,4 @@
-# Đu vách, bản chơi thử: kế hoạch
+# Vượt vách, bản chơi thử: kế hoạch
 
 **Spec:** `docs/superpowers/specs/2026-12-17-swing-game-design.md` (chủ dự án duyệt 17/12/2026). Làm luôn trong phiên này, từng phần có test.
 

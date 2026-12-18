@@ -1,4 +1,4 @@
-# Đu vách: map vô hạn, nhân vật nhỏ hơn, khó hơn
+# Vượt vách: map vô hạn, nhân vật nhỏ hơn, khó hơn
 
 > Ngày 17/12/2026 · Trạng thái: **chờ duyệt**.
 > Yêu cầu của chủ dự án: "nhân vật nhỏ lại nữa, và cả map cũng vậy, mở rộng map ra và cho game nó khó hơn tí nữa, nếu thật sự là làm map vô hạn cũng được". Chủ dự án đã chọn cách C (map vô hạn).

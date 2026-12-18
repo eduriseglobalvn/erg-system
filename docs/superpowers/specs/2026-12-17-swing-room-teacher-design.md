@@ -1,8 +1,8 @@
-# Đu vách: phòng chơi và màn giáo viên
+# Vượt vách: phòng chơi và màn giáo viên
 
 ## Vì sao
 
-Đu vách hiện chỉ chơi thử được ở `/student/games/swing` (bản dev, câu hỏi mẫu). Muốn dùng trong lớp thì nó phải chạy như Leo núi:
+Vượt vách hiện chỉ chơi thử được ở `/student/games/swing` (bản dev, câu hỏi mẫu). Muốn dùng trong lớp thì nó phải chạy như Leo núi:
 - giáo viên mở phòng từ danh sách game (có logo);
 - học sinh vào bằng mã phòng;
 - giáo viên xem trực tiếp từng em đang ở đâu, ai cần giúp;
@@ -17,9 +17,9 @@ Màn GV của Leo núi được tách thành **bộ khung dùng chung** trong `s
 | Phần chung (chuyển ra `teacher/host/`) | Phần riêng của từng game |
 |---|---|
 | Khung màn hình kính (`HostStage`, `GlassPanel`, style) | Tên, logo, ảnh nền |
-| Phòng chờ: danh sách học sinh, nhóm, ghép đội, nút Bắt đầu | Cài đặt trong phòng chờ (Leo núi: chế độ + map; Đu vách: chế độ + phút) |
-| Theo dõi: đồng hồ, tạm dừng, thêm giờ, bảng học sinh, cảnh báo, câu sai nhiều, top | Hình xem tổng quan (Leo núi: ngọn núi; Đu vách: vách đứng) |
-| Kết quả: top, nhóm, danh sách, câu cần ôn | Các chế độ chơi có (Leo núi: Đơn/Đôi/Đội; Đu vách: Đơn/Đội) |
+| Phòng chờ: danh sách học sinh, nhóm, ghép đội, nút Bắt đầu | Cài đặt trong phòng chờ (Leo núi: chế độ + map; Vượt vách: chế độ + phút) |
+| Theo dõi: đồng hồ, tạm dừng, thêm giờ, bảng học sinh, cảnh báo, câu sai nhiều, top | Hình xem tổng quan (Leo núi: ngọn núi; Vượt vách: vách đứng) |
+| Kết quả: top, nhóm, danh sách, câu cần ôn | Các chế độ chơi có (Leo núi: Đơn/Đôi/Đội; Vượt vách: Đơn/Đội) |
 | Đọc trạng thái phòng (`read-room`), xếp hạng, nhóm, cảnh báo (`climb-room.ts`) | |
 
 Leo núi phải trông và chạy **y như trước** sau khi tách. Test của Leo núi (`climb-room.test.ts` và các test khác trong `climb/`) phải vẫn xanh.
@@ -28,8 +28,8 @@ Leo núi phải trông và chạy **y như trước** sau khi tách. Test của 
 
 `src/features/games/swing/student/`:
 - `swing-room.tsx`: giống `ClimbRoom`, gồm socket, phòng chờ, đếm ngược, chơi, tạm dừng, mất kết nối, kết quả, phòng hủy.
-- Các màn chờ, thông báo và kết quả dùng ảnh nền biển và vách của Đu vách, không dùng ảnh núi.
-- Câu hỏi lấy từ server qua `useRounds` (import từ Leo núi, hook này không phụ thuộc game). Các vòng của Đu vách là START, QUICK, HEARTS, FALL, đều nằm trong `RoundKind`.
+- Các màn chờ, thông báo và kết quả dùng ảnh nền biển và vách của Vượt vách, không dùng ảnh núi.
+- Câu hỏi lấy từ server qua `useRounds` (import từ Leo núi, hook này không phụ thuộc game). Các vòng của Vượt vách là START, QUICK, HEARTS, FALL, đều nằm trong `RoundKind`.
 - Gửi tiến độ 2 lần/giây theo cùng hợp đồng `progress`:
   - `value` = số mét hiện tại;
   - `lives` = số tim;
@@ -41,7 +41,7 @@ Leo núi phải trông và chạy **y như trước** sau khi tách. Test của 
 
 - **Dùng màn trả lời câu hỏi của LMS**, không làm màn riêng cho game. Đó là `QuestionCard` (`climb/ui/question-card.tsx`), bên trong là `QuestionRenderer` và `PracticeFeedbackPanel`, giống bài tập học sinh vẫn làm. Mọi dạng câu hỏi GV chọn đều hiện đúng như trong LMS.
 - `swing/ui/swing-question.tsx` (màn câu hỏi riêng tự vẽ) bị **xoá**. Bản chơi thử `preview-swing` cũng chuyển sang `QuestionCard`.
-- `QuestionCard` chuyển sang chỗ dùng chung `games/ui/`. Dòng tiêu đề và gợi ý của từng vòng do game truyền vào, vì gợi ý của Leo núi nói về "máy bắn đá". Đu vách viết gợi ý riêng, ví dụ "Đúng càng nhiều, càng được đưa lên cao".
+- `QuestionCard` chuyển sang chỗ dùng chung `games/ui/`. Dòng tiêu đề và gợi ý của từng vòng do game truyền vào, vì gợi ý của Leo núi nói về "máy bắn đá". Vượt vách viết gợi ý riêng, ví dụ "Đúng càng nhiều, càng được đưa lên cao".
 - Khi màn câu hỏi hiện lên:
   - mọi thứ phía sau bị **làm mờ** (blur) và tối đi, game dừng lại;
   - màn câu hỏi **nằm giữa màn hình** và **to**: trên máy tính rộng khoảng 960px, chữ câu hỏi to; trên điện thoại gần như kín màn hình, chỉ chừa mép nhỏ.
@@ -60,11 +60,11 @@ Leo núi phải trông và chạy **y như trước** sau khi tách. Test của 
 
 ## Danh sách game và loại game
 
-- `GameType` thêm `"SWING"`. Danh mục `GAMES` thêm Đu vách gồm logo, ảnh nền, mô tả và các thông tin ngắn.
+- `GameType` thêm `"SWING"`. Danh mục `GAMES` thêm Vượt vách gồm logo, ảnh nền, mô tả và các thông tin ngắn.
 - Hai trang phòng (học sinh, giáo viên) chọn component theo `gameType === "SWING"`, lazy-load.
 - Route `/teacher/games/new?game=SWING` được nhận.
-- Các câu chữ đang kiểm tra `game === "CLIMB"` trong `settings-step` được viết lại cho đúng với Đu vách.
-- **Logo** Đu vách: render bằng Blender (khỉ đu trên vách), webp, cùng khổ với `climb.webp`. Không dùng SVG phẳng.
+- Các câu chữ đang kiểm tra `game === "CLIMB"` trong `settings-step` được viết lại cho đúng với Vượt vách.
+- **Logo** Vượt vách: render bằng Blender (khỉ đu trên vách), webp, cùng khổ với `climb.webp`. Không dùng SVG phẳng.
 
 ## Backend (`erg-spring`, nhánh `claude/game`)
 
@@ -82,8 +82,8 @@ Thêm một test ở backend: tạo phòng SWING được. Thông tin seed lấy
 
 ## Thiết kế trước khi code
 
-Vẽ vào artifact game (trang "Đu vách"), trên khung thật của màn GV Leo núi, phần mới gắn nhãn "Mới":
-1. phòng chờ GV có logo Đu vách;
+Vẽ vào artifact game (trang "Vượt vách"), trên khung thật của màn GV Leo núi, phần mới gắn nhãn "Mới":
+1. phòng chờ GV có logo Vượt vách;
 2. màn theo dõi với hình vách đứng;
 3. màn kết quả.
 
@@ -91,7 +91,7 @@ User duyệt rồi mới code màn GV.
 
 ## Không làm
 
-- Chơi đôi nối dây, chọn map và nhiều màn cho Đu vách.
+- Chơi đôi nối dây, chọn map và nhiều màn cho Vượt vách.
 - Đổi hợp đồng API, sửa code Java.
 - Đổi giao diện Leo núi, trừ màn câu hỏi dùng chung (mờ nền, to hơn).
 - Làm màn trả lời câu hỏi riêng cho game.
@@ -100,12 +100,12 @@ User duyệt rồi mới code màn GV.
 
 - **Dạng câu hỏi:** mọi dạng LMS chấm được, vì dùng `QuestionCard` (user chốt). `SWING.json` không giới hạn `questionKinds`.
 - **Vào lại giữa chừng:** khôi phục độ cao và số tim. Nếu server còn một vòng hỏi đang dở, vòng đó hiện lại qua `useRounds`, giống Leo núi. Cần thêm vào engine một cách bắt đầu ở độ cao cho trước (`SwingRun` nhận `startMeters`, `hearts`), kèm test.
-- **Thứ tự làm:** chỉ các màn GV mới (hình vách đứng, logo, phòng chờ và kết quả Đu vách) phải chờ duyệt thiết kế. Các phần sau làm trước được:
+- **Thứ tự làm:** chỉ các màn GV mới (hình vách đứng, logo, phòng chờ và kết quả Vượt vách) phải chờ duyệt thiết kế. Các phần sau làm trước được:
   - tách khung chung (Leo núi không đổi gì nhìn thấy được);
   - phía học sinh;
   - danh mục game;
   - `SWING.json`.
-- **Giới hạn tốc độ của server:** một lần với tay đi khoảng 14 m/s, nên `progress.perSecond` của Đu vách đặt là 20, `burst` là 100. Như vậy server không cắt bớt độ cao học sinh gửi lên, và bảng GV hiện đúng như màn học sinh. Sẽ kiểm bằng cách đo khi chơi thử.
+- **Giới hạn tốc độ của server:** một lần với tay đi khoảng 14 m/s, nên `progress.perSecond` của Vượt vách đặt là 20, `burst` là 100. Như vậy server không cắt bớt độ cao học sinh gửi lên, và bảng GV hiện đúng như màn học sinh. Sẽ kiểm bằng cách đo khi chơi thử.
 
 ## Phần để người làm tự quyết
 
