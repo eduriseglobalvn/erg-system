@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ARROW, arrowAt, arrowFrom, arrowHit, crackState, FADE, fadeState, GHOST, ghostShown, hazardEffect, hazardHit, MUD, mudAt, outOfFences, SINK, sinkStep, SPIDER, spiderAt, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
+import { CLIMB } from "@/features/games/climb/engine/climb-physics";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
 describe("climb hazards", () => {
@@ -248,6 +249,20 @@ it("every other ledge of the swamp map sinks, and nothing stands on a ledge that
   expect(160 + SINK.depth).toBeLessThan(2 * 130);
 });
 
+it("the plates of the pyramid map are never two ledges in a row, and each arrow starts inside the hall and flies to the nearer wall", () => {
+  const { path } = CLIMB_MAPS.pyramid;
+  const plates = path.filter((ledge) => ledge.arrow);
+  expect(plates).toHaveLength(7);
+  expect(path.some((ledge, i) => ledge.arrow && path[i + 1].arrow)).toBe(false);
+  expect(plates.every((ledge) => ledge.art === "ledge-plate")).toBe(true);
+  for (const plate of plates) {
+    const from = arrowFrom(plate.x, plate.arrow!);
+    expect(from, `plate at ${plate.h}`).toBeGreaterThan(CLIMB.edge);
+    expect(from, `plate at ${plate.h}`).toBeLessThan(CLIMB.worldWidth - CLIMB.edge);
+    expect(plate.arrow).toBe(plate.x < CLIMB.worldWidth / 2 ? -1 : 1);
+  }
+});
+
 describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   const map = CLIMB_MAPS[id];
 
@@ -262,7 +277,7 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   });
 
   it("has a picture for everything on it", () => {
-    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : []), ...(map.path.some((ledge) => ledge.snowy) ? ["snow-load"] : [])];
+    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : []), ...(map.path.some((ledge) => ledge.snowy) ? ["snow-load"] : []), ...(map.path.some((ledge) => ledge.arrow) ? ["slot", "arrow"] : [])];
     for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[], extras as never[])) {
       expect(SKINS[id].art[key], key).toBeDefined();
       expect(artUrl(id, key)).toContain(key);

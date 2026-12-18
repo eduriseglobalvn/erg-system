@@ -859,9 +859,10 @@ export class ClimbScene extends Phaser.Scene {
     this.player.setAlpha(this.safe > 0 && !this.flight && Math.floor(this.clock * 14) % 2 ? 0.45 : 1);
   }
 
-  private prop(key: string, x: number, h: number) {
+  /** `flip`: mirrored around the point that stands on the spot. */
+  private prop(key: string, x: number, h: number, flip = false) {
     const { w, h: height, ox, oy } = this.skin.art[key];
-    return this.add.image(x, -h, key).setOrigin(ox / w, oy / height).setScale(ART_SCALE).setDepth(DEPTH.prop);
+    return this.add.image(x, -h, key).setOrigin(flip ? 1 - ox / w : ox / w, oy / height).setFlipX(flip).setScale(ART_SCALE).setDepth(DEPTH.prop);
   }
 
   private addHazard(hazard: Hazard) {
@@ -1032,9 +1033,9 @@ export class ClimbScene extends Phaser.Scene {
       const side = platform.arrow;
       const index = this.ledgeViews.length;
       const from = arrowFrom(platform.x, side);
-      this.prop("slot", from, platform.h).setFlipX(side < 0);
+      this.prop("slot", from, platform.h, side < 0);
       const glow = this.add.image(from, -platform.h - (ARROW.low + ARROW.high) / 2, "dot").setTint(0xff5a3c).setDepth(DEPTH.front);
-      const arrow = this.prop("arrow", from, platform.h).setFlipX(side < 0).setDepth(DEPTH.front);
+      const arrow = this.prop("arrow", from, platform.h, side < 0).setDepth(DEPTH.front);
       this.hazardViews.push(() => {
         const { state, along } = arrowAt(this.since(index));
         glow.setVisible(state === "warn").setScale(0.5 + 0.4 * Math.abs(Math.sin(this.clock * 18)));
