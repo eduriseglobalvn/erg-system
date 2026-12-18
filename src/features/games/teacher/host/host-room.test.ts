@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { badGroups, concern, rankClimbers, rankGroups, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
+import { badGroups, concern, rankClimbers, rankGroups, type RoomClimber } from "@/features/games/teacher/host/host-room";
 
 const climber = (name: string, best: number, more: Partial<RoomClimber> = {}): RoomClimber => ({ id: name, name, group: 1, height: best, best, hearts: 3, correct: 0, answered: 0, status: "climbing", wrong: [], ...more });
 

@@ -4,9 +4,9 @@ import Typography from "@mui/material/Typography";
 
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 import { artUrl } from "@/features/games/climb/engine/climb-skins";
-import { MODES, rankGroups, type ClimbMode, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
-import { groupColor } from "@/features/games/climb/teacher/host-styles";
-import { Knight } from "@/features/games/climb/teacher/host-ui";
+import { MODES, rankGroups, type ClimbMode, type RoomClimber } from "@/features/games/teacher/host/host-room";
+import { groupColor } from "@/features/games/teacher/host/host-styles";
+import { Knight } from "@/features/games/climb/teacher/knight";
 import { STAGE_METERS } from "@/features/games/climb/ui/map-names";
 
 /** Names under the mountain are staggered over this many rows, so a whole class fits. */

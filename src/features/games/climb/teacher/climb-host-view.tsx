@@ -1,12 +1,18 @@
 import { useState } from "react";
 
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
-import { rankClimbers, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
-import { ClimberDialog } from "@/features/games/climb/teacher/climber-dialog";
-import { HostEnded } from "@/features/games/climb/teacher/host-ended";
-import { HostLive } from "@/features/games/climb/teacher/host-live";
-import { HostLobby } from "@/features/games/climb/teacher/host-lobby";
-import type { ClimbSettings } from "@/features/games/climb/teacher/host-settings";
+import type { ClimbRoom } from "@/features/games/climb/teacher/climb-room";
+import { rankClimbers } from "@/features/games/teacher/host/host-room";
+import { ClimberDialog } from "@/features/games/teacher/host/player-dialog";
+import { HostEnded } from "@/features/games/teacher/host/host-ended";
+import { HostLive } from "@/features/games/teacher/host/host-live";
+import { HostLobby } from "@/features/games/teacher/host/host-lobby";
+import { HostSettings, type ClimbSettings } from "@/features/games/climb/teacher/host-settings";
+import { Knight } from "@/features/games/climb/teacher/knight";
+import { Mountain } from "@/features/games/climb/teacher/mountain";
+import { artUrl } from "@/features/games/climb/engine/climb-skins";
+import logoUrl from "@/features/games/assets/logos/climb.webp";
+import type { HostGame } from "@/features/games/teacher/host/host-ui";
 
 type ClimbHostViewProps = {
   room: ClimbRoom;
@@ -36,17 +42,18 @@ export function ClimbHostView({ room, joinUrl, timeUp, getRemainingMs, getCountd
   const index = ranked.findIndex(({ id }) => id === picked);
   const inLobby = room.phase === "LOBBY";
   const over = room.phase === "ENDED" || room.phase === "CANCELLED";
+  const game: HostGame = { name: "Leo núi", logo: logoUrl, backdrop: artUrl(room.map, "backdrop"), fieldName: "Ngọn núi", Avatar: Knight };
 
   return (
     <>
       {inLobby ? (
-        <HostLobby room={room} joinUrl={joinUrl} onSettings={actions.onSettings} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
+        <HostLobby game={game} room={room} joinUrl={joinUrl} settings={<HostSettings settings={{ mode: room.mode, teamSize: room.teamSize, map: room.map, minutes: room.minutes }} onChange={actions.onSettings} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
       ) : over ? (
-        <HostEnded room={room} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
+        <HostEnded game={game} room={room} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
       ) : (
-        <HostLive room={room} getRemainingMs={getRemainingMs} getCountdownMs={getCountdownMs} onAddMinutes={actions.onAddMinutes} onPause={actions.onPause} onResume={actions.onResume} onEnd={() => setConfirming(true)} onPick={setPicked} />
+        <HostLive game={game} field={<Mountain mode={room.mode} map={room.map} climbers={room.climbers} onPick={setPicked} />} room={room} getRemainingMs={getRemainingMs} getCountdownMs={getCountdownMs} onAddMinutes={actions.onAddMinutes} onPause={actions.onPause} onResume={actions.onResume} onEnd={() => setConfirming(true)} onPick={setPicked} />
       )}
-      {index >= 0 && !over && <ClimberDialog climber={ranked[index]} rank={index + 1} mode={room.mode} onClose={() => setPicked(null)} />}
+      {index >= 0 && !over && <ClimberDialog Avatar={Knight} climber={ranked[index]} rank={index + 1} mode={room.mode} onClose={() => setPicked(null)} />}
       <ErgConfirmDialog
         open={confirming && !over}
         title={inLobby ? "Đổi bộ câu hỏi?" : "Kết thúc trò chơi sớm?"}

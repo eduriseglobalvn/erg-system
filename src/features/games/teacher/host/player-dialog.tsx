@@ -3,11 +3,11 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
-import { concern, MODES, STATUS_NAMES, type ClimbMode, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
-import { Knight } from "@/features/games/climb/teacher/host-ui";
+import { concern, MODES, STATUS_NAMES, type ClimbMode, type RoomClimber } from "@/features/games/teacher/host/host-room";
+import type { HostGame } from "@/features/games/teacher/host/host-ui";
 
 /** One student up close: progress, and the questions to go over again. */
-export function ClimberDialog({ climber, rank, mode, onClose }: { climber: RoomClimber; rank: number; mode: ClimbMode; onClose: () => void }) {
+export function ClimberDialog({ Avatar, climber, rank, mode, onClose }: { Avatar: HostGame["Avatar"]; climber: RoomClimber; rank: number; mode: ClimbMode; onClose: () => void }) {
   const facts = [
     ["Hạng", String(rank)],
     ["Đang ở", `${climber.height} m`],
@@ -19,7 +19,7 @@ export function ClimberDialog({ climber, rank, mode, onClose }: { climber: RoomC
   return (
     <ErgDialog open title={climber.name} description={`${place}${concern(climber) ?? STATUS_NAMES[climber.status]}`} onClose={onClose} actions={<ErgButton variant="outlined" onClick={onClose}>Đóng</ErgButton>}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        <Knight size={96} red={mode !== "SOLO" && climber.group % 2 === 0} />
+        <Avatar size={96} red={mode !== "SOLO" && climber.group % 2 === 0} />
         <Box component="dl" sx={{ m: 0, flex: 1, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 1 }}>
           {facts.map(([label, value]) => (
             <Box key={label}>

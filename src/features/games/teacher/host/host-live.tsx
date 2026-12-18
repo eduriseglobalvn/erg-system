@@ -6,14 +6,13 @@ import Box from "@mui/material/Box";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { MODES, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
-import { ClimberTable, Concerns, Leaders, MissedQuestions } from "@/features/games/climb/teacher/host-live-panels";
-import { alertColor, bigText, glassButtonSx, glassIconSx, glassToggleSx } from "@/features/games/climb/teacher/host-styles";
-import { GlassPanel, HostStage } from "@/features/games/climb/teacher/host-ui";
-import { Mountain } from "@/features/games/climb/teacher/mountain";
+import { MODES, type HostRoom } from "@/features/games/teacher/host/host-room";
+import { ClimberTable, Concerns, Leaders, MissedQuestions } from "@/features/games/teacher/host/host-live-panels";
+import { alertColor, bigText, glassButtonSx, glassIconSx, glassToggleSx } from "@/features/games/teacher/host/host-styles";
+import { GlassPanel, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { useNow } from "@/features/games/use-now";
@@ -23,7 +22,10 @@ const MINUTE = 60_000;
 const HURRY = 30_000;
 
 type HostLiveProps = {
-  room: ClimbRoom;
+  game: HostGame;
+  /** The game's big picture of where everybody is. */
+  field: ReactNode;
+  room: HostRoom;
   getRemainingMs: () => number;
   /** Until the start while COUNTDOWN. */
   getCountdownMs: () => number;
@@ -61,7 +63,7 @@ function Figure({ value, label }: { value: string; label: string }) {
 }
 
 /** While the match runs: where everybody is, who needs help and which questions the class misses. */
-export function HostLive({ room, getRemainingMs, getCountdownMs, onAddMinutes, onPause, onResume, onEnd, onPick }: HostLiveProps) {
+export function HostLive({ game, field, room, getRemainingMs, getCountdownMs, onAddMinutes, onPause, onResume, onEnd, onPick }: HostLiveProps) {
   const [view, setView] = useState<"mountain" | "list">("mountain");
   const { climbers, phase } = room;
   const paused = phase === "PAUSED";
@@ -70,10 +72,10 @@ export function HostLive({ room, getRemainingMs, getCountdownMs, onAddMinutes, o
   const online = climbers.filter(({ status }) => status !== "offline").length;
 
   return (
-    <HostStage map={room.map} label="Theo dõi Leo núi">
+    <HostStage backdrop={game.backdrop} label={`Theo dõi ${game.name}`}>
       <Box sx={{ ...gamePanelSx, position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 2, px: 2, py: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="h3" component="h1" noWrap>Leo núi · {room.className} · mã {room.code}</Typography>
+          <Typography variant="h3" component="h1" noWrap>{game.name} · {room.className} · mã {room.code}</Typography>
           <Typography variant="body2" noWrap>{MODES[room.mode].name} · {room.quizTitle}</Typography>
         </Box>
         <TimeControl getRemainingMs={getRemainingMs} paused={paused} onAddMinutes={onAddMinutes} />
@@ -85,14 +87,14 @@ export function HostLive({ room, getRemainingMs, getCountdownMs, onAddMinutes, o
         <GlassPanel sx={{ minHeight: 0, ...(view === "mountain" && { background: "linear-gradient(rgba(22,36,74,.5), rgba(22,36,74,.85))" }) }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 3 }}>
             <ToggleButtonGroup exclusive size="small" aria-label="Cách xem" value={view} onChange={(_, next: typeof view | null) => next && setView(next)} sx={{ mr: "auto" }}>
-              <ToggleButton value="mountain" sx={glassToggleSx}>Ngọn núi</ToggleButton>
+              <ToggleButton value="mountain" sx={glassToggleSx}>{game.fieldName}</ToggleButton>
               <ToggleButton value="list" sx={glassToggleSx}>Danh sách</ToggleButton>
             </ToggleButtonGroup>
             <Figure value={`${online}/${climbers.length}`} label="đang kết nối" />
             <Figure value={answered ? `${Math.round((correct / answered) * 100)}%` : "–"} label="trả lời đúng" />
             <Figure value={String(answered)} label="lượt trả lời" />
           </Box>
-          {view === "mountain" ? <Mountain mode={room.mode} map={room.map} climbers={climbers} onPick={onPick} /> : <ClimberTable room={room} onPick={onPick} />}
+          {view === "mountain" ? field : <ClimberTable room={room} onPick={onPick} />}
         </GlassPanel>
 
         <Box sx={{ minHeight: 0, display: "flex", flexDirection: "column", gap: 2 }}>
