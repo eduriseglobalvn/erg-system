@@ -16,13 +16,17 @@ export type Hazard =
   /** Hangs at its spot, shakes, falls `drop` pixels, then grows back. */
   | (Spot & { kind: "icicle"; drop: number; phase?: number })
   /** A mushroom that swells, then puffs a cloud. The cloud takes no heart: it swaps left and right for a while. */
-  | (Spot & { kind: "spore"; phase?: number });
+  | (Spot & { kind: "spore"; phase?: number })
+  /** Lightning: marks its spot on a ledge, then strikes down on it. */
+  | (Spot & { kind: "bolt"; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
 export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
 export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
 /** `dizzy`: seconds the keys stay swapped. The cloud is a ball of `radius` whose centre floats `lift` above the mushroom. */
 export const SPORE = { rest: 2.4, warn: 0.8, puff: 1.4, radius: 105, lift: 70, dizzy: 3 } as const;
+/** The strike is a column of `length` above the spot: about one screen. */
+export const BOLT = { rest: 2.4, warn: 0.8, strike: 0.3, length: 900, half: 22 } as const;
 /** Seconds of calm, of warning and of blowing, and how fast a gust pushes: a run (470) still beats it. */
 export const WIND = { calm: 3, warn: 1, gust: 2.5, push: 170 } as const;
 const FENCE = { half: 46, height: 58 } as const;
@@ -69,6 +73,12 @@ export function sporeState(spore: Extract<Hazard, { kind: "spore" }>, time: numb
   const t = cycle(time, SPORE.rest + SPORE.warn + SPORE.puff, spore.phase);
   if (t < SPORE.rest) return "rest";
   return t < SPORE.rest + SPORE.warn ? "warn" : "puff";
+}
+
+export function boltState(bolt: Extract<Hazard, { kind: "bolt" }>, time: number): "rest" | "warn" | "strike" {
+  const t = cycle(time, BOLT.rest + BOLT.warn + BOLT.strike, bolt.phase);
+  if (t < BOLT.rest) return "rest";
+  return t < BOLT.rest + BOLT.warn ? "warn" : "strike";
 }
 
 /** The wind of a stormy map: calm, a warning, a gust, and the next gust blows the other way. `side` is where the coming or blowing gust goes. */
@@ -131,6 +141,8 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
     }
     case "spore":
       return sporeState(hazard, time) === "puff" && ballHits(climber, { x: hazard.x, h: hazard.h + SPORE.lift }, SPORE.radius) ? hazard : null;
+    case "bolt":
+      return boltState(hazard, time) === "strike" && boxHits(climber, hazard.x, BOLT.half, hazard.h, hazard.h + BOLT.length) ? hazard : null;
   }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { CLIMB_MAPS, GAP, stageTempo } from "@/features/games/climb/engine/climb-level";
-import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Platform } from "@/features/games/climb/engine/climb-physics";
+import { CLIMB_MAPS, flowAt, GAP, stageTempo, WATER, type ClimbMap } from "@/features/games/climb/engine/climb-level";
+import { CLIMB, createClimber, mirrored, platformX, stepClimber, STILL, type ClimbInput, type Flow, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 const still: ClimbInput = { left: false, right: false, jump: false };
 const ground: Platform = { x: 640, h: 0, half: 690 };
@@ -11,6 +11,21 @@ function jumpApex(fps: number) {
   let apex = 0;
   for (let i = 0; i < fps; i += 1) {
     stepClimber(climber, { ...still, jump: true }, [ground], i / fps, 1 / fps);
+    apex = Math.max(apex, climber.h);
+  }
+  return apex;
+}
+
+/** Highest point of a jump from the ground with a second jump at the top of the first. */
+function doubleApex(flow: Flow) {
+  const climber = createClimber(640);
+  let apex = 0;
+  let released = false;
+  for (let i = 0; i < 400 && (i === 0 || climber.standingOn === null); i += 1) {
+    // Let go once at the top, then press again.
+    const letGo: boolean = !released && climber.vh <= 0 && i > 0;
+    released = released || letGo;
+    stepClimber(climber, { ...still, jump: !letGo }, [ground], i / 60, 1 / 60, undefined, 0, flow);
     apex = Math.max(apex, climber.h);
   }
   return apex;
@@ -153,6 +168,51 @@ describe("stepClimber", () => {
 
   it("only the storm map has wind", () => {
     expect(Object.values(CLIMB_MAPS).filter((map) => map.wind).map((map) => map.id)).toEqual(["storm"]);
+  });
+
+  it("under water two jumps reach three ledges up but never four, and sinking is slow", () => {
+    expect(doubleApex(STILL)).toBeLessThan(3 * 130);
+    expect(doubleApex(WATER.sea)).toBeGreaterThan(3 * 130);
+    expect(doubleApex(WATER.sea)).toBeLessThan(4 * 130);
+    const climber = createClimber(640);
+    Object.assign(climber, { h: 5000, standingOn: null });
+    for (let i = 0; i < 120; i += 1) stepClimber(climber, still, [ground], i / 60, 1 / 60, undefined, 0, WATER.sea);
+    expect(climber.vh).toBe(-CLIMB.maxFall * WATER.sea.fall);
+  });
+
+  it("a jump inside falling water does not reach the next ledge", () => {
+    const apex = (flow: Flow) => {
+      const climber = createClimber(640);
+      let top = 0;
+      for (let i = 0; i < 60; i += 1) {
+        stepClimber(climber, { ...still, jump: true }, [ground], i / 60, 1 / 60, undefined, 0, flow);
+        top = Math.max(top, climber.h);
+      }
+      return top;
+    };
+    expect(apex(STILL)).toBeGreaterThan(130);
+    expect(apex(WATER.stream)).toBeLessThan(130);
+  });
+
+  it("bubbles take a climber off the ledge and carry them up at a steady speed", () => {
+    const climber = createClimber(640);
+    const lift: Flow = { ...WATER.sea, lift: WATER.bubble };
+    for (let i = 0; i < 60; i += 1) stepClimber(climber, still, [ground], i / 60, 1 / 60, undefined, 0, lift);
+    expect(climber.standingOn).toBeNull();
+    expect(climber.vh).toBe(WATER.bubble);
+    expect(climber.h).toBeGreaterThan(300);
+    expect(climber.h).toBeLessThan(WATER.bubble);
+  });
+
+  it("the water of a map acts only inside its columns", () => {
+    const column = { x: 500, half: 60, h: 100, top: 400 };
+    const base: ClimbMap = { id: "snow", path: [], side: [], hazards: [], hearts: [] };
+    expect(flowAt(base, 500, 200)).toBe(STILL);
+    expect(flowAt({ ...base, sunk: true }, 500, 200)).toBe(WATER.sea);
+    expect(flowAt({ ...base, streams: [column] }, 500, 200)).toBe(WATER.stream);
+    expect(flowAt({ ...base, streams: [column] }, 570, 200)).toBe(STILL);
+    expect(flowAt({ ...base, sunk: true, bubbles: [column] }, 540, 100).lift).toBe(WATER.bubble);
+    expect(flowAt({ ...base, sunk: true, bubbles: [column] }, 540, 400)).toBe(WATER.sea);
   });
 
   it("swaps left and right for a dizzy climber", () => {

@@ -20,6 +20,8 @@ type Skin = {
   dust: number;
   /** Pixels per second of the drifting dust. */
   wind: { down: number; side: number };
+  /** Rain: the drifting dust is drawn this many times longer than wide. */
+  streak?: number;
   /** Edge and core of the beam as "r,g,b"; `spray` adds flames or drops of these colours. */
   beam: { edge: string; core: string; spray?: number[] };
   /** The map's own "saw": a blade spins on a rail unless the map says otherwise (a bird, a piston). */

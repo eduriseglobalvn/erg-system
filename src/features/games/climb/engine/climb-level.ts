@@ -1,9 +1,12 @@
 import type { CrackTiming, Hazard } from "@/features/games/climb/engine/climb-hazards";
-import { CLIMB, type Platform } from "@/features/games/climb/engine/climb-physics";
+import { CLIMB, STILL, type Flow, type Platform } from "@/features/games/climb/engine/climb-physics";
 
 export type PlatformArt = "ground" | "ledge-wide" | "ledge-lamp" | "ledge-mid" | "ledge-small" | "ledge-crack" | "ledge-bounce" | "ledge-belt" | "bridge" | "summit";
 /** `cracks`: breaks shortly after somebody steps on it, then grows back. */
 export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
+
+/** A column of moving water, between the heights `h` and `top`. */
+export type Column = { x: number; half: number; h: number; top: number };
 
 export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory";
 
@@ -20,6 +23,12 @@ export type ClimbMap = {
   slippery?: boolean;
   /** Gusts push the climbers sideways. */
   wind?: boolean;
+  /** Under water: jumps go higher and everything sinks slowly. */
+  sunk?: boolean;
+  /** Falling water: whoever is in the air inside it is pressed down. */
+  streams?: readonly Column[];
+  /** Bubbles: whoever is inside is carried up, off a ledge too. */
+  bubbles?: readonly Column[];
   /** How long the cracked ledges of this map hold and stay away, when not the usual. */
   crack?: CrackTiming;
 };
@@ -31,7 +40,7 @@ const HALF: Record<PlatformArt, number> = { ground: 860, "ledge-wide": 180, "led
 /** Pixels per second of a conveyor: a third of a run. */
 const BELT = 140;
 
-const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
+const at = (art: PlatformArt, x: number, h: number, more?: Pick<LevelPlatform, "move" | "cracks" | "bouncy" | "belt" | "icy">): LevelPlatform => ({ art, x, h, half: HALF[art], ...more });
 
 /** 100 m of snow in switchbacks: right, left, right, left, right, then the summit. */
 const SNOW_MAP: ClimbMap = {
@@ -443,9 +452,23 @@ const widen = (map: ClimbMap): ClimbMap => ({
   side: map.side.map((platform) => ({ ...platform, x: widenX(platform.x) })),
   hazards: map.hazards.map(widenHazard),
   hearts: map.hearts.map((heart) => ({ ...heart, x: widenX(heart.x) })),
+  streams: map.streams?.map((column) => ({ ...column, x: widenX(column.x) })),
+  bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
 export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP) };
+
+/** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall doubles the pull: a jump inside it no longer reaches the next ledge. Bubbles rise a little slower than a run. */
+export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 2, fall: 1.2, lift: 0 }, bubble: 420 } as const;
+
+const inside = (columns: readonly Column[] | undefined, x: number, h: number) => columns?.some((column) => Math.abs(x - column.x) <= column.half && h >= column.h && h < column.top) ?? false;
+
+/** What the water of the map does to a climber at this spot. */
+export function flowAt(map: ClimbMap, x: number, h: number): Flow {
+  const around = map.sunk ? WATER.sea : STILL;
+  if (inside(map.bubbles, x, h)) return { ...around, lift: WATER.bubble };
+  return inside(map.streams, x, h) ? WATER.stream : around;
+}
 
 /** How much faster the obstacles move on each stage after the first, up to `max`. */
 export const STAGE_TEMPO = { step: 0.12, max: 1.6 } as const;

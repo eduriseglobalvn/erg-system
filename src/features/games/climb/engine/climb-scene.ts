@@ -1,8 +1,8 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { BEAM, beamState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
-import { PIXELS_PER_METER, stageTempo, WIDEN, widenX, type ClimbMap, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
+import { BEAM, beamState, BOLT, boltState, crackState, hazardEffect, hazardHit, icicleAt, logAt, outOfFences, sawAt, SPORE, sporeState, throwerAt, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
 import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
@@ -70,6 +70,12 @@ const LAND_POSE_SECONDS = 0.09;
 const FLIGHT = { seconds: 1.2, arc: 170 } as const;
 /** In a gust the drifting dust becomes streaks: this fast, this much longer. */
 const GUST = { speed: 1300, stretch: 7 } as const;
+/** A column of water is drawn in pieces of this height, a whole number of its picture: one tall strip would be too large a texture for a phone. */
+const COLUMN_PIECE = 600;
+/** Pixels per second the picture of falling water runs at. */
+const STREAM_SPEED = 900;
+/** The cog that drives a turning ledge: how far its axle is under the top, and its size. */
+const COG = { drop: 86, radius: 52 } as const;
 
 type Flake = { image: Phaser.GameObjects.Image; size: number; speed: number; drift: number };
 
@@ -190,6 +196,8 @@ export class ClimbScene extends Phaser.Scene {
     this.makeBeam();
     this.level.forEach((platform) => this.addPlatform(platform));
     this.map.hazards.forEach((hazard) => this.addHazard(hazard));
+    this.map.streams?.forEach((column) => this.addColumn("stream", column, -STREAM_SPEED));
+    this.map.bubbles?.forEach((column) => this.addColumn("bubbles", column, WATER.bubble));
     this.heartViews = this.map.hearts.map(({ x, h }) => this.prop("heart", x, h).setScale(ART_SCALE * 0.8));
     this.catapult = { body: this.prop("catapult", 0, 0).setScale(ART_SCALE * CATAPULT.scale), arm: this.prop("catapult-arm", 0, 0).setScale(ART_SCALE * CATAPULT.scale), direction: 1, firedFor: 0 };
 
@@ -362,7 +370,7 @@ export class ClimbScene extends Phaser.Scene {
     const mates = [...this.mates.values()];
     const input = this.readInput();
     const before = climber.h;
-    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0);
+    const events = stepClimber(climber, input, level, this.clock, dt, this.solid, this.map.wind ? windPush(this.hazardClock) : 0, flowAt(this.map, climber.x, climber.h));
     this.clock += dt;
     this.safe = Math.max(0, this.safe - dt);
     this.dizzy = Math.max(0, this.dizzy - dt);
@@ -725,7 +733,7 @@ export class ClimbScene extends Phaser.Scene {
       const left = this.viewX - SEEN.width / 2;
       image.x = Phaser.Math.Wrap(image.x + (drift + gust * GUST.speed * (0.5 + size * 4)) * dt, left - 20, left + SEEN.width + 20);
       image.y = Phaser.Math.Wrap(image.y + speed * dt, top - 20, top + SEEN.height + 20);
-      image.setScale(size * (gust ? GUST.stretch : 1), size);
+      image.setScale(size * (gust ? GUST.stretch : 1), size * (this.skin.streak ?? 1));
     }
     // Blinks while the gust is coming, stays while it blows.
     this.gustArrow
@@ -818,6 +826,19 @@ export class ClimbScene extends Phaser.Scene {
       });
       return;
     }
+    if (hazard.kind === "bolt") {
+      const mark = this.add.image(x, -h, "dot").setTint(0xfff3a0).setDepth(DEPTH.front);
+      const line = this.add.image(x, -h, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
+      const flash = this.prop("bolt", x, h).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        const state = boltState(hazard, this.hazardClock);
+        const pulse = 0.6 + 0.4 * Math.abs(Math.sin(this.clock * 18));
+        mark.setVisible(state !== "rest").setScale(state === "strike" ? 1.7 : pulse, 0.36);
+        line.setVisible(state === "warn").setAlpha(0.55 * pulse).setDisplaySize(9, BOLT.length);
+        flash.setVisible(state === "strike").setFlipX(Math.floor(this.clock * 20) % 2 === 0);
+      });
+      return;
+    }
     if (hazard.kind === "beam") {
       this.prop("beam", x, h);
       const beam = this.add.image(x, -h - BEAM.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
@@ -876,9 +897,25 @@ export class ClimbScene extends Phaser.Scene {
       this.hazardViews.push(() => {
         band.tilePositionX = (-speed * this.clock) / ART_SCALE;
       });
+      if ("cog" in this.skin.art) {
+        const { belt } = platform;
+        const cog = this.prop("cog", platform.x, platform.h - COG.drop).setDepth(DEPTH.ledge);
+        this.hazardViews.push(() => cog.setRotation((belt * this.clock) / COG.radius));
+      }
     }
     this.ledgeViews.push(body);
     if (platform.move) this.movers.push({ platform, parts });
+  }
+
+  /** Water that runs down (`speed` below zero) or up through a column, as fast as `speed` pixels per second. */
+  private addColumn(key: string, column: Column, speed: number) {
+    const { w } = this.skin.art[key];
+    for (let top = column.top; top > column.h; top -= COLUMN_PIECE) {
+      const piece = this.add.tileSprite(column.x, -top, w, Math.min(COLUMN_PIECE, top - column.h) / ART_SCALE, key).setOrigin(0.5, 0).setScale(ART_SCALE).setAlpha(0.8).setDepth(DEPTH.front);
+      this.hazardViews.push(() => {
+        piece.tilePositionY = (speed * this.clock) / ART_SCALE;
+      });
+    }
   }
 
   /** Hot core, coloured glow, fading out at the top. */
