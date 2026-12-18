@@ -12,10 +12,13 @@ export type Hazard =
   /** Laser, fire or water that shoots straight up from the spot. */
   | (Spot & { kind: "beam"; phase?: number })
   /** Snowman, statue... Only the ball hurts, not the one who throws it. */
-  | (Spot & { kind: "thrower"; facing: 1 | -1; phase?: number });
+  | (Spot & { kind: "thrower"; facing: 1 | -1; phase?: number })
+  /** Hangs at its spot, shakes, falls `drop` pixels, then grows back. */
+  | (Spot & { kind: "icicle"; drop: number; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
 export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
+export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
 const FENCE = { half: 46, height: 58 } as const;
 const SAW_RADIUS = 38;
 const BALL_RADIUS = 16;
@@ -45,6 +48,15 @@ export function throwerAt(thrower: Extract<Hazard, { kind: "thrower" }>, time: n
   if (t < 0) return { armed: true, ball: null };
   if (t > THROWER.ballSeconds) return { armed: false, ball: null };
   return { armed: false, ball: { x: thrower.x + thrower.facing * THROWER.speed * t, h: thrower.h + THROWER.handHeight + THROWER.lift * t - (THROWER.gravity * t * t) / 2 } };
+}
+
+/** `h` is the top of the icicle. Only a falling one hurts. */
+export function icicleAt(icicle: Extract<Hazard, { kind: "icicle" }>, time: number): { state: "hang" | "shake" | "fall" | "gone"; h: number } {
+  const fall = Math.sqrt((2 * icicle.drop) / ICICLE.gravity);
+  const t = cycle(time, ICICLE.hang + ICICLE.shake + fall + ICICLE.gone, icicle.phase);
+  if (t < ICICLE.hang + ICICLE.shake) return { state: t < ICICLE.hang ? "hang" : "shake", h: icicle.h };
+  const s = t - ICICLE.hang - ICICLE.shake;
+  return s < fall ? { state: "fall", h: icicle.h - (ICICLE.gravity * s * s) / 2 } : { state: "gone", h: icicle.h };
 }
 
 const FENCE_CLEAR = FENCE.half + BODY.half + 6;
@@ -85,6 +97,10 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
     case "thrower": {
       const { ball } = throwerAt(hazard, time);
       return ball && ballHits(climber, ball, BALL_RADIUS) ? ball : null;
+    }
+    case "icicle": {
+      const now = icicleAt(hazard, time);
+      return now.state === "fall" && boxHits(climber, hazard.x, ICICLE.half, now.h - ICICLE.length, now.h) ? hazard : null;
     }
   }
 }

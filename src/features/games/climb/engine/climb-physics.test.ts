@@ -87,6 +87,21 @@ describe("stepClimber", () => {
     }
   });
 
+  it("slides further on ice before it stops", () => {
+    const slide = (icy: boolean) => {
+      const ledge: Platform = { x: 640, h: 0, half: 690, icy };
+      const climber = createClimber(300);
+      for (let i = 0; i < 60; i += 1) stepClimber(climber, { ...still, right: true }, [ledge], i / 60, 1 / 60);
+      const from = climber.x;
+      for (let i = 60; i < 180; i += 1) stepClimber(climber, still, [ledge], i / 60, 1 / 60);
+      return climber.x - from;
+    };
+    expect(slide(false)).toBeLessThan(40);
+    expect(slide(true)).toBeGreaterThan(70);
+    expect(slide(true)).toBeLessThan(100);
+    expect(CLIMB_MAPS.ice.path.filter((ledge) => !ledge.icy).map((ledge) => ledge.art)).toEqual(["ground", "summit"]);
+  });
+
   it("speeds obstacles up on each stage, up to a cap", () => {
     expect(stageTempo(0)).toBe(1);
     expect(stageTempo(2)).toBeGreaterThan(stageTempo(1));

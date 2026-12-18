@@ -8,6 +8,8 @@ export type Platform = {
   half: number;
   /** Horizontal shuttle around `x`. */
   move?: { range: number; period: number };
+  /** Ice: speeding up, turning and stopping all take longer. */
+  icy?: boolean;
 };
 
 export type ClimbInput = { left: boolean; right: boolean; jump: boolean };
@@ -37,6 +39,8 @@ export const CLIMB = {
   edge: 40,
   runSpeed: 470,
   groundAccel: 4300,
+  /** On ice a full run slides on for about 85 px. */
+  iceAccel: 1300,
   airAccel: 2900,
   gravity: 2600,
   jumpSpeed: 1080,
@@ -74,7 +78,8 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   if (direction !== 0) climber.facing = direction > 0 ? 1 : -1;
 
   const wasStanding = climber.standingOn !== null;
-  climber.vx = approach(climber.vx, direction * CLIMB.runSpeed, (wasStanding ? CLIMB.groundAccel : CLIMB.airAccel) * dt);
+  const under = climber.standingOn === null ? null : platforms[climber.standingOn];
+  climber.vx = approach(climber.vx, direction * CLIMB.runSpeed, (under ? (under.icy ? CLIMB.iceAccel : CLIMB.groundAccel) : CLIMB.airAccel) * dt);
   if (climber.standingOn !== null) {
     const platform = platforms[climber.standingOn];
     climber.x += platformX(platform, now) - platformX(platform, time);

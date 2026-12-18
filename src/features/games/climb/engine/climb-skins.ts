@@ -1,6 +1,7 @@
 // Pictures and colours of each map. The rules never look in here.
 import desertArt from "@/features/games/climb/assets/desert/art.json";
 import forestArt from "@/features/games/climb/assets/forest/art.json";
+import iceArt from "@/features/games/climb/assets/ice/art.json";
 import sharedArt from "@/features/games/climb/assets/shared/art.json";
 import snowArt from "@/features/games/climb/assets/snow/art.json";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
@@ -23,6 +24,7 @@ export const SKINS: Record<MapId, Skin> = {
   snow: { art: { ...sharedArt, ...snowArt }, shadow: 0x2a3766, dust: 0xffffff, wind: { down: 1, side: -1 }, beam: { edge: "255,30,60", core: "255,240,240" } },
   desert: { art: { ...sharedArt, ...desertArt }, shadow: 0x6b3a24, dust: 0xffe2a6, wind: { down: 0.35, side: -4 }, beam: { edge: "255,96,0", core: "255,226,120", spray: [0xffd23f, 0xff8a1f, 0xff4a12] } },
   forest: { art: { ...sharedArt, ...forestArt }, shadow: 0x1f4a2a, dust: 0xeaf7a0, wind: { down: 0.3, side: -1.6 }, beam: { edge: "30,140,255", core: "240,252,255", spray: [0xffffff, 0x9be4ff, 0x4fc3f7] } },
+  ice: { art: { ...sharedArt, ...iceArt }, shadow: 0x1c2f6b, dust: 0xd8f4ff, wind: { down: 0.25, side: 0.4 }, beam: { edge: "60,200,255", core: "235,252,255", spray: [0xffffff, 0xa8ecff, 0x59b6f0] } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });

@@ -1,7 +1,7 @@
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 
-export const MAP_NAMES: Record<MapId, string> = { snow: "Núi tuyết", desert: "Sa mạc", forest: "Rừng" };
-const ORDER: readonly MapId[] = ["snow", "desert", "forest"];
+export const MAP_NAMES: Record<MapId, string> = { snow: "Núi tuyết", desert: "Sa mạc", forest: "Rừng", ice: "Hang băng" };
+const ORDER: readonly MapId[] = ["snow", "desert", "forest", "ice"];
 
 /** Every map is one stage of this height; the summit leads to the next stage and the meters add up. */
 export const STAGE_METERS = 100;
