@@ -226,6 +226,17 @@ it("lightning of the thunder map strikes only the ledge it is marked on, and no 
   for (let time = 0; time < 7; time += 0.05) expect(bolts.filter((bolt) => boltState(bolt, time) === "strike").length).toBeLessThan(2);
 });
 
+it("the webs of the web map are never two ledges in a row, and no spider drops into one", () => {
+  const { path, hazards } = CLIMB_MAPS.web;
+  const webs = path.map((ledge) => Boolean(ledge.sticky));
+  expect(webs.filter(Boolean)).toHaveLength(6);
+  expect(webs.some((web, i) => web && webs[i + 1])).toBe(false);
+  expect(path.filter((ledge) => ledge.sticky).every((ledge) => ledge.art === "ledge-web")).toBe(true);
+  const spiders = hazards.filter((hazard) => hazard.kind === "spider");
+  expect(spiders).toHaveLength(4);
+  for (const spider of spiders) expect(path.find((ledge) => ledge.h === spider.h - spider.drop - SPIDER.over && Math.abs(ledge.x - spider.x) < ledge.half)?.sticky, `spider at ${spider.h}`).toBeUndefined();
+});
+
 describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   const map = CLIMB_MAPS[id];
 
@@ -233,8 +244,8 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
     const ledges = [...map.path, ...map.side];
     for (const hazard of map.hazards) {
       if ("to" in hazard || hazard.kind === "log") continue;
-      // An icicle hangs over a ledge and its tip stops on it.
-      const h = hazard.kind === "icicle" ? hazard.h - hazard.drop - ICICLE.length : hazard.h;
+      // An icicle hangs over a ledge and its tip stops on it; a spider stops at the chest.
+      const h = hazard.kind === "icicle" ? hazard.h - hazard.drop - ICICLE.length : hazard.kind === "spider" ? hazard.h - hazard.drop - SPIDER.over : hazard.h;
       expect(ledges.some((ledge) => ledge.h === h && Math.abs(ledge.x - hazard.x) < ledge.half)).toBe(true);
     }
   });

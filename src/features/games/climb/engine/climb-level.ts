@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean; sno
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea" | "thunder" | "clock" | "web";
 
 export type ClimbMap = {
   id: MapId;
@@ -591,6 +591,52 @@ const CLOCK_MAP: ClimbMap = {
   ],
 };
 
+/** 100 m of spider cave in long diagonals: three ledges one way, then back. Every third ledge or so is covered in web that holds the feet, and spiders drop on their threads over the plain ones between. */
+const WEB_MAP: ClimbMap = {
+  id: "web",
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 860, 130),
+    at("ledge-web", 1080, 260, { sticky: true }),
+    at("ledge-lamp", 880, 390),
+    at("ledge-small", 660, 520),
+    at("ledge-web", 440, 650, { sticky: true }),
+    at("ledge-wide", 200, 780),
+    at("ledge-crack", 420, 910, { cracks: true }),
+    at("ledge-mid", 640, 1040),
+    at("ledge-web", 860, 1170, { sticky: true }),
+    at("ledge-lamp", 1090, 1300),
+    at("ledge-mid", 870, 1430),
+    at("bridge", 640, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-web", 420, 1690, { sticky: true }),
+    at("ledge-wide", 190, 1820),
+    at("ledge-web", 410, 1950, { sticky: true }),
+    at("ledge-small", 630, 2080),
+    at("ledge-crack", 850, 2210, { cracks: true }),
+    at("ledge-web", 1070, 2340, { sticky: true }),
+    at("summit", 620, 2500),
+  ],
+  side: [at("ledge-small", 80, 560), at("ledge-small", 1205, 1040), at("ledge-small", 80, 2110)],
+  // A spider hangs 200 px over its ledge and comes down to the chest: 390 + 45 + 200.
+  hazards: [
+    { kind: "spider", x: 880, h: 635, drop: 200 },
+    { kind: "thrower", x: 80, h: 560, facing: 1 },
+    { kind: "boulder", x: 138, h: 818, to: { x: 262, h: 818 }, period: 3.4 },
+    { kind: "spider", x: 640, h: 1285, drop: 200, phase: 1.2 },
+    { kind: "thrower", x: 1205, h: 1040, facing: -1, phase: 1.6 },
+    { kind: "fence", x: 1090, h: 1300 },
+    { kind: "beam", x: 870, h: 1430 },
+    { kind: "fence", x: 150, h: 1820 },
+    { kind: "spider", x: 240, h: 2065, drop: 200, phase: 2.4 },
+    { kind: "spider", x: 630, h: 2325, drop: 200, phase: 0.6 },
+    { kind: "thrower", x: 80, h: 2110, facing: 1 },
+  ],
+  hearts: [
+    { x: 420, h: 1080 },
+    { x: 850, h: 2380 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -651,7 +697,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP), thunder: widen(THUNDER_MAP), clock: widen(CLOCK_MAP), web: widen(WEB_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;
