@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 
-import type { LobbyData, RoomSummary } from "@/features/games/game-types";
+import type { GameTeam, LobbyData, RoomSummary } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { HackButton, HackScreen, Panel, formatNumber, toHandle } from "@/features/games/hack/ui/hack-ui";
 import { HostBar } from "@/features/games/teacher/host-bar";
@@ -14,6 +14,8 @@ const GROUP_SIZES = [0, 4, 5, 6];
 type LobbyViewProps = {
   room: RoomSummary | undefined;
   lobby: LobbyData | null;
+  /** Who is in which team; empty when everybody plays alone. */
+  teams: GameTeam[];
   teacherLabel: string;
   /** Where students type the code, shown under it. */
   joinUrl: string;
@@ -26,7 +28,7 @@ type LobbyViewProps = {
 };
 
 /** GV 2 · Phòng chờ (HTeacherLobby), while the room is LOBBY. */
-export function LobbyView({ room, lobby, teacherLabel, joinUrl, busy, groupSize, onGroupSize, onStart, onChangeQuestions }: LobbyViewProps) {
+export function LobbyView({ room, lobby, teams, teacherLabel, joinUrl, busy, groupSize, onGroupSize, onStart, onChangeQuestions }: LobbyViewProps) {
   const players = lobby?.players ?? [];
   const count = lobby?.count ?? room?.playerCount ?? 0;
   const classSize = Math.max(lobby?.classSize ?? 0, count);
@@ -66,12 +68,23 @@ export function LobbyView({ room, lobby, teacherLabel, joinUrl, busy, groupSize,
               <Box sx={{ fontSize: hk.fs[14], color: c.yellow, textAlign: "right" }}>chưa vào: {missingNames}{missing.length > MISSING_SHOWN ? ` +${missing.length - MISSING_SHOWN}` : ""}</Box>
             ) : waiting > 0 ? <Box sx={{ fontSize: hk.fs[13], color: c.dim }}>còn chờ {waiting} máy</Box> : null}
           </Box>
+          {groupSize > 0 && teams.length > 0 ? (
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "10px", fontSize: hk.fs[14], fontWeight: hk.font.weightBold }}>
+              {teams.map((team) => (
+                <Box key={team.no} sx={{ border: `1px solid ${c.border}`, bgcolor: c.panel, borderRadius: `${hk.radius.panel}px`, padding: "12px", display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
+                  <Box sx={{ color: c.cyan, fontSize: hk.fs[12] }}>ĐỘI {team.no} · {team.members.length}</Box>
+                  {team.members.map((member) => <Box key={member.playerId} sx={{ overflowWrap: "anywhere", color: member.online ? undefined : c.dim }}>{toHandle(member.displayName)}</Box>)}
+                </Box>
+              ))}
+            </Box>
+          ) : (
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "10px", fontSize: hk.fs[14], fontWeight: hk.font.weightBold }}>
             {shown.map((player) => (
               <Box key={player.playerId} sx={{ border: `1px solid ${c.border}`, bgcolor: c.panel, borderRadius: `${hk.radius.panel}px`, padding: "12px", overflowWrap: "anywhere" }}>{toHandle(player.displayName)}</Box>
             ))}
             {hidden > 0 ? <Box sx={{ border: `1px dashed ${c.border}`, borderRadius: `${hk.radius.panel}px`, padding: "12px", color: c.dim }}>+{hidden} máy khác</Box> : null}
           </Box>
+          )}
           <Box sx={{ marginTop: "auto", display: "flex", alignItems: "center", gap: "16px" }}>
             <Box sx={{ flex: 1, color: c.dim, fontSize: hk.fs[13], lineHeight: 1.7 }}>
               {room?.rules.allowLateJoin ? "Học sinh vào muộn vẫn tham gia được, bắt đầu từ nhiệm vụ 1." : "Phòng khóa cửa sau khi bắt đầu."}

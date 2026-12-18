@@ -69,7 +69,7 @@ export function HostRoomView({ state, room, teacherLabel, joinUrl, send, onExit,
   return (
     <>
       {screen === "LOBBY" ? (
-        <LobbyView room={room} lobby={state.lobby} teacherLabel={teacherLabel} joinUrl={joinUrl} busy={busy}
+        <LobbyView room={room} lobby={state.lobby} teams={state.teams} teacherLabel={teacherLabel} joinUrl={joinUrl} busy={busy}
           groupSize={state.settings?.groupSize ?? 0}
           onGroupSize={(size) => { if (!send({ type: "host.settings", data: { mode: size > 0 ? "TEAM" : "SOLO", groupSize: size, minutes: state.settings?.minutes ?? room?.durationMinutes ?? 10, options: {} } })) toast.error("Mất kết nối, thử lại sau ít giây."); }}
           onStart={() => command("host.start")} onChangeQuestions={() => setConfirm("cancel")} />
