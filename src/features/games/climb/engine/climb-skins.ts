@@ -5,6 +5,7 @@ import factoryArt from "@/features/games/climb/assets/factory/art.json";
 import forestArt from "@/features/games/climb/assets/forest/art.json";
 import iceArt from "@/features/games/climb/assets/ice/art.json";
 import mushroomArt from "@/features/games/climb/assets/mushroom/art.json";
+import seaArt from "@/features/games/climb/assets/sea/art.json";
 import sharedArt from "@/features/games/climb/assets/shared/art.json";
 import snowArt from "@/features/games/climb/assets/snow/art.json";
 import stormArt from "@/features/games/climb/assets/storm/art.json";
@@ -39,6 +40,7 @@ export const SKINS: Record<MapId, Skin> = {
   mushroom: { art: { ...sharedArt, ...mushroomArt }, shadow: 0x1a2a5a, dust: 0x9fffe0, wind: { down: -0.2, side: 0.5 }, beam: { edge: "60,255,200", core: "235,255,245", spray: [0xffffff, 0x9fffe0, 0x4fe0c0] } },
   factory: { art: { ...sharedArt, ...factoryArt }, shadow: 0x1c2440, dust: 0xffe9b0, wind: { down: 0.2, side: 0.3 }, beam: { edge: "170,215,255", core: "255,255,255", spray: [0xffffff, 0xdfeeff, 0xb8d4f5] }, saw: { spins: false, rail: true } },
   waterfall: { art: { ...sharedArt, ...waterfallArt }, shadow: 0x1f4a3a, dust: 0xe6fbff, wind: { down: 1.3, side: -0.3 }, beam: { edge: "30,140,255", core: "240,252,255", spray: [0xffffff, 0x9be4ff, 0x4fc3f7] } },
+  sea: { art: { ...sharedArt, ...seaArt }, shadow: 0x10305a, dust: 0xcfefff, wind: { down: -0.5, side: 0.2 }, beam: { edge: "90,230,255", core: "240,255,255", spray: [0xffffff, 0xbff3ff, 0x7fdcef] }, saw: { spins: false, rail: false } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });

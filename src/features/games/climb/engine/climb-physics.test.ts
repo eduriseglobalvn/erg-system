@@ -46,7 +46,8 @@ function reaches(map: ClimbMap, i: number, lead: number, again: number): boolean
     else if (jumps === 1 && climber.vh <= again) jump = false;
     if (jump && !climber.jumpHeld) jumps += 1;
     stepClimber(climber, { left: !over && side < 0, right: !over && side > 0, jump }, map.path, frame / 60, 1 / 60, undefined, 0, flowAt(map, climber.x, climber.h));
-    if (climber.standingOn === i) return true;
+    // Bubbles may carry past the ledge: further up counts too.
+    if (climber.standingOn !== null && climber.standingOn >= i) return true;
   }
   return false;
 }
@@ -250,6 +251,19 @@ describe("stepClimber", () => {
     for (const stream of streams!) for (const ledge of path.slice(1)) expect(Math.abs(ledge.x - stream.x), `ledge at ${ledge.h}`).toBeGreaterThan(ledge.half + stream.half);
     for (const banks of crossings) expect(banks.filter((ledge) => ledge.icy)).toHaveLength(1);
     expect(path.filter((ledge) => ledge.icy).every((ledge) => ledge.art === "ledge-moss")).toBe(true);
+  });
+
+  it("each column of bubbles of the sea map starts on a ledge and sets the climber down two ledges higher", () => {
+    const map = CLIMB_MAPS.sea;
+    for (const column of map.bubbles!) {
+      const base = map.path.findIndex((ledge) => ledge.h === column.h && Math.abs(ledge.x - column.x) + column.half <= ledge.half + CLIMB.footReach);
+      expect(base, `column at ${column.h}`).toBeGreaterThan(0);
+      const climber = createClimber(column.x);
+      Object.assign(climber, { h: column.h, standingOn: base });
+      for (let i = 0; i < 180; i += 1) stepClimber(climber, still, map.path, i / 60, 1 / 60, undefined, 0, flowAt(map, climber.x, climber.h));
+      expect(climber.standingOn).not.toBeNull();
+      expect(map.path[climber.standingOn!].h).toBe(column.h + 2 * 130);
+    }
   });
 
   it("swaps left and right for a dizzy climber", () => {

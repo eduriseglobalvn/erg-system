@@ -8,7 +8,7 @@ export type LevelPlatform = Platform & { art: PlatformArt; cracks?: boolean };
 /** A column of moving water, between the heights `h` and `top`. */
 export type Column = { x: number; half: number; h: number; top: number };
 
-export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall";
+export type MapId = "snow" | "desert" | "forest" | "ice" | "storm" | "cloud" | "mushroom" | "factory" | "waterfall" | "sea";
 
 export type ClimbMap = {
   id: MapId;
@@ -449,6 +449,56 @@ const WATERFALL_MAP: ClimbMap = {
   ],
 };
 
+/** A column of bubbles from the ledge at `h` to just under the ledge `rise` higher: whoever steps in comes out standing on that one. */
+const lift = (x: number, h: number, rise: number): Column => ({ x, half: 40, h, top: h + rise - 10 });
+
+/** 100 m of sea floor in a funnel: wide swings at the bottom that narrow towards the top. Everything is lighter under water, and at three turns a column of bubbles carries past the far ledge. Jellyfish drift across the way. */
+const SEA_MAP: ClimbMap = {
+  id: "sea",
+  sunk: true,
+  bubbles: [lift(895, 130, 260), lift(800, 1170, 260), lift(680, 2080, 260)],
+  path: [
+    at("ground", 640, 0),
+    at("ledge-mid", 880, 130),
+    at("ledge-lamp", 1120, 260),
+    at("ledge-small", 900, 390),
+    at("ledge-mid", 660, 520),
+    at("ledge-crack", 420, 650, { cracks: true }),
+    at("ledge-wide", 170, 780),
+    at("ledge-small", 380, 910),
+    at("ledge-mid", 600, 1040),
+    at("ledge-small", 820, 1170),
+    at("ledge-lamp", 1000, 1300),
+    at("ledge-mid", 780, 1430),
+    at("bridge", 540, 1560, { move: { range: 50, period: 5 } }),
+    at("ledge-wide", 300, 1690),
+    at("ledge-crack", 590, 1820, { cracks: true }),
+    at("ledge-mid", 880, 1950),
+    at("ledge-small", 660, 2080),
+    at("ledge-lamp", 440, 2210),
+    at("ledge-mid", 700, 2340),
+    at("summit", 640, 2500),
+  ],
+  side: [at("ledge-small", 300, 420), at("ledge-small", 1100, 1500), at("ledge-small", 150, 2150)],
+  hazards: [
+    { kind: "fence", x: 1120, h: 260 },
+    { kind: "thrower", x: 300, h: 420, facing: 1 },
+    { kind: "saw", x: 540, h: 560, to: { x: 540, h: 800 }, period: 3.8 },
+    { kind: "beam", x: 200, h: 780 },
+    { kind: "saw", x: 710, h: 1080, to: { x: 710, h: 1320 }, period: 3.4 },
+    { kind: "fence", x: 1000, h: 1300 },
+    { kind: "thrower", x: 1100, h: 1500, facing: -1, phase: 1.6 },
+    { kind: "fence", x: 330, h: 1690 },
+    { kind: "saw", x: 735, h: 1860, to: { x: 735, h: 2090 }, period: 3 },
+    { kind: "beam", x: 880, h: 1950, phase: 1 },
+    { kind: "thrower", x: 150, h: 2150, facing: 1 },
+  ],
+  hearts: [
+    { x: 170, h: 950 },
+    { x: 300, h: 1860 },
+  ],
+};
+
 /** The maps were drawn for a 1280 px wide world; spread them across the wider one, keeping each piece the same size. */
 export const WIDEN = CLIMB.worldWidth / 1280;
 export const widenX = (x: number) => CLIMB.worldWidth / 2 + (x - 640) * WIDEN;
@@ -509,7 +559,7 @@ const widen = (map: ClimbMap): ClimbMap => ({
   bubbles: map.bubbles?.map((column) => ({ ...column, x: widenX(column.x) })),
 });
 
-export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP) };
+export const CLIMB_MAPS: Record<MapId, ClimbMap> = { snow: widen(SNOW_MAP), desert: widen(DESERT_MAP), forest: widen(FOREST_MAP), ice: widen(ICE_MAP), storm: widen(STORM_MAP), cloud: widen(CLOUD_MAP), mushroom: widen(MUSHROOM_MAP), factory: widen(FACTORY_MAP), waterfall: widen(WATERFALL_MAP), sea: widen(SEA_MAP) };
 
 /** Under water a jump is a third higher (two jumps reach three ledges up, never four) and sinking is slow. A waterfall nearly doubles the pull: a jump inside it no longer reaches the next ledge, and a jump through it needs the second jump on the far side. Bubbles rise a little slower than a run. */
 export const WATER = { sea: { gravity: 0.75, fall: 0.4, lift: 0 }, stream: { gravity: 1.9, fall: 1.2, lift: 0 }, bubble: 420 } as const;
