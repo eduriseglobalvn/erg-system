@@ -3,5 +3,5 @@ import { expect, it } from "vitest";
 import { stageMap } from "@/features/games/climb/ui/map-names";
 
 it("walks through every map and starts over", () => {
-  expect([0, 1, 2, 3, 4, 5, 6].map((stage) => stageMap("desert", stage))).toEqual(["desert", "forest", "ice", "storm", "cloud", "snow", "desert"]);
+  expect([0, 1, 2, 3, 4, 5, 6, 7].map((stage) => stageMap("desert", stage))).toEqual(["desert", "forest", "ice", "storm", "cloud", "mushroom", "snow", "desert"]);
 });
