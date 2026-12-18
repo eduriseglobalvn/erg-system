@@ -2,6 +2,7 @@
 import castleArt from "@/features/games/climb/assets/castle/art.json";
 import clockArt from "@/features/games/climb/assets/clock/art.json";
 import cloudArt from "@/features/games/climb/assets/cloud/art.json";
+import darkArt from "@/features/games/climb/assets/dark/art.json";
 import desertArt from "@/features/games/climb/assets/desert/art.json";
 import factoryArt from "@/features/games/climb/assets/factory/art.json";
 import forestArt from "@/features/games/climb/assets/forest/art.json";
@@ -14,6 +15,7 @@ import snowArt from "@/features/games/climb/assets/snow/art.json";
 import stormArt from "@/features/games/climb/assets/storm/art.json";
 import swampArt from "@/features/games/climb/assets/swamp/art.json";
 import thunderArt from "@/features/games/climb/assets/thunder/art.json";
+import volcanoArt from "@/features/games/climb/assets/volcano/art.json";
 import waterfallArt from "@/features/games/climb/assets/waterfall/art.json";
 import webArt from "@/features/games/climb/assets/web/art.json";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
@@ -53,6 +55,8 @@ export const SKINS: Record<MapId, Skin> = {
   swamp: { art: { ...sharedArt, ...swampArt }, shadow: 0x1c2a14, dust: 0xd9c890, wind: { down: -0.15, side: 0.3 }, beam: { edge: "150,255,120", core: "245,255,220", spray: [0xffffff, 0xd8ff9a, 0x8fe060] }, saw: { spins: false, rail: false } },
   pyramid: { art: { ...sharedArt, ...pyramidArt }, shadow: 0x3a2412, dust: 0xffe0a0, wind: { down: 0.6, side: 0.1 }, beam: { edge: "255,96,0", core: "255,226,120", spray: [0xffd23f, 0xff8a1f, 0xff4a12] } },
   castle: { art: { ...sharedArt, ...castleArt }, shadow: 0x14122a, dust: 0xcfe0ff, wind: { down: 0.15, side: -0.3 }, beam: { edge: "90,255,220", core: "240,255,250", spray: [0xffffff, 0xbffff0, 0x6fe8d0] } },
+  volcano: { art: { ...sharedArt, ...volcanoArt }, shadow: 0x2a0a06, dust: 0xffb060, wind: { down: -0.6, side: 0.2 }, beam: { edge: "255,120,30", core: "255,240,200", spray: [0xfff0a0, 0xffa040, 0xff5a1a] } },
+  dark: { art: { ...sharedArt, ...darkArt }, shadow: 0x05060c, dust: 0x9fdcff, wind: { down: 0.1, side: 0.1 }, beam: { edge: "120,220,255", core: "240,250,255" }, saw: { spins: false, rail: false } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });

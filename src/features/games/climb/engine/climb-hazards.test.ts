@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ARROW, arrowAt, arrowFrom, arrowHit, crackState, FADE, fadeState, GHOST, ghostShown, hazardEffect, hazardHit, MUD, mudAt, outOfFences, SINK, sinkStep, SPIDER, spiderAt, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { ARROW, arrowAt, LAVA, lavaBack, lavaLevel, lavaStart, LIGHT, lightRadius, touches, arrowFrom, arrowHit, crackState, FADE, fadeState, GHOST, ghostShown, hazardEffect, hazardHit, MUD, mudAt, outOfFences, SINK, sinkStep, SPIDER, spiderAt, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { CLIMB } from "@/features/games/climb/engine/climb-physics";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
@@ -204,6 +204,36 @@ describe("climb hazards", () => {
     for (let time = 0; time < cycle; time += 0.05) expect(fadeState(0, time) === "gone" && fadeState(cycle / 2, time) !== "solid", `at ${time}`).toBe(false);
   });
 
+  it("lava waits, rises steadily, stops two ledges under the summit, and drops back under a climber it let go", () => {
+    const lava = lavaStart(100);
+    expect([100, 100 + LAVA.grace].map((clock) => lavaLevel(lava, clock, 2500))).toEqual([LAVA.start, LAVA.start]);
+    expect(lavaLevel(lava, 100 + LAVA.grace + 10, 2500)).toBe(LAVA.start + 10 * LAVA.speed);
+    expect(lavaLevel(lava, 5000, 2500)).toBe(2500 - LAVA.below);
+    // A normal climb is a ledge (130 px) in three seconds: more than twice as fast.
+    expect(LAVA.speed).toBeLessThan(130 / 3 / 2);
+
+    const letGo = lavaBack(lava, 150, 2500, 900);
+    expect(lavaLevel(letGo, 150, 2500)).toBe(900 - LAVA.back);
+    expect(lavaLevel(letGo, 160, 2500)).toBe(900 - LAVA.back + 10 * LAVA.speed);
+    // Far above the lava nothing changes, and a round inside the grace does not end it.
+    expect(lavaLevel(lavaBack(lava, 150, 2500, 2400), 150, 2500)).toBe(lavaLevel(lava, 150, 2500));
+    expect(lavaLevel(lavaBack(lava, 101, 2500, 600), 100 + LAVA.grace, 2500)).toBe(LAVA.start);
+  });
+
+  it("the light is small, widens right after a crystal, holds five seconds and eases back", () => {
+    expect(lightRadius(undefined)).toBe(LIGHT.radius);
+    expect(lightRadius(0)).toBe(LIGHT.radius);
+    expect([LIGHT.grow, 2, LIGHT.seconds].map(lightRadius)).toEqual([LIGHT.wide, LIGHT.wide, LIGHT.wide]);
+    expect(lightRadius(LIGHT.seconds + LIGHT.back / 2)).toBeCloseTo((LIGHT.radius + LIGHT.wide) / 2);
+    expect(lightRadius(LIGHT.seconds + LIGHT.back)).toBe(LIGHT.radius);
+  });
+
+  it("a crystal or a heart is touched by walking or jumping through it, not from a ledge away", () => {
+    expect(touches({ x: 500, h: 100 }, { x: 540, h: 170 })).toBe(true);
+    expect(touches({ x: 500, h: 100 }, { x: 500, h: 300 })).toBe(false);
+    expect(touches({ x: 500, h: 100 }, { x: 600, h: 170 })).toBe(false);
+  });
+
   it("the wind warns, blows, rests, and then blows the other way", () => {
     const period = WIND.calm + WIND.warn + WIND.gust;
     expect(windAt(1)).toEqual({ state: "calm", side: 1 });
@@ -294,7 +324,7 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
   });
 
   it("has a picture for everything on it", () => {
-    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : []), ...(map.path.some((ledge) => ledge.snowy) ? ["snow-load"] : []), ...(map.path.some((ledge) => ledge.arrow) ? ["slot", "arrow"] : [])];
+    const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : []), ...(map.path.some((ledge) => ledge.snowy) ? ["snow-load"] : []), ...(map.path.some((ledge) => ledge.arrow) ? ["slot", "arrow"] : []), ...(map.lava ? ["lava"] : []), ...(map.crystals ? ["crystal"] : [])];
     for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[], extras as never[])) {
       expect(SKINS[id].art[key], key).toBeDefined();
       expect(artUrl(id, key)).toContain(key);
