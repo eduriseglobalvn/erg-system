@@ -17,6 +17,7 @@ import type { GameSource, GameType, RoomRules } from "@/features/games/game-type
 import { GAMES } from "@/features/games/teacher/game-catalog";
 import { darkOutlineSx, stageSx } from "@/features/games/teacher/picker-step";
 import { QuestionKinds } from "@/features/games/teacher/question-kinds";
+import { MinutesInput } from "@/features/games/teacher/minutes-input";
 import { clampDuration, DURATION_MAX, DURATION_MIN, type RoomSettings } from "@/features/games/teacher/room-settings";
 
 type SettingsStepProps = {
@@ -95,11 +96,11 @@ export function SettingsStep({ game, settings, classes, source, problem, failure
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               <ErgIconButton label="Giảm 1 phút" onClick={() => set("durationMinutes", clampDuration(settings.durationMinutes - 1))} disabled={settings.durationMinutes <= DURATION_MIN}><RemoveIcon /></ErgIconButton>
               <Box sx={{ flex: 1, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 1.5, py: 1.25 }}>
-                <Typography component="span" variant="h6" aria-live="polite">{settings.durationMinutes} phút</Typography>
+                <MinutesInput variant="h6" value={settings.durationMinutes} onChange={(minutes) => set("durationMinutes", minutes)} />
               </Box>
               <ErgIconButton label="Tăng 1 phút" onClick={() => set("durationMinutes", clampDuration(settings.durationMinutes + 1))} disabled={settings.durationMinutes >= DURATION_MAX}><AddIcon /></ErgIconButton>
             </Box>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>Từ {DURATION_MIN} đến {DURATION_MAX} phút.</Typography>
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>Bấm vào số để gõ. Từ {DURATION_MIN} đến {DURATION_MAX} phút.</Typography>
           </Box>
           <Box>
             <Label>Lớp chơi</Label>
