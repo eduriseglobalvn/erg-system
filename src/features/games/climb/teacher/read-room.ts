@@ -1,6 +1,7 @@
 // The room as the server tells it, turned into what the teacher's screens show.
 import { firstMap } from "@/features/games/climb/student/climb-run";
-import { MODES, type ClimbMode, type ClimberStatus, type ClimbRoom, type RoomClimber } from "@/features/games/climb/teacher/climb-room";
+import { MODES, type ClimbMode, type ClimberStatus, type RoomClimber } from "@/features/games/teacher/host/host-room";
+import type { ClimbRoom } from "@/features/games/climb/teacher/climb-room";
 import type { PlayerProgress, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 

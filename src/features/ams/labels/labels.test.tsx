@@ -14,8 +14,16 @@ const api = vi.hoisted(() => ({
   listRooms: vi.fn(),
   listCategories: vi.fn(),
   onboardAssets: vi.fn(),
+  createBlankLabels: vi.fn(),
 }));
 
+const qr = vi.hoisted(() => ({ values: [] as string[] }));
+vi.mock("@/features/ams/labels/ams-qr-code", () => ({
+  AmsQrCode: ({ value }: { value: string }) => {
+    qr.values.push(value);
+    return <svg />;
+  },
+}));
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
 vi.mock("@/features/ams/hooks/use-ams-access", () => ({
   useAmsAccess: () => ({ role: "manager", canSeeCost: access.canSeeCost, canManage: true, canDelete: false, canAdmin: false }),
@@ -55,6 +63,7 @@ beforeEach(() => {
   api.listRooms.mockResolvedValue([]);
   api.listCategories.mockResolvedValue([{ id: "cat-pc", code: "PC", name: "Máy tính để bàn", depreciationMonths: 36 }]);
   api.onboardAssets.mockResolvedValue(undefined);
+  api.createBlankLabels.mockImplementation(async (n: number) => ({ batchCode: "NHAN-2026-001", tokens: Array.from({ length: n }, (_, i) => `blank-${i}`) }));
 });
 
 describe("QrLabelsView", () => {
@@ -71,6 +80,34 @@ describe("QrLabelsView", () => {
     api.listPrintJobs.mockResolvedValue([]);
     renderUi(<QrLabelsView />);
     expect(await screen.findByText("Chưa có lượt in nào")).toBeTruthy();
+  });
+});
+
+describe("blank labels", () => {
+  it("prints requested number of blank labels", async () => {
+    const { container } = renderUi(<QrLabelsView />);
+    fireEvent.click(await screen.findByRole("button", { name: "In tem trắng" }));
+    expect((await screen.findByLabelText("Số tem") as HTMLInputElement).value).toBe("24");
+    fireEvent.click(screen.getByRole("button", { name: "Tạo tem" }));
+    await waitFor(() => expect(api.createBlankLabels).toHaveBeenCalledWith(24));
+    expect(await screen.findAllByText("NHAN-2026-001")).toHaveLength(24);
+    expect(container.querySelectorAll(".ams-print-area svg")).toHaveLength(24);
+  });
+
+  it("blocks counts outside 1-500", async () => {
+    renderUi(<QrLabelsView />);
+    fireEvent.click(await screen.findByRole("button", { name: "In tem trắng" }));
+    fireEvent.change(await screen.findByLabelText("Số tem"), { target: { value: "501" } });
+    expect((screen.getByRole("button", { name: "Tạo tem" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("asset labels", () => {
+  it("encode the scan url", async () => {
+    const { container } = renderUi(<QrLabelsView />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Chọn ERG-PC-0001" }));
+    await waitFor(() => expect(container.querySelector(".ams-print-area svg")).toBeTruthy());
+    expect(qr.values).toContain("https://ams.erg.edu.vn/t/tok1");
   });
 });
 

@@ -31,7 +31,7 @@ const LP_RULES = [
   ["Nộp đúng hạn", "nộp trước hạn của bài", "+20"],
   ["Làm nhanh", "đúng từ 80% và xong sớm hơn thời gian dự kiến (thời gian làm bài, hoặc 1 phút/câu); càng sớm càng nhiều", "0 … +30"],
   ["Nhân theo bậc", `XP được cộng nhân theo bậc đang có: ${tierList((tier) => `×${formatViNumber(TIER_XP_PCT[tier] / 100)}`)} · Cao thủ ×2. XP bị trừ không nhân`, "×1 … ×2"],
-  ["Làm lại", "lần 2 được 80%, từ lần 3 trở đi được 70% XP của lần nộp đó; điểm phải cao hơn lần tốt nhất mới được cộng", "80% / 70%"],
+  ["Làm lại", "lần 2 được 80%, từ lần 3 trở đi được 70% XP của lần nộp đó; lần làm lại đầu tiên mỗi ngày luôn được cộng, các lần sau trong ngày phải cao điểm hơn", "80% / 70%"],
   ["Tự ôn", "bằng một bài mới nộp đúng hạn, nhân tỉ lệ câu đúng; làm lại cùng một phần tính như trên (80%, rồi 70%). Lần đầu trong ngày luôn được cộng, làm lại trong ngày phải cao điểm hơn. Tối đa 1.000 XP/ngày", "0 … +150"],
   ["Nộp trễ", "nộp trong 15 phút sau hạn", "−40"],
   ["Nộp vội", "làm quá nhanh (dưới 30% thời gian, hoặc dưới 15 giây/câu khi không giới hạn giờ) và dưới 8 điểm", "−20"],

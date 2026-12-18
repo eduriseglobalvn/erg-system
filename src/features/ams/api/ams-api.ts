@@ -2,10 +2,12 @@ import type {
   AmsActivityEntry,
   AmsActivityLogFilter,
   AmsAsset,
+  AmsAssetFromLabelInput,
   AmsAssetEvent,
   AmsAuditRound,
   AmsAuditRoundInput,
   AmsAuditScanInput,
+  AmsBlankLabelBatch,
   AmsBulkUpdateInput,
   AmsCaptureSession,
   AmsCategory,
@@ -16,6 +18,7 @@ import type {
   AmsDashboard,
   AmsDepreciation,
   AmsIncident,
+  AmsLabelLookup,
   AmsLot,
   AmsMinutes,
   AmsMovement,
@@ -25,6 +28,7 @@ import type {
   AmsPage,
   AmsPairLabelInput,
   AmsPrintJob,
+  AmsPublicAsset,
   AmsReportIncidentInput,
   AmsRoleUser,
   AmsRoom,
@@ -117,6 +121,15 @@ export const amsApi = {
       (fx) => need(fx.amsAssets.find((a) => a.qrToken === token || a.code === token), "tài sản theo mã QR"),
       () => client().request(ams.qr(token)),
     ),
+  /** No sign-in: the public view of a linked label. */
+  publicByToken: (token: string): Promise<AmsPublicAsset> =>
+    run(
+      (fx) => {
+        const a = need(fx.amsAssets.find((x) => x.qrToken === token), "thiết bị");
+        return { code: a.code, model: a.model, categoryName: a.categoryName ?? "", schoolName: a.schoolName, status: a.status };
+      },
+      () => createApiClient({ portal: "lms", auth: "public" }).request(ams.publicQr(token)),
+    ),
   listCategories: (): Promise<AmsCategory[]> => run((fx) => fx.amsCategories, () => client().request(ams.categories)),
   listSchools: (): Promise<AmsSchool[]> => run((fx) => fx.amsSchools, () => client().request(ams.schools)),
   getSchool: (id: string): Promise<AmsSchool> =>
@@ -185,6 +198,25 @@ export const amsApi = {
       () => client().request(ams.incident(id), { method: "PATCH", body: json(patch) }),
     ),
   pairLabel: (input: AmsPairLabelInput): Promise<void> => run(() => undefined, () => post(ams.labelPair, input)),
+  createBlankLabels: (count: number): Promise<AmsBlankLabelBatch> =>
+    run(
+      () => ({ batchCode: "NHAN-2026-001", tokens: Array.from({ length: count }, (_, i) => `blank${String(i + 1).padStart(17, "A")}`) }),
+      () => post(ams.labelsBlank, { count }),
+    ),
+  lookupLabel: (token: string): Promise<AmsLabelLookup> =>
+    run(
+      (fx) => {
+        const asset = fx.amsAssets.find((a) => a.qrToken === token);
+        if (asset) return { state: "linked" as const, assetId: asset.id, assetCode: asset.code };
+        return { state: token.startsWith("blank") ? ("blank" as const) : ("unknown" as const), assetId: null, assetCode: null };
+      },
+      () => client().request(ams.label(token)),
+    ),
+  createAssetFromLabel: (token: string, input: AmsAssetFromLabelInput): Promise<AmsAsset> =>
+    run(
+      (fx) => ({ ...fx.amsAssets[0], id: "asset-new", qrToken: token, model: input.model, serial: input.serial, accessories: input.accessories }),
+      () => post(ams.labelAsset(token), input),
+    ),
   recordAuditScan: (input: AmsAuditScanInput): Promise<AmsAuditRound> =>
     run((fx) => fx.amsAuditRounds[0], () => post(ams.auditScan, input)),
   onboardAssets: (input: AmsOnboardInput): Promise<AmsOnboardResult> =>

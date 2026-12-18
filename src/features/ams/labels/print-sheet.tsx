@@ -3,11 +3,12 @@ import GlobalStyles from "@mui/material/GlobalStyles";
 import Typography from "@mui/material/Typography";
 
 import { AmsQrCode } from "@/features/ams/labels/ams-qr-code";
+import { labelUrl } from "@/features/ams/labels/label-token";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { radius, font } = ergEnterpriseTokens;
 
-/** `qrToken` is what the QR encodes: the in-app scanner looks assets up by it. */
+/** The QR encodes the scan URL of `qrToken`, so a plain phone camera opens the app. */
 export type LabelCell = { kind: "label"; code: string; hint: string; qrToken: string } | { kind: "separator"; text: string };
 
 // Hide the app chrome when printing; only the sheet stays visible.
@@ -39,7 +40,7 @@ export function PrintSheet({ cells }: { cells: LabelCell[] }) {
             </Typography>
           ) : (
             <Box key={i} sx={{ alignItems: "center", border: "1px dashed", borderColor: "text.disabled", borderRadius: `${radius.control / 2}px`, display: "flex", gap: 0.75, minWidth: 0, p: 0.75 }}>
-              <AmsQrCode size={48} value={cell.qrToken} />
+              <AmsQrCode size={48} value={labelUrl(cell.qrToken)} />
               <Box sx={{ minWidth: 0 }}>
                 <Typography noWrap sx={{ fontFamily: font.mono }} title={cell.code} variant="caption">{cell.code}</Typography>
                 <Typography color="text.secondary" noWrap sx={{ display: "block" }} title={cell.hint} variant="caption">{cell.hint}</Typography>

@@ -3,15 +3,15 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
-import { concern, MODES, rankClimbers, rankGroups, STATUS_NAMES, type ClimbRoom } from "@/features/games/climb/teacher/climb-room";
-import { alertColor, glassLine, glassRowSx } from "@/features/games/climb/teacher/host-styles";
-import { GlassPanel, GroupDot } from "@/features/games/climb/teacher/host-ui";
+import { concern, MODES, rankClimbers, rankGroups, STATUS_NAMES, type HostRoom } from "@/features/games/teacher/host/host-room";
+import { alertColor, glassLine, glassRowSx } from "@/features/games/teacher/host/host-styles";
+import { GlassPanel, GroupDot } from "@/features/games/teacher/host/host-ui";
 
 const LEADERS = 5;
 const CONCERNS = 4;
 const WORST = 3;
 
-type PanelProps = { room: ClimbRoom; onPick: (climberId: string) => void };
+type PanelProps = { room: HostRoom; onPick: (climberId: string) => void };
 
 export function Leaders({ room, onPick }: PanelProps) {
   const { mode, climbers } = room;

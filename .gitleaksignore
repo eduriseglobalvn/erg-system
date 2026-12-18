@@ -1,3 +1,5 @@
 # gitleaks false positives. One fingerprint per line (commit:file:rule:line), with the reason above it.
 # PASSWORD_ALPHABET is the public character set for generated student passwords, not a secret.
 d2e6428bd86c81077d684198c84e50216dae29a3:src/features/lcms/school-management/utils/student-account-credentials.ts:generic-api-key:11
+# TOKEN in the AMS mobile test is a fake 22-char label token fixture, not a secret.
+6068d0644bc2e32fa3a5d68405f799dd770d34da:src/features/ams/mobile/mobile-b.test.tsx:generic-api-key:170

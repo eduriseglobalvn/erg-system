@@ -1,6 +1,8 @@
 import climbBackdrop from "@/features/games/climb/assets/snow/backdrop.webp";
 import climbLogo from "@/features/games/assets/logos/climb.webp";
 import hackLogo from "@/features/games/assets/logos/hack.webp";
+import swingLogo from "@/features/games/assets/logos/swing.webp";
+import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
 import type { GameType, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
@@ -24,6 +26,14 @@ export const GAMES: Record<GameType, CatalogGame> = {
     blurb: "Trả lời đúng để máy bắn đá đưa lên cao, né vật cản và leo tới đỉnh 100 m rồi sang màn mới.",
     facts: [["Cách chơi", "Đơn, đôi, đội"], ["Kỹ năng", "Trả lời và leo trèo"], ["Thời lượng hợp lý", "8-15 phút"], ["Màn", "Tuyết, sa mạc, rừng"]],
     note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi và màn đầu chọn ở phòng chờ.",
+  },
+  SWING: {
+    name: "Vượt vách",
+    logo: swingLogo,
+    stage: `url(${swingBackdrop}) 50% 60% / cover`,
+    blurb: "Chạm vào mỏm đá để chú khỉ phóng tới, leo từng mỏm lên cao. Vách cao mãi không hết, trượt tay là rơi.",
+    facts: [["Cách chơi", "Đơn, đội"], ["Kỹ năng", "Trả lời và canh nhịp lấy đà"], ["Thời lượng hợp lý", "8-15 phút"], ["Vách", "Cao vô hạn, khó dần"]],
+    note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
   },
   HACK: {
     name: HACK_GAME_DISPLAY_NAME,

@@ -10,8 +10,9 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { ErgButton, ErgSearchField, ErgStatusChip, ergChipTabsSx } from "@/components/erg-mui";
 import { useAmsAssets, useAmsPrintJobs } from "@/features/ams/api/ams-query";
-import type { AmsAsset } from "@/features/ams/api/ams-types";
+import type { AmsAsset, AmsBlankLabelBatch } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { BlankLabelsDialog } from "@/features/ams/labels/blank-labels-dialog";
 import { PrintSheet } from "@/features/ams/labels/print-sheet";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -63,14 +64,21 @@ export function QrLabelsView() {
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<TabKey>("all");
   const [picked, setPicked] = useState<string[]>([]);
+  const [blankOpen, setBlankOpen] = useState(false);
+  const [blank, setBlank] = useState<AmsBlankLabelBatch | null>(null);
   const query = useAmsAssets({ q, size: 200 });
   const all = query.data?.items ?? [];
   const items = tab === "none" ? all.filter((a) => a.labelState === "none") : all;
   const selected = all.filter((a) => picked.includes(a.id));
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id: string) => { setBlank(null); setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
   return (
     <AmsPageFrame
-      actions={<ErgButton disabled={selected.length === 0} leadingIcon={<PrintIcon />} onClick={() => window.print()}>{`In ${selected.length} tem đã chọn`}</ErgButton>}
+      actions={
+        <>
+          <ErgButton leadingIcon={<PrintIcon />} onClick={() => setBlankOpen(true)} variant="outlined">In tem trắng</ErgButton>
+          <ErgButton disabled={selected.length === 0 || blank !== null} leadingIcon={<PrintIcon />} onClick={() => window.print()}>{`In ${selected.length} tem đã chọn`}</ErgButton>
+        </>
+      }
       crumb="Tài sản"
       description="Dán tem lên máy. Quét bằng app hoặc camera thường đều mở đúng tài sản"
       title="Tem QR"
@@ -92,7 +100,11 @@ export function QrLabelsView() {
           </AmsQueryState>
         </AmsCard>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-          {selected.length > 0 ? (
+          {blank ? (
+            <AmsCard action={<ErgButton onClick={() => window.print()} variant="outlined">In tờ này</ErgButton>} subtitle={`${blank.tokens.length} tem trắng`} title="Tem trắng">
+              <PrintSheet cells={blank.tokens.map((t) => ({ kind: "label", code: blank.batchCode, hint: "Chưa gắn máy", qrToken: t }))} />
+            </AmsCard>
+          ) : selected.length > 0 ? (
             <AmsCard subtitle="A4 đề can 65 tem · 38×21 mm" title="Xem trước">
               <PrintSheet cells={selected.slice(0, 15).map((a) => ({ kind: "label", code: a.code, hint: a.model, qrToken: a.qrToken }))} />
             </AmsCard>
@@ -100,6 +112,7 @@ export function QrLabelsView() {
           <RecentJobs />
         </Box>
       </Box>
+      <BlankLabelsDialog onClose={() => setBlankOpen(false)} onCreated={setBlank} open={blankOpen} />
     </AmsPageFrame>
   );
 }

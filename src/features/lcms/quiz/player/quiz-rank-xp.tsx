@@ -130,7 +130,7 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
   );
 }
 
-const REDO_RULE = "Làm lại chỉ được cộng XP khi điểm cao hơn lần tốt nhất.";
+const REDO_RULE = "Lần làm lại đầu tiên mỗi ngày luôn được cộng XP; các lần sau trong ngày phải cao điểm hơn.";
 /** The backend writes the XP just after the hand-in is saved: look again this often, for this long. */
 const XP_POLL_MS = 2_000;
 const XP_POLL_FOR_MS = 30_000;
@@ -183,7 +183,7 @@ export function QuizRankResult({ target, startedAt }: { target: QuizRankTarget; 
         earned.map((change) => <XpBreakdown key={change.id} change={change} />)
       ) : (
         <Typography variant="caption" sx={{ color: "text.secondary" }}>
-          {changes.data.length ? `${REDO_RULE} Nếu lần này cao hơn, XP sẽ hiện ở đây sau ít giây.` : "XP của bài này đang được tính, sẽ hiện ở đây sau ít phút."}
+          {changes.data.length ? `${REDO_RULE} Nếu lần này được cộng, XP sẽ hiện ở đây sau ít giây.` : "XP của bài này đang được tính, sẽ hiện ở đây sau ít phút."}
         </Typography>
       )}
       {earned.length && mine.data.inSeries ? (

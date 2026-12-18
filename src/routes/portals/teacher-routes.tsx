@@ -130,7 +130,7 @@ const teacherGameCreateRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { quizId?: string; classId?: string; game?: GameType } => ({
     ...(typeof search.quizId === "string" && search.quizId ? { quizId: search.quizId } : {}),
     ...(typeof search.classId === "string" && search.classId ? { classId: search.classId } : {}),
-    ...(search.game === "CLIMB" || search.game === "HACK" ? { game: search.game } : {}),
+    ...(search.game === "CLIMB" || search.game === "SWING" || search.game === "HACK" ? { game: search.game } : {}),
   }),
   component: TeacherGameCreate,
 });

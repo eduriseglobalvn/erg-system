@@ -105,6 +105,7 @@ function makeAssets(): AmsAsset[] {
         warrantyUntil: i % 4 === 0 ? "2026-12-15" : "2028-08-12",
         labelState: i % 5 === 0 ? "none" : i % 5 === 1 ? "printed" : "paired",
         note: null,
+        accessories: categoryId === "cat-pc" ? [{ kind: "monitor", serial: `MON-${i}` }] : [],
       });
     }
   }

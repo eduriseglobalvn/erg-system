@@ -8,6 +8,7 @@ import { RoutePendingSkeleton } from "@/routes/route-feedback";
 
 // Brings the maps: only for this game.
 const ClimbHostRoom = lazy(() => import("@/features/games/climb/teacher/climb-host-room"));
+const SwingHostRoom = lazy(() => import("@/features/games/swing/teacher/swing-host-room"));
 // Dev-only visual preview with fixed states (no socket): /teacher/games/preview?screen=live. Dropped from production builds.
 const PreviewTeacher = import.meta.env.DEV ? lazy(() => import("@/features/games/teacher/dev/preview-teacher")) : null;
 
@@ -22,6 +23,7 @@ function GameRoom({ roomId }: { roomId: string }) {
   const room = useQuery({ queryKey: ["games", "host-room", roomId], queryFn: () => fetchGameRoomAsHost(roomId), staleTime: 60_000, retry: 1 });
   if (room.isPending) return <RoutePendingSkeleton />;
   if (room.data?.gameType === "CLIMB") return <Suspense fallback={<RoutePendingSkeleton />}><ClimbHostRoom roomId={roomId} room={room.data} /></Suspense>;
+  if (room.data?.gameType === "SWING") return <Suspense fallback={<RoutePendingSkeleton />}><SwingHostRoom roomId={roomId} room={room.data} /></Suspense>;
   return <HackThemeProvider><HostRoom roomId={roomId} /></HackThemeProvider>;
 }
 

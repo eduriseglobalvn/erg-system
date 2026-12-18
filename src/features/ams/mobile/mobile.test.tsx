@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithQuery } from "@/features/ams/assets/test-utils";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { amsAssetEvents, amsAssets, amsIncidents, amsSchools, amsTasks } from "@/test/fixtures/ams-fixtures";
 
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -20,6 +21,11 @@ const api = vi.hoisted(() => ({
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => nav.navigate }));
 vi.mock("@/platform/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ account: { fullName: "Hoàng Đức Mạnh", email: "m@erg.edu.vn" }, session: { permissions: [] } }) }));
+const detector = vi.hoisted(() => ({ fail: false }));
+vi.mock("barcode-detector/ponyfill", () => {
+  if (detector.fail) throw new Error("wasm failed");
+  return { BarcodeDetector: class { detect = async () => []; }, setZXingModuleOverrides: vi.fn() };
+});
 vi.mock("@/hooks/use-online-status", () => ({ useOnlineStatus: () => true }));
 
 import { MobileAssetView } from "./mobile-asset-view";
@@ -27,6 +33,7 @@ import { MobileHomeView } from "./mobile-home-view";
 import { MobileMenuView } from "./mobile-menu-view";
 import { MobileReportView } from "./mobile-report-view";
 import { MobileScanView } from "./mobile-scan-view";
+import { MobileScanInput } from "./scan-input";
 import { MobileSearchView } from "./mobile-search-view";
 import { MobileSyncView } from "./mobile-sync-view";
 import { MobileTaskDetailView } from "./mobile-task-detail-view";
@@ -56,7 +63,7 @@ describe("phone screens", () => {
   });
 
   it("scan: unknown code shows a not-found message, known code opens the asset", async () => {
-    api.findByQr.mockRejectedValueOnce(new Error("miss"));
+    api.findByQr.mockRejectedValueOnce(new ApiClientError("miss", "NOT_FOUND", 404));
     renderWithQuery(<MobileScanView />);
     expect(screen.getByRole("heading", { name: "Quét tem QR" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Mã tem hoặc mã tài sản"), { target: { value: "XXX" } });
@@ -120,5 +127,38 @@ describe("phone screens", () => {
     renderWithQuery(<MobileMenuView />);
     expect(screen.getByRole("heading", { name: "Hoàng Đức Mạnh" })).toBeTruthy();
     expect(screen.getByText(/chỉ có trên bản desktop/)).toBeTruthy();
+  });
+});
+
+describe("serial scan input camera", () => {
+  const stream = { getTracks: () => [{ stop: vi.fn() }] };
+  const setMedia = (getUserMedia: unknown) => Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+  const typeSerial = () => {
+    fireEvent.change(screen.getByLabelText("Serial trên máy"), { target: { value: "9QW3T25" } });
+    expect(screen.getByLabelText("Serial trên máy")).toHaveValue("9QW3T25");
+  };
+
+  it("serial input offers camera when getUserMedia exists", () => {
+    setMedia(vi.fn().mockResolvedValue(stream));
+    renderWithQuery(<MobileScanInput kind="serial" label="Serial trên máy" onCode={vi.fn()} />);
+    expect(screen.getByLabelText("Khung camera đang ngắm tem")).toBeInTheDocument();
+  });
+
+  it("falls back to typing when camera is denied", async () => {
+    setMedia(vi.fn().mockRejectedValue(new Error("denied")));
+    renderWithQuery(<MobileScanInput kind="serial" label="Serial trên máy" onCode={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByLabelText("Khung camera đang ngắm tem")).not.toBeInTheDocument());
+    typeSerial();
+  });
+
+  it("falls back to typing when detector fails to load", async () => {
+    detector.fail = true;
+    vi.resetModules();
+    setMedia(vi.fn().mockResolvedValue(stream));
+    const { MobileScanInput: Fresh } = await import("./scan-input");
+    renderWithQuery(<Fresh kind="serial" label="Serial trên máy" onCode={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByLabelText("Khung camera đang ngắm tem")).not.toBeInTheDocument());
+    typeSerial();
+    detector.fail = false;
   });
 });
