@@ -99,7 +99,7 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
           <ErgTable size="small">
             <TableHead>
               <TableRow>
-                {["Hạng", "Học sinh", "Bậc", "XP trong cấp", "Năm học này", "Hạng khối", "Chuỗi", "Ghi chú"].map((label) => <TableCell key={label}>{label}</TableCell>)}
+                {["Hạng", "Học sinh", "Bậc", "XP trong cấp", "Năm học này", "Hạng khối", "Chuỗi ngày", "Ghi chú"].map((label) => <TableCell key={label}>{label}</TableCell>)}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -118,7 +118,7 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
                         <Box component="span" sx={{ color: tier ? t.tierTitle[tier] : "text.secondary", fontWeight: "fontWeightMedium" }}>{row.rankName}</Box>
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>{tier ? (cap === null ? `${formatViNumber(row.lp)} XP` : `${row.lp} / ${cap}`) : "—"}</TableCell>
+                    <TableCell sx={{ whiteSpace: "nowrap" }}>{row.inSeries ? `Chuỗi thăng hạng ${row.seriesWins}–${row.seriesLosses}, còn ${3 - row.seriesWins - row.seriesLosses} bài` : tier ? (cap === null ? `${formatViNumber(row.lp)} XP` : `${row.lp} / ${cap}`) : "—"}</TableCell>
                     <TableCell sx={{ color: row.weekXp < 0 ? t.color.danger : row.weekXp > 0 ? t.color.success : "text.secondary", whiteSpace: "nowrap" }}>{formatLpDelta(row.weekXp)}</TableCell>
                     <TableCell sx={{ whiteSpace: "nowrap" }}>{row.gradeRank == null ? "—" : `${row.gradeRank} / ${row.gradeSize}`}</TableCell>
                     <TableCell sx={{ whiteSpace: "nowrap" }}>{row.streakDays ? `${row.streakDays} ngày` : "—"}</TableCell>
