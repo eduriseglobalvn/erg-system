@@ -492,7 +492,7 @@ export type ElearningClassRanksQueryVariables = Exact<{
 }>;
 
 
-export type ElearningClassRanksQuery = { readonly elearning: { readonly classRanks: ReadonlyArray<{ readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly challenger: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly weekXp: number, readonly weekReasons: ReadonlyArray<{ readonly reason: string, readonly count: number, readonly delta: number }>, readonly weekMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null }> } };
+export type ElearningClassRanksQuery = { readonly elearning: { readonly classRanks: ReadonlyArray<{ readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly challenger: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly inSeries: boolean, readonly seriesWins: number, readonly seriesLosses: number, readonly weekXp: number, readonly weekReasons: ReadonlyArray<{ readonly reason: string, readonly count: number, readonly delta: number }>, readonly weekMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null }> } };
 
 export type ElearningStudentRankHistoryQueryVariables = Exact<{
   input: StudentRankHistoryInput;

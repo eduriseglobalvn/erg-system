@@ -5,7 +5,7 @@ import { classRankRows, tierDistribution } from "@/features/elearning/class-lead
 
 const student = (over: Partial<ClassRankStudent>): ClassRankStudent => ({
   studentId: "s", name: "A", tierKey: "bac", division: 2, lp: 50, challenger: false, gradeRank: 1, gradeSize: 10,
-  weekXp: 0, weekReasons: [], weekMove: null, ...over,
+  weekXp: 0, weekReasons: [], weekMove: null, inSeries: false, seriesWins: 0, seriesLosses: 0, ...over,
 });
 
 describe("classRankRows", () => {
