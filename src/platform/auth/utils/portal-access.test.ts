@@ -55,6 +55,12 @@ test("an admin email alone does not grant elearning access", () => {
   ).toBe(false);
 });
 
+test("lets a teacher with the preview permission open elearning without a STUDENT workspace", () => {
+  const session: StoredAuthSession = { accessToken: "t", portal: "lms", portals: ["lms"], workspaces: ["TEACHER"] };
+  expect(canAccessPortal({ portal: "elearning", teacherAccount, teacherSession: { ...session, permissions: ["elearning.student.preview"] } })).toBe(true);
+  expect(canAccessPortal({ portal: "elearning", teacherAccount, teacherSession: { ...session, permissions: [] } })).toBe(false);
+});
+
 test("allows elearning when a student session exists", () => {
   const studentSession: StudentSession = {
     accessToken: "student-token",
