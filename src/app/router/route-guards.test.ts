@@ -72,6 +72,16 @@ describe("authedBeforeLoad (single guard for converted workspaces)", () => {
     expect(run(student, "/student/learning-outcomes")).toMatchObject({ href: "https://lms.erg.edu.local/student/learning-outcomes" });
   });
 
+  it("lets a teacher with the preview permission open the student portal without a STUDENT workspace", () => {
+    const previewTeacher = createAuthRouteState({
+      account,
+      session: { permissions: ["lms.dashboard.read", "elearning.student.preview"], portals: ["lms"], workspaces: ["TEACHER"] },
+      apiBacked: true,
+    });
+    expect(run(previewTeacher, "/student")).toBe("allow");
+    expect(run(teacher, "/student")).toMatchObject({ to: "/access-denied", search: { portal: "STUDENT" } });
+  });
+
   it("sends a learner-only session on /admin pages to the student home, a teacher still gets the denial", () => {
     const student = createAuthRouteState({
       account,

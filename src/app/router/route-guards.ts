@@ -14,6 +14,7 @@ import { buildPortalHostUrl } from "@/app/router/portal-host-url";
 import { resolveActivePortal } from "@/app/router/portal-host-resolution";
 import { crmPaths } from "@/platform/auth/permissions/portal-route-registry";
 import { isStudentOnlySession, misroutedStudentHome } from "@/platform/auth/permissions/student-only";
+import { STUDENT_PREVIEW_PERMISSION } from "@/platform/auth/permissions/workspace-capability-projection";
 import {
   canonicalLmsWorkspaceHostForRuntime,
   canonicalWorkspaceForPath,
@@ -61,9 +62,17 @@ export function enforceWorkspaceRoute(
     // to let a wildcard or platform role through an arbitrary route.
     throwAuthRedirect("access-denied", workspace, safeRedirect, auth);
   }
-  const decisions = routeAcceptedPermissions(entry).map((permission) => resolveAuthRouteAccess(auth, { workspace, permission }));
+  const decisions = routeAcceptedPermissions(entry).map((permission) =>
+    resolveAuthRouteAccess(auth, { workspace: previewStaffWorkspace(auth, workspace, permission), permission }));
   if (decisions.includes("allow")) return;
   throwAuthRedirect(decisions[0], workspace, safeRedirect, auth);
+}
+
+// Staff preview of the student portal is granted by the preview permission, not a STUDENT workspace:
+// a teacher/PĐT holds TEACHER (or ADMIN) plus elearning.student.preview and must still pass.
+function previewStaffWorkspace(auth: AuthRouteState, workspace: Workspace, permission: string): Workspace {
+  if (workspace !== "STUDENT" || permission !== STUDENT_PREVIEW_PERMISSION) return workspace;
+  return auth.hasWorkspace("TEACHER") ? "TEACHER" : "ADMIN";
 }
 
 const CRM_ROUTE_PATHS: ReadonlySet<string> = new Set([...crmPaths.map((path) => `/${path}`), "/seo/help"]);
