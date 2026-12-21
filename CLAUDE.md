@@ -1,5 +1,7 @@
 # ERG System - ERG EduRise Global Frontend
 
+> Dev mới: đọc `docs/HUONG_DAN_DEV.md` (cài đặt, plugin/MCP, cấu trúc FE + BE, checklist PR).
+
 > **Tech Stack:** React 19 + Vite 8 + TypeScript 6 + MUI Material v9 (Emotion) + TanStack (Router, Query, Table, Form, Store)
 > **Design Direction:** ERG operational education SaaS
 
