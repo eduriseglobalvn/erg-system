@@ -2,6 +2,7 @@ import type { StoredAuthSession } from "@/platform/auth/api/auth-token-storage";
 import type { StudentSession } from "@/platform/auth/api/student-auth-storage";
 import type { TeacherAccount } from "@/platform/auth/types/auth-types";
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
+import { isStaffPreviewEligible } from "@/platform/auth/permissions/workspace-capability-projection";
 import { workspaceFromLegacyPortal } from "@/platform/workspaces/legacy-portal-compat";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
 import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
@@ -24,7 +25,10 @@ export function canAccessPortal({ portal, studentSession, teacherSession, requir
       return true;
     }
 
-    return Boolean(teacherSession && hasExplicitPortalAccess(teacherSession, portal, workspace, requiredPermission));
+    if (!teacherSession) return false;
+    // Teachers/PĐT have no STUDENT workspace; the preview permission is what lets them open the student portal.
+    if (!requiredPermission && isStaffPreviewEligible(teacherSession)) return true;
+    return hasExplicitPortalAccess(teacherSession, portal, workspace, requiredPermission);
   }
 
   if (!teacherSession) return false;
