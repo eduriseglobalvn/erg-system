@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import type { DashboardLeafVariant } from "@/layouts/dashboard/types/dashboard-types";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useLocation } from "@tanstack/react-router";
 import { ERG_FULL_VIEWPORT_FALLBACK, ErgMobileDock, ergMobileDockClearance, type ErgMobileDockItem } from "./erg-mobile-dock";
 import { OfflineShellStatus } from "@/components/erg-mui/offline";
 import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
@@ -17,6 +17,8 @@ import {
   SIDEBAR_GUTTER,
 } from "./portal-sidebar-motion";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
+import { NoelLights } from "@/components/seasonal/noel-decor";
+import { activeNoelPhase, isStaffPath } from "@/domain/seasonal/noel-season";
 
 export interface MenuItem {
   id?: string;
@@ -78,6 +80,7 @@ export default function ErgPortalLayout({
   mobileDock,
 }: ErgPortalLayoutProps) {
   const navigate = useNavigate();
+  const pathname = useLocation()?.pathname ?? "";
   const isCompact = useMediaQuery("(max-width:1279px)");
   const isPhone = useMediaQuery("(max-width:899px)");
   const dock = mobileDock && isPhone ? mobileDock : undefined;
@@ -174,6 +177,7 @@ export default function ErgPortalLayout({
           width: "100%",
         }}
       >
+        {isStaffPath(pathname) && activeNoelPhase() ? <NoelLights /> : null}
         <ErgPortalHeader
           centerName={portalInfo?.centerName}
           headerControls={headerControls}

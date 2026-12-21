@@ -45,7 +45,7 @@ export const brandTileSx = (size: number): SxProps<Theme> => ({
 
 /** White inner card used for an open branch and for collapsed flyouts. */
 export const raisedCardSx = {
-  bgcolor: "background.paper",
+  bgcolor: ergEnterpriseTokens.color.surface,
   border: `1px solid ${NAV_BORDER}`,
   borderRadius: NAV_RAISED_RADIUS,
   boxShadow: NAV_RAISED_SHADOW,

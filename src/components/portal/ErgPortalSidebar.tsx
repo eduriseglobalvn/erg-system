@@ -21,6 +21,8 @@ import {
 } from "./portal-sidebar-styles";
 import { PortalSidebarWorkspaceHeader } from "./portal-sidebar-workspace-header";
 import { SidebarNavigationLayer } from "./portal-sidebar-nav-layer";
+import { activeNoelPhase, isStaffPath } from "@/domain/seasonal/noel-season";
+import { noelSidebarSx, noelSidebarVars } from "@/themes/erg-seasonal-noel";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -49,6 +51,7 @@ export default function ErgPortalSidebar({
   open = true,
 }: SidebarProps) {
   const currentPath = useLocation().pathname;
+  const noelActive = isStaffPath(currentPath) && activeNoelPhase() !== null;
 
   return (
     <Drawer
@@ -62,6 +65,7 @@ export default function ErgPortalSidebar({
         width: mobile ? EXPANDED_SIDEBAR_WIDTH : "100%",
         "& .MuiDrawer-paper": {
           backgroundColor: "background.paper",
+          ...(noelActive ? { ...noelSidebarVars, ...noelSidebarSx } : {}),
           backgroundImage: "none",
           border: mobile ? "none" : `1px solid ${NAV_BORDER}`,
           borderRadius: mobile ? 0 : NAV_CARD_RADIUS,
@@ -92,7 +96,7 @@ export default function ErgPortalSidebar({
             sx={{
               // Round handle straddling the card's right edge, vertically centred.
               alignItems: "center",
-              bgcolor: "background.paper",
+              bgcolor: ergEnterpriseTokens.color.surface,
               border: `1px solid ${NAV_BORDER}`,
               borderRadius: "50%",
               boxShadow: ergEnterpriseTokens.shadow.xs,

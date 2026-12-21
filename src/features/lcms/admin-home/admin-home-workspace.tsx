@@ -17,6 +17,8 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { AdminHomeSummary, AdminHomeTask } from "./admin-home-model";
 import { AdminHomeSchools, panelSx } from "./admin-home-schools";
 import { useAdminHomeData } from "./use-admin-home-data";
+import { NoelHero } from "@/components/seasonal/noel-decor";
+import { activeNoelPhase } from "@/domain/seasonal/noel-season";
 
 const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const TONE_DOT = { error: t.statusTint.error.dot, warning: t.statusTint.warning.dot, info: t.statusTint.info.dot } as const;
@@ -27,6 +29,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
   const { summary, loading, detailsLoading, failed, refetch } = useAdminHomeData(tenantId);
   const go = (path: string) => void navigate({ href: adminPath(path) });
   const today = new Date();
+  const noelNow = activeNoelPhase();
 
   return (
     <Box sx={{ display: "grid", gap: 2.5, maxWidth: 1280, mx: "auto", width: "100%" }}>
@@ -44,6 +47,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           Không tải được danh sách trường.
         </Alert>
       ) : null}
+      {noelNow ? <NoelHero note={summary.tasks.find((task) => task.id === "unplaced")?.title} phase={noelNow} /> : null}
       <KpiStrip loading={loading} summary={summary} />
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools
