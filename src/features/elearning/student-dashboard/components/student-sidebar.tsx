@@ -14,6 +14,7 @@ import Typography from "@mui/material/Typography";
 import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/portal-sidebar-styles";
 import { tierLabel } from "@/domain/student-tier/tiers";
+import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
@@ -105,7 +106,8 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   ];
   const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;
   const classLabel = data.className ? (/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`) : "";
-  const tierName = data.tier ? tierLabel(data.tier, data.division) : "";
+  // rankLabel carries tier, division and XP, or the promotion series while one runs.
+  const tierName = data.tier ? (data.rankLabel || tierLabel(data.tier, data.division)).replace(/^Cao thủ/, data.challenger ? "Thách đấu" : "Cao thủ") : "";
   return (
     <>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
@@ -122,7 +124,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
           <Typography sx={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden", wordBreak: "break-word" }} variant="subtitle2">{name}</Typography>
           {data.tier || classLabel ? (
             <Typography color="text.secondary" component="p" variant="caption">
-              {data.tier ? <Box component="span" sx={{ color: t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{data.challenger ? "Thách đấu" : tierName}</Box> : null}
+              {data.tier ? <Box component="span" sx={{ color: data.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{tierName}</Box> : null}
               {data.tier && classLabel ? " · " : null}
               {classLabel}
             </Typography>
