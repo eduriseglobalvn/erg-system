@@ -11,8 +11,9 @@ import IconButton from "@mui/material/IconButton";
 import ListItemButton from "@mui/material/ListItemButton";
 import Typography from "@mui/material/Typography";
 
-import { ErgTierChip, ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/portal-sidebar-styles";
+import { tierLabel } from "@/domain/student-tier/tiers";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
@@ -61,7 +62,7 @@ const STAT_TONES = { fire: { bg: t.fireTint.chip, color: t.fireTint.ink } } as c
 
 function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; icon: ReactNode; children: string }) {
   return (
-    <Box component="span" sx={{ alignItems: "center", bgcolor: STAT_TONES[tone].bg, borderRadius: `${t.radius.chip}px`, color: STAT_TONES[tone].color, display: "inline-flex", gap: 0.375, height: 26, pl: 0.75, pr: 1.125, typography: "caption", fontWeight: "fontWeightBold" }}>
+    <Box component="span" sx={{ alignItems: "center", bgcolor: STAT_TONES[tone].bg, borderRadius: `${t.radius.chip}px`, color: STAT_TONES[tone].color, display: "inline-flex", gap: 0.375, height: 22, pl: 0.5, pr: "7px", ...t.type.microStrong, fontWeight: "fontWeightBold" }}>
       {icon}{children}
     </Box>
   );
@@ -102,6 +103,9 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
     { key: "discussion", label: "Thảo luận" },
     { key: "announcements", label: "Hộp thư", badge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : undefined, badgeTone: "error" },
   ];
+  const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;
+  const classLabel = data.className ? (/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`) : "";
+  const tierName = data.tier ? tierLabel(data.tier, data.division) : "";
   return (
     <>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
@@ -112,25 +116,19 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
         </Box>
         {notificationSlot}
       </Box>
-      <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.25, mb: 0.75, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
-        <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
-          <ErgTierFrame size={36} tier={data.tier}>
-            <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>
-          </ErgTierFrame>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap variant="subtitle2">{name}</Typography>
-            <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-              {data.tier && data.rankLabel ? <ErgTierChip tier={data.tier}>{data.rankLabel}</ErgTierChip> : null}
-              {data.className ? <Typography color="text.secondary" noWrap variant="caption">{/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`}</Typography> : null}
-            </Box>
-          </Box>
+      <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "center", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "flex", gap: "10px", mb: 0.75, mx: 0.25, p: "8px 12px 8px 8px", textAlign: "left", width: "100%" }}>
+        {data.tier ? <ErgTierCrest division={data.division} tier={data.challenger ? "td" : data.tier}>{avatar}</ErgTierCrest> : avatar}
+        <Box sx={{ alignItems: "flex-start", display: "flex", flex: 1, flexDirection: "column", gap: 0.25, minWidth: 0 }}>
+          <Typography sx={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden", wordBreak: "break-word" }} variant="subtitle2">{name}</Typography>
+          {data.tier || classLabel ? (
+            <Typography color="text.secondary" component="p" variant="caption">
+              {data.tier ? <Box component="span" sx={{ color: t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{data.challenger ? "Thách đấu" : tierName}</Box> : null}
+              {data.tier && classLabel ? " · " : null}
+              {classLabel}
+            </Typography>
+          ) : null}
+          {data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconSm }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null}
         </Box>
-        {/* XP now sits in the rank chip above, so this row only carries the streak. */}
-        {data.streakDays ? (
-          <Box sx={{ display: "flex", gap: 0.5 }}>
-            {data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconMd }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null}
-          </Box>
-        ) : null}
       </ButtonBase>
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
