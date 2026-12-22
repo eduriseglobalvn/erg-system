@@ -1,6 +1,8 @@
 import type {
   ElearningBuyPetItemMutation,
   ElearningBuyPetItemMutationVariables,
+  ElearningMyWalletHistoryQuery,
+  ElearningMyWalletHistoryQueryVariables,
   ElearningMyWalletQuery,
   ElearningMyWalletQueryVariables,
   ElearningWearPetItemsMutation,
@@ -14,7 +16,10 @@ import WalletDocument from "./student-wallet.graphql?raw";
 export type StudentWallet = StudentWalletFieldsFragment;
 export type WalletEvent = StudentWallet["recent"][number];
 
-export const studentWalletKeys = { mine: (accountId: string) => ["student-wallet", accountId] as const };
+export const studentWalletKeys = {
+  mine: (accountId: string) => ["student-wallet", accountId] as const,
+  history: (accountId: string) => ["student-wallet", accountId, "history"] as const,
+};
 
 const base = () => ({ portal: "elearning" as const, query: WalletDocument, tenantId: getDefaultTenantId() });
 
@@ -23,6 +28,13 @@ export async function loadMyWallet(signal?: AbortSignal): Promise<StudentWallet>
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningMyWalletQuery, ElearningMyWalletQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyWallet", signal, variables: { tenantId } });
   return validateResponse(response, (v): v is ElearningMyWalletQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myWallet), "elearning.my-wallet").elearning.myWallet;
+}
+
+/** Every wallet row, newest first; loaded only when the student opens the history. */
+export async function loadMyWalletHistory(signal?: AbortSignal): Promise<readonly WalletEvent[]> {
+  const { tenantId, ...rest } = base();
+  const response = await graphQlRequest<ElearningMyWalletHistoryQuery, ElearningMyWalletHistoryQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyWalletHistory", signal, variables: { tenantId } });
+  return validateResponse(response, (v): v is ElearningMyWalletHistoryQuery => isObject(v) && isObject(v.elearning) && Array.isArray(v.elearning.myWalletHistory), "elearning.my-wallet-history").elearning.myWalletHistory;
 }
 
 /** A wearable (once) or "food"; rejected without the coins or gems. */

@@ -2,11 +2,12 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { useQuery } from "@tanstack/react-query";
 
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import type { StudentWallet, WalletEvent } from "@/features/elearning/student-pet/api/student-wallet-api";
+import { loadMyWalletHistory, studentWalletKeys, type StudentWallet, type WalletEvent } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { FOOD, itemName, itemPrice, petName, SHOP_ITEMS, signed } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -15,12 +16,14 @@ import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 const shop = ergPetShopTokens;
 const priceOf = (key: string) => (key === FOOD.key ? FOOD : SHOP_ITEMS.find((i) => i.key === key) ?? { coins: 0, gems: 0 });
 
+const KIND_NOTE: Record<string, string> = { REDO: " · làm lại", PRACTICE: " · Tự ôn", RUSHFIX: " · bù xu nộp vội", PRACFIX: " · bù xu Tự ôn" };
+
 export function eventText(e: WalletEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
   const delta = [e.coinsDelta !== 0 ? signed(e.coinsDelta, " xu") : "", e.gemsDelta !== 0 ? signed(e.gemsDelta, " ngọc") : ""].filter(Boolean).join(" · ");
   if (e.kind === "BUY") return [`${day} · Mua ${itemName(e.item)}`, delta];
   if (e.kind === "STREAK") return [`${day} · Thưởng giữ chuỗi ngày`, delta];
-  return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${e.kind === "REDO" ? " · làm lại" : ""}`, delta || "0 xu"];
+  return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}`, delta || "0 xu"];
 }
 
 export function ConfirmBuyDialog({ itemKey, pet, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {
@@ -76,16 +79,20 @@ export function RevealDialog({ itemKey, pet, model, onMore, onWear, onClose }: {
   );
 }
 
-export function WalletHistoryDialog({ open, wallet, onClose }: { open: boolean; wallet: StudentWallet; onClose: () => void }) {
+export function WalletHistoryDialog({ open, accountId, wallet, onClose }: { open: boolean; accountId: string; wallet: StudentWallet; onClose: () => void }) {
+  const history = useQuery({ queryKey: studentWalletKeys.history(accountId), queryFn: ({ signal }) => loadMyWalletHistory(signal), enabled: open, refetchOnMount: "always", staleTime: 0 });
+  const rows = history.data ?? wallet.recent;
   return (
     <ErgDialog open={open} onClose={onClose} maxWidth="sm" fullWidth title="Lịch sử ví" actions={<Button variant="text" onClick={onClose}>Đóng</Button>}>
       <Stack spacing={0.75}>
         <Typography variant="body2" color="text.secondary">
-          Mỗi câu đúng +2 xu. Bài đạt từ 80% +5 xu, đúng hết +10 xu. Nộp trước hạn +3 xu. Làm lại bài Luyện tập chỉ tính số câu đúng tăng thêm.
+          Mỗi câu đúng +2 xu. Bài đạt từ 80% +5 xu, đúng hết +10 xu. Nộp trước hạn +3 xu.
+          Làm lại và Tự ôn chỉ có xu khi đúng nhiều hơn lần tốt nhất từ trước đến nay, và được 90% số xu của lần đầu.
           Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, 7 ngày +1 ngọc.
         </Typography>
-        {wallet.recent.length === 0 ? <Typography variant="body2">Chưa có xu nào. Xu được tính từ bài nộp kể từ 12/12/2026.</Typography> : null}
-        {wallet.recent.map((e) => {
+        {history.isError ? <Typography variant="body2" color="error">Chưa tải được toàn bộ lịch sử, đang hiện các dòng gần nhất.</Typography> : null}
+        {rows.length === 0 ? <Typography variant="body2">Chưa có xu nào. Xu được tính từ bài nộp kể từ 01/09/2026.</Typography> : null}
+        {rows.map((e) => {
           const [left, right] = eventText(e);
           return (
             <Stack key={e.id} direction="row" spacing={1} sx={{ justifyContent: "space-between", typography: "body2" }}>
