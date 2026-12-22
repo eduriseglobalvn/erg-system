@@ -16,6 +16,7 @@ import { XpBreakdown } from "@/features/elearning/student-tier/components/rank-h
 import { TierProgress } from "@/features/elearning/student-tier/components/tier-parts";
 import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 
 /** Whose rank to show: a signed-in student taking an assigned quiz online; null hides the rank UI (teacher preview, portable, self-practice). */
 export type QuizRankTarget = { accountId: string; assignmentId: string } | null;
@@ -44,6 +45,14 @@ export function QuizSelfPracticeXpNote() {
 
 const useRank = (target: QuizRankTarget) =>
   useQuery({ enabled: Boolean(target), queryKey: studentRankKeys.mine(target?.accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+
+/** Frame tier of the signed-in student on this run (also self-practice); null for teacher preview, portable and while the rank loads. */
+export function useQuizFrameTier(rt: Pick<PlayerRuntime, "attemptScope">, portableOffline: boolean): CrestKey | null {
+  const { accountId, portal } = rt.attemptScope;
+  const mine = useQuery({ enabled: !portableOffline && portal === "elearning" && Boolean(accountId), queryKey: studentRankKeys.mine(accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+  if (!mine.data) return null;
+  return mine.data.challenger ? "td" : (asTier(mine.data.tierKey) ?? "go");
+}
 
 function rankOf(rank: MyRank) {
   const tier: TierKey = asTier(rank.tierKey) ?? "go";

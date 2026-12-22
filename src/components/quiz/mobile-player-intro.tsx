@@ -13,7 +13,7 @@ import Typography from "@mui/material/Typography";
 import type { CSSProperties, ReactNode } from "react";
 
 import type { IntroFact } from "@/components/quiz/intro-facts";
-import { buildIntroContent, IntroDraftNotice, type QuizWelcomeMeta } from "@/components/quiz/quiz-welcome-screen";
+import { buildIntroContent, IntroDraftNotice, startBlockedReason, type QuizWelcomeMeta } from "@/components/quiz/quiz-welcome-screen";
 import type { Question, Quiz } from "@/domain/quiz/types";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
@@ -57,6 +57,7 @@ export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, question
   const training = quiz.settings.mode === "training";
   const due = facts.find((fact) => fact.id === "due");
   const tiles = facts.filter((fact) => fact.id !== "due");
+  const blocked = startBlockedReason(quiz, welcomeMeta);
   const clockRule = rules.find((rule) => CLOCK_RULE.test(rule));
   const metaRules = rules.filter((rule) => rule !== clockRule);
   return (
@@ -108,6 +109,7 @@ export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, question
         {/* Fixed like the player footer: the host page clips anything below the first screen. */}
         <Box sx={{ bgcolor: `var(--quiz-player-bg, ${tk.color.surface})`, bottom: 0, display: "grid", gap: 1, left: 0, pb: "calc(env(safe-area-inset-bottom, 0px) + 20px)", position: "fixed", pt: 1.5, px: 2, right: 0, zIndex: 40 }}>
           <Button
+            disabled={blocked !== null}
             fullWidth
             size="large"
             startIcon={<PlayArrowRoundedIcon />}
@@ -123,9 +125,9 @@ export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, question
             variant="contained"
             onClick={onStart}
           >
-            {restoredDraft ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
+            {blocked ? "Đã hết hạn" : restoredDraft ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
           </Button>
-          {clockRule ? <Typography sx={{ color: tk.color.textMuted, textAlign: "center" }} variant="caption">{clockRule}</Typography> : null}
+          {blocked ? <Typography role="status" sx={{ color: tk.statusTint.error.color, textAlign: "center" }} variant="caption">{blocked}</Typography> : clockRule ? <Typography sx={{ color: tk.color.textMuted, textAlign: "center" }} variant="caption">{clockRule}</Typography> : null}
         </Box>
       </Box>
     </Box>

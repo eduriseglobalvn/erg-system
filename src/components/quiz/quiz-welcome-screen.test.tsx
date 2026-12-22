@@ -70,4 +70,17 @@ describe("QuizWelcomeScreen", () => {
     expect(source).not.toContain("lucide-react");
     expect(source).not.toMatch(/className=/);
   });
+  it("locks the start button of an expired test and says why", () => {
+    const { onStart } = setup({ welcomeMeta: { dueAt: new Date(Date.now() - 3_600_000).toISOString() } });
+    const button = screen.getByRole("button", { name: "Đã hết hạn" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toContain("quá hạn");
+    fireEvent.click(button);
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it("keeps practice open after its due time", () => {
+    setup({ isTrainingMode: true, quiz: { ...quiz, settings: { ...quiz.settings, mode: "training" } } as unknown as Quiz, welcomeMeta: { dueAt: new Date(Date.now() - 3_600_000).toISOString() } });
+    expect((screen.getByRole("button", { name: "Bắt đầu làm bài" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });

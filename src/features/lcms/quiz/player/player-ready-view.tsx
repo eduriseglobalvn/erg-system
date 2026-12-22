@@ -4,6 +4,7 @@ import { PlayerCountdown } from "@/components/quiz/player-countdown";
 import { MobilePlayerShell } from "@/components/quiz/mobile-player-shell";
 import { FinalResultScreen } from "@/components/quiz/final-result-screen";
 import { PlayerSaveIndicator, PlayerTimerText } from "@/components/quiz/player-status";
+import { QuizTierFrame } from "@/components/quiz/quiz-tier-frame";
 import { QuizThemeSurface } from "@/components/quiz/quiz-theme-surface";
 import { QuizWelcomeScreen } from "@/components/quiz/quiz-welcome-screen";
 import { PlayerWebPage } from "@/components/quiz/player-web-frame";
@@ -21,7 +22,7 @@ import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
 import type { PlayerRuntime } from "./use-player-runtime";
-import { isSelfPracticeRun, QuizRankChip, QuizRankResult, quizRankTarget, QuizSelfPracticeXpNote } from "./quiz-rank-xp";
+import { isSelfPracticeRun, QuizRankChip, QuizRankResult, quizRankTarget, QuizSelfPracticeXpNote, useQuizFrameTier } from "./quiz-rank-xp";
 
 export function PlayerReadyView({
   rt,
@@ -52,6 +53,7 @@ export function PlayerReadyView({
     handleReviewQuestion, handleReviewQuiz, handleStartQuiz, handleToggleBookmark, handleDraftChange, retryHandler, reviewDetailFirst,
   } = usePlayerReadyHandlers(rt, ready, onExit);
   const goToInputRef = useRef<HTMLInputElement | null>(null);
+  const frameTier = useQuizFrameTier(rt, portableOffline);
   const draftChange = (next: AnswerPayload) => {
     onAnswer?.(readyQuestion.id);
     handleDraftChange(next);
@@ -191,7 +193,7 @@ export function PlayerReadyView({
   if (isMobile) {
     return (
       <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell">
-        <MobilePlayerShell {...mobileShellProps} />
+        <QuizTierFrame fixed tier={frameTier}><MobilePlayerShell {...mobileShellProps} /></QuizTierFrame>
         {quizPet}
         {submitDialog}
         <TimeUpOverlay phase={timeUpPhase} onRetry={retryTimeUpSubmit} />
@@ -201,6 +203,7 @@ export function PlayerReadyView({
 
   return (
     <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%" }}>
+      <QuizTierFrame tier={frameTier}>
       <PlayerDesktopLayout
         quizTitle={readyQuiz.title} quizMeta={quizMeta} onExit={handleBackToList}
         attemptCompleted={attemptCompleted} canvasStyle={canvasStyle}
@@ -216,6 +219,7 @@ export function PlayerReadyView({
         onBackToList={handleBackToList} onJumpToQuestion={jumpToQuestion} onRetry={retryHandler} handleToggleBookmark={handleToggleBookmark}
         setCurrentIndex={setCurrentIndex} submitCurrentTrainingQuestion={submitCurrentTrainingQuestion}
       />
+      </QuizTierFrame>
 
       {quizPet}
       {submitDialog}
