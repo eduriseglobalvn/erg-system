@@ -42,7 +42,7 @@ export const dashboard = {
 
 const row = (rank: number, studentName: string, xp: number, streakDays: number, extra: object = {}) => ({
   rank, studentId: `s-${rank}`, studentName, xp, streakDays, rankChange: 0, isViewer: false, rankDelta: 0,
-  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: null, hidden: false, ...extra,
+  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: "dong", hidden: false, ...extra,
 });
 
 // Week board: top rows copied from H08 / H03b (gen-mobile.js); ranks 11-32 are filler (the canvas shows "Hiện 10 / 32").
@@ -53,7 +53,7 @@ const WEEK: [string, number, number, number, string][] = [
 ];
 const weekEntries = [
   ...WEEK.map(([name, xp, streak, delta, tierKey], i) => row(i + 1, name, xp, streak, {
-    isViewer: i === 3, rankDelta: delta, rankChange: delta, tierKey, xpToday: i === 1 ? 120 : 0,
+    isViewer: i === 3, rankDelta: delta, rankChange: delta, tierKey, frameKey: tierKey, xpToday: i === 1 ? 120 : 0,
   })),
   ...Array.from({ length: 22 }, (_, i) => row(11 + i, `Bạn lớp ${11 + i}`, 140 - 6 * i, 1)),
 ];
