@@ -1,5 +1,6 @@
 import type { NoelTime } from "@/domain/seasonal/noel-season";
 
+import { ergEnterpriseTokens as t } from "./erg-enterprise-tokens";
 import { noel } from "./erg-seasonal-noel";
 import { noelArtSx } from "./erg-seasonal-noel-art";
 
@@ -51,20 +52,20 @@ export const noelStudentSx = {
         : { ...bleed, "--noel-duo": "#8CCBD0", bgcolor: "#F4FDFD", borderTop: 0, color: "#0B2F38", mb: "-10px", mt: 0, pb: 1.25, pl: 2.25, pr: 1.75, "& .MuiIconButton-root": { color: "#0B2F38" } },
       // The workspace switcher is the nameplate: a signboard by day, frosted glass in the evening.
       "& .noel-switcher .MuiButtonBase-root": time === "day"
-        ? { bgcolor: "#FFFDF7", border: "2px solid #0F4C5C", borderRadius: "10px", boxShadow: "0 3px 0 #E6DCC8" }
+        ? { bgcolor: "#FFFDF7", border: "2px solid #0F4C5C", borderRadius: `${t.radius.control}px`, boxShadow: "0 3px 0 #E6DCC8" }
         : { bgcolor: "rgba(244, 251, 248, 0.09)", borderColor: "rgba(244, 251, 248, 0.28)" },
       "& .noel-switcher .MuiSvgIcon-root": { "--noel-duo": "currentColor" },
       "& .noel-switcher .MuiButtonBase-root > .MuiSvgIcon-root": { color: c.text },
     } as const;
   },
   /** One frame, as wide as the nav pills: profile and bell on the avatar row, streak on its own row. */
-  account: (time: NoelTime) => ({ alignItems: "center", bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: "14px", columnGap: 0.25, display: "grid", flexShrink: 0, gridTemplateColumns: "minmax(0, 1fr) auto", mb: 0.75, p: 0.5, rowGap: 0.75 }) as const,
-  profile: { border: 0, borderRadius: "10px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, p: 0.25, textAlign: "left" },
+  account: (time: NoelTime) => ({ alignItems: "center", bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: `${t.radius.card}px`, columnGap: 0.25, display: "grid", flexShrink: 0, gridTemplateColumns: "minmax(0, 1fr) auto", mb: 0.75, p: 0.5, rowGap: 0.75 }) as const,
+  profile: { border: 0, borderRadius: `${t.radius.control}px`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, p: 0.25, textAlign: "left" },
   // Two lines before the ellipsis: a Vietnamese given name comes last and is the part to keep.
   name: { display: "-webkit-box", overflow: "hidden", overflowWrap: "anywhere", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 },
   brand: (time: NoelTime) =>
     time === "day"
-      ? ({ bgcolor: "#FFFDF7", border: "2px solid #0F4C5C", borderRadius: "10px", boxShadow: "0 3px 0 #E6DCC8", flex: 1, minWidth: 0, position: "relative", px: 1.25, py: 0.5 } as const)
+      ? ({ bgcolor: "#FFFDF7", border: "2px solid #0F4C5C", borderRadius: `${t.radius.control}px`, boxShadow: "0 3px 0 #E6DCC8", flex: 1, minWidth: 0, position: "relative", px: 1.25, py: 0.5 } as const)
       : ({ flex: 1, minWidth: 0, position: "relative", px: 1.25 } as const),
   head: { ...bleed, flexShrink: 0, height: 92, mb: "-4px", mt: "-14px", overflow: "hidden", position: "relative", [SHORT]: { height: 58 } },
   sky: { ...bleed, flexShrink: 0, height: 56, mb: "-20px", mt: "-14px", overflow: "hidden", pointerEvents: "none", position: "relative" },

@@ -8,7 +8,7 @@ import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 
 import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
 import { NoelScene } from "@/components/seasonal/noel-scene";
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
 import { ErgMetricStrip, type ErgMetricItem } from "@/components/erg-mui/erg-metric-card";
 import type { AssignmentRun, ClassroomSnapshot } from "@/domain/school/classroom-types";
@@ -69,7 +69,7 @@ export function LmsHomeDashboard({
     ? selectedClass.riskStudents
     : runs.reduce((sum, run) => sum + run.needsReviewCount, 0);
   const today = weekdayDateVi(new Date());
-  const noelNow = activeNoelPhase();
+  const noelNow = useNoelPhase();
   const metricItems: ErgMetricItem[] = [
     { label: "Bài đang mở", onClick: onOpenHomework, value: runs.length },
     { label: "Hoàn thành trung bình", onClick: onOpenProgress ?? onOpenHomework, value: completionAverage === null ? null : `${completionAverage}%` },

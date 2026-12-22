@@ -4,7 +4,7 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { ERG_SCHEME_IDS, ergSchemes } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { noelSwatches } from "@/themes/erg-seasonal-noel-student";
@@ -63,7 +63,7 @@ function ThemeTile({ label, hint, scheme, split, selected, pick }: Tile) {
 /** "Giao diện" card on the student's account page: one tap repaints the whole portal. */
 export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChange, sx }: StudentThemeControls & { sx?: object }) {
   // At Christmas the default look is the seasonal one, so the Noel tiles stand in for "Sáng".
-  const season = activeNoelPhase() !== null;
+  const season = useNoelPhase() !== null;
   const noelTiles: Tile[] = season
     ? NOEL_TILES.map(({ look, ...tile }) => ({ ...tile, key: look, selected: choice === "light" && noelLook === look, pick: () => { onChange("light"); onNoelLookChange(look); } }))
     : [];

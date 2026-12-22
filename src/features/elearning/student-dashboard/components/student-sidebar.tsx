@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
-import { NoelSidebarGround, NoelStudentAvatar, useNoelSidebar } from "@/features/elearning/student-dashboard/components/student-noel-sidebar";
+import { NoelSidebarAccount, NoelSidebarGround, useNoelSidebar } from "@/features/elearning/student-dashboard/components/student-noel-sidebar";
 import { NoelGamesIcon, NoelHelpIcon, NoelSettingsIcon, NoelSignOutIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
-import { noelStudentSx } from "@/themes/erg-seasonal-noel-student";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import Avatar from "@mui/material/Avatar";
@@ -21,7 +20,7 @@ import { tierLabel } from "@/domain/student-tier/tiers";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
-import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
+import { useStudentNavIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import { viNumber } from "@/features/elearning/student-pet/pet-model";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -40,13 +39,14 @@ function NavBadge({ active, tone, children }: { active: boolean; tone: "info" | 
 }
 
 function NavGroup({ activePage, items, label, onPageChange }: { activePage: StudentPageKey; items: Item[]; label: string; onPageChange: (page: StudentPageKey) => void }) {
+  const navIcons = useStudentNavIcons();
   return (
     <Box component="nav" aria-label={label}>
       <Typography color="text.secondary" component="p" sx={{ letterSpacing: "0.06em", pb: 0.5, pt: 1.5, px: 1.25, textTransform: "uppercase" }} variant="caption">{label}</Typography>
       <Box component="ul" sx={{ display: "grid", gap: 0.25, listStyle: "none", m: 0, p: 0 }}>
         {items.map((item) => {
           const active = activePage === item.key;
-          const icons = STUDENT_NAV_ICONS[item.key];
+          const icons = navIcons[item.key];
           const Icon = icons ? (active ? icons.activeIcon : icons.icon) : null;
           return (
             <Box component="li" key={item.key}>
@@ -111,7 +111,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
     { key: "announcements", label: "Hộp thư", badge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : undefined, badgeTone: "error" },
   ];
   const noelTime = useNoelSidebar();
-  const season = activeNoelPhase() !== null;
+  const season = useNoelPhase() !== null;
   const GamesIcon = season ? NoelGamesIcon : SportsEsportsOutlinedIcon;
   const HelpIcon = season ? NoelHelpIcon : HelpOutlineRoundedIcon;
   const SignOutIcon = season ? NoelSignOutIcon : LogoutRoundedIcon;
@@ -127,41 +127,24 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
     </Typography>
   ) : null;
   const streak = data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconSm }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null;
+  const brandText = (
+    <>
+      <Typography component="p" variant="h6">ERG Học tập</Typography>
+      <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
+    </>
+  );
   const openProfile = data.tier && onTierOpen ? onTierOpen : onAccountOpen;
   const profileLabel = data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ";
   return (
     <>
       {noelTime ? (
-        <>
-          {hasSwitcher ? null : (
-            <Box sx={{ alignItems: "center", display: "flex", gap: 0.5, pb: 0.75, pt: 0.25, px: 0.25 }}>
-              <Box sx={noelStudentSx.brand(noelTime)}>
-                <Typography component="p" variant="h6">ERG Học tập</Typography>
-                <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
-              </Box>
-            </Box>
-          )}
-          <Box data-design="sidebar-account" sx={noelStudentSx.account(noelTime)}>
-            <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={openProfile} sx={noelStudentSx.profile}>
-              <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-                <NoelStudentAvatar tier={data.tier} time={noelTime}>{avatar}</NoelStudentAvatar>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={noelStudentSx.name} variant="subtitle2">{name}</Typography>
-                  {rankLine}
-                </Box>
-              </Box>
-            </ButtonBase>
-            {notificationSlot}
-            {streak ? <Box sx={{ display: "flex", gridColumn: "1 / -1" }}>{streak}</Box> : null}
-          </Box>
-        </>
+        <NoelSidebarAccount avatar={avatar} brandText={hasSwitcher ? null : brandText} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={data.tier} time={noelTime} />
       ) : (
         <>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
             <Box sx={{ alignItems: "center", background: NAV_ACTIVE_BG, borderRadius: `${t.radius.control}px`, boxShadow: t.shadow.float, color: t.color.onPrimary, display: "flex", flexShrink: 0, height: 34, justifyContent: "center", width: 34 }}><SchoolRoundedIcon fontSize="medium" /></Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography component="p" variant="h6">ERG Học tập</Typography>
-              <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
+              {brandText}
             </Box>
             {notificationSlot}
           </Box>

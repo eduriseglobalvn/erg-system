@@ -59,3 +59,10 @@ it("rewinds to an earlier count for the roll forward", () => {
   expect(before.trainSlot).toBe(3);
   expect(before.stops.filter((stop) => stop.done)).toHaveLength(3);
 });
+
+it("never claims the last stop while older assignments are still on the server", () => {
+  const j = noelJourney(list("d", 50), [], true);
+  expect(j.trainSlot).toBe(7);
+  expect(j.stops.map((s) => s.slot)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  expect(journeyCaption(j, "ready")).toEqual({ title: "Đã nộp 50/50 bài gần nhất.", detail: "Các bài cũ hơn nằm trong mục Bài tập." });
+});

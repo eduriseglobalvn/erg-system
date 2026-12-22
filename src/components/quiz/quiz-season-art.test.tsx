@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { QuizSeasonArt } from "./quiz-season-art";
 
-const journey = { done: 1, total: 2, trainSlot: 7, stops: [{ number: 1, slot: 7, done: true }, { number: 2, slot: 8, done: false }] };
+const journey = { done: 1, total: 2, more: false, trainSlot: 7, stops: [{ number: 1, slot: 7, done: true }, { number: 2, slot: 8, done: false }] };
 const season = { name: "Anh", time: "day" as const, station: { before: journey, after: journey, pending: true } };
 
 describe("decoration that cannot be drawn", () => {
@@ -34,5 +34,15 @@ describe("decoration that cannot be drawn", () => {
     fireEvent.error(banner.querySelector("img")!);
     expect(banner.querySelectorAll("[data-done], img")).toHaveLength(0);
     expect(screen.getByText("Lên tàu thôi, Anh!")).toBeTruthy();
+  });
+});
+
+describe("the train picture on a phone", () => {
+  it.each(["welcome", "arrival"] as const)("is as wide as its box on the %s banner, so no station is cut off", (part) => {
+    render(<QuizSeasonArt part={part} season={season} />);
+    const world = getComputedStyle(screen.getByTestId(`noel-${part}`).querySelector("img")!.parentElement!);
+    expect(world.width).toBe("100%");
+    expect(world.marginLeft).toMatch(/^(0|0px)?$/);
+    expect(world.marginTop).toMatch(/^(0|0px)?$/);
   });
 });

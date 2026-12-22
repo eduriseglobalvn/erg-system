@@ -6,7 +6,8 @@ import Typography from "@mui/material/Typography";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 
-import { isNoelStaff, noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
+import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
+import { noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
 import { noelTileSx } from "@/themes/erg-seasonal-noel-sidebar";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -41,7 +42,7 @@ export function ErgSheetOverline({ children }: { children: ReactNode }) {
 
 function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () => void }) {
   const tone = TILE_TONE[item.tone ?? "primary"];
-  const noelOn = isNoelStaff();
+  const noelOn = useNoelStaff();
   return (
     <ButtonBase
       aria-label={item.badge ? `${item.label}, ${item.badge} mới` : item.label}

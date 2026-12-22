@@ -80,10 +80,10 @@ export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progres
         component="main"
         sx={fill
           ? fillMainSx
-          : { alignContent: ground ? "space-between" : "flex-start", alignItems: alignTop ? "flex-start" : "stretch", display: "flex", flex: 1, flexWrap: "wrap", gap: 3, justifyContent: "center", minHeight: 0, overflowY: "auto", py: 3, px: webGutter }}
+          : { alignContent: ground ? "space-between" : "flex-start", alignItems: alignTop ? "flex-start" : "stretch", display: "flex", flex: 1, flexWrap: "wrap", gap: 3, justifyContent: "center", minHeight: 0, overflowX: ground ? "hidden" : undefined, overflowY: "auto", py: 3, px: webGutter }}
       >
         {children}
-        {/* A scrolling page ends with the strip, so it never covers what is being read. */}
+        {/* A scrolling page ends with the strip, so it never covers what is being read. 100vw counts the scrollbar too: the page hides that overhang. */}
         {ground && !fill ? <Box sx={{ flexBasis: "100vw", flexShrink: 0, mb: -3, mx: "calc(50% - 50vw)" }}>{ground}</Box> : null}
       </Box>
       {ground && fill ? <Box sx={{ display: "none", flexShrink: 0, "@media (min-height: 700px)": { display: "block" } }}>{ground}</Box> : null}

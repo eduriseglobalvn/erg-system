@@ -4,6 +4,7 @@ import { ergEnterpriseTokens as t } from "./erg-enterprise-tokens";
 import type { NoelTime } from "@/domain/seasonal/noel-season";
 import { noel } from "./erg-seasonal-noel";
 import { breathe } from "./erg-seasonal-noel-art";
+import { STILL } from "./erg-seasonal-noel-title";
 
 // "Chuyến tàu Noel" on the student home. The picture is 1120 x 360; stops sit every 125 units from x = 150.
 // It is drawn 761.6px wide on a computer (narrower only when the page is) and 470px on a phone.
@@ -15,7 +16,6 @@ const stopX = (slot: number) => 150 + (slot - 1) * 125;
 const INK = "#0B2F39";
 export const ROLL_MS = 1600;
 const AMBER = "#F2B84B";
-const STILL = "@media (prefers-reduced-motion: reduce)";
 
 const arrive = keyframes`from { transform: translateX(-45%); } to { transform: none; }`;
 const rock = keyframes`0%, 100% { transform: none; } 12% { transform: translateY(-2px) rotate(-0.9deg); } 28% { transform: rotate(0.8deg); } 44% { transform: translateY(-1px) rotate(-0.6deg); } 62% { transform: rotate(0.4deg); } 80% { transform: rotate(-0.2deg); }`;

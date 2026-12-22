@@ -24,7 +24,7 @@ import { NoelSidebarHead, useNoelSidebar } from "@/features/elearning/student-da
 import { StudentSidebar } from "@/features/elearning/student-dashboard/components/student-sidebar";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import { NoelBellIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { noelStudentSx } from "@/themes/erg-seasonal-noel-student";
 
@@ -72,7 +72,7 @@ export function TopMenuShell({
   const noelTime = useNoelSidebar();
   // A plain student has nowhere to switch to, so the switcher only shows for accounts with another workspace (e.g. teacher).
   const hasSwitcher = workspaces.some((workspace) => workspace !== "STUDENT");
-  const BellIcon = activeNoelPhase() ? NoelBellIcon : NotificationsNoneRoundedIcon;
+  const BellIcon = useNoelPhase() ? NoelBellIcon : NotificationsNoneRoundedIcon;
 
   return (
     <Box sx={{

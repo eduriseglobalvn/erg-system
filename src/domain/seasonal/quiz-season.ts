@@ -1,7 +1,7 @@
 import type { NoelTime } from "./noel-season";
 
 export type QuizStop = { number: number; slot: number; done: boolean };
-export type QuizJourney = { done: number; total: number; trainSlot: number; stops: QuizStop[] };
+export type QuizJourney = { done: number; total: number; trainSlot: number; stops: QuizStop[]; /** Older assignments are not loaded: the last stop is out of sight. */ more: boolean };
 
 /** The assignment's place on the Christmas line: as it stood, and as it stands once handed in. */
 export type QuizStation = { before: QuizJourney; after: QuizJourney; /** Not handed in yet: the hand-in moves the train. */ pending: boolean };

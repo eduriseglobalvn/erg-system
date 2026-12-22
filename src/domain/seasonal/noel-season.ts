@@ -10,7 +10,8 @@ export function noelPhase(date: Date, forced?: string | null): NoelPhase | null 
 }
 
 // Read once at load so the override survives in-app navigation.
-const forced = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("noel");
+const param = (name: string) => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(name));
+const forced = param("noel");
 
 export const activeNoelPhase = () => noelPhase(new Date(), forced);
 
@@ -30,6 +31,6 @@ export function noelTime(date: Date, forced?: string | null, pick?: string | nul
   return hour >= 6 && hour < 18 ? "day" : "evening";
 }
 
-const forcedTime = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("noelTime");
+const forcedTime = param("noelTime");
 
 export const activeNoelTime = (pick?: string | null) => noelTime(new Date(), forcedTime, pick);

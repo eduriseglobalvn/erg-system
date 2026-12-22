@@ -5,6 +5,7 @@ import Typography from "@mui/material/Typography";
 import type { NoelPhase } from "@/domain/seasonal/noel-season";
 import { noel } from "@/themes/erg-seasonal-noel";
 import { noelScene, noelSceneSx as s } from "@/themes/erg-seasonal-noel-scene";
+import { NoelScriptFont } from "./noel-script-font";
 import { BULBS, DAYS, ORNAMENT_SPOTS, TALKERS, TREE, WISH, WISH_X, pctX, pctY } from "./noel-scene-data";
 import { useNoelSky } from "./use-noel-sky";
 
@@ -88,7 +89,7 @@ export function NoelScene({ phase }: { phase: NoelPhase }) {
 
   return (
     <Box component="section" data-testid="noel-scene" sx={s.root}>
-      <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
+      <NoelScriptFont />
       {/* The art is pinned right; mirrored copies of its empty left side carry the sky across a wide banner. */}
       {Array.from({ length: 5 }, (_, i) => <Box aria-hidden key={i} sx={s.tile(i)}><img alt="" src={noel.scene} /></Box>)}
       <Box sx={s.stage}>

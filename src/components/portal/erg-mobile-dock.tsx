@@ -5,7 +5,8 @@ import type { Breakpoint } from "@mui/material/styles";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 import Typography from "@mui/material/Typography";
 import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
-import { isNoelStaff, noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
+import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
+import { noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
 import { noelDockSx } from "@/themes/erg-seasonal-noel-sidebar";
 import type { TierKey } from "@/domain/student-tier/tiers";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -76,7 +77,7 @@ export function ErgMobileDock<TId extends string>({
   hideAt: Breakpoint | "never";
 }) {
   const hidden = useDockAutohide(activeId);
-  const noelOn = isNoelStaff();
+  const noelOn = useNoelStaff();
   useEffect(() => {
     const root = document.documentElement;
     if (hidden) root.style.setProperty("--erg-dock-lift", `max(0px, env(safe-area-inset-bottom, 0px) - ${DOCK_BOTTOM})`);

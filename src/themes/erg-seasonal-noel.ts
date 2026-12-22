@@ -1,4 +1,6 @@
 // Christmas look v3 (approved mockup 22/12/2026): a winter-sunset scene. Kept out of erg-enterprise-tokens: seasonal and temporary.
+export const NOEL_ART = "/seasonal/noel/";
+
 export const noel = {
   sky: "#E8A1AA",
   plum: "#3A2745",
@@ -22,5 +24,5 @@ export const noel = {
   ledge: "#EAF2FA",
   script: '"Dancing Script", cursive',
   scriptHref: "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap",
-  scene: "/seasonal/noel/scene.svg",
+  scene: `${NOEL_ART}scene.svg`,
 } as const;

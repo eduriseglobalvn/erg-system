@@ -13,7 +13,7 @@ import SupportRoundedIcon from "@mui/icons-material/SupportRounded";
 
 import { ErgStatusChip, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { NoelScene } from "@/components/seasonal/noel-scene";
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/teaching-calendar-api";
 import { buildLessonLinks, sortTodayLessons, useTodayLessons } from "@/features/lms/components/lms-home-today-lessons";
 import { useTimekeepingToday } from "@/features/timekeeping/api/timekeeping-query";
@@ -54,7 +54,7 @@ export function LmsHomeMobile({
   const lessons = useTodayLessons();
   const punch = useTimekeepingToday(canPunch);
   const now = new Date();
-  const noelNow = activeNoelPhase();
+  const noelNow = useNoelPhase();
   const sorted = sortTodayLessons([...lessons.events]);
   const lessonCount = lessons.isLoading || lessons.isError ? "" : ` · ${sorted.length ? `${sorted.length} buổi dạy hôm nay` : "Không có buổi dạy"}`;
 

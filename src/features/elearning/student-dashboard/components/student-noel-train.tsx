@@ -4,23 +4,23 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
 import { NoelScenePicture, noelSceneSrc } from "@/components/seasonal/noel-scene-picture";
+import { NoelScriptFont } from "@/components/seasonal/noel-script-font";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
-import { nameWithoutTags } from "@/domain/formatters/format-initials";
+import { givenName } from "@/domain/formatters/format-initials";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { journeyAt, journeyCaption, noelJourney } from "@/features/elearning/student-dashboard/utils/noel-journey";
-import { useNoelProgress } from "@/features/elearning/student-dashboard/utils/noel-progress";
+import { useNoelProgress } from "@/features/elearning/student-dashboard/hooks/use-noel-progress";
 import { NoelCheckIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
-import { noel } from "@/themes/erg-seasonal-noel";
+import { NOEL_ART } from "@/themes/erg-seasonal-noel";
 import { noelTrainSx as s } from "@/themes/erg-seasonal-noel-train";
 
 const TOOT_MS = 1700;
-const ART = "/seasonal/noel/";
 
 function greeting(name: string) {
-  const given = nameWithoutTags(name).split(" ").pop();
+  const given = givenName(name);
   return given ? `Giáng sinh ấm áp nhé, ${given}!` : "Giáng sinh ấm áp nhé!";
 }
 
@@ -28,16 +28,18 @@ function greeting(name: string) {
 export function NoelGreeting({ name }: { name: string }) {
   return (
     <>
-      <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
       <Typography sx={s.greetingPhone}>{greeting(name)}</Typography>
+      <NoelScriptFont />
     </>
   );
 }
 
 /** Christmas train: every handed-in assignment lights a stop on the way to "Ga Noel". */
-export function StudentNoelTrain({ accountId, completed, open, mobile = false, name, state }: {
+export function StudentNoelTrain({ accountId, completed, more, open, mobile = false, name, state }: {
   accountId: string;
   completed: StudentDashboardAssignment[];
+  /** Older assignments are still on the server. */
+  more: boolean;
   open: StudentDashboardAssignment[];
   mobile?: boolean;
   name: string;
@@ -46,8 +48,9 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
 }) {
   const time = useNoelTime();
   const ready = state === "ready";
-  const target = noelJourney(completed, open);
-  const progress = useNoelProgress(accountId, target.done, target.total, ready);
+  const target = noelJourney(completed, open, more);
+  const complete = target.done === target.total && !more;
+  const progress = useNoelProgress(accountId, target.done, complete, ready);
   const journey = journeyAt(target, progress.shownDone);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tooting, setTooting] = useState(false);
@@ -55,7 +58,7 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
   const stops = ready ? journey.stops : [];
   const selected = stops.find((stop) => stop.assignment.id === selectedId);
   const next = stops.find((stop) => !stop.done);
-  const arrived = ready && journey.total > 0 && journey.done === journey.total && !progress.rolling;
+  const arrived = ready && journey.total > 0 && complete && !progress.waiting && !progress.rolling;
   // The words state today's facts at once; only the picture replays the way there.
   const caption = journeyCaption(target, state);
 
@@ -66,7 +69,7 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
   }, [tooting]);
 
   const status = (stop: (typeof stops)[number]) => (stop.done ? "Đã nộp" : stop.assignment.dueLabel || "Chưa nộp");
-  const stationName = (number: number) => (number === journey.total ? "Ga Noel" : `Ga ${number}`);
+  const stationName = (number: number) => (number === journey.total && !more ? "Ga Noel" : `Ga ${number}`);
   const stopButtons = stops.map((stop) => (
     <Box
       aria-label={`${stationName(stop.number)}: ${stop.assignment.title}. ${status(stop)}`}
@@ -98,7 +101,7 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
         {Array.from({ length: 4 }, (_, i) => <Box aria-hidden key={i} sx={s.tile(mobile, i)}><img alt="" src={noelSceneSrc(time)} /></Box>)}
         <Box sx={s.world(mobile, slot)}>
           <NoelScenePicture time={time} />
-          {arrived ? <Box alt="" component="img" src={`${ART}train-lit.svg`} sx={s.lit} /> : null}
+          {arrived ? <Box alt="" component="img" src={`${NOEL_ART}train-lit.svg`} sx={s.lit} /> : null}
           <Box sx={s.train(slot, progress.rolling)}>
             <Box aria-label="Kéo còi đoàn tàu" component="button" onClick={() => setTooting(true)} sx={s.trainButton(progress.waiting || progress.rolling)} type="button">
               <Box component="span" sx={s.body(tooting)}>
@@ -116,7 +119,7 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
         ) : null}
         {mobile ? null : (
           <Box sx={s.words(time)}>
-            <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
+            <NoelScriptFont />
             <Box sx={s.greeting}>{greeting(name)}</Box>
             {words}
           </Box>

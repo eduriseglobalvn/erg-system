@@ -22,7 +22,7 @@ import {
 } from "./portal-sidebar-styles";
 import { PortalSidebarWorkspaceHeader } from "./portal-sidebar-workspace-header";
 import { SidebarNavigationLayer } from "./portal-sidebar-nav-layer";
-import { activeNoelPhase, isStaffPath } from "@/domain/seasonal/noel-season";
+import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
 import { NoelSnowLedge } from "@/components/seasonal/noel-decor";
 import { withNoelIcons } from "@/components/seasonal/noel-menu-icons";
 import { noelSidebarSx } from "@/themes/erg-seasonal-noel-sidebar";
@@ -54,7 +54,7 @@ export default function ErgPortalSidebar({
   open = true,
 }: SidebarProps) {
   const currentPath = useLocation().pathname;
-  const noelActive = isStaffPath(currentPath) && activeNoelPhase() !== null;
+  const noelActive = useNoelStaff(currentPath);
   const groups = useMemo(() => (noelActive ? withNoelIcons(menuGroups) : menuGroups), [noelActive, menuGroups]);
 
   return (

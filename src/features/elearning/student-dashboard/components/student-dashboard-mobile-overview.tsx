@@ -7,7 +7,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { NoelGreeting, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { OverviewHeroActions } from "@/features/elearning/student-dashboard/components/student-dashboard-overview-shared";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -66,6 +66,7 @@ function SubjectTile({ label, size = 40 }: { label?: string; size?: number }) {
 export function StudentDashboardMobileOverview({
   announcement,
   assignmentsFailed,
+  assignmentsHasMore,
   assignmentsLoading,
   completedAssignments,
   copy,
@@ -77,6 +78,7 @@ export function StudentDashboardMobileOverview({
 }: {
   announcement: StudentTeacherAnnouncement | undefined;
   assignmentsFailed: boolean;
+  assignmentsHasMore: boolean;
   assignmentsLoading: boolean;
   completedAssignments: StudentDashboardAssignment[];
   copy: DashboardCopy;
@@ -97,7 +99,7 @@ export function StudentDashboardMobileOverview({
     : openAssignments.length === 0 && completedAssignments.length === 0
       ? copy.todayEmptyDescription
       : copy.greetingOpen(openAssignments.length);
-  const noelNow = activeNoelPhase() !== null;
+  const noelNow = useNoelPhase() !== null;
   const empty = !assignmentsLoading && !assignmentsFailed && openAssignments.length === 0;
 
   return (
@@ -110,7 +112,7 @@ export function StudentDashboardMobileOverview({
         {noelNow ? null : <Typography color="textSecondary" variant="body2">{greetingLine}</Typography>}
       </Stack>
 
-      {noelNow ? <StudentNoelTrain accountId={profile.id} completed={completedAssignments} mobile name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} /> : null}
+      {noelNow ? <StudentNoelTrain accountId={profile.id} completed={completedAssignments} mobile more={assignmentsHasMore} name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} /> : null}
 
       <Stack component="section" aria-labelledby="student-upcoming" spacing={1.5}>
         <Typography component="h2" id="student-upcoming" variant="h6">Bài sắp hết hạn</Typography>

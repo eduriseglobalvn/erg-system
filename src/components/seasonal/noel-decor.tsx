@@ -2,8 +2,8 @@ import Box from "@mui/material/Box";
 import { useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { activeNoelPhase, isStaffPath } from "@/domain/seasonal/noel-season";
-
+import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
+import { NoelScriptFont } from "@/components/seasonal/noel-script-font";
 import { noel } from "@/themes/erg-seasonal-noel";
 import { noelWishSx } from "@/themes/erg-seasonal-noel-sidebar";
 
@@ -20,10 +20,10 @@ export function NoelSnowLedge() {
 /** Hand-lettered greeting on the snow hills of the staff sidebar. */
 export function NoelWish() {
   const pathname = useLocation()?.pathname ?? "";
-  if (!isStaffPath(pathname) || !activeNoelPhase()) return null;
+  if (!useNoelStaff(pathname)) return null;
   return (
     <>
-      <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
+      <NoelScriptFont />
       <Box sx={noelWishSx}>Giáng sinh an lành!</Box>
     </>
   );
@@ -44,7 +44,7 @@ export function NoelSnowCap() {
 /** Burgundy ring with a cap of snow around an avatar on staff pages in the Christmas weeks; renders the avatar untouched everywhere else. */
 export function NoelAvatarFrame({ children, size }: { children: ReactNode; size: number }) {
   const pathname = useLocation()?.pathname ?? "";
-  if (!isStaffPath(pathname) || !activeNoelPhase()) return <>{children}</>;
+  if (!useNoelStaff(pathname)) return <>{children}</>;
   const ring = size * 0.15;
   return (
     <Box data-testid="noel-avatar-frame" sx={{ display: "inline-flex", flexShrink: 0, height: size, position: "relative", width: size }}>

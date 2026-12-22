@@ -1,4 +1,4 @@
-import { noel } from "./erg-seasonal-noel";
+import { noel, NOEL_ART } from "./erg-seasonal-noel";
 
 /** Banner sky running down into snow hills, with a berry active row; applied to the staff sidebar paper during Christmas. */
 export const noelSidebarSx = {
@@ -12,7 +12,7 @@ export const noelSidebarSx = {
   "& .MuiAvatar-root": { backgroundColor: noel.slate },
   "& [aria-current='page']": { background: noel.berry, color: noel.white, "& .noel-icon": { color: noel.white }, "@media (hover: hover)": { "&:hover": { background: noel.berryDark } } },
   "@media (hover: hover)": { "& .erg-nav-node .MuiListItemButton-root:hover:not([aria-current])": { backgroundColor: noel.skyHover } },
-  "& .erg-nav-bottom": { backgroundImage: "url(/seasonal/noel/pines.svg), url(/seasonal/noel/hills.svg)", backgroundPosition: "right 18px top 0, 0 0", backgroundRepeat: "no-repeat", backgroundSize: "58px 46px, 100% 100%", pt: "46px" },
+  "& .erg-nav-bottom": { backgroundImage: `url(${NOEL_ART}pines.svg), url(${NOEL_ART}hills.svg)`, backgroundPosition: "right 18px top 0, 0 0", backgroundRepeat: "no-repeat", backgroundSize: "58px 46px, 100% 100%", pt: "46px" },
 } as const;
 
 /** Phone dock of the staff shells: spruce icons, a berry active pill. */

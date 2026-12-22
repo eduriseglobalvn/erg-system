@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 
 import { preloadNoelHandover, useNoelHandover } from "@/components/seasonal/noel-handover-store";
 import { NoelSnow } from "@/components/seasonal/noel-login-scene";
-import { NOEL_ART, NoelSignInArt } from "@/components/seasonal/noel-sign-in-art";
+import { NoelSignInArt } from "@/components/seasonal/noel-sign-in-art";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import type { NoelTime } from "@/domain/seasonal/noel-season";
+import { NOEL_ART } from "@/themes/erg-seasonal-noel";
 import { noelLoginSx as s } from "@/themes/erg-seasonal-noel-login";
 
 /** Sign-in page only: the village by day or evening, its windows lighting up, and the train that pulls in and waits. */

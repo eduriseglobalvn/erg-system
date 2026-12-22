@@ -4,9 +4,11 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { NoelScenePicture } from "@/components/seasonal/noel-scene-picture";
+import { NoelScriptFont } from "@/components/seasonal/noel-script-font";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import type { QuizSeasonScene, QuizStation } from "@/domain/seasonal/quiz-season";
-import { noel } from "@/themes/erg-seasonal-noel";
+import { prefersReducedMotion } from "@/lib/platform";
+import { NOEL_ART } from "@/themes/erg-seasonal-noel";
 import { noelQuizSx as q } from "@/themes/erg-seasonal-noel-quiz";
 import { noelTrainSx as s } from "@/themes/erg-seasonal-noel-train";
 
@@ -17,9 +19,9 @@ type Props =
 
 // A hand-in rolls the train once; coming back to the result shows it already arrived.
 const rolled = new WeakSet<QuizStation>();
-const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 function footLine({ after, pending }: QuizStation) {
+  if (after.more) return `${pending ? `Đã qua ga ${after.done}. ` : ""}Đoàn tàu đang trên đường tới Ga Noel.`;
   const left = after.total - after.done;
   if (left === 0) return "Đoàn tàu đã tới Ga Noel. Bạn đã nộp hết bài.";
   const next = `Còn ${left} bài nữa là tới Ga Noel.`;
@@ -28,7 +30,7 @@ function footLine({ after, pending }: QuizStation) {
 
 function Banner({ season, arrival }: { season: QuizSeasonScene; arrival: boolean }) {
   const { station, time, name } = season;
-  const [arrived, setArrived] = useState(() => !arrival || !station?.pending || rolled.has(station) || still());
+  const [arrived, setArrived] = useState(() => !arrival || !station?.pending || rolled.has(station) || prefersReducedMotion());
   useEffect(() => {
     if (arrival && station) rolled.add(station);
     if (arrived) return;
@@ -43,10 +45,10 @@ function Banner({ season, arrival }: { season: QuizSeasonScene; arrival: boolean
   const greeting = name ? `Lên tàu thôi, ${name}!` : "Lên tàu thôi!";
 
   return (
-    <Box data-testid={arrival ? "noel-arrival" : "noel-welcome"}>
+    <Box data-testid={arrival ? "noel-arrival" : "noel-welcome"} sx={arrival ? q.arrival : undefined}>
       {arrival ? null : (
         <>
-          <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
+          <NoelScriptFont />
           <Box sx={q.greeting(time)}>{greeting}</Box>
         </>
       )}
@@ -80,8 +82,8 @@ function Rail({ answered, total, fallback }: { answered: number; total: number; 
   return (
     <Box aria-label="Số câu đã làm" aria-valuemax={total} aria-valuemin={0} aria-valuenow={answered} onErrorCapture={() => setBroken(true)} role="progressbar" sx={q.rail}>
       <Box sx={q.track}>
-        <Box alt="" component="img" src="/seasonal/noel/station.svg" sx={q.station} />
-        <Box alt="" component="img" data-testid="noel-loco" src="/seasonal/noel/train.svg" sx={q.loco(share)} />
+        <Box alt="" component="img" src={`${NOEL_ART}station.svg`} sx={q.station} />
+        <Box alt="" component="img" data-testid="noel-loco" src={`${NOEL_ART}train.svg`} sx={q.loco(share)} />
       </Box>
     </Box>
   );

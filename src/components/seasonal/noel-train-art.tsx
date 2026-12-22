@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 
 import type { NoelTime } from "@/domain/seasonal/noel-season";
+import { NOEL_ART } from "@/themes/erg-seasonal-noel";
 import { noelArtSx as s } from "@/themes/erg-seasonal-noel-art";
 
 // Centres and radii in train.svg units; spokes and steam are drawn here so they can move.
@@ -10,7 +11,7 @@ const STEAM = [[294, 13, 5], [285, 7, 7], [273, 3, 9]] as const;
 export function NoelTrainArt({ rolling, time }: { rolling: boolean; time: NoelTime }) {
   return (
     <Box aria-hidden component="span" sx={s.train}>
-      <Box alt="" component="img" src="/seasonal/noel/train.svg" sx={s.fill} />
+      <Box alt="" component="img" src={`${NOEL_ART}train.svg`} sx={s.fill} />
       {time === "evening" ? <Box component="span" sx={s.cone} /> : null}
       {WHEELS.map(([x, y, r]) => <Box component="span" key={x} sx={s.wheel(x, y, r, rolling)} />)}
       {STEAM.map(([x, y, r], i) => <Box component="span" key={x} sx={s.steam(x, y, r, i)} />)}

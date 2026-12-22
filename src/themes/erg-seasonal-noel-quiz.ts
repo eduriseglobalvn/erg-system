@@ -3,12 +3,14 @@ import type { NoelTime } from "@/domain/seasonal/noel-season";
 import { ergLightColor, ergLightTint } from "./erg-color-schemes";
 import { ergEnterpriseTokens as t } from "./erg-enterprise-tokens";
 import { noel } from "./erg-seasonal-noel";
+import { STILL } from "./erg-seasonal-noel-title";
 import { noelTrainSx } from "./erg-seasonal-noel-train";
 
 // The homework player's Christmas look: the ticket before starting, the rail while answering, the banner after.
 const TEAL = "#0F4C5C";
 const CREAM = "#FFF8EC";
-const STILL = "@media (prefers-reduced-motion: reduce)";
+/** Below the web player's cut. */
+const PHONE = "@media (max-width: 767.95px)";
 
 // The ticket stays cream under every student scheme, so what is printed on it uses the light palette.
 const lightVars = Object.fromEntries([
@@ -48,10 +50,30 @@ export const noelQuizSx = {
   stubTitle: { color: TEAL },
   bannerBleed: (pad: number) => ({ mt: -pad, mx: -pad }),
   greeting: (time: NoelTime) => ({ ...noelTrainSx.greetingPhone, bgcolor: time === "evening" ? "#103F55" : "#6DBECB", color: time === "evening" ? "#FFF6DD" : "#0B2F39", px: 2, py: 0.5, textAlign: "center", "@media (min-width: 768px)": { bgcolor: "transparent", fontSize: 34, left: "3%", p: 0, position: "absolute", zIndex: 4 } }) as const,
-  view: (arrival: boolean, time: NoelTime) => ({ bgcolor: time === "evening" ? "#17586B" : "#9ED6DA", height: arrival ? { xs: 130, md: 180 } : "auto", maxHeight: 270, overflow: "hidden", position: "relative" }) as const,
-  /** Phones zoom the picture in around the train. */
-  world: (arrival: boolean) => ({ aspectRatio: "1120 / 360", mb: arrival ? 0 : "-1px", ml: "-46%", mt: arrival ? "-4%" : "-9%", position: "relative", width: "171%", "@media (min-width: 768px)": { ml: 0, mt: arrival ? "-30px" : 0, width: "100%" } }) as const,
-  lamp: (slot: number, done: boolean, next: boolean) => ({ ...noelTrainSx.lamp(slot, done, false, next), cursor: "default", "&::before": done ? { ...noelTrainSx.lamp(slot, true, false, false)["&::before"], animation: "none" } : { display: "none" } }) as const,
+  view: (arrival: boolean, time: NoelTime) => ({ bgcolor: time === "evening" ? "#17586B" : "#9ED6DA", height: arrival ? { xs: "auto", md: 180 } : "auto", maxHeight: 270, overflow: "hidden", position: "relative" }) as const,
+  /** The result sits in a padded card; on a phone the banner runs to the card's edges. */
+  arrival: { [PHONE]: { mx: -4 } },
+  /** Phones show the whole picture, edge to edge. */
+  world: (arrival: boolean) => ({ aspectRatio: "1120 / 360", mb: arrival ? 0 : "-1px", position: "relative", width: "100%", "@media (min-width: 768px)": { mt: arrival ? "-30px" : 0 } }) as const,
+  // On a phone the lamps shrink with the picture: stops are 11.16% of its width apart.
+  lamp: (slot: number, done: boolean, next: boolean) => {
+    const base = noelTrainSx.lamp(slot, done, false, next);
+    return {
+      ...base,
+      cursor: "default",
+      "&::before": done ? { ...noelTrainSx.lamp(slot, true, false, false)["&::before"], animation: "none" } : { display: "none" },
+      [PHONE]: {
+        aspectRatio: "1",
+        height: "auto",
+        m: 0,
+        transform: "translate(-50%, -50%)",
+        width: "11%",
+        "&::before": { height: "100%", left: 0, m: 0, top: 0, width: "100%" },
+        "& span": { ...base["& span"], borderWidth: "1.5px", fontSize: 11, height: "72%", width: "72%" },
+        "& svg": { height: "80%", width: "80%" },
+      },
+    } as const;
+  },
   foot: { bgcolor: CREAM, color: TEAL, px: 2, py: 1, textAlign: "center" },
   rail: { bgcolor: t.color.surface, borderBottom: "1px solid", borderColor: t.color.divider, flexShrink: 0, height: 52, px: { xs: 1.5, md: 3 } },
   track: { height: "100%", position: "relative", "&::before": { borderBottom: `1px solid ${t.color.textMuted}`, borderTop: `2px solid ${t.color.textSecondary}`, bottom: 4, content: '""', height: 4, left: 0, position: "absolute", right: 60 } },

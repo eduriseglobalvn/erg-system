@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { prefersReducedMotion } from "@/lib/platform";
 import { ROLL_MS } from "@/themes/erg-seasonal-noel-train";
 
 const KEY = "erg.noel-done.";
@@ -21,7 +22,7 @@ function swapSeen(accountId: string, done: number): number | null {
  * Coming back with more work handed in: the train waits at the old count, then rolls on as the new lamps light.
  * Reaching the last stop this way plays the finale once.
  */
-export function useNoelProgress(accountId: string, done: number, total: number, ready: boolean) {
+export function useNoelProgress(accountId: string, done: number, complete: boolean, ready: boolean) {
   const [from, setFrom] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
   const [finale, setFinale] = useState(false);
@@ -29,7 +30,7 @@ export function useNoelProgress(accountId: string, done: number, total: number, 
   useLayoutEffect(() => {
     if (!ready) return;
     const seen = swapSeen(accountId, done);
-    if (seen !== null && done > seen && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setFrom(seen);
+    if (seen !== null && done > seen && !prefersReducedMotion()) setFrom(seen);
   }, [accountId, done, ready]);
 
   useEffect(() => {
@@ -45,10 +46,10 @@ export function useNoelProgress(accountId: string, done: number, total: number, 
     if (!rolling) return;
     const id = setTimeout(() => {
       setRolling(false);
-      if (done === total) setFinale(true);
+      if (complete) setFinale(true);
     }, ROLL_MS);
     return () => clearTimeout(id);
-  }, [rolling, done, total]);
+  }, [rolling, complete]);
 
   useEffect(() => {
     if (!finale) return;

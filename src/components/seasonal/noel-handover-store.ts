@@ -1,6 +1,7 @@
 import { createElement, useSyncExternalStore, type ComponentType } from "react";
 
 import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { prefersReducedMotion } from "@/lib/platform";
 
 /** The overlay never stays longer than this, whatever the destination or a hidden tab does. */
 const HANDOVER_MS = 1200;
@@ -22,7 +23,7 @@ const subscribe = (listener: () => void) => {
 
 /** Call after a sign-in has succeeded. Does nothing outside Christmas, with reduced motion, or while one is running. */
 export function startNoelHandover() {
-  if (running || !activeNoelPhase() || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (running || !activeNoelPhase() || prefersReducedMotion()) return;
   set(true);
   setTimeout(() => set(false), HANDOVER_MS);
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { nameWithoutTags } from "@/domain/formatters/format-initials";
+import { givenName } from "@/domain/formatters/format-initials";
 import { activeNoelPhase } from "@/domain/seasonal/noel-season";
 import type { QuizSeason } from "@/domain/seasonal/quiz-season";
 import { studentDashboardQueryKeys } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
@@ -10,7 +10,7 @@ import { isNoelQuizDecorated, noelQuizStation } from "@/features/elearning/stude
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { getCurrentElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
 
-type Cached = { assignments?: StudentDashboardAssignment[]; profile?: StudentDashboardProfile };
+type Cached = { assignments?: StudentDashboardAssignment[]; assignmentsHasMore?: boolean; profile?: StudentDashboardProfile };
 
 /** Read once as the player opens, from what the dashboard already loaded: no request, and a later refetch cannot move the train twice. */
 export function useNoelQuizSeason(assignment: { id?: string; kind?: StudentDashboardAssignment["kind"] }, preview: boolean): QuizSeason | undefined {
@@ -23,8 +23,8 @@ export function useNoelQuizSeason(assignment: { id?: string; kind?: StudentDashb
       .getQueriesData<Cached>({ queryKey: studentDashboardQueryKeys.workspace({ accountId: viewer?.id, tenantId: getDefaultTenantId() }) })
       .map(([, data]) => data)
       .sort((a, b) => (b?.assignments?.length ?? 0) - (a?.assignments?.length ?? 0))[0];
-    const name = nameWithoutTags(cached?.profile?.name || viewer?.name || "").split(" ").pop() ?? "";
-    return { name, station: noelQuizStation(cached?.assignments ?? [], assignment.id) };
+    const name = givenName(cached?.profile?.name || viewer?.name);
+    return { name, station: noelQuizStation(cached?.assignments ?? [], assignment.id, cached?.assignmentsHasMore) };
   });
   return season;
 }

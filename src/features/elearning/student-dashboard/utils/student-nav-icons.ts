@@ -17,7 +17,7 @@ import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { STUDENT_NOEL_ICONS } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 
@@ -37,5 +37,4 @@ const DEFAULT_ICONS: NavIcons = {
   shop: { icon: StorefrontOutlinedIcon, activeIcon: StorefrontRoundedIcon },
 };
 
-// Read once at load, like the season override itself.
-export const STUDENT_NAV_ICONS: NavIcons = activeNoelPhase() ? STUDENT_NOEL_ICONS : DEFAULT_ICONS;
+export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? STUDENT_NOEL_ICONS : DEFAULT_ICONS);

@@ -1,9 +1,8 @@
 import Box from "@mui/material/Box";
 
 import type { NoelTime } from "@/domain/seasonal/noel-season";
+import { NOEL_ART } from "@/themes/erg-seasonal-noel";
 import { noelLoginSx as s } from "@/themes/erg-seasonal-noel-login";
-
-export const NOEL_ART = "/seasonal/noel/";
 
 /** The still part of the sign-in picture, painted by the sign-in page and again by the hand-over so nothing jumps. */
 export function NoelSignInArt({ time }: { time: NoelTime }) {

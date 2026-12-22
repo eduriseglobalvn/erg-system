@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { useNoelPhase } from "./use-noel-phase";
 import { ERG_SCHEME_IDS, type ErgActiveScheme, type ErgSchemeId } from "./erg-color-schemes";
 
 /** What a student picks on "Tài khoản": one scheme, or "system" to follow the device's light/dark setting. */
@@ -27,6 +28,15 @@ function storage() {
     return typeof window === "undefined" ? null : window.localStorage;
   } catch {
     return null;
+  }
+}
+
+/** Storage full or blocked: the choice still applies until the page reloads. */
+function remember(key: string, value: string) {
+  try {
+    storage()?.setItem(key, value);
+  } catch {
+    // Kept in memory only.
   }
 }
 
@@ -82,10 +92,13 @@ export function useStudentTheme(accountId: string | undefined) {
 
   const noelLook = useSyncExternalStore(subscribe, () => readNoelLook(accountId), () => "auto" as NoelLook);
 
+  const phase = useNoelPhase();
+
+  // `phase` repaints a portal left open when the season starts its next part or ends.
   useEffect(() => {
     setActiveScheme(seasonal(accountId ? resolveStudentTheme(choice) : "light"));
     return () => setActiveScheme("light");
-  }, [accountId, choice]);
+  }, [accountId, choice, phase]);
 
   useEffect(() => {
     setActiveLook(readNoelLook(accountId));
@@ -95,11 +108,7 @@ export function useStudentTheme(accountId: string | undefined) {
   const onNoelLookChange = useCallback(
     (next: NoelLook) => {
       if (!accountId) return;
-      try {
-        storage()?.setItem(NOEL_KEY_PREFIX + accountId, next);
-      } catch {
-        // Storage full or blocked: the choice still applies until the page reloads.
-      }
+      remember(NOEL_KEY_PREFIX + accountId, next);
       setActiveLook(next);
       emit();
     },
@@ -109,11 +118,7 @@ export function useStudentTheme(accountId: string | undefined) {
   const setChoice = useCallback(
     (next: StudentThemeChoice) => {
       if (!accountId) return;
-      try {
-        storage()?.setItem(KEY_PREFIX + accountId, next);
-      } catch {
-        // Storage full or blocked: the choice still applies until the page reloads.
-      }
+      remember(KEY_PREFIX + accountId, next);
       setActiveScheme(seasonal(resolveStudentTheme(next)));
       emit();
     },

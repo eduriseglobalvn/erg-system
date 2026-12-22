@@ -197,7 +197,7 @@ export function PlayerReadyView({
   if (isMobile) {
     return (
       <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell">
-        <QuizTierFrame fixed tier={frameTier}><MobilePlayerShell {...mobileShellProps} /></QuizTierFrame>
+        <QuizTierFrame scrolls tier={frameTier}><MobilePlayerShell {...mobileShellProps} /></QuizTierFrame>
         {quizPet}
         {submitDialog}
         <TimeUpOverlay phase={timeUpPhase} onRetry={retryTimeUpSubmit} />

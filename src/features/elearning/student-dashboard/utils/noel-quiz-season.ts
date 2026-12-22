@@ -20,7 +20,7 @@ export function isNoelQuizDecorated({ phase, viewer, preview, assignment }: {
 }
 
 /** Where this assignment stands on the line; null when it is not in the loaded list (or is self-practice). */
-export function noelQuizStation(assignments: StudentDashboardAssignment[], assignmentId: string | undefined): QuizStation | null {
+export function noelQuizStation(assignments: StudentDashboardAssignment[], assignmentId: string | undefined, more = false): QuizStation | null {
   const current = assignments.find((item) => item.id === assignmentId);
   if (!current) return null;
   const submitted = (item: StudentDashboardAssignment) => item.status === "submitted";
@@ -29,7 +29,7 @@ export function noelQuizStation(assignments: StudentDashboardAssignment[], assig
   const pending = !submitted(current);
   // Counted as handed in whatever the cache says; the far-future time puts it last among the passed stops.
   const after = pending
-    ? noelJourney([...completed, { ...current, status: "submitted", submittedAt: "9999" }], open.filter((item) => item !== current))
-    : noelJourney(completed, open);
+    ? noelJourney([...completed, { ...current, status: "submitted", submittedAt: "9999" }], open.filter((item) => item !== current), more)
+    : noelJourney(completed, open, more);
   return { before: pending ? journeyAt(after, after.done - 1) : after, after, pending };
 }

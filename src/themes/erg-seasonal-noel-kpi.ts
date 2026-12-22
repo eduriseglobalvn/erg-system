@@ -1,11 +1,12 @@
 import { keyframes } from "@mui/material/styles";
 
-import { noel } from "./erg-seasonal-noel";
+import { ergEnterpriseTokens as t } from "./erg-enterprise-tokens";
+import { noel, NOEL_ART } from "./erg-seasonal-noel";
+import { STILL } from "./erg-seasonal-noel-title";
 
 const rise = keyframes`from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; }`;
 const wag = keyframes`0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); }`;
 const twinkle = keyframes`0%, 100% { transform: scale(1); } 40% { transform: scale(1.22) rotate(6deg); }`;
-const STILL = "@media (prefers-reduced-motion: reduce)";
 
 /** One colour per card, all from the banner: brick wall, spruce, slate roof, dusk sky. White text is at least 5:1 on each. */
 const CELLS = [noel.brick, noel.spruce, noel.slate, noel.dusk] as const;
@@ -23,9 +24,9 @@ export const noelKpiSx = {
     ({
       animation: `${rise} 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) ${index * 70}ms both`,
       // The icon stands on a snowdrift along the foot of the card.
-      background: `url(/seasonal/noel/drift.svg) bottom / 100% 48px no-repeat ${CELLS[index % 4]}`,
+      background: `url(${NOEL_ART}drift.svg) bottom / 100% 48px no-repeat ${CELLS[index % 4]}`,
       border: 0,
-      borderRadius: "16px",
+      borderRadius: `${t.radius.card}px`,
       color: noel.white,
       cursor: "default",
       display: "block",
@@ -43,6 +44,7 @@ export const noelKpiSx = {
       [STILL]: { animation: "none", "& .noel-icon": { animation: "none !important" } },
     }) as const,
   label: { fontSize: 13, fontWeight: 500, opacity: 0.9 },
-  value: { fontSize: 48, fontVariantNumeric: "tabular-nums", fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, mt: 1.25 },
+  // Four characters ("100%") must fit half of a 320px screen.
+  value: { "@media (max-width: 359.95px)": { fontSize: 36 }, fontSize: 48, fontVariantNumeric: "tabular-nums", fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, mt: 1.25 },
   hint: { fontSize: 13, maxWidth: "calc(100% - 60px)", mt: 0.75, opacity: 0.92 },
 } as const;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
+import { prefersReducedMotion } from "@/lib/platform";
 import { noelScene } from "@/themes/erg-seasonal-noel-scene";
 import { SCENE_H, SCENE_W } from "./noel-scene-data";
 
@@ -10,7 +11,7 @@ const MAX_BITS = 150;
 export function useNoelSky(flakeCount = 90) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bits = useRef<Bit[]>([]);
-  const calm = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const calm = useRef(prefersReducedMotion());
 
   useEffect(() => {
     const el = canvas.current;
@@ -42,8 +43,16 @@ export function useNoelSky(flakeCount = 90) {
       g.globalAlpha = 1;
       raf = requestAnimationFrame(frame);
     };
-    frame();
-    return () => cancelAnimationFrame(raf);
+    // Draws only while the banner is on screen.
+    const seen = new IntersectionObserver((entries) => {
+      cancelAnimationFrame(raf);
+      if (entries[entries.length - 1].isIntersecting) frame();
+    });
+    seen.observe(el);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, [flakeCount]);
 
   const burst = useCallback((x: number, y: number, count: number) => {

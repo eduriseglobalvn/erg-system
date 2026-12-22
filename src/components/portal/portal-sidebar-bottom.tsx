@@ -99,9 +99,9 @@ export function SidebarBottom({
 
   const avatar = (
     <NoelAvatarFrame size={NAV_TILE_SIZE}>
-    <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
-      {initial}
-    </Avatar>
+      <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
+        {initial}
+      </Avatar>
     </NoelAvatarFrame>
   );
 

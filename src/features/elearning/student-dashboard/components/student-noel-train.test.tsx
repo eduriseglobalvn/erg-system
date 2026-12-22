@@ -16,7 +16,7 @@ describe("StudentNoelTrain", () => {
   it("rolls on from the count seen last time and plays the finale once", () => {
     vi.useFakeTimers();
     const lit = () => document.querySelectorAll('[data-done="true"]').length;
-    const view = (completed: StudentDashboardAssignment[], open: StudentDashboardAssignment[]) => <StudentNoelTrain accountId="s1" completed={completed} name="An" open={open} state="ready" />;
+    const view = (completed: StudentDashboardAssignment[], open: StudentDashboardAssignment[]) => <StudentNoelTrain more={false} accountId="s1" completed={completed} name="An" open={open} state="ready" />;
     render(view(handedIn, [item("c")])).unmount();
     const all = [...handedIn, item("c", { status: "submitted" })];
     const back = render(view(all, []));
@@ -37,7 +37,7 @@ describe("StudentNoelTrain", () => {
   });
 
   it("shows the student's own progress and a stop's assignment when tapped", () => {
-    render(<StudentNoelTrain accountId="s1" completed={handedIn} name="Trần Minh Anh" open={[item("c")]} state="ready" />);
+    render(<StudentNoelTrain more={false} accountId="s1" completed={handedIn} name="Trần Minh Anh" open={[item("c")]} state="ready" />);
     expect(screen.getByText("Giáng sinh ấm áp nhé, Anh!")).toBeTruthy();
     expect(screen.getByText("Đã nộp 2/3 bài.")).toBeTruthy();
     expect(screen.getByText("Ga tiếp: Bài c (hạn mai)")).toBeTruthy();
@@ -51,18 +51,24 @@ describe("StudentNoelTrain", () => {
   });
 
   it("shows no count and no stops while loading or after an error", () => {
-    render(<StudentNoelTrain accountId="s1" completed={[]} name="" open={[]} state="loading" />);
+    render(<StudentNoelTrain more={false} accountId="s1" completed={[]} name="" open={[]} state="loading" />);
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByText(/ga đã sáng|Chưa có bài/)).toBeNull();
   });
 
   it("does not stack steam however often the train is tapped", () => {
     vi.useFakeTimers();
-    render(<StudentNoelTrain accountId="s1" completed={handedIn} mobile name="An" open={[]} state="ready" />);
+    render(<StudentNoelTrain more={false} accountId="s1" completed={handedIn} mobile name="An" open={[]} state="ready" />);
     const train = screen.getByRole("button", { name: "Kéo còi đoàn tàu" });
     for (let i = 0; i < 20; i++) fireEvent.click(train);
     expect(train.querySelectorAll("[data-puff]")).toHaveLength(3);
     act(() => vi.advanceTimersByTime(2000));
     expect(train.querySelectorAll("[data-puff]")).toHaveLength(0);
   });
+});
+
+it("does not call the last loaded assignment Ga Noel while older ones are not loaded", () => {
+  render(<StudentNoelTrain accountId="s2" completed={handedIn} more name="An" open={[]} state="ready" />);
+  expect(screen.queryByRole("button", { name: /Ga Noel/ })).toBeNull();
+  expect(screen.queryByText(/nộp hết bài/)).toBeNull();
 });

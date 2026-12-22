@@ -1,7 +1,5 @@
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 
-import { activeNoelPhase, isStaffPath } from "@/domain/seasonal/noel-season";
-
 import { NoelIcon, type NoelIconName } from "./noel-icons";
 
 const BY_LABEL: Record<string, NoelIconName> = {
@@ -62,9 +60,6 @@ const BY_LABEL: Record<string, NoelIconName> = {
 
 /** Dock tabs whose label means something else than in the menus. */
 const IN_DOCK: Record<string, NoelIconName> = { "Hôm nay": "home", "Lịch": "calendar", "Học tập": "pencil", "Trường học": "globe" };
-
-/** Whether this staff page is decorated; the same rule as the desktop sidebar. */
-export const isNoelStaff = () => isStaffPath(window.location.pathname) && activeNoelPhase() !== null;
 
 /** Christmas icon of a phone dock tab or sheet tile; undefined keeps the default. */
 export function noelMobileIcon(label: string, dock = false) {
