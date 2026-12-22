@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { noelPhase } from "./noel-season";
+import { noelPhase, noelTime } from "./noel-season";
 
 const at = (month: number, day: number) => new Date(2026, month - 1, day, 0, 30);
 
@@ -14,5 +14,14 @@ describe("noelPhase", () => {
     expect(noelPhase(at(6, 1), "countdown")).toBe("countdown");
     expect(noelPhase(at(12, 23), "off")).toBeNull();
     expect(noelPhase(at(6, 1), "1")).toBeNull();
+  });
+});
+
+describe("noelTime", () => {
+  it("is day from 06:00 to 17:59 and lets ?noelTime= force it", () => {
+    const hour = (h: number, m = 0) => new Date(2026, 11, 22, h, m);
+    expect([hour(5, 59), hour(6), hour(17, 59), hour(18)].map((date) => noelTime(date))).toEqual(["evening", "day", "day", "evening"]);
+    expect(noelTime(hour(12), "evening")).toBe("evening");
+    expect(noelTime(hour(23), "noon")).toBe("evening");
   });
 });

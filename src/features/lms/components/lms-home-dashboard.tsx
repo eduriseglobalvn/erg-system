@@ -6,8 +6,11 @@ import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 
+import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
+import { NoelScene } from "@/components/seasonal/noel-scene";
+import { activeNoelPhase } from "@/domain/seasonal/noel-season";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
-import { ErgMetricStrip } from "@/components/erg-mui/erg-metric-card";
+import { ErgMetricStrip, type ErgMetricItem } from "@/components/erg-mui/erg-metric-card";
 import type { AssignmentRun, ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { TodayLessonsPanel } from "@/features/lms/components/lms-home-today-lessons";
 import { knownStudentCount } from "@/features/lms/components/lms-teacher-shell-utils";
@@ -66,6 +69,13 @@ export function LmsHomeDashboard({
     ? selectedClass.riskStudents
     : runs.reduce((sum, run) => sum + run.needsReviewCount, 0);
   const today = weekdayDateVi(new Date());
+  const noelNow = activeNoelPhase();
+  const metricItems: ErgMetricItem[] = [
+    { label: "Bài đang mở", onClick: onOpenHomework, value: runs.length },
+    { label: "Hoàn thành trung bình", onClick: onOpenProgress ?? onOpenHomework, value: completionAverage === null ? null : `${completionAverage}%` },
+    { label: "Học sinh cần hỗ trợ", onClick: onOpenProgress ?? onOpenHomework, value: supportCount },
+    { label: "Tin chưa đọc", onClick: onOpenNotifications, value: unreadNotificationCount },
+  ];
 
   if (mobile && onNavigate) {
     return (
@@ -120,16 +130,10 @@ export function LmsHomeDashboard({
       description={scope}
       title={classLabel ? `Hôm nay của lớp ${classLabel}` : "Hôm nay"}
     >
+      {noelNow ? <NoelScene phase={noelNow} /> : null}
       <TodayLessonsPanel noSchool={!selectedSchoolName} onOpenSchedule={onOpenSchedule} />
 
-      <ErgMetricStrip
-        items={[
-          { label: "Bài đang mở", onClick: onOpenHomework, value: runs.length },
-          { label: "Hoàn thành trung bình", onClick: onOpenProgress ?? onOpenHomework, value: completionAverage === null ? null : `${completionAverage}%` },
-          { label: "Học sinh cần hỗ trợ", onClick: onOpenProgress ?? onOpenHomework, value: supportCount },
-          { label: "Tin chưa đọc", onClick: onOpenNotifications, value: unreadNotificationCount },
-        ]}
-      />
+      {noelNow ? <NoelKpiStrip items={metricItems} /> : <ErgMetricStrip items={metricItems} />}
 
       <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, minWidth: 0 }}>
         <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", px: 2.5, py: 1.5 }}>

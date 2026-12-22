@@ -1,5 +1,5 @@
 import { alpha, createTheme, type Theme } from "@mui/material/styles";
-import { ergAlpha, ergSchemes, type ErgSchemeId } from "@/themes/erg-color-schemes";
+import { ergAlpha, ergSchemes, type ErgActiveScheme } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/500.css";
@@ -15,10 +15,10 @@ const fast = (property: string) => `${property} ${duration.fast}ms ${easing.stan
 type TintColor = "success" | "warning" | "error" | "info";
 const tintColors = new Set<string>(["success", "warning", "error", "info"]);
 
-const themes = new Map<ErgSchemeId, Theme>();
+const themes = new Map<ErgActiveScheme, Theme>();
 
 /** MUI theme of one colour scheme. The palette takes the scheme's real colours (MUI does maths on them); component overrides use the tokens, which follow the scheme through CSS variables. */
-export function createErgTheme(id: ErgSchemeId = "light"): Theme {
+export function createErgTheme(id: ErgActiveScheme = "light"): Theme {
   const cached = themes.get(id);
   if (cached) return cached;
   const theme = buildErgTheme(id);
@@ -26,7 +26,7 @@ export function createErgTheme(id: ErgSchemeId = "light"): Theme {
   return theme;
 }
 
-function buildErgTheme(id: ErgSchemeId) {
+function buildErgTheme(id: ErgActiveScheme) {
   const scheme = ergSchemes[id];
   const c = scheme.color;
   return createTheme({

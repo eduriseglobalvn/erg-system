@@ -9,6 +9,7 @@ import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsAc
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Avatar from "@mui/material/Avatar";
+import { NoelAvatarFrame, NoelWish } from "@/components/seasonal/noel-decor";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
@@ -97,13 +98,16 @@ export function SidebarBottom({
   };
 
   const avatar = (
+    <NoelAvatarFrame size={NAV_TILE_SIZE}>
     <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
       {initial}
     </Avatar>
+    </NoelAvatarFrame>
   );
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: "auto", p: `8px ${NAV_PADDING}px ${NAV_PADDING}px`, alignItems: collapsed ? "center" : "stretch" }}>
+    <Box className="erg-nav-bottom" sx={{ display: "flex", flexDirection: "column", gap: 1, mt: "auto", p: `8px ${NAV_PADDING}px ${NAV_PADDING}px`, alignItems: collapsed ? "center" : "stretch", position: "relative" }}>
+      {collapsed ? null : <NoelWish />}
       {collapsed ? (
         <Tooltip placement="right" title="Tìm kiếm (⌘K)">
           <IconButton aria-label="Tìm kiếm" onClick={handleSearchClick} sx={{ borderRadius: NAV_ITEM_RADIUS, height: 44, width: 44, "&:hover": { bgcolor: NAV_HOVER_BG, color: NAV_PRIMARY } }}>

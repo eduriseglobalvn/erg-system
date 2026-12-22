@@ -9,7 +9,7 @@ type AuthNotice = ReturnType<typeof useAuthSession>["notice"];
 
 export function PortalLoginShell({ children }: { children: ReactNode }) {
   return (
-    <AuthPageBackdrop>
+    <AuthPageBackdrop signIn>
       <AuthCard>{children}</AuthCard>
     </AuthPageBackdrop>
   );

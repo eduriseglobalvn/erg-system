@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { ERG_SCHEME_IDS, type ErgSchemeId } from "./erg-color-schemes";
+import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { ERG_SCHEME_IDS, type ErgActiveScheme, type ErgSchemeId } from "./erg-color-schemes";
 
 /** What a student picks on "Tài khoản": one scheme, or "system" to follow the device's light/dark setting. */
 export type StudentThemeChoice = ErgSchemeId | "system";
@@ -8,7 +9,7 @@ export type StudentThemeChoice = ErgSchemeId | "system";
 // (useAccountStudentTheme) is the source of truth and follows the student to another device.
 const KEY_PREFIX = "erg.student-theme.";
 
-let active: ErgSchemeId = "light";
+let active: ErgActiveScheme = "light";
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 const subscribe = (listener: () => void) => {
@@ -37,7 +38,10 @@ export function resolveStudentTheme(choice: StudentThemeChoice): ErgSchemeId {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "warm" : "light";
 }
 
-function setActiveScheme(next: ErgSchemeId) {
+/** Christmas repaints the default look only: a student who chose another scheme keeps it. */
+const seasonal = (id: ErgSchemeId): ErgActiveScheme => (id === "light" && activeNoelPhase() ? "noel" : id);
+
+function setActiveScheme(next: ErgActiveScheme) {
   if (next === active) return;
   active = next;
   emit();
@@ -45,7 +49,7 @@ function setActiveScheme(next: ErgSchemeId) {
 
 /** The scheme the app is painted in right now: "light" everywhere except a signed-in student's portal. */
 export function useActiveErgScheme() {
-  return useSyncExternalStore(subscribe, () => active, () => "light" as ErgSchemeId);
+  return useSyncExternalStore(subscribe, () => active, () => "light" as ErgActiveScheme);
 }
 
 /**
@@ -56,7 +60,7 @@ export function useStudentTheme(accountId: string | undefined) {
   const choice = useSyncExternalStore(subscribe, () => readStudentThemeChoice(accountId), () => "light" as StudentThemeChoice);
 
   useEffect(() => {
-    setActiveScheme(accountId ? resolveStudentTheme(choice) : "light");
+    setActiveScheme(seasonal(accountId ? resolveStudentTheme(choice) : "light"));
     return () => setActiveScheme("light");
   }, [accountId, choice]);
 
@@ -68,7 +72,7 @@ export function useStudentTheme(accountId: string | undefined) {
       } catch {
         // Storage full or blocked: the choice still applies until the page reloads.
       }
-      setActiveScheme(resolveStudentTheme(next));
+      setActiveScheme(seasonal(resolveStudentTheme(next)));
       emit();
     },
     [accountId],

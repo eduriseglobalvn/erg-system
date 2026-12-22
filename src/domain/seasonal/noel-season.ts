@@ -16,3 +16,16 @@ export const activeNoelPhase = () => noelPhase(new Date(), forced);
 
 /** Only the admin and teacher shells are decorated; AMS, CRM and the student portal are not. */
 export const isStaffPath = (pathname: string) => /^\/(admin|teacher)(\/|$)/.test(pathname);
+
+export type NoelTime = "day" | "evening";
+
+/** Local clock: day 06:00-17:59, evening otherwise. `?noelTime=day|evening` forces it for testing. */
+export function noelTime(date: Date, forced?: string | null): NoelTime {
+  if (forced === "day" || forced === "evening") return forced;
+  const hour = date.getHours();
+  return hour >= 6 && hour < 18 ? "day" : "evening";
+}
+
+const forcedTime = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("noelTime");
+
+export const activeNoelTime = () => noelTime(new Date(), forcedTime);

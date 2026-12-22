@@ -17,7 +17,8 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { AdminHomeSummary, AdminHomeTask } from "./admin-home-model";
 import { AdminHomeSchools, panelSx } from "./admin-home-schools";
 import { useAdminHomeData } from "./use-admin-home-data";
-import { NoelHero } from "@/components/seasonal/noel-decor";
+import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
+import { NoelScene } from "@/components/seasonal/noel-scene";
 import { activeNoelPhase } from "@/domain/seasonal/noel-season";
 
 const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -47,8 +48,8 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           Không tải được danh sách trường.
         </Alert>
       ) : null}
-      {noelNow ? <NoelHero note={summary.tasks.find((task) => task.id === "unplaced")?.title} phase={noelNow} /> : null}
-      <KpiStrip loading={loading} summary={summary} />
+      {noelNow ? <NoelScene note={summary.tasks.find((task) => task.id === "unplaced")?.title} phase={noelNow} /> : null}
+      {noelNow ? <NoelKpiStrip items={kpiItems(summary).map(({ note, ...item }) => ({ ...item, hint: note }))} loading={loading} /> : <KpiStrip loading={loading} summary={summary} />}
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools
           loading={loading}
@@ -63,9 +64,9 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
   );
 }
 
-function KpiStrip({ loading, summary }: { loading: boolean; summary: AdminHomeSummary }) {
+function kpiItems(summary: AdminHomeSummary) {
   const placedPercent = summary.studentCount ? Math.round((summary.placedStudents / summary.studentCount) * 100) : 0;
-  const items = [
+  return [
     { label: "Trường liên kết", value: summary.schoolCount, note: `${summary.activeSchoolCount} đang vận hành` },
     { label: "Người học", value: summary.studentCount, note: `Trong ${summary.classCount} lớp` },
     {
@@ -75,6 +76,10 @@ function KpiStrip({ loading, summary }: { loading: boolean; summary: AdminHomeSu
     },
     { label: "Đã xếp môn", value: `${placedPercent}%`, note: `${summary.placedStudents}/${summary.studentCount} học sinh` },
   ];
+}
+
+function KpiStrip({ loading, summary }: { loading: boolean; summary: AdminHomeSummary }) {
+  const items = kpiItems(summary);
   return (
     <Box component="section" aria-label="Số liệu chính" sx={{ ...panelSx, display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, overflow: "hidden" }}>
       {items.map((item, index) => (

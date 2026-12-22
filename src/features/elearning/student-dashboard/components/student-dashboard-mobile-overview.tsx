@@ -7,6 +7,8 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
+import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { NoelGreeting, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { OverviewHeroActions } from "@/features/elearning/student-dashboard/components/student-dashboard-overview-shared";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type {
@@ -95,15 +97,20 @@ export function StudentDashboardMobileOverview({
     : openAssignments.length === 0 && completedAssignments.length === 0
       ? copy.todayEmptyDescription
       : copy.greetingOpen(openAssignments.length);
+  const noelNow = activeNoelPhase() !== null;
   const empty = !assignmentsLoading && !assignmentsFailed && openAssignments.length === 0;
 
   return (
     <Stack spacing={2.5}>
       <Stack spacing={0.5}>
+        {noelNow ? <NoelGreeting name={profile.name} /> : null}
         <Typography component="h1" variant="h1">Việc cần làm</Typography>
         <Typography color="textSecondary" variant="body2">{[profile.className, todoHeadline([], now)].filter(Boolean).join(" · ")}</Typography>
-        <Typography color="textSecondary" variant="body2">{greetingLine}</Typography>
+        {/* The train caption already says how many are left. */}
+        {noelNow ? null : <Typography color="textSecondary" variant="body2">{greetingLine}</Typography>}
       </Stack>
+
+      {noelNow ? <StudentNoelTrain accountId={profile.id} completed={completedAssignments} mobile name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} /> : null}
 
       <Stack component="section" aria-labelledby="student-upcoming" spacing={1.5}>
         <Typography component="h2" id="student-upcoming" variant="h6">Bài sắp hết hạn</Typography>

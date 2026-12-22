@@ -40,7 +40,9 @@ export function QuizThemeSurface({
   style?: CSSProperties;
   children: ReactNode;
 }) {
-  const studentScheme = useActiveErgScheme() !== "light";
+  const scheme = useActiveErgScheme();
+  // The Christmas look is light too: the teacher's own quiz colours stay.
+  const studentScheme = scheme !== "light" && scheme !== "noel";
   const resolvedTheme = { ...resolveQuizTheme(quiz.themeId, quiz.theme), ...(studentScheme ? schemeSurfaces : {}) };
   // The teacher's player template wins over settings.theme wherever both set the same thing.
   const { "--quiz-page-bg": templatePageBackground, ...templateVars } = playerTemplateToSurfaceVars(quiz.playerTemplate);

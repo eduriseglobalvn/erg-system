@@ -14,6 +14,8 @@ import CardContent from "@mui/material/CardContent";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
+import { activeNoelPhase } from "@/domain/seasonal/noel-season";
+import { StudentNoelTicket, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { nameInitials, nameWithoutTags } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -47,11 +49,18 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsLoadi
         <Typography component="h1" variant="h1" sx={t.type.pageTitle}>Việc cần làm hôm nay</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>{subtitle}</Typography>
       </Box>
+      {activeNoelPhase() ? (
+        <>
+          <StudentNoelTrain accountId={profile.id} completed={completedAssignments} name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} />
+          <StudentNoelTicket average={show(average || "—")} className={profile.className} done={show(completedAssignments.length)} todo={show(openAssignments.length)} onPageChange={onPageChange} />
+        </>
+      ) : (
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
         <MetricCard label="Cần làm" onClick={() => onPageChange("assignments", "todo")} value={show(openAssignments.length)} />
         <MetricCard label="Đã nộp" onClick={() => onPageChange("assignments", "submitted")} value={show(completedAssignments.length)} />
         <MetricCard label="Điểm trung bình (thang 10)" onClick={() => onPageChange("scores")} value={show(average || "—")} />
       </Box>
+      )}
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "1.7fr 1fr" }, alignItems: "start" }}>
         <SectionCard action={<Button variant="text" onClick={() => onPageChange("assignments")} size="small">Tất cả bài tập</Button>} title="Bài sắp hết hạn">
           <Stack spacing={1.25}>
