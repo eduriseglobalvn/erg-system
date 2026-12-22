@@ -27,6 +27,11 @@ function subscribe(notify: () => void) {
   return () => subscription.unsubscribe();
 }
 
+export function useOnlinePresence(): Record<string, Presence> {
+  const read = () => presenceStore.get().online;
+  return useSyncExternalStore(subscribe, read, read);
+}
+
 export function usePresence(userId: string): Presence {
   const read = () => presenceStore.get().online[userId] ?? OFFLINE;
   return useSyncExternalStore(subscribe, read, read);

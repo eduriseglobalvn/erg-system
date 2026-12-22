@@ -2,6 +2,7 @@ import { type ElementType } from "react";
 import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
+import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
 import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
@@ -28,7 +29,7 @@ import type { ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-part
 import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_COMING_SOON_BADGE, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
-export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
+export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "messages" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
 export type LmsMobileSection = "home" | "calendar" | "learning" | "inbox" | "timekeeping" | "account";
 
 
@@ -47,6 +48,7 @@ export const lmsNavItems: NavItem[] = [
   { id: "schedule", label: "Lịch dạy", path: teacherPath("/calendar"), icon: CalendarMonthRoundedIcon },
   { id: "classLog", label: "Sổ đầu bài", path: teacherPath("/class-log"), icon: MenuBookRoundedIcon },
   { id: "discussion", label: "Thảo luận", path: teacherPath("/discussion"), icon: ForumRoundedIcon },
+  { id: "messages", label: "Tin nhắn", path: teacherPath("/messages"), icon: ChatRoundedIcon },
   { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), icon: FolderRoundedIcon },
   { id: "reports", label: "Báo cáo", path: teacherPath("/reports"), icon: FileText },
   { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard"), icon: LeaderboardRoundedIcon },
@@ -111,6 +113,12 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
         label: "Thảo luận",
         icon: <ForumRoundedIcon />,
         path: teacherPath("/discussion"),
+      },
+      {
+        id: "messages",
+        label: "Tin nhắn",
+        icon: <ChatRoundedIcon />,
+        path: teacherPath("/messages"),
       },
       {
         id: "games",
@@ -206,6 +214,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Giảng dạy", icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
   { group: "Giảng dạy", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
   { group: "Giảng dạy", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
+  { group: "Giảng dạy", icon: <ChatRoundedIcon />, label: "Tin nhắn", path: teacherPath("/messages") },
   { group: "Giảng dạy", icon: <CampaignRoundedIcon />, label: "Gửi thông báo", path: teacherPath("/notifications/compose") },
   { group: "Giảng dạy", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
   { group: "Giảng dạy", icon: <BoltRoundedIcon />, label: "Chi tiết XP", path: teacherPath("/xp-detail") },
@@ -242,6 +251,7 @@ const MOBILE_TITLES: Array<[string, string]> = [
   ["/homework/assign", "Giao bài"],
   ["/homework/exercise-bank", "Kho luyện tập"],
   ["/games", "Trò chơi"],
+  ["/messages", "Tin nhắn"],
   ["/homework/progress", "Tiến độ học tập"],
   ["/homework/student-groups", "Nhóm học sinh"],
   ["/homework/class", "Lớp học"],

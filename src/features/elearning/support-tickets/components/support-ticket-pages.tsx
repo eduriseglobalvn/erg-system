@@ -1,25 +1,11 @@
 import Box from "@mui/material/Box";
 import { useState } from "react";
 
-import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
-import { SupportTicketCreateDialog } from "@/features/elearning/support-tickets/components/support-ticket-create-dialog";
 import { SupportTicketList } from "@/features/elearning/support-tickets/components/support-ticket-list";
 
 const pageSx = { pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } } as const;
-
-/** "Hỏi hệ thống" inside the teacher's Thảo luận: their own questions and reports. */
-export function TeacherSupportTickets() {
-  const [creating, setCreating] = useState(false);
-  return (
-    <Box sx={pageSx}>
-      <ErgPageHeader title="Hỏi hệ thống" description="Hỏi cách dùng, báo sai điểm hoặc XP của học sinh, báo lỗi." primaryAction={<ErgButton onClick={() => setCreating(true)}>Gửi yêu cầu</ErgButton>} />
-      <SupportTicketList empty="Bấm “Gửi yêu cầu” khi cần hỏi hoặc báo sai." portal="lms" />
-      {creating ? <SupportTicketCreateDialog onClose={() => setCreating(false)} /> : null}
-    </Box>
-  );
-}
 
 const FILTERS = { OPEN: "Chưa xử lý", DONE: "Đã xử lý", ALL: "Tất cả" } as const;
 

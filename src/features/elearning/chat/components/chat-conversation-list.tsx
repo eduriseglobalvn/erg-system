@@ -27,12 +27,13 @@ function preview({ lastMessage }: ChatConversation, me: string) {
 
 type Filter = "ALL" | "TEACHER" | "STUDENT" | "SUPPORT";
 
-export function ChatConversationList({ conversations, me, role, selectedId, onSelect }: {
+export function ChatConversationList({ conversations, me, role, selectedId, onSelect, hideFilters }: {
   conversations: ChatConversation[];
   me: string;
   role: "STUDENT" | "TEACHER";
   selectedId: string | null;
   onSelect: (id: string) => void;
+  hideFilters?: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>("ALL");
   const filters: [Filter, string][] = [
@@ -47,7 +48,7 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
   });
   return (
     <Box component="section" aria-label="Cuộc trò chuyện" sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, p: 1.5 }}>
+      <Box sx={{ display: hideFilters ? "none" : "flex", flexWrap: "wrap", gap: 0.75, p: 1.5 }}>
         {filters.map(([key, label]) => (
           <Chip aria-pressed={filter === key} color={filter === key ? "primary" : "default"} key={key} label={label} onClick={() => setFilter(key)} variant="outlined" />
         ))}

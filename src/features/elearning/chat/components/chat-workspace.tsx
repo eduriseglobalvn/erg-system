@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import BugReportOutlinedIcon from "@mui/icons-material/BugReportOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -25,7 +25,7 @@ import { ChatThread } from "./chat-thread";
 type Role = "STUDENT" | "TEACHER";
 
 /** Push notices link to `?conversation=<id>` (students also need `tab=messages`), so the selection lives in the URL. */
-function writeConversationParam(role: Role, id: string | null) {
+export function writeConversationParam(role: Role, id: string | null) {
   const url = new URL(window.location.href);
   if (role === "STUDENT") url.searchParams.set("tab", "messages");
   if (id) url.searchParams.set("conversation", id);
@@ -33,8 +33,17 @@ function writeConversationParam(role: Role, id: string | null) {
   window.history.replaceState(window.history.state, "", url);
 }
 
-/** `onShowNotices`: where the phone segment «Thông báo» goes (students only). */
-export function ChatWorkspace({ role, onShowNotices }: { role: Role; onShowNotices?: () => void }) {
+type Props = {
+  role: Role;
+  /** Where the phone segment «Thông báo» goes (students only). */
+  onShowNotices?: () => void;
+  /** Teachers: only this class's students; support tickets stay. */
+  classId?: string;
+  /** Extra control beside the header buttons. */
+  filter?: ReactNode;
+};
+
+export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const mobile = useIsMobile();
   const [reporting, setReporting] = useState(false);
   const portal: GraphQlPortal = role === "STUDENT" ? "elearning" : "lms";
@@ -45,6 +54,9 @@ export function ChatWorkspace({ role, onShowNotices }: { role: Role; onShowNotic
   const conversations = useQuery({ queryKey: chatKeys.conversations(), queryFn: ({ signal }) => loadConversations(portal, {}, signal) });
   const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(portal, signal) }).data ?? [];
   const selected = conversations.data?.find((c) => c.id === selectedId);
+  const classContacts = classId ? contacts.filter((c) => c.academicClassId === classId) : contacts;
+  const listed = (conversations.data ?? []).filter((c) =>
+    !classId || c.kind !== "DIRECT" || classContacts.some((person) => person.userId === counterpart(c, me).userId));
 
   const select = (id: string | null) => {
     setSelectedId(id);
@@ -61,14 +73,14 @@ export function ChatWorkspace({ role, onShowNotices }: { role: Role; onShowNotic
   const loadError = conversations.isError ? (
     <Alert action={<Button color="inherit" onClick={() => void conversations.refetch()} size="small" variant="text">Thử lại</Button>} severity="error" sx={{ mb: 2 }}>Không thể tải tin nhắn.</Alert>
   ) : null;
-  const list = <ChatConversationList conversations={conversations.data ?? []} me={me} onSelect={select} role={role} selectedId={selectedId} />;
+  const list = <ChatConversationList conversations={listed} me={me} onSelect={select} role={role} selectedId={selectedId} />;
   const thread = selected ? {
     classLabel: contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel,
     conversation: selected, me, onBack: () => select(null), portal, role,
   } : null;
   const dialogs = (
     <>
-      <ChatNewMessageDialog contacts={contacts} onClose={() => setComposing(false)} onOpened={select} open={composing} portal={portal} />
+      <ChatNewMessageDialog contacts={classContacts} onClose={() => setComposing(false)} onOpened={select} open={composing} portal={portal} />
       <BugReportDialog mobile={mobile} onClose={() => setReporting(false)} onOpened={select} open={reporting} portal={portal} />
     </>
   );
@@ -98,6 +110,7 @@ export function ChatWorkspace({ role, onShowNotices }: { role: Role; onShowNotic
           </Typography>
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          {filter}
           <Button onClick={() => setReporting(true)} startIcon={<BugReportOutlinedIcon />} variant="outlined">Báo lỗi cho IT</Button>
           <Button onClick={() => setComposing(true)} startIcon={<EditOutlinedIcon />} variant="contained">Tin nhắn mới</Button>
         </Box>
@@ -121,7 +134,7 @@ export function ChatWorkspace({ role, onShowNotices }: { role: Role; onShowNotic
             )}
           </Box>
           <Box sx={{ borderColor: "divider", borderLeft: 1, display: { xs: "none", lg: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
-            <ChatOnlinePanel contacts={contacts} />
+            <ChatOnlinePanel contacts={classContacts} />
           </Box>
         </Box>
       )}

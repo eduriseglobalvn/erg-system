@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
@@ -7,10 +6,10 @@ import Typography from "@mui/material/Typography";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 
-import { chatKeys, openDirect, type ChatContact, type ChatConversation } from "../api/chat-api";
-import { refreshQuery } from "../realtime/refresh-query";
+import type { ChatContact } from "../api/chat-api";
 import { ChatAvatar } from "./chat-avatar";
 import { uniqueContacts } from "./chat-online-panel";
+import { useOpenDirect } from "./use-open-direct";
 
 export function ChatNewMessageDialog({ contacts, open, portal, onClose, onOpened }: {
   contacts: readonly ChatContact[];
@@ -19,17 +18,9 @@ export function ChatNewMessageDialog({ contacts, open, portal, onClose, onOpened
   onClose: () => void;
   onOpened: (conversationId: string) => void;
 }) {
-  const queryClient = useQueryClient();
-  const start = useMutation({
-    mutationFn: (userId: string) => openDirect(portal, userId),
-    onSuccess: (conversation) => {
-      // Listed right away, so the thread opens without waiting for the refetch.
-      queryClient.setQueryData<ChatConversation[]>(chatKeys.conversations(), (list) =>
-        list && [conversation, ...list.filter((c) => c.id !== conversation.id)]);
-      refreshQuery(queryClient, ["chat", "conversations"]);
-      onOpened(conversation.id);
-      onClose();
-    },
+  const start = useOpenDirect(portal, (conversationId) => {
+    onOpened(conversationId);
+    onClose();
   });
   const people = uniqueContacts(contacts);
   return (
