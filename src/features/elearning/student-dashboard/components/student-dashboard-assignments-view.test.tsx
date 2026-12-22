@@ -99,6 +99,12 @@ describe("AssignmentsView", () => {
     });
   }
 
+  it("shows when a scheduled assignment opens and does not let it start", () => {
+    const scheduled = make("9", "not_started", { startAt: at(3), dueAt: at(30) });
+    render(<AssignmentsView assignments={[scheduled]} copy={viCopy} onOpenAssignment={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Mở lúc 19:00 12/11/2026" })).toBeDisabled();
+  });
+
   it("overdue: closed work offers Hỏi thầy cô, not Nộp muộn", () => {
     const onAsk = vi.fn();
     render(<AssignmentsView assignments={items} copy={viCopy} initialFilter="overdue" onAskTeacher={onAsk} onOpenAssignment={vi.fn()} />);

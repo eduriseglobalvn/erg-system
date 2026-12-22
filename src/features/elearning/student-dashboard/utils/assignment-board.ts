@@ -2,6 +2,12 @@ import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
 import { formatViNumber, scoreOutOf10 } from "@/domain/student-tier/tiers";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 
+/** "Mở lúc 12:41 08/12/2026" while the teacher's open time is ahead (issue #132); "" once it can be started. */
+export function opensLabel(a: Pick<StudentDashboardAssignment, "startAt" | "status">, now = Date.now()) {
+  if (a.status === "in_progress" || !a.startAt || !(Date.parse(a.startAt) > now)) return "";
+  return `Mở lúc ${formatTimeVi(a.startAt)} ${formatDateVi(a.startAt)}`;
+}
+
 // Student "Bài tập" board (canvas H10/H09/H11): pure grouping, due-chip and score-band rules.
 
 export type BoardGroupKey = "test" | "new" | "soon" | "rest" | "redo";

@@ -10,7 +10,7 @@ import { formatViNumber } from "@/domain/student-tier/tiers";
 import { KindPill, Pill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx, type PillTone } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
-  dueChip, dueClock, dueShort, groupSummary, groupTodo, pickResume, progressPercent, type BoardGroup,
+  dueChip, dueClock, dueShort, groupSummary, groupTodo, opensLabel, pickResume, progressPercent, type BoardGroup,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -26,9 +26,10 @@ function metaLine(a: StudentDashboardAssignment, mobile: boolean): string {
 }
 
 function RowAction({ a, contained, onOpen }: { a: StudentDashboardAssignment; contained: boolean; onOpen: (id: string) => void }) {
+  const opens = opensLabel(a);
   return (
-    <Button disabled={!a.quizId} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant={contained ? "contained" : "outlined"}>
-      {actionLabel(a)}
+    <Button disabled={!a.quizId || Boolean(opens)} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant={contained ? "contained" : "outlined"}>
+      {opens || actionLabel(a)}
     </Button>
   );
 }
@@ -141,7 +142,7 @@ export function TodoBoard({ items, now, mobile, onOpen }: { items: StudentDashbo
   // Mobile hides the resumed work from the list (it is the card above); web keeps it as a row.
   const groups = groupTodo(mobile && resume ? items.filter((a) => a.id !== resume.id) : items, now);
   // Without a started assignment the first startable row carries the page's contained button.
-  const containedId = resume ? undefined : items.find((a) => a.quizId)?.id;
+  const containedId = resume ? undefined : items.find((a) => a.quizId && !opensLabel(a, now))?.id;
   const rowProps = (a: StudentDashboardAssignment) => ({ a, contained: a.id === containedId, now, onOpen });
   return (
     <>

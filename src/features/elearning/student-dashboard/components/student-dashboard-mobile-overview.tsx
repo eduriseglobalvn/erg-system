@@ -15,7 +15,7 @@ import type {
   StudentTeacherAnnouncement,
 } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { resolveOverviewHero } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
-import { todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { opensLabel, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const panelSx = {
@@ -147,9 +147,10 @@ function PanelNote({ description, title }: { description: string; title: string 
 
 function UpcomingRow({ assignment, divider, onOpenAssignment }: { assignment: StudentDashboardAssignment; divider: boolean; onOpenAssignment: (assignmentId: string) => void }) {
   const overdue = assignment.status === "overdue";
+  const opens = opensLabel(assignment);
   return (
     <ButtonBase
-      disabled={!assignment.quizId}
+      disabled={!assignment.quizId || Boolean(opens)}
       onClick={() => onOpenAssignment(assignment.id)}
       sx={{
         borderTop: divider ? `1px solid ${t.color.divider}` : "none",
@@ -168,7 +169,7 @@ function UpcomingRow({ assignment, divider, onOpenAssignment }: { assignment: St
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap variant="subtitle2">{assignment.title}</Typography>
         <Typography color={overdue ? "error.main" : "text.secondary"} noWrap variant="caption" component="p">
-          {[assignment.subjectLabel, assignment.dueLabel].filter(Boolean).join(" · ")}
+          {[assignment.subjectLabel, opens || assignment.dueLabel].filter(Boolean).join(" · ")}
         </Typography>
       </Box>
       <ChevronRightRoundedIcon sx={{ color: "text.disabled", flexShrink: 0 }} />
