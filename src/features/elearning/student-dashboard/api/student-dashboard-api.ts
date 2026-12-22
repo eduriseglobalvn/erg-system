@@ -199,6 +199,7 @@ function mapAssignment(
     xpReward: assignment.xpReward,
     closed: assignment.closed,
     ...(assignment.dueAt ? { dueAt: assignment.dueAt } : {}),
+    ...(assignment.assignedAt ? { assignedAt: assignment.assignedAt } : {}),
     ...(assignment.submittedAt ? { submittedAt: assignment.submittedAt } : {}),
     dueLabel: assignment.dueAt ? formatDueLabel(assignment.dueAt) : "Chưa có hạn nộp",
     statusLabel: statusLabelFor(status),

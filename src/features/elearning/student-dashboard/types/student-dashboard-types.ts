@@ -51,7 +51,7 @@ export type StudentDashboardAssignment = {
   maxScore: number | null;
   /** Raw ISO deadline; lets the UI format dd/MM/yyyy itself. */
   dueAt?: string;
-  /** When the teacher gave it (ISO). The dashboard feed does not carry it yet, so the "Mới giao" group stays empty until it does. */
+  /** When the teacher gave it (ISO): creation time, or the open time if later. Absent for old rows. */
   assignedAt?: string;
   dueLabel: string;
   statusLabel: string;
