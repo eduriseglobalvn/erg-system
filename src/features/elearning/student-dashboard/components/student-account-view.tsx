@@ -114,8 +114,8 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   }
 
   const tier = sidebar?.tier ?? null;
-  const crestKey = sidebar?.challenger ? "td" : tier;
-  const tierName = tier && sidebar ? (sidebar.rankLabel || tierLabel(tier, sidebar.division)).replace(/^Cao thủ/, sidebar.challenger ? "Thách đấu" : "Cao thủ") : "";
+  const crestKey = sidebar?.challenger ? "td" : sidebar?.grandmaster ? "dct" : tier;
+  const tierName = tier && sidebar ? (sidebar.rankLabel || tierLabel(tier, sidebar.division)).replace(/^Cao thủ/, sidebar.challenger ? "Thách đấu" : sidebar.grandmaster ? "Đại cao thủ" : "Cao thủ") : "";
   const tierColor = tier && sidebar ? (sidebar.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[tier]) : "";
   const avatar = <Avatar alt={name} src={preview ?? avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>;
   const stats = [

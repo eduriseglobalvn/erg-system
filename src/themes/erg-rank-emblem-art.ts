@@ -1,8 +1,8 @@
-// Rank emblem art (Rank v2): 9 shields, viewBox 0 0 120 132. Each tier adds ornament over the one below.
+// Rank emblem art (Rank v2): 11 shields, viewBox 0 0 120 132. Each tier adds ornament over the one below.
 // The colours are artwork, like the tier frames in erg-enterprise-tokens, so they live here under themes/.
 // Gradient ids carry the "__U__" marker; ErgRankEmblem swaps it for a per-instance id so emblems on one page never clash.
 
-export type RankEmblemTier = "go" | "sat" | "dong" | "bac" | "vang" | "bk" | "kc" | "ct" | "td";
+export type RankEmblemTier = "go" | "sat" | "dong" | "bac" | "vang" | "bk" | "lb" | "kc" | "ct" | "dct" | "td";
 
 const f = (n: number) => Math.round(n * 10) / 10;
 const U = "__U__";
@@ -16,8 +16,10 @@ const METAL: Record<RankEmblemTier, [string, string, string, string]> = {
   bac: ["#FFFFFF", "#DCE1E8", "#7C8698", "#3D4553"],
   vang: ["#FFF6C2", "#FFD45C", "#B47A00", "#5E3E00"],
   bk: ["#E6FFFA", "#8FE6D8", "#227A72", "#0E3F3A"],
+  lb: ["#B5F2D8", "#3DBE8B", "#18805A", "#0F5A3F"],
   kc: ["#E3EEFF", "#8FB4FF", "#3B6CF0", "#1E2F8A"],
   ct: ["#FFE9F6", "#E07ACB", "#8E2AA8", "#3E0D55"],
+  dct: ["#FFC2C6", "#E0484F", "#A11D35", "#6B1024"],
   td: ["#FFF6C2", "#FFD45C", "#C98A04", "#5E3E00"],
 };
 const FIELD: Record<RankEmblemTier, [string, string]> = {
@@ -27,8 +29,10 @@ const FIELD: Record<RankEmblemTier, [string, string]> = {
   bac: ["#C3CAD6", "#5E6778"],
   vang: ["#F2B829", "#9A6200"],
   bk: ["#4FC6B6", "#145C55"],
+  lb: ["#3DBE8B", "#0F5A3F"],
   kc: ["#5B86FF", "#2A2F9E"],
   ct: ["#B0266B", "#4A1170"],
+  dct: ["#A11D35", "#6B1024"],
   td: ["#3B1E8F", "#120A3A"],
 };
 
@@ -122,10 +126,15 @@ function centre(k: RankEmblemTier) {
     case "bk":
       return `<path d="${hexGem(60, 71, 18)}" fill="${url("rx-gem-bk")}" stroke="#0E3F3A" stroke-width="1.5"/>`
         + `<path d="${hexGem(60, 71, 9)}" fill="#E6FFFA" opacity=".55"/><path d="M60 53 V62 M60 80 V89 M44.4 62 L52 66.5 M75.6 62 L68 66.5 M44.4 80 L52 75.5 M75.6 80 L68 75.5" stroke="#0E3F3A" stroke-opacity=".5" stroke-width="1"/>`;
+    case "lb":
+      return `<path d="${hexGem(60, 71, 19)}" fill="${url("rm-lb")}" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round"/><path d="${hexGem(60, 71, 10)}" fill="${light}" opacity=".6"/>`;
     case "kc":
       return `<path d="${DIAMOND}" fill="${url("rx-gem-kc")}" stroke="#1E2F8A" stroke-width="1.6" stroke-linejoin="round"/><path d="${DIAMOND_FACETS}" stroke="#1E2F8A" stroke-opacity=".55" stroke-width="1" fill="none"/><path d="M52 55 L56 66 H44 Z" fill="#fff" opacity=".55"/>`;
     case "ct":
       return `<path d="${DIAMOND}" fill="${url("rx-gem-ct")}" stroke="#3E0D55" stroke-width="1.6" stroke-linejoin="round"/><path d="${DIAMOND_FACETS}" stroke="#3E0D55" stroke-opacity=".55" stroke-width="1" fill="none"/><path d="M52 55 L56 66 H44 Z" fill="#fff" opacity=".6"/>`
+        + `<path d="${star(40, 96, 4, 1.6, 4)}" fill="${light}"/><path d="${star(80, 96, 4, 1.6, 4)}" fill="${light}"/>`;
+    case "dct":
+      return `<path d="${DIAMOND}" fill="${url("rm-dct")}" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round"/><path d="${DIAMOND_FACETS}" stroke="${edge}" stroke-opacity=".55" stroke-width="1" fill="none"/>`
         + `<path d="${star(40, 96, 4, 1.6, 4)}" fill="${light}"/><path d="${star(80, 96, 4, 1.6, 4)}" fill="${light}"/>`;
     case "td":
       return `<circle cx="60" cy="71" r="25" fill="${url("rx-glow")}"/>`
@@ -135,12 +144,14 @@ function centre(k: RankEmblemTier) {
   }
 }
 
-const WINGS: Partial<Record<RankEmblemTier, [number, number]>> = { dong: [1, 10], bac: [2, 14], vang: [3, 18], bk: [3, 20], kc: [4, 22], ct: [4, 25], td: [5, 20] };
+const WINGS: Partial<Record<RankEmblemTier, [number, number]>> = { dong: [1, 10], bac: [2, 14], vang: [3, 18], bk: [3, 20], lb: [3, 21], kc: [4, 22], ct: [4, 25], dct: [4, 26], td: [5, 20] };
 const CROWNS: Partial<Record<RankEmblemTier, [string, string, string, number]>> = {
   vang: [url("rm-vang"), "#5E3E00", "#FFF6C2", 0],
   bk: [url("rm-bk"), "#0E3F3A", "#E6FFFA", 0],
+  lb: [url("rm-lb"), "#0F5A3F", "#B5F2D8", 1],
   kc: [url("rm-vang"), "#5E3E00", "#8FB4FF", 2],
   ct: [url("rm-vang"), "#5E3E00", "#E07ACB", 3],
+  dct: [url("rm-vang"), "#5E3E00", "#E0484F", 3],
   td: [url("rm-td"), "#5E3E00", "#B0266B", 4],
 };
 
@@ -165,7 +176,7 @@ function body(k: RankEmblemTier) {
   return parts.join("");
 }
 
-const ALL: RankEmblemTier[] = ["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct", "td"];
+const ALL: RankEmblemTier[] = ["go", "sat", "dong", "bac", "vang", "bk", "lb", "kc", "ct", "dct", "td"];
 
 function gradients(): Map<string, string> {
   const g = new Map<string, string>();

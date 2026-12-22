@@ -11,6 +11,7 @@ export type StudentSidebarData = {
   tier: TierKey | null;
   /** Top 10 of the grade: shows Thách đấu in place of Cao thủ. */
   challenger: boolean;
+  grandmaster: boolean;
   division: number | null;
   /** Rank chip: "Đồng 2 · 45 XP", or the promotion series; null when the rank did not load. */
   rankLabel: string | null;
@@ -44,6 +45,7 @@ export function useStudentSidebarData({ accountId, classId, leaderboardEnabled }
   return {
     className: board.data?.enabled ? (board.data.className ?? "") : "",
     challenger: me?.challenger ?? false,
+    grandmaster: me?.grandmaster ?? false,
     // Every student has a rank: a new one is Gỗ 4 · 0 XP.
     division: me ? (me.division ?? 4) : null,
     rank: me ? (me.gradeRank ?? null) : null,

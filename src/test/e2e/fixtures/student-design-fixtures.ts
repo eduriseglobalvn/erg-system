@@ -66,11 +66,11 @@ export const leaderboard = {
   entries: weekEntries,
 };
 
-const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct"]; // = src/domain/student-tier/tiers TIER_KEYS
+const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "lb", "kc", "ct"]; // = src/domain/student-tier/tiers TIER_KEYS
 
 // "Rank của bạn" of the canvas sample: Bạc 3 · 47 XP, #12 / 128 in khối 7, shield for 2 more hand-ins.
 export const myRank = {
-  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
+  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, grandmaster: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
   season: { key: "2026-2027", label: "Mùa 2026–2027", startsOn: "2026-09-01", endsOn: "2027-08-31" },
   recentChanges: [
     { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
@@ -87,7 +87,7 @@ const RANK_ROWS: [string, string, number | null, number][] = [
   ["Nguyễn Minh Anh", "bac", 3, 47],
 ];
 export const gradeRankBoard = RANK_ROWS.map(([name, tierKey, division, lp], i) => ({
-  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey, schoolName: null, className: `7A${(i % 3) + 1}`,
+  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", grandmaster: false, isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey, schoolName: null, className: `7A${(i % 3) + 1}`,
 }));
 /** Cao thủ khối 7 across schools; the viewer (Bạc 3) is appended below them. */
 export const masterRankBoard = [

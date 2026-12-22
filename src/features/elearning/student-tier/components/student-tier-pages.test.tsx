@@ -39,7 +39,7 @@ describe("RankPage (H15)", () => {
     expect(screen.getByText("47 / 700 XP")).toBeTruthy();
     expect(screen.queryByText(/^Thách đấu #/)).toBeNull();
     expect(screen.getByText("#12 / 128 bạn")).toBeTruthy();
-    expect(screen.getByText("Bạn còn 4 bậc nữa tới Cao thủ · đang có 0 bạn khối 7")).toBeTruthy();
+    expect(screen.getByText("Bạn còn 5 bậc nữa tới Cao thủ · đang có 0 bạn khối 7")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Làm bài lấy XP" })).toBeTruthy();
     expect(contained()).toBe(1);
   });
@@ -47,8 +47,8 @@ describe("RankPage (H15)", () => {
   it("shows real frames on the 9-step ladder (no Lục bảo / Đại cao thủ) and the new XP rules in a tab", async () => {
     renderWithQuery(<RankPage accountId="r1b" studentName="Nguyễn Minh Anh" />);
     await screen.findByText("Bạc 3 · 47 XP");
-    const steps = [...within(screen.getByRole("region", { name: "9 bậc trong mùa" })).getAllByRole("listitem")].map((li) => li.querySelector("img")?.getAttribute("src"));
-    expect(steps).toEqual(["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct", "td"].map((k) => `/rank-frames/crest-${k}.webp`));
+    const steps = [...within(screen.getByRole("region", { name: "11 bậc trong mùa" })).getAllByRole("listitem")].map((li) => li.querySelector("img")?.getAttribute("src"));
+    expect(steps).toEqual(["go", "sat", "dong", "bac", "vang", "bk", "lb", "kc", "ct", "dct", "td"].map((k) => `/rank-frames/crest-${k}.webp`));
     fireEvent.click(screen.getByRole("tab", { name: "Cách tính XP" }));
     expect(screen.getByText("tối đa 1.500 XP, chia cho các chủ đề theo số câu: chủ đề nhiều câu được nhiều XP hơn")).toBeTruthy();
     expect(screen.queryByText("Nhân theo bậc")).toBeNull();
@@ -208,7 +208,7 @@ describe("RankMoveGate", () => {
 describe("FramePickerPage (H17)", () => {
   it("saves only after a change and keeps locked frames disabled", async () => {
     renderWithQuery(<FramePickerPage accountId="c1" studentName="Nguyễn Minh Anh" className="Lớp 7A" />);
-    expect(await screen.findByText("4 / 8 đã mở · khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới")).toBeTruthy();
+    expect(await screen.findByText("4 / 9 đã mở · khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới")).toBeTruthy();
     const save = screen.getByRole("button", { name: "Lưu khung Đồng" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     expect(screen.getByText("Lên Bạc để mở")).toBeTruthy();

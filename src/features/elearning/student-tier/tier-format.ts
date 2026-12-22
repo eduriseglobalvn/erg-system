@@ -1,16 +1,16 @@
 import { formatDateVi } from "@/domain/formatters/format-date";
-import { TIER_KEYS, divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
-import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
+import { TIER_KEYS, divisionXp, tierLabel, type RankKey, type TierKey } from "@/domain/student-tier/tiers";
 
 /** Server tier key -> TierKey; null for anything unknown. */
 export function asTier(key: string | null | undefined): TierKey | null {
   return (TIER_KEYS as readonly string[]).includes(key ?? "") ? (key as TierKey) : null;
 }
 
-/** Emblem for a ranked student: Thách đấu ("td") replaces Cao thủ for the top 10 of the grade. */
-export function emblemOf(key: string | null | undefined, challenger = false): RankEmblemTier | null {
+/** Emblem or avatar frame of a ranked student: a grade seat ("td" top 10, "dct" 11-50) replaces the tier. Null stays null (no tier, no frame). */
+export function emblemOf(key: string | null | undefined, challenger = false, grandmaster = false): RankKey | null {
   const tier = asTier(key);
-  return tier && challenger ? "td" : tier;
+  if (!tier) return null;
+  return challenger ? "td" : grandmaster ? "dct" : tier;
 }
 
 /** School year of the frames earned now: the year of the frame for the student's current tier. */
@@ -31,13 +31,13 @@ export function rankStatusLabel(rank: RankStatus): string {
   return rankLpLabel(asTier(rank.tierKey) ?? "go", rank.division ?? 4, rank.lp);
 }
 
-/** Share of the tier's XP per division (200 for Gỗ … 2200 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
+/** Share of the tier's XP per division (200 for Gỗ … 3000 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
 export function lpProgress(lp: number, tier: TierKey = "go"): number {
   const cap = divisionXp(tier);
   return cap === null ? 1 : Math.min(1, Math.max(0, lp / cap));
 }
 
-/** Where a full division of XP takes the student: the next division up, or division 4 of the next tier (from Bạch kim after a promotion series; Kim cương 1 -> Cao thủ). */
+/** Where a full division of XP takes the student: the next division up, or division 4 of the next tier (from Bạch kim after a promotion series: Bạch kim -> Lục bảo -> Kim cương -> Cao thủ). */
 export function nextRankStep(tier: TierKey, division: number | null | undefined): { tier: TierKey; division: number | null } | null {
   if (tier === "ct") return null;
   // Every tier below Cao thủ has a division; a missing one reads as the lowest (4) rather than as Cao thủ.
@@ -73,6 +73,7 @@ const REASON_NAMES: Record<string, string> = {
   PLACEMENT: "Xếp hạng đầu mùa",
   PLACEMENT_DONE: "Kết quả xếp hạng đầu mùa",
   RULES: "Điều chỉnh do đổi luật",
+  LB_ADDED: "Thêm bậc Lục bảo: giữ nguyên cấp và XP",
   REDO_BACKFILL: "Bù XP làm lại (đổi luật)",
   SERIES_WIN: "Trận thắng của chuỗi thăng hạng",
   SERIES_LOSS: "Trận thua của chuỗi thăng hạng",

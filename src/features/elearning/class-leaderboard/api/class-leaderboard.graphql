@@ -9,7 +9,7 @@ query ElearningStudentClassLeaderboard($input: StudentClassLeaderboardInput) {
       periodEndsAt
       viewerHidden
       me { rank size xp gradeRank gradeSize xpToNextRank nextRankName }
-      entries { rank studentId studentName xp streakDays rankChange isViewer rankDelta submittedInPeriod xpToday tierKey division frameKey hidden challenger }
+      entries { rank studentId studentName xp streakDays rankChange isViewer rankDelta submittedInPeriod xpToday tierKey division frameKey hidden challenger grandmaster }
     }
   }
 }
@@ -30,7 +30,7 @@ query ElearningClassLeaderboard($input: ClassLeaderboardInput!) {
       scope
       periodEndsAt
       viewerHidden
-      entries { rank studentId studentName xp streakDays rankChange isViewer tierKey division frameKey hidden challenger }
+      entries { rank studentId studentName xp streakDays rankChange isViewer tierKey division frameKey hidden challenger grandmaster }
     }
   }
 }
@@ -44,6 +44,7 @@ query ElearningClassRanks($input: ClassLeaderboardInput!) {
       division
       lp
       challenger
+      grandmaster
       gradeRank
       gradeSize
       inSeries

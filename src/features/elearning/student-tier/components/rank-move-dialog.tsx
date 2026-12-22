@@ -56,7 +56,7 @@ type Props = {
 };
 
 // From Bạch kim on a tier is won in a promotion series (erg-spring RankEngine.SERIES_FROM); below it the step is immediate.
-const SERIES_TIERS: readonly TierKey[] = ["kc", "ct"];
+const SERIES_TIERS: readonly TierKey[] = ["lb", "kc", "ct"];
 
 /**
  * A rank move (design H16): PROMOTED celebrates (and offers the new tier's frame when the tier changed),

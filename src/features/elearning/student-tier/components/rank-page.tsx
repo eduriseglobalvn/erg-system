@@ -14,7 +14,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
-import { divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import type { MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
 import { RankCompare, type RankBoardView } from "@/features/elearning/student-tier/components/rank-compare";
 import { RankHistoryCard, RankRulesCard } from "@/features/elearning/student-tier/components/rank-history";
@@ -22,7 +22,7 @@ import { FramesCard, RankLadder } from "@/features/elearning/student-tier/compon
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { TierError, TierHeader, TierLoading, TierProgress, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyRank, useMyRankHistory } from "@/features/elearning/student-tier/components/use-student-tier";
-import { asTier, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type RankPageProps = {
@@ -60,11 +60,11 @@ function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments 
   return (
     <Box data-design="H15.hero" sx={{ ...cardSx, background: `linear-gradient(120deg, ${tint.from} 0, ${t.color.surface} 55%)`, display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "1fr", md: "auto minmax(0,460px)" }, justifyContent: "space-between", overflow: "hidden", position: "relative" }}>
       <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "column", md: "row" }, gap: phone ? 1 : 2.5, textAlign: { xs: "center", md: "left" } }}>
-        <ErgTierCrest division={me.division ?? 4} scale={phone ? 1.4 : 1.8} tier={me.challenger ? "td" : tier}>
+        <ErgTierCrest division={me.division ?? 4} scale={phone ? 1.4 : 1.8} tier={emblemOf(tier, me.challenger, me.grandmaster) ?? tier}>
           <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption" }}>{getInitials(studentName) || "?"}</Avatar>
         </ErgTierCrest>
         <Box sx={{ display: "grid", gap: { xs: 0.5, md: 1 }, justifyItems: { xs: "center", md: "start" } }}>
-          <Typography component="p" data-design="H15.tierName" sx={{ ...t.type.display, color: t.tierTitle[tier], lineHeight: 1.1 }}>{me.challenger ? `Thách đấu · ${me.lp} XP` : rankLpLabel(tier, me.division, me.lp)}</Typography>
+          <Typography component="p" data-design="H15.tierName" sx={{ ...t.type.display, color: t.tierTitle[tier], lineHeight: 1.1 }}>{me.challenger || me.grandmaster ? `${me.challenger ? RANK_NAMES.td : RANK_NAMES.dct} · ${me.lp} XP` : rankLpLabel(tier, me.division, me.lp)}</Typography>
           {me.gradeRank ? <Typography sx={{ ...t.type.small, color: "text.secondary" }}>{`#${me.gradeRank} / ${me.gradeSize} ${gradeLabel}`}</Typography> : null}
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, justifyContent: { xs: "center", md: "flex-start" } }}>
             {me.challenger ? <Badge icon={<EmojiEventsRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color="common.white" bg={t.medal.gold}>{me.gradeRank ? `Thách đấu #${me.gradeRank}` : "Thách đấu"}</Badge> : null}
@@ -83,7 +83,7 @@ function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments 
             <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.75 }}>{caption}</Typography>
           </Box>
         ) : (
-          <Typography sx={{ ...t.type.small, color: "text.secondary" }}>Cao thủ không còn cấp: XP cộng dồn. Top 10 XP của khối được danh hiệu Thách đấu.</Typography>
+          <Typography sx={{ ...t.type.small, color: "text.secondary" }}>Cao thủ không còn cấp: XP cộng dồn. Top 10 XP của khối được danh hiệu Thách đấu, hạng 11–50 là Đại cao thủ.</Typography>
         )}
         <Cta onDoAssignments={onDoAssignments} />
       </Box>
@@ -109,7 +109,7 @@ function RankNotices({ me }: { me: MyRank }) {
   );
 }
 
-/** "Rank của bạn" (design H15 / RankV2Home): rank and XP, class/grade/system standing, the 9-step ladder with the real frames, the XP history / XP rules tabs and the frames. */
+/** "Rank của bạn" (design H15 / RankV2Home): rank and XP, class/grade/system standing, the 11-step ladder with the real frames, the XP history / XP rules tabs and the frames. */
 export function RankPage({ accountId, classId, className, studentName, gradeLabel = "khối", onBack, onOpenView, onOpenFrames, onDoAssignments }: RankPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("md"));
   const [tab, setTab] = useState<"history" | "rules">("history");
@@ -126,7 +126,7 @@ export function RankPage({ accountId, classId, className, studentName, gradeLabe
           <RankNotices me={me} />
           <RankedHero me={me} tier={tier} gradeLabel={gradeLabel} phone={phone} studentName={studentName} onDoAssignments={onDoAssignments} />
           {me.paused ? null : <RankCompare accountId={accountId} classId={classId} className={className} gradeLabel={gradeLabel} me={me} onOpenView={onOpenView} />}
-          <RankLadder current={tier} challenger={me.challenger} division={me.division ?? null} wide={!phone} />
+          <RankLadder current={tier} challenger={me.challenger} grandmaster={me.grandmaster} division={me.division ?? null} wide={!phone} />
           <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "1.35fr 1fr" } }}>
             <Box sx={{ display: "grid", gap: 1.5, minWidth: 0 }}>
               <Tabs aria-label="Lịch sử và cách tính XP" onChange={(_, v: "history" | "rules") => setTab(v)} sx={ergChipTabsSx} value={tab}>

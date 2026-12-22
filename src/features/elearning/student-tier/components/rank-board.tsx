@@ -4,22 +4,23 @@ import Typography from "@mui/material/Typography";
 
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
-import { formatViNumber, tierLabel } from "@/domain/student-tier/tiers";
+import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
+import { RANK_NAMES, formatViNumber, tierLabel } from "@/domain/student-tier/tiers";
 import type { RankBoardEntry } from "@/features/elearning/student-tier/api/student-tier-api";
 import { TierAvatar, TierProgress, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { asTier, emblemOf, lpProgress } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-/** "Thách đấu", "Cao thủ", "Bạc 2". */
+/** "Thách đấu", "Đại cao thủ", "Cao thủ", "Bạc 2". */
 function rankName(entry: RankBoardEntry) {
   const tier = asTier(entry.tierKey);
-  return entry.challenger ? "Thách đấu" : tier ? tierLabel(tier, entry.division) : "";
+  return entry.challenger ? RANK_NAMES.td : entry.grandmaster ? RANK_NAMES.dct : tier ? tierLabel(tier, entry.division) : "";
 }
 
 /** A classmate who hid their name (design: "Bạn ẩn tên" with a blank avatar); their emblem and XP still show. */
 function Face({ entry, size }: { entry: RankBoardEntry; size: number }) {
-  if (!entry.hidden) return <TierAvatar name={entry.name} tier={asTier(entry.frameKey)} size={size} />;
-  return <Box aria-hidden sx={{ alignItems: "center", border: `1px dashed ${t.color.borderStrong}`, borderRadius: "50%", color: "text.secondary", display: "flex", flexShrink: 0, height: size, justifyContent: "center", typography: "subtitle2", width: size }}>?</Box>;
+  if (!entry.hidden) return <TierAvatar name={entry.name} tier={emblemOf(entry.frameKey, entry.challenger, entry.grandmaster)} size={size} />;
+  return <ErgRankRing tier={null} size={size}><Box aria-hidden sx={{ alignItems: "center", border: `1px dashed ${t.color.borderStrong}`, borderRadius: "50%", color: "text.secondary", display: "flex", flexShrink: 0, height: size, justifyContent: "center", typography: "subtitle2", width: size }}>?</Box></ErgRankRing>;
 }
 
 const nameOf = (entry: RankBoardEntry) => (entry.hidden ? "Bạn ẩn tên" : entry.isViewer ? `${entry.name} (bạn)` : entry.name);
@@ -31,9 +32,9 @@ const where = (entry: RankBoardEntry, place?: Place) => (place ? [place === "sch
 
 // Second, first, third from left to right; first is taller and crowned.
 const PLACES = [
-  { index: 1, avatar: { xs: 48, md: 72 }, plinth: { xs: 36, md: 56 } },
-  { index: 0, avatar: { xs: 60, md: 96 }, plinth: { xs: 52, md: 80 } },
-  { index: 2, avatar: { xs: 48, md: 72 }, plinth: { xs: 28, md: 40 } },
+  { index: 1, avatar: { xs: 40, md: 56 }, plinth: { xs: 36, md: 56 } },
+  { index: 0, avatar: { xs: 48, md: 72 }, plinth: { xs: 52, md: 80 } },
+  { index: 2, avatar: { xs: 40, md: 56 }, plinth: { xs: 28, md: 40 } },
 ] as const;
 
 function Podium({ top, phone, place }: { top: readonly RankBoardEntry[]; phone: boolean; place?: Place }) {
@@ -42,7 +43,7 @@ function Podium({ top, phone, place }: { top: readonly RankBoardEntry[]; phone: 
       {PLACES.map(({ index, avatar, plinth }) => {
         const entry = top[index];
         if (!entry) return <Box key={index} />;
-        const emblem = emblemOf(entry.tierKey, entry.challenger);
+        const emblem = emblemOf(entry.tierKey, entry.challenger, entry.grandmaster);
         const look = t.podium.ranks[index];
         const size = phone ? avatar.xs : avatar.md;
         return (
@@ -61,9 +62,9 @@ function Podium({ top, phone, place }: { top: readonly RankBoardEntry[]; phone: 
   );
 }
 
-function BoardRow({ entry, place }: { entry: RankBoardEntry; place?: Place }) {
+function BoardRow({ entry, phone, place }: { entry: RankBoardEntry; phone: boolean; place?: Place }) {
   const tier = asTier(entry.tierKey);
-  const emblem = emblemOf(entry.tierKey, entry.challenger);
+  const emblem = emblemOf(entry.tierKey, entry.challenger, entry.grandmaster);
   const detail = [rankName(entry), where(entry, place)].filter(Boolean).join(" · ");
   return (
     <Box
@@ -72,14 +73,14 @@ function BoardRow({ entry, place }: { entry: RankBoardEntry; place?: Place }) {
       data-viewer={entry.isViewer || undefined}
       sx={{
         alignItems: "center", bgcolor: entry.isViewer ? t.color.primarySofter : t.color.surface, borderLeft: `4px solid ${entry.isViewer ? t.color.primary : "transparent"}`, borderTop: 1, borderTopColor: t.color.divider,
-        display: "grid", gap: { xs: 1, md: 1.5 }, gridTemplateColumns: { xs: "24px 26px 36px minmax(0,1fr) auto", md: "32px 34px 40px minmax(0,1fr) 120px" }, pl: { xs: 1, md: 1.5 }, pr: { xs: 1.5, md: 2 }, py: 1,
+        display: "grid", gap: { xs: 1, md: 1.5 }, gridTemplateColumns: { xs: "24px 26px 56px minmax(0,1fr) auto", md: "32px 34px 60px minmax(0,1fr) 120px" }, pl: { xs: 1, md: 1.5 }, pr: { xs: 1.5, md: 2 }, py: 0.5,
         // The viewer's row stays at the bottom of the screen while it is scrolled out of view below.
         ...(entry.isViewer ? { bottom: { xs: ergMobileDockAnchor(0), md: 0 }, boxShadow: `0 -1px 0 ${t.color.divider}`, position: "sticky", zIndex: 1 } : {}),
       }}
     >
       <Typography variant="subtitle2" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{entry.rank}</Typography>
       {emblem ? <ErgRankEmblem tier={emblem} size={26} /> : <span />}
-      <Face entry={entry} size={34} />
+      <Face entry={entry} size={phone ? 26 : 28} />
       <Box sx={{ minWidth: 0 }}>
         <Typography noWrap variant="subtitle2" sx={nameSx(entry)}>{nameOf(entry)}</Typography>
         <Typography noWrap variant="caption" sx={{ color: "text.secondary", display: "block" }}>{detail}</Typography>
@@ -105,7 +106,7 @@ export function RankBoard({ entries, label, phone, place }: { entries: readonly 
       {top.length ? <Podium top={top} phone={phone} place={place} /> : null}
       {rest.length ? (
         <Box component="ol" aria-label={label} sx={{ ...cardSx, listStyle: "none", m: 0, p: 0, "& > li:first-of-type": { borderTop: 0, borderTopLeftRadius: `${t.radius.card}px`, borderTopRightRadius: `${t.radius.card}px` }, "& > li:last-of-type": { borderBottomLeftRadius: `${t.radius.card}px`, borderBottomRightRadius: `${t.radius.card}px` } }}>
-          {rest.map((entry) => <BoardRow key={entry.studentId} entry={entry} place={place} />)}
+          {rest.map((entry) => <BoardRow key={entry.studentId} entry={entry} phone={phone} place={place} />)}
         </Box>
       ) : null}
     </Box>

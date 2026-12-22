@@ -9,7 +9,6 @@ export const ergTierCrestTokens: Record<CrestKey, { cloth: readonly [string, str
   bac: { cloth: ["#B8C1CE", "#7C8698", "#565F70"], light: "#F4F6F9" },
   vang: { cloth: ["#E0B23A", "#A86F00", "#7A5000"], light: "#FFE08A" },
   bk: { cloth: ["#3FA79C", "#1E6B64", "#154F4A"], light: "#BFF3EC" },
-  // lb / dct: art exists but the backend has no such tier yet.
   lb: { cloth: ["#3DBE8B", "#18805A", "#0F5A3F"], light: "#B5F2D8" },
   kc: { cloth: ["#5B8DF5", "#3B4FC8", "#2A2E8F"], light: "#C9D8FF" },
   ct: { cloth: ["#B0266B", "#7A1FA2", "#4E1270"], light: "#F7C8E4" },

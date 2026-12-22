@@ -38,7 +38,7 @@ export const ergEnterpriseTokens = {
   // Tier name colour (hero title, current ladder step) and hero tint (gradient start + corner glow).
   tierTitle: ergSchemeRefs.tierTitle,
   // Solid line colour per tier: hero segments and the ladder connector up to the current step.
-  tierLine: { go: "#8B5A2B", sat: "#5B636E", dong: "#B4632B", bac: "#8A94A6", vang: "#C98A04", bk: "#2E8F86", kc: "#3B6CF0", ct: "#B0266B" },
+  tierLine: { go: "#8B5A2B", sat: "#5B636E", dong: "#B4632B", bac: "#8A94A6", vang: "#C98A04", bk: "#2E8F86", lb: "#18805A", kc: "#3B6CF0", ct: "#B0266B" },
   tierTint: {
     go: { from: ergSchemeRefs.tierTint.go, glow: "rgba(176,122,69,.25)" },
     sat: { from: ergSchemeRefs.tierTint.sat, glow: "rgba(163,171,181,.3)" },
@@ -46,6 +46,7 @@ export const ergEnterpriseTokens = {
     bac: { from: ergSchemeRefs.tierTint.bac, glow: "rgba(174,182,195,.3)" },
     vang: { from: ergSchemeRefs.tierTint.vang, glow: "rgba(242,201,76,.28)" },
     bk: { from: ergSchemeRefs.tierTint.bk, glow: "rgba(127,217,205,.28)" },
+    lb: { from: ergSchemeRefs.tierTint.lb, glow: "rgba(61,190,139,.25)" },
     kc: { from: ergSchemeRefs.tierTint.kc, glow: "rgba(59,108,240,.2)" },
     ct: { from: ergSchemeRefs.tierTint.ct, glow: "rgba(176,38,107,.2)" },
   },
@@ -57,6 +58,7 @@ export const ergEnterpriseTokens = {
     bac: { frame: "conic-gradient(from 200deg,#8A94A6,#F4F6F9,#7C8698,#DCE1E8,#8A94A6)", emblem: "linear-gradient(#F4F6F9,#7C8698)", chip: "linear-gradient(90deg,#DCE1E8,#AEB6C3)", ink: "#3D4553", glow: "none" },
     vang: { frame: "conic-gradient(from 200deg,#B07A00,#FFE08A,#A86F00,#F2C94C,#B07A00)", emblem: "linear-gradient(#FFE08A,#A86F00)", chip: "#C98A04", ink: "#FFFFFF", glow: "0 0 0 2px #FFF3CC" },
     bk: { frame: "conic-gradient(from 200deg,#2E8F86,#B9F3EA,#227A72,#7FD9CD,#2E8F86)", emblem: "linear-gradient(#B9F3EA,#227A72)", chip: "#2E8F86", ink: "#FFFFFF", glow: "0 0 0 2px #DDF7F3" },
+    lb: { frame: "conic-gradient(from 200deg,#18805A,#B5F2D8,#0F5A3F,#3DBE8B,#18805A)", emblem: "linear-gradient(#B5F2D8,#18805A)", chip: "#18805A", ink: "#FFFFFF", glow: "0 0 0 2px #E8F8F1" },
     kc: { frame: "conic-gradient(from 200deg,#2D5BD8,#A8C8FF,#6C3FD1,#7FB2FF,#3B6CF0,#C9B6FF,#2D5BD8)", emblem: "linear-gradient(#A8C8FF,#3B6CF0 55%,#6C3FD1)", chip: "linear-gradient(90deg,#2D5BD8,#6C3FD1)", ink: "#FFFFFF", glow: "0 0 0 2px #E3ECFF,0 0 14px rgba(59,108,240,.35)" },
     ct: { frame: "conic-gradient(from 200deg,#7A1FA2,#F2C94C,#B0266B,#FFE08A,#7A1FA2)", emblem: "linear-gradient(#FFE08A,#B0266B 45%,#7A1FA2)", chip: "linear-gradient(90deg,#7A1FA2,#B0266B)", ink: "#FFFFFF", glow: "0 0 0 2px #FBE7FF,0 0 16px rgba(176,38,107,.35)" },
   },
