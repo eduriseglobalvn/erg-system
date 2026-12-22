@@ -26,7 +26,11 @@ export function useInboxRealtime(enabled: boolean): void {
       applyPresence(data as PresenceFrame);
     } else if (type === "conversation") {
       const { unreadDelta } = data as { unreadDelta: number };
-      queryClient.setQueryData<number>(chatKeys.unread, (n) => (n === undefined ? n : n + unreadDelta));
+      // A fetch in flight may or may not have counted this message, and with no count there is nothing to add to:
+      // ask the server in both cases.
+      const count = queryClient.getQueryData<number>(chatKeys.unread);
+      if (count === undefined || queryClient.isFetching({ queryKey: chatKeys.unread })) refreshQuery(queryClient, chatKeys.unread);
+      else queryClient.setQueryData<number>(chatKeys.unread, count + unreadDelta);
       refreshQuery(queryClient, CONVERSATIONS);
     }
   });

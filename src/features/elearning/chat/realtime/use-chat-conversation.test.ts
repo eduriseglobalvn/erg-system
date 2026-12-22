@@ -3,7 +3,7 @@ import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chatKeys, type ChatConversation, type ChatMessage } from "../api/chat-api";
-import { createFakeRealtime, renderWithClient } from "@/test/fake-realtime";
+import { createFakeRealtime, manualQuery, renderWithClient } from "@/test/fake-realtime";
 import { useChatConversation } from "./use-chat-conversation";
 
 const holder = vi.hoisted(() => ({ fake: null as unknown }));
@@ -93,6 +93,28 @@ describe("useChatConversation", () => {
         .toEqual(["m9", null]);
     }
   });
+
+  it.each([["list", chatKeys.conversations()], ["support queue", chatKeys.supportQueue({})]])(
+    "a %s fetch in flight does not restore the old read marker", async (_name, key) => {
+      vi.useRealTimers();
+      const { client } = mount();
+      let marker: string | null = null;
+      const query = manualQuery(client, key, () => [{ id: "c1", participants: [{ userId: "u1", lastReadMessageId: marker }] }]);
+      const read = () => client.getQueryData<ChatConversation[]>(key)?.[0]?.participants[0]?.lastReadMessageId;
+      query.fetches[0]!();
+      await vi.waitFor(() => expect(read()).toBeNull());
+      query.refetch();
+      const stale = query.fetches.at(-1)!;
+      marker = "m9";
+      fake.frame("chat:c1", "read", { userId: "u1", messageId: "m9" });
+      stale();
+      await vi.waitFor(() => expect(query.fetches).toHaveLength(3));
+      expect(read()).toBe("m9");
+      query.fetches[2]!();
+      await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(read()).toBe("m9");
+      query.stop();
+    });
 
   it("refetches the history when the socket (re)opens", async () => {
     const { client } = mount();

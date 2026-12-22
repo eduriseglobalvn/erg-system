@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chatKeys } from "../api/chat-api";
-import { createFakeRealtime, renderWithClient } from "@/test/fake-realtime";
+import { createFakeRealtime, manualQuery, renderWithClient } from "@/test/fake-realtime";
 import { usePresence } from "./presence-store";
 import { useInboxRealtime } from "./use-inbox-realtime";
 
@@ -48,6 +48,28 @@ describe("useInboxRealtime", () => {
     fake.frame("inbox:me", "conversation", { conversationId: "c1", unreadDelta: 1 });
     expect(client.getQueryData(chatKeys.unread)).toBeUndefined();
   });
+
+  it.each([["a loaded count", true], ["the first load", false]])(
+    "an unread fetch in flight does not swallow the increment (%s)", async (_name, loaded) => {
+      const { client } = mount();
+      let count = 2;
+      const query = manualQuery(client, chatKeys.unread, () => count);
+      if (loaded) {
+        query.fetches[0]!();
+        await vi.waitFor(() => expect(client.getQueryData(chatKeys.unread)).toBe(2));
+        query.refetch();
+      }
+      const stale = query.fetches.at(-1)!;
+      const started = query.fetches.length;
+      count = 3;
+      fake.frame("inbox:me", "conversation", { conversationId: "c1", unreadDelta: 1 });
+      stale();
+      await vi.waitFor(() => expect(query.fetches.length).toBeGreaterThan(started));
+      query.fetches.at(-1)!();
+      await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(client.getQueryData(chatKeys.unread)).toBe(3);
+      query.stop();
+    });
 
   it("unsubscribeOnUnmount and forgets presence", () => {
     const view = mount();

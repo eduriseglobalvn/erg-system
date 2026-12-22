@@ -10,3 +10,9 @@ export function refreshQuery(queryClient: QueryClient, queryKey: QueryKey, patch
     return queryClient.invalidateQueries({ queryKey });
   });
 }
+
+/** Applies a live change to the cache; if a fetch is in flight it would overwrite it, so that one is redone. */
+export function patchQuery(queryClient: QueryClient, queryKey: QueryKey, patch: () => void) {
+  if (queryClient.isFetching({ queryKey })) refreshQuery(queryClient, queryKey, patch);
+  else patch();
+}

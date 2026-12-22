@@ -5,7 +5,7 @@ import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 
 import { chatKeys, type ChatConversation, type ChatMessage } from "../api/chat-api";
-import { refreshQuery } from "./refresh-query";
+import { patchQuery, refreshQuery } from "./refresh-query";
 
 const TYPING_SHOWN_MS = 4_000;
 const TYPING_SEND_GAP_MS = 2_000;
@@ -25,9 +25,7 @@ export function useChatConversation(conversationId: string | null): { typingUser
   function patchMessages(id: string, patch: (messages: ChatMessage[]) => ChatMessage[]) {
     const queryKey = chatKeys.messages(id);
     const apply = () => queryClient.setQueryData<ChatMessage[]>(queryKey, (messages) => messages && patch(messages));
-    // A fetch in flight would overwrite the patch with what it read before the change.
-    if (queryClient.isFetching({ queryKey })) refreshQuery(queryClient, queryKey, apply);
-    else apply();
+    patchQuery(queryClient, queryKey, apply);
   }
 
   function showTyping(id: string, userId: string) {
@@ -55,10 +53,11 @@ export function useChatConversation(conversationId: string | null): { typingUser
     } else if (type === "read") {
       const { userId, messageId } = data as { userId: string; messageId: string };
       for (const queryKey of CONVERSATION_LISTS) {
-        queryClient.setQueriesData<ChatConversation[]>({ queryKey }, (list) => list?.map((c) => c.id !== id ? c : {
-          ...c,
-          participants: c.participants.map((p) => (p.userId === userId ? { ...p, lastReadMessageId: messageId } : p)),
-        }));
+        patchQuery(queryClient, queryKey, () => queryClient.setQueriesData<ChatConversation[]>({ queryKey }, (list) =>
+          list?.map((c) => c.id !== id ? c : {
+            ...c,
+            participants: c.participants.map((p) => (p.userId === userId ? { ...p, lastReadMessageId: messageId } : p)),
+          })));
       }
     } else if (type === "typing") {
       const { userId } = data as { userId: string };

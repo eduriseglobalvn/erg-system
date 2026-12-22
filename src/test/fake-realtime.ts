@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryObserver, type QueryKey } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { vi } from "vitest";
@@ -36,4 +36,18 @@ export function renderWithClient<T, P>(hook: (props: P) => T, initialProps: P, c
     wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children),
   });
   return { client, ...view };
+}
+
+/** An observed query whose fetches resolve only on demand, each with what the server held when it started. */
+export function manualQuery<T>(client: QueryClient, queryKey: QueryKey, server: () => T) {
+  const fetches: (() => void)[] = [];
+  const observer = new QueryObserver(client, {
+    queryKey,
+    queryFn: () => {
+      const snapshot = structuredClone(server());
+      return new Promise<T>((resolve) => fetches.push(() => resolve(snapshot)));
+    },
+  });
+  const stop = observer.subscribe(() => {});
+  return { fetches, refetch: () => void observer.refetch(), stop };
 }
