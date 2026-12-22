@@ -19,12 +19,13 @@ import {
   studentDashboardQueryOptions,
 } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
 import { markStudentAnnouncementRead as markStudentAnnouncementReadApi } from "@/features/elearning/student-dashboard/api/student-engagement-api";
-import { DiscussionView } from "@/features/elearning/student-dashboard/components/student-dashboard-discussion-view";
 import { PracticeView, StudentPracticeSession } from "@/features/elearning/student-dashboard/components/student-dashboard-practice-view";
 import { ScoresView } from "@/features/elearning/student-dashboard/components/student-dashboard-scores-view";
 import { StudentRankingSurface, type TierView } from "@/features/elearning/student-dashboard/components/student-ranking-surface";
 import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
 // Own chunk: the PET art sprite stays out of the dashboard bundle.
+// Needs the network, so it stays out of the offline precache.
+const DiscussionView = lazy(() => import("@/features/elearning/student-dashboard/components/student-dashboard-discussion-view").then((m) => ({ default: m.DiscussionView })));
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 const PetShopPage = lazy(() => import("@/features/elearning/student-pet/components/pet-shop-page"));
 import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
@@ -306,19 +307,21 @@ export function StudentDashboardWorkspaceRuntime() {
       {activePage === "practice" && account ? <PracticeView accountId={account.id ?? ""} mobile={surface === "mobile-web"} onStart={setPracticeQuiz} /> : null}
       {activePage === "scores" ? <ScoresView assignments={assignments} failed={studentDashboardQuery.isError} hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loading={studentDashboardQuery.isLoading} loadingMore={studentDashboardQuery.isPlaceholderData} mobile={surface === "mobile-web"} profile={dashboardProfile} onLoadMore={loadMoreAssignments} onOpenAssignment={openAssignment} /> : null}
       {activePage === "discussion" ? (
-        <DiscussionView
-          copy={copy}
-          chat={chat.discussion}
-          posts={discussion.discussionPosts}
-          studentClass={dashboardProfile.className}
-          viewerName={account?.name || dashboardProfile.name}
-          onLoadMore={discussion.loadMoreDiscussionComments}
-          onToggleFollow={discussion.toggleDiscussionFollow}
-          onAddComment={discussion.addDiscussionComment}
-          onCommentReaction={discussion.toggleDiscussionCommentReaction}
-          onCreatePost={discussion.createDiscussionPost}
-          onPostReaction={discussion.toggleDiscussionPostReaction}
-        />
+        <Suspense fallback={<ContentPendingSkeleton />}>
+          <DiscussionView
+            copy={copy}
+            chat={chat.discussion}
+            posts={discussion.discussionPosts}
+            studentClass={dashboardProfile.className}
+            viewerName={account?.name || dashboardProfile.name}
+            onLoadMore={discussion.loadMoreDiscussionComments}
+            onToggleFollow={discussion.toggleDiscussionFollow}
+            onAddComment={discussion.addDiscussionComment}
+            onCommentReaction={discussion.toggleDiscussionCommentReaction}
+            onCreatePost={discussion.createDiscussionPost}
+            onPostReaction={discussion.toggleDiscussionPostReaction}
+          />
+        </Suspense>
       ) : null}
       {chat.page}
       {activePage === "ranking" && account ? (

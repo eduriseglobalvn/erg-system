@@ -164,7 +164,7 @@ describe("StudentInboxView", () => {
     renderView();
     fireEvent.click(await screen.findByRole("tab", { name: /Tin nhắn\s*3/ }));
     expect(screen.queryByRole("heading", { name: "Hộp thư" })).toBeNull();
-    fireEvent.click(screen.getByText("chat-workspace"));
+    fireEvent.click(await screen.findByText("chat-workspace"));
     expect(await screen.findByRole("heading", { name: "Hộp thư" })).toBeTruthy();
   });
 

@@ -21,20 +21,10 @@ import { ChatMobileThread } from "./chat-mobile-thread";
 import { ChatNewMessageDialog } from "./chat-new-message-dialog";
 import { ChatOnlinePanel } from "./chat-online-panel";
 import { ChatThread } from "./chat-thread";
-
-type Role = "STUDENT" | "TEACHER";
-
-/** Push notices link to `?conversation=<id>` (students also need `tab=messages`), so the selection lives in the URL. */
-export function writeConversationParam(role: Role, id: string | null) {
-  const url = new URL(window.location.href);
-  if (role === "STUDENT") url.searchParams.set("tab", "messages");
-  if (id) url.searchParams.set("conversation", id);
-  else url.searchParams.delete("conversation");
-  window.history.replaceState(window.history.state, "", url);
-}
+import { writeConversationParam, type ChatRole } from "./conversation-param";
 
 type Props = {
-  role: Role;
+  role: ChatRole;
   /** Where the phone segment «Thông báo» goes (students only). */
   onShowNotices?: () => void;
   /** Teachers: only this class's students; support tickets stay. */
