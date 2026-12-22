@@ -42,7 +42,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack 
   const [reportId, setReportId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
-  const last = messages.at(-1);
+  const last = messages[messages.length - 1];
   useMarkRead(portal, id, last && last.senderId !== me ? last.id : null);
   const scroller = useScrollToNewest(last?.id, typingUserIds.length);
 

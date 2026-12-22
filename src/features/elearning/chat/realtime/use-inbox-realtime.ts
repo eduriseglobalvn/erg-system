@@ -8,6 +8,7 @@ import { applyPresence, applySnapshot, resetPresence, type PresenceFrame } from 
 import { refreshQuery } from "./refresh-query";
 
 const CONVERSATIONS = ["chat", "conversations"]; // every `kind`
+const SUPPORT_QUEUES = ["chat", "support"]; // every filter
 
 /**
  * Topic `inbox:me`: while it is followed the user counts as online. Mount it once per tab (the socket keeps one
@@ -32,6 +33,7 @@ export function useInboxRealtime(enabled: boolean): void {
       if (count === undefined || queryClient.isFetching({ queryKey: chatKeys.unread })) refreshQuery(queryClient, chatKeys.unread);
       else queryClient.setQueryData<number>(chatKeys.unread, count + unreadDelta);
       refreshQuery(queryClient, CONVERSATIONS);
+      refreshQuery(queryClient, SUPPORT_QUEUES);
     }
   });
 

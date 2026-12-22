@@ -119,7 +119,7 @@ export function ThreadDetail({ onBack, onCommentReaction, onLoadMore, onOpenChat
   };
   const replyCount = getPostCommentCount(post);
   const authorName = (
-        <Typography variant="subtitle2" sx={post.authorIsTeacher ? teacherNameSx : undefined}>
+        <Typography component="span" variant="subtitle2" sx={post.authorIsTeacher ? teacherNameSx : undefined}>
           {post.authorName}
           {post.mine ? <Box component="span" sx={{ display: { md: "none" } }}> (bạn)</Box> : null}
         </Typography>

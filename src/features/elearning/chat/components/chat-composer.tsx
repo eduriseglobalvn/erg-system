@@ -76,8 +76,8 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
           multiline
           onChange={(event) => { draft.setText(event.target.value); onTyping?.(); }}
           onKeyDown={(event) => {
-            // isComposing: Enter that only confirms a Vietnamese IME candidate must not send.
-            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+            // Enter that only confirms a Vietnamese IME candidate must not send (Safari reports it as keyCode 229).
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
             event.preventDefault();
             submit();
           }}

@@ -37,7 +37,7 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
   const messages = useQuery({ queryKey: chatKeys.messages(id), queryFn: ({ signal }) => loadMessages("lcms", id, {}, signal) });
   const context = useQuery({ queryKey: ["chat", "supportContext", id], queryFn: ({ signal }) => loadSupportContext("lcms", id, signal) }).data;
   const { sendTyping } = useChatConversation(id);
-  const last = messages.data?.at(-1);
+  const last = messages.data?.[messages.data.length - 1];
   const scroller = useScrollToNewest(last?.id, context ? 1 : 0);
   // Only a participant has a read position; staff become one with their first reply.
   useMarkRead("lcms", id, ticket.participants.some((p) => p.userId === me) && last && last.senderId !== me ? last.id : null);

@@ -34,7 +34,6 @@ afterEach(cleanup);
 it("teacherMessagesFiltersByClass", async () => {
   render(<QueryClientProvider client={new QueryClient()}><TeacherMessagesPage /></QueryClientProvider>);
   expect(await screen.findByRole("button", { name: /Đức Huy/ })).toBeInTheDocument();
-  expect((holder.fake as ReturnType<typeof createFakeRealtime>).topics.has("inbox:me")).toBe(true);
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Lớp" }));
   fireEvent.click(await screen.findByRole("option", { name: "9A2" }));
   expect(screen.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();

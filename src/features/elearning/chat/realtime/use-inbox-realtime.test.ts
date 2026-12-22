@@ -38,8 +38,10 @@ describe("useInboxRealtime", () => {
     const { client } = mount();
     client.setQueryData(chatKeys.unread, 2);
     client.setQueryData(chatKeys.conversations("SUPPORT"), []);
+    client.setQueryData(chatKeys.supportQueue({}), []);
     fake.frame("inbox:me", "conversation", { conversationId: "c1", unreadDelta: 1 });
     expect(client.getQueryData(chatKeys.unread)).toBe(3);
+    await vi.waitFor(() => expect(client.getQueryState(chatKeys.supportQueue({}))?.isInvalidated).toBe(true));
     await vi.waitFor(() => expect(client.getQueryState(chatKeys.conversations("SUPPORT"))?.isInvalidated).toBe(true));
   });
 

@@ -85,7 +85,7 @@ export function BugReportDialog({ open, mobile, portal, onClose, onOpened }: {
   );
   const actions = (
     <>
-      <Button onClick={onClose} variant="text">Huỷ</Button>
+      <Button disabled={draft.pending} onClick={onClose} variant="text">Huỷ</Button>
       <Button disabled={blocked} onClick={draft.submit} variant="contained">{mobile ? "Gửi cho IT" : "Gửi"}</Button>
     </>
   );
