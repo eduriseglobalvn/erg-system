@@ -489,7 +489,7 @@ export type ElearningStudentClassLeaderboardQuery = { readonly elearning: { read
 export type ElearningLeaderboardClassesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ElearningLeaderboardClassesQuery = { readonly elearning: { readonly leaderboardClasses: ReadonlyArray<{ readonly id: string, readonly name: string | null, readonly leaderboardEnabled: boolean, readonly grade: string | null }> } };
+export type ElearningLeaderboardClassesQuery = { readonly elearning: { readonly leaderboardClasses: ReadonlyArray<{ readonly id: string, readonly name: string | null, readonly leaderboardEnabled: boolean, readonly grade: string | null, readonly academicYear: string | null }> } };
 
 export type ElearningClassLeaderboardQueryVariables = Exact<{
   input: ClassLeaderboardInput;

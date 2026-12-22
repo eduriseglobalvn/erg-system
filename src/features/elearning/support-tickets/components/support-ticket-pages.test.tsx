@@ -1,6 +1,9 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
+import type { LmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
+
 import { renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
 import { AdminSupportTicketsRoute, TeacherSupportTickets } from "./support-ticket-pages";
 
@@ -47,6 +50,22 @@ it("lets a teacher report wrong XP of one student's assignment", async () => {
   fireEvent.change(screen.getByRole("textbox", { name: "Nội dung" }), { target: { value: " Thiếu 20 XP " } });
   fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
   await waitFor(() => expect(api.createSupportTicket).toHaveBeenCalledWith({ assignmentId: "d1", body: "Thiếu 20 XP", classId: "a1", kind: "XP", studentId: "s1" }));
+});
+
+it("offers only the classes of the school picked in the shell, and tells same names apart", async () => {
+  api.loadSupportTickets.mockResolvedValue([]);
+  board.loadLeaderboardClasses.mockResolvedValue([
+    { academicYear: "2025-2026", grade: "4", id: "a1", name: "4/1" }, { academicYear: "2026-2027", grade: "4", id: "a2", name: "4/1" }, { grade: "5", id: "b1", name: "5/4" },
+  ]);
+  const shell = { classes: [{ id: "a1", schoolId: "s1" }, { id: "a2", schoolId: "s1" }, { id: "b1", schoolId: "s2" }], selectedSchoolId: "s1" } as unknown as LmsTeacherShellController;
+  renderWithQuery(<LmsTeacherShellContext.Provider value={shell}><TeacherSupportTickets /></LmsTeacherShellContext.Provider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Gửi yêu cầu" }));
+  await pick("Cần hỗ trợ về", "Sai điểm hoặc XP");
+  await waitFor(() => expect(board.loadLeaderboardClasses).toHaveBeenCalled());
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Lớp" }));
+  expect(await screen.findByRole("option", { name: "4/1 · Khối 4 · 2026-2027" })).toBeTruthy();
+  expect(screen.getByRole("option", { name: "4/1 · Khối 4 · 2025-2026" })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "5/4" })).toBeNull();
 });
 
 it("lets the staff answer and close an open ticket, and hides closed ones by default", async () => {
