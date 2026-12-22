@@ -257,6 +257,10 @@ export const API_ENDPOINTS = {
   sessions: {
     current: path("/api/v1/sessions/current"),
   },
+  elearning: {
+    mediaPresign: "/api/v1/elearning/media/presign" satisfies ContractPath,
+    mediaCommit: (mediaId: string) => path(`/api/v1/elearning/media/${encodeApiPathSegment(mediaId)}/commit`),
+  },
   lcms: {
     mediaPresign: path("/api/v1/lcms/media/presign"),
     mediaCommit: (mediaId: string) => path(`/api/v1/lcms/media/${encodeApiPathSegment(mediaId)}/commit`),

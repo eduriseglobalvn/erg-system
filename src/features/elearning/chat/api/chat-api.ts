@@ -1,0 +1,164 @@
+import type * as Gql from "@/lib/api/generated/graphql";
+import { getDefaultTenantId, graphQlRequest, type GraphQlPortal } from "@/lib/graphql-client";
+import { isObject, validateResponse } from "@/lib/validate-response";
+import ChatDocument from "./chat.graphql?raw";
+
+// Every call takes the caller's portal: students "elearning", teachers "lms", support staff "lcms".
+
+/** `link` and the support `context` are JSON objects that travel as text. */
+export type ChatJson = Record<string, unknown>;
+export type ChatMessage = Omit<Gql.ElearningChatMessageFieldsFragment, "link"> & { link: ChatJson | null };
+export type ChatConversation = Omit<Gql.ElearningChatConversationFieldsFragment, "lastMessage"> & { lastMessage: ChatMessage | null };
+export type ChatReport = Omit<Gql.ElearningChatReportFieldsFragment, "message"> & { message: ChatMessage };
+export type ChatReportDetail = { report: ChatReport; context: ChatMessage[] };
+export type ChatContact = Gql.ElearningChatContactsQuery["elearning"]["chatContacts"][number];
+export type ChatSupportStaff = Gql.ElearningChatSupportStaffQuery["elearning"]["chatSupportStaff"][number];
+export type ChatSupportFilter = { status?: string; assigneeUserId?: string; cursor?: string };
+
+export const chatKeys = {
+  conversations: (kind?: string) => ["chat", "conversations", kind ?? "all"] as const,
+  messages: (id: string) => ["chat", "messages", id] as const,
+  contacts: ["chat", "contacts"] as const,
+  unread: ["chat", "unread"] as const,
+  supportQueue: (filter: ChatSupportFilter) => ["chat", "support", filter] as const,
+  supportStaff: ["chat", "supportStaff"] as const,
+  reports: ["chat", "reports"] as const,
+};
+
+type Call = { operationName: string; variables: Record<string, unknown>; signal?: AbortSignal };
+
+/** Runs one operation and returns the value at `keys`, rejecting a response where `ok` fails on it. */
+async function request<T>(portal: GraphQlPortal, call: Call, keys: string[], ok: (value: unknown) => boolean): Promise<T> {
+  const response = await graphQlRequest<unknown, Record<string, unknown>>({
+    ...call, portal, query: ChatDocument, tenantId: getDefaultTenantId(),
+  });
+  const read = (data: unknown) => keys.reduce<unknown>((value, key) => (isObject(value) ? value[key] : undefined), data);
+  return read(validateResponse(response, (data): data is unknown => ok(read(data)), keys.join("."))) as T;
+}
+
+const isList = (value: unknown) => Array.isArray(value) && value.every(isObject);
+const isBoolean = (value: unknown) => typeof value === "boolean";
+const tenant = () => ({ tenantId: getDefaultTenantId() });
+
+function parseJson(text: string | null | undefined): ChatJson | null {
+  if (!text) return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    return isObject(value) && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+const toMessage = (message: Gql.ElearningChatMessageFieldsFragment): ChatMessage => ({ ...message, link: parseJson(message.link) });
+const toConversation = (conversation: Gql.ElearningChatConversationFieldsFragment): ChatConversation => ({
+  ...conversation,
+  lastMessage: conversation.lastMessage ? toMessage(conversation.lastMessage) : null,
+});
+const toReport = (report: Gql.ElearningChatReportFieldsFragment): ChatReport => ({ ...report, message: toMessage(report.message) });
+
+export async function loadConversations(portal: GraphQlPortal, page: { kind?: string; cursor?: string } = {}, signal?: AbortSignal) {
+  const list = await request<Gql.ElearningChatConversationFieldsFragment[]>(portal,
+    { operationName: "ElearningChatConversations", signal, variables: { ...tenant(), ...page } }, ["elearning", "chatConversations"], isList);
+  return list.map(toConversation);
+}
+
+export async function loadMessages(portal: GraphQlPortal, conversationId: string, page: { before?: string; limit?: number } = {}, signal?: AbortSignal) {
+  const list = await request<Gql.ElearningChatMessageFieldsFragment[]>(portal,
+    { operationName: "ElearningChatMessages", signal, variables: { ...tenant(), conversationId, ...page } }, ["elearning", "chatMessages"], isList);
+  return list.map(toMessage);
+}
+
+export function loadContacts(portal: GraphQlPortal, signal?: AbortSignal) {
+  return request<ChatContact[]>(portal,
+    { operationName: "ElearningChatContacts", signal, variables: tenant() }, ["elearning", "chatContacts"], isList);
+}
+
+export function loadUnreadCount(portal: GraphQlPortal, signal?: AbortSignal) {
+  return request<number>(portal,
+    { operationName: "ElearningChatUnreadCount", signal, variables: tenant() }, ["elearning", "chatUnreadCount"], (v) => typeof v === "number");
+}
+
+export async function loadSupportQueue(portal: GraphQlPortal, filter: ChatSupportFilter = {}, signal?: AbortSignal) {
+  const list = await request<Gql.ElearningChatConversationFieldsFragment[]>(portal,
+    { operationName: "ElearningChatSupportQueue", signal, variables: { ...tenant(), ...filter } }, ["elearning", "chatSupportQueue"], isList);
+  return list.map(toConversation);
+}
+
+export async function loadReports(portal: GraphQlPortal, unresolvedOnly = true, signal?: AbortSignal) {
+  const list = await request<Gql.ElearningChatReportFieldsFragment[]>(portal,
+    { operationName: "ElearningChatReports", signal, variables: { ...tenant(), unresolvedOnly } }, ["elearning", "chatReports"], isList);
+  return list.map(toReport);
+}
+
+export async function loadReport(portal: GraphQlPortal, reportId: string, signal?: AbortSignal): Promise<ChatReportDetail> {
+  const detail = await request<Gql.ElearningChatReportDetailQuery["elearning"]["chatReport"]>(portal,
+    { operationName: "ElearningChatReportDetail", signal, variables: { ...tenant(), reportId } }, ["elearning", "chatReport"],
+    (v) => isObject(v) && isObject(v.report) && isList(v.context));
+  return { report: toReport(detail.report), context: detail.context.map(toMessage) };
+}
+
+/** Support staff only: device information of a ticket. */
+export async function loadSupportContext(portal: GraphQlPortal, conversationId: string, signal?: AbortSignal) {
+  return parseJson(await request<string | null>(portal,
+    { operationName: "ElearningChatSupportContext", signal, variables: { ...tenant(), conversationId } }, ["elearning", "chatSupportContext"],
+    (v) => v === null || typeof v === "string"));
+}
+
+export function loadSupportStaff(portal: GraphQlPortal, signal?: AbortSignal) {
+  return request<ChatSupportStaff[]>(portal,
+    { operationName: "ElearningChatSupportStaff", signal, variables: tenant() }, ["elearning", "chatSupportStaff"], isList);
+}
+
+export function loadMyPresenceHidden(portal: GraphQlPortal, signal?: AbortSignal) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatMyPresenceHidden", signal, variables: tenant() }, ["elearning", "chatMyPresenceHidden"], isBoolean);
+}
+
+export async function openDirect(portal: GraphQlPortal, userId: string) {
+  return toConversation(await request(portal,
+    { operationName: "ElearningChatOpenDirect", variables: { input: { ...tenant(), userId } } }, ["chatOpenDirect"], isObject));
+}
+
+export async function createSupport(portal: GraphQlPortal, input: { body?: string; attachmentIds?: string[]; context?: ChatJson; idempotencyKey: string }) {
+  const context = input.context && JSON.stringify(input.context);
+  return toConversation(await request(portal,
+    { operationName: "ElearningChatCreateSupport", variables: { input: { ...tenant(), ...input, context } } }, ["chatCreateSupport"], isObject));
+}
+
+export async function sendMessage(portal: GraphQlPortal, input: { conversationId: string; body?: string; attachmentIds?: string[]; link?: ChatJson; idempotencyKey: string }) {
+  const link = input.link && JSON.stringify(input.link);
+  return toMessage(await request(portal,
+    { operationName: "ElearningChatSend", variables: { input: { ...tenant(), ...input, link } } }, ["chatSend"], isObject));
+}
+
+export function markRead(portal: GraphQlPortal, conversationId: string, messageId: string) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatMarkRead", variables: { input: { ...tenant(), conversationId, messageId } } }, ["chatMarkRead"], isBoolean);
+}
+
+export async function setHeart(portal: GraphQlPortal, messageId: string, on: boolean) {
+  return toMessage(await request(portal,
+    { operationName: "ElearningChatSetHeart", variables: { input: { ...tenant(), messageId, on } } }, ["chatSetHeart"], isObject));
+}
+
+export function reportMessage(portal: GraphQlPortal, messageId: string, reason: string) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatReportMessage", variables: { input: { ...tenant(), messageId, reason } } }, ["chatReport"], isBoolean);
+}
+
+/** An omitted status or assigneeUserId is left alone; a blank assigneeUserId unassigns. */
+export async function updateSupport(portal: GraphQlPortal, input: { conversationId: string; status?: string; assigneeUserId?: string }) {
+  return toConversation(await request(portal,
+    { operationName: "ElearningChatUpdateSupport", variables: { input: { ...tenant(), ...input } } }, ["chatUpdateSupport"], isObject));
+}
+
+export function resolveReport(portal: GraphQlPortal, reportId: string) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatResolveReport", variables: { input: { ...tenant(), reportId } } }, ["chatResolveReport"], isBoolean);
+}
+
+export function setPresenceHidden(portal: GraphQlPortal, hidden: boolean) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatSetPresenceHidden", variables: { input: { ...tenant(), hidden } } }, ["chatSetPresenceHidden"], isBoolean);
+}

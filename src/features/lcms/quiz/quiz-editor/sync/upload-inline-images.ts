@@ -8,7 +8,7 @@ import {
   type QuizEditorMediaPresignResult,
 } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-api";
 import { ApiClientError } from "@/lib/api-client";
-import { QUIZ_IMAGE_TYPES, readImageSize } from "@/lib/media/quiz-image";
+import { putPresignedImage, QUIZ_IMAGE_TYPES, readImageSize, sha256Hex } from "@/lib/media/quiz-image";
 
 export type QuizImageUploader = {
   presign: (input: QuizEditorMediaPresignInput) => Promise<QuizEditorMediaPresignResult>;
@@ -20,22 +20,7 @@ export function createQuizImageUploader(): QuizImageUploader {
   return {
     presign: presignQuizEditorMedia,
     commit: commitQuizEditorMedia,
-    async put(uploadUrl, blob, mimeType, sha256) {
-      // The backend signs these checksum headers into the URL; without them R2 rejects the PUT.
-      const headers = {
-        "Content-Type": mimeType,
-        "x-amz-checksum-sha256": hexToBase64(sha256),
-        "x-amz-sdk-checksum-algorithm": "SHA256",
-      };
-      let response: Response;
-      try {
-        response = await fetch(uploadUrl, { method: "PUT", body: blob, headers });
-      } catch (error) {
-        // A dropped connection must read as a network error so the sync engine retries it.
-        throw new ApiClientError(error instanceof Error && error.message ? error.message : "Tải ảnh lên thất bại (mất kết nối).", "NETWORK_ERROR", 0);
-      }
-      if (!response.ok) throw new Error(`Tải ảnh lên thất bại (${response.status}).`);
-    },
+    put: putPresignedImage,
   };
 }
 
@@ -60,15 +45,6 @@ export function dataUrlToBlob(dataUrl: string): Blob {
   } catch {
     throw new Error("Ảnh không hợp lệ (không giải mã được data URL).");
   }
-}
-
-export function hexToBase64(hex: string): string {
-  return btoa(String.fromCharCode(...(hex.match(/../g) ?? []).map((byte) => parseInt(byte, 16))));
-}
-
-async function sha256Hex(blob: Blob): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function collect(value: unknown, found: Set<string>): void {
