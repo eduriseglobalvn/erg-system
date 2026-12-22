@@ -1,0 +1,90 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
+import { getAuthScope } from "@/platform/auth/api/auth-storage";
+
+import { chatKeys, type ChatConversation, type ChatMessage } from "../api/chat-api";
+import { refreshQuery } from "./refresh-query";
+
+const TYPING_SHOWN_MS = 4_000;
+const TYPING_SEND_GAP_MS = 2_000;
+// Both lists hold `ChatConversation[]`.
+const CONVERSATION_LISTS = [["chat", "conversations"], ["chat", "support"]];
+
+/**
+ * Topic `chat:<id>`: keeps the `chatKeys.messages(id)` cache (`ChatMessage[]`, oldest first) live. Mount it once per
+ * conversation (the socket keeps one handler per topic).
+ */
+export function useChatConversation(conversationId: string | null): { typingUserIds: string[]; sendTyping(): void } {
+  const queryClient = useQueryClient();
+  const [typing, setTyping] = useState<{ conversationId: string | null; userIds: string[] }>({ conversationId, userIds: [] });
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const sentAt = useRef(0);
+
+  function patchMessages(id: string, patch: (messages: ChatMessage[]) => ChatMessage[]) {
+    const queryKey = chatKeys.messages(id);
+    const apply = () => queryClient.setQueryData<ChatMessage[]>(queryKey, (messages) => messages && patch(messages));
+    // A fetch in flight would overwrite the patch with what it read before the change.
+    if (queryClient.isFetching({ queryKey })) refreshQuery(queryClient, queryKey, apply);
+    else apply();
+  }
+
+  function showTyping(id: string, userId: string) {
+    clearTimeout(timers.current.get(userId));
+    setTyping((prev) => {
+      const userIds = prev.conversationId === id ? prev.userIds : [];
+      return { conversationId: id, userIds: userIds.includes(userId) ? userIds : [...userIds, userId] };
+    });
+    timers.current.set(userId, setTimeout(() => {
+      setTyping((prev) => ({ ...prev, userIds: prev.userIds.filter((other) => other !== userId) }));
+    }, TYPING_SHOWN_MS));
+  }
+
+  const { send, status } = useRealtimeTopic(conversationId ? `chat:${conversationId}` : null, ({ type, data }) => {
+    const id = conversationId!;
+    const me = getAuthScope().accountId;
+    if (type === "message") {
+      // Unlike GraphQL, the socket carries `link` as a JSON object already.
+      const message = data as ChatMessage;
+      patchMessages(id, (messages) => (messages.some((m) => m.id === message.id) ? messages : [...messages, message]));
+    } else if (type === "reaction") {
+      const { messageId, heartCount, userId, on } = data as { messageId: string; heartCount: number; userId: string; on: boolean };
+      patchMessages(id, (messages) => messages.map((m) =>
+        m.id === messageId ? { ...m, heartCount, heartedByMe: userId === me ? on : m.heartedByMe } : m));
+    } else if (type === "read") {
+      const { userId, messageId } = data as { userId: string; messageId: string };
+      for (const queryKey of CONVERSATION_LISTS) {
+        queryClient.setQueriesData<ChatConversation[]>({ queryKey }, (list) => list?.map((c) => c.id !== id ? c : {
+          ...c,
+          participants: c.participants.map((p) => (p.userId === userId ? { ...p, lastReadMessageId: messageId } : p)),
+        }));
+      }
+    } else if (type === "typing") {
+      const { userId } = data as { userId: string };
+      if (userId !== me) showTyping(id, userId); // the server echoes to the sender too
+    }
+  });
+
+  // There is no snapshot on this topic: whatever was sent before the (re)subscribe has to be fetched.
+  useEffect(() => {
+    if (conversationId && status === "open") refreshQuery(queryClient, chatKeys.messages(conversationId));
+  }, [conversationId, status, queryClient]);
+
+  useEffect(() => {
+    const running = timers.current;
+    sentAt.current = 0;
+    return () => {
+      running.forEach(clearTimeout);
+      running.clear();
+      setTyping({ conversationId: null, userIds: [] });
+    };
+  }, [conversationId]);
+
+  const sendTyping = useCallback(() => {
+    const now = Date.now();
+    if (now - sentAt.current >= TYPING_SEND_GAP_MS && send("typing", {})) sentAt.current = now;
+  }, [send]);
+
+  return { typingUserIds: typing.conversationId === conversationId ? typing.userIds : [], sendTyping };
+}

@@ -1,0 +1,59 @@
+import { renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { chatKeys } from "../api/chat-api";
+import { createFakeRealtime, renderWithClient } from "@/test/fake-realtime";
+import { usePresence } from "./presence-store";
+import { useInboxRealtime } from "./use-inbox-realtime";
+
+const holder = vi.hoisted(() => ({ fake: null as unknown }));
+vi.mock("@/lib/realtime/realtime-client", () => ({
+  realtimeClient: () => (holder.fake as { client: unknown }).client,
+}));
+
+let fake: ReturnType<typeof createFakeRealtime>;
+beforeEach(() => {
+  fake = createFakeRealtime();
+  holder.fake = fake;
+});
+
+const mount = (enabled = true) => renderWithClient((on: boolean) => useInboxRealtime(on), enabled);
+
+describe("useInboxRealtime", () => {
+  it("follows nothing while disabled", () => {
+    mount(false);
+    expect(fake.topics.size).toBe(0);
+  });
+
+  it("feeds snapshot and presence frames into the presence store", () => {
+    mount();
+    const { result } = renderHook(() => usePresence("u1"));
+    fake.frame("inbox:me", "snapshot", { online: [{ userId: "u1", lastSeenAt: null }] });
+    expect(result.current.online).toBe(true);
+    fake.frame("inbox:me", "presence", { userId: "u1", online: false, lastSeenAt: "2026-12-22T01:00:00Z" });
+    expect(result.current).toEqual({ online: false, lastSeenAt: "2026-12-22T01:00:00Z" });
+  });
+
+  it("a conversation frame refreshes every list and raises the unread count", async () => {
+    const { client } = mount();
+    client.setQueryData(chatKeys.unread, 2);
+    client.setQueryData(chatKeys.conversations("SUPPORT"), []);
+    fake.frame("inbox:me", "conversation", { conversationId: "c1", unreadDelta: 1 });
+    expect(client.getQueryData(chatKeys.unread)).toBe(3);
+    await vi.waitFor(() => expect(client.getQueryState(chatKeys.conversations("SUPPORT"))?.isInvalidated).toBe(true));
+  });
+
+  it("does not invent an unread count that was never loaded", () => {
+    const { client } = mount();
+    fake.frame("inbox:me", "conversation", { conversationId: "c1", unreadDelta: 1 });
+    expect(client.getQueryData(chatKeys.unread)).toBeUndefined();
+  });
+
+  it("unsubscribeOnUnmount and forgets presence", () => {
+    const view = mount();
+    fake.frame("inbox:me", "snapshot", { online: [{ userId: "u1" }] });
+    view.unmount();
+    expect(fake.topics.size).toBe(0);
+    expect(renderHook(() => usePresence("u1")).result.current.online).toBe(false);
+  });
+});
