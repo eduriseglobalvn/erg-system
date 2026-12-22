@@ -1,3 +1,4 @@
+import { formatDateVi } from "@/domain/formatters/format-date";
 import { TIER_KEYS, divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
 
@@ -73,7 +74,20 @@ const REASON_NAMES: Record<string, string> = {
   PLACEMENT_DONE: "Kết quả xếp hạng đầu mùa",
   RULES: "Điều chỉnh do đổi luật",
   REDO_BACKFILL: "Bù XP làm lại (đổi luật)",
+  SERIES_WIN: "Trận thắng của chuỗi thăng hạng",
+  SERIES_LOSS: "Trận thua của chuỗi thăng hạng",
+  SERIES_BACKFILL: "Bù XP chuỗi thăng hạng",
+  SERIES_CANCEL: "Giáo viên huỷ chuỗi thăng hạng",
+  SERIES_MANUAL_CANCEL: "Giáo viên huỷ chuỗi thăng hạng",
+  SERIES_MANUAL_WIN: "Giáo viên tính một trận thắng",
 };
+
+/** "+120 XP bù · Bài 3 · 18/12/2026" for a SERIES_BACKFILL row; N is the delta of that reason, not a total. Null for any other row. */
+export function seriesBackfillLabel(change: { kind: string; reasons: ReadonlyArray<{ reason: string; delta: number }>; assignmentTitle?: string | null; at: string }): string | null {
+  const credit = change.kind === "SERIES_BACKFILL" ? change.reasons.find((reason) => reason.reason === "SERIES_BACKFILL") : undefined;
+  if (!credit) return null;
+  return [`${formatLpDelta(credit.delta)} XP bù`, change.assignmentTitle, formatDateVi(change.at)].filter(Boolean).join(" · ");
+}
 
 /** Chip text for one XP reason: "Nộp trễ −20". */
 export function reasonLabel(reason: { reason: string; delta: number }): string {
