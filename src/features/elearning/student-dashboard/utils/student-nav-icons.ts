@@ -40,4 +40,7 @@ const DEFAULT_ICONS: NavIcons = {
   shop: { icon: StorefrontOutlinedIcon, activeIcon: StorefrontRoundedIcon },
 };
 
-export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? STUDENT_NOEL_ICONS : DEFAULT_ICONS);
+// Items with no Noel drawing (Tin nhắn) keep their default icon.
+const NOEL_ICONS: NavIcons = { ...DEFAULT_ICONS, ...STUDENT_NOEL_ICONS };
+
+export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? NOEL_ICONS : DEFAULT_ICONS);
