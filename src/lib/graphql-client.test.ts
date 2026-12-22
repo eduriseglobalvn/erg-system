@@ -210,3 +210,19 @@ test("never retries a GraphQL mutation after a 429", async () => {
   await expect(graphQlRequest({ operationName: "Save", portal: "lms", query: "mutation Save { lms { namespace } }" })).rejects.toMatchObject({ status: 429 });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+test("asks again without an optional field the deployed backend does not know yet", async () => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  window.localStorage.setItem(
+    TEACHER_LOCAL_SESSION_KEY,
+    JSON.stringify({ accountId: "teacher-1", accessToken: "lms-token", loggedInAt: new Date().toISOString(), portal: "lms", portals: ["lms"], rememberMe: true }),
+  );
+  const reply = (body: object) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(reply({ errors: [{ message: "Validation error (FieldUndefined@[a/newField]) : Field 'newField' in type 'A' is undefined" }] }))
+    .mockResolvedValueOnce(reply({ data: { a: { id: "1" } } }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(graphQlRequest({ operationName: "Q", optionalFields: ["newField"], portal: "lms", query: "query Q { a { id newField } }" })).resolves.toEqual({ a: { id: "1" } });
+  expect(String(fetchMock.mock.calls[1]?.[1]?.body)).not.toContain("newField");
+});

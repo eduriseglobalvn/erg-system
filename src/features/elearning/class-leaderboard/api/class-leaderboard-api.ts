@@ -78,6 +78,7 @@ export async function loadStudentClassLeaderboard(classId: string, period: Leade
 export async function loadLeaderboardClasses(portal: GraphQlPortal, signal?: AbortSignal) {
   const response = await graphQlRequest<ElearningLeaderboardClassesQuery>({
     operationName: "ElearningLeaderboardClasses",
+    optionalFields: ["academicYear"],
     portal,
     query: ClassLeaderboardDocument,
     signal,

@@ -39,11 +39,7 @@ import type {
 } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_PAGE_TITLES } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
-import {
-  ANNOUNCEMENT_POPUP_SNOOZE_MS,
-  getInitials,
-  writeAnnouncementPopupSnooze,
-} from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
+import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, pickPriorityAssignment, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { useDebouncedCallback } from "@/hooks/use-paced-callback";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
 import { hasApiBase } from "@/lib/api-client";
@@ -160,7 +156,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted");
   const overdueAssignments = assignments.filter((assignment) => assignment.status === "overdue");
   const completedAssignments = assignments.filter((assignment) => assignment.status === "submitted");
-  const priorityAssignment = openAssignments[0] ?? assignments[0];
+  const priorityAssignment = pickPriorityAssignment(openAssignments) ?? assignments[0];
   const pinnedAnnouncement = teacherAnnouncements.find((announcement) => announcement.isPinned) ?? teacherAnnouncements[0];
   const latestAnnouncement = teacherAnnouncements[0];
   const { announcementPopupOpen, setAnnouncementPopupOpen } = useAnnouncementPopup(latestAnnouncement, viewState.type === "quiz");
@@ -203,6 +199,7 @@ export function StudentDashboardWorkspaceRuntime() {
   }, [activePage, scrollToDiscussionPost]);
 
   function openAssignment(assignmentId: string) {
+    if (refuseUnopened(assignments.find((assignment) => assignment.id === assignmentId))) return;
     setViewState({ type: "quiz", assignmentId });
   }
 

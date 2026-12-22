@@ -74,6 +74,7 @@ function QuestionThread({ threadId }: { threadId: string }) {
   const [draft, setDraft] = useState("");
   const query = useQuery({ gcTime, queryFn: ({ signal }) => loadTeacherQuestionThread(threadId, signal), queryKey: teacherQuestionKeys.detail(threadId), staleTime });
   const answer = useMutation({
+    meta: { silent: true }, // the form says it below the box, where the typed text still is
     mutationFn: (message: string) => answerQuestionThread(threadId, message),
     onSuccess: async () => {
       setDraft("");
@@ -100,6 +101,7 @@ function QuestionThread({ threadId }: { threadId: string }) {
       ))}
       <Box component="form" onSubmit={(event) => { event.preventDefault(); if (draft.trim() && !answer.isPending) answer.mutate(draft.trim()); }} sx={{ mt: 2 }}>
         <ErgTextField label="Câu trả lời" maxRows={8} minRows={2} multiline onChange={(event) => setDraft(event.target.value)} slotProps={{ htmlInput: { maxLength: 4000 } }} value={draft} />
+        {answer.isError ? <Typography color="error" role="alert" sx={{ mt: 0.5 }} variant="body2">Chưa gửi được câu trả lời. Nội dung vẫn còn trong ô, kiểm tra mạng rồi bấm Gửi lại.</Typography> : null}
         <ErgButton disabled={!draft.trim()} loading={answer.isPending} sx={{ mt: 1 }} type="submit">Gửi</ErgButton>
       </Box>
     </Box>

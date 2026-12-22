@@ -24,7 +24,7 @@ export const questionThreadKeys = {
   detail: (accountId: string, id: string) => ["student-question-threads", accountId, "detail", id] as const,
 };
 
-const request = { portal: "elearning" as const, query: QuestionThreadDocument };
+const request = { optionalFields: ["teacherGender"], portal: "elearning" as const, query: QuestionThreadDocument };
 
 export async function loadMyQuestionThreads(signal?: AbortSignal): Promise<QuestionThreadSummary[]> {
   const tenantId = getDefaultTenantId();

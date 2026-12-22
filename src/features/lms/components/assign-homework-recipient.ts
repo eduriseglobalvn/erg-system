@@ -1,4 +1,4 @@
-import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
+import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
 import {
   resolveAssignHomeworkGradeStudentIds,
   type AssignHomeworkGroupOption,
@@ -97,7 +97,7 @@ export function parseAssignDateTime(value: string) {
 export function futureStartHint(value: string, now = Date.now()): string {
   const iso = parseAssignDateTime(value);
   if (!iso || Date.parse(iso) <= now + 60_000) return "";
-  return `Học sinh chỉ làm được từ ${formatShortDateTimeVi(iso)}. Muốn làm ngay thì chọn giờ hiện tại.`;
+  return `Học sinh chỉ làm được từ ${formatTimeVi(iso)} ${formatDateVi(iso)}. Muốn làm ngay thì chọn giờ hiện tại.`;
 }
 
 /** A fresh value per opened assign form, mixed into the idempotency key (see createAssignmentIdempotencyKey). */
