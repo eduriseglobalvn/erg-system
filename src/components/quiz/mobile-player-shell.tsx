@@ -11,6 +11,7 @@ import { MobileQuestionSheet } from "@/components/quiz/mobile-player-question-sh
 import type { QuizWelcomeMeta } from "@/components/quiz/quiz-welcome-screen";
 import type { QuestionCell } from "@/components/quiz/question-navigator";
 import type { Question, QuestionKind, Quiz } from "@/domain/quiz/types";
+import type { QuizSeasonScene } from "@/domain/seasonal/quiz-season";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
 type MobilePlayerShellProps = {
@@ -53,6 +54,9 @@ type MobilePlayerShellProps = {
   resultBody?: ReactNode;
   restoredDraft?: boolean;
   welcomeMeta?: QuizWelcomeMeta;
+  /** Christmas slots; all absent means the plain player. */
+  season?: QuizSeasonScene;
+  rail?: (line: ReactNode) => ReactNode;
 };
 
 const KIND_LABEL: Record<QuestionKind, string> = {
@@ -82,16 +86,21 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
   const [listOpen, setListOpen] = useState(false);
   if (!started) {
     return (
-      <MobilePlayerIntro playerCardStyle={playerCardStyle} questions={questions} quiz={quiz} answeredCount={answeredCount} restoredDraft={props.restoredDraft} welcomeMeta={props.welcomeMeta} onStart={props.onStart} />
+      <MobilePlayerIntro playerCardStyle={playerCardStyle} questions={questions} quiz={quiz} answeredCount={answeredCount} restoredDraft={props.restoredDraft} welcomeMeta={props.welcomeMeta} onStart={props.onStart} season={props.season} />
     );
   }
 
   const showResult = attemptCompleted && !reviewingSubmittedAttempt;
   const current = cells.find((cell) => cell.state === "current" || cell.current)?.index ?? 0;
   const showTimer = !attemptCompleted && timer;
+  const line = (
+    <Box aria-hidden sx={{ bgcolor: tk.color.divider, height: 4 }}>
+      <Box sx={{ bgcolor: `var(--quiz-accent, ${tk.color.primary})`, borderRadius: "0 2px 2px 0", height: "100%", width: `${((current + 1) / Math.max(cells.length, 1)) * 100}%` }} />
+    </Box>
+  );
   return (
     <Box sx={{ display: { md: "none" } }}>
-      <Box component="section" sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100svh - 2 * var(--pad, 0px))", pb: "calc(112px + env(safe-area-inset-bottom, 0px))" }}>
+      <Box component="section" sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100svh - 2 * var(--pad, 0px) - var(--dock, 0px))", pb: "calc(112px + env(safe-area-inset-bottom, 0px) - var(--dock, 0px))" }}>
         <Box sx={{ bgcolor: tk.color.surface, position: "sticky", top: 0, zIndex: 30 }}>
           {/* One flex row: the title takes what is left (minWidth 0), so a long name truncates instead of widening the page. */}
           <Box sx={{ alignItems: "center", display: "flex", gap: 1, minHeight: 56, pb: 1, pt: 1.5, px: 1.5 }}>
@@ -110,11 +119,7 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
             {/* PlayerTimerText is already a pill with its own icon; no second wrapper. */}
             {showTimer ? <Box sx={{ display: "flex", flexShrink: 0 }}>{timer}</Box> : null}
           </Box>
-          {showResult ? null : (
-            <Box aria-hidden sx={{ bgcolor: tk.color.divider, height: 4 }}>
-              <Box sx={{ bgcolor: `var(--quiz-accent, ${tk.color.primary})`, borderRadius: "0 2px 2px 0", height: "100%", width: `${((current + 1) / Math.max(cells.length, 1)) * 100}%` }} />
-            </Box>
-          )}
+          {showResult ? null : props.rail ? props.rail(line) : line}
         </Box>
 
         <Box sx={{ mx: "auto", maxWidth: 448, pt: 2, px: 2 }}>

@@ -5,8 +5,8 @@ import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 
 const img = (kind: "corner" | "edge-h" | "edge-v", tier: CrestKey) => `url(/rank-frames/border-${kind}-${tier}.webp)`;
 
-/** Rank frame around the quiz page: 4 corner images + 4 repeating rails (no SVG, so it stretches to any screen). `fixed` pins it to the viewport for pages that scroll. */
-export function QuizTierFrame({ tier, fixed = false, children }: { tier: CrestKey | null; fixed?: boolean; children: ReactNode }) {
+/** Rank frame around the quiz page: 4 corner images + 4 repeating rails (no SVG, so it stretches to any screen). `scrolls`: a phone page that scrolls; the frame wraps the page itself and closes above the docked buttons. */
+export function QuizTierFrame({ tier, scrolls = false, children }: { tier: CrestKey | null; scrolls?: boolean; children: ReactNode }) {
   if (!tier) return <>{children}</>;
   const corner = (name: "tl" | "tr" | "bl" | "br") => ({
     backgroundImage: img("corner", tier), backgroundRepeat: "no-repeat", backgroundSize: "100% 100%", height: "var(--c)", position: "absolute", width: "var(--c)",
@@ -27,11 +27,13 @@ export function QuizTierFrame({ tier, fixed = false, children }: { tier: CrestKe
       sx={{
         "--c": { xs: "88px", sm: "128px", lg: "176px" },
         "--u": "calc(var(--c) / 2.5)", "--rail": "calc(var(--c) * .19)", "--sh": "calc(var(--u) * .25)", "--pad": "calc(var(--rail) + 10px)",
-        boxSizing: "border-box", minHeight: fixed ? undefined : "100%", height: fixed ? undefined : "100%", p: "var(--pad)", position: "relative", width: "100%",
+        // The height of the phone's docked button bar; the page inside takes it off its own bottom space.
+        "--dock": scrolls ? "calc(68px + env(safe-area-inset-bottom, 0px))" : "0px",
+        boxSizing: "border-box", minHeight: scrolls ? undefined : "100%", height: scrolls ? undefined : "100%", p: "var(--pad)", pb: "calc(var(--pad) + var(--dock))", position: "relative", width: "100%",
       }}
     >
       {children}
-      <Box aria-hidden sx={{ inset: 0, pointerEvents: "none", position: fixed ? "fixed" : "absolute", zIndex: 2 }}>
+      <Box aria-hidden sx={{ bottom: "var(--dock)", left: 0, pointerEvents: "none", position: "absolute", right: 0, top: 0, zIndex: 2 }}>
         <Box sx={corner("tl")} /><Box sx={corner("tr")} /><Box sx={corner("bl")} /><Box sx={corner("br")} />
         <Box sx={railH("t")} /><Box sx={railH("b")} /><Box sx={railV("l")} /><Box sx={railV("r")} />
       </Box>

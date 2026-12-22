@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
+import { startNoelHandover } from "@/components/seasonal/noel-handover-store";
 import { getAuthScope, getCurrentAccount } from "@/platform/auth/api/auth-storage";
 import { applySharedDeviceParam, isSharedDevice } from "@/platform/auth/api/shared-device";
 import { getCurrentStudentSession } from "@/platform/auth/api/student-auth-storage";
@@ -71,6 +72,8 @@ export function PortalLoginPage({ badge, description, portal, title }: PortalLog
     // evaluates the destination's workspace guard. This matters for a direct
     // post-login deep link such as /student; otherwise the guard can see the
     // pre-login route context for one navigation tick.
+    // Only reached after a successful sign-in.
+    startNoelHandover();
     window.setTimeout(() => void navigate({ href: path, replace: true }), 0);
   };
 

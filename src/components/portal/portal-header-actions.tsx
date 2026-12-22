@@ -11,6 +11,7 @@ import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import WifiOffRoundedIcon from "@mui/icons-material/WifiOffRounded";
 import Avatar from "@mui/material/Avatar";
+import { NoelAvatarFrame } from "@/components/seasonal/noel-decor";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -149,7 +150,7 @@ export function PortalHeaderActions({
 
       <Tooltip title={userName || "Tài khoản"}>
         <IconButton onClick={(e) => setMenuAnchor(e.currentTarget)} sx={{ bgcolor: "transparent", border: 0, borderRadius: "50%", boxShadow: "none", height: { xs: 44, md: 32 }, ml: 0.5, p: 0, width: { xs: 44, md: 32 }, "&:hover": { opacity: 0.88 } }}>
-          <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "#0071E3", color: "#FFFFFF", fontSize: 12, fontWeight: 600, height: 30, width: 30 }}>{initial}</Avatar>
+          <NoelAvatarFrame size={30}><Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "#0071E3", color: "#FFFFFF", fontSize: 12, fontWeight: 600, height: 30, width: 30 }}>{initial}</Avatar></NoelAvatarFrame>
         </IconButton>
       </Tooltip>
 

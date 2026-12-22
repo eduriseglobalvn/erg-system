@@ -17,6 +17,9 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { AdminHomeSummary, AdminHomeTask } from "./admin-home-model";
 import { AdminHomeSchools, panelSx } from "./admin-home-schools";
 import { useAdminHomeData } from "./use-admin-home-data";
+import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
+import { NoelScene } from "@/components/seasonal/noel-scene";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 
 const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const TONE_DOT = { error: t.statusTint.error.dot, warning: t.statusTint.warning.dot, info: t.statusTint.info.dot } as const;
@@ -27,6 +30,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
   const { summary, loading, detailsLoading, failed, refetch } = useAdminHomeData(tenantId);
   const go = (path: string) => void navigate({ href: adminPath(path) });
   const today = new Date();
+  const noelNow = useNoelPhase();
 
   return (
     <Box sx={{ display: "grid", gap: 2.5, maxWidth: 1280, mx: "auto", width: "100%" }}>
@@ -44,7 +48,8 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           Không tải được danh sách trường.
         </Alert>
       ) : null}
-      <KpiStrip loading={loading} summary={summary} />
+      {noelNow ? <NoelScene phase={noelNow} /> : null}
+      {noelNow ? <NoelKpiStrip items={kpiItems(summary)} loading={loading} /> : <KpiStrip loading={loading} summary={summary} />}
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools
           loading={loading}
@@ -59,18 +64,22 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
   );
 }
 
-function KpiStrip({ loading, summary }: { loading: boolean; summary: AdminHomeSummary }) {
+function kpiItems(summary: AdminHomeSummary) {
   const placedPercent = summary.studentCount ? Math.round((summary.placedStudents / summary.studentCount) * 100) : 0;
-  const items = [
-    { label: "Trường liên kết", value: summary.schoolCount, note: `${summary.activeSchoolCount} đang vận hành` },
-    { label: "Người học", value: summary.studentCount, note: `Trong ${summary.classCount} lớp` },
+  return [
+    { label: "Trường liên kết", value: summary.schoolCount, hint: `${summary.activeSchoolCount} đang vận hành` },
+    { label: "Người học", value: summary.studentCount, hint: `Trong ${summary.classCount} lớp` },
     {
       label: "Nhân sự",
       value: summary.staffCount ?? "—",
-      note: summary.staffNeverSignedIn ? `${summary.staffNeverSignedIn} chưa đăng nhập` : "Tài khoản trong hệ thống",
+      hint: summary.staffNeverSignedIn ? `${summary.staffNeverSignedIn} chưa đăng nhập` : "Tài khoản trong hệ thống",
     },
-    { label: "Đã xếp môn", value: `${placedPercent}%`, note: `${summary.placedStudents}/${summary.studentCount} học sinh` },
+    { label: "Đã xếp môn", value: `${placedPercent}%`, hint: `${summary.placedStudents}/${summary.studentCount} học sinh` },
   ];
+}
+
+function KpiStrip({ loading, summary }: { loading: boolean; summary: AdminHomeSummary }) {
+  const items = kpiItems(summary);
   return (
     <Box component="section" aria-label="Số liệu chính" sx={{ ...panelSx, display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, overflow: "hidden" }}>
       {items.map((item, index) => (
@@ -88,7 +97,7 @@ function KpiStrip({ loading, summary }: { loading: boolean; summary: AdminHomeSu
           {loading ? <Skeleton height={34} width="50%" /> : (
             <Typography sx={{ fontVariantNumeric: "tabular-nums", mt: 0.25, typography: "h1" }}>{item.value}</Typography>
           )}
-          <Typography color="text.secondary" noWrap sx={{ mt: 0.25 }} variant="caption" component="p">{loading ? " " : item.note}</Typography>
+          <Typography color="text.secondary" noWrap sx={{ mt: 0.25 }} variant="caption" component="p">{loading ? " " : item.hint}</Typography>
         </Box>
       ))}
     </Box>

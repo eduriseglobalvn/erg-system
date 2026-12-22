@@ -41,12 +41,21 @@ type PlayerWebPageProps = {
   /** 0–1; the 4px line under the bar. Omitted = no line. */
   progress?: number;
   alignTop?: boolean;
+  /** Draws its own progress in place of the plain line. */
+  rail?: (line: ReactNode) => ReactNode;
+  /** A strip under the page, only on screens tall enough to spare it. */
+  ground?: ReactNode;
   /** Playing: one row that fills the screen; cards stretch to the bottom and scroll inside. */
   fill?: boolean;
   children: ReactNode;
 };
 
-export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progress, alignTop = false, fill = false, children }: PlayerWebPageProps) {
+export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progress, alignTop = false, fill = false, rail, ground, children }: PlayerWebPageProps) {
+  const line = progress === undefined ? null : (
+    <Box aria-hidden sx={{ bgcolor: tk.color.divider, flexShrink: 0, height: 4 }}>
+      <Box sx={{ bgcolor: quizAccent, borderRadius: "0 2px 2px 0", height: "100%", transition: `width ${tk.motion.duration.base}ms ${tk.motion.easing.standard}`, width: `${Math.round(Math.min(Math.max(progress, 0), 1) * 100)}%` }} />
+    </Box>
+  );
   return (
     <Box
       sx={{
@@ -66,19 +75,18 @@ export function PlayerWebPage({ backLabel, onBack, title, meta, actions, progres
         </Box>
         {actions ? <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, gap: 1.5 }}>{actions}</Box> : null}
       </Box>
-      {progress === undefined ? null : (
-        <Box aria-hidden sx={{ bgcolor: tk.color.divider, flexShrink: 0, height: 4 }}>
-          <Box sx={{ bgcolor: quizAccent, borderRadius: "0 2px 2px 0", height: "100%", transition: `width ${tk.motion.duration.base}ms ${tk.motion.easing.standard}`, width: `${Math.round(Math.min(Math.max(progress, 0), 1) * 100)}%` }} />
-        </Box>
-      )}
+      {line && rail ? rail(line) : line}
       <Box
         component="main"
         sx={fill
           ? fillMainSx
-          : { alignContent: "flex-start", alignItems: alignTop ? "flex-start" : "stretch", display: "flex", flex: 1, flexWrap: "wrap", gap: 3, justifyContent: "center", minHeight: 0, overflowY: "auto", py: 3, px: webGutter }}
+          : { alignContent: ground ? "space-between" : "flex-start", alignItems: alignTop ? "flex-start" : "stretch", display: "flex", flex: 1, flexWrap: "wrap", gap: 3, justifyContent: "center", minHeight: 0, overflowX: ground ? "hidden" : undefined, overflowY: "auto", py: 3, px: webGutter }}
       >
         {children}
+        {/* A scrolling page ends with the strip, so it never covers what is being read. 100vw counts the scrollbar too: the page hides that overhang. */}
+        {ground && !fill ? <Box sx={{ flexBasis: "100vw", flexShrink: 0, mb: -3, mx: "calc(50% - 50vw)" }}>{ground}</Box> : null}
       </Box>
+      {ground && fill ? <Box sx={{ display: "none", flexShrink: 0, "@media (min-height: 700px)": { display: "block" } }}>{ground}</Box> : null}
     </Box>
   );
 }

@@ -9,6 +9,7 @@ import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsAc
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Avatar from "@mui/material/Avatar";
+import { NoelAvatarFrame, NoelWish } from "@/components/seasonal/noel-decor";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
@@ -26,6 +27,7 @@ import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 import type { PortalInfo } from "./ErgPortalLayout";
 import { PortalHeaderNotifications } from "./portal-header-notifications";
 import { NavBadge } from "./portal-sidebar-parts";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import {
   NAV_BORDER,
   NAV_CARD_SHADOW,
@@ -96,13 +98,16 @@ export function SidebarBottom({
   };
 
   const avatar = (
-    <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
-      {initial}
-    </Avatar>
+    <NoelAvatarFrame size={NAV_TILE_SIZE}>
+      <Avatar alt={userName} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, height: NAV_TILE_SIZE, width: NAV_TILE_SIZE }}>
+        {initial}
+      </Avatar>
+    </NoelAvatarFrame>
   );
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: "auto", p: `8px ${NAV_PADDING}px ${NAV_PADDING}px`, alignItems: collapsed ? "center" : "stretch" }}>
+    <Box className="erg-nav-bottom" sx={{ display: "flex", flexDirection: "column", gap: 1, mt: "auto", p: `8px ${NAV_PADDING}px ${NAV_PADDING}px`, alignItems: collapsed ? "center" : "stretch", position: "relative" }}>
+      {collapsed ? null : <NoelWish />}
       {collapsed ? (
         <Tooltip placement="right" title="Tìm kiếm (⌘K)">
           <IconButton aria-label="Tìm kiếm" onClick={handleSearchClick} sx={{ borderRadius: NAV_ITEM_RADIUS, height: 44, width: 44, "&:hover": { bgcolor: NAV_HOVER_BG, color: NAV_PRIMARY } }}>
@@ -114,7 +119,7 @@ export function SidebarBottom({
           aria-label="Tìm kiếm"
           onClick={handleSearchClick}
           sx={{
-            bgcolor: "background.paper",
+            bgcolor: ergEnterpriseTokens.color.surface,
             border: `1px solid ${NAV_BORDER}`,
             borderRadius: NAV_ITEM_RADIUS,
             color: "text.secondary",
@@ -142,7 +147,7 @@ export function SidebarBottom({
           </IconButton>
         </Tooltip>
       ) : (
-        <Box sx={{ alignItems: "center", bgcolor: "background.default", borderRadius: NAV_RAISED_RADIUS, display: "flex", gap: "12px", p: "8px" }}>
+        <Box sx={{ alignItems: "center", bgcolor: ergEnterpriseTokens.color.surfaceSubtle, borderRadius: NAV_RAISED_RADIUS, display: "flex", gap: "12px", p: "8px" }}>
           {avatar}
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography noWrap sx={{ color: "text.primary", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>{userName}</Typography>

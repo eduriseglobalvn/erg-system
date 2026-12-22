@@ -292,7 +292,7 @@ export function StudentDashboardWorkspaceRuntime() {
       {activePage === "overview" ? (
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
-          completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
+          assignmentsHasMore={studentDashboardQuery.data?.assignmentsHasMore === true} completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
           openAssignments={openAssignments} overdueAssignments={overdueAssignments} priorityAssignment={priorityAssignment}
           profile={boardClass ? { ...dashboardProfile, className: boardClass } : dashboardProfile} surface={surface} onOpenAssignment={openAssignment}
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}

@@ -13,6 +13,7 @@ import type { getDiscussionOverviewPreview } from "@/features/elearning/student-
 export function StudentDashboardOverviewSurface({
   announcement,
   assignmentsFailed,
+  assignmentsHasMore,
   assignmentsLoading,
   completedAssignments,
   copy,
@@ -27,6 +28,7 @@ export function StudentDashboardOverviewSurface({
 }: {
   announcement: StudentTeacherAnnouncement | undefined;
   assignmentsFailed: boolean;
+  assignmentsHasMore: boolean;
   assignmentsLoading: boolean;
   completedAssignments: StudentDashboardAssignment[];
   copy: DashboardCopy;
@@ -43,7 +45,7 @@ export function StudentDashboardOverviewSurface({
     return (
       <StudentDashboardMobileOverview
         announcement={announcement}
-        assignmentsFailed={assignmentsFailed}
+        assignmentsFailed={assignmentsFailed} assignmentsHasMore={assignmentsHasMore}
         assignmentsLoading={assignmentsLoading}
         completedAssignments={completedAssignments}
         copy={copy}
@@ -60,7 +62,7 @@ export function StudentDashboardOverviewSurface({
   return (
     <OverviewView
       announcement={announcement}
-      assignmentsFailed={assignmentsFailed}
+      assignmentsFailed={assignmentsFailed} assignmentsHasMore={assignmentsHasMore}
         assignmentsLoading={assignmentsLoading}
       completedAssignments={completedAssignments}
       copy={copy}

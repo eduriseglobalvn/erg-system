@@ -20,9 +20,13 @@ import { PortalSidebarWorkspaceHeader } from "@/components/portal/portal-sidebar
 import type { DashboardCopy, StudentDiscussionNotification, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { MUI_TEXT, MUI_MUTED, MUI_BORDER, MUI_DIVIDER } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
+import { NoelSidebarHead, useNoelSidebar } from "@/features/elearning/student-dashboard/components/student-noel-sidebar";
 import { StudentSidebar } from "@/features/elearning/student-dashboard/components/student-sidebar";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
+import { NoelBellIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { noelStudentSx } from "@/themes/erg-seasonal-noel-student";
 
 const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "practice", "scores", "ranking", "discussion", "announcements", "account", "shop"]);
 
@@ -65,6 +69,10 @@ export function TopMenuShell({
 
   const workspaces = getAuthScope().session?.workspaces ?? [];
   const avatarUrl = useMyAvatarUrl(viewerAccountPortal(account), Boolean(account));
+  const noelTime = useNoelSidebar();
+  // A plain student has nowhere to switch to, so the switcher only shows for accounts with another workspace (e.g. teacher).
+  const hasSwitcher = workspaces.some((workspace) => workspace !== "STUDENT");
+  const BellIcon = useNoelPhase() ? NoelBellIcon : NotificationsNoneRoundedIcon;
 
   return (
     <Box sx={{
@@ -77,18 +85,19 @@ export function TopMenuShell({
         display: "flex", flexDirection: "column", flexShrink: 0, height: { md: `calc(100vh - ${DESK_GAP * 2}px)` },
         m: { xs: 1.5, md: `${DESK_GAP}px` }, mr: { md: 0 }, p: { xs: 1.25, md: "14px 10px 10px" }, position: { md: "sticky" },
         top: { md: DESK_GAP }, width: { xs: "calc(100% - 24px)", md: SIDEBAR_CARD_WIDTH }, zIndex: 12,
+        ...(noelTime ? noelStudentSx.sidebar(noelTime) : {}),
       }}>
-        {/* A plain student has nowhere to switch to, so the switcher only shows for accounts with another workspace (e.g. teacher). */}
-        {workspaces.some((workspace) => workspace !== "STUDENT") ? (
-          <Box sx={{ mb: 1.5 }}><PortalSidebarWorkspaceHeader active collapsed={false} fluid portalInfo={{ name: "Học sinh", workspaceCapabilities: workspaces }} /></Box>
+        {noelTime ? <NoelSidebarHead time={noelTime} /> : null}
+        {hasSwitcher ? (
+          <Box className="noel-switcher" sx={{ mb: noelTime ? 0.75 : 1.5, position: "relative" }}><PortalSidebarWorkspaceHeader active collapsed={false} fluid portalInfo={{ name: "Học sinh", workspaceCapabilities: workspaces }} /></Box>
         ) : null}
         <StudentSidebar
-          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} shopCoins={shopCoins} signedIn={Boolean(account)}
+          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} shopCoins={shopCoins} signedIn={Boolean(account)} hasSwitcher={hasSwitcher}
           todoCount={todoCount} unreadCount={unreadAnnouncementCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>
               <IconButton aria-label={copy.notificationTitle} onClick={(e) => onNotificationOpen(e.currentTarget)} sx={{ color: "text.secondary", flexShrink: 0, height: 36, width: 36 }}>
-                <Badge color="error" badgeContent={totalUnread}><NotificationsNoneRoundedIcon /></Badge>
+                <Badge badgeContent={totalUnread} color="error" slotProps={{ badge: { className: "erg-student-badge" } }}><BellIcon /></Badge>
               </IconButton>
             </Tooltip>
           )}

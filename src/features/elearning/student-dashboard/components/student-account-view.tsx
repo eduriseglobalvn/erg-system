@@ -34,7 +34,7 @@ import { type ElearningViewerSession, viewerAccountPortal } from "@/platform/aut
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
-import type { StudentThemeChoice } from "@/themes/student-theme-store";
+import type { StudentThemeControls } from "@/themes/student-theme-store";
 
 const cardSx = { border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, boxShadow: "none" };
 const CREST_SCALE = 1.5;
@@ -75,7 +75,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   /** Rank, streak and grade position for the identity card. */
   sidebar?: StudentSidebarData;
   /** "Giao diện" picker. */
-  theme?: { choice: StudentThemeChoice; onChange: (next: StudentThemeChoice) => void };
+  theme?: StudentThemeControls;
   /** Phones reach the help guide from here (the bottom nav stays as it is). */
   onHelpOpen?: () => void;
   /** Phones reach "Tự ôn" from here (no dock slot). */
@@ -165,7 +165,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
           <Section icon={<BadgeOutlinedIcon />} note={<><LockOutlinedIcon sx={{ fontSize: t.size.iconSm }} />Nhà trường cấp</>} title="Thông tin học sinh">
             <Box component="dl" sx={{ m: 0, px: 3, py: 0.5 }}>{facts.map((fact) => <Fact key={fact.label} {...fact} />)}</Box>
           </Section>
-          {theme ? <StudentThemePicker choice={theme.choice} onChange={theme.onChange} sx={{ ...cardSx, overflow: "hidden" }} /> : null}
+          {theme ? <StudentThemePicker {...theme} sx={{ ...cardSx, overflow: "hidden" }} /> : null}
           <Section icon={<ShieldOutlinedIcon />} title="Đăng nhập">
             <Box sx={{ px: 3, py: 0.5 }}>
               <Stack direction="row" spacing={2} sx={{ alignItems: "center", borderBottom: lastLogin ? `1px solid ${t.color.divider}` : 0, py: 1.75 }}>

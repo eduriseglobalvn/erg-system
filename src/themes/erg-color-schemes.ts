@@ -4,6 +4,8 @@ import { alpha } from "@mui/material/styles";
 
 export const ERG_SCHEME_IDS = ["light", "sepia", "mint", "dim", "warm", "night", "forest", "plum"] as const;
 export type ErgSchemeId = (typeof ERG_SCHEME_IDS)[number];
+/** What can be painted: a scheme the student picks, or "noel", which stands in for "light" at Christmas and is never offered. */
+export type ErgActiveScheme = ErgSchemeId | "noel";
 
 type Tint = { bg: string; color: string; dot: string };
 
@@ -178,8 +180,20 @@ function scheme(s: Seed): ErgScheme {
   };
 }
 
-export const ergSchemes: Record<ErgSchemeId, ErgScheme> = {
+export const ergSchemes: Record<ErgActiveScheme, ErgScheme> = {
   light,
+  // "Chuyến tàu Noel" (approved mockup 22/12/2026): teal from the train picture, amber for the lit windows.
+  noel: scheme({
+    label: "Noel", hint: "", dark: false,
+    page: "#F1F9F9", muted: "#F7FCFC", card: "#FFFFFF", raised: "#FFFFFF",
+    border: ["#D3E8EA", "#B5D3D7", "#E3EEEF"],
+    text: ["#0B1F24", "#1E3A41", "#4A6268", "#6B8288"],
+    primary: ["#0F4C5C", "#0B3A47", "#C4E9EC", "#E6FAFB", "#FFFFFF"],
+    success: ["#1A7F43", "#D6F0DE", "#0F4A26"],
+    warning: ["#A86400", "#FCE8BF", "#4F3606"],
+    danger: ["#B23A48", "#FBE9EB", "#7A2330", "#8F2C38"],
+    info: ["#1B6F7A", "#E6FAFB", "#0F4C5C"],
+  }),
   sepia: scheme({
     label: "Giấy ấm", hint: "Sáng dịu, nền kem", dark: false,
     page: "#F1EBE0", muted: "#F8F3EA", card: "#FFFCF6", raised: "#FFFCF6",
@@ -276,7 +290,7 @@ function schemeEntries(s: ErgScheme): [string, string][] {
 }
 
 /** Custom properties that turn the token set into `id`; empty for "light" because every token falls back to it. */
-export function ergSchemeCssVars(id: ErgSchemeId): Record<string, string> {
+export function ergSchemeCssVars(id: ErgActiveScheme): Record<string, string> {
   return id === "light" ? {} : Object.fromEntries(schemeEntries(ergSchemes[id]));
 }
 

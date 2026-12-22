@@ -6,6 +6,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Drawer from "@mui/material/Drawer";
 import Tooltip from "@mui/material/Tooltip";
 import { useLocation } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { MenuGroup, PortalInfo } from "./ErgPortalLayout";
 import { EXPANDED_SIDEBAR_WIDTH, PORTAL_SIDEBAR_TRANSITION, SIDEBAR_GUTTER } from "./portal-sidebar-motion";
@@ -21,6 +22,10 @@ import {
 } from "./portal-sidebar-styles";
 import { PortalSidebarWorkspaceHeader } from "./portal-sidebar-workspace-header";
 import { SidebarNavigationLayer } from "./portal-sidebar-nav-layer";
+import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
+import { NoelSnowLedge } from "@/components/seasonal/noel-decor";
+import { withNoelIcons } from "@/components/seasonal/noel-menu-icons";
+import { noelSidebarSx } from "@/themes/erg-seasonal-noel-sidebar";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -49,6 +54,8 @@ export default function ErgPortalSidebar({
   open = true,
 }: SidebarProps) {
   const currentPath = useLocation().pathname;
+  const noelActive = useNoelStaff(currentPath);
+  const groups = useMemo(() => (noelActive ? withNoelIcons(menuGroups) : menuGroups), [noelActive, menuGroups]);
 
   return (
     <Drawer
@@ -81,6 +88,7 @@ export default function ErgPortalSidebar({
                 width: `calc(100% - ${SIDEBAR_GUTTER * 2}px)`,
                 zIndex: 1,
               }),
+          ...(noelActive ? noelSidebarSx : {}),
         },
       }}
     >
@@ -92,7 +100,7 @@ export default function ErgPortalSidebar({
             sx={{
               // Round handle straddling the card's right edge, vertically centred.
               alignItems: "center",
-              bgcolor: "background.paper",
+              bgcolor: ergEnterpriseTokens.color.surface,
               border: `1px solid ${NAV_BORDER}`,
               borderRadius: "50%",
               boxShadow: ergEnterpriseTokens.shadow.xs,
@@ -125,12 +133,13 @@ export default function ErgPortalSidebar({
         </Tooltip>
       ) : null}
 
-      <Box sx={{ borderRadius: "inherit", display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
+      <Box sx={{ borderRadius: "inherit", display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflow: "hidden", position: "relative" }}>
+        {noelActive ? <NoelSnowLedge /> : null}
         <PortalSidebarWorkspaceHeader collapsed={collapsed} onNavigate={onNavigate} portalInfo={portalInfo} />
         <SidebarNavigationLayer
           collapsed={collapsed}
           currentPath={currentPath}
-          menuGroups={menuGroups}
+          menuGroups={groups}
           notificationCount={notificationCount}
           onNavigate={onNavigate}
           onSignOut={onSignOut}

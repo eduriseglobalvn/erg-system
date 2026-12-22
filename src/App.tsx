@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 // Update banner is not needed for first paint.
 const GlobalPwaBanner = lazy(() => import("@/components/pwa/global-pwa-banner").then((m) => ({ default: m.GlobalPwaBanner })));
 
+import { NoelHandoverHost } from "@/components/seasonal/noel-handover-store";
 import { PortalNotificationsSourceContext } from "@/components/portal/use-portal-notifications";
 import { usePortalNotifications } from "@/features/notifications/hooks/use-portal-notifications";
 import { I18nProvider } from "@/platform/i18n";
@@ -80,6 +81,7 @@ export default function App() {
           </AppErrorBoundary>
         </PortalNotificationsSourceContext.Provider>
         <Suspense fallback={null}><GlobalPwaBanner /></Suspense>
+        <NoelHandoverHost />
       </I18nProvider>
       {showQueryDevtools ? <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" /> : null}
     </PersistQueryClientProvider>

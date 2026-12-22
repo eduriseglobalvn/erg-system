@@ -17,12 +17,16 @@ import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
+import { useNoelPhase } from "@/themes/use-noel-phase";
+import { STUDENT_NOEL_ICONS } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 
 type Icon = ComponentType<SvgIconProps>;
 
+type NavIcons = Partial<Record<StudentPageKey, { icon: Icon; activeIcon: Icon }>>;
+
 /** Canvas icon table (spec 8): outlined at rest, filled (Rounded) when the item is selected. */
-export const STUDENT_NAV_ICONS: Partial<Record<StudentPageKey, { icon: Icon; activeIcon: Icon }>> = {
+const DEFAULT_ICONS: NavIcons = {
   announcements: { icon: InboxOutlinedIcon, activeIcon: InboxRoundedIcon },
   assignments: { icon: AssignmentOutlinedIcon, activeIcon: AssignmentRoundedIcon },
   discussion: { icon: ForumOutlinedIcon, activeIcon: ForumRoundedIcon },
@@ -32,3 +36,5 @@ export const STUDENT_NAV_ICONS: Partial<Record<StudentPageKey, { icon: Icon; act
   scores: { icon: GradeOutlinedIcon, activeIcon: GradeRoundedIcon },
   shop: { icon: StorefrontOutlinedIcon, activeIcon: StorefrontRoundedIcon },
 };
+
+export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? STUDENT_NOEL_ICONS : DEFAULT_ICONS);

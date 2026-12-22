@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
+import { NoelAuthBackdrop } from "@/components/seasonal/noel-auth-backdrop";
 import { ERG_ASSETS } from "@/config/seo";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 /** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. */
-export function AuthPageBackdrop({ children }: { children: ReactNode }) {
+export function AuthPageBackdrop({ children, signIn = false }: { children: ReactNode; signIn?: boolean }) {
+  if (useNoelPhase()) return <NoelAuthBackdrop signIn={signIn}>{children}</NoelAuthBackdrop>;
   return (
     <Box
       component="main"
@@ -41,6 +44,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
         justifySelf: "center",
         maxWidth: 420,
         p: { xs: 3, sm: 4 },
+        position: "relative",
         width: "100%",
       }}
     >

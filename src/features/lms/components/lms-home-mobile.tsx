@@ -12,6 +12,8 @@ import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import SupportRoundedIcon from "@mui/icons-material/SupportRounded";
 
 import { ErgStatusChip, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { NoelScene } from "@/components/seasonal/noel-scene";
+import { useNoelPhase } from "@/themes/use-noel-phase";
 import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/teaching-calendar-api";
 import { buildLessonLinks, sortTodayLessons, useTodayLessons } from "@/features/lms/components/lms-home-today-lessons";
 import { useTimekeepingToday } from "@/features/timekeeping/api/timekeeping-query";
@@ -52,6 +54,7 @@ export function LmsHomeMobile({
   const lessons = useTodayLessons();
   const punch = useTimekeepingToday(canPunch);
   const now = new Date();
+  const noelNow = useNoelPhase();
   const sorted = sortTodayLessons([...lessons.events]);
   const lessonCount = lessons.isLoading || lessons.isError ? "" : ` · ${sorted.length ? `${sorted.length} buổi dạy hôm nay` : "Không có buổi dạy"}`;
 
@@ -61,6 +64,8 @@ export function LmsHomeMobile({
         <Typography component="h1" variant="h1">{greetingFor(now.getHours())}, {teacherName}</Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5 }} variant="body2">{weekdayDateVi(now)}{lessonCount}</Typography>
       </Box>
+
+      {noelNow ? <NoelScene phase={noelNow} /> : null}
 
       {canPunch && punch.data ? <PunchCard today={punch.data} onOpen={onOpenTimekeeping} /> : null}
 
