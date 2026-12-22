@@ -23,7 +23,8 @@ export function StudentDashboardBottomDock({
 }) {
   return (
     <ErgMobileDock
-      activeId={activePage}
+      // Phone chat lives under Hộp thư.
+      activeId={activePage === "messages" ? "announcements" : activePage}
       ariaLabel="Điều hướng học sinh"
       // The shell is only mounted on phone-width surfaces (useIsMobile, 768px), which no MUI breakpoint matches.
       hideAt="never"

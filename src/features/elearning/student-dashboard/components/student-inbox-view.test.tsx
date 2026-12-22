@@ -26,6 +26,13 @@ vi.mock("@/features/notifications/api/notification-api", async (importOriginal) 
   fetchNotificationFeed: mocks.fetchNotificationFeed,
   resolveNotificationQueryScope: () => ({ accountId: "acc-1", tenantId: "t-1" }),
 }));
+vi.mock("@/features/elearning/chat/api/chat-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/elearning/chat/api/chat-api")>()),
+  loadUnreadCount: async () => 3,
+}));
+vi.mock("@/features/elearning/chat/components/chat-workspace", () => ({
+  ChatWorkspace: ({ onShowNotices }: { onShowNotices: () => void }) => <button onClick={onShowNotices}>chat-workspace</button>,
+}));
 vi.mock("@/features/notifications/components/mark-all-read-button", () => ({ MarkAllReadButton: () => null }));
 vi.mock("@/features/notifications/components/notification-detail", () => ({ NotificationDetail: () => <div>notification-detail</div> }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mocks.mobile }));
@@ -139,6 +146,23 @@ describe("StudentInboxView", () => {
     expect(await screen.findByRole("heading", { name: "Hộp thư" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Hỏi giáo viên/ }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  test("segmentSwitchesToMessagesOnMobile", async () => {
+    mocks.mobile = true;
+    renderView();
+    fireEvent.click(await screen.findByRole("tab", { name: /Tin nhắn\s*3/ }));
+    expect(screen.queryByRole("heading", { name: "Hộp thư" })).toBeNull();
+    fireEvent.click(screen.getByText("chat-workspace"));
+    expect(await screen.findByRole("heading", { name: "Hộp thư" })).toBeTruthy();
+  });
+
+  test("no Tin nhắn segment on the web or for the teacher preview", () => {
+    renderView();
+    expect(screen.queryByRole("tab", { name: /Tin nhắn/ })).toBeNull();
+    mocks.mobile = true;
+    renderView({ portal: "lms" });
+    expect(screen.queryByRole("tab", { name: /Tin nhắn/ })).toBeNull();
   });
 
   test("empty and error states", async () => {

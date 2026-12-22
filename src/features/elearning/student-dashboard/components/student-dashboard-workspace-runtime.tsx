@@ -162,7 +162,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const { announcementPopupOpen, setAnnouncementPopupOpen } = useAnnouncementPopup(latestAnnouncement, viewState.type === "quiz");
   // The dock/menu badge is the Hộp thư inbox's own unread count (same portal and cache as StudentInboxView), not the old announcements.
   const unreadInboxCount = useUnreadNotificationCount(quizRuntimePortal, Boolean(account)) ?? 0;
-  const chat = useStudentChat(apiEnabled && account?.viewerKind === "student", !studentTab.replaced, activePage === "messages");
+  const chat = useStudentChat(apiEnabled && account?.viewerKind === "student", !studentTab.replaced, activePage === "messages", () => setActivePage("announcements"));
   const discussionPreview = useMemo(() => getDiscussionOverviewPreview(discussion.discussionPosts), [discussion.discussionPosts]);
 
   useEffect(() => {

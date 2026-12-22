@@ -5,6 +5,8 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgEmptyState, ErgSearchField } from "@/components/erg-mui";
+import { ChatWorkspace } from "@/features/elearning/chat/components/chat-workspace";
+import { InboxSegment, type InboxSegmentKey } from "@/features/elearning/chat/components/inbox-segment";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { fetchNotificationFeed, notificationQueryKeys, resolveNotificationQueryScope } from "@/features/notifications/api/notification-api";
 import type { NotificationPortal } from "@/features/notifications/api/notification-types";
@@ -39,6 +41,7 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [composing, setComposing] = useState(false);
+  const [segment, setSegment] = useState<InboxSegmentKey>("notes");
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const threads = useQuery({
     queryKey: questionThreadKeys.list(accountId),
@@ -96,12 +99,16 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
     />
   );
   if (mobile) {
+    // The teacher preview (lms) has no student chat.
+    const chat = portal === "elearning";
+    if (chat && segment === "messages") return <ChatWorkspace onShowNotices={() => setSegment("notes")} role="STUDENT" />;
     return selected ? <Box sx={{ minHeight: "70vh" }}>{detail}</Box> : (
       <Box sx={{ display: "grid", gap: 1.5 }}>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
           <Typography component="h1" variant="h1" sx={{ flex: 1 }}>Hộp thư</Typography>
           <ErgButton variant="contained" size="small" startIcon={<EditRoundedIcon />} onClick={() => setComposing(true)}>Hỏi giáo viên</ErgButton>
         </Box>
+        {chat ? <InboxSegment onChange={setSegment} value="notes" /> : null}
         {list}
         {compose}
       </Box>
