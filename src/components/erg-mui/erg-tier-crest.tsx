@@ -18,8 +18,8 @@ export function ErgRankRing({ tier, size, children }: { tier: CrestKey | null; s
     <Box component="span" sx={{ display: "inline-grid", flexShrink: 0, height: box, placeItems: "center", position: "relative", width: box }}>
       {tier ? (
         <Box component="span" sx={{ height: 76, left: 0, position: "absolute", top: 0, transform: `scale(${scale})`, transformOrigin: "top left", width: 76 }}>
-          {/* The avatar is scaled with the frame, so its initials take the 36px type size. */}
-          <Box component="span" sx={{ display: "block", height: 36, left: 20, position: "absolute", top: 20.5, width: 36, "& > *": { ...t.type.smallStrong, height: "100%", width: "100%" } }}>{children}</Box>
+          {/* The avatar is scaled with the frame, so its initials take the 36px type size. `.MuiAvatar-root` outranks a caller's own Avatar width/height, which would otherwise be scaled again. */}
+          <Box component="span" sx={{ display: "block", height: 36, left: 20, position: "absolute", top: 20.5, width: 36, "& > *, & > .MuiAvatar-root": { ...t.type.smallStrong, height: "100%", width: "100%" } }}>{children}</Box>
           <Box alt="" component="img" data-frame={tier} src={`/rank-frames/crest-${tier}.webp`} sx={{ height: 76, left: 0, pointerEvents: "none", position: "absolute", top: 0, width: 76 }} />
         </Box>
       ) : children}
@@ -38,7 +38,7 @@ export function ErgTierCrest({ tier, division, scale = 1, children }: { tier: Cr
           <Box alt="" component="img" src={`/rank-frames/emblem-${tier}.webp`} sx={{ height: 20, width: 20 }} />
           {numeral ? <Box component="span" sx={{ ...t.type.microStrong, color: light, fontWeight: "fontWeightBold", lineHeight: "14px" }}>{numeral}</Box> : null}
         </Box>
-        <Box sx={{ height: 36, left: 20, position: "absolute", top: 20.5, width: 36, "& > *": { height: "100%", width: "100%" } }}>{children}</Box>
+        <Box sx={{ height: 36, left: 20, position: "absolute", top: 20.5, width: 36, "& > *, & > .MuiAvatar-root": { height: "100%", width: "100%" } }}>{children}</Box>
         <Box alt="" component="img" src={`/rank-frames/crest-${tier}.webp`} sx={{ height: 76, left: 0, pointerEvents: "none", position: "absolute", top: 0, width: 76 }} />
       </Box>
     </Box>
