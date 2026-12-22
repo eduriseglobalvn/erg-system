@@ -18,6 +18,7 @@ import { useMarkRead } from "../realtime/use-mark-read";
 import { AdminSupportMessage } from "./admin-support-message";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 import { ChatComposer } from "./chat-composer";
+import { useScrollToNewest } from "./use-scroll-to-newest";
 
 const CONTEXT_LABELS = { path: "Trang", screen: "Màn hình", userAgent: "Trình duyệt", appVersion: "Bản app" };
 const UNASSIGNED = "NONE";
@@ -32,10 +33,12 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
   const queryClient = useQueryClient();
   const me = getAuthScope().accountId ?? "";
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  // shortcut: only the latest page; older history needs its own "load older" state (not this cache) when threads outgrow it.
   const messages = useQuery({ queryKey: chatKeys.messages(id), queryFn: ({ signal }) => loadMessages("lcms", id, {}, signal) });
   const context = useQuery({ queryKey: ["chat", "supportContext", id], queryFn: ({ signal }) => loadSupportContext("lcms", id, signal) }).data;
   const { sendTyping } = useChatConversation(id);
   const last = messages.data?.at(-1);
+  const scroller = useScrollToNewest(last?.id);
   // Only a participant has a read position; staff become one with their first reply.
   useMarkRead("lcms", id, ticket.participants.some((p) => p.userId === me) && last && last.senderId !== me ? last.id : null);
 
@@ -83,7 +86,7 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
           ))}
         </Box>
       ) : null}
-      <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
+      <Box ref={scroller} sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {messages.isLoading ? <ContentPendingSkeleton /> : null}
         {messages.isError ? <Typography color="error" role="alert" variant="body2">Không tải được tin nhắn.</Typography> : null}
         {messages.data?.map((message) => {

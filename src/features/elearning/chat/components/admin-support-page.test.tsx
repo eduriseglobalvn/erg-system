@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createFakeRealtime } from "@/test/fake-realtime";
 
 import {
-  loadMessages, loadReport, loadReports, loadSupportContext, loadSupportQueue, loadSupportStaff, updateSupport,
+  loadMessages, loadReport, loadReports, loadSupportContext, loadSupportQueue, loadSupportStaff, resolveReport, updateSupport,
   type ChatConversation, type ChatMessage, type ChatReport,
 } from "../api/chat-api";
 import { AdminSupportPage } from "./admin-support-page";
@@ -16,7 +16,7 @@ vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actua
 vi.mock("../api/chat-api", async (actual) => ({
   ...(await actual<object>()),
   loadMessages: vi.fn(), loadReport: vi.fn(), loadReports: vi.fn(), loadSupportContext: vi.fn(), loadSupportQueue: vi.fn(),
-  loadSupportStaff: vi.fn(), markRead: vi.fn(async () => true), updateSupport: vi.fn(),
+  loadSupportStaff: vi.fn(), markRead: vi.fn(async () => true), resolveReport: vi.fn(async () => true), updateSupport: vi.fn(),
 }));
 
 const ticket = {
@@ -85,4 +85,27 @@ it("onlyOneContainedButton", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
   await screen.findByText("Tin sau");
   expect(contained()).toEqual(["Đã xử lý"]);
+});
+
+it("filterChangeKeepsOpenDetailMounted", async () => {
+  // Opened from a push link, so no click ever remembered the ticket.
+  window.history.replaceState(null, "", "/admin/support?conversation=s1");
+  renderPage();
+  const reply = await screen.findByRole("textbox", { name: "Nội dung tin nhắn" });
+  fireEvent.change(reply, { target: { value: "Đang viết dở" } });
+  let answer: (list: ChatConversation[]) => void = () => {};
+  vi.mocked(loadSupportQueue).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  await pick("Trạng thái", "Đã xong");
+  expect(reply).toBeInTheDocument();
+  await act(async () => answer([]));
+  expect(reply).toBeInTheDocument();
+  expect(reply).toHaveValue("Đang viết dở");
+});
+
+it("resolveButtonCallsResolveReport", async () => {
+  renderPage();
+  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Đã xử lý" }));
+  await waitFor(() => expect(resolveReport).toHaveBeenCalledWith("lcms", "r1"));
 });

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import Box from "@mui/material/Box";
@@ -21,6 +21,7 @@ import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
 import { counterpart, SUPPORT_STATUS } from "./chat-conversation-list";
 import { ChatMessageBubble } from "./chat-message-bubble";
+import { useScrollToNewest } from "./use-scroll-to-newest";
 
 export function ChatThread({ conversation, me, role, portal, classLabel, onBack }: {
   conversation: ChatConversation;
@@ -40,13 +41,10 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack 
   const { typingUserIds, sendTyping } = useChatConversation(id);
   const [reportId, setReportId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
-  const scroller = useRef<HTMLDivElement>(null);
 
   const last = messages.at(-1);
   useMarkRead(portal, id, last && last.senderId !== me ? last.id : null);
-  useEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-  }, [last?.id, typingUserIds.length]);
+  const scroller = useScrollToNewest(last?.id, typingUserIds.length);
 
   const heart = useMutation({
     mutationFn: ({ messageId, on }: { messageId: string; on: boolean }) => setHeart(portal, messageId, on),

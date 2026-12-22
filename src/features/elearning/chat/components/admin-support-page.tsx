@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -51,11 +51,14 @@ function TicketsTab() {
   const [opened, setOpened] = useState<ChatConversation | null>(null);
   const filter = { ...(status === ALL ? {} : { status }), ...(assignee === ALL ? {} : { assigneeUserId: assignee }) };
   // shortcut: first page only; page with `cursor` when the queue outgrows it.
-  const queue = useQuery({ queryKey: chatKeys.supportQueue(filter), queryFn: ({ signal }) => loadSupportQueue("lcms", filter, signal), refetchInterval: POLL_MS });
+  const queue = useQuery({ queryKey: chatKeys.supportQueue(filter), queryFn: ({ signal }) => loadSupportQueue("lcms", filter, signal), refetchInterval: POLL_MS, placeholderData: keepPreviousData });
   const staff = useQuery({ queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff("lcms", signal) }).data ?? [];
   // shortcut: the sender filter only covers the loaded page; the API cannot filter by it.
   const tickets = (queue.data ?? []).filter((c) => sender === ALL || c.participants.some((p) => p.role === sender));
-  const selected = queue.data?.find((c) => c.id === selectedId) ?? (opened?.id === selectedId ? opened : null);
+  const found = queue.data?.find((c) => c.id === selectedId);
+  // Also remembers a ticket opened from a link, which no click has stored.
+  if (found && opened?.id !== found.id) setOpened(found);
+  const selected = found ?? (opened?.id === selectedId ? opened : null);
   const select = (ticket: ChatConversation | null) => { setSelectedId(ticket?.id ?? null); setOpened(ticket); };
 
   const selectSx = { width: 200 };
@@ -138,7 +141,7 @@ function MasterDetail({ items, detail, selectedId, loading, error, empty, hint, 
   onRetry: () => void;
 }) {
   if (loading) return <ContentPendingSkeleton />;
-  if (error && !items.length) {
+  if (error && !items.length && !detail) {
     return <ErgErrorState action={<Button onClick={onRetry} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách" />;
   }
   if (!items.length && !detail) return <ErgEmptyState title={empty} />;
