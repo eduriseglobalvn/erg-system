@@ -14,7 +14,7 @@ export type RankBoardView = "class" | "grade" | "master";
 
 function CompareCard({ title, value, note, action, onOpen }: { title: string; value: string; note?: string; action: string; onOpen?: () => void }) {
   return (
-    <Box sx={{ ...cardSx, display: "grid", gap: 0.5, alignContent: "start" }}>
+    <Box sx={{ alignContent: "start", display: "grid", gap: 0.5, minWidth: 0 }}>
       <Typography variant="caption" sx={{ color: "text.secondary" }}>{title}</Typography>
       <Typography variant="h6" sx={{ fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
       {note ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{note}</Typography> : null}
@@ -23,7 +23,7 @@ function CompareCard({ title, value, note, action, onOpen }: { title: string; va
   );
 }
 
-/** Three cards under the hero (design RankV2Home): where the student stands in the class, the school's grade and the system's Cao thủ. */
+/** One row of three stats under the hero (design RankV2Home): where the student stands in the class, the school's grade and the system's Cao thủ. */
 export function RankCompare({ accountId, classId, className, gradeLabel, me, onOpenView }: {
   accountId: string; classId?: string; className?: string; gradeLabel: string; me: MyRank; onOpenView?: (view: RankBoardView) => void;
 }) {
@@ -39,7 +39,7 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
   const classMe = klass.data?.me;
   const left = tiersBeforeMaster(me.tierKey);
   return (
-    <Box data-design="RankV2Home.compare" sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" } }}>
+    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: "divider", borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
       {classId ? (
         <CompareCard
           title={`Trong lớp ${className ?? ""}`.trim()}

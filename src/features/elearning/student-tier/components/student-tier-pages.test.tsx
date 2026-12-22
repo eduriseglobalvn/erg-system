@@ -44,6 +44,16 @@ describe("RankPage (H15)", () => {
     expect(contained()).toBe(1);
   });
 
+  it("shows real frames on the 9-step ladder (no Lục bảo / Đại cao thủ) and the new XP rules in a tab", async () => {
+    renderWithQuery(<RankPage accountId="r1b" studentName="Nguyễn Minh Anh" />);
+    await screen.findByText("Bạc 3 · 47 XP");
+    const steps = [...within(screen.getByRole("region", { name: "9 bậc trong mùa" })).getAllByRole("listitem")].map((li) => li.querySelector("img")?.getAttribute("src"));
+    expect(steps).toEqual(["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct", "td"].map((k) => `/rank-frames/crest-${k}.webp`));
+    fireEvent.click(screen.getByRole("tab", { name: "Cách tính XP" }));
+    expect(screen.getByText("tối đa 1.500 XP, chia cho các chủ đề theo số câu: chủ đề nhiều câu được nhiều XP hơn")).toBeTruthy();
+    expect(screen.queryByText("Nhân theo bậc")).toBeNull();
+  });
+
   it("lists XP history with reasons, newest first", async () => {
     renderWithQuery(<RankPage accountId="r2" studentName="Nguyễn Minh Anh" />);
     const history = await screen.findByRole("region", { name: "Lịch sử XP" });
