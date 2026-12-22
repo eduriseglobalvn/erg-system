@@ -36,7 +36,6 @@ const INTEGRITY_LABELS: ReadonlyArray<[string, string]> = [
   ["focusLostCount", "mất tập trung"],
   ["pasteBlockedCount", "dán bị chặn"],
   ["untrustedClickCount", "click giả lập"],
-  ["fastAnswerCount", "trả lời quá nhanh"],
   ["uniformClickCount", "click đều bất thường"],
   // Set by the server when the same attempt is opened on a second device.
   ["otherDeviceCount", "mở trên thiết bị khác (nghi làm hộ)"],
@@ -45,6 +44,15 @@ const INTEGRITY_LABELS: ReadonlyArray<[string, string]> = [
 /** "dán bị chặn 2 · click giả lập 5" from the hand-in counters; "" when every count is zero. */
 export function integrityNote(integrity: IntegrityCounters | null | undefined) {
   return INTEGRITY_LABELS.filter(([key]) => (integrity?.[key] ?? 0) > 0).map(([key, label]) => `${label} ${integrity?.[key]}`).join(" · ");
+}
+
+/** Share of the questions answered within 1.5 s of the one before (the player's fastAnswerCount) from which teachers are told. */
+const FAST_ANSWER_SHARE = 0.3;
+
+/** "trả lời rất nhanh 8/22 câu"; "" below 30% of the questions. A hint, not a sign of cheating: a student redoing known work is fast. */
+export function fastAnswerNote(integrity: IntegrityCounters | null | undefined, questions: number | undefined) {
+  const fast = integrity?.fastAnswerCount ?? 0;
+  return questions && fast >= questions * FAST_ANSWER_SHARE ? `trả lời rất nhanh ${fast}/${questions} câu` : "";
 }
 
 export type ProgressFilter = "all" | "attention" | ProgressStatus;
