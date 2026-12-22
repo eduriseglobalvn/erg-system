@@ -22,17 +22,24 @@ describe("assignment board", () => {
     make("f", { xpReward: 5 }),
   ];
 
-  it("groups into HÔM NAY / TUẦN NÀY / SAU NÀY with XP totals", () => {
-    const groups = groupTodo(todo, NOW);
-    expect(groups.map((g) => [g.label, g.items.map((a) => a.id), g.xp])).toEqual([
-      ["HÔM NAY", ["a", "b"], 90], ["TUẦN NÀY", ["c", "d"], 55], ["SAU NÀY", ["e", "f"], 15],
+  it("groups by priority: test, newly given, due within 48h, rest", () => {
+    const mixed = [
+      ...todo,
+      make("t", { dueAt: at(20, 20), kind: "TEST" }),
+      make("n", { dueAt: at(25, 20), assignedAt: at(11, 9) }),
+      make("old", { dueAt: at(25, 20), assignedAt: at(1, 9) }),
+      make("x", { dueAt: at(11, 9), kind: "TEST", status: "submitted" }),
+    ];
+    const groups = groupTodo(mixed, NOW);
+    expect(groups.map((g) => [g.key, g.items.map((a) => a.id)])).toEqual([
+      ["test", ["t"]], ["new", ["n"]], ["soon", ["a", "b", "c"]], ["rest", ["d", "old", "e", "f"]], ["redo", ["x"]],
     ]);
-    expect(groupSummary(groups[0])).toBe("2 bài · +90 XP");
+    expect(groupSummary(groups[2])).toBe("3 bài · +120 XP");
     expect(groupSummary({ items: [todo[1]], xp: 40 })).toBe("+40 XP");
   });
 
   it("writes the page headline and picks the resume card", () => {
-    expect(groupTodo([{ ...todo[0], status: "submitted" }, todo[1]], NOW).map((g) => g.key)).toEqual(["today", "redo"]);
+    expect(groupTodo([{ ...todo[0], status: "submitted" }, todo[1]], NOW).map((g) => g.key)).toEqual(["soon", "redo"]);
     expect(groupSummary({ items: [todo[0], todo[1]], xp: 0 })).toBe("2 bài");
     expect(todoHeadline([...todo.slice(0, 4), { ...todo[0], id: "redo", status: "submitted" }], NOW)).toBe("Thứ Năm, 12/11 · 4 bài cần làm · làm xong nhận tới +145 XP");
     expect(todoHeadline(todo.slice(0, 4), NOW)).toBe("Thứ Năm, 12/11 · 4 bài cần làm · làm xong nhận tới +145 XP");

@@ -126,7 +126,10 @@ function MobileCard({ a, now, contained, onOpen }: { a: StudentDashboardAssignme
 function GroupHeader({ group, mobile }: { group: BoardGroup; mobile: boolean }) {
   return (
     <Box sx={{ alignItems: "center", bgcolor: mobile ? "transparent" : t.color.surfaceMuted, borderTop: mobile ? 0 : 1, borderColor: "divider", display: "flex", justifyContent: "space-between", ...(mobile ? { px: 0.5, py: 0.5 } : { borderBottom: 1, pb: 1, pt: 1.5, px: 2.5 }) }}>
-      <Typography color="textSecondary" variant="caption">{group.label}</Typography>
+      <Typography color="textSecondary" sx={{ alignItems: "center", display: "flex", gap: 1 }} variant="caption">
+        {group.label}
+        {group.hint && !mobile ? <Typography component="span" sx={{ textTransform: "none" }} variant="caption">{`· ${group.hint}`}</Typography> : null}
+      </Typography>
       <Typography color="textSecondary" variant="caption">{groupSummary(group)}</Typography>
     </Box>
   );
