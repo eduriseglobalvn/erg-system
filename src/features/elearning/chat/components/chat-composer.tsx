@@ -32,6 +32,7 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
   const [images, setImages] = useState<File[]>([]);
   // Kept while the same draft is retried, so a send whose response was lost is not stored twice.
   const key = useRef<string | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const body = text.trim();
 
   const send = useMutation({
@@ -55,7 +56,12 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
   });
 
   const blocked = readOnly || send.isPending || body.length > MAX_BODY || (!body && images.length === 0);
-  const submit = () => { if (!blocked) send.mutate(); };
+  const submit = () => {
+    if (blocked) return;
+    // Focused inside the tap itself, so the iPhone keyboard stays open.
+    input.current?.focus();
+    send.mutate();
+  };
   const edit = (change: () => void) => {
     key.current = null; // a different message
     send.reset();
@@ -93,9 +99,10 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
           />
         </IconButton>
         <InputBase
-          disabled={readOnly || send.isPending}
+          disabled={readOnly}
           fullWidth
           inputProps={{ "aria-label": "Nội dung tin nhắn" }}
+          inputRef={input}
           maxRows={4}
           multiline
           onChange={(event) => { edit(() => setText(event.target.value)); onTyping?.(); }}
@@ -106,6 +113,8 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
             submit();
           }}
           placeholder="Aa"
+          // Not `disabled` while sending: that would drop focus.
+          readOnly={send.isPending}
           sx={{ bgcolor: t.color.surfaceMuted, borderRadius: `${t.radius.card}px`, minHeight: 40, px: 2 }}
           value={text}
         />

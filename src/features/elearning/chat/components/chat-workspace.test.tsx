@@ -99,6 +99,23 @@ describe("chat", () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  it("keeps the textarea focused and enabled while and after sending", async () => {
+    let release = (_: ChatMessage) => {};
+    vi.mocked(sendMessage).mockReturnValue(new Promise((resolve) => { release = resolve; }));
+    composer();
+    type("xin chào");
+    sendButton().focus(); // tapping «Gửi» takes focus off the field
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    expect(box()).toBeEnabled();
+    expect(box()).toHaveAttribute("readonly");
+    expect(box()).toHaveFocus();
+    release(message("m3", "me", "xin chào"));
+    await waitFor(() => expect(box()).toHaveValue(""));
+    expect(box()).not.toHaveAttribute("readonly");
+    expect(box()).toHaveFocus();
+  });
+
   it("retryKeepsSameIdempotencyKey", async () => {
     vi.mocked(sendMessage).mockRejectedValueOnce(new Error("offline")).mockResolvedValue(message("m3", "me", "xin chào"));
     composer();
