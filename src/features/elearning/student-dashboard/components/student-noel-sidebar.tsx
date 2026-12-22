@@ -4,7 +4,6 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
-import { NoelSnowCap } from "@/components/seasonal/noel-decor";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import type { NoelTime } from "@/domain/seasonal/noel-season";
 import { useActiveErgScheme } from "@/themes/student-theme-store";
@@ -22,14 +21,13 @@ export function useNoelSidebar(): NoelTime | null {
   return phase && scheme === "noel" ? time : null;
 }
 
-/** Cottage by day, moon and stars in the evening. */
+/** The same cottage by day and under the moon and stars in the evening. */
 export function NoelSidebarHead({ time }: { time: NoelTime }) {
-  const day = time === "day";
   return (
-    <Box aria-hidden sx={day ? s.head : s.sky}>
-      <Box alt="" component="img" src={`${NOEL_ART}side-${day ? "day-head" : "night-sky"}.svg`} sx={s.cover} />
-      {day ? [0, 1, 2].map((i) => <Box key={`smoke${i}`} sx={s.smoke(i)} />) : null}
-      {Array.from({ length: 8 }, (_, i) => <Box key={i} sx={noelArtSx.flake(i, day ? 84 : 34)} />)}
+    <Box aria-hidden sx={s.head(time)}>
+      <Box alt="" component="img" src={`${NOEL_ART}side-${time === "day" ? "day" : "night"}-head.svg`} sx={s.cover} />
+      {[0, 1, 2].map((i) => <Box key={`smoke${i}`} sx={s.smoke(i)} />)}
+      {Array.from({ length: 8 }, (_, i) => <Box key={i} sx={noelArtSx.flake(i, 84)} />)}
     </Box>
   );
 }
@@ -45,17 +43,9 @@ export function NoelSidebarGround({ time }: { time: NoelTime }) {
   );
 }
 
-/** The rank frame and its banner stay whole and only gets snow; without a rank it is a headlamp by day and a snow ring at night. */
+/** The rank frame and its banner stay whole, with nothing drawn over them; without a rank it is a headlamp by day and a snow ring at night. */
 export function NoelStudentAvatar({ children, division, tier, time }: { children: ReactNode; division?: number | null; tier: CrestKey | null; time: NoelTime }) {
-  if (tier) {
-    return (
-      <Box sx={{ flexShrink: 0, position: "relative" }}>
-        <ErgTierCrest division={division} tier={tier}>{children}</ErgTierCrest>
-        {/* Small and tipped to one side, so the rank frame stays readable under it. */}
-        <Box sx={s.tierCap}><NoelSnowCap /></Box>
-      </Box>
-    );
-  }
+  if (tier) return <ErgTierCrest division={division} tier={tier}>{children}</ErgTierCrest>;
   const lamp = time === "day";
   return (
     <Box sx={s.avatar(lamp)}>

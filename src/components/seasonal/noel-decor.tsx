@@ -31,8 +31,8 @@ export function NoelWish() {
 
 const CAP = "M6.4 17A29.7 29.7 0 0 1 57.6 17Q55 24 51 19Q47 14 43 20Q39 26 35 19Q31 13 27 20Q23 25 19 19Q15 14 11 19Q8 21 6.4 17Z";
 
-/** A cap of snow over an avatar `frame`; also worn over a student's rank frame. */
-export function NoelSnowCap() {
+/** A cap of snow over a staff avatar. */
+function NoelSnowCap() {
   return (
     <Box aria-hidden component="svg" sx={{ height: "140%", left: "-20%", pointerEvents: "none", position: "absolute", top: "-20%", width: "140%", zIndex: 2 }} viewBox="0 0 64 64">
       <path d={CAP} fill={noel.snowShade} transform="translate(0 1.6)" />
