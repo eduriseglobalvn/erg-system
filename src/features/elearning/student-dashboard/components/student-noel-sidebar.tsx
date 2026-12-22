@@ -3,15 +3,15 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
-import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { NoelSnowCap } from "@/components/seasonal/noel-decor";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import type { NoelTime } from "@/domain/seasonal/noel-season";
-import type { TierKey } from "@/domain/student-tier/tiers";
 import { useActiveErgScheme } from "@/themes/student-theme-store";
 import { NOEL_ART } from "@/themes/erg-seasonal-noel";
 import { noelArtSx } from "@/themes/erg-seasonal-noel-art";
 import { noelStudentSx as s } from "@/themes/erg-seasonal-noel-student";
+import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 
 /** The time of day of the seasonal sidebar, or null when it keeps its own colours (off season or another scheme). */
@@ -45,12 +45,12 @@ export function NoelSidebarGround({ time }: { time: NoelTime }) {
   );
 }
 
-/** A rank frame stays whole and only gets snow; without a rank it is a headlamp by day and a snow ring at night. */
-export function NoelStudentAvatar({ children, tier, time }: { children: ReactNode; tier: TierKey | null; time: NoelTime }) {
+/** The rank frame and its banner stay whole and only gets snow; without a rank it is a headlamp by day and a snow ring at night. */
+export function NoelStudentAvatar({ children, division, tier, time }: { children: ReactNode; division?: number | null; tier: CrestKey | null; time: NoelTime }) {
   if (tier) {
     return (
       <Box sx={{ flexShrink: 0, position: "relative" }}>
-        <ErgTierFrame size={36} tier={tier}>{children}</ErgTierFrame>
+        <ErgTierCrest division={division} tier={tier}>{children}</ErgTierCrest>
         {/* Small and tipped to one side, so the rank frame stays readable under it. */}
         <Box sx={s.tierCap}><NoelSnowCap /></Box>
       </Box>
@@ -66,16 +66,17 @@ export function NoelStudentAvatar({ children, tier, time }: { children: ReactNod
 }
 
 /** The seasonal top of the sidebar: a nameplate unless the workspace switcher is one, then the student's card. */
-export function NoelSidebarAccount({ avatar, brandText, name, notificationSlot, onProfile, profileLabel, rankLine, streak, tier, time }: {
+export function NoelSidebarAccount({ avatar, brandText, division, name, notificationSlot, onProfile, profileLabel, rankLine, streak, tier, time }: {
   avatar: ReactNode;
   brandText: ReactNode;
+  division?: number | null;
   name: string;
   notificationSlot?: ReactNode;
   onProfile: () => void;
   profileLabel: string;
   rankLine: ReactNode;
   streak: ReactNode;
-  tier: TierKey | null;
+  tier: CrestKey | null;
   time: NoelTime;
 }) {
   return (
@@ -88,7 +89,7 @@ export function NoelSidebarAccount({ avatar, brandText, name, notificationSlot, 
       <Box data-design="sidebar-account" sx={s.account(time)}>
         <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={onProfile} sx={s.profile}>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-            <NoelStudentAvatar tier={tier} time={time}>{avatar}</NoelStudentAvatar>
+            <NoelStudentAvatar division={division} tier={tier} time={time}>{avatar}</NoelStudentAvatar>
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={s.name} variant="subtitle2">{name}</Typography>
               {rankLine}

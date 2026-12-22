@@ -126,6 +126,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
       {classLabel}
     </Typography>
   ) : null;
+  const crest = data.challenger ? "td" : data.grandmaster ? "dct" : data.tier;
   const streak = data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconSm }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null;
   const brandText = (
     <>
@@ -138,7 +139,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   return (
     <>
       {noelTime ? (
-        <NoelSidebarAccount avatar={avatar} brandText={hasSwitcher ? null : brandText} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={data.tier} time={noelTime} />
+        <NoelSidebarAccount avatar={avatar} brandText={hasSwitcher ? null : brandText} division={data.division} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={crest} time={noelTime} />
       ) : (
         <>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
@@ -149,7 +150,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
             {notificationSlot}
           </Box>
           <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={openProfile} sx={{ alignItems: "center", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "flex", gap: "10px", mb: 0.75, mx: 0.25, p: "8px 12px 8px 8px", textAlign: "left", width: "100%" }}>
-            {data.tier ? <ErgTierCrest division={data.division} tier={data.challenger ? "td" : data.grandmaster ? "dct" : data.tier}>{avatar}</ErgTierCrest> : avatar}
+            {crest ? <ErgTierCrest division={data.division} tier={crest}>{avatar}</ErgTierCrest> : avatar}
             <Box sx={{ alignItems: "flex-start", display: "flex", flex: 1, flexDirection: "column", gap: 0.25, minWidth: 0 }}>
               <Typography sx={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden", wordBreak: "break-word" }} variant="subtitle2">{name}</Typography>
               {rankLine}
