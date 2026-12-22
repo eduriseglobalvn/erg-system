@@ -43,7 +43,7 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
-const RULE = "Mỗi bài tối đa 100 XP theo tỉ lệ câu đúng, nộp đúng hạn +20, làm nhanh tới +30, nhân theo bậc; làm lại lần 2 được 80%, từ lần 3 được 70%. Nộp trễ, nộp vội, bỏ bài bị trừ. Học sinh chưa có XP đứng cuối, không có hạng.";
+const RULE = "Từ 22/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, đạt 100% được cộng full một lần; Tự ôn tính lại theo tuần. Nộp trễ, nộp vội, bỏ bài bị trừ. Học sinh chưa có XP đứng cuối, không có hạng.";
 
 /**
  * "Thi đua" (XP board) for Teacher (classes of the selected school) and Admin (every class of the tenant): view and switch on/off for students.

@@ -1,20 +1,25 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import EmojiEventsRoundedIcon from "@mui/icons-material/EmojiEventsRounded";
 import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
+import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
+import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
 import { divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import type { MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
 import { RankCompare, type RankBoardView } from "@/features/elearning/student-tier/components/rank-compare";
 import { RankHistoryCard, RankRulesCard } from "@/features/elearning/student-tier/components/rank-history";
 import { FramesCard, RankLadder } from "@/features/elearning/student-tier/components/rank-ladder";
+import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { TierError, TierHeader, TierLoading, TierProgress, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyRank, useMyRankHistory } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel } from "@/features/elearning/student-tier/tier-format";
@@ -42,7 +47,7 @@ function Badge({ icon, children, color, bg }: { icon: ReactNode; children: strin
   return <Box component="span" sx={{ alignItems: "center", bgcolor: bg, borderRadius: `${t.radius.chip}px`, color, display: "inline-flex", gap: 0.5, px: 1, py: 0.25, typography: "caption", fontWeight: "fontWeightBold" }}>{icon}{children}</Box>;
 }
 
-function RankedHero({ me, tier, gradeLabel, phone, onDoAssignments }: { me: MyRank; tier: TierKey; gradeLabel: string; phone: boolean; onDoAssignments?: () => void }) {
+function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments }: { me: MyRank; tier: TierKey; gradeLabel: string; phone: boolean; studentName: string; onDoAssignments?: () => void }) {
   const tint = t.tierTint[tier];
   const next = nextRankStep(tier, me.division);
   // The backend keeps Gỗ 4 at 0 XP, and an active shield keeps division 4 from dropping a tier.
@@ -55,7 +60,9 @@ function RankedHero({ me, tier, gradeLabel, phone, onDoAssignments }: { me: MyRa
   return (
     <Box data-design="H15.hero" sx={{ ...cardSx, background: `linear-gradient(120deg, ${tint.from} 0, ${t.color.surface} 55%)`, display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "1fr", md: "auto minmax(0,460px)" }, justifyContent: "space-between", overflow: "hidden", position: "relative" }}>
       <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "column", md: "row" }, gap: phone ? 1 : 2.5, textAlign: { xs: "center", md: "left" } }}>
-        <ErgRankEmblem tier={me.challenger ? "td" : tier} size={phone ? 86 : 110} />
+        <ErgTierCrest division={me.division ?? 4} scale={phone ? 1.4 : 1.8} tier={me.challenger ? "td" : tier}>
+          <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption" }}>{getInitials(studentName) || "?"}</Avatar>
+        </ErgTierCrest>
         <Box sx={{ display: "grid", gap: { xs: 0.5, md: 1 }, justifyItems: { xs: "center", md: "start" } }}>
           <Typography component="p" data-design="H15.tierName" sx={{ ...t.type.display, color: t.tierTitle[tier], lineHeight: 1.1 }}>{me.challenger ? `Thách đấu · ${me.lp} XP` : rankLpLabel(tier, me.division, me.lp)}</Typography>
           {me.gradeRank ? <Typography sx={{ ...t.type.small, color: "text.secondary" }}>{`#${me.gradeRank} / ${me.gradeSize} ${gradeLabel}`}</Typography> : null}
@@ -102,9 +109,10 @@ function RankNotices({ me }: { me: MyRank }) {
   );
 }
 
-/** "Rank của bạn" (design H15 / RankV2Home): rank and XP, class/grade/system standing, the 9-step ladder, the XP rules, the XP history and the frames. */
+/** "Rank của bạn" (design H15 / RankV2Home): rank and XP, class/grade/system standing, the 9-step ladder with the real frames, the XP history / XP rules tabs and the frames. */
 export function RankPage({ accountId, classId, className, studentName, gradeLabel = "khối", onBack, onOpenView, onOpenFrames, onDoAssignments }: RankPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("md"));
+  const [tab, setTab] = useState<"history" | "rules">("history");
   const mine = useMyRank(accountId);
   const me = mine.data;
   const history = useMyRankHistory(accountId);
@@ -116,15 +124,18 @@ export function RankPage({ accountId, classId, className, studentName, gradeLabe
       {mine.isPending ? <TierLoading /> : mine.isError || !me || !tier ? <TierError onRetry={() => void mine.refetch()} /> : (
         <>
           <RankNotices me={me} />
-          <RankedHero me={me} tier={tier} gradeLabel={gradeLabel} phone={phone} onDoAssignments={onDoAssignments} />
+          <RankedHero me={me} tier={tier} gradeLabel={gradeLabel} phone={phone} studentName={studentName} onDoAssignments={onDoAssignments} />
           {me.paused ? null : <RankCompare accountId={accountId} classId={classId} className={className} gradeLabel={gradeLabel} me={me} onOpenView={onOpenView} />}
-          <RankLadder current={tier} challenger={me.challenger} division={me.division ?? null} studentName={studentName} wide={!phone} />
-          <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
-            <RankHistoryCard changes={history.data ?? me.recentChanges} />
-            <Box sx={{ display: "grid", gap: 2.5 }}>
-              <RankRulesCard />
-              <FramesCard accountId={accountId} studentName={studentName} tier={tier} onOpenFrames={onOpenFrames} />
+          <RankLadder current={tier} challenger={me.challenger} division={me.division ?? null} wide={!phone} />
+          <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "1.35fr 1fr" } }}>
+            <Box sx={{ display: "grid", gap: 1.5, minWidth: 0 }}>
+              <Tabs aria-label="Lịch sử và cách tính XP" onChange={(_, v: "history" | "rules") => setTab(v)} sx={ergChipTabsSx} value={tab}>
+                <Tab label="Lịch sử XP" value="history" />
+                <Tab label="Cách tính XP" value="rules" />
+              </Tabs>
+              {tab === "history" ? <RankHistoryCard changes={history.data ?? me.recentChanges} /> : <RankRulesCard />}
             </Box>
+            <FramesCard accountId={accountId} studentName={studentName} tier={tier} onOpenFrames={onOpenFrames} />
           </Box>
         </>
       )}

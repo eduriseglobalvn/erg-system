@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
 import { ErgSelect } from "@/components/erg-mui/erg-form";
-import { TIER_KEYS, TIER_NAMES, TIER_XP_PCT, divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { TIER_KEYS, TIER_NAMES, divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
 import type { RankLpChange } from "@/features/elearning/student-tier/api/student-tier-api";
 import { cardSx } from "@/features/elearning/student-tier/components/tier-parts";
@@ -27,16 +27,14 @@ function ReasonChip({ reason }: { reason: RankLpChange["reasons"][number] }) {
 // The XP table as the backend computes it (erg-spring RankEngine.Rules.V2, TIER_PCT, DIVISION_XP).
 const tierList = (value: (tier: TierKey) => string) => TIER_KEYS.filter((tier) => tier !== "ct").map((tier) => `${TIER_NAMES[tier]} ${value(tier)}`).join(" · ");
 const LP_RULES = [
-  ["Làm đúng", "100 × tỉ lệ câu đúng: đúng hết được 100, đúng một nửa được 50", "0 … +100"],
-  ["Nộp đúng hạn", "nộp trước hạn của bài", "+20"],
-  ["Làm nhanh", "đúng từ 80% và xong sớm hơn thời gian dự kiến (thời gian làm bài, hoặc 1 phút/câu); càng sớm càng nhiều", "0 … +30"],
-  ["Nhân theo bậc", `XP được cộng nhân theo bậc đang có: ${tierList((tier) => `×${formatViNumber(TIER_XP_PCT[tier] / 100)}`)} · Cao thủ ×2. XP bị trừ không nhân`, "×1 … ×2"],
-  ["Làm lại", "lần 2 được 80%, từ lần 3 trở đi được 70% XP của lần nộp đó; lần làm lại đầu tiên mỗi ngày luôn được cộng, các lần sau trong ngày phải cao điểm hơn", "80% / 70%"],
-  ["Tự ôn", "bằng một bài mới nộp đúng hạn, nhân tỉ lệ câu đúng; làm lại cùng một phần tính như trên (80%, rồi 70%). Lần đầu trong ngày luôn được cộng, làm lại trong ngày phải cao điểm hơn. Tối đa 1.000 XP/ngày", "0 … +150"],
-  ["Nộp trễ", "nộp trong 15 phút sau hạn", "−40"],
-  ["Nộp vội", "làm quá nhanh (dưới 30% thời gian, hoặc dưới 15 giây/câu khi không giới hạn giờ) và dưới 8 điểm", "−20"],
-  ["Bỏ bài", "quá hạn 15 phút mà chưa nộp", "−100"],
-  ["XP mỗi cấp", `${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP`, "200 … 2.200"],
+  ["Mỗi Module", "tối đa 1.500 XP, chia cho các chủ đề theo số câu: chủ đề nhiều câu được nhiều XP hơn"],
+  ["Làm đúng", "XP = % câu đúng × XP của chủ đề. Không còn hệ số theo bậc"],
+  ["Lần nộp đầu", "bài được giao có thưởng làm nhanh và nộp đúng hạn"],
+  ["Làm lại", "chỉ cộng phần chênh lệch so với điểm cao nhất của bài"],
+  ["Đạt 100%", "được cộng full thêm một lần"],
+  ["Tự ôn", "tính như trên nhưng tính lại từ thứ Hai hằng tuần: sang tuần mới được cộng lại"],
+  ["Bị trừ", "bỏ bài, nộp trễ hoặc nộp vội (làm quá nhanh mà điểm thấp)"],
+  ["XP mỗi cấp", `${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP`],
 ] as const;
 
 export function RankRulesCard() {
@@ -45,17 +43,16 @@ export function RankRulesCard() {
       <Typography variant="h6" sx={{ mb: 1.5 }}>Cách tính XP</Typography>
       <Box component="table" sx={{ borderCollapse: "collapse", width: "100%", "& td": { borderTop: 1, borderColor: t.color.divider, py: 1, verticalAlign: "top" } }}>
         <tbody>
-          {LP_RULES.map(([name, when, lp]) => (
+          {LP_RULES.map(([name, when]) => (
             <tr key={name}>
               <Box component="td" sx={{ pr: 1.5, typography: "subtitle2", whiteSpace: "nowrap" }}>{name}</Box>
               <Box component="td" sx={{ ...t.type.small, color: "text.secondary", pr: 1.5 }}>{when}</Box>
-              <Box component="td" sx={{ fontWeight: "fontWeightBold", textAlign: "right", typography: "subtitle2", whiteSpace: "nowrap" }}>{lp}</Box>
             </tr>
           ))}
         </tbody>
       </Box>
       <Typography sx={{ ...t.type.small, color: "text.secondary", mt: 1.5 }}>
-        Các mức trên tính cho bài nộp từ ngày 17/12/2026; bài nộp trước đó giữ nguyên XP theo luật cũ. Bài cần giáo viên chấm được tính XP khi có điểm. Số lần làm được đếm trong cả năm học. Từng phép tính nằm ở Lịch sử XP; thấy chưa đúng thì báo thầy cô. Ai cũng bắt đầu từ Gỗ 4, 0 XP. Đủ XP của cấp thì lên cấp; từ Gỗ đến Vàng, cấp 1 đủ XP là lên bậc mới ngay. Từ Bạch kim, cấp 1 đủ XP thì vào chuỗi thăng hạng: thắng 2 trong 3 bài (mỗi bài từ 8 điểm) để lên bậc mới, thua thì về nửa thanh XP. Dưới 0 XP xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Khi admin reset rank, mỗi bạn đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 thắng giữ bậc, 2–3 thắng tụt 1 bậc, 0–1 thắng tụt 2 bậc; đổi bậc thì về cấp 4, 0 XP. Trong sự kiện, XP cộng được nhân theo hệ số của sự kiện. Mùa kéo dài cả năm học, trừ khi admin đặt ngày reset; mỗi lần reset XP còn lại bị trừ và ghi vào Lịch sử XP. Thách đấu là các bạn Cao thủ trong top 10 XP. Khi luật đổi, phần XP thay đổi hiện thành một dòng "Điều chỉnh do đổi luật". Khi admin tạm đóng Xếp hạng (mùa thi), không bài nào được cộng hay trừ XP, kể cả bỏ bài và nộp trễ; mở lại không truy thu.
+        Luật này áp dụng cho bài nộp từ ngày 22/12/2026; XP đã kiếm trước đó giữ nguyên. Trận chuỗi thăng hạng gồm lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày (từ 8 điểm là thắng). Bài cần giáo viên chấm được tính XP khi có điểm. Từng phép tính nằm ở Lịch sử XP; thấy chưa đúng thì báo thầy cô. Ai cũng bắt đầu từ Gỗ 4, 0 XP. Đủ XP của cấp thì lên cấp; từ Gỗ đến Vàng, cấp 1 đủ XP là lên bậc mới ngay. Từ Bạch kim, cấp 1 đủ XP thì vào chuỗi thăng hạng: thắng 2 trong 3 bài (mỗi bài từ 8 điểm) để lên bậc mới, thua thì về nửa thanh XP. Dưới 0 XP xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Khi admin reset rank, mỗi bạn đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 thắng giữ bậc, 2–3 thắng tụt 1 bậc, 0–1 thắng tụt 2 bậc; đổi bậc thì về cấp 4, 0 XP. Trong sự kiện, XP cộng được nhân theo hệ số của sự kiện. Mùa kéo dài cả năm học, trừ khi admin đặt ngày reset; mỗi lần reset XP còn lại bị trừ và ghi vào Lịch sử XP. Thách đấu là các bạn Cao thủ trong top 10 XP. Khi luật đổi, phần XP thay đổi hiện thành một dòng "Điều chỉnh do đổi luật". Khi admin tạm đóng Xếp hạng (mùa thi), không bài nào được cộng hay trừ XP, kể cả bỏ bài và nộp trễ; mở lại không truy thu.
       </Typography>
     </Box>
   );
