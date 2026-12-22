@@ -9,7 +9,7 @@ import type { PlayerRuntime } from "./use-player-runtime";
 
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
-import { divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { loadAssignmentRankChanges, loadAssignmentXpPreview, loadMyRank, studentRankKeys, type MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
 import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { XpBreakdown } from "@/features/elearning/student-tier/components/rank-history";
@@ -51,13 +51,13 @@ export function useQuizFrameTier(rt: Pick<PlayerRuntime, "attemptScope">, portab
   const { accountId, portal } = rt.attemptScope;
   const mine = useQuery({ enabled: !portableOffline && portal === "elearning" && Boolean(accountId), queryKey: studentRankKeys.mine(accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
   if (!mine.data) return null;
-  return mine.data.challenger ? "td" : (asTier(mine.data.tierKey) ?? "go");
+  return emblemOf(asTier(mine.data.tierKey) ?? "go", mine.data.challenger, mine.data.grandmaster);
 }
 
 function rankOf(rank: MyRank) {
   const tier: TierKey = asTier(rank.tierKey) ?? "go";
   const cap = divisionXp(tier);
-  return { tier, cap, emblem: emblemOf(tier, rank.challenger) ?? tier, name: rank.challenger ? "Thách đấu" : tierLabel(tier, rank.division) };
+  return { tier, cap, emblem: emblemOf(tier, rank.challenger, rank.grandmaster) ?? tier, name: rank.challenger ? RANK_NAMES.td : rank.grandmaster ? RANK_NAMES.dct : tierLabel(tier, rank.division) };
 }
 
 function Line({ label, value }: { label: string; value: number }) {

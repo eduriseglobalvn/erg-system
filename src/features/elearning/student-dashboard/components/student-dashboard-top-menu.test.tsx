@@ -15,7 +15,7 @@ it("tells the student the dashboard is saved data while the browser is offline",
       <TopMenuShell
         account={null} activePage="overview" copy={viCopy} dashboardProfile={createStudentDashboardLoadingProfile(null)}
         notificationAnchor={null} notifications={[]} todoCount={0} unreadAnnouncementCount={0}
-        sidebarData={{ challenger: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
+        sidebarData={{ challenger: false, grandmaster: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
         onAccountOpen={vi.fn()} onNotificationClick={vi.fn()} onNotificationClose={vi.fn()} onNotificationOpen={vi.fn()}
         onPageChange={vi.fn()} onSignOut={vi.fn()}
       >
@@ -36,7 +36,7 @@ it("lists unread inbox items in the bell menu so the badge count is never an emp
     <TopMenuShell
       account={null} activePage="overview" copy={viCopy} dashboardProfile={createStudentDashboardLoadingProfile(null)}
       notificationAnchor={document.body} notifications={[]} todoCount={0} unreadAnnouncementCount={3}
-      sidebarData={{ challenger: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
+      sidebarData={{ challenger: false, grandmaster: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
       onAccountOpen={vi.fn()} onNotificationClick={vi.fn()} onNotificationClose={onNotificationClose} onNotificationOpen={vi.fn()}
       onPageChange={onPageChange} onSignOut={vi.fn()}
     />,

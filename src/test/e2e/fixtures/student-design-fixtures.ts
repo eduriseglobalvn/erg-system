@@ -42,7 +42,7 @@ export const dashboard = {
 
 const row = (rank: number, studentName: string, xp: number, streakDays: number, extra: object = {}) => ({
   rank, studentId: `s-${rank}`, studentName, xp, streakDays, rankChange: 0, isViewer: false, rankDelta: 0,
-  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: null, hidden: false, ...extra,
+  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: "dong", hidden: false, ...extra,
 });
 
 // Week board: top rows copied from H08 / H03b (gen-mobile.js); ranks 11-32 are filler (the canvas shows "Hiện 10 / 32").
@@ -53,7 +53,7 @@ const WEEK: [string, number, number, number, string][] = [
 ];
 const weekEntries = [
   ...WEEK.map(([name, xp, streak, delta, tierKey], i) => row(i + 1, name, xp, streak, {
-    isViewer: i === 3, rankDelta: delta, rankChange: delta, tierKey, xpToday: i === 1 ? 120 : 0,
+    isViewer: i === 3, rankDelta: delta, rankChange: delta, tierKey, frameKey: tierKey, xpToday: i === 1 ? 120 : 0,
   })),
   ...Array.from({ length: 22 }, (_, i) => row(11 + i, `Bạn lớp ${11 + i}`, 140 - 6 * i, 1)),
 ];
@@ -66,11 +66,11 @@ export const leaderboard = {
   entries: weekEntries,
 };
 
-const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "kc", "ct"]; // = src/domain/student-tier/tiers TIER_KEYS
+const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "lb", "kc", "ct"]; // = src/domain/student-tier/tiers TIER_KEYS
 
 // "Rank của bạn" of the canvas sample: Bạc 3 · 47 XP, #12 / 128 in khối 7, shield for 2 more hand-ins.
 export const myRank = {
-  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
+  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, grandmaster: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
   season: { key: "2026-2027", label: "Mùa 2026–2027", startsOn: "2026-09-01", endsOn: "2027-08-31" },
   recentChanges: [
     { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },
@@ -87,7 +87,7 @@ const RANK_ROWS: [string, string, number | null, number][] = [
   ["Nguyễn Minh Anh", "bac", 3, 47],
 ];
 export const gradeRankBoard = RANK_ROWS.map(([name, tierKey, division, lp], i) => ({
-  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey, schoolName: null, className: `7A${(i % 3) + 1}`,
+  rank: i + 1, studentId: `g-${i + 1}`, name, tierKey, division, lp, challenger: tierKey === "ct", grandmaster: false, isViewer: name === "Nguyễn Minh Anh", frameKey: tierKey, schoolName: null, className: `7A${(i % 3) + 1}`,
 }));
 /** Cao thủ khối 7 across schools; the viewer (Bạc 3) is appended below them. */
 export const masterRankBoard = [

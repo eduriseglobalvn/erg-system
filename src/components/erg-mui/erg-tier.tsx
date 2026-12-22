@@ -1,9 +1,9 @@
-import { useId, useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 
-import { TIER_NAMES, type TierKey } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, type TierKey } from "@/domain/student-tier/tiers";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { RANK_EMBLEM_ID_MARKER, rankEmblemMarkup, type RankEmblemTier } from "@/themes/erg-rank-emblem-art";
+import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 
 const tk = ergEnterpriseTokens;
 
@@ -35,21 +35,9 @@ export function ErgTierFrame({ tier, size, children }: { tier: TierKey | null; s
   );
 }
 
-/** Rank emblem (Rank v2 art): a shield per tier, "td" = Thách đấu. Height is 1.1x the width (viewBox 120x132). */
-export function ErgRankEmblem({ tier, size, label }: { tier: RankEmblemTier; size: number; label?: string }) {
-  // Gradient ids must be unique per instance; useId can hold characters url(#...) does not accept.
-  const uid = `re${useId().replace(/[^\w-]/g, "")}-`;
-  const markup = useMemo(() => rankEmblemMarkup(tier).split(RANK_EMBLEM_ID_MARKER).join(uid), [tier, uid]);
-  return (
-    <Box
-      aria-label={label ?? (tier === "td" ? "Thách đấu" : TIER_NAMES[tier])}
-      component="svg"
-      dangerouslySetInnerHTML={{ __html: markup }}
-      role="img"
-      sx={{ display: "inline-block", filter: "drop-shadow(0 2px 3px rgba(16,24,40,.18))", flexShrink: 0, height: Math.round(size * 1.1), overflow: "visible", width: size }}
-      viewBox="0 0 120 132"
-    />
-  );
+/** Rank emblem: the same v5 art as the sidebar crest's banner, "dct" = Đại cao thủ, "td" = Thách đấu. */
+export function ErgRankEmblem({ tier, size, label }: { tier: CrestKey; size: number; label?: string }) {
+  return <Box alt={label ?? RANK_NAMES[tier]} component="img" src={`/rank-frames/emblem-${tier}.webp`} sx={{ display: "inline-block", filter: "drop-shadow(0 2px 3px rgba(16,24,40,.18))", flexShrink: 0, height: size, objectFit: "contain", width: size }} />;
 }
 
 export function ErgTierChip({ tier, children }: { tier: TierKey; children: ReactNode }) {

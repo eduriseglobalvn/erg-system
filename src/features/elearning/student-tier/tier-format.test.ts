@@ -47,6 +47,8 @@ describe("nextRankStep", () => {
     expect(nextRankStep("bac", 3)).toEqual({ tier: "bac", division: 2 });
     expect(nextRankStep("bac", 1)).toEqual({ tier: "vang", division: 4 });
     expect(nextRankStep("kc", 1)).toEqual({ tier: "ct", division: null });
+    expect(nextRankStep("bk", 1)).toEqual({ tier: "lb", division: 4 });
+    expect(nextRankStep("lb", 1)).toEqual({ tier: "kc", division: 4 });
     expect(nextRankStep("ct", null)).toBeNull();
     expect(nextRankStep("bac", null)).toEqual({ tier: "bac", division: 3 });
   });
@@ -60,7 +62,8 @@ describe("lpProgress", () => {
   });
   it("uses the tier's XP per division", () => {
     expect(lpProgress(350, "bac")).toBeCloseTo(0.5);
-    expect(lpProgress(1100, "kc")).toBeCloseTo(0.5);
+    expect(lpProgress(1100, "lb")).toBeCloseTo(0.5);
+    expect(lpProgress(1500, "kc")).toBeCloseTo(0.5);
     expect(lpProgress(5000, "ct")).toBe(1);
   });
 });
@@ -68,6 +71,8 @@ describe("lpProgress", () => {
 describe("emblemOf", () => {
   it("gives a challenger the Thách đấu emblem and drops unknown tiers", () => {
     expect(emblemOf("ct", true)).toBe("td");
+    expect(emblemOf("ct", false, true)).toBe("dct");
+    expect(emblemOf(null, false, true)).toBeNull();
     expect(emblemOf("bac")).toBe("bac");
     expect(emblemOf("xyz", true)).toBeNull();
   });

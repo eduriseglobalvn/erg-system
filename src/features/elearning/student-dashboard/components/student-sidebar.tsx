@@ -107,7 +107,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;
   const classLabel = data.className ? (/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`) : "";
   // rankLabel carries tier, division and XP, or the promotion series while one runs.
-  const tierName = data.tier ? (data.rankLabel || tierLabel(data.tier, data.division)).replace(/^Cao thủ/, data.challenger ? "Thách đấu" : "Cao thủ") : "";
+  const tierName = data.tier ? (data.rankLabel || tierLabel(data.tier, data.division)).replace(/^Cao thủ/, data.challenger ? "Thách đấu" : data.grandmaster ? "Đại cao thủ" : "Cao thủ") : "";
   return (
     <>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
@@ -119,7 +119,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
         {notificationSlot}
       </Box>
       <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "center", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "flex", gap: "10px", mb: 0.75, mx: 0.25, p: "8px 12px 8px 8px", textAlign: "left", width: "100%" }}>
-        {data.tier ? <ErgTierCrest division={data.division} tier={data.challenger ? "td" : data.tier}>{avatar}</ErgTierCrest> : avatar}
+        {data.tier ? <ErgTierCrest division={data.division} tier={data.challenger ? "td" : data.grandmaster ? "dct" : data.tier}>{avatar}</ErgTierCrest> : avatar}
         <Box sx={{ alignItems: "flex-start", display: "flex", flex: 1, flexDirection: "column", gap: 0.25, minWidth: 0 }}>
           <Typography sx={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden", wordBreak: "break-word" }} variant="subtitle2">{name}</Typography>
           {data.tier || classLabel ? (

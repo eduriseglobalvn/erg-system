@@ -9,6 +9,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, useTheme } from "@mui/material/styles";
 
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
+import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
 import { formatViNumber } from "@/domain/student-tier/tiers";
 import { emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -22,9 +23,9 @@ const NEAR_XP = 50;
 const BADGE = { 1: "Huy hiệu Vàng", 2: "Huy hiệu Bạc", 3: "Huy hiệu Đồng" } as const;
 // Second, first, third from left to right; sizes follow the design (web / phone): front face, avatar, rank coin.
 const PLACES = [
-  { index: 1, front: { xs: 64, md: 104 }, avatar: { xs: 54, md: 72 } },
-  { index: 0, front: { xs: 90, md: 140 }, avatar: { xs: 70, md: 96 } },
-  { index: 2, front: { xs: 48, md: 84 }, avatar: { xs: 54, md: 72 } },
+  { index: 1, front: { xs: 64, md: 104 }, avatar: { xs: 40, md: 56 } },
+  { index: 0, front: { xs: 90, md: 140 }, avatar: { xs: 48, md: 72 } },
+  { index: 2, front: { xs: 48, md: 84 }, avatar: { xs: 40, md: 56 } },
 ] as const;
 
 const pill = { alignItems: "center", borderRadius: `${t.radius.chip}px`, display: "inline-flex", height: 22, px: 1, typography: "caption" } as const;
@@ -60,7 +61,9 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
         if (!entry) return <Box key={index} />;
         const color = medalColor(entry.rank) ?? t.color.border;
         const name = entry.studentName || "Học sinh";
-        const emblem = emblemOf(entry.tierKey, entry.challenger);
+        const emblem = emblemOf(entry.tierKey, entry.challenger, entry.grandmaster);
+        const frame = emblemOf(entry.frameKey, entry.challenger, entry.grandmaster);
+        const size = phone ? avatar.xs : avatar.md;
         const first = entry.rank === 1;
         const look = t.podium.ranks[(entry.rank ?? 1) - 1];
         const coin = phone ? 28 : 40;
@@ -69,7 +72,10 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
             {first ? <WorkspacePremiumRoundedIcon sx={{ color: t.medal.gold, filter: `drop-shadow(0 3px 0 ${ergAlpha(color, 0.6)})`, height: { xs: 30, md: 40 }, mb: "-4px", position: "relative", width: { xs: 30, md: 40 }, zIndex: 1 }} /> : (
               <Box aria-hidden sx={{ background: `radial-gradient(circle at 32% 28%, ${t.color.surface} 0, ${ergAlpha(color, 0.5)} 38%, ${color} 100%)`, borderRadius: "50%", boxShadow: `0 ${phone ? 3 : 4}px 0 ${ergAlpha(color, 0.75)}`, color: t.color.surface, display: "grid", height: coin, mb: phone ? 0.75 : 1.25, placeItems: "center", typography: phone ? "caption" : "h5", width: coin }}>{entry.rank}</Box>
             )}
-            <Avatar sx={{ bgcolor: ergAlpha(color, 0.16), border: `${phone ? 2 : first ? 4 : 3}px solid ${t.color.surface}`, boxShadow: `0 0 0 ${phone ? 2 : first ? 4 : 3}px ${color}${first ? `, 0 0 0 ${phone ? 8 : 12}px ${alpha(t.podium.confetti.gold, 0.22)}` : ""}`, boxSizing: "border-box", color: look.ink, height: avatar, typography: first ? "h3" : "h5", width: avatar }}>{getInitials(name)}</Avatar>
+            <ErgRankRing tier={frame} size={size}>
+              {/* The rank frame replaces the medal ring. */}
+              <Avatar sx={frame ? { bgcolor: ergAlpha(color, 0.16), color: look.ink } : { bgcolor: ergAlpha(color, 0.16), border: `${phone ? 2 : first ? 4 : 3}px solid ${t.color.surface}`, boxShadow: `0 0 0 ${phone ? 2 : first ? 4 : 3}px ${color}${first ? `, 0 0 0 ${phone ? 8 : 12}px ${alpha(t.podium.confetti.gold, 0.22)}` : ""}`, boxSizing: "border-box", color: look.ink, height: size, typography: first ? "h3" : "h5", width: size }}>{getInitials(name)}</Avatar>
+            </ErgRankRing>
             {emblem ? <Box sx={{ mt: phone ? 0.5 : 0.75 }}><ErgRankEmblem tier={emblem} size={phone ? 20 : 28} /></Box> : null}
             <Typography noWrap variant={phone ? "subtitle2" : first ? "h5" : "h6"} sx={{ color: entry.isViewer ? "primary.main" : "text.primary", maxWidth: "100%", mt: phone ? 0.75 : 1.25 }}>{name}</Typography>
             <Typography component="p" variant={phone ? "h5" : first ? "h1" : "h2"} sx={{ fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>{formatViNumber(entry.xp)}{phone ? null : <Typography component="span" variant="caption" sx={{ color: "text.secondary", ml: 0.25 }}>XP</Typography>}</Typography>

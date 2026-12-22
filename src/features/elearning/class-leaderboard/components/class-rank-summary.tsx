@@ -12,19 +12,21 @@ import { useState } from "react";
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
-import { divisionXp, formatViNumber, tierLabel } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, divisionXp, formatViNumber } from "@/domain/student-tier/tiers";
 import { classLeaderboardKeys, loadClassLeaderboard, loadClassRanks } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { RankSeriesControlDialog, type SeriesControl } from "@/features/elearning/class-leaderboard/components/rank-series-control-dialog";
 import { StudentRankHistoryDialog } from "@/features/elearning/class-leaderboard/components/student-rank-history-dialog";
 import { classRankRows, moveLabel, tierDistribution, type ClassRankRow } from "@/features/elearning/class-leaderboard/class-rank-model";
+import { TierAvatar } from "@/features/elearning/student-tier/components/tier-parts";
 import { asTier, formatLpDelta } from "@/features/elearning/student-tier/tier-format";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
+import type { CrestKey as RankEmblemTier } from "@/themes/erg-tier-crest-tokens";
+import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 
 const cardSx = { bgcolor: "background.paper", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: 2 } as const;
-const emblemName = (emblem: RankEmblemTier | null) => (emblem === "td" ? "Thách đấu" : emblem ? tierLabel(emblem) : "Chưa xếp bậc");
-const emblemColor = (emblem: RankEmblemTier | null) => (emblem === "td" ? t.tierTitle.ct : emblem ? t.tierTitle[emblem] : t.color.borderStrong);
+const emblemName = (emblem: RankEmblemTier | null) => (emblem ? RANK_NAMES[emblem] : "Chưa xếp bậc");
+const emblemColor = (emblem: RankEmblemTier | null) => (emblem === "td" ? t.tierTitle.ct : emblem === "dct" ? ergTierCrestTokens.dct.cloth[1] : emblem ? t.tierTitle[emblem] : t.color.borderStrong);
 
 function Distribution({ rows }: { rows: readonly ClassRankRow[] }) {
   const parts = tierDistribution(rows);
@@ -65,6 +67,7 @@ function SideList({ title, rows, detail }: { title: string; rows: readonly Class
       <Typography variant="subtitle2">{title}</Typography>
       {rows.length ? rows.map((row) => (
         <Box key={row.studentId} sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0 }}>
+          <TierAvatar name={row.name ?? ""} tier={row.emblem} size={24} />
           {row.emblem ? <ErgRankEmblem tier={row.emblem} size={22} /> : null}
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap variant="body2">{row.name}</Typography>
@@ -111,8 +114,11 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
                 return (
                   <TableRow key={row.studentId}>
                     <TableCell>{row.place}</TableCell>
-                    <TableCell sx={{ minWidth: 160 }}>
+                    <TableCell sx={{ minWidth: 210 }}>
+                      <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
+                      <TierAvatar name={row.name ?? ""} tier={row.emblem} size={24} />
                       <Button variant="text" size="small" onClick={() => setOpen({ studentId: row.studentId, name: row.name ?? "" })} sx={{ justifyContent: "flex-start", minWidth: 0, px: 0.5, textAlign: "left" }}>{row.name}</Button>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75, whiteSpace: "nowrap" }}>

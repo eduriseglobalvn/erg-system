@@ -4,11 +4,25 @@ import type { ClassRankStudent } from "@/features/elearning/class-leaderboard/ap
 import { classRankRows, tierDistribution } from "@/features/elearning/class-leaderboard/class-rank-model";
 
 const student = (over: Partial<ClassRankStudent>): ClassRankStudent => ({
-  studentId: "s", name: "A", tierKey: "bac", division: 2, lp: 50, challenger: false, gradeRank: 1, gradeSize: 10,
+  studentId: "s", name: "A", tierKey: "bac", division: 2, lp: 50, challenger: false, grandmaster: false, gradeRank: 1, gradeSize: 10,
   weekXp: 0, weekReasons: [], weekMove: null, inSeries: false, seriesWins: 0, seriesLosses: 0, ...over,
 });
 
 describe("classRankRows", () => {
+  it("puts Đại cao thủ between Thách đấu and Cao thủ, and Lục bảo between Bạch kim and Kim cương", () => {
+    const rows = classRankRows([
+      student({ studentId: "bk", tierKey: "bk", division: 1 }),
+      student({ studentId: "ct", tierKey: "ct", division: null, lp: 900 }),
+      student({ studentId: "kc", tierKey: "kc", division: 4 }),
+      student({ studentId: "dct", tierKey: "ct", division: null, grandmaster: true }),
+      student({ studentId: "lb", tierKey: "lb", division: 4 }),
+      student({ studentId: "td", tierKey: "ct", division: null, challenger: true }),
+    ], new Map());
+    expect(rows.map((row) => row.studentId)).toEqual(["td", "dct", "ct", "kc", "lb", "bk"]);
+    expect(rows[1]).toMatchObject({ emblem: "dct", rankName: "Đại cao thủ" });
+    expect(tierDistribution(rows).map((part) => part.emblem)).toEqual(["td", "dct", "ct", "kc", "lb", "bk"]);
+  });
+
   it("orders by tier, division and XP, and reads the week's ledger", () => {
     const rows = classRankRows([
       student({ studentId: "low", tierKey: "bac", division: 3, lp: 90, weekReasons: [{ reason: "LATE", count: 2, delta: -40 }] }),

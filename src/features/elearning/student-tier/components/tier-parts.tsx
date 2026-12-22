@@ -7,8 +7,8 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
-import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
-import type { TierKey } from "@/domain/student-tier/tiers";
+import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
+import type { RankKey, TierKey } from "@/domain/student-tier/tiers";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -16,14 +16,14 @@ const t = ergEnterpriseTokens;
 
 export const cardSx = { bgcolor: t.color.surface, border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: { xs: 2, md: 3 } } as const;
 
-/** Round avatar with initials, inside the tier frame when there is one. `muted` greys it out (locked frame preview). */
-export function TierAvatar({ name, tier, size, muted }: { name: string; tier: TierKey | null; size: number; muted?: boolean }) {
+/** Round avatar with initials, inside the rank frame when there is one. `muted` greys it out (locked frame preview). */
+export function TierAvatar({ name, tier, size, muted }: { name: string; tier: RankKey | null; size: number; muted?: boolean }) {
   return (
-    <ErgTierFrame tier={tier} size={size}>
+    <ErgRankRing tier={tier} size={size}>
       <Avatar sx={{ bgcolor: muted ? t.color.borderStrong : "primary.main", color: "primary.contrastText", height: size, typography: size > 48 ? "h4" : "caption", width: size }}>
         {getInitials(name) || "?"}
       </Avatar>
-    </ErgTierFrame>
+    </ErgRankRing>
   );
 }
 

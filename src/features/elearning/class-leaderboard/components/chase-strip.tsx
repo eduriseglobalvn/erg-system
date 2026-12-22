@@ -4,8 +4,10 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
 import { formatViNumber } from "@/domain/student-tier/tiers";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -42,7 +44,9 @@ export function ChaseStrip({ entries, onStart, compact = false }: { entries: rea
       sx={{ alignItems: { md: "center" }, bgcolor: t.color.primarySofter, border: 1, borderColor: t.color.primarySoft, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 2, position: "relative", px: { xs: 2, md: 2.25 }, py: 1.75 }}
     >
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, minWidth: 0 }}>
-        <Avatar sx={{ bgcolor: "primary.main", border: `2px solid ${t.color.surface}`, boxShadow: `0 0 0 2px ${t.color.primary}`, color: "primary.contrastText", height: 40, typography: "caption", width: 40 }}>{getInitials(name)}</Avatar>
+        <ErgRankRing tier={emblemOf(me.frameKey, me.challenger, me.grandmaster)} size={40}>
+          <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 40, typography: "caption", width: 40 }}>{getInitials(name)}</Avatar>
+        </ErgRankRing>
         <Box>
           <Typography variant="subtitle2">{`Bạn đang #${me.rank} · ${formatViNumber(me.xp)} XP`}</Typography>
           <Typography variant="caption" sx={{ color: "text.secondary" }}>
