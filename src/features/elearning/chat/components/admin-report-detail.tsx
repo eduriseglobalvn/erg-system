@@ -1,0 +1,47 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+
+import { ContentPendingSkeleton } from "@/routes/route-feedback";
+
+import { chatKeys, loadReport, resolveReport } from "../api/chat-api";
+import { refreshQuery } from "../realtime/refresh-query";
+import { AdminSupportMessage } from "./admin-support-message";
+
+/** A reported message with the 10 before and after it: all that staff may read of a private thread. */
+export function AdminReportDetail({ reportId, onResolved }: { reportId: string; onResolved: () => void }) {
+  const queryClient = useQueryClient();
+  const detail = useQuery({ queryKey: [...chatKeys.reports, reportId], queryFn: ({ signal }) => loadReport("lcms", reportId, signal) });
+  const resolve = useMutation({
+    mutationFn: () => resolveReport("lcms", reportId),
+    onSuccess: () => {
+      onResolved();
+      refreshQuery(queryClient, chatKeys.reports);
+    },
+  });
+
+  if (detail.isLoading) return <ContentPendingSkeleton />;
+  if (!detail.data) return <Typography color="error" role="alert" sx={{ p: 2 }} variant="body2">Không tải được tin bị báo cáo.</Typography>;
+  const { report, context } = detail.data;
+  // The API has no names for reported threads, only ids.
+  const label = (senderId: string) =>
+    senderId === report.message.senderId ? "Người bị báo cáo" : senderId === report.reporterId ? "Người báo cáo" : "Người khác";
+
+  return (
+    <Box component="section" aria-label="Chi tiết tin bị báo cáo" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
+      <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="h2" variant="h6">Tin bị báo cáo</Typography>
+          <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }} variant="body2">{`Lý do: ${report.reason}`}</Typography>
+        </Box>
+        <Button disabled={resolve.isPending} onClick={() => resolve.mutate()} variant="contained">Đã xử lý</Button>
+      </Box>
+      <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
+        {context.map((message) => (
+          <AdminSupportMessage highlight={message.id === report.message.id} key={message.id} label={label(message.senderId)} message={message} />
+        ))}
+      </Box>
+    </Box>
+  );
+}

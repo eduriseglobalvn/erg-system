@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
+import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import ChatBubbleRoundedIcon from "@mui/icons-material/ChatBubbleRounded";
 import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
 import EmojiEventsRoundedIcon from "@mui/icons-material/EmojiEventsRounded";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
@@ -30,6 +32,7 @@ const DEFAULT_ICONS: NavIcons = {
   announcements: { icon: InboxOutlinedIcon, activeIcon: InboxRoundedIcon },
   assignments: { icon: AssignmentOutlinedIcon, activeIcon: AssignmentRoundedIcon },
   discussion: { icon: ForumOutlinedIcon, activeIcon: ForumRoundedIcon },
+  messages: { icon: ChatBubbleOutlineRoundedIcon, activeIcon: ChatBubbleRoundedIcon },
   overview: { icon: HomeOutlinedIcon, activeIcon: HomeRoundedIcon },
   practice: { icon: SchoolOutlinedIcon, activeIcon: SchoolRoundedIcon },
   ranking: { icon: EmojiEventsOutlinedIcon, activeIcon: EmojiEventsRoundedIcon },
@@ -37,4 +40,7 @@ const DEFAULT_ICONS: NavIcons = {
   shop: { icon: StorefrontOutlinedIcon, activeIcon: StorefrontRoundedIcon },
 };
 
-export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? STUDENT_NOEL_ICONS : DEFAULT_ICONS);
+// Items with no Noel drawing (Tin nhắn) keep their default icon.
+const NOEL_ICONS: NavIcons = { ...DEFAULT_ICONS, ...STUDENT_NOEL_ICONS };
+
+export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? NOEL_ICONS : DEFAULT_ICONS);

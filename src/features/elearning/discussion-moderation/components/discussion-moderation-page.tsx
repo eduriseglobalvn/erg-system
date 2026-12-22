@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowBackIcon from "@mui/icons-material/ArrowBackRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -18,7 +19,10 @@ import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { GraphQlPortal } from "@/lib/graphql-client";
+import { getAuthScope } from "@/platform/auth/api/auth-storage";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import {
   createDiscussionAsTeacher,
   deleteDiscussionItem,
@@ -32,7 +36,9 @@ import { DiscussionCreateDialog } from "@/features/elearning/discussion-moderati
 import { ModerationPostCard, type ModerationAction } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
 import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
 import { TeacherQuestionThreads } from "@/features/elearning/discussion-moderation/components/teacher-question-threads";
-import { TeacherSupportTickets } from "@/features/elearning/support-tickets/components/support-ticket-pages";
+import { chatKeys, loadConversations } from "@/features/elearning/chat/api/chat-api";
+import { BugReportDialog } from "@/features/elearning/chat/components/bug-report-dialog";
+import { ChatConversationList } from "@/features/elearning/chat/components/chat-conversation-list";
 
 const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
   delete: "Đã xoá.",
@@ -167,6 +173,25 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
 
 type TeacherView = "class" | "questions" | "support";
 
+/** "Hỏi hệ thống": the teacher's own reports to IT; each one opens in Tin nhắn. */
+function TeacherBugReports() {
+  const navigate = useNavigate();
+  const mobile = useIsMobile();
+  const [reporting, setReporting] = useState(false);
+  const reports = useQuery({ queryKey: chatKeys.conversations("SUPPORT"), queryFn: ({ signal }) => loadConversations("lms", { kind: "SUPPORT" }, signal) });
+  const open = (id: string) => void navigate({ href: teacherPath(`/messages?conversation=${id}`) });
+  return (
+    <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
+      <ErgPageHeader title="Hỏi hệ thống" description="Các báo lỗi bạn đã gửi cho IT." primaryAction={<ErgButton onClick={() => setReporting(true)}>Báo lỗi cho IT</ErgButton>} />
+      {reports.isPending ? <ErgSkeleton height={160} />
+        : reports.isError ? <Alert action={<Button color="inherit" onClick={() => void reports.refetch()} size="small" variant="text">Thử lại</Button>} severity="error">Không thể tải báo lỗi.</Alert>
+        : reports.data.length ? <ChatConversationList conversations={reports.data} hideFilters me={getAuthScope().accountId ?? ""} onSelect={open} role="TEACHER" selectedId={null} />
+        : <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có báo lỗi" description="Bấm “Báo lỗi cho IT” khi gặp lỗi hoặc cần hỗ trợ." />}
+      <BugReportDialog mobile={mobile} onClose={() => setReporting(false)} onOpened={open} open={reporting} portal="lms" />
+    </Box>
+  );
+}
+
 /** The class threads, the private questions and "Hỏi hệ thống"; notices link here with `?view=support` or `?view=questions&thread=<id>`. */
 export function TeacherDiscussionModerationRoute() {
   const location = useLocation();
@@ -190,7 +215,7 @@ export function TeacherDiscussionModerationRoute() {
           <Tab label="Hỏi hệ thống" value="support" />
         </Tabs>
       </Box>
-      {view === "support" ? <TeacherSupportTickets />
+      {view === "support" ? <TeacherBugReports />
         : view === "questions" ? <TeacherQuestionThreads onOpen={(thread) => open("questions", thread)} threadId={params.get("thread") ?? ""} />
         : <DiscussionModerationPage portal="lms" />}
     </>

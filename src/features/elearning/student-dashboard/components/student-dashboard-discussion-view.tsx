@@ -8,6 +8,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
+import { ChatPresenceBar } from "@/features/elearning/chat/components/chat-presence-bar";
 import type { StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDiscussionImageAttachment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -29,6 +30,7 @@ const { color } = ergEnterpriseTokens;
 /** Thảo luận (design H13 web, H13m list, H13m2 thread): two panes on desktop, list then thread on a phone. */
 export function DiscussionView({
   copy,
+  chat,
   posts,
   studentClass,
   viewerName = "",
@@ -40,6 +42,8 @@ export function DiscussionView({
   onToggleFollow,
 }: {
   copy: DashboardCopy;
+  /** Signed-in students only: who is online, and «Nhắn tin». */
+  chat?: { classId: string; onOpened: (conversationId: string) => void };
   posts: StudentDiscussionFeedPost[];
   studentClass: string;
   viewerName?: string;
@@ -99,6 +103,12 @@ export function DiscussionView({
         />
       ) : null}
 
+      {chat ? (
+        <Box sx={{ display: { xs: threadOpenOnPhone ? "none" : "block", md: "block" } }}>
+          <ChatPresenceBar classId={chat.classId} onOpened={chat.onOpened} />
+        </Box>
+      ) : null}
+
       {posts.length === 0 ? (
         <EmptyPanel title={copy.discussionEmptyTitle} description={copy.discussionEmptyDescription} />
       ) : (
@@ -127,6 +137,7 @@ export function DiscussionView({
               <ThreadDetail
                 key={active.id}
                 post={active}
+                onOpenChat={chat?.onOpened}
                 viewerInitials={getInitials(viewerName)}
                 onBack={() => setOpenId(null)}
                 onCommentReaction={onCommentReaction}

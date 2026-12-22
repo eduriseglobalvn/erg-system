@@ -32,8 +32,8 @@ const discussionPage = lazyRouteComponent(
   "AdminDiscussionModerationRoute",
 );
 const supportPage = lazyRouteComponent(
-  () => import("@/features/elearning/support-tickets/components/support-ticket-pages"),
-  "AdminSupportTicketsRoute",
+  () => import("@/features/elearning/chat/components/admin-support-page"),
+  "AdminSupportPage",
 );
 const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),

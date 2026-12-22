@@ -1,0 +1,88 @@
+fragment ElearningChatMessageFields on ChatMessage {
+  id conversationId senderId body attachmentIds attachments { id url width height } link heartCount heartedByMe createdAt
+}
+
+fragment ElearningChatConversationFields on ChatConversation {
+  id kind title participants { userId displayName role lastReadMessageId } lastMessage { ...ElearningChatMessageFields }
+  unreadCount supportStatus assigneeUserId readOnly lastMessageAt
+}
+
+fragment ElearningChatReportFields on ChatReport {
+  id reason reporterId createdAt resolvedBy resolvedAt message { ...ElearningChatMessageFields } conversationId
+}
+
+query ElearningChatConversations($tenantId: String, $kind: String, $cursor: String) {
+  elearning { chatConversations(tenantId: $tenantId, kind: $kind, cursor: $cursor) { ...ElearningChatConversationFields } }
+}
+
+query ElearningChatMessages($tenantId: String, $conversationId: ID!, $before: ID, $limit: Int) {
+  elearning { chatMessages(tenantId: $tenantId, conversationId: $conversationId, before: $before, limit: $limit) { ...ElearningChatMessageFields } }
+}
+
+query ElearningChatContacts($tenantId: String) {
+  elearning { chatContacts(tenantId: $tenantId) { userId displayName role academicClassId classLabel } }
+}
+
+query ElearningChatUnreadCount($tenantId: String) {
+  elearning { chatUnreadCount(tenantId: $tenantId) }
+}
+
+query ElearningChatSupportQueue($tenantId: String, $status: String, $assigneeUserId: ID, $cursor: String) {
+  elearning { chatSupportQueue(tenantId: $tenantId, status: $status, assigneeUserId: $assigneeUserId, cursor: $cursor) { ...ElearningChatConversationFields } }
+}
+
+query ElearningChatReports($tenantId: String, $unresolvedOnly: Boolean) {
+  elearning { chatReports(tenantId: $tenantId, unresolvedOnly: $unresolvedOnly) { ...ElearningChatReportFields } }
+}
+
+query ElearningChatReportDetail($tenantId: String, $reportId: ID!) {
+  elearning { chatReport(tenantId: $tenantId, reportId: $reportId) { report { ...ElearningChatReportFields } context { ...ElearningChatMessageFields } } }
+}
+
+query ElearningChatSupportContext($tenantId: String, $conversationId: ID!) {
+  elearning { chatSupportContext(tenantId: $tenantId, conversationId: $conversationId) }
+}
+
+query ElearningChatSupportStaff($tenantId: String) {
+  elearning { chatSupportStaff(tenantId: $tenantId) { userId displayName } }
+}
+
+query ElearningChatMyPresenceHidden($tenantId: String) {
+  elearning { chatMyPresenceHidden(tenantId: $tenantId) }
+}
+
+mutation ElearningChatOpenDirect($input: ChatOpenDirectInput!) {
+  chatOpenDirect(input: $input) { ...ElearningChatConversationFields }
+}
+
+mutation ElearningChatCreateSupport($input: ChatCreateSupportInput!) {
+  chatCreateSupport(input: $input) { ...ElearningChatConversationFields }
+}
+
+mutation ElearningChatSend($input: ChatSendInput!) {
+  chatSend(input: $input) { ...ElearningChatMessageFields }
+}
+
+mutation ElearningChatMarkRead($input: ChatMarkReadInput!) {
+  chatMarkRead(input: $input)
+}
+
+mutation ElearningChatSetHeart($input: ChatSetHeartInput!) {
+  chatSetHeart(input: $input) { ...ElearningChatMessageFields }
+}
+
+mutation ElearningChatReportMessage($input: ChatReportInput!) {
+  chatReport(input: $input)
+}
+
+mutation ElearningChatUpdateSupport($input: ChatUpdateSupportInput!) {
+  chatUpdateSupport(input: $input) { ...ElearningChatConversationFields }
+}
+
+mutation ElearningChatResolveReport($input: ChatResolveReportInput!) {
+  chatResolveReport(input: $input)
+}
+
+mutation ElearningChatSetPresenceHidden($input: ChatSetPresenceHiddenInput!) {
+  chatSetPresenceHidden(input: $input)
+}
