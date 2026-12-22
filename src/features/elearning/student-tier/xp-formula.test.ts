@@ -22,6 +22,11 @@ describe("xpFormula", () => {
   it("shows the self-practice day limit", () => {
     expect(xpFormula(row([["PRACTICE", 96], ["DAILY_CAP", -46]], { kind: "PRACTICE" }))).toBe("Tự ôn đúng 8/10: 96 → chạm mức tối đa mỗi ngày = 50 XP");
   });
+  it("from 22/12/2026 shows the gap to the best try, never the retry share or the tier multiplier", () => {
+    const v3 = { at: "2026-12-22T03:00:00Z", tierPct: 135, retryPct: 80 };
+    expect(xpFormula(row([["ACCURACY", 20]], { ...v3, kind: "REDO", run: 2 }))).toBe("Đúng 8/10: 20 (phần chênh lệch so với lần tốt nhất) XP");
+    expect(xpFormula(row([["ACCURACY", 250], ["ON_TIME", 20]], { ...v3, correctCount: 10 }))).toBe("Đúng 10/10: 250 (phần chênh lệch so với lần tốt nhất, đạt 100% được cộng full một lần) + đúng hạn 20 = 270 XP");
+  });
   it("says why a hand-in earned nothing", () => {
     expect(xpFormula(row([["NOT_BETTER", 0]], { kind: "REDO", run: 3 }))).toBe("Đúng 8/10: không cao hơn lần tốt nhất nên không cộng XP");
   });
