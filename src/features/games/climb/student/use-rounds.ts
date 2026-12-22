@@ -1,5 +1,5 @@
 // Questions of the climb from the game server: the engine asks for a round, the server picks, grades and counts.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { AnswerPayload } from "@/domain/quiz/types";
 import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
@@ -7,7 +7,7 @@ import type { ClientMessage, RoundData } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 
 /** `after`: the number of the last round before the one that was asked for. */
-type Wanted = { kind: RoundKind; after: number };
+type Wanted = { kind: RoundKind; after: number; again: boolean };
 
 /** Is this the round the engine waits for? */
 const answersTo = (wanted: Wanted | null, round: RoundData | null): round is RoundData => wanted !== null && round !== null && round.no > wanted.after;
@@ -21,14 +21,17 @@ export function useRounds(state: RoomViewState, send: (message: ClientMessage) =
   const mine = answersTo(wanted, round) ? round : null;
 
   const latest = useRef(round);
-  useEffect(() => {
+  // Before every effect: a repeated round is asked for from a child's effect, right when the last one closed.
+  useLayoutEffect(() => {
     latest.current = round;
   });
   /** The engine is on hold until the round is paid out. After a reload the round may be open already. */
-  const open = useCallback((kind: RoundKind) => {
+  const open = useCallback((kind: RoundKind, again = false) => {
     const last = latest.current;
-    setWanted({ kind, after: last ? (last.open ? last.no - 1 : last.no) : 0 });
+    setWanted({ kind, after: last ? (last.open ? last.no - 1 : last.no) : 0, again });
   }, []);
+  /** The game that waited for the round is gone. */
+  const cancel = useCallback(() => setWanted(null), []);
 
   // Asked again after every reconnect until the server has opened it; asking twice does no harm.
   const missing = wanted !== null && mine === null;
@@ -53,6 +56,7 @@ export function useRounds(state: RoomViewState, send: (message: ClientMessage) =
 
   return {
     open,
+    cancel,
     answer,
     next,
     /** The question to show now. */
@@ -60,6 +64,7 @@ export function useRounds(state: RoomViewState, send: (message: ClientMessage) =
       ? {
           key,
           kind: wanted.kind,
+          again: wanted.again,
           total: mine.total,
           marks: mine.marks,
           question: question.question,
