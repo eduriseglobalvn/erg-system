@@ -8,12 +8,9 @@ describe("ErgTier", () => {
     render(<ErgRankEmblem tier="kc" size={64} />);
     expect(screen.getByRole("img", { name: "Kim cương" })).toBeTruthy();
   });
-  it("gives every emblem its own gradient ids", () => {
-    const { container } = render(<><ErgRankEmblem tier="td" size={40} /><ErgRankEmblem tier="td" size={40} /></>);
-    const ids = [...container.querySelectorAll("linearGradient")].map((g) => g.id);
-    expect(ids.length).toBeGreaterThan(0);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(screen.getAllByRole("img", { name: "Thách đấu" })).toHaveLength(2);
+  it("uses the v5 emblem art of the tier", () => {
+    render(<ErgRankEmblem tier="td" size={40} />);
+    expect(screen.getByRole("img", { name: "Thách đấu" }).getAttribute("src")).toBe("/rank-frames/emblem-td.webp");
   });
   it("renders the avatar unframed when there is no tier (hidden or no frame)", () => {
     const { container } = render(<ErgTierFrame tier={null} size={36}><b>MA</b></ErgTierFrame>);

@@ -21,7 +21,7 @@ import { TierAvatar } from "@/features/elearning/student-tier/components/tier-pa
 import { asTier, formatLpDelta } from "@/features/elearning/student-tier/tier-format";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
+import type { CrestKey as RankEmblemTier } from "@/themes/erg-tier-crest-tokens";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 
 const cardSx = { bgcolor: "background.paper", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: 2 } as const;

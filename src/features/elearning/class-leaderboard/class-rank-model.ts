@@ -2,7 +2,7 @@ import { compareStudentNames } from "@/domain/school/student-name-order";
 import { RANK_NAMES, TIER_KEYS, tierLabel } from "@/domain/student-tier/tiers";
 import type { ClassRankStudent } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { asTier, emblemOf, reasonLabel } from "@/features/elearning/student-tier/tier-format";
-import type { RankEmblemTier } from "@/themes/erg-rank-emblem-art";
+import type { CrestKey as RankEmblemTier } from "@/themes/erg-tier-crest-tokens";
 
 /** Negative parts of a calculation that still ends at 0 or more: the retry share of a hand-in before 22/12/2026 (REDO) and the self-practice day limit. */
 const NOT_PENALTIES = new Set(["REDO", "DAILY_CAP"]);
