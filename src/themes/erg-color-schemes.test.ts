@@ -24,6 +24,13 @@ describe("ERG colour schemes", () => {
     expect(ergAlpha("#0071E3", 0.5)).toBe("rgba(0, 113, 227, 0.5)");
   });
 
+  it.each(Object.entries(ergSchemes.warm.accent.tierTitle))("ergAlpha takes the %s rank colour and follows the scheme", (tier, warm) => {
+    const token = ergEnterpriseTokens.tierTitle[tier as keyof typeof ergEnterpriseTokens.tierTitle];
+    expect(ergAlpha(token, 0.12)).toMatch(new RegExp(`^rgb\\(var\\(--erg-tierTitle-${tier}-rgb, \\d+ \\d+ \\d+\\) / 0\\.12\\)$`));
+    const channels = [1, 3, 5].map((at) => parseInt(warm.slice(at, at + 2), 16)).join(" ");
+    expect(ergSchemeCssVars("warm")[`--erg-tierTitle-${tier}-rgb`]).toBe(channels);
+  });
+
   it.each(ERG_SCHEME_IDS)("%s keeps text readable (WCAG AA) on cards and on the primary button", (id) => {
     const c = ergSchemes[id].color;
     for (const ink of [c.text, c.textSecondary, c.textMuted]) expect(getContrastRatio(ink, c.surface)).toBeGreaterThanOrEqual(4.5);
