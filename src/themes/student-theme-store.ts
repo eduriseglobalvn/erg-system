@@ -9,7 +9,12 @@ export type StudentThemeChoice = ErgSchemeId | "system";
 // (useAccountStudentTheme) is the source of truth and follows the student to another device.
 const KEY_PREFIX = "erg.student-theme.";
 
+/** Christmas weeks only: follow the clock, or hold the day or the evening art. Kept on this device, per account. */
+export type NoelLook = "auto" | "day" | "evening";
+const NOEL_KEY_PREFIX = "erg.student-noel-look.";
+
 let active: ErgActiveScheme = "light";
+let activeLook: NoelLook = "auto";
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 const subscribe = (listener: () => void) => {
@@ -32,6 +37,11 @@ export function readStudentThemeChoice(accountId: string | undefined): StudentTh
   return isStudentThemeChoice(stored) ? stored : "light";
 }
 
+export function readNoelLook(accountId: string | undefined): NoelLook {
+  const stored = accountId ? storage()?.getItem(NOEL_KEY_PREFIX + accountId) : null;
+  return stored === "day" || stored === "evening" ? stored : "auto";
+}
+
 /** "system" is light by day and "Tối ấm" when the device asks for dark. */
 export function resolveStudentTheme(choice: StudentThemeChoice): ErgSchemeId {
   if (choice !== "system") return choice;
@@ -47,6 +57,17 @@ function setActiveScheme(next: ErgActiveScheme) {
   emit();
 }
 
+function setActiveLook(next: NoelLook) {
+  if (next === activeLook) return;
+  activeLook = next;
+  emit();
+}
+
+/** The pick in force right now: "auto" everywhere except a signed-in student's portal. */
+export function useNoelLook() {
+  return useSyncExternalStore(subscribe, () => activeLook, () => "auto" as NoelLook);
+}
+
 /** The scheme the app is painted in right now: "light" everywhere except a signed-in student's portal. */
 export function useActiveErgScheme() {
   return useSyncExternalStore(subscribe, () => active, () => "light" as ErgActiveScheme);
@@ -59,10 +80,31 @@ export function useActiveErgScheme() {
 export function useStudentTheme(accountId: string | undefined) {
   const choice = useSyncExternalStore(subscribe, () => readStudentThemeChoice(accountId), () => "light" as StudentThemeChoice);
 
+  const noelLook = useSyncExternalStore(subscribe, () => readNoelLook(accountId), () => "auto" as NoelLook);
+
   useEffect(() => {
     setActiveScheme(seasonal(accountId ? resolveStudentTheme(choice) : "light"));
     return () => setActiveScheme("light");
   }, [accountId, choice]);
+
+  useEffect(() => {
+    setActiveLook(readNoelLook(accountId));
+    return () => setActiveLook("auto");
+  }, [accountId]);
+
+  const onNoelLookChange = useCallback(
+    (next: NoelLook) => {
+      if (!accountId) return;
+      try {
+        storage()?.setItem(NOEL_KEY_PREFIX + accountId, next);
+      } catch {
+        // Storage full or blocked: the choice still applies until the page reloads.
+      }
+      setActiveLook(next);
+      emit();
+    },
+    [accountId],
+  );
 
   const setChoice = useCallback(
     (next: StudentThemeChoice) => {
@@ -78,6 +120,7 @@ export function useStudentTheme(accountId: string | undefined) {
     [accountId],
   );
 
-  return { choice, onChange: setChoice };
+  return { choice, onChange: setChoice, noelLook, onNoelLookChange };
 }
 
+export type StudentThemeControls = ReturnType<typeof useStudentTheme>;

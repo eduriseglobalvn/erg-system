@@ -20,6 +20,7 @@ import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
 import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
 import { usePlayerReadyHandlers, type PlayerReady } from "./use-player-ready-handlers";
+import { usePlayerSeason } from "./use-player-season";
 import type { PlayerRuntime } from "./use-player-runtime";
 import { isSelfPracticeRun, QuizRankChip, QuizRankResult, quizRankTarget, QuizSelfPracticeXpNote } from "./quiz-rank-xp";
 
@@ -31,7 +32,8 @@ export function PlayerReadyView({
   renderResultActions,
   onExit,
   onAnswer,
-}: Pick<PlayerShellProps, "portableOffline" | "welcomeMeta" | "renderResultActions" | "onExit" | "onAnswer"> & {
+  season,
+}: Pick<PlayerShellProps, "season" | "portableOffline" | "welcomeMeta" | "renderResultActions" | "onExit" | "onAnswer"> & {
   rt: PlayerRuntime;
   ready: PlayerReady;
 }) {
@@ -117,6 +119,7 @@ export function PlayerReadyView({
   const rankResult = rankTarget ? <QuizRankResult target={rankTarget} startedAt={readySession.serverStartedAt ?? readySession.startedAt} /> : isSelfPracticeRun(rt, portableOffline) ? <QuizSelfPracticeXpNote /> : null;
   const footerMessage = buildFooterMessage({ reviewingAttempt, submitFailed, allQuestionsAnswered, isTrainingMode });
 
+  const decor = usePlayerSeason(season, { answered: answeredCount, total: questions.length, handedIn: attemptCompleted });
   const questionBody = (
     <PlayerQuestionBody
       online={network.online} question={readyQuestion} value={draftAnswer} onChange={draftChange}
@@ -144,6 +147,7 @@ export function PlayerReadyView({
     reviewingSubmittedAttempt, saveIndicator, started, submitting, submitFailed, timer: countdown,
     onJumpToQuestion: jumpToQuestion, onRequestSubmit: handleRequestSubmit, onReview: resultDisplay.showReviewButton ? handleReviewQuiz : undefined,
     onStart: handleStartQuiz, body: questionBody, restoredDraft, welcomeMeta,
+    season: decor.scene, rail: decor.rail,
     onNext: () => setCurrentIndex((value) => Math.min(questions.length - 1, value + 1)),
     onPrev: () => setCurrentIndex((value) => Math.max(0, value - 1)),
     onSubmitCurrentQuestion: () => void submitCurrentTrainingQuestion(),
@@ -153,7 +157,7 @@ export function PlayerReadyView({
         attempt={readyAttempt} questions={questions} resultDisplay={resultDisplay} onReview={handleReviewQuiz}
         onReviewQuestion={handleReviewQuestion} onRetry={retryHandler} onBackToList={handleBackToList}
         extraActions={renderResultActions?.({ attempt: readyAttempt, session: readySession, quizPackage: readyPackage })}
-        summary={rankResult}
+        summary={rankResult} banner={decor.arrival}
       />
     ),
   };
@@ -172,12 +176,12 @@ export function PlayerReadyView({
     }
 
     return (
-      <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%" }}>
-        <PlayerWebPage alignTop backLabel="Bài tập" meta={quizMeta} title={readyQuiz.title} onBack={handleBackToList}>
+      <QuizThemeSurface quiz={readyQuiz} className="quiz-player-shell" style={{ height: "100%", ...decor.pageStyle }}>
+        <PlayerWebPage alignTop backLabel="Bài tập" meta={quizMeta} title={readyQuiz.title} onBack={handleBackToList} ground={decor.ground}>
           <QuizWelcomeScreen
             answeredCount={answeredCount} canvasStyle={canvasStyle} isTrainingMode={isTrainingMode}
             onStart={handleStartQuiz} playerCardStyle={playerCardStyle}
-            questions={questions} quiz={readyQuiz} restoredDraft={restoredDraft} welcomeMeta={welcomeMeta}
+            questions={questions} quiz={readyQuiz} restoredDraft={restoredDraft} welcomeMeta={welcomeMeta} season={decor.scene}
           />
         </PlayerWebPage>
       </QuizThemeSurface>
@@ -209,7 +213,7 @@ export function PlayerReadyView({
         isFirstQuestion={isFirstQuestion} isLastQuestion={isLastQuestion} isTestingMode={isTestingMode}
         isTrainingMode={isTrainingMode} lastResult={lastResult}
         questionBody={questionBody} questionBodyRef={questionBodyRef}
-        questions={questions} readyAttempt={readyAttempt} readyQuestion={readyQuestion} resultDisplay={resultDisplay} resultSummary={rankResult}
+        questions={questions} readyAttempt={readyAttempt} readyQuestion={readyQuestion} resultDisplay={resultDisplay} resultSummary={rankResult} resultBanner={decor.arrival} rail={decor.rail} ground={decor.ground}
         reviewingSubmittedAttempt={reviewingSubmittedAttempt} saveIndicator={saveIndicator}
         submitFailed={submitFailed} submitted={submitted}
         submitting={submitting} handleRequestSubmit={handleRequestSubmit} handleReviewQuiz={handleReviewQuiz}

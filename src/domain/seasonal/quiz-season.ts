@@ -1,0 +1,17 @@
+import type { NoelTime } from "./noel-season";
+
+export type QuizStop = { number: number; slot: number; done: boolean };
+export type QuizJourney = { done: number; total: number; trainSlot: number; stops: QuizStop[] };
+
+/** The assignment's place on the Christmas line: as it stood, and as it stands once handed in. */
+export type QuizStation = { before: QuizJourney; after: QuizJourney; /** Not handed in yet: the hand-in moves the train. */ pending: boolean };
+
+/** Christmas decoration of the homework player. Presentational only; absent means the plain player. */
+export type QuizSeason = {
+  /** Student's given name, "" when unknown. */
+  name: string;
+  /** null: self-practice or not in the dashboard cache, so no stops and no numbers. */
+  station: QuizStation | null;
+};
+
+export type QuizSeasonScene = QuizSeason & { time: NoelTime };

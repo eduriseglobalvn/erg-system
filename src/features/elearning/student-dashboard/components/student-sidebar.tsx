@@ -114,24 +114,25 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   const HelpIcon = season ? NoelHelpIcon : HelpOutlineRoundedIcon;
   const SignOutIcon = season ? NoelSignOutIcon : LogoutRoundedIcon;
   const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>;
+  // XP now sits in the rank chip, so this row only carries the streak.
+  const streak = data.streakDays ? (
+    <Box sx={{ display: "flex", gap: 0.5, gridColumn: "1 / -1" }}>
+      <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconMd }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip>
+    </Box>
+  ) : null;
   const profile = (
-    <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={{ alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", flex: noelTime ? 1 : "none", gap: 1.25, mb: 0.75, minWidth: 0, mx: 0.25, p: noelTime ? 1 : 1.5, textAlign: "left", width: noelTime ? "auto" : "100%" }}>
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
+    <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={noelTime ? noelStudentSx.profile : { alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", flex: "none", gap: 1.25, mb: 0.75, minWidth: 0, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: noelTime ? 1 : 1.25 }}>
         {noelTime ? <NoelStudentAvatar tier={data.tier} time={noelTime}>{avatar}</NoelStudentAvatar> : <ErgTierFrame size={36} tier={data.tier}>{avatar}</ErgTierFrame>}
         <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap variant="subtitle2">{name}</Typography>
+          <Typography noWrap={!noelTime} sx={noelTime ? noelStudentSx.name : undefined} variant="subtitle2">{name}</Typography>
           <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
             {data.tier && data.rankLabel ? <ErgTierChip tier={data.tier}>{data.rankLabel}</ErgTierChip> : null}
             {data.className ? <Typography color="text.secondary" noWrap variant="caption">{/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`}</Typography> : null}
           </Box>
         </Box>
       </Box>
-      {/* XP now sits in the rank chip above, so this row only carries the streak. */}
-      {data.streakDays ? (
-        <Box sx={{ display: "flex", gap: 0.5 }}>
-          <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconMd }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip>
-        </Box>
-      ) : null}
+      {noelTime ? null : streak}
     </ButtonBase>
   );
   return (
@@ -146,7 +147,13 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
           {noelTime ? null : notificationSlot}
         </Box>
       )}
-      {noelTime ? <Box sx={{ alignItems: "center", display: "flex", gap: 0.25 }}>{profile}{notificationSlot}</Box> : profile}
+      {noelTime ? (
+        <Box data-design="sidebar-account" sx={noelStudentSx.account(noelTime)}>
+          {profile}
+          {notificationSlot}
+          {streak}
+        </Box>
+      ) : profile}
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
         <NavGroup activePage={activePage} items={classItems} label="Lớp của tôi" onPageChange={onPageChange} />

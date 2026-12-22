@@ -9,6 +9,12 @@ const LOOK = {
   evening: { paper: "linear-gradient(180deg, #0F4C5C 0%, #1B6F7A 62%, #2A8089 100%)", text: "#F4FBF8", muted: "#E3F4F3", line: "transparent", hover: "rgba(6, 45, 56, 0.34)", badge: "#6DBECB", badgeInk: "#0B2F38", duo: "#F6D58A", active: "radial-gradient(120% 160% at 18% 40%, #FFD98A, #F2B84B 70%)", activeText: "#2A1B0E", activeDuo: "#FFF6DD" },
 } as const;
 
+/** The picker's miniatures, painted in the colours the two looks really use. */
+export const noelSwatches = {
+  day: { color: { surfaceSubtle: "#BFE3E5", surface: LOOK.day.paper, border: LOOK.day.line, primary: LOOK.day.text, text: LOOK.day.text, textMuted: LOOK.day.muted, success: "#1C5F6C", danger: LOOK.day.badge } },
+  evening: { color: { surfaceSubtle: "#0F4C5C", surface: "#1B6F7A", border: "#2A8089", primary: "#F2B84B", text: LOOK.evening.text, textMuted: LOOK.evening.muted, success: LOOK.evening.badge, danger: LOOK.evening.duo } },
+} as const;
+
 /** Full-bleed art: the card has 10px side padding, 14px on top and 10px below. */
 const bleed = { mx: "-10px" } as const;
 const SHORT = "@media (max-height: 739px)";
@@ -34,9 +40,12 @@ export const noelStudentSx = {
       "@media (hover: hover)": {
         "& .MuiListItemButton-root:hover:not([aria-current]), & .MuiIconButton-root:hover": { backgroundColor: c.hover, color: c.text },
         "& .MuiListItemButton-root[aria-current='page']:hover": { background: c.active, color: c.activeText },
+        "& [data-design='sidebar-profile']:hover": { backgroundColor: c.hover },
       },
       "& .erg-student-badge": { backgroundColor: c.badge, color: c.badgeInk },
-      "& [data-design='sidebar-profile']": { backgroundColor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderColor: "transparent", color: c.text },
+      "& [data-design='sidebar-profile']": { backgroundColor: "transparent", color: c.text },
+      // Profile and bell sit side by side in one frame; a ring in the text colour reads on both looks.
+      "& [data-design='sidebar-account'] .MuiButtonBase-root.Mui-focusVisible": { outline: "2px solid currentColor", outlineOffset: "-2px" },
       "& .noel-account": time === "day"
         ? { borderColor: c.line }
         : { ...bleed, "--noel-duo": "#8CCBD0", bgcolor: "#F4FDFD", borderTop: 0, color: "#0B2F38", mb: "-10px", mt: 0, pb: 1.25, pl: 2.25, pr: 1.75, "& .MuiIconButton-root": { color: "#0B2F38" } },
@@ -48,6 +57,11 @@ export const noelStudentSx = {
       "& .noel-switcher .MuiButtonBase-root > .MuiSvgIcon-root": { color: c.text },
     } as const;
   },
+  /** One frame, as wide as the nav pills: profile and bell on the avatar row, streak on its own row. */
+  account: (time: NoelTime) => ({ alignItems: "center", bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: "14px", columnGap: 0.25, display: "grid", flexShrink: 0, gridTemplateColumns: "minmax(0, 1fr) auto", mb: 0.75, p: 0.5, rowGap: 0.75 }) as const,
+  profile: { border: 0, borderRadius: "10px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, p: 0.25, textAlign: "left" },
+  // Two lines before the ellipsis: a Vietnamese given name comes last and is the part to keep.
+  name: { display: "-webkit-box", overflow: "hidden", overflowWrap: "anywhere", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 },
   brand: (time: NoelTime) =>
     time === "day"
       ? ({ bgcolor: "#FFFDF7", border: "2px solid #0F4C5C", borderRadius: "10px", boxShadow: "0 3px 0 #E6DCC8", flex: 1, minWidth: 0, position: "relative", px: 1.25, py: 0.5 } as const)

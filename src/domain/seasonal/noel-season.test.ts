@@ -23,5 +23,9 @@ describe("noelTime", () => {
     expect([hour(5, 59), hour(6), hour(17, 59), hour(18)].map((date) => noelTime(date))).toEqual(["evening", "day", "day", "evening"]);
     expect(noelTime(hour(12), "evening")).toBe("evening");
     expect(noelTime(hour(23), "noon")).toBe("evening");
+    // Override, then the student's pick, then the clock; unknown values are ignored.
+    expect(noelTime(hour(12), null, "evening")).toBe("evening");
+    expect(noelTime(hour(12), "day", "evening")).toBe("day");
+    expect(noelTime(hour(23), null, "auto")).toBe("evening");
   });
 });

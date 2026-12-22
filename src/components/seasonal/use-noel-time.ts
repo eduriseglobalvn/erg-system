@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { activeNoelTime } from "@/domain/seasonal/noel-season";
+import { useNoelLook } from "@/themes/student-theme-store";
 
-/** Day or evening art, re-checked every minute and when the tab comes back. */
+// Re-checked every minute and when the tab comes back.
+function subscribe(check: () => void) {
+  const id = setInterval(check, 60_000);
+  document.addEventListener("visibilitychange", check);
+  return () => {
+    clearInterval(id);
+    document.removeEventListener("visibilitychange", check);
+  };
+}
+
+/** Day or evening art: the student's pick inside their portal, the clock everywhere else. */
 export function useNoelTime() {
-  const [time, setTime] = useState(activeNoelTime);
-  useEffect(() => {
-    const check = () => setTime(activeNoelTime());
-    const id = setInterval(check, 60_000);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, []);
-  return time;
+  const look = useNoelLook();
+  return useSyncExternalStore(subscribe, () => activeNoelTime(look));
 }

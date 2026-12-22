@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { QuizWelcomeMeta } from "@/components/quiz/quiz-welcome-screen";
 import type { LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { Attempt, QuizPackage } from "@/domain/quiz/types";
+import type { QuizSeason } from "@/domain/seasonal/quiz-season";
 
 export type PlayerShellProps = {
   assignmentId?: string;
@@ -19,6 +20,8 @@ export type PlayerShellProps = {
   practicePart?: { part: number; questionIds: readonly string[] };
   runtimePortal?: QuizRuntimePortal;
   welcomeMeta?: QuizWelcomeMeta;
+  /** Christmas decoration, set only by the student portal for homework and self-practice; absent means the plain player. */
+  season?: QuizSeason;
   /** Web top bar back button ("Bài tập" / "Thoát"); without it the player goes back in history. */
   onExit?: () => void;
   /** Portable exams: opaque account id (class + student code) used as the attempt scope. */

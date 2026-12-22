@@ -96,7 +96,7 @@ export function TopMenuShell({
           todoCount={todoCount} unreadCount={unreadAnnouncementCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>
-              <IconButton aria-label={copy.notificationTitle} onClick={(e) => onNotificationOpen(e.currentTarget)} sx={{ color: "text.secondary", flexShrink: 0, height: 36, mr: noelTime ? 0.5 : 0, width: 36 }}>
+              <IconButton aria-label={copy.notificationTitle} onClick={(e) => onNotificationOpen(e.currentTarget)} sx={{ color: "text.secondary", flexShrink: 0, height: 36, width: 36 }}>
                 <Badge badgeContent={totalUnread} color="error" slotProps={{ badge: { className: "erg-student-badge" } }}><BellIcon /></Badge>
               </IconButton>
             </Tooltip>

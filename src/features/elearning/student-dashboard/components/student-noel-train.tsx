@@ -3,6 +3,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
+import { NoelScenePicture } from "@/components/seasonal/noel-scene-picture";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { nameWithoutTags } from "@/domain/formatters/format-initials";
@@ -17,8 +18,6 @@ import { noelTrainSx as s } from "@/themes/erg-seasonal-noel-train";
 
 const TOOT_MS = 1700;
 const ART = "/seasonal/noel/";
-// Evening sky sparkles, in percent of the picture.
-const STARS = [[8, 30], [43, 11], [58, 6], [73, 18]] as const;
 
 function greeting(name: string) {
   const given = nameWithoutTags(name).split(" ").pop();
@@ -88,13 +87,7 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
     <Box aria-label="Chuyến tàu Noel" component="section" data-testid="noel-train" sx={s.card}>
       <Box sx={s.view(mobile, time)}>
         <Box sx={s.world(mobile, slot)}>
-          <Box alt="" component="img" height={360} src={`${ART}train-scene${time === "evening" ? "-evening" : ""}.svg`} sx={s.art} width={1120} />
-          {time === "evening" ? (
-            <>
-              <Box alt="" component="img" src={`${ART}train-glow.svg`} sx={s.glow} />
-              {STARS.map(([x, y], i) => <Box aria-hidden key={x} sx={s.star(x, y, i)} />)}
-            </>
-          ) : null}
+          <NoelScenePicture time={time} />
           {arrived ? <Box alt="" component="img" src={`${ART}train-lit.svg`} sx={s.lit} /> : null}
           {mobile ? null : (
             <>

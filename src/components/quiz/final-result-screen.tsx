@@ -33,6 +33,8 @@ export type FinalResultScreenProps = {
   extraActions?: ReactNode;
   /** Under the score (e.g. the rank XP this hand-in earned). */
   summary?: ReactNode;
+  /** Christmas picture after the score; never drawn while the result is locked. */
+  banner?: ReactNode;
 };
 
 /** Kiểm tra: the server holds the score and answers back until resultsAvailableAt (or sends no score at all). */
@@ -67,7 +69,7 @@ export function FinalResultScreen(props: FinalResultScreenProps) {
   return isResultLocked(props.attempt) ? <LockedResult {...props} /> : <ScoredResult {...props} />;
 }
 
-function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQuestion, onRetry, onBackToList, extraActions, summary }: FinalResultScreenProps) {
+function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQuestion, onRetry, onBackToList, extraActions, summary, banner }: FinalResultScreenProps) {
   const percent = attempt.percent ?? 0;
   // Same classification as the review screen, so counts match "Sai · n" / "Bỏ trống · n" there.
   const results = toQuestionResults(questions, attempt);
@@ -107,6 +109,7 @@ function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQue
       </Box>
 
       {summary}
+      {banner}
 
       {gradable ? (
       <Box component="ol" aria-label="Kết quả từng câu" sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", listStyle: "none", m: 0, p: 0 }}>
