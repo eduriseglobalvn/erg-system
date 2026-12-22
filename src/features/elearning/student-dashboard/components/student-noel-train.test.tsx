@@ -22,7 +22,7 @@ describe("StudentNoelTrain", () => {
     const back = render(view(all, []));
     expect(lit()).toBe(2);
     // Nothing is called "next" while the train still shows the old count.
-    expect(screen.queryByText(/^Ga tiếp theo|Bài tiếp theo/)).toBeNull();
+    expect(screen.queryByText(/^Ga tiếp:/)).toBeNull();
     act(() => vi.advanceTimersByTime(500));
     expect(lit()).toBe(3);
     act(() => vi.advanceTimersByTime(1600));
@@ -39,13 +39,15 @@ describe("StudentNoelTrain", () => {
   it("shows the student's own progress and a stop's assignment when tapped", () => {
     render(<StudentNoelTrain accountId="s1" completed={handedIn} name="Trần Minh Anh" open={[item("c")]} state="ready" />);
     expect(screen.getByText("Giáng sinh ấm áp nhé, Anh!")).toBeTruthy();
-    expect(screen.getByText("Mỗi ga là một bài tập. Bạn đã nộp 2 trong 3 bài.")).toBeTruthy();
-    expect(screen.getByText("Ga tiếp theo: Bài c (hạn mai)")).toBeTruthy();
+    expect(screen.getByText("Đã nộp 2/3 bài.")).toBeTruthy();
+    expect(screen.getByText("Ga tiếp: Bài c (hạn mai)")).toBeTruthy();
     // Handed-in lamps carry a check mark instead of their number.
     expect(screen.getByRole("button", { name: /^Ga 1:/ }).querySelector("svg")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Ga Noel: Bài c/ }).textContent).toBe("3Bài tiếp theo");
+    expect(screen.getByRole("button", { name: /^Ga Noel: Bài c/ }).textContent).toBe("3");
     fireEvent.click(screen.getByRole("button", { name: /^Ga Noel: Bài c/ }));
-    expect(screen.getByText("Ga Noel · Bài c · Hạn mai")).toBeTruthy();
+    expect(screen.getByText("Bài c · Hạn mai")).toBeTruthy();
+    // The picked stop takes over the whole line, so it is not cut off behind the progress count.
+    expect(screen.queryByText("Đã nộp 2/3 bài.")).toBeNull();
   });
 
   it("shows no count and no stops while loading or after an error", () => {

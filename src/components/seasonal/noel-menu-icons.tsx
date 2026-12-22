@@ -1,5 +1,7 @@
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 
+import { activeNoelPhase, isStaffPath } from "@/domain/seasonal/noel-season";
+
 import { NoelIcon, type NoelIconName } from "./noel-icons";
 
 const BY_LABEL: Record<string, NoelIconName> = {
@@ -31,7 +33,44 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Quyền & nhật ký": "lock",
   "Tích hợp": "plug",
   "Hướng dẫn": "star",
+  // Entries of the phone function sheets.
+  "Danh sách hoạt động": "pencil",
+  "Điểm danh": "clipboard",
+  "Đơn từ": "note",
+  "Công của tôi": "clipboard",
+  "Danh sách trường": "globe",
+  "Giáo viên phụ trách": "mug",
+  "Người học theo khối/lớp": "ginger",
+  "Giám sát đào tạo": "chart",
+  "Bảng điểm lớp": "ribbon",
+  "Kiểm tra & câu hỏi": "tag",
+  "Nhật ký hoạt động": "clock",
+  "Cấu trúc môn học": "books",
+  "Ngân hàng bài tập": "pencil",
+  "Tài khoản nhân sự": "ginger",
+  "Nhật ký truy cập": "clock",
+  "Hôm nay": "clock",
+  "Bảng công": "clipboard",
+  "Công tiết dạy": "books",
+  "Duyệt đơn": "note",
+  "Cấu hình chấm công": "clock",
+  "Vai trò & quyền": "lock",
+  "Nhật ký hệ thống": "clock",
+  "Chuẩn học liệu": "books",
+  "Kết nối hệ thống ngoài": "plug",
 };
+
+/** Dock tabs whose label means something else than in the menus. */
+const IN_DOCK: Record<string, NoelIconName> = { "Hôm nay": "home", "Lịch": "calendar", "Học tập": "pencil", "Trường học": "globe" };
+
+/** Whether this staff page is decorated; the same rule as the desktop sidebar. */
+export const isNoelStaff = () => isStaffPath(window.location.pathname) && activeNoelPhase() !== null;
+
+/** Christmas icon of a phone dock tab or sheet tile; undefined keeps the default. */
+export function noelMobileIcon(label: string, dock = false) {
+  const name = (dock ? IN_DOCK[label] : undefined) ?? BY_LABEL[label];
+  return name ? <NoelIcon name={name} size={24} /> : undefined;
+}
 
 /** Top-level staff menu rows swap their default icon for a Christmas one; rows without a match keep theirs. */
 export function withNoelIcons(groups: MenuGroup[]): MenuGroup[] {

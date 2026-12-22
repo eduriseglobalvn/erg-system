@@ -5,11 +5,12 @@ import Typography from "@mui/material/Typography";
 import type { NoelPhase } from "@/domain/seasonal/noel-season";
 import { noel } from "@/themes/erg-seasonal-noel";
 import { noelScene, noelSceneSx as s } from "@/themes/erg-seasonal-noel-scene";
-import { BULBS, DAYS, ORNAMENT_SPOTS, SCENE_W, TALKERS, TREE, WISH, WISH_AT, pctX, pctY } from "./noel-scene-data";
+import { BULBS, DAYS, ORNAMENT_SPOTS, TALKERS, TREE, WISH, WISH_X, pctX, pctY } from "./noel-scene-data";
 import { useNoelSky } from "./use-noel-sky";
 
-type Say = { text: string; x: number; y: number; id: number };
 const ORNAMENT_GAP_MS = 250;
+/** Art x of the phone confetti; the desktop spot is cropped off a phone banner. */
+const PHONE_BURST_X = 600;
 
 /** Seconds left until 25/12 of this year (0 once it has passed). */
 function secondsToNoel(now: Date) {
@@ -40,10 +41,10 @@ function Hotspot({ x, y, w, h, label, onClick, sx, children }: { x: number; y: n
   );
 }
 
-/** Interactive winter-sunset scene for the admin home: advent tags, a tree to decorate, characters that talk. Every action is capped, so spamming is harmless. */
-export function NoelScene({ phase, note }: { phase: NoelPhase; note?: string }) {
+/** Compact winter-sunset banner for the staff home: advent tags, a tree to decorate, characters that talk; a phone gets one gift button. Every action is capped, so spamming is harmless. */
+export function NoelScene({ phase }: { phase: NoelPhase }) {
   const { canvas, burst } = useNoelSky();
-  const [say, setSay] = useState<Say | null>(null);
+  const [say, setSay] = useState<{ text: string } | null>(null);
   const [opened, setOpened] = useState<number[]>([]);
   const [shaking, setShaking] = useState<number | null>(null);
   const [ornaments, setOrnaments] = useState(0);
@@ -57,36 +58,39 @@ export function NoelScene({ phase, note }: { phase: NoelPhase; note?: string }) 
     return () => clearTimeout(id);
   }, [say]);
 
-  const speak = (text: string, x: number, y: number) => setSay((prev) => ({ text, id: (prev?.id ?? 0) + 1, x: Math.min(Math.max(x, 160), SCENE_W - 160), y }));
+  // A new object each time, so repeating a line restarts its 2.6s.
+  const speak = (text: string) => setSay({ text });
 
-  const onTag = (day: number) => {
+  const onTag = (day: number, burstX = WISH_X) => {
     if (day > lastOpen) {
-      speak(`Ô này mở được ngày ${day}/12.`, WISH_AT.x, WISH_AT.y);
+      speak(`Ô này mở được ngày ${day}/12.`);
       setShaking(day);
       return;
     }
     if (!opened.includes(day)) {
       setOpened((list) => [...list, day]);
-      burst(WISH_AT.x, 240, 40);
+      burst(burstX, 240, 40);
     }
-    speak(WISH, WISH_AT.x, WISH_AT.y);
+    speak(WISH);
   };
 
   const onTree = (e: MouseEvent<HTMLElement>) => {
     const at = e.timeStamp;
     if (at - lastOrnament.current < ORNAMENT_GAP_MS) return;
     lastOrnament.current = at;
-    if (ornaments >= ORNAMENT_SPOTS.length) return speak("Cây đã đầy rồi, đẹp quá!", TREE.topX, TREE.topY);
+    if (ornaments >= ORNAMENT_SPOTS.length) return speak("Cây đã đầy rồi, đẹp quá!");
     setOrnaments(ornaments + 1);
     if (ornaments + 1 === ORNAMENT_SPOTS.length) {
       burst(TREE.topX, TREE.topY + 30, 80);
-      speak("Cây thông hoàn thành!", TREE.topX, TREE.topY);
+      speak("Cây thông hoàn thành!");
     }
   };
 
   return (
     <Box component="section" data-testid="noel-scene" sx={s.root}>
       <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
+      {/* The art is pinned right; mirrored copies of its empty left side carry the sky across a wide banner. */}
+      {Array.from({ length: 5 }, (_, i) => <Box aria-hidden key={i} sx={s.tile(i)}><img alt="" src={noel.scene} /></Box>)}
       <Box sx={s.stage}>
         <Box alt="Hoàng hôn mùa đông: trường học, các bạn nhỏ và cây thông Noel" component="img" src={noel.scene} sx={s.art} />
         <Box aria-hidden component="canvas" ref={canvas} sx={s.canvas} />
@@ -94,14 +98,15 @@ export function NoelScene({ phase, note }: { phase: NoelPhase; note?: string }) 
         <Hotspot h={TREE.h} label="Treo quả châu lên cây thông" onClick={onTree} w={TREE.w} x={TREE.x} y={TREE.y} />
         {ORNAMENT_SPOTS.slice(0, ornaments).map(([x, y], i) => <Box aria-hidden data-testid="noel-ornament" key={x} sx={{ ...s.ornament, bgcolor: noelScene.ornaments[i % noelScene.ornaments.length], left: pctX(x), top: pctY(y) }} />)}
         {TALKERS.map((t) => (
-          <Hotspot h={t.h} key={t.name} label={t.name} onClick={() => { speak(t.line, t.x + t.w / 2, t.y - 4); if (t.burst) burst(t.x + t.w / 2, t.y + t.h / 2, 28); }} w={t.w} x={t.x} y={t.y} />
+          <Hotspot h={t.h} key={t.name} label={t.name} onClick={() => { speak(t.line); if (t.burst) burst(t.x + t.w / 2, t.y + t.h / 2, 28); }} w={t.w} x={t.x} y={t.y} />
         ))}
-        {say ? <Box key={say.id} role="status" sx={{ ...s.bubble, left: pctX(say.x), top: pctY(say.y) }}>{say.text}</Box> : null}
       </Box>
       <Box sx={s.words}>
-        <Typography component="h2" sx={s.title}>{phase === "day" ? "Giáng sinh an lành!" : "Noel vui nhé, thầy cô!"}</Typography>
-        <Typography sx={s.lead}>{note ?? "Mở từng ô quà theo ngày, chạm cây thông để treo châu."}</Typography>
-        <Box sx={s.tags}>
+        <Typography component="h2" sx={s.title}>
+          <Box component="span" sx={s.wide}>{phase === "day" ? "Giáng sinh an lành!" : "Noel vui nhé, thầy cô!"}</Box>
+          <Box component="span" sx={s.narrow}>{phase === "day" ? "Giáng sinh an lành!" : "Noel vui nhé!"}</Box>
+        </Typography>
+        <Box sx={s.row}>
           {DAYS.map((day) => (
             <Box
               aria-label={`Ô quà ngày ${day} tháng 12`}
@@ -115,10 +120,16 @@ export function NoelScene({ phase, note }: { phase: NoelPhase; note?: string }) 
               {day}
             </Box>
           ))}
+          <Box sx={s.line}>
+            <span role="status">{say?.text}</span>
+            {!say && phase === "countdown" ? (
+              <span role="timer">Còn <b>{Math.floor(left / 86400)} ngày {Math.floor((left % 86400) / 3600)} giờ</b> nữa là Noel</span>
+            ) : null}
+          </Box>
         </Box>
-        {phase === "countdown" ? (
-          <Box role="timer" sx={s.leftDays}>Còn <b>{Math.floor(left / 86400)} ngày {Math.floor((left % 86400) / 3600)} giờ</b> nữa là Noel</Box>
-        ) : null}
+        <Box component="button" onClick={() => onTag(lastOpen, PHONE_BURST_X)} sx={s.pill} type="button">
+          <span>{opened.includes(lastOpen) ? "Chúc một ngày dạy vui!" : `Mở quà ${lastOpen}/12`}</span>
+        </Box>
       </Box>
     </Box>
   );

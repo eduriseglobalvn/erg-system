@@ -48,7 +48,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           Không tải được danh sách trường.
         </Alert>
       ) : null}
-      {noelNow ? <NoelScene note={summary.tasks.find((task) => task.id === "unplaced")?.title} phase={noelNow} /> : null}
+      {noelNow ? <NoelScene phase={noelNow} /> : null}
       {noelNow ? <NoelKpiStrip items={kpiItems(summary).map(({ note, ...item }) => ({ ...item, hint: note }))} loading={loading} /> : <KpiStrip loading={loading} summary={summary} />}
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools

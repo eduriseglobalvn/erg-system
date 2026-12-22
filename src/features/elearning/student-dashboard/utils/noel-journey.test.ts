@@ -47,7 +47,7 @@ describe("noelJourney", () => {
 it("writes the caption for each state", () => {
   const item = (id: string, extra: object = {}) => ({ id, title: `Bài ${id}`, ...extra }) as StudentDashboardAssignment;
   const at = (done: StudentDashboardAssignment[], open: StudentDashboardAssignment[]) => journeyCaption(noelJourney(done, open), "ready");
-  expect(at([item("a")], [item("b", { dueLabel: "Quá hạn 1 ngày" })])).toEqual({ title: "Mỗi ga là một bài tập. Bạn đã nộp 1 trong 2 bài.", detail: "Ga tiếp theo: Bài b (quá hạn 1 ngày)" });
+  expect(at([item("a")], [item("b", { dueLabel: "Quá hạn 1 ngày" })])).toEqual({ title: "Đã nộp 1/2 bài.", detail: "Ga tiếp: Bài b (quá hạn 1 ngày)" });
   expect(at([item("a")], []).title).toContain("đã tới Ga Noel");
   expect(at([], []).title).toContain("Chưa có bài");
   expect(journeyCaption(noelJourney([], []), "loading").title).toContain("đang trên đường tới");

@@ -7,8 +7,8 @@ export const BULBS: ReadonlyArray<readonly [number, number]> = [[813, 266], [880
 
 /** The advent tags: tag `day` opens from that date. */
 export const DAYS = [22, 23, 24, 25] as const;
-export const WISH = "Chúc cô một ngày dạy thật vui!";
-export const WISH_AT = { x: 330, y: 70 } as const;
+export const WISH = "Chúc thầy cô một ngày dạy thật vui!";
+export const WISH_X = 330;
 
 export const ORNAMENT_SPOTS: ReadonlyArray<readonly [number, number]> = [[1448, 144], [1432, 177], [1468, 209], [1409, 231], [1482, 260], [1424, 281], [1462, 303], [1398, 317], [1494, 320], [1444, 241], [1438, 337], [1385, 330]];
 export const TREE = { x: 1360, y: 95, w: 200, h: 285, topX: 1450, topY: 90 } as const;

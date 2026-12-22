@@ -15,5 +15,15 @@ export const noelSidebarSx = {
   "& .erg-nav-bottom": { backgroundImage: "url(/seasonal/noel/pines.svg), url(/seasonal/noel/hills.svg)", backgroundPosition: "right 18px top 0, 0 0", backgroundRepeat: "no-repeat", backgroundSize: "58px 46px, 100% 100%", pt: "46px" },
 } as const;
 
+/** Phone dock of the staff shells: spruce icons, a berry active pill. */
+export const noelDockSx = {
+  "& > button": { color: noel.spruce },
+  "& > button[data-selected]": { bgcolor: noel.berry, color: noel.white, "& .MuiTypography-root": { color: noel.white }, "@media (hover: hover)": { "&:hover": { bgcolor: noel.berryDark } } },
+  "& .erg-dock-avatar": { bgcolor: noel.skyMid, color: noel.berryDark },
+} as const;
+
+/** Icon square and count badge of the phone function sheets. */
+export const noelTileSx = { badge: { bgcolor: noel.berry, color: noel.white }, icon: { bgcolor: noel.skyMid, color: noel.spruce } } as const;
+
 /** Hand-lettered greeting above the account card. */
 export const noelWishSx = { color: noel.plum, fontFamily: noel.script, fontSize: 20, fontWeight: 700, left: 20, lineHeight: 1.1, position: "absolute", top: 18, transform: "rotate(-3deg)" } as const;

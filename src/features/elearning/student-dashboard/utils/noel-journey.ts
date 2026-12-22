@@ -45,7 +45,7 @@ export function journeyAt(journey: NoelJourney, done: number): NoelJourney {
 
 const lowerFirst = (text: string) => text.charAt(0).toLocaleLowerCase("vi") + text.slice(1);
 
-/** The two lines under the picture. */
+/** The progress line written on the picture: a bold title, then the detail. */
 export function journeyCaption(journey: NoelJourney, state: "ready" | "loading" | "failed"): { title: string; detail: string } {
   if (state === "loading") return { title: "Đoàn tàu Noel đang trên đường tới.", detail: "" };
   if (state === "failed") return { title: "Chưa tải được bài tập. Đoàn tàu đang đợi ở ga.", detail: "" };
@@ -54,5 +54,5 @@ export function journeyCaption(journey: NoelJourney, state: "ready" | "loading" 
   if (done === total) return { title: `Cả ${total} ga đã sáng đèn. Đoàn tàu đã tới Ga Noel!`, detail: "Bạn đã nộp hết bài. Nghỉ Giáng sinh vui nhé!" };
   const next = stops.find((stop) => !stop.done)?.assignment;
   const due = next?.dueLabel ? ` (${lowerFirst(next.dueLabel)})` : "";
-  return { title: `Mỗi ga là một bài tập. Bạn đã nộp ${done} trong ${total} bài.`, detail: next ? `Ga tiếp theo: ${next.title}${due}` : "" };
+  return { title: `Đã nộp ${done}/${total} bài.`, detail: next ? `Ga tiếp: ${next.title}${due}` : "" };
 }

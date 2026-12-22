@@ -7,11 +7,13 @@ const ART = "/seasonal/noel/";
 // Evening sky sparkles, in percent of the picture.
 const STARS = [[8, 30], [43, 11], [58, 6], [73, 18]] as const;
 
+export const noelSceneSrc = (time: NoelTime) => `${ART}train-scene${time === "evening" ? "-evening" : ""}.svg`;
+
 /** The station-line picture (1120 x 360) with its evening lamplight and sparkles. */
 export function NoelScenePicture({ time }: { time: NoelTime }) {
   return (
     <>
-      <Box alt="" component="img" height={360} src={`${ART}train-scene${time === "evening" ? "-evening" : ""}.svg`} sx={s.art} width={1120} />
+      <Box alt="" component="img" height={360} src={noelSceneSrc(time)} sx={s.art} width={1120} />
       {time === "evening" ? (
         <>
           <Box alt="" component="img" src={`${ART}train-glow.svg`} sx={s.glow} />

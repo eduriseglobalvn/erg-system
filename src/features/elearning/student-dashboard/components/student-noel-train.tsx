@@ -3,7 +3,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
-import { NoelScenePicture } from "@/components/seasonal/noel-scene-picture";
+import { NoelScenePicture, noelSceneSrc } from "@/components/seasonal/noel-scene-picture";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { nameWithoutTags } from "@/domain/formatters/format-initials";
@@ -75,26 +75,30 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
       data-done={stop.done}
       key={stop.assignment.id}
       onClick={() => setSelectedId(stop.assignment.id)}
-      sx={mobile ? s.rowStop(stop.done, stop === selected, stop === next) : s.lamp(stop.slot, stop.done, stop === selected, stop === next)}
+      sx={mobile ? s.rowStop(stop.done, stop === selected, stop === next) : s.homeLamp(stop.slot, stop.done, stop === selected, stop === next)}
       type="button"
     >
       <span>{stop.done ? <NoelCheckIcon fontSize="small" /> : stop.number}</span>
-      {!mobile && !progress.waiting && stop === next ? <Box aria-hidden component="em" sx={s.sign}>Bài tiếp theo</Box> : null}
     </Box>
   ));
+
+  const words = (
+    <Box aria-live="polite" sx={mobile ? s.captionPhone : s.caption}>
+      <Typography component="span" variant="subtitle2">{selected ? `${stationName(selected.number)}.` : caption.title}</Typography>{" "}
+      <Typography component="span" variant={mobile ? "caption" : "body2"}>
+        {selected ? `${selected.assignment.title} · ${status(selected)}` : progress.waiting ? "" : caption.detail}
+      </Typography>
+    </Box>
+  );
 
   return (
     <Box aria-label="Chuyến tàu Noel" component="section" data-testid="noel-train" sx={s.card}>
       <Box sx={s.view(mobile, time)}>
+        {/* Mirrored copies of the picture's left half carry it across a banner wider than the art. */}
+        {Array.from({ length: 4 }, (_, i) => <Box aria-hidden key={i} sx={s.tile(mobile, i)}><img alt="" src={noelSceneSrc(time)} /></Box>)}
         <Box sx={s.world(mobile, slot)}>
           <NoelScenePicture time={time} />
           {arrived ? <Box alt="" component="img" src={`${ART}train-lit.svg`} sx={s.lit} /> : null}
-          {mobile ? null : (
-            <>
-              <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
-              <Box sx={s.greeting(time)}>{greeting(name)}</Box>
-            </>
-          )}
           <Box sx={s.train(slot, progress.rolling)}>
             <Box aria-label="Kéo còi đoàn tàu" component="button" onClick={() => setTooting(true)} sx={s.trainButton(progress.waiting || progress.rolling)} type="button">
               <Box component="span" sx={s.body(tooting)}>
@@ -110,14 +114,16 @@ export function StudentNoelTrain({ accountId, completed, open, mobile = false, n
             {Array.from({ length: 10 }, (_, i) => <Box key={i} sx={s.stormFlake(i)} />)}
           </Box>
         ) : null}
+        {mobile ? null : (
+          <Box sx={s.words(time)}>
+            <link href={noel.scriptHref} precedence="default" rel="stylesheet" />
+            <Box sx={s.greeting}>{greeting(name)}</Box>
+            {words}
+          </Box>
+        )}
       </Box>
       {mobile && stopButtons.length ? <Box sx={s.row}>{stopButtons}</Box> : null}
-      <Box aria-live="polite" sx={s.caption}>
-        <Typography variant="subtitle2">{caption.title}</Typography>
-        <Typography color="text.secondary" variant={mobile ? "caption" : "body2"}>
-          {selected ? `${stationName(selected.number)} · ${selected.assignment.title} · ${status(selected)}` : progress.waiting ? "" : caption.detail}
-        </Typography>
-      </Box>
+      {mobile ? words : null}
     </Box>
   );
 }
