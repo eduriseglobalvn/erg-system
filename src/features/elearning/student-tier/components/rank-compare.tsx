@@ -40,7 +40,7 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
   const classMe = klass.data?.me;
   const left = tiersBeforeMaster(me.tierKey);
   return (
-    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: t.color.divider, borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
+    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, borderColor: t.color.divider, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
       {classId ? (
         <CompareCard
           title={`Trong lớp ${className ?? ""}`.trim()}
