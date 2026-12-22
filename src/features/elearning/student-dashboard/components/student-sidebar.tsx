@@ -74,7 +74,7 @@ function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; ico
 }
 
 /** Student sidebar body (spec 7.0): brand, tier profile card, grouped nav, streak reminder, account row. */
-export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, messageUnreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn, hasSwitcher = false }: {
+export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, messageUnreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
   /** Bell button: the web design has no top bar, so the notification entry sits in the brand row. */
   notificationSlot?: ReactNode;
   activePage: StudentPageKey;
@@ -97,8 +97,6 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   onPageChange: (page: StudentPageKey) => void;
   onSignOut: () => void;
   signedIn: boolean;
-  /** The workspace switcher sits above; at Christmas it is the nameplate, so no second one is drawn. */
-  hasSwitcher?: boolean;
 }) {
   const study: Item[] = [
     { key: "overview", label: "Tổng quan" },
@@ -125,10 +123,11 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   const rankLine = data.tier || classLabel ? (
     <Typography color="text.secondary" component="p" variant="caption">
       {data.tier ? <Box component="span" sx={{ color: noelTime === "evening" ? "inherit" : data.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{tierName}</Box> : null}
-      {data.tier && classLabel ? " · " : null}
+      {data.tier && classLabel ? (noelTime ? <br /> : " · ") : null}
       {classLabel}
     </Typography>
   ) : null;
+  const crest = data.challenger ? "td" : data.grandmaster ? "dct" : data.tier;
   const streak = data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconSm }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null;
   const brandText = (
     <>
@@ -141,7 +140,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   return (
     <>
       {noelTime ? (
-        <NoelSidebarAccount avatar={avatar} brandText={hasSwitcher ? null : brandText} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={data.tier} time={noelTime} />
+        <NoelSidebarAccount avatar={avatar} division={data.division} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={crest} time={noelTime} />
       ) : (
         <>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
@@ -152,7 +151,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
             {notificationSlot}
           </Box>
           <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={openProfile} sx={{ alignItems: "center", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "flex", gap: "10px", mb: 0.75, mx: 0.25, p: "8px 12px 8px 8px", textAlign: "left", width: "100%" }}>
-            {data.tier ? <ErgTierCrest division={data.division} tier={data.challenger ? "td" : data.grandmaster ? "dct" : data.tier}>{avatar}</ErgTierCrest> : avatar}
+            {crest ? <ErgTierCrest division={data.division} tier={crest}>{avatar}</ErgTierCrest> : avatar}
             <Box sx={{ alignItems: "flex-start", display: "flex", flex: 1, flexDirection: "column", gap: 0.25, minWidth: 0 }}>
               <Typography sx={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden", wordBreak: "break-word" }} variant="subtitle2">{name}</Typography>
               {rankLine}

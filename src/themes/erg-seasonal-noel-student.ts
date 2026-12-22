@@ -58,15 +58,14 @@ export const noelStudentSx = {
       "& .noel-switcher .MuiButtonBase-root > .MuiSvgIcon-root": { color: c.text },
     } as const;
   },
-  /** One frame, as wide as the nav pills: profile and bell on the avatar row, streak on its own row. */
-  account: (time: NoelTime) => ({ alignItems: "center", bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: `${t.radius.card}px`, columnGap: 0.25, display: "grid", flexShrink: 0, gridTemplateColumns: "minmax(0, 1fr) auto", mb: 0.75, p: 0.5, rowGap: 0.75 }) as const,
-  profile: { border: 0, borderRadius: `${t.radius.control}px`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, p: 0.25, textAlign: "left" },
-  // Two lines before the ellipsis: a Vietnamese given name comes last and is the part to keep.
-  name: { display: "-webkit-box", overflow: "hidden", overflowWrap: "anywhere", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 },
-  brand: (time: NoelTime) =>
-    time === "day"
-      ? ({ bgcolor: "#FFFDF7", border: "2px solid #0F4C5C", borderRadius: `${t.radius.control}px`, boxShadow: "0 3px 0 #E6DCC8", flex: 1, minWidth: 0, position: "relative", px: 1.25, py: 0.5 } as const)
-      : ({ flex: 1, minWidth: 0, position: "relative", px: 1.25 } as const),
+  /** One frame, as wide as the nav pills. `relative` keeps it above the sky art it slides under. */
+  account: (time: NoelTime) => ({ bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: `${t.radius.card}px`, flexShrink: 0, mb: 0.75, p: 0.5, position: "relative" }) as const,
+  /** Streak on the left; the bell floats over the right end. */
+  topRow: { alignItems: "center", display: "flex", height: 34, pr: "36px" },
+  bell: { position: "absolute", right: 4, top: 4 },
+  profile: { border: 0, borderRadius: `${t.radius.control}px`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, p: 0.25, textAlign: "left", width: "100%" },
+  // Three lines before the ellipsis, beside the 108px rank crest: a Vietnamese given name comes last and is the part to keep.
+  name: { display: "-webkit-box", overflow: "hidden", overflowWrap: "anywhere", WebkitBoxOrient: "vertical", WebkitLineClamp: 3 },
   head: { ...bleed, flexShrink: 0, height: 92, mb: "-4px", mt: "-14px", overflow: "hidden", position: "relative", [SHORT]: { height: 58 } },
   sky: { ...bleed, flexShrink: 0, height: 56, mb: "-20px", mt: "-14px", overflow: "hidden", pointerEvents: "none", position: "relative" },
   cover: { display: "block", height: "100%", objectFit: "cover", objectPosition: "bottom", width: "100%" },
@@ -75,6 +74,7 @@ export const noelStudentSx = {
   hills: { ...bleed, display: "block", flexShrink: 0, height: 84, maxWidth: "none", mb: "-1px", mt: -1, width: "calc(100% + 20px)", [SHORT]: { display: "none" } },
   /** The low snow edge that stands in for the foot art on short windows. */
   edge: (time: NoelTime) => ({ ...bleed, display: "none", flexShrink: 0, maxWidth: "none", mb: time === "day" ? "-10px" : "-1px", width: "calc(100% + 20px)", [SHORT]: { display: "block" }, [TINY]: { display: "none" } }) as const,
-  tierCap: { inset: 0, pointerEvents: "none", position: "absolute", transform: "translate(-6px, -5px) rotate(-18deg) scale(0.6)", transformOrigin: "50% 0", zIndex: 2 },
+  /** Over the crest's 36px avatar and its ring. */
+  tierCap: { height: 42, left: 17, top: 17, width: 42, pointerEvents: "none", position: "absolute", transform: "translate(-6px, -5px) rotate(-18deg) scale(0.6)", transformOrigin: "50% 0", zIndex: 2 },
   avatar: (lamp: boolean) => ({ flexShrink: 0, height: 56, position: "relative", width: 52, "& > img": { display: "block", height: "100%", width: "100%" }, "& > .MuiAvatar-root": { bgcolor: "transparent", color: lamp ? "#0B333E" : noel.white, height: 34, left: "50%", ml: "-17px", position: "absolute", top: lamp ? 10 : 11, width: 34 } }) as const,
 } as const;
