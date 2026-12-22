@@ -6,7 +6,7 @@ import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbM
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
 import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
-import { landingLedge, launchMeters, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { landingLedge, launchMeters, repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMate, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 
@@ -19,8 +19,8 @@ export type ClimbEvents = {
   onReady: () => void;
   onHeight: (meters: number) => void;
   onFinish: (seconds: number) => void;
-  /** The climb is on hold until `finishRound` is called with the number of right answers. */
-  onRound: (kind: RoundKind) => void;
+  /** The climb is on hold until `finishRound` is called with the number of right answers. `again`: the same round once more, none was right. */
+  onRound: (kind: RoundKind, again?: boolean) => void;
   /** Seconds until the next QUICK round while it is announced, otherwise null. */
   onQuickIn: (seconds: number | null) => void;
   onHearts: (hearts: number, shield: boolean) => void;
@@ -41,6 +41,8 @@ export type ClimbResume = {
   hearts: number;
   /** The round that was open. */
   round?: RoundKind;
+  /** That round was answered without one right answer. */
+  again?: boolean;
   /** Right answers of opening questions that were answered but not paid out yet. */
   opening?: number;
 };
@@ -96,6 +98,8 @@ export class ClimbScene extends Phaser.Scene {
   private landPose = 0;
   private round: RoundKind | null = null;
   private flight: Flight | null = null;
+  /** The open round is being repeated: roped mates go on without this player. */
+  private again = false;
   private hearts: number = ROUND.hearts;
   private shield = false;
   /** Seconds in which nothing hurts. */
@@ -274,7 +278,7 @@ export class ClimbScene extends Phaser.Scene {
     this.viewX = this.targetViewX();
     this.draw(0);
     if (this.rope && board) this.boardingSince = this.clock;
-    if (resume?.round) this.openRound(resume.round);
+    if (resume?.round) this.openRound(resume.round, resume.again);
     else if (resume?.opening !== undefined) this.launch(resume.opening);
     else if (!resume && this.boardingSince === null) this.openRound("START");
   }
@@ -304,10 +308,17 @@ export class ClimbScene extends Phaser.Scene {
     return this.carrier || this.idle > IDLE_SECONDS ? "idle" : "climbing";
   }
 
-  /** Pays for the answers of the open round. Returns the height the player ends up at, in meters, or null while that depends on the mate. */
+  /** Pays for the answers of the open round. Returns the height the player ends up at, in meters, or null while that depends on the mate or the round is repeated. */
   finishRound(correct: number): number | null {
     const { climber, round } = this;
     if (!round) return climber.h / PIXELS_PER_METER;
+    if (repeats(round, correct)) {
+      this.openRound(round, true);
+      return null;
+    }
+    // Mates went on during the repeats, further than the rope reaches: ride to them.
+    if (this.again && [...this.mates.values()].some(({ state }) => state.holds && this.heights[state.ledge] - this.heights[this.lastLedge] > ROPE.length)) this.board();
+    this.again = false;
     this.round = null;
     this.safe = ROUND.safeSeconds;
     this.coolLava();
@@ -329,12 +340,9 @@ export class ClimbScene extends Phaser.Scene {
       const ledge = landingLedge(this.map.path, target, 0);
       if (correct > 0 && this.level[ledge].h > climber.h) this.leap((to = ledge));
     } else if (round === "HEARTS") {
-      this.hearts = Math.max(1, correct);
-      if (correct === 0) this.leap((to = landingLedge(this.map.path, climber.h - ROUND.heartsDrop * PIXELS_PER_METER, 0)));
-    } else if (correct > 0) {
-      this.shoot((to = this.refuge()));
+      this.hearts = correct;
     } else {
-      this.fallAsked = true;
+      this.shoot((to = this.refuge()));
     }
     this.listeners.onHearts(this.hearts, this.shield);
     return (to === null ? climber.h : this.level[to].h) / PIXELS_PER_METER;
@@ -383,13 +391,14 @@ export class ClimbScene extends Phaser.Scene {
     return h + CATAPULT.pivot - CATAPULT.arm * Math.sin(CATAPULT.loaded) + 12;
   }
 
-  private openRound(kind: RoundKind) {
+  private openRound(kind: RoundKind, again = false) {
     this.round = kind;
+    this.again = again;
     this.climber.vx = 0;
     this.announceQuick(null);
     // Letters and spaces have to reach the text fields of the question.
     this.input.keyboard?.disableGlobalCapture();
-    this.listeners.onRound(kind);
+    this.listeners.onRound(kind, again);
   }
 
   private announceQuick(seconds: number | null) {
@@ -711,7 +720,7 @@ export class ClimbScene extends Phaser.Scene {
     this.launchTogether();
     this.lookForRide();
 
-    const mode = this.carrier ? "carried" : this.anchor ? "hanging" : this.round || this.waiting() ? "asked" : "free";
+    const mode = this.carrier || this.again ? "carried" : this.anchor ? "hanging" : this.round || this.waiting() ? "asked" : "free";
     const holds = (mode === "free" || mode === "asked") && climber.h > this.heights[this.lastLedge] - 20;
     const key = `${mode} ${this.lastLedge} ${holds} ${this.opening} ${this.carrier}`;
     this.sent.ago += dt;
