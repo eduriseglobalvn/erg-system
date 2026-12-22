@@ -9,7 +9,7 @@
  * and this permission notice shall be included in all copies or substantial portions of the Software.
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
  *
- * The shop, help and messages icons at the bottom are not Phosphor's: drawn here on the same 256 grid.
+ * The shop and help icons at the bottom are not Phosphor's: drawn here on the same 256 grid.
  */
 import SvgIcon, { type SvgIconProps } from "@mui/material/SvgIcon";
 
@@ -65,22 +65,12 @@ export function NoelHelpIcon(props: SvgIconProps) {
   );
 }
 
-function Messages(props: SvgIconProps) {
-  return (
-    <SvgIcon viewBox="0 0 256 256" {...props}>
-      <path d="M56 48h152a16 16 0 0 1 16 16v112a16 16 0 0 1-16 16H96l-56 32V64a16 16 0 0 1 16-16z" style={SOFT} />
-      <path d="M56 48h152a16 16 0 0 1 16 16v112a16 16 0 0 1-16 16H96l-56 32V64a16 16 0 0 1 16-16zM96 104h72M96 136h48" style={LINE} />
-    </SvgIcon>
-  );
-}
-
 const pair = (icon: typeof Shop) => ({ activeIcon: icon, icon });
 
 export const STUDENT_NOEL_ICONS = {
   announcements: pair(Announcements),
   assignments: pair(Assignments),
   discussion: pair(Discussion),
-  messages: pair(Messages),
   overview: pair(Overview),
   practice: pair(Practice),
   ranking: pair(Ranking),
