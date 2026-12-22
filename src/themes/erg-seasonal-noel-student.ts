@@ -58,8 +58,8 @@ export const noelStudentSx = {
       "& .noel-switcher .MuiButtonBase-root > .MuiSvgIcon-root": { color: c.text },
     } as const;
   },
-  /** One frame, as wide as the nav pills. The margin clears the sky or roof art; under the workspace switcher it is not needed. */
-  account: (time: NoelTime) => ({ bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: `${t.radius.card}px`, flexShrink: 0, mb: 0.75, mt: time === "day" ? 1 : 3, p: 0.5, position: "relative", ".noel-switcher ~ &": { mt: 0 } }) as const,
+  /** One frame, as wide as the nav pills. `relative` keeps it above the sky art it slides under. */
+  account: (time: NoelTime) => ({ bgcolor: time === "day" ? "transparent" : "rgba(244, 251, 248, 0.09)", borderRadius: `${t.radius.card}px`, flexShrink: 0, mb: 0.75, p: 0.5, position: "relative" }) as const,
   /** Streak on the left; the bell floats over the right end. */
   topRow: { alignItems: "center", display: "flex", height: 34, pr: "36px" },
   bell: { position: "absolute", right: 4, top: 4 },
