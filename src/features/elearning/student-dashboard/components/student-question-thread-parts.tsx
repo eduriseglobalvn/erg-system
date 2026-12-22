@@ -84,7 +84,7 @@ export function MessageList({ messages, teacherInitials }: { messages: ReadonlyA
   );
 }
 
-type ComposerProps = { disabled: boolean; mobile: boolean; teacher: string; onSend: (text: string) => void };
+type ComposerProps = { disabled: boolean; mobile: boolean; teacher: string; /** Call `sent` once the message is saved: until then the text stays in the box. */ onSend: (text: string, sent: () => void) => void };
 
 /** Composer: web = pill field + outlined "Gửi"; phone (H12m) = round field + round primary send button. */
 export function Composer({ disabled, mobile, teacher, onSend }: ComposerProps) {
@@ -92,8 +92,7 @@ export function Composer({ disabled, mobile, teacher, onSend }: ComposerProps) {
   const submit = () => {
     const body = text.trim();
     if (!body || disabled) return;
-    onSend(body);
-    setText("");
+    onSend(body, () => setText((current) => (current.trim() === body ? "" : current)));
   };
   return (
     <Box

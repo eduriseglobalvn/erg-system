@@ -95,6 +95,17 @@ describe("StudentInboxView", () => {
     fireEvent.change(await screen.findByLabelText("Tin nhắn cho giáo viên"), { target: { value: "  Em hiểu rồi  " } });
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
     await waitFor(() => expect(mocks.sendQuestionThreadMessage).toHaveBeenCalledWith("th-1", "Em hiểu rồi"));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Tin nhắn cho giáo viên").value).toBe(""));
+  });
+
+  test("keeps the typed message when sending fails", async () => {
+    mocks.sendQuestionThreadMessage.mockRejectedValue(new Error("offline"));
+    renderView();
+    const box = await screen.findByLabelText<HTMLInputElement>("Tin nhắn cho giáo viên");
+    fireEvent.change(box, { target: { value: "Em hiểu rồi" } });
+    fireEvent.submit(box.closest("form")!);
+    expect(await screen.findByText("Chưa gửi được tin nhắn. Thử lại nhé.")).toBeTruthy();
+    expect(box.value).toBe("Em hiểu rồi");
   });
 
   test("search filters the loaded list by title and excerpt", async () => {

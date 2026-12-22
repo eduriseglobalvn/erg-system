@@ -83,7 +83,7 @@ export function StudentQuestionThreadPane({ accountId, threadId, mobile, practic
         ) : null}
         {send.isError ? <Typography role="alert" variant="caption" color="error">Chưa gửi được tin nhắn. Thử lại nhé.</Typography> : null}
       </Box>
-      <Composer teacher={teacherPronoun(thread.teacherGender)} mobile={mobile} disabled={send.isPending} onSend={(text) => send.mutate(text)} />
+      <Composer teacher={teacherPronoun(thread.teacherGender)} mobile={mobile} disabled={send.isPending} onSend={(text, sent) => send.mutate(text, { onSuccess: sent })} />
     </Box>
   );
 }
