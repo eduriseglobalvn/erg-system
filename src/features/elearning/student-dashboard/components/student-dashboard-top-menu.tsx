@@ -93,7 +93,7 @@ export function TopMenuShell({
           <Box className="noel-switcher" sx={{ mb: noelTime ? 0.75 : 1.5, position: "relative" }}><PortalSidebarWorkspaceHeader active collapsed={false} fluid portalInfo={{ name: "Học sinh", workspaceCapabilities: workspaces }} /></Box>
         ) : null}
         <StudentSidebar
-          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} shopCoins={shopCoins} signedIn={Boolean(account)} hasSwitcher={hasSwitcher}
+          activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} shopCoins={shopCoins} signedIn={Boolean(account)}
           todoCount={todoCount} unreadCount={unreadAnnouncementCount} messageUnreadCount={messageUnreadCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>

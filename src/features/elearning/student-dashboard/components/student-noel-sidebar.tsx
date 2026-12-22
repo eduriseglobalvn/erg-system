@@ -65,10 +65,9 @@ export function NoelStudentAvatar({ children, division, tier, time }: { children
   );
 }
 
-/** The seasonal top of the sidebar: a nameplate unless the workspace switcher is one, then the student's card. */
-export function NoelSidebarAccount({ avatar, brandText, division, name, notificationSlot, onProfile, profileLabel, rankLine, streak, tier, time }: {
+/** The seasonal student card: crest, then streak and bell on one row above the name, which keeps the full width. */
+export function NoelSidebarAccount({ avatar, division, name, notificationSlot, onProfile, profileLabel, rankLine, streak, tier, time }: {
   avatar: ReactNode;
-  brandText: ReactNode;
   division?: number | null;
   name: string;
   notificationSlot?: ReactNode;
@@ -80,27 +79,18 @@ export function NoelSidebarAccount({ avatar, brandText, division, name, notifica
   time: NoelTime;
 }) {
   return (
-    <>
-      {brandText ? (
-        <Box sx={{ alignItems: "center", display: "flex", gap: 0.5, pb: 0.75, pt: 0.25, px: 0.25 }}>
-          <Box sx={s.brand(time)}>{brandText}</Box>
-          {notificationSlot}
-        </Box>
-      ) : null}
-      <Box data-design="sidebar-account" sx={s.account(time)}>
-        <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={onProfile} sx={s.profile}>
-          <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-            <NoelStudentAvatar division={division} tier={tier} time={time}>{avatar}</NoelStudentAvatar>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography sx={s.name} variant="subtitle2">{name}</Typography>
-              {rankLine}
-            </Box>
+    <Box data-design="sidebar-account" sx={s.account(time)}>
+      <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={onProfile} sx={s.profile}>
+        <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1 }}>
+          <NoelStudentAvatar division={division} tier={tier} time={time}>{avatar}</NoelStudentAvatar>
+          <Box sx={{ minWidth: 0 }}>
+            <Box sx={s.topRow}>{streak}</Box>
+            <Typography sx={s.name} variant="subtitle2">{name}</Typography>
+            {rankLine}
           </Box>
-        </ButtonBase>
-        {/* Beside the crest the name needs the whole width, so the bell only sits here when there is no nameplate row. */}
-        {brandText ? null : notificationSlot}
-        {streak ? <Box sx={{ display: "flex", gridColumn: "1 / -1" }}>{streak}</Box> : null}
-      </Box>
-    </>
+        </Box>
+      </ButtonBase>
+      <Box sx={s.bell}>{notificationSlot}</Box>
+    </Box>
   );
 }

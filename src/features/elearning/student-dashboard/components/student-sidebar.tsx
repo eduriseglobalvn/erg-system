@@ -74,7 +74,7 @@ function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; ico
 }
 
 /** Student sidebar body (spec 7.0): brand, tier profile card, grouped nav, streak reminder, account row. */
-export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, messageUnreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn, hasSwitcher = false }: {
+export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, messageUnreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
   /** Bell button: the web design has no top bar, so the notification entry sits in the brand row. */
   notificationSlot?: ReactNode;
   activePage: StudentPageKey;
@@ -97,8 +97,6 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   onPageChange: (page: StudentPageKey) => void;
   onSignOut: () => void;
   signedIn: boolean;
-  /** The workspace switcher sits above; at Christmas it is the nameplate, so no second one is drawn. */
-  hasSwitcher?: boolean;
 }) {
   const study: Item[] = [
     { key: "overview", label: "Tổng quan" },
@@ -142,7 +140,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   return (
     <>
       {noelTime ? (
-        <NoelSidebarAccount avatar={avatar} brandText={hasSwitcher ? null : brandText} division={data.division} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={crest} time={noelTime} />
+        <NoelSidebarAccount avatar={avatar} division={data.division} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={crest} time={noelTime} />
       ) : (
         <>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
