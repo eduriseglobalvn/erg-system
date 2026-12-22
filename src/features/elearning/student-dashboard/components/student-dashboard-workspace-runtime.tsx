@@ -31,12 +31,9 @@ import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
 import { ImportantNotificationHost } from "@/features/notifications/components/important-notification-host";
+import { useStudentChat } from "@/features/elearning/chat/components/use-student-chat";
 import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
-import type {
-  DashboardCopy,
-  StudentDockPageKey,
-  StudentPageKey,
-} from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import type { DashboardCopy, StudentDockPageKey, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_PAGE_TITLES } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
 import {
@@ -165,6 +162,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const { announcementPopupOpen, setAnnouncementPopupOpen } = useAnnouncementPopup(latestAnnouncement, viewState.type === "quiz");
   // The dock/menu badge is the Hộp thư inbox's own unread count (same portal and cache as StudentInboxView), not the old announcements.
   const unreadInboxCount = useUnreadNotificationCount(quizRuntimePortal, Boolean(account)) ?? 0;
+  const chat = useStudentChat(apiEnabled && account?.viewerKind === "student", !studentTab.replaced, activePage === "messages");
   const discussionPreview = useMemo(() => getDiscussionOverviewPreview(discussion.discussionPosts), [discussion.discussionPosts]);
 
   useEffect(() => {
@@ -323,6 +321,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onPostReaction={discussion.toggleDiscussionPostReaction}
         />
       ) : null}
+      {chat.page}
       {activePage === "ranking" && account ? (
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
@@ -378,7 +377,7 @@ export function StudentDashboardWorkspaceRuntime() {
         todoCount={filterAssignments(assignments, "todo").length}
         notificationAnchor={notificationAnchor}
         notifications={discussion.discussionNotifications}
-        unreadAnnouncementCount={unreadInboxCount}
+        unreadAnnouncementCount={unreadInboxCount} messageUnreadCount={chat.unreadCount}
         onAccountOpen={() => handlePageChange("account")}
         onHelpOpen={account ? openHelp : undefined}
         onTierOpen={() => openTierView(null)}
@@ -396,5 +395,5 @@ export function StudentDashboardWorkspaceRuntime() {
 
 function initialStudentPage(search: string): StudentPageKey {
   const page = new URLSearchParams(search).get("tab");
-  return page === "assignments" || page === "practice" || page === "scores" || page === "discussion" || page === "ranking" || page === "shop" || page === "announcements" || page === "account" ? page : "overview";
+  return page === "assignments" || page === "practice" || page === "scores" || page === "discussion" || page === "messages" || page === "ranking" || page === "shop" || page === "announcements" || page === "account" ? page : "overview";
 }

@@ -70,7 +70,7 @@ function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; ico
 }
 
 /** Student sidebar body (spec 7.0): brand, tier profile card, grouped nav, streak reminder, account row. */
-export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
+export function StudentSidebar({ activePage, avatarUrl, data, initials, name, shopCoins, todoCount, unreadCount, messageUnreadCount, notificationSlot, onAccountOpen, onHelpOpen, onTierOpen, onPageChange, onSignOut, signedIn }: {
   /** Bell button: the web design has no top bar, so the notification entry sits in the brand row. */
   notificationSlot?: ReactNode;
   activePage: StudentPageKey;
@@ -83,6 +83,8 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   shopCoins?: number;
   todoCount: number;
   unreadCount: number;
+  /** Unread chat messages; undefined hides the «Tin nhắn» row (only signed-in students chat). */
+  messageUnreadCount?: number;
   onAccountOpen: () => void;
   /** Opens the help guide (/student/help). */
   onHelpOpen?: () => void;
@@ -102,6 +104,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
     // Rank is personal (XP from every hand-in), so it stays in the menu even when the class board is off.
     { key: "ranking", label: "Rank", badge: data.rank ? `#${data.rank}` : undefined },
     { key: "discussion", label: "Thảo luận" },
+    ...(messageUnreadCount === undefined ? [] : [{ key: "messages" as const, label: "Tin nhắn", badge: messageUnreadCount > 0 ? (messageUnreadCount > 9 ? "9+" : String(messageUnreadCount)) : undefined }]),
     { key: "announcements", label: "Hộp thư", badge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : undefined, badgeTone: "error" },
   ];
   const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;

@@ -24,7 +24,7 @@ import { StudentSidebar } from "@/features/elearning/student-dashboard/component
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "practice", "scores", "ranking", "discussion", "announcements", "account", "shop"]);
+const TITLED_BY_PAGE = new Set<StudentPageKey>(["overview", "assignments", "practice", "scores", "ranking", "discussion", "messages", "announcements", "account", "shop"]);
 
 /** Canvas ".desk": 16px padding and gap around a 232px floating sidebar card (spec 7.0). */
 const DESK_GAP = 16;
@@ -32,7 +32,7 @@ const SIDEBAR_CARD_WIDTH = 232;
 
 export function TopMenuShell({
   account, activePage, children, copy, dashboardProfile,
-  notificationAnchor, notifications, shopCoins, sidebarData, todoCount, unreadAnnouncementCount,
+  notificationAnchor, notifications, shopCoins, sidebarData, todoCount, unreadAnnouncementCount, messageUnreadCount,
   onAccountOpen, onHelpOpen, onTierOpen, onNotificationClose, onNotificationClick,
   onNotificationOpen, onPageChange, onSignOut,
 }: {
@@ -48,6 +48,7 @@ export function TopMenuShell({
   sidebarData: StudentSidebarData;
   todoCount: number;
   unreadAnnouncementCount: number;
+  messageUnreadCount?: number;
   onAccountOpen: () => void;
   onHelpOpen?: () => void;
   onTierOpen?: () => void;
@@ -84,7 +85,7 @@ export function TopMenuShell({
         ) : null}
         <StudentSidebar
           activePage={activePage} avatarUrl={avatarUrl} data={sidebarData} initials={nameInitials(studentName) || "HS"} name={studentName} shopCoins={shopCoins} signedIn={Boolean(account)}
-          todoCount={todoCount} unreadCount={unreadAnnouncementCount}
+          todoCount={todoCount} unreadCount={unreadAnnouncementCount} messageUnreadCount={messageUnreadCount}
           notificationSlot={(
             <Tooltip title={copy.notificationTitle}>
               <IconButton aria-label={copy.notificationTitle} onClick={(e) => onNotificationOpen(e.currentTarget)} sx={{ color: "text.secondary", flexShrink: 0, height: 36, width: 36 }}>
