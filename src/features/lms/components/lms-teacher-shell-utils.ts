@@ -35,6 +35,6 @@ export function isScheduleNotification(payload: unknown) {
 
 /** Attendance follows the timetable period, not the header class (BUG-UI-004), so the header class picker is hidden there. */
 export function headerClassPickerApplies(pathname: string) {
-  const attendance = teacherPath("/attendance");
-  return pathname !== attendance && !pathname.startsWith(`${attendance}/`);
+  // Tin nhắn has its own «Lớp» filter (with «Tất cả lớp»).
+  return ![teacherPath("/attendance"), teacherPath("/messages")].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }

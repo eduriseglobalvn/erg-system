@@ -10,6 +10,7 @@ import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { ChatNameCard } from "@/features/elearning/chat/components/chat-presence-bar";
 import type { StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { getPostCommentCount } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getPostTitle, getReactionTotal } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
@@ -25,6 +26,8 @@ export type ThreadDetailProps = {
   onBack: () => void;
   onCommentReaction: (postId: string, commentId: string, reaction: StudentDiscussionReactionKey) => void;
   onLoadMore?: (postId: string, parentId?: string) => Promise<void>;
+  /** Set for signed-in students: the author's name opens a card with «Nhắn tin». */
+  onOpenChat?: (conversationId: string) => void;
   onPostReaction: (postId: string, reaction: StudentDiscussionReactionKey) => void;
   onReply: (postId: string, parentCommentId: string | undefined, content: string) => void;
   onToggleFollow?: (postId: string) => void;
@@ -100,7 +103,7 @@ function ReplyComposer({ onClearTarget, onSend, target, viewerInitials }: { onCl
   );
 }
 
-export function ThreadDetail({ onBack, onCommentReaction, onLoadMore, onPostReaction, onReply, onToggleFollow, post, viewerInitials }: ThreadDetailProps) {
+export function ThreadDetail({ onBack, onCommentReaction, onLoadMore, onOpenChat, onPostReaction, onReply, onToggleFollow, post, viewerInitials }: ThreadDetailProps) {
   const [target, setTarget] = useState<ReplyTarget | null>(null);
   const [loadingMoreId, setLoadingMoreId] = useState<string | undefined>();
   const actions = {
@@ -115,6 +118,12 @@ export function ThreadDetail({ onBack, onCommentReaction, onLoadMore, onPostReac
     onReplyTo: setTarget,
   };
   const replyCount = getPostCommentCount(post);
+  const authorName = (
+        <Typography component="span" variant="subtitle2" sx={post.authorIsTeacher ? teacherNameSx : undefined}>
+          {post.authorName}
+          {post.mine ? <Box component="span" sx={{ display: { md: "none" } }}> (bạn)</Box> : null}
+        </Typography>
+  );
   return (
     <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
       <ThreadHeader post={post} onBack={onBack} onToggleFollow={onToggleFollow} />
@@ -123,10 +132,7 @@ export function ThreadDetail({ onBack, onCommentReaction, onLoadMore, onPostReac
           <ThreadAvatar initials={post.authorInitials} tone={post.mine ? "me" : "neutral"} />
           <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.75, minWidth: 0 }}>
             <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-              <Typography variant="subtitle2" sx={post.authorIsTeacher ? teacherNameSx : undefined}>
-                {post.authorName}
-                {post.mine ? <Box component="span" sx={{ display: { md: "none" } }}> (bạn)</Box> : null}
-              </Typography>
+              {onOpenChat && post.authorId ? <ChatNameCard userId={post.authorId} onOpened={onOpenChat}>{authorName}</ChatNameCard> : authorName}
               {post.authorIsTeacher ? <TeacherBadge /> : null}
               {post.mine ? <Box component="span" sx={{ bgcolor: color.primary, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: color.surface, display: { xs: "none", md: "inline" }, px: 0.75, typography: "caption", fontWeight: "fontWeightBold" }}>Bạn</Box> : null}
               <Typography variant="caption" sx={{ color: color.textMuted }}>· {post.createdAtLabel}</Typography>

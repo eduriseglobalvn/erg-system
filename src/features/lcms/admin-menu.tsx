@@ -134,10 +134,10 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       }),
       item({
         id: "admin-support",
-        label: "Hỗ trợ giáo viên",
+        label: "Hỗ trợ",
         icon: <SupportAgentRoundedIcon />,
         path: "/support",
-        description: "Trả lời câu hỏi và báo sai điểm, XP hoặc lỗi của giáo viên.",
+        description: "Xử lý báo lỗi gửi cho IT và tin nhắn bị báo cáo.",
       }),
       item({
         id: "admin-leaderboard",

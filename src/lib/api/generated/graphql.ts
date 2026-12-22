@@ -23,6 +23,65 @@ export type AttendanceWorkspaceInput = {
   readonly to?: string | null | undefined;
 };
 
+/** context: JSON object with device information */
+export type ChatCreateSupportInput = {
+  readonly attachmentIds?: ReadonlyArray<string> | null | undefined;
+  readonly body?: string | null | undefined;
+  readonly context?: string | null | undefined;
+  readonly idempotencyKey: string;
+  readonly tenantId?: string | null | undefined;
+};
+
+export type ChatMarkReadInput = {
+  readonly conversationId: string | number;
+  readonly messageId: string | number;
+  readonly tenantId?: string | null | undefined;
+};
+
+export type ChatOpenDirectInput = {
+  readonly tenantId?: string | null | undefined;
+  readonly userId: string | number;
+};
+
+export type ChatReportInput = {
+  readonly messageId: string | number;
+  readonly reason: string;
+  readonly tenantId?: string | null | undefined;
+};
+
+export type ChatResolveReportInput = {
+  readonly reportId: string | number;
+  readonly tenantId?: string | null | undefined;
+};
+
+/** link: JSON object, e.g. a discussion card */
+export type ChatSendInput = {
+  readonly attachmentIds?: ReadonlyArray<string> | null | undefined;
+  readonly body?: string | null | undefined;
+  readonly conversationId: string | number;
+  readonly idempotencyKey: string;
+  readonly link?: string | null | undefined;
+  readonly tenantId?: string | null | undefined;
+};
+
+export type ChatSetHeartInput = {
+  readonly messageId: string | number;
+  readonly on: boolean;
+  readonly tenantId?: string | null | undefined;
+};
+
+export type ChatSetPresenceHiddenInput = {
+  readonly hidden: boolean;
+  readonly tenantId?: string | null | undefined;
+};
+
+export type ChatUpdateSupportInput = {
+  readonly assigneeUserId?: string | number | null | undefined;
+  readonly conversationId: string | number;
+  readonly status?: string | null | undefined;
+  readonly tenantId?: string | null | undefined;
+};
+
 export type ClassLeaderboardInput = {
   readonly classId: string;
   readonly period?: string | null | undefined;
@@ -48,15 +107,6 @@ export type CreateStudentDiscussionInput = {
   readonly subject?: string | null | undefined;
   readonly tenantId?: string | null | undefined;
   readonly title: string;
-};
-
-export type CreateSupportTicketInput = {
-  readonly assignmentId?: string | null | undefined;
-  readonly body: string;
-  readonly classId?: string | null | undefined;
-  readonly kind: string;
-  readonly studentId?: string | null | undefined;
-  readonly tenantId?: string | null | undefined;
 };
 
 export type CreateTeacherDiscussionInput = {
@@ -478,6 +528,156 @@ export type ClassLogRemindLessonReportMutationVariables = Exact<{
 
 
 export type ClassLogRemindLessonReportMutation = { readonly remindLessonReport: number };
+
+export type ElearningChatMessageFieldsFragment = { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> };
+
+export type ElearningChatConversationFieldsFragment = { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null };
+
+export type ElearningChatReportFieldsFragment = { readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } };
+
+export type ElearningChatConversationsQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+  kind?: string | null | undefined;
+  cursor?: string | null | undefined;
+}>;
+
+
+export type ElearningChatConversationsQuery = { readonly elearning: { readonly chatConversations: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null }> } };
+
+export type ElearningChatMessagesQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+  conversationId: string | number;
+  before?: string | number | null | undefined;
+  limit?: number | null | undefined;
+}>;
+
+
+export type ElearningChatMessagesQuery = { readonly elearning: { readonly chatMessages: ReadonlyArray<{ readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> }> } };
+
+export type ElearningChatContactsQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningChatContactsQuery = { readonly elearning: { readonly chatContacts: ReadonlyArray<{ readonly userId: string, readonly displayName: string | null, readonly role: string, readonly academicClassId: string | null, readonly classLabel: string | null }> } };
+
+export type ElearningChatUnreadCountQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningChatUnreadCountQuery = { readonly elearning: { readonly chatUnreadCount: number } };
+
+export type ElearningChatSupportQueueQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+  status?: string | null | undefined;
+  assigneeUserId?: string | number | null | undefined;
+  cursor?: string | null | undefined;
+}>;
+
+
+export type ElearningChatSupportQueueQuery = { readonly elearning: { readonly chatSupportQueue: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null }> } };
+
+export type ElearningChatReportsQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+  unresolvedOnly?: boolean | null | undefined;
+}>;
+
+
+export type ElearningChatReportsQuery = { readonly elearning: { readonly chatReports: ReadonlyArray<{ readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } }> } };
+
+export type ElearningChatReportDetailQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+  reportId: string | number;
+}>;
+
+
+export type ElearningChatReportDetailQuery = { readonly elearning: { readonly chatReport: { readonly report: { readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } }, readonly context: ReadonlyArray<{ readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> }> } } };
+
+export type ElearningChatSupportContextQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+  conversationId: string | number;
+}>;
+
+
+export type ElearningChatSupportContextQuery = { readonly elearning: { readonly chatSupportContext: string | null } };
+
+export type ElearningChatSupportStaffQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningChatSupportStaffQuery = { readonly elearning: { readonly chatSupportStaff: ReadonlyArray<{ readonly userId: string, readonly displayName: string }> } };
+
+export type ElearningChatMyPresenceHiddenQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningChatMyPresenceHiddenQuery = { readonly elearning: { readonly chatMyPresenceHidden: boolean } };
+
+export type ElearningChatOpenDirectMutationVariables = Exact<{
+  input: ChatOpenDirectInput;
+}>;
+
+
+export type ElearningChatOpenDirectMutation = { readonly chatOpenDirect: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null } };
+
+export type ElearningChatCreateSupportMutationVariables = Exact<{
+  input: ChatCreateSupportInput;
+}>;
+
+
+export type ElearningChatCreateSupportMutation = { readonly chatCreateSupport: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null } };
+
+export type ElearningChatSendMutationVariables = Exact<{
+  input: ChatSendInput;
+}>;
+
+
+export type ElearningChatSendMutation = { readonly chatSend: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } };
+
+export type ElearningChatMarkReadMutationVariables = Exact<{
+  input: ChatMarkReadInput;
+}>;
+
+
+export type ElearningChatMarkReadMutation = { readonly chatMarkRead: boolean };
+
+export type ElearningChatSetHeartMutationVariables = Exact<{
+  input: ChatSetHeartInput;
+}>;
+
+
+export type ElearningChatSetHeartMutation = { readonly chatSetHeart: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } };
+
+export type ElearningChatReportMessageMutationVariables = Exact<{
+  input: ChatReportInput;
+}>;
+
+
+export type ElearningChatReportMessageMutation = { readonly chatReport: boolean };
+
+export type ElearningChatUpdateSupportMutationVariables = Exact<{
+  input: ChatUpdateSupportInput;
+}>;
+
+
+export type ElearningChatUpdateSupportMutation = { readonly chatUpdateSupport: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null } };
+
+export type ElearningChatResolveReportMutationVariables = Exact<{
+  input: ChatResolveReportInput;
+}>;
+
+
+export type ElearningChatResolveReportMutation = { readonly chatResolveReport: boolean };
+
+export type ElearningChatSetPresenceHiddenMutationVariables = Exact<{
+  input: ChatSetPresenceHiddenInput;
+}>;
+
+
+export type ElearningChatSetPresenceHiddenMutation = { readonly chatSetPresenceHidden: boolean };
 
 export type ElearningStudentClassLeaderboardQueryVariables = Exact<{
   input?: StudentClassLeaderboardInput | null | undefined;
@@ -962,36 +1162,6 @@ export type ElearningSelfPracticePartQuestionIdsQueryVariables = Exact<{
 
 
 export type ElearningSelfPracticePartQuestionIdsQuery = { readonly elearning: { readonly selfPracticePartQuestionIds: ReadonlyArray<string> } };
-
-export type ElearningSupportTicketsQueryVariables = Exact<{
-  mine: boolean;
-}>;
-
-
-export type ElearningSupportTicketsQuery = { readonly elearning: { readonly supportTickets: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly body: string, readonly status: string, readonly createdByName: string | null, readonly className: string | null, readonly studentName: string | null, readonly assignmentTitle: string | null, readonly createdAt: string, readonly handledByName: string | null, readonly handledAt: string | null, readonly replies: ReadonlyArray<{ readonly id: string, readonly senderName: string | null, readonly fromStaff: boolean, readonly body: string, readonly createdAt: string }> }> } };
-
-export type ElearningCreateSupportTicketMutationVariables = Exact<{
-  input: CreateSupportTicketInput;
-}>;
-
-
-export type ElearningCreateSupportTicketMutation = { readonly createSupportTicket: { readonly id: string } };
-
-export type ElearningReplySupportTicketMutationVariables = Exact<{
-  ticketId: string | number;
-  body: string;
-}>;
-
-
-export type ElearningReplySupportTicketMutation = { readonly replySupportTicket: { readonly id: string } };
-
-export type ElearningSetSupportTicketDoneMutationVariables = Exact<{
-  ticketId: string | number;
-  done: boolean;
-}>;
-
-
-export type ElearningSetSupportTicketDoneMutation = { readonly setSupportTicketDone: { readonly id: string } };
 
 export type LmsAttendanceWorkspaceQueryVariables = Exact<{
   input: AttendanceWorkspaceInput;

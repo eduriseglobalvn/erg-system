@@ -4,7 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { LmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
-import { DiscussionModerationPage } from "./discussion-moderation-page";
+import { DiscussionModerationPage, TeacherDiscussionModerationRoute } from "./discussion-moderation-page";
+
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<object>()),
+  useLocation: () => ({ pathname: "/teacher/discussion", searchStr: "?view=support" }),
+  useNavigate: () => vi.fn(),
+}));
+const chat = vi.hoisted(() => ({ loadConversations: vi.fn() }));
+vi.mock("@/features/elearning/chat/api/chat-api", async (original) => ({ ...(await original<object>()), ...chat }));
 
 const api = vi.hoisted(() => ({ classes: vi.fn(), create: vi.fn(), feed: vi.fn(), react: vi.fn(), reply: vi.fn() }));
 vi.mock("@/features/elearning/discussion-moderation/api/discussion-moderation-api", async (original) => ({
@@ -45,6 +54,15 @@ describe("DiscussionModerationPage class scope (BUG-UI-004)", () => {
     expect(await screen.findByText("Lớp 6A5")).toBeTruthy();
     expect(api.feed).toHaveBeenCalledWith("lcms", "a1", expect.anything());
   });
+});
+
+it("lists the teacher's own bug reports under «Hỏi hệ thống»", async () => {
+  window.history.replaceState(null, "", "/teacher/discussion");
+  chat.loadConversations.mockResolvedValue([]);
+  renderWithQuery(<TeacherDiscussionModerationRoute />);
+  expect(await screen.findByText("Chưa có báo lỗi")).toBeTruthy();
+  expect(chat.loadConversations).toHaveBeenCalledWith("lms", { kind: "SUPPORT" }, expect.anything());
+  expect(screen.getByRole("button", { name: "Báo lỗi cho IT" })).toBeTruthy();
 });
 
 const comment = (id: string, extra: object = {}) => ({

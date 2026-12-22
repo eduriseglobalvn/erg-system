@@ -31,7 +31,7 @@ describe("who gets the decorated player", () => {
   it("is supplied to the player by the student quiz session alone", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]));
     const askers = files("src").filter((file) => /\.tsx?$/.test(file) && !file.includes(".test.") && readFileSync(file, "utf8").includes("useNoelQuizSeason"));
-    expect(askers.map((file) => file.split("/").pop()).sort()).toEqual(["student-dashboard-quiz-session.tsx", "use-noel-quiz-season.ts"]);
+    expect(askers.map((file) => file.split(/[\\/]/).pop()).sort()).toEqual(["student-dashboard-quiz-session.tsx", "use-noel-quiz-season.ts"]);
   });
 });
 

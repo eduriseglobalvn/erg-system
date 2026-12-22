@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgEmptyState, ErgSearchField } from "@/components/erg-mui";
+import { InboxSegment, type InboxSegmentKey } from "@/features/elearning/chat/components/inbox-segment";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { fetchNotificationFeed, notificationQueryKeys, resolveNotificationQueryScope } from "@/features/notifications/api/notification-api";
 import type { NotificationPortal } from "@/features/notifications/api/notification-types";
 import { MarkAllReadButton } from "@/features/notifications/components/mark-all-read-button";
 import { NotificationDetail } from "@/features/notifications/components/notification-detail";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { loadMyQuestionThreads, markQuestionThreadRead, questionThreadKeys } from "../api/student-question-thread-api";
@@ -18,6 +20,9 @@ import { StudentInboxComposeDialog, type ComposeAssignment } from "./student-inb
 import { filterInboxEntries, mergeInboxEntries, type InboxChip, type InboxEntry } from "./student-inbox-entries";
 import { StudentInboxListPane } from "./student-inbox-list-pane";
 import { StudentQuestionThreadPane } from "./student-question-thread-pane";
+
+// Chat only works online, so it stays out of the offline precache of the student portal.
+const ChatWorkspace = lazy(() => import("@/features/elearning/chat/components/chat-workspace").then((m) => ({ default: m.ChatWorkspace })));
 
 const NOTE_SIZE = 50;
 
@@ -39,6 +44,7 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [composing, setComposing] = useState(false);
+  const [segment, setSegment] = useState<InboxSegmentKey>("notes");
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const threads = useQuery({
     queryKey: questionThreadKeys.list(accountId),
@@ -96,12 +102,16 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
     />
   );
   if (mobile) {
+    // The teacher preview (lms) has no student chat.
+    const chat = portal === "elearning";
+    if (chat && segment === "messages") return <Suspense fallback={<ContentPendingSkeleton />}><ChatWorkspace onShowNotices={() => setSegment("notes")} role="STUDENT" /></Suspense>;
     return selected ? <Box sx={{ minHeight: "70vh" }}>{detail}</Box> : (
       <Box sx={{ display: "grid", gap: 1.5 }}>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
           <Typography component="h1" variant="h1" sx={{ flex: 1 }}>Hộp thư</Typography>
           <ErgButton variant="contained" size="small" startIcon={<EditRoundedIcon />} onClick={() => setComposing(true)}>Hỏi giáo viên</ErgButton>
         </Box>
+        {chat ? <InboxSegment onChange={setSegment} value="notes" /> : null}
         {list}
         {compose}
       </Box>

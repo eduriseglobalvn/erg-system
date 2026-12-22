@@ -46,6 +46,10 @@ const discussionPage = lazyRouteComponent(
   () => import("@/features/elearning/discussion-moderation/components/discussion-moderation-page"),
   "TeacherDiscussionModerationRoute",
 );
+const messagesPage = lazyRouteComponent(
+  () => import("@/features/elearning/chat/components/teacher-messages-page"),
+  "TeacherMessagesPage",
+);
 const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "TeacherClassLeaderboardRoute",
@@ -79,6 +83,7 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   resources: page("TeacherResourcesRoute"),
   reports: page("TeacherReportsRoute"),
   discussion: discussionPage,
+  messages: messagesPage,
   leaderboard: leaderboardPage,
   "xp-detail": xpDetailPage,
   timekeeping: timekeepingPage("TeacherTimekeepingHomeRoute"),

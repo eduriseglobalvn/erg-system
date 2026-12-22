@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
+import { useInboxRealtime } from "@/features/elearning/chat/realtime/use-inbox-realtime";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import {
@@ -51,6 +52,8 @@ export function useLmsTeacherShellController() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const apiBacked = hasApiBase();
+  // Teachers count as online on every page of the portal. The only mount in this portal: a second one would take over the topic.
+  useInboxRealtime(apiBacked && Boolean(account?.id));
   const tenantId = session?.tenantId?.trim() || getDefaultTenantId();
   const notificationScope = useMemo(() => ({ accountId: account?.id, tenantId }), [account?.id, tenantId]);
   const pathname = location.pathname;

@@ -1,0 +1,179 @@
+import { useState, type ReactNode } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import ListItemButton from "@mui/material/ListItemButton";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
+import Typography from "@mui/material/Typography";
+
+import { ErgEmptyState, ErgErrorState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
+import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
+import { formatListTimeVi } from "@/domain/formatters/format-date";
+import { ContentPendingSkeleton } from "@/routes/route-feedback";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
+import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
+import { useInboxRealtime } from "../realtime/use-inbox-realtime";
+import { AdminReportDetail } from "./admin-report-detail";
+import { AdminSupportDetail } from "./admin-support-detail";
+import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
+
+// shortcut: nothing pushes new tickets or reports to staff; poll until a support topic exists.
+const POLL_MS = 30_000;
+const ALL = "ALL";
+
+/** Admin/IT «Hỗ trợ»: the bug report queue and the reported messages. */
+export function AdminSupportPage() {
+  useInboxRealtime(true); // staff count as online while they are here
+  const [tab, setTab] = useState<"tickets" | "reports">("tickets");
+  return (
+    <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
+      <ErgPageHeader description="Báo lỗi gửi cho IT và tin nhắn bị báo cáo." title="Hỗ trợ" />
+      <Tabs onChange={(_, next: "tickets" | "reports") => setTab(next)} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab}>
+        <Tab label="Báo lỗi" value="tickets" />
+        <Tab label="Tin bị báo cáo" value="reports" />
+      </Tabs>
+      {tab === "tickets" ? <TicketsTab /> : <ReportsTab />}
+    </Box>
+  );
+}
+
+function TicketsTab() {
+  const [status, setStatus] = useState(ALL);
+  const [sender, setSender] = useState(ALL);
+  const [assignee, setAssignee] = useState(ALL);
+  // Push notices link to `?conversation=<id>`.
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("conversation"));
+  // Kept so an open ticket stays open after a change moves it out of the filter.
+  const [opened, setOpened] = useState<ChatConversation | null>(null);
+  const filter = { ...(status === ALL ? {} : { status }), ...(assignee === ALL ? {} : { assigneeUserId: assignee }) };
+  // shortcut: first page only; page with `cursor` when the queue outgrows it.
+  const queue = useQuery({ queryKey: chatKeys.supportQueue(filter), queryFn: ({ signal }) => loadSupportQueue("lcms", filter, signal), refetchInterval: POLL_MS, placeholderData: keepPreviousData });
+  const staff = useQuery({ queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff("lcms", signal) }).data ?? [];
+  // shortcut: the sender filter only covers the loaded page; the API cannot filter by it.
+  const tickets = (queue.data ?? []).filter((c) => sender === ALL || c.participants.some((p) => p.role === sender));
+  const found = queue.data?.find((c) => c.id === selectedId);
+  // Also remembers a ticket opened from a link, which no click has stored.
+  if (found && opened?.id !== found.id) setOpened(found);
+  const selected = found ?? (opened?.id === selectedId ? opened : null);
+  const select = (ticket: ChatConversation | null) => { setSelectedId(ticket?.id ?? null); setOpened(ticket); };
+
+  const selectSx = { width: 200 };
+  return (
+    <>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
+        <ErgSelect
+          label="Trạng thái" onChange={(event) => setStatus(String(event.target.value))} size="small" sx={selectSx} value={status}
+          options={[{ label: "Tất cả", value: ALL }, ...Object.entries(SUPPORT_TICKET_STATUS).map(([value, { label }]) => ({ label, value }))]}
+        />
+        <ErgSelect
+          label="Người gửi" onChange={(event) => setSender(String(event.target.value))} size="small" sx={selectSx} value={sender}
+          options={[{ label: "Tất cả", value: ALL }, { label: "Học sinh", value: "STUDENT" }, { label: "Giáo viên", value: "TEACHER" }]}
+        />
+        <ErgSelect
+          label="Người xử lý" onChange={(event) => setAssignee(String(event.target.value))} size="small" sx={selectSx} value={assignee}
+          options={[{ label: "Tất cả", value: ALL }, ...staff.map((s) => ({ label: s.displayName, value: s.userId }))]}
+        />
+      </Box>
+      <MasterDetail
+        detail={selected ? <AdminSupportDetail key={selected.id} onUpdated={setOpened} staff={staff} ticket={selected} /> : null}
+        empty="Chưa có báo lỗi nào."
+        error={queue.isError}
+        hint="Chọn một báo lỗi."
+        items={tickets.map((c) => {
+          const state = SUPPORT_TICKET_STATUS[c.supportStatus ?? ""];
+          return {
+            id: c.id,
+            title: c.title,
+            text: c.lastMessage?.body || "Đã gửi một ảnh",
+            time: c.lastMessageAt,
+            chip: state ? <ErgStatusChip label={state.label} tone={state.tone} /> : null,
+            open: () => select(c),
+          };
+        })}
+        loading={queue.isLoading}
+        onBack={() => select(null)}
+        onRetry={() => void queue.refetch()}
+        selectedId={selectedId}
+      />
+    </>
+  );
+}
+
+function ReportsTab() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const reports = useQuery({ queryKey: chatKeys.reports, queryFn: ({ signal }) => loadReports("lcms", true, signal), refetchInterval: POLL_MS });
+  return (
+    <MasterDetail
+      detail={selectedId ? <AdminReportDetail key={selectedId} onResolved={() => setSelectedId(null)} reportId={selectedId} /> : null}
+      empty="Không có tin nào cần xử lý."
+      error={reports.isError}
+      hint="Chọn một tin bị báo cáo."
+      items={(reports.data ?? []).map((r) => ({
+        id: r.id,
+        title: r.reason,
+        text: r.message.body || "Đã gửi một ảnh",
+        time: r.createdAt,
+        open: () => setSelectedId(r.id),
+      }))}
+      loading={reports.isLoading}
+      onBack={() => setSelectedId(null)}
+      onRetry={() => void reports.refetch()}
+      selectedId={selectedId}
+    />
+  );
+}
+
+type Item = { id: string; title: string; text: string; time: string; chip?: ReactNode; open: () => void };
+
+function MasterDetail({ items, detail, selectedId, loading, error, empty, hint, onBack, onRetry }: {
+  items: Item[];
+  detail: ReactNode;
+  selectedId: string | null;
+  loading: boolean;
+  error: boolean;
+  empty: string;
+  hint: string;
+  onBack: () => void;
+  onRetry: () => void;
+}) {
+  if (loading) return <ContentPendingSkeleton />;
+  if (error && !items.length && !detail) {
+    return <ErgErrorState action={<Button onClick={onRetry} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách" />;
+  }
+  if (!items.length && !detail) return <ErgEmptyState title={empty} />;
+  return (
+    <Box sx={{
+      bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid",
+      gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)" }, gridTemplateRows: "minmax(0, 1fr)",
+      height: { xs: "75vh", md: "calc(100vh - 250px)" }, minHeight: 480, overflow: "hidden",
+    }}>
+      {/* Phones show one pane at a time. */}
+      <Box sx={{ borderColor: "divider", borderRight: { md: 1 }, display: { xs: detail ? "none" : "block", md: "block" }, minHeight: 0, overflowY: "auto", p: 0.75 }}>
+        {items.map((item) => (
+          <ListItemButton key={item.id} onClick={item.open} selected={item.id === selectedId} sx={{ alignItems: "flex-start", borderRadius: `${t.radius.control}px`, gap: 1 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap variant="subtitle2">{item.title}</Typography>
+              <Typography color="text.secondary" noWrap variant="body2">{item.text}</Typography>
+              {item.chip}
+            </Box>
+            <Typography color="text.secondary" variant="caption">{formatListTimeVi(item.time)}</Typography>
+          </ListItemButton>
+        ))}
+      </Box>
+      <Box sx={{ display: { xs: detail ? "flex" : "none", md: "flex" }, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
+        {detail ? (
+          <>
+            <Button onClick={onBack} sx={{ alignSelf: "flex-start", display: { md: "none" } }} variant="text">Quay lại danh sách</Button>
+            <Box sx={{ display: "grid", flex: 1, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>{detail}</Box>
+          </>
+        ) : (
+          <Typography color="text.secondary" sx={{ m: "auto", p: 2 }} variant="body2">{hint}</Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
