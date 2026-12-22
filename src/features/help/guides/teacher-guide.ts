@@ -78,7 +78,7 @@ const teacherGuide: HelpGuide = {
         { text: "«Tiến độ học tập»: xem em nào đã làm, chưa làm, nộp muộn." },
         { text: "«Bảng điểm»: điểm từng bài của cả lớp." },
         { text: "«Báo cáo lớp học» và «Thi đua»: tổng kết theo lớp." },
-        { text: "«Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi cô»." },
+        { text: "«Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
       ],
     },
     {

@@ -15,8 +15,9 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { loadQuestionThread, questionThreadKeys, sendQuestionThreadMessage, type QuestionThread } from "../api/student-question-thread-api";
 import { Composer, MessageList, QuestionCard } from "./student-question-thread-parts";
 import { nameInitials } from "@/domain/formatters/format-initials";
+import { teacherDisplayName, teacherPronoun } from "@/domain/formatters/format-honorific";
 
-export const THANKS_MESSAGE = "Em cảm ơn cô ạ!";
+export const thanksMessage = (gender: string | null | undefined) => `Em cảm ơn ${teacherPronoun(gender)} ạ!`;
 
 type ThreadPaneProps = {
   accountId: string;
@@ -55,7 +56,7 @@ export function StudentQuestionThreadPane({ accountId, threadId, mobile, practic
   if (query.isError || !thread) {
     return <Box sx={{ p: 2 }}><ErgErrorState title="Không tải được cuộc trò chuyện" description="Kiểm tra kết nối rồi thử lại." action={<ErgButton variant="outlined" onClick={() => void query.refetch()}>Thử lại</ErgButton>} /></Box>;
   }
-  const name = thread.teacherName ? `Cô ${thread.teacherName}` : "Giáo viên";
+  const name = teacherDisplayName(thread.teacherName, thread.teacherGender);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0, height: "100%" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5, borderBottom: mobile ? 0 : 1, borderColor: "divider" }}>
@@ -77,12 +78,12 @@ export function StudentQuestionThreadPane({ accountId, threadId, mobile, practic
             {practice && openAssignment ? (
               <Chip icon={<ReplayRoundedIcon />} label={`Làm lại câu ${thread.questionIndex}`} onClick={openAssignment} variant="outlined" color="primary" />
             ) : null}
-            <Chip icon={<ThumbUpOffAltRoundedIcon />} label="Cảm ơn cô" disabled={send.isPending} onClick={() => send.mutate(THANKS_MESSAGE)} variant="outlined" />
+            <Chip icon={<ThumbUpOffAltRoundedIcon />} label={`Cảm ơn ${teacherPronoun(thread.teacherGender)}`} disabled={send.isPending} onClick={() => send.mutate(thanksMessage(thread.teacherGender))} variant="outlined" />
           </Box>
         ) : null}
         {send.isError ? <Typography role="alert" variant="caption" color="error">Chưa gửi được tin nhắn. Thử lại nhé.</Typography> : null}
       </Box>
-      <Composer mobile={mobile} disabled={send.isPending} onSend={(text) => send.mutate(text)} />
+      <Composer teacher={teacherPronoun(thread.teacherGender)} mobile={mobile} disabled={send.isPending} onSend={(text) => send.mutate(text)} />
     </Box>
   );
 }

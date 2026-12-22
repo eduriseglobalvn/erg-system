@@ -99,12 +99,12 @@ describe("AssignmentsView", () => {
     });
   }
 
-  it("overdue: closed work offers Hỏi cô, not Nộp muộn", () => {
+  it("overdue: closed work offers Hỏi thầy cô, not Nộp muộn", () => {
     const onAsk = vi.fn();
     render(<AssignmentsView assignments={items} copy={viCopy} initialFilter="overdue" onAskTeacher={onAsk} onOpenAssignment={vi.fn()} />);
     expect(screen.getByText("1 bài đã quá hạn")).toBeTruthy();
     expect(screen.getByText("Đã đóng")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Hỏi cô" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hỏi thầy cô" }));
     expect(onAsk).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Nộp muộn" })).toBeNull();
   });

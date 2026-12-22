@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { THANKS_MESSAGE } from "./student-question-thread-pane";
+import { thanksMessage } from "./student-question-thread-pane";
 import { StudentInboxView } from "./student-inbox-view";
 
 const mocks = vi.hoisted(() => ({
@@ -33,7 +33,7 @@ vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mocks.mobile }));
 const now = new Date().toISOString();
 const summary = {
   id: "th-1", assignmentId: "as-1", assignmentTitle: "Phương trình bậc nhất", subjectName: "Toán", className: "Lớp 7A", questionIndex: 7,
-  questionPrompt: "2x + 5 = 13", studentAnswerText: "x = 9", correctAnswerText: "x = 4", teacherId: "te-1", teacherName: "Trần Thị Hạnh",
+  questionPrompt: "2x + 5 = 13", studentAnswerText: "x = 9", correctAnswerText: "x = 4", teacherId: "te-1", teacherGender: "female", teacherName: "Trần Thị Hạnh",
   status: "ANSWERED", unread: true, lastMessageAt: now, lastMessagePreview: "Em chuyển 5 sang vế phải", messages: [],
 };
 const detail = {
@@ -79,7 +79,7 @@ describe("StudentInboxView", () => {
     const onOpenAssignment = vi.fn();
     renderView({ assignments: [{ id: "as-1", kind: "PRACTICE" }], onOpenAssignment });
     fireEvent.click(await screen.findByText("Cảm ơn cô"));
-    await waitFor(() => expect(mocks.sendQuestionThreadMessage).toHaveBeenCalledWith("th-1", THANKS_MESSAGE));
+    await waitFor(() => expect(mocks.sendQuestionThreadMessage).toHaveBeenCalledWith("th-1", thanksMessage("female")));
     fireEvent.click(screen.getByText("Làm lại câu 7"));
     expect(onOpenAssignment).toHaveBeenCalledWith("as-1");
   });

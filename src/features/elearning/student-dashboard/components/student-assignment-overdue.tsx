@@ -30,10 +30,10 @@ function Reward({ a }: { a: StudentDashboardAssignment }) {
   return a.closed || !a.xpReward ? <Pill tone="muted">Không còn XP</Pill> : <Pill tone="info">{`+${a.xpReward} XP`}</Pill>;
 }
 
-/** "Nộp muộn" while open; "Hỏi cô" (message the teacher) once closed. */
+/** "Nộp muộn" while open; "Hỏi thầy cô" (message the teacher) once closed. */
 function LateAction({ a, onAsk, onOpen }: { a: StudentDashboardAssignment; onAsk: (a: StudentDashboardAssignment) => void; onOpen: (id: string) => void }) {
   return a.closed ? (
-    <Button onClick={() => onAsk(a)} size="small" startIcon={<ChatOutlinedIcon />} sx={rowButtonSx} variant="outlined">Hỏi cô</Button>
+    <Button onClick={() => onAsk(a)} size="small" startIcon={<ChatOutlinedIcon />} sx={rowButtonSx} variant="outlined">Hỏi thầy cô</Button>
   ) : (
     <Button disabled={!a.quizId} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant="outlined">Nộp muộn</Button>
   );
@@ -76,7 +76,7 @@ export function OverdueBoard({ items, now, mobile, onAsk, onOpen }: { items: Stu
           <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
             <AgoPill a={a} now={now} />
             <StateText a={a} />
-            <Typography color="textSecondary" variant="body2">{a.closed ? "cô đã chốt điểm" : lateUntil(a)}</Typography>
+            <Typography color="textSecondary" variant="body2">{a.closed ? "thầy cô đã chốt điểm" : lateUntil(a)}</Typography>
           </Box>
           <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}><Reward a={a} />{action(a)}</Box>
         </Box>

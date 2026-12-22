@@ -84,10 +84,10 @@ export function MessageList({ messages, teacherInitials }: { messages: ReadonlyA
   );
 }
 
-type ComposerProps = { disabled: boolean; mobile: boolean; onSend: (text: string) => void };
+type ComposerProps = { disabled: boolean; mobile: boolean; teacher: string; onSend: (text: string) => void };
 
 /** Composer: web = pill field + outlined "Gửi"; phone (H12m) = round field + round primary send button. */
-export function Composer({ disabled, mobile, onSend }: ComposerProps) {
+export function Composer({ disabled, mobile, teacher, onSend }: ComposerProps) {
   const [text, setText] = useState("");
   const submit = () => {
     const body = text.trim();
@@ -105,7 +105,7 @@ export function Composer({ disabled, mobile, onSend }: ComposerProps) {
         fullWidth
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder={mobile ? "Hỏi tiếp cô…" : "Viết câu hỏi tiếp cho cô…"}
+        placeholder={mobile ? `Hỏi tiếp ${teacher}…` : `Viết câu hỏi tiếp cho ${teacher}…`}
         inputProps={{ "aria-label": "Tin nhắn cho giáo viên", maxLength: 2000 }}
         sx={{ minHeight: 44, px: 2, border: 1, borderColor: "divider", borderRadius: mobile ? "22px" : `${t.radius.lg}px` }}
       />
