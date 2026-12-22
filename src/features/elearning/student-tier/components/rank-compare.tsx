@@ -9,6 +9,7 @@ import type { MyRank } from "@/features/elearning/student-tier/api/student-tier-
 import { masterBoardCount, tiersBeforeMaster } from "@/features/elearning/student-tier/components/master-rank-board-page";
 import { cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMasterRankBoard } from "@/features/elearning/student-tier/components/use-student-tier";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type RankBoardView = "class" | "grade" | "master";
 
@@ -39,7 +40,7 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
   const classMe = klass.data?.me;
   const left = tiersBeforeMaster(me.tierKey);
   return (
-    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: "divider", borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
+    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: t.color.divider, borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
       {classId ? (
         <CompareCard
           title={`Trong lớp ${className ?? ""}`.trim()}
