@@ -103,7 +103,7 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
       <ConfirmBuyDialog itemKey={confirm} pet={pet} wallet={data} pending={buy.isPending} onBuy={() => confirm && buy.mutate(confirm)} onClose={() => setConfirm(null)} />
       <RevealDialog itemKey={reveal} pet={pet} model={model} onClose={() => setReveal(null)} onMore={() => setReveal(null)}
         onWear={() => { if (reveal) wear.mutate(toggleWorn(data.worn, reveal)); setReveal(null); }} />
-      <WalletHistoryDialog open={history} wallet={data} onClose={() => setHistory(false)} />
+      <WalletHistoryDialog open={history} accountId={accountId} wallet={data} onClose={() => setHistory(false)} />
     </Stack>
   );
 }

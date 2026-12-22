@@ -14,6 +14,12 @@ query ElearningMyWallet($tenantId: String) {
   }
 }
 
+query ElearningMyWalletHistory($tenantId: String) {
+  elearning {
+    myWalletHistory(tenantId: $tenantId) { id kind assignmentTitle item coinsDelta gemsDelta at }
+  }
+}
+
 mutation ElearningBuyPetItem($item: String!, $tenantId: String) {
   buyPetItem(item: $item, tenantId: $tenantId) { ...StudentWalletFields }
 }

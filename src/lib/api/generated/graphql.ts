@@ -854,6 +854,13 @@ export type ElearningMyWalletQueryVariables = Exact<{
 
 export type ElearningMyWalletQuery = { readonly elearning: { readonly myWallet: { readonly coins: number, readonly gems: number, readonly earnedToday: number, readonly dailyCap: number, readonly owned: ReadonlyArray<string>, readonly worn: ReadonlyArray<string>, readonly recent: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> } } };
 
+export type ElearningMyWalletHistoryQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningMyWalletHistoryQuery = { readonly elearning: { readonly myWalletHistory: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly assignmentTitle: string | null, readonly item: string | null, readonly coinsDelta: number, readonly gemsDelta: number, readonly at: string }> } };
+
 export type ElearningBuyPetItemMutationVariables = Exact<{
   item: string;
   tenantId?: string | null | undefined;
