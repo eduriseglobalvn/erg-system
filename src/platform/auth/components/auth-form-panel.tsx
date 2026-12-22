@@ -111,6 +111,7 @@ export function AuthFormPanel({
               onKeyDown={focusPasswordFromEmail}
               placeholder={credentialPlaceholder}
               value={field.state.value}
+              warning={unikeyWarning(field.state.value)}
             />
           )}
         </loginTanstackForm.Field>
@@ -140,7 +141,7 @@ export function AuthFormPanel({
               placeholder={t("auth.enterPassword")}
               type={showPassword ? "text" : "password"}
               value={field.state.value}
-              warning={capsLockOn ? "Caps Lock đang bật." : undefined}
+              warning={unikeyWarning(field.state.value) ?? (capsLockOn ? "Caps Lock đang bật." : undefined)}
               action={
                 <ButtonBase
                   aria-label={t("auth.showHidePassword")}
@@ -245,7 +246,7 @@ const AuthField = forwardRef<HTMLInputElement, {
             sx={{ minHeight: 42 }}
             placeholder={placeholder}
             inputRef={ref}
-            inputProps={{ "aria-invalid": error ? "true" : undefined }}
+            inputProps={{ "aria-invalid": error ? "true" : undefined, autoCapitalize: "off", autoCorrect: "off", spellCheck: false }}
             type={type}
             value={value}
             onBlur={onBlur}
@@ -265,6 +266,11 @@ const AuthField = forwardRef<HTMLInputElement, {
 // empty-field error show on first render while the keyboard was still opening.
 function shownError(meta: { errors: ReadonlyArray<string | undefined>; isBlurred: boolean }, submissionAttempts: number) {
   return meta.isBlurred || submissionAttempts > 0 ? meta.errors[0] : undefined;
+}
+
+// Unikey left on turns "aa", "dd", "ow"... into marked letters; only a warning, the value is sent as typed.
+function unikeyWarning(value: string) {
+  return /[\u0300-\u036fđĐ]/.test(value.normalize("NFD")) ? "Bộ gõ tiếng Việt đang bật, hãy tắt Unikey." : undefined;
 }
 
 function createHandledSubmitEvent() {

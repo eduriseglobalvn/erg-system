@@ -64,6 +64,21 @@ describe("AuthFormPanel", () => {
   });
 });
 
+describe("Vietnamese input method", () => {
+  it("warns on marked letters and keeps the keyboard from changing what is typed", () => {
+    renderPanel();
+    for (const name of ["username", "current-password"]) {
+      const input = document.querySelector<HTMLInputElement>(`input[autocomplete="${name}"]`)!;
+      expect(input.getAttribute("autocapitalize")).toBe("off");
+      expect(input.getAttribute("spellcheck")).toBe("false");
+      fireEvent.change(input, { target: { value: "đăng" } });
+      expect(screen.getByText("Bộ gõ tiếng Việt đang bật, hãy tắt Unikey.")).toBeTruthy();
+      fireEvent.change(input, { target: { value: "dang123" } });
+      expect(screen.queryByText("Bộ gõ tiếng Việt đang bật, hãy tắt Unikey.")).toBeNull();
+    }
+  });
+});
+
 describe("NoticeBanner", () => {
   it("exposes error notices as role=alert", () => {
     render(<NoticeBanner notice={{ tone: "error", message: "Sai mật khẩu." }} />);
