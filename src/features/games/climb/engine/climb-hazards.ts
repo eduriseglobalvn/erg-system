@@ -13,6 +13,10 @@ export type Hazard =
   | (Spot & { kind: "log"; length: number; swing: number; period: number })
   /** Laser, fire or water that shoots straight up from the spot. */
   | (Spot & { kind: "beam"; phase?: number })
+  /** Water that shoots up now and then: it takes no heart, it washes the climber off sideways. */
+  | (Spot & { kind: "geyser"; phase?: number })
+  /** A lightning rod: long calm, a crackle, then a short, wide strike. */
+  | (Spot & { kind: "rod"; phase?: number })
   /** Snowman, statue... Only the ball hurts, not the one who throws it. */
   | (Spot & { kind: "thrower"; facing: 1 | -1; phase?: number })
   /** Hangs at its spot, shakes, falls `drop` pixels, then grows back. */
@@ -27,6 +31,15 @@ export type Hazard =
   | (Spot & { kind: "mud"; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
+/** Everything that shoots straight up from its spot: seconds off, warning and on, and its size. */
+export const JETS = {
+  beam: BEAM,
+  geyser: { off: 1.8, warn: 0.7, on: 1.3, foot: BEAM.foot, length: 320, half: 24 },
+  rod: { off: 2.6, warn: 1, on: 0.35, foot: BEAM.foot, length: 520, half: 55 },
+} as const;
+type Jet = Extract<Hazard, { kind: keyof typeof JETS }>;
+/** How hard a geyser throws the climber sideways and up. */
+export const WASH = { push: 900, lift: 380 } as const;
 export const THROWER = { period: 3.2, windUp: 1.2, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
 export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
 /** `dizzy`: seconds the keys stay swapped. The cloud is a ball of `radius` whose centre floats `lift` above the mushroom. */
@@ -58,10 +71,11 @@ export function logAt(log: Extract<Hazard, { kind: "log" }>, time: number): Spot
   return { x: log.x + Math.sin(angle) * log.length, h: log.h - Math.cos(angle) * log.length, angle };
 }
 
-export function beamState(beam: Extract<Hazard, { kind: "beam" }>, time: number): "off" | "warn" | "on" {
-  const t = cycle(time, BEAM.off + BEAM.warn + BEAM.on, beam.phase);
-  if (t < BEAM.off) return "off";
-  return t < BEAM.off + BEAM.warn ? "warn" : "on";
+export function beamState(jet: Jet, time: number): "off" | "warn" | "on" {
+  const { off, warn, on } = JETS[jet.kind];
+  const t = cycle(time, off + warn + on, jet.phase);
+  if (t < off) return "off";
+  return t < off + warn ? "warn" : "on";
 }
 
 /** Takes aim for `windUp` seconds, then the ball is in the air. */
@@ -194,7 +208,11 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
       return ballHits(climber, log, SAW_RADIUS) ? log : null;
     }
     case "beam":
-      return beamState(hazard, time) === "on" && boxHits(climber, hazard.x, BEAM.half, hazard.h + BEAM.foot, hazard.h + BEAM.length) ? hazard : null;
+    case "geyser":
+    case "rod": {
+      const { half, foot, length } = JETS[hazard.kind];
+      return beamState(hazard, time) === "on" && boxHits(climber, hazard.x, half, hazard.h + foot, hazard.h + length) ? hazard : null;
+    }
     case "thrower": {
       const { ball } = throwerAt(hazard, time);
       return ball && ballHits(climber, ball, BALL_RADIUS) ? ball : null;
@@ -220,8 +238,8 @@ export function hazardHit(hazard: Hazard, climber: Pick<Climber, "x" | "h">, tim
   }
 }
 
-/** What a touch does: most obstacles take a heart, a spore cloud makes dizzy. */
-export const hazardEffect = (hazard: Hazard): "hurt" | "dizzy" => (hazard.kind === "spore" ? "dizzy" : "hurt");
+/** What a touch does: most obstacles take a heart, a spore cloud makes dizzy, a geyser washes off the ledge. */
+export const hazardEffect = (hazard: Hazard): "hurt" | "dizzy" | "wash" => (hazard.kind === "spore" ? "dizzy" : hazard.kind === "geyser" ? "wash" : "hurt");
 
 /** Seconds a cracked ledge still holds, and stays away. */
 export type CrackTiming = { holds: number; gone: number };
