@@ -120,11 +120,9 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
         {xp.counts ? (
           <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "grid", gap: 0.75, pt: 1.5 }}>
             <Typography variant="subtitle2">Bài này cho tối đa</Typography>
-            {/* The lines are before the tier's multiplier; the sum has it. */}
             <Line label={`Làm đúng hết ${questionCount} câu`} value={(xp.accuracyXp)} />
             <Line label={`Làm nhanh: đúng từ ${Math.ceil((questionCount * xp.speedMinAccuracyPct) / 100)} câu, xong trước ${minutes} phút`} value={(xp.speedXp)} />
             {xp.deadlineXp > 0 ? <Line label={xp.dueAt ? `Nộp đúng hạn: trước ${formatTimeVi(xp.dueAt)} ngày ${formatDateVi(xp.dueAt)}` : "Nộp đúng hạn"} value={(xp.deadlineXp)} /> : null}
-            {xp.tierPct > 100 ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP được cộng nhân ×${formatViNumber(xp.tierPct / 100)} theo bậc`}</Typography> : null}
             <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "flex", justifyContent: "space-between", pt: 0.75 }}>
               <Typography variant="subtitle2">Nhiều nhất</Typography>
               <Typography variant="subtitle2" sx={{ color: t.color.success, fontVariantNumeric: "tabular-nums" }}>{`${formatLpDelta(xp.maxXp)} XP`}</Typography>
