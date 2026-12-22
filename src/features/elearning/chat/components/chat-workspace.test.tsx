@@ -138,7 +138,7 @@ describe("chat", () => {
     render(
       <StudentSidebar
         activePage="overview" initials="HS" name="Học sinh" signedIn todoCount={0} unreadCount={0} messageUnreadCount={3}
-        data={{ challenger: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
+        data={{ challenger: false, grandmaster: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
         onAccountOpen={vi.fn()} onPageChange={onPageChange} onSignOut={vi.fn()}
       />,
     );
