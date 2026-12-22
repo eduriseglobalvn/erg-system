@@ -28,13 +28,14 @@ describe("assignment board", () => {
       make("t", { dueAt: at(20, 20), kind: "TEST" }),
       make("n", { dueAt: at(25, 20), assignedAt: at(11, 9) }),
       make("old", { dueAt: at(25, 20), assignedAt: at(1, 9) }),
+      make("late", { dueAt: at(11, 9) }),
       make("x", { dueAt: at(11, 9), kind: "TEST", status: "submitted" }),
     ];
     const groups = groupTodo(mixed, NOW);
     expect(groups.map((g) => [g.key, g.items.map((a) => a.id)])).toEqual([
-      ["test", ["t"]], ["new", ["n"]], ["soon", ["a", "b", "c"]], ["rest", ["d", "old", "e", "f"]], ["redo", ["x"]],
+      ["test", ["t"]], ["new", ["n"]], ["soon", ["late", "a", "b", "c"]], ["rest", ["d", "old", "e", "f"]], ["redo", ["x"]],
     ]);
-    expect(groupSummary(groups[2])).toBe("3 bài · +120 XP");
+    expect(groupSummary(groups[2])).toBe("4 bài · +120 XP");
     expect(groupSummary({ items: [todo[1]], xp: 40 })).toBe("+40 XP");
   });
 

@@ -88,6 +88,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   onTierOpen?: () => void;
 }) {
   const avatarUrl = useMyAvatarUrl(account ? viewerAccountPortal(account) : undefined);
+  const [preview, setPreview] = useState<string>();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const name = nameWithoutTags(account?.name ?? profile.name);
   const initials = nameInitials(account?.name ?? profile.name) || "HS";
@@ -116,7 +117,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   const crestKey = sidebar?.challenger ? "td" : tier;
   const tierName = tier && sidebar ? (sidebar.rankLabel || tierLabel(tier, sidebar.division)).replace(/^Cao thủ/, sidebar.challenger ? "Thách đấu" : "Cao thủ") : "";
   const tierColor = tier && sidebar ? (sidebar.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[tier]) : "";
-  const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>;
+  const avatar = <Avatar alt={name} src={preview ?? avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>;
   const stats = [
     sidebar?.rank != null ? { label: "trong khối", value: `#${sidebar.rank}` } : null,
     sidebar?.streakDays != null ? { label: "ngày liên tục", value: viNumber(sidebar.streakDays) } : null,
@@ -138,7 +139,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
         {/* The theme paints every outlined button in text colour; sign-out keeps the danger colour. */}
         <Button variant="outlined" color="error" startIcon={<LogOut />} onClick={onSignOut} sx={{ borderColor: "error.main", color: "error.main", flexShrink: 0 }}>{copy.signOut}</Button>
       </Stack>
-      <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateAreas: { xs: '"id" "main" "links"', md: '"id main" "links main"' }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "300px minmax(0, 1fr)" }, gridTemplateRows: { md: "auto 1fr" } }}>
+      <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateAreas: { xs: '"id" "links" "main"', md: '"id main" "links main"' }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "300px minmax(0, 1fr)" }, gridTemplateRows: { md: "auto 1fr" } }}>
         <Paper data-design="account-identity" sx={{ ...cardSx, gridArea: "id", px: 2.5, py: 3, textAlign: "center" }}>
           {/* Only the photo is the student's to change; the rest is school-issued. */}
           {crestKey ? (
@@ -157,7 +158,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
             </Box>
           ) : null}
           <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
-            <AvatarUploadControl initials={initials} name={name} portal={viewerAccountPortal(account)} showAvatar={false} />
+            <AvatarUploadControl initials={initials} name={name} portal={viewerAccountPortal(account)} onPreview={setPreview} showAvatar={false} />
           </Box>
         </Paper>
         <Stack spacing={2.5} sx={{ gridArea: "main", minWidth: 0 }}>

@@ -10,11 +10,11 @@ export type DueTone = "warn" | "muted" | "error";
 export type ScoreBand = "ok" | "primary" | "error";
 
 const GROUP_LABEL: Record<BoardGroupKey, { label: string; hint: string }> = {
-  new: { hint: "giao trong 3 ngày gần nhất", label: "2 · MỚI GIAO" },
+  new: { hint: "giao trong 3 ngày gần nhất", label: "MỚI GIAO" },
   redo: { hint: "", label: "ĐÃ NỘP · LÀM LẠI ĐƯỢC" },
-  rest: { hint: "theo hạn nộp gần nhất", label: "4 · CÒN LẠI" },
-  soon: { hint: "hạn trong 48 giờ", label: "3 · SẮP HẾT HẠN" },
-  test: { hint: "luôn lên đầu, chỉ làm 1 lần", label: "1 · BÀI KIỂM TRA" },
+  rest: { hint: "theo hạn nộp gần nhất", label: "CÒN LẠI" },
+  soon: { hint: "hạn trong 48 giờ hoặc đã quá hạn", label: "SẮP / ĐÃ HẾT HẠN" },
+  test: { hint: "luôn lên đầu, chỉ làm 1 lần", label: "BÀI KIỂM TRA" },
 };
 const NEW_WINDOW_MS = 3 * 24 * 3_600_000;
 const SOON_WINDOW_MS = 48 * 3_600_000;
@@ -35,14 +35,14 @@ export function calendarDaysBetween(now: number, ms: number): number {
 const dayMonth = (ms: number) => formatDateVi(ms).slice(0, 5);
 const weekdayShort = (ms: number) => `${WEEKDAY[new Date(ms).getDay()]} ${dayMonth(ms)}`;
 
-/** Priority bucket of an assignment still owed: test, then newly given (assignedAt within 3 days), then due within 48h, then the rest. Handed-in work is "redo". */
+/** Priority bucket of an assignment still owed: test, then newly given (assignedAt within 3 days), then due within 48h or overdue, then the rest. Handed-in work is "redo". */
 export function boardGroupKey(a: StudentDashboardAssignment, now: number): BoardGroupKey {
   if (a.status === "submitted") return "redo";
   if (a.kind === "TEST") return "test";
   const given = a.assignedAt ? Date.parse(a.assignedAt) : Number.NaN;
   if (now - given <= NEW_WINDOW_MS) return "new";
   const left = dueMs(a) - now;
-  return left >= 0 && left <= SOON_WINDOW_MS ? "soon" : "rest";
+  return left <= SOON_WINDOW_MS ? "soon" : "rest";
 }
 
 /** Groups by priority (test, new, soon, rest), then handed-in practice; each group sorted by nearest deadline. */

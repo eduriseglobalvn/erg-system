@@ -112,7 +112,7 @@ describe("AssignmentsView", () => {
   it("mobile hides the resumed work from the list and uses the short copy", () => {
     render(<AssignmentsView assignments={items} copy={viCopy} mobile onOpenAssignment={vi.fn()} />);
     expect(screen.queryByText("Hạn nộp")).toBeNull();
-    expect(screen.getByText(/CÒN LẠI|SẮP HẾT HẠN/)).toBeTruthy();
+    expect(screen.getByText(/CÒN LẠI|SẮP \/ ĐÃ HẾT HẠN/)).toBeTruthy();
     expect(screen.queryByText("HÔM NAY")).toBeNull();
   });
 
