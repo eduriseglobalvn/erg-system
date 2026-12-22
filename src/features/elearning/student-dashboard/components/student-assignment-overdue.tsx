@@ -11,7 +11,7 @@ import type { StudentDashboardAssignment } from "@/features/elearning/student-da
 import { overdueAgo, shortDue } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 84px 120px";
+const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 104px 148px";
 const lateUntil = (a: StudentDashboardAssignment) => {
   const ms = a.lateSubmitUntil ? Date.parse(a.lateSubmitUntil) : Number.NaN;
   return Number.isNaN(ms) ? "" : `đến ${formatDateVi(ms).slice(0, 5)} ${formatTimeVi(ms)}`;
