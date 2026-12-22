@@ -54,7 +54,8 @@ import {
   MUI_BG,
 } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import { AnnouncementToast } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
-import { AccountView, AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
+import { AccountView } from "@/features/elearning/student-dashboard/components/student-account-view";
+import { AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
 import { AssignmentsView, filterAssignments, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import {
   StudentQuizAssignmentMissing,
@@ -339,9 +340,8 @@ export function StudentDashboardWorkspaceRuntime() {
         <AccountView
           account={account}
           className={boardClass} copy={copy}
-          profile={dashboardProfile} theme={studentTheme}
-          onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)}
-          onSignOut={handleSignOut}
+          profile={dashboardProfile} sidebar={sidebarData} theme={studentTheme}
+          onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
         />
       ) : null}
     </>
