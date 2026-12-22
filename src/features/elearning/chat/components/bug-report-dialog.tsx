@@ -1,23 +1,20 @@
-import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
 import type { GraphQlPortal } from "@/lib/graphql-client";
-import { QUIZ_IMAGE_TYPES, QuizImageRejectedError } from "@/lib/media/quiz-image";
+import { QUIZ_IMAGE_TYPES } from "@/lib/media/quiz-image";
 
 import { chatKeys, createSupport, type ChatConversation } from "../api/chat-api";
-import { uploadChatImage } from "../api/chat-media";
 import { refreshQuery } from "../realtime/refresh-query";
+import { ChatDraftChips } from "./chat-draft-chips";
+import { MAX_BODY, MAX_IMAGES, useChatDraft } from "./use-chat-draft";
 
-const MAX_BODY = 4000;
-const MAX_IMAGES = 3;
 const TITLE = "Báo lỗi cho IT";
 
 const deviceContext = () => ({
@@ -36,25 +33,11 @@ export function BugReportDialog({ open, mobile, portal, onClose, onOpened }: {
   onOpened: (conversationId: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const [text, setText] = useState("");
-  const [images, setImages] = useState<File[]>([]);
-  // Kept while the same draft is retried, so a send whose response was lost does not open two tickets.
-  const key = useRef<string | null>(null);
-  const body = text.trim();
   const context = deviceContext();
-
-  const send = useMutation({
-    meta: { silent: true },
-    mutationFn: async () => {
-      key.current ??= crypto.randomUUID();
-      const idempotencyKey = key.current;
-      const attachmentIds = await Promise.all(images.map((file) => uploadChatImage(portal, file)));
-      return createSupport(portal, { body, attachmentIds, context: deviceContext(), idempotencyKey });
-    },
-    onSuccess: (conversation) => {
-      key.current = null;
-      setText("");
-      setImages([]);
+  const draft = useChatDraft(
+    portal,
+    (payload) => createSupport(portal, { ...payload, context: deviceContext() }),
+    (conversation) => {
       // Listed right away, so the thread opens without waiting for the refetch.
       queryClient.setQueryData<ChatConversation[]>(chatKeys.conversations(), (list) =>
         list && [conversation, ...list.filter((c) => c.id !== conversation.id)]);
@@ -62,39 +45,28 @@ export function BugReportDialog({ open, mobile, portal, onClose, onOpened }: {
       onOpened(conversation.id);
       onClose();
     },
-  });
-
-  const edit = (change: () => void) => {
-    key.current = null; // a different report
-    send.reset();
-    change();
-  };
-  const blocked = send.isPending || !body || body.length > MAX_BODY;
+  );
+  const { body, images } = draft;
+  const blocked = draft.pending || !body || draft.tooLong;
   // Phone students reach chat through Hộp thư; everyone else through Tin nhắn.
   const reply = `IT trả lời trong ${mobile && portal === "elearning" ? "Hộp thư" : "Tin nhắn"} › Hỗ trợ IT.`;
 
   const form = (
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", pt: 1 }}>
       <TextField
-        disabled={send.isPending} error={body.length > MAX_BODY} fullWidth helperText={`${body.length}/${MAX_BODY}`} label="Nội dung"
-        minRows={4} multiline onChange={(event) => edit(() => setText(event.target.value))} value={text}
+        disabled={draft.pending} error={draft.tooLong} fullWidth helperText={`${body.length}/${MAX_BODY}`} label="Nội dung"
+        minRows={4} multiline onChange={(event) => draft.setText(event.target.value)} value={draft.text}
       />
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-        {images.map((file, index) => (
-          <Chip disabled={send.isPending} key={`${file.name}-${index}`} label={file.name} onDelete={() => edit(() => setImages(images.filter((_, i) => i !== index)))} />
-        ))}
-        <Button component="label" disabled={send.isPending || images.length >= MAX_IMAGES} size="small" startIcon={<ImageOutlinedIcon />} variant="outlined">
+        <ChatDraftChips disabled={draft.pending} images={images} onRemove={draft.removeImage} />
+        <Button component="label" disabled={draft.pending || draft.imagesFull} size="small" startIcon={<ImageOutlinedIcon />} variant="outlined">
           Thêm ảnh
           <input
             accept={QUIZ_IMAGE_TYPES.join(",")}
-            disabled={send.isPending || images.length >= MAX_IMAGES}
+            disabled={draft.pending || draft.imagesFull}
             hidden
             multiple
-            onChange={(event) => {
-              const picked = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              edit(() => setImages([...images, ...picked].slice(0, MAX_IMAGES)));
-            }}
+            onChange={draft.pickImages}
             type="file"
           />
         </Button>
@@ -108,17 +80,13 @@ export function BugReportDialog({ open, mobile, portal, onClose, onOpened }: {
           ))}
         </Box>
       </Box>
-      {send.isError ? (
-        <Typography color="error" role="alert" variant="body2">
-          {send.error instanceof QuizImageRejectedError ? send.error.message : "Chưa gửi được. Bấm gửi để thử lại."}
-        </Typography>
-      ) : null}
+      {draft.errorText ? <Typography color="error" role="alert" variant="body2">{draft.errorText}</Typography> : null}
     </Box>
   );
   const actions = (
     <>
       <Button onClick={onClose} variant="text">Huỷ</Button>
-      <Button disabled={blocked} onClick={() => send.mutate()} variant="contained">{mobile ? "Gửi cho IT" : "Gửi"}</Button>
+      <Button disabled={blocked} onClick={draft.submit} variant="contained">{mobile ? "Gửi cho IT" : "Gửi"}</Button>
     </>
   );
 
