@@ -13,7 +13,7 @@ import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import { chatKeys, loadContacts, loadConversations } from "../api/chat-api";
+import { chatKeys, loadContacts, loadConversations, studentChatPortal } from "../api/chat-api";
 import { BugReportDialog } from "./bug-report-dialog";
 import { ChatConversationList, counterpart } from "./chat-conversation-list";
 import { ChatMobileList } from "./chat-mobile-list";
@@ -46,7 +46,7 @@ type Props = {
 export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const mobile = useIsMobile();
   const [reporting, setReporting] = useState(false);
-  const portal: GraphQlPortal = role === "STUDENT" ? "elearning" : "lms";
+  const portal: GraphQlPortal = role === "STUDENT" ? studentChatPortal() : "lms";
   const me = getAuthScope().accountId ?? "";
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("conversation"));
   const [composing, setComposing] = useState(false);

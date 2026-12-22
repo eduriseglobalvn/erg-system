@@ -5,7 +5,7 @@ import Button from "@mui/material/Button";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 
-import { chatKeys, loadContacts } from "../api/chat-api";
+import { chatKeys, loadContacts, studentChatPortal } from "../api/chat-api";
 import { useOnlinePresence, usePresence } from "../realtime/presence-store";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { uniqueContacts } from "./chat-online-panel";
@@ -13,13 +13,13 @@ import { useOpenDirect } from "./use-open-direct";
 
 // Students only (Thảo luận), hence the fixed portal.
 const useContacts = () =>
-  useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts("elearning", signal) }).data ?? [];
+  useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(studentChatPortal(), signal) }).data ?? [];
 
 /** A name that opens a card with «Nhắn tin»; plain `children` for anyone the viewer may not message. */
 export function ChatNameCard({ userId, onOpened, children }: { userId: string; onOpened: (conversationId: string) => void; children: ReactNode }) {
   const contact = useContacts().find((c) => c.userId === userId);
   const presence = usePresence(userId);
-  const start = useOpenDirect("elearning", onOpened);
+  const start = useOpenDirect(studentChatPortal(), onOpened);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!contact) return children;
   return (

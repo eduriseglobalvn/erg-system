@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { chatKeys, loadUnreadCount } from "../api/chat-api";
+import { chatKeys, loadUnreadCount, studentChatPortal } from "../api/chat-api";
 import { useInboxRealtime } from "../realtime/use-inbox-realtime";
 import { ChatWorkspace, writeConversationParam } from "./chat-workspace";
 
@@ -11,7 +11,7 @@ import { ChatWorkspace, writeConversationParam } from "./chat-workspace";
  */
 export function useStudentChat(enabled: boolean, online: boolean, activePage: string, setPage: (page: "messages" | "announcements") => void, classId: string) {
   useInboxRealtime(enabled && online);
-  const unread = useQuery({ enabled, queryFn: ({ signal }) => loadUnreadCount("elearning", signal), queryKey: chatKeys.unread }).data;
+  const unread = useQuery({ enabled, queryFn: ({ signal }) => loadUnreadCount(studentChatPortal(), signal), queryKey: chatKeys.unread }).data;
   const openConversation = (conversationId: string) => {
     writeConversationParam("STUDENT", conversationId);
     setPage("messages");

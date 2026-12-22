@@ -10,7 +10,7 @@ import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-botto
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { QUIZ_IMAGE_TYPES } from "@/lib/media/quiz-image";
 
-import { chatKeys, createSupport, type ChatConversation } from "../api/chat-api";
+import { chatKeys, createSupport, studentChatPortal, type ChatConversation } from "../api/chat-api";
 import { refreshQuery } from "../realtime/refresh-query";
 import { ChatDraftChips } from "./chat-draft-chips";
 import { MAX_BODY, MAX_IMAGES, useChatDraft } from "./use-chat-draft";
@@ -49,7 +49,7 @@ export function BugReportDialog({ open, mobile, portal, onClose, onOpened }: {
   const { body, images } = draft;
   const blocked = draft.pending || !body || draft.tooLong;
   // Phone students reach chat through Hộp thư; everyone else through Tin nhắn.
-  const reply = `IT trả lời trong ${mobile && portal === "elearning" ? "Hộp thư" : "Tin nhắn"} › Hỗ trợ IT.`;
+  const reply = `IT trả lời trong ${mobile && portal === studentChatPortal() ? "Hộp thư" : "Tin nhắn"} › Hỗ trợ IT.`;
 
   const form = (
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", pt: 1 }}>

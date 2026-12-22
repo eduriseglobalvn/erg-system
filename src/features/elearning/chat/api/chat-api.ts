@@ -1,6 +1,7 @@
 import type * as Gql from "@/lib/api/generated/graphql";
 import { getDefaultTenantId, graphQlRequest, type GraphQlPortal } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
+import { getCurrentElearningViewerSession, viewerAccountPortal } from "@/platform/auth/api/elearning-viewer-session";
 import ChatDocument from "./chat.graphql?raw";
 
 // Every call takes the caller's portal: students "elearning", teachers "lms", support staff "lcms".
@@ -35,6 +36,9 @@ async function request<T>(portal: GraphQlPortal, call: Call, keys: string[], ok:
   const read = (data: unknown) => keys.reduce<unknown>((value, key) => (isObject(value) ? value[key] : undefined), data);
   return read(validateResponse(response, (data): data is unknown => ok(read(data)), keys.join("."))) as T;
 }
+
+/** The portal holding a learner's token: their own session, or the staff portal they signed in through (/login). */
+export const studentChatPortal = (): GraphQlPortal => viewerAccountPortal(getCurrentElearningViewerSession()) ?? "elearning";
 
 const isList = (value: unknown) => Array.isArray(value) && value.every(isObject);
 const isBoolean = (value: unknown) => typeof value === "boolean";

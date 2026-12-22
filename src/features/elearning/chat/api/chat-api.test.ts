@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const net = vi.hoisted(() => ({ graphQlRequest: vi.fn(), apiRequest: vi.fn() }));
 vi.mock("@/lib/graphql-client", () => ({ getDefaultTenantId: () => "erg", graphQlRequest: net.graphQlRequest }));
+const viewer = vi.hoisted(() => ({ session: null as null | { viewerKind: string; learnerPortal?: string } }));
+vi.mock("@/platform/auth/api/elearning-viewer-session", async (original) => ({ ...(await original<object>()), getCurrentElearningViewerSession: () => viewer.session }));
 vi.mock("@/lib/api-client", async (original) => ({ ...(await original<object>()), apiRequest: net.apiRequest }));
 
-import { loadConversations, loadSupportContext, sendMessage } from "./chat-api";
+import { loadConversations, loadSupportContext, sendMessage, studentChatPortal } from "./chat-api";
 import { uploadChatImage } from "./chat-media";
 
 const message = { id: "m1", conversationId: "c1", body: "hi", link: '{"kind":"discussion"}' };
@@ -15,6 +17,15 @@ beforeEach(() => {
 });
 
 describe("chat api", () => {
+  it("uses the portal a learner signed in through, else the student portal", () => {
+    viewer.session = { viewerKind: "teacher", learnerPortal: "lms" };
+    expect(studentChatPortal()).toBe("lms");
+    viewer.session = { viewerKind: "student" };
+    expect(studentChatPortal()).toBe("elearning");
+    viewer.session = null;
+    expect(studentChatPortal()).toBe("elearning");
+  });
+
   it("sends the caller's idempotencyKey and carries link as JSON text both ways", async () => {
     net.graphQlRequest.mockResolvedValue({ chatSend: message });
     const sent = await sendMessage("elearning", { conversationId: "c1", body: "hi", link: { kind: "discussion" }, idempotencyKey: "key-1" });

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { logoutElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
+import { logoutElearningViewerSession, viewerAccountPortal } from "@/platform/auth/api/elearning-viewer-session";
 import { useI18n } from "@/platform/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
@@ -159,7 +159,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const { announcementPopupOpen, setAnnouncementPopupOpen } = useAnnouncementPopup(latestAnnouncement, viewState.type === "quiz");
   // The dock/menu badge is the Hộp thư inbox's own unread count (same portal and cache as StudentInboxView), not the old announcements.
   const unreadInboxCount = useUnreadNotificationCount(quizRuntimePortal, Boolean(account)) ?? 0;
-  const chat = useStudentChat(apiEnabled && account?.viewerKind === "student", !studentTab.replaced, activePage, setActivePage, dashboardProfile.classId ?? "");
+  const chat = useStudentChat(apiEnabled && Boolean(viewerAccountPortal(account)), !studentTab.replaced, activePage, setActivePage, dashboardProfile.classId ?? "");
   const discussionPreview = useMemo(() => getDiscussionOverviewPreview(discussion.discussionPosts), [discussion.discussionPosts]);
 
   useEffect(() => {
