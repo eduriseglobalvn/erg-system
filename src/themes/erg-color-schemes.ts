@@ -264,13 +264,14 @@ const HEX6 = /^#[0-9a-fA-F]{6}$/;
 /** Every themed value of a scheme as `[custom property, value]`; solid colours also get a `-rgb` channel twin for `ergAlpha`. */
 function schemeEntries(s: ErgScheme): [string, string][] {
   const out: [string, string][] = [];
-  for (const [key, value] of Object.entries(s.color)) {
-    out.push([`--erg-color-${key}`, value]);
-    if (HEX6.test(value)) out.push([`--erg-color-${key}-rgb`, hexChannels(value)]);
-  }
-  for (const [name, tint] of Object.entries(s.statusTint)) for (const [part, value] of Object.entries(tint)) out.push([`--erg-tint-${name}-${part}`, value]);
-  for (const [key, value] of Object.entries(s.shadow)) out.push([`--erg-shadow-${key}`, value]);
-  for (const [group, values] of Object.entries(s.accent)) for (const [key, value] of Object.entries(values)) out.push([`--erg-${group}-${key}`, value]);
+  const push = (name: string, value: string) => {
+    out.push([name, value]);
+    if (HEX6.test(value)) out.push([`${name}-rgb`, hexChannels(value)]);
+  };
+  for (const [key, value] of Object.entries(s.color)) push(`--erg-color-${key}`, value);
+  for (const [name, tint] of Object.entries(s.statusTint)) for (const [part, value] of Object.entries(tint)) push(`--erg-tint-${name}-${part}`, value);
+  for (const [key, value] of Object.entries(s.shadow)) push(`--erg-shadow-${key}`, value);
+  for (const [group, values] of Object.entries(s.accent)) for (const [key, value] of Object.entries(values)) push(`--erg-${group}-${key}`, value);
   return out;
 }
 
@@ -299,7 +300,7 @@ export const ergLightColor: ErgSchemeColor = light.color;
 /** Light status tints as plain colours: quiz templates store them as data and measure contrast on them. */
 export const ergLightTint = light.statusTint;
 
-const TOKEN_REF = /^var\((--erg-color-[A-Za-z]+), (#[0-9a-fA-F]{6})\)$/;
+const TOKEN_REF = /^var\((--erg-[A-Za-z-]+), (#[0-9a-fA-F]{6})\)$/;
 
 /** Drop-in for MUI `alpha()` that also takes themed tokens, which MUI cannot parse because they are `var()`. */
 export function ergAlpha(color: string, opacity: number) {
