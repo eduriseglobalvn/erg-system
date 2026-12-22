@@ -12,32 +12,15 @@ import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date"
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
-import { chatKeys, loadMessages, markRead, reportMessage, setHeart, type ChatConversation, type ChatMessage } from "../api/chat-api";
+import { chatKeys, loadMessages, reportMessage, setHeart, type ChatConversation, type ChatMessage } from "../api/chat-api";
 import { usePresence } from "../realtime/presence-store";
-import { patchQuery, refreshQuery } from "../realtime/refresh-query";
+import { patchQuery } from "../realtime/refresh-query";
 import { useChatConversation } from "../realtime/use-chat-conversation";
+import { useMarkRead } from "../realtime/use-mark-read";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
 import { counterpart, SUPPORT_STATUS } from "./chat-conversation-list";
 import { ChatMessageBubble } from "./chat-message-bubble";
-
-/** Marks the thread read up to `messageId` once it is actually on screen. */
-function useMarkRead(portal: GraphQlPortal, conversationId: string, messageId: string | null) {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    if (!messageId) return;
-    const mark = () => {
-      if (document.visibilityState !== "visible") return;
-      markRead(portal, conversationId, messageId).then(() => {
-        refreshQuery(queryClient, ["chat", "conversations"]);
-        refreshQuery(queryClient, chatKeys.unread);
-      }, () => {}); // the next message or visit retries
-    };
-    mark();
-    document.addEventListener("visibilitychange", mark);
-    return () => document.removeEventListener("visibilitychange", mark);
-  }, [portal, conversationId, messageId, queryClient]);
-}
 
 export function ChatThread({ conversation, me, role, portal, classLabel, onBack }: {
   conversation: ChatConversation;

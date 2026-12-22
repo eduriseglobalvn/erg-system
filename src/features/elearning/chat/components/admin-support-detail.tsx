@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import Typography from "@mui/material/Typography";
+
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
+import { getAuthScope } from "@/platform/auth/api/auth-storage";
+import { ContentPendingSkeleton } from "@/routes/route-feedback";
+
+import { chatKeys, loadMessages, loadSupportContext, updateSupport, type ChatConversation, type ChatSupportStaff } from "../api/chat-api";
+import { refreshQuery } from "../realtime/refresh-query";
+import { useChatConversation } from "../realtime/use-chat-conversation";
+import { useMarkRead } from "../realtime/use-mark-read";
+import { AdminSupportMessage } from "./admin-support-message";
+import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
+import { ChatComposer } from "./chat-composer";
+
+const CONTEXT_LABELS = { path: "Trang", screen: "Màn hình", userAgent: "Trình duyệt", appVersion: "Bản app" };
+const UNASSIGNED = "NONE";
+
+/** One bug report: status, handler, the sender's device and the thread with them. Remount per ticket (`key`). */
+export function AdminSupportDetail({ ticket, staff, onUpdated }: {
+  ticket: ChatConversation;
+  staff: ChatSupportStaff[];
+  onUpdated: (ticket: ChatConversation) => void;
+}) {
+  const { id } = ticket;
+  const queryClient = useQueryClient();
+  const me = getAuthScope().accountId ?? "";
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const messages = useQuery({ queryKey: chatKeys.messages(id), queryFn: ({ signal }) => loadMessages("lcms", id, {}, signal) });
+  const context = useQuery({ queryKey: ["chat", "supportContext", id], queryFn: ({ signal }) => loadSupportContext("lcms", id, signal) }).data;
+  const { sendTyping } = useChatConversation(id);
+  const last = messages.data?.at(-1);
+  // Only a participant has a read position; staff become one with their first reply.
+  useMarkRead("lcms", id, ticket.participants.some((p) => p.userId === me) && last && last.senderId !== me ? last.id : null);
+
+  const update = useMutation({
+    mutationFn: (change: { status?: string; assigneeUserId?: string }) => updateSupport("lcms", { conversationId: id, ...change }),
+    onSuccess: (updated) => {
+      onUpdated(updated);
+      refreshQuery(queryClient, ["chat", "support"]);
+    },
+  });
+  const status = SUPPORT_TICKET_STATUS[ticket.supportStatus ?? ""];
+  const assignee = ticket.assigneeUserId ?? UNASSIGNED;
+  const handlers = [{ label: "Chưa giao", value: UNASSIGNED }, ...staff.map((s) => ({ label: s.displayName, value: s.userId }))];
+  // Until the staff list arrives the current handler still needs an option.
+  if (!handlers.some((h) => h.value === assignee)) handlers.push({ label: "Đang tải…", value: assignee });
+
+  return (
+    <Box component="section" aria-label="Chi tiết báo lỗi" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
+      <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1.5, px: 2, py: 1.5 }}>
+        <Typography component="h2" sx={{ flex: 1, minWidth: 0 }} noWrap variant="h6">{ticket.title}</Typography>
+        {status ? <ErgStatusChip label={status.label} tone={status.tone} /> : null}
+        <ErgSelect
+          disabled={update.isPending}
+          label="Người xử lý của báo lỗi"
+          onChange={(event) => {
+            const value = String(event.target.value);
+            update.mutate({ assigneeUserId: value === UNASSIGNED ? "" : value });
+          }}
+          options={handlers}
+          size="small"
+          sx={{ width: 220 }}
+          value={assignee}
+        />
+        <Button disabled={update.isPending} onClick={(event) => setMenu(event.currentTarget)} variant="contained">Đổi trạng thái</Button>
+        <Menu anchorEl={menu} onClose={() => setMenu(null)} open={Boolean(menu)}>
+          {Object.entries(SUPPORT_TICKET_STATUS).map(([value, { label }]) => (
+            <MenuItem key={value} onClick={() => { setMenu(null); update.mutate({ status: value }); }} selected={value === ticket.supportStatus}>{label}</MenuItem>
+          ))}
+        </Menu>
+      </Box>
+      {context ? (
+        <Box sx={{ borderBottom: 1, borderColor: "divider", color: "text.secondary", overflowWrap: "anywhere", px: 2, py: 1 }}>
+          {Object.entries(CONTEXT_LABELS).map(([key, label]) => (
+            <Typography component="p" key={key} variant="caption">{`${label}: ${String(context[key] || "không rõ")}`}</Typography>
+          ))}
+        </Box>
+      ) : null}
+      <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
+        {messages.isLoading ? <ContentPendingSkeleton /> : null}
+        {messages.isError ? <Typography color="error" role="alert" variant="body2">Không tải được tin nhắn.</Typography> : null}
+        {messages.data?.map((message) => {
+          const sender = ticket.participants.find((p) => p.userId === message.senderId);
+          return (
+            <AdminSupportMessage
+              key={message.id} label={sender?.displayName ?? "Nhân viên hỗ trợ"} message={message}
+              mine={message.senderId === me || sender?.role === "STAFF"}
+            />
+          );
+        })}
+      </Box>
+      <ChatComposer
+        conversationId={id} onSent={() => refreshQuery(queryClient, ["chat", "support"])} onTyping={sendTyping}
+        portal="lcms" readOnly={ticket.readOnly}
+      />
+    </Box>
+  );
+}

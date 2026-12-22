@@ -98,15 +98,6 @@ export type CreateStudentDiscussionInput = {
   readonly title: string;
 };
 
-export type CreateSupportTicketInput = {
-  readonly assignmentId?: string | null | undefined;
-  readonly body: string;
-  readonly classId?: string | null | undefined;
-  readonly kind: string;
-  readonly studentId?: string | null | undefined;
-  readonly tenantId?: string | null | undefined;
-};
-
 export type CreateTeacherDiscussionInput = {
   readonly classId: string;
   readonly content: string;
@@ -1146,36 +1137,6 @@ export type ElearningSelfPracticePartQuestionIdsQueryVariables = Exact<{
 
 
 export type ElearningSelfPracticePartQuestionIdsQuery = { readonly elearning: { readonly selfPracticePartQuestionIds: ReadonlyArray<string> } };
-
-export type ElearningSupportTicketsQueryVariables = Exact<{
-  mine: boolean;
-}>;
-
-
-export type ElearningSupportTicketsQuery = { readonly elearning: { readonly supportTickets: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly body: string, readonly status: string, readonly createdByName: string | null, readonly className: string | null, readonly studentName: string | null, readonly assignmentTitle: string | null, readonly createdAt: string, readonly handledByName: string | null, readonly handledAt: string | null, readonly replies: ReadonlyArray<{ readonly id: string, readonly senderName: string | null, readonly fromStaff: boolean, readonly body: string, readonly createdAt: string }> }> } };
-
-export type ElearningCreateSupportTicketMutationVariables = Exact<{
-  input: CreateSupportTicketInput;
-}>;
-
-
-export type ElearningCreateSupportTicketMutation = { readonly createSupportTicket: { readonly id: string } };
-
-export type ElearningReplySupportTicketMutationVariables = Exact<{
-  ticketId: string | number;
-  body: string;
-}>;
-
-
-export type ElearningReplySupportTicketMutation = { readonly replySupportTicket: { readonly id: string } };
-
-export type ElearningSetSupportTicketDoneMutationVariables = Exact<{
-  ticketId: string | number;
-  done: boolean;
-}>;
-
-
-export type ElearningSetSupportTicketDoneMutation = { readonly setSupportTicketDone: { readonly id: string } };
 
 export type LmsAttendanceWorkspaceQueryVariables = Exact<{
   input: AttendanceWorkspaceInput;
