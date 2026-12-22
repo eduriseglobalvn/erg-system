@@ -16,6 +16,7 @@ import { XpBreakdown } from "@/features/elearning/student-tier/components/rank-h
 import { TierProgress } from "@/features/elearning/student-tier/components/tier-parts";
 import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 
 /** Whose rank to show: a signed-in student taking an assigned quiz online; null hides the rank UI (teacher preview, portable, self-practice). */
 export type QuizRankTarget = { accountId: string; assignmentId: string } | null;
@@ -44,6 +45,14 @@ export function QuizSelfPracticeXpNote() {
 
 const useRank = (target: QuizRankTarget) =>
   useQuery({ enabled: Boolean(target), queryKey: studentRankKeys.mine(target?.accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+
+/** Frame tier of the signed-in student on this run (also self-practice); null for teacher preview, portable and while the rank loads. */
+export function useQuizFrameTier(rt: Pick<PlayerRuntime, "attemptScope">, portableOffline: boolean): CrestKey | null {
+  const { accountId, portal } = rt.attemptScope;
+  const mine = useQuery({ enabled: !portableOffline && portal === "elearning" && Boolean(accountId), queryKey: studentRankKeys.mine(accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+  if (!mine.data) return null;
+  return mine.data.challenger ? "td" : (asTier(mine.data.tierKey) ?? "go");
+}
 
 function rankOf(rank: MyRank) {
   const tier: TierKey = asTier(rank.tierKey) ?? "go";
@@ -111,11 +120,9 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
         {xp.counts ? (
           <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "grid", gap: 0.75, pt: 1.5 }}>
             <Typography variant="subtitle2">Bài này cho tối đa</Typography>
-            {/* The lines are before the tier's multiplier; the sum has it. */}
             <Line label={`Làm đúng hết ${questionCount} câu`} value={(xp.accuracyXp)} />
             <Line label={`Làm nhanh: đúng từ ${Math.ceil((questionCount * xp.speedMinAccuracyPct) / 100)} câu, xong trước ${minutes} phút`} value={(xp.speedXp)} />
             {xp.deadlineXp > 0 ? <Line label={xp.dueAt ? `Nộp đúng hạn: trước ${formatTimeVi(xp.dueAt)} ngày ${formatDateVi(xp.dueAt)}` : "Nộp đúng hạn"} value={(xp.deadlineXp)} /> : null}
-            {xp.tierPct > 100 ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP được cộng nhân ×${formatViNumber(xp.tierPct / 100)} theo bậc`}</Typography> : null}
             <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "flex", justifyContent: "space-between", pt: 0.75 }}>
               <Typography variant="subtitle2">Nhiều nhất</Typography>
               <Typography variant="subtitle2" sx={{ color: t.color.success, fontVariantNumeric: "tabular-nums" }}>{`${formatLpDelta(xp.maxXp)} XP`}</Typography>
