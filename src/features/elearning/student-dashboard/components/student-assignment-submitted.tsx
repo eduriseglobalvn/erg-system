@@ -95,7 +95,7 @@ function WebKpis({ average, items }: { average: BoardAverage; items: StudentDash
         </Kpi>
       ) : null}
       {s.onTime ? (
-        <Kpi note={<Typography color="textSecondary" variant="caption">Được +20 XP mỗi bài nộp trước hạn</Typography>} title="Nộp đúng hạn">
+        <Kpi note={<Typography color="textSecondary" variant="caption">Nộp trước hạn lần đầu được thưởng thêm XP</Typography>} title="Nộp đúng hạn">
           <Big>{s.onTime.done}</Big><Unit>{`/${s.onTime.total} bài`}</Unit>
         </Kpi>
       ) : null}
