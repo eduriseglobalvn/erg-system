@@ -125,7 +125,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   const rankLine = data.tier || classLabel ? (
     <Typography color="text.secondary" component="p" variant="caption">
       {data.tier ? <Box component="span" sx={{ color: noelTime === "evening" ? "inherit" : data.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{tierName}</Box> : null}
-      {data.tier && classLabel ? " · " : null}
+      {data.tier && classLabel ? (noelTime ? <br /> : " · ") : null}
       {classLabel}
     </Typography>
   ) : null;

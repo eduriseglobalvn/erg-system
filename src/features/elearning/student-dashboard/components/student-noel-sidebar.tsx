@@ -84,6 +84,7 @@ export function NoelSidebarAccount({ avatar, brandText, division, name, notifica
       {brandText ? (
         <Box sx={{ alignItems: "center", display: "flex", gap: 0.5, pb: 0.75, pt: 0.25, px: 0.25 }}>
           <Box sx={s.brand(time)}>{brandText}</Box>
+          {notificationSlot}
         </Box>
       ) : null}
       <Box data-design="sidebar-account" sx={s.account(time)}>
@@ -96,7 +97,8 @@ export function NoelSidebarAccount({ avatar, brandText, division, name, notifica
             </Box>
           </Box>
         </ButtonBase>
-        {notificationSlot}
+        {/* Beside the crest the name needs the whole width, so the bell only sits here when there is no nameplate row. */}
+        {brandText ? null : notificationSlot}
         {streak ? <Box sx={{ display: "flex", gridColumn: "1 / -1" }}>{streak}</Box> : null}
       </Box>
     </>
