@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emblemOf, formatLpDelta, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel, reasonLabel, unseenChanges } from "@/features/elearning/student-tier/tier-format";
+import { emblemOf, formatLpDelta, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel, reasonLabel, seriesBackfillLabel, unseenChanges } from "@/features/elearning/student-tier/tier-format";
 
 describe("XP formatting", () => {
   it("labels a rank with its XP", () => {
@@ -84,5 +84,14 @@ describe("unseenChanges", () => {
   });
   it("treats every change as new when the last seen one fell off the list", () => {
     expect(unseenChanges(changes, "c0")).toHaveLength(3);
+  });
+});
+
+describe("series labels", () => {
+  it("names the make-up XP from the backfill reason delta, not a total", () => {
+    const row = { kind: "SERIES_BACKFILL", assignmentTitle: "Bài 3", at: "2026-12-18T03:00:00Z", reasons: [{ reason: "SERIES_BACKFILL", delta: 120 }, { reason: "SERIES_WIN", delta: 0 }] };
+    expect(seriesBackfillLabel(row)).toBe("+120 XP bù · Bài 3 · 18/12/2026");
+    expect(seriesBackfillLabel({ ...row, kind: "SUBMIT" })).toBeNull();
+    expect(reasonLabel({ reason: "SERIES_MANUAL_CANCEL", delta: 0 })).toBe("Giáo viên huỷ chuỗi thăng hạng");
   });
 });

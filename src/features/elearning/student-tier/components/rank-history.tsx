@@ -8,7 +8,7 @@ import { TIER_KEYS, TIER_NAMES, divisionXp, formatViNumber, tierLabel, type Tier
 import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
 import type { RankLpChange } from "@/features/elearning/student-tier/api/student-tier-api";
 import { cardSx } from "@/features/elearning/student-tier/components/tier-parts";
-import { asTier, formatLpDelta, reasonLabel } from "@/features/elearning/student-tier/tier-format";
+import { asTier, formatLpDelta, reasonLabel, seriesBackfillLabel } from "@/features/elearning/student-tier/tier-format";
 import { xpFormula } from "@/features/elearning/student-tier/xp-formula";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -75,7 +75,10 @@ export function XpBreakdown({ change }: { change: RankLpChange }) {
 }
 
 /** "Lịch sử XP": every change, newest first, each with its calculation; filters and a sum so an amount can be checked. */
-export function RankHistoryCard({ changes }: { changes: readonly RankLpChange[] }) {
+/** note and actorName come only on the teacher's history (the reason a teacher gave for a manual series change). */
+export type RankHistoryChange = RankLpChange & { note?: string | null; actorName?: string | null };
+
+export function RankHistoryCard({ changes }: { changes: readonly RankHistoryChange[] }) {
   const [work, setWork] = useState("all");
   const [result, setResult] = useState("all");
   const [month, setMonth] = useState("all");
@@ -101,8 +104,9 @@ export function RankHistoryCard({ changes }: { changes: readonly RankLpChange[] 
               return (
                 <Box component="li" key={change.id} sx={{ alignItems: "flex-start", borderTop: 1, borderColor: t.color.divider, display: "flex", gap: 1.5, py: 1.25 }}>
                   <Box sx={{ display: "grid", flex: 1, gap: 0.5, minWidth: 0 }}>
-                    <Typography noWrap variant="subtitle2">{change.assignmentTitle ?? reasonLabel({ reason: change.reasons[0]?.reason ?? "", delta: 0 })}</Typography>
+                    <Typography noWrap variant="subtitle2">{seriesBackfillLabel(change) ?? change.assignmentTitle ?? reasonLabel({ reason: change.reasons[0]?.reason ?? "", delta: 0 })}</Typography>
                     <XpBreakdown change={change} />
+                    {change.note ? <Typography variant="body2" sx={{ color: "text.secondary", overflowWrap: "anywhere" }}>{`Lý do${change.actorName ? ` (${change.actorName})` : ""}: ${change.note}`}</Typography> : null}
                     <Typography variant="caption" sx={{ color: "text.secondary" }}>{`${formatDateTimeVi(change.at)}${tier ? ` · sau đó: ${tierLabel(tier, change.division)} · ${change.lpAfter} XP` : ""}`}</Typography>
                   </Box>
                   <LpDelta delta={change.delta} />

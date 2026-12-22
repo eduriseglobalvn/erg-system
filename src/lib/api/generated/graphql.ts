@@ -29,6 +29,17 @@ export type ClassLeaderboardInput = {
   readonly tenantId?: string | null | undefined;
 };
 
+export type ControlRankSeriesInput = {
+  readonly action: string;
+  readonly classId: string;
+  readonly expectedLosses: number;
+  /** The series the screen shows: a mismatch (double click, stale screen) is refused with a conflict */
+  readonly expectedWins: number;
+  readonly reason: string;
+  readonly studentId: string;
+  readonly tenantId?: string | null | undefined;
+};
+
 export type CreateStudentDiscussionInput = {
   readonly assignmentId?: string | null | undefined;
   readonly attachmentIds?: ReadonlyArray<string> | null | undefined;
@@ -499,7 +510,7 @@ export type ElearningStudentRankHistoryQueryVariables = Exact<{
 }>;
 
 
-export type ElearningStudentRankHistoryQuery = { readonly elearning: { readonly studentRankHistory: { readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly placementRemaining: number, readonly placementWins: number, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly changes: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly moves: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string }> } } };
+export type ElearningStudentRankHistoryQuery = { readonly elearning: { readonly studentRankHistory: { readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly placementRemaining: number, readonly placementWins: number, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly changes: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly note: string | null, readonly actorName: string | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly moves: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string }> } } };
 
 export type ElearningRankSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -541,6 +552,13 @@ export type ElearningSetRankPauseMutationVariables = Exact<{
 
 
 export type ElearningSetRankPauseMutation = { readonly setRankPause: { readonly rankPaused: boolean, readonly petPaused: boolean } };
+
+export type ElearningControlRankSeriesMutationVariables = Exact<{
+  input: ControlRankSeriesInput;
+}>;
+
+
+export type ElearningControlRankSeriesMutation = { readonly controlRankSeries: { readonly studentId: string, readonly action: string, readonly inSeries: boolean, readonly seriesWins: number, readonly seriesLosses: number, readonly promoted: boolean } };
 
 export type ElearningSetClassLeaderboardEnabledMutationVariables = Exact<{
   input: SetClassLeaderboardEnabledInput;
