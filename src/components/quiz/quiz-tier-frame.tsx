@@ -26,8 +26,8 @@ export function QuizTierFrame({ tier, fixed = false, children }: { tier: CrestKe
       data-testid="quiz-tier-frame"
       sx={{
         "--c": { xs: "88px", sm: "128px", lg: "176px" },
-        "--u": "calc(var(--c) / 2.5)", "--rail": "calc(var(--c) * .19)", "--sh": "calc(var(--u) * .25)",
-        boxSizing: "border-box", minHeight: fixed ? undefined : "100%", height: fixed ? undefined : "100%", p: "calc(var(--rail) + 10px)", position: "relative", width: "100%",
+        "--u": "calc(var(--c) / 2.5)", "--rail": "calc(var(--c) * .19)", "--sh": "calc(var(--u) * .25)", "--pad": "calc(var(--rail) + 10px)",
+        boxSizing: "border-box", minHeight: fixed ? undefined : "100%", height: fixed ? undefined : "100%", p: "var(--pad)", position: "relative", width: "100%",
       }}
     >
       {children}

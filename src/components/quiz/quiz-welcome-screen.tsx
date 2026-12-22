@@ -25,6 +25,8 @@ export type QuizWelcomeMeta = {
   dueAt?: string;
   /** The assignment's own duration; it wins over the quiz's default limit. */
   timeLimitMinutes?: number | null;
+  /** Teacher preview: nothing is handed in, so an expired test is not locked. */
+  preview?: boolean;
 };
 
 type QuizWelcomeScreenProps = {
@@ -57,7 +59,7 @@ export function buildIntroContent(quiz: Quiz, questions: Question[], welcomeMeta
 /** A test (not practice) past its due time cannot be started; the reason names the due time. Null = open. */
 export function startBlockedReason(quiz: Quiz, welcomeMeta: QuizWelcomeMeta | undefined, now: Date = new Date()): string | null {
   const due = welcomeMeta?.dueAt ? new Date(welcomeMeta.dueAt).getTime() : NaN;
-  if (quiz.settings.mode !== "testing" || Number.isNaN(due) || due > now.getTime()) return null;
+  if (welcomeMeta?.preview || quiz.settings.mode !== "testing" || Number.isNaN(due) || due > now.getTime()) return null;
   return `Bài kiểm tra đã quá hạn nộp lúc ${formatDateTimeVi(welcomeMeta?.dueAt)}, không thể bắt đầu nữa.`;
 }
 

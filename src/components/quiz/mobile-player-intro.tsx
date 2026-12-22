@@ -64,7 +64,7 @@ export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, question
     <Box sx={{ display: { md: "none" } }}>
       <Box
         component="section"
-        sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "100vh", pb: 16 }}
+        sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100vh - 2 * var(--pad, 0px))", pb: 16 }}
       >
         <Box sx={{ display: "grid", gap: 1.5, px: 2, pt: 2 }}>
           <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, borderRadius: `var(--quiz-radius, ${tk.radius.card}px)`, display: "grid", gap: 1.5, overflow: "hidden", p: 2.5, position: "relative" }}>

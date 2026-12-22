@@ -83,4 +83,8 @@ describe("QuizWelcomeScreen", () => {
     setup({ isTrainingMode: true, quiz: { ...quiz, settings: { ...quiz.settings, mode: "training" } } as unknown as Quiz, welcomeMeta: { dueAt: new Date(Date.now() - 3_600_000).toISOString() } });
     expect((screen.getByRole("button", { name: "Bắt đầu làm bài" }) as HTMLButtonElement).disabled).toBe(false);
   });
+  it("does not lock an expired test in teacher preview", () => {
+    setup({ welcomeMeta: { dueAt: new Date(Date.now() - 3_600_000).toISOString(), preview: true } });
+    expect((screen.getByRole("button", { name: "Bắt đầu làm bài" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });
