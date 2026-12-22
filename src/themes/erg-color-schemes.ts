@@ -4,6 +4,8 @@ import { alpha } from "@mui/material/styles";
 
 export const ERG_SCHEME_IDS = ["light", "sepia", "mint", "dim", "warm", "night", "forest", "plum"] as const;
 export type ErgSchemeId = (typeof ERG_SCHEME_IDS)[number];
+/** What can be painted: a scheme the student picks, or "noel", which stands in for "light" at Christmas and is never offered. */
+export type ErgActiveScheme = ErgSchemeId | "noel";
 
 type Tint = { bg: string; color: string; dot: string };
 
@@ -178,8 +180,20 @@ function scheme(s: Seed): ErgScheme {
   };
 }
 
-export const ergSchemes: Record<ErgSchemeId, ErgScheme> = {
+export const ergSchemes: Record<ErgActiveScheme, ErgScheme> = {
   light,
+  // "Chuyến tàu Noel" (approved mockup 22/12/2026): teal from the train picture, amber for the lit windows.
+  noel: scheme({
+    label: "Noel", hint: "", dark: false,
+    page: "#F1F9F9", muted: "#F7FCFC", card: "#FFFFFF", raised: "#FFFFFF",
+    border: ["#D3E8EA", "#B5D3D7", "#E3EEEF"],
+    text: ["#0B1F24", "#1E3A41", "#4A6268", "#6B8288"],
+    primary: ["#0F4C5C", "#0B3A47", "#C4E9EC", "#E6FAFB", "#FFFFFF"],
+    success: ["#1A7F43", "#D6F0DE", "#0F4A26"],
+    warning: ["#A86400", "#FCE8BF", "#4F3606"],
+    danger: ["#B23A48", "#FBE9EB", "#7A2330", "#8F2C38"],
+    info: ["#1B6F7A", "#E6FAFB", "#0F4C5C"],
+  }),
   sepia: scheme({
     label: "Giấy ấm", hint: "Sáng dịu, nền kem", dark: false,
     page: "#F1EBE0", muted: "#F8F3EA", card: "#FFFCF6", raised: "#FFFCF6",
@@ -264,18 +278,19 @@ const HEX6 = /^#[0-9a-fA-F]{6}$/;
 /** Every themed value of a scheme as `[custom property, value]`; solid colours also get a `-rgb` channel twin for `ergAlpha`. */
 function schemeEntries(s: ErgScheme): [string, string][] {
   const out: [string, string][] = [];
-  for (const [key, value] of Object.entries(s.color)) {
-    out.push([`--erg-color-${key}`, value]);
-    if (HEX6.test(value)) out.push([`--erg-color-${key}-rgb`, hexChannels(value)]);
-  }
-  for (const [name, tint] of Object.entries(s.statusTint)) for (const [part, value] of Object.entries(tint)) out.push([`--erg-tint-${name}-${part}`, value]);
-  for (const [key, value] of Object.entries(s.shadow)) out.push([`--erg-shadow-${key}`, value]);
-  for (const [group, values] of Object.entries(s.accent)) for (const [key, value] of Object.entries(values)) out.push([`--erg-${group}-${key}`, value]);
+  const push = (name: string, value: string) => {
+    out.push([name, value]);
+    if (HEX6.test(value)) out.push([`${name}-rgb`, hexChannels(value)]);
+  };
+  for (const [key, value] of Object.entries(s.color)) push(`--erg-color-${key}`, value);
+  for (const [name, tint] of Object.entries(s.statusTint)) for (const [part, value] of Object.entries(tint)) push(`--erg-tint-${name}-${part}`, value);
+  for (const [key, value] of Object.entries(s.shadow)) push(`--erg-shadow-${key}`, value);
+  for (const [group, values] of Object.entries(s.accent)) for (const [key, value] of Object.entries(values)) push(`--erg-${group}-${key}`, value);
   return out;
 }
 
 /** Custom properties that turn the token set into `id`; empty for "light" because every token falls back to it. */
-export function ergSchemeCssVars(id: ErgSchemeId): Record<string, string> {
+export function ergSchemeCssVars(id: ErgActiveScheme): Record<string, string> {
   return id === "light" ? {} : Object.fromEntries(schemeEntries(ergSchemes[id]));
 }
 
@@ -299,7 +314,7 @@ export const ergLightColor: ErgSchemeColor = light.color;
 /** Light status tints as plain colours: quiz templates store them as data and measure contrast on them. */
 export const ergLightTint = light.statusTint;
 
-const TOKEN_REF = /^var\((--erg-color-[A-Za-z]+), (#[0-9a-fA-F]{6})\)$/;
+const TOKEN_REF = /^var\((--erg-[A-Za-z-]+), (#[0-9a-fA-F]{6})\)$/;
 
 /** Drop-in for MUI `alpha()` that also takes themed tokens, which MUI cannot parse because they are `var()`. */
 export function ergAlpha(color: string, opacity: number) {

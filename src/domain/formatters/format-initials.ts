@@ -6,6 +6,9 @@ export function nameWithoutTags(name: string | null | undefined): string {
   return (name ?? "").replace(BRACKET_TAG, " ").replace(/\s+/g, " ").trim();
 }
 
+/** Vietnamese given name, the last word ("Lê Tuấn Kiệt" -> "Kiệt"); "" when there is none. */
+export const givenName = (name: string | null | undefined) => nameWithoutTags(name).split(" ").pop() ?? "";
+
 /** Initials of the last two words, as the account page shows them ("Lê Tuấn Kiệt" -> "TK"). A "[TEST]" style tag and punctuation never become an initial. Empty when the name has none. */
 export function nameInitials(name: string | null | undefined): string {
   const all = (name ?? "").replace(BRACKET_TAG, " ").split(/\s+/).filter((word) => FIRST_LETTER_OR_DIGIT.test(word));

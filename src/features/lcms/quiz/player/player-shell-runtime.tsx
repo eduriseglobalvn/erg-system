@@ -42,6 +42,7 @@ export function PlayerShellRuntime(props: PlayerShellProps) {
       ready={{ quiz: props.title ? { ...activeQuiz, title: props.title } : activeQuiz, attempt: activeAttempt, quizPackage: activePackage, question: activeQuestion, session: activeSession }}
       portableOffline={props.portableOffline}
       welcomeMeta={props.welcomeMeta}
+      season={props.season}
       onExit={props.onExit}
       onAnswer={props.onAnswer}
       renderResultActions={props.renderResultActions}

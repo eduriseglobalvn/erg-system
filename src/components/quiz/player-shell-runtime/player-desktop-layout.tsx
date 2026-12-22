@@ -47,6 +47,10 @@ export type PlayerDesktopLayoutProps = {
   resultDisplay: QuizResultDisplay;
   /** Shown under the score on the result screen. */
   resultSummary?: ReactNode;
+  /** Christmas slots; all absent means the plain layout. */
+  resultBanner?: ReactNode;
+  rail?: (line: ReactNode) => ReactNode;
+  ground?: ReactNode;
   reviewingSubmittedAttempt: boolean;
   saveIndicator: ReactNode;
   submitFailed: boolean;
@@ -79,7 +83,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
   return (
     <PlayerWebPage
       backLabel="Thoát" onBack={embedded ? undefined : onExit ?? onBackToList} title={quizTitle ?? ""} meta={quizMeta}
-      actions={<>{saveIndicator}{timer}</>} fill
+      actions={<>{saveIndicator}{timer}</>} fill rail={props.rail} ground={props.ground}
       progress={showResult ? undefined : (currentIndex + 1) / Math.max(questions.length, 1)}
     >
       {/* The answering card takes all the width the question list leaves and the full height; long bodies scroll inside it. */}
@@ -120,7 +124,7 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
                 attempt={readyAttempt} questions={questions} resultDisplay={resultDisplay}
                 onReview={handleReviewQuiz}
                 onReviewQuestion={(index) => { handleReviewQuiz(); setCurrentIndex(() => index); }}
-                onRetry={onRetry} onBackToList={onBackToList} summary={resultSummary}
+                onRetry={onRetry} onBackToList={onBackToList} summary={resultSummary} banner={props.resultBanner}
               />
             ) : questionBody}
           </Box>

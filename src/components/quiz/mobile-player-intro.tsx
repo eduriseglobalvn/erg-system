@@ -13,9 +13,12 @@ import Typography from "@mui/material/Typography";
 import type { CSSProperties, ReactNode } from "react";
 
 import type { IntroFact } from "@/components/quiz/intro-facts";
+import { QuizSeasonArt } from "@/components/quiz/quiz-season-art";
 import { buildIntroContent, IntroDraftNotice, startBlockedReason, type QuizWelcomeMeta } from "@/components/quiz/quiz-welcome-screen";
 import type { Question, Quiz } from "@/domain/quiz/types";
+import type { QuizSeasonScene } from "@/domain/seasonal/quiz-season";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
+import { noelQuizSx } from "@/themes/erg-seasonal-noel-quiz";
 
 type Props = {
   playerCardStyle: CSSProperties;
@@ -25,6 +28,7 @@ type Props = {
   restoredDraft?: boolean;
   welcomeMeta?: QuizWelcomeMeta;
   onStart: () => void;
+  season?: QuizSeasonScene;
 };
 
 const FACT_ICON: Record<Exclude<IntroFact["id"], "due">, ReactNode> = {
@@ -50,7 +54,7 @@ function Pill({ children, icon, tone = "info" }: { children: ReactNode; icon?: R
 }
 
 /** L01: hero card, fact tiles, rules as meta, start button docked at the bottom. */
-export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, questions, quiz, restoredDraft = false, welcomeMeta, onStart }: Props) {
+export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, questions, quiz, restoredDraft = false, welcomeMeta, onStart, season }: Props) {
   const { facts, rules } = buildIntroContent(quiz, questions, welcomeMeta);
   const description = quiz.description?.trim();
   const subject = welcomeMeta?.subjectLabel?.trim();
@@ -64,10 +68,11 @@ export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, question
     <Box sx={{ display: { md: "none" } }}>
       <Box
         component="section"
-        sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100vh - 2 * var(--pad, 0px))", pb: 16 }}
+        sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100vh - 2 * var(--pad, 0px))", pb: 16, ...(season ? { ...noelQuizSx.accent, ...(season.time === "evening" ? noelQuizSx.phoneNight : {}) } : {}) }}
       >
         <Box sx={{ display: "grid", gap: 1.5, px: 2, pt: 2 }}>
-          <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, borderRadius: `var(--quiz-radius, ${tk.radius.card}px)`, display: "grid", gap: 1.5, overflow: "hidden", p: 2.5, position: "relative" }}>
+          <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, borderRadius: `var(--quiz-radius, ${tk.radius.card}px)`, display: "grid", gap: 1.5, overflow: "hidden", p: 2.5, position: "relative", ...(season ? noelQuizSx.phoneHero : {}) }}>
+            {season ? <Box sx={{ position: "relative", ...noelQuizSx.bannerBleed(2.5) }}><QuizSeasonArt part="welcome" season={season} /></Box> : null}
             <Box sx={{ alignItems: "center", display: "flex", gap: 1, position: "relative" }}>
               <Box aria-hidden sx={{ bgcolor: `var(--quiz-accent, ${tk.color.primary})`, borderRadius: `${tk.radius.card}px`, color: `var(--quiz-accent-contrast, ${tk.color.surface})`, display: "grid", flexShrink: 0, height: 48, placeItems: "center", width: 48 }}>
                 <QuizRoundedIcon />

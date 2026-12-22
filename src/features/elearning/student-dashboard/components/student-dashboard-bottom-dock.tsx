@@ -1,8 +1,11 @@
 import type { StudentDockPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { ErgMobileDock } from "@/components/portal/erg-mobile-dock";
 import type { TierKey } from "@/domain/student-tier/tiers";
-import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
+import { useStudentNavIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
+import Box from "@mui/material/Box";
+import { useNoelPhase } from "@/themes/use-noel-phase";
+import { noelStudentSx } from "@/themes/erg-seasonal-noel-student";
 
 /** Phone dock (spec 7.0): home, assignments, PET shop (only when the runtime passes it), leaderboard, inbox and the profile avatar; the rest is reached from the overview. */
 const DOCK_PAGES: StudentDockPageKey[] = ["overview", "assignments", "shop", "ranking", "announcements"];
@@ -21,26 +24,31 @@ export function StudentDashboardBottomDock({
   items: Array<{ key: StudentDockPageKey; label: string; avatarInitials?: string }>;
   onPageChange: (page: StudentDockPageKey) => void;
 }) {
+  const season = useNoelPhase() !== null;
+  const navIcons = useStudentNavIcons();
   return (
-    <ErgMobileDock
-      // Phone chat lives under Hộp thư.
-      activeId={activePage === "messages" ? "announcements" : activePage}
-      ariaLabel="Điều hướng học sinh"
-      // The shell is only mounted on phone-width surfaces (useIsMobile, 768px), which no MUI breakpoint matches.
-      hideAt="never"
-      items={items
-        .filter((item) => item.key === "account" || DOCK_PAGES.includes(item.key))
-        .map((item) => ({
-          activeIcon: STUDENT_NAV_ICONS[item.key]?.activeIcon,
-          avatarInitials: item.avatarInitials,
-          avatarTier: item.key === "account" ? avatarTier : undefined,
-          badgeCount: item.key === "announcements" ? announcementUnreadCount : undefined,
-          icon: STUDENT_NAV_ICONS[item.key]?.icon ?? AccountCircleOutlinedIcon,
-          id: item.key as string,
-          label: item.label,
-          path: item.key,
-        }))}
-      onNavigate={(page) => onPageChange(page as StudentDockPageKey)}
-    />
+    // No box of its own: it only hands the dock the colour of the icons' soft layer.
+    <Box sx={season ? noelStudentSx.dock : { display: "contents" }}>
+      <ErgMobileDock
+        // Phone chat lives under Hộp thư.
+        activeId={activePage === "messages" ? "announcements" : activePage}
+        ariaLabel="Điều hướng học sinh"
+        // The shell is only mounted on phone-width surfaces (useIsMobile, 768px), which no MUI breakpoint matches.
+        hideAt="never"
+        items={items
+          .filter((item) => item.key === "account" || DOCK_PAGES.includes(item.key))
+          .map((item) => ({
+            activeIcon: navIcons[item.key]?.activeIcon,
+            avatarInitials: item.avatarInitials,
+            avatarTier: item.key === "account" ? avatarTier : undefined,
+            badgeCount: item.key === "announcements" ? announcementUnreadCount : undefined,
+            icon: navIcons[item.key]?.icon ?? AccountCircleOutlinedIcon,
+            id: item.key as string,
+            label: item.label,
+            path: item.key,
+          }))}
+        onNavigate={(page) => onPageChange(page as StudentDockPageKey)}
+      />
+    </Box>
   );
 }

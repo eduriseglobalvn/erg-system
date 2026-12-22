@@ -6,6 +6,8 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
+import { useNoelPhase } from "@/themes/use-noel-phase";
+import { StudentNoelTicket, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -18,7 +20,7 @@ import type { AssignmentFilter } from "@/features/elearning/student-dashboard/co
 import { PageHeader, SectionCard, MetricCard, AssignmentListItem, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 
 /** Desktop overview (mockup hoc-sinh-tong-quan): to-do first, border-only cards, one contained button (the most urgent row). */
-export function OverviewView({ announcement, assignmentsFailed, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, profile, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; priorityAssignment?: StudentDashboardAssignment; profile: StudentDashboardProfile; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
+export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, profile, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsHasMore: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; priorityAssignment?: StudentDashboardAssignment; profile: StudentDashboardProfile; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
   const todo = [...openAssignments].sort((a, b) => Number(b.status === "overdue") - Number(a.status === "overdue")).slice(0, 4);
   const [now] = useState(() => Date.now());
   // The server's average covers every assignment; the loaded page is only the fallback.
@@ -26,6 +28,7 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsLoadi
   const average = (loadedStats.count > 0 ? serverAverageTen(profile)?.averageTen : undefined) ?? loadedStats.averageTen;
   const recentScores = completedAssignments.filter((a) => score10(a)).sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "")).slice(0, 3);
   const subtitle = [profile.className, todoHeadline([], now)].filter(Boolean).join(" · ");
+  const noelNow = useNoelPhase() !== null;
   const show = (value: string | number) => (assignmentsFailed ? "—" : value);
   return (
     <Stack spacing={2.5}>
@@ -33,11 +36,18 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsLoadi
         <Typography component="h1" variant="h1" sx={t.type.pageTitle}>Việc cần làm hôm nay</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>{subtitle}</Typography>
       </Box>
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
-        <MetricCard label="Cần làm" onClick={() => onPageChange("assignments", "todo")} value={show(openAssignments.length)} />
-        <MetricCard label="Đã nộp" onClick={() => onPageChange("assignments", "submitted")} value={show(completedAssignments.length)} />
-        <MetricCard label="Điểm trung bình (thang 10)" onClick={() => onPageChange("scores")} value={show(average || "—")} />
-      </Box>
+      {noelNow ? (
+        <>
+          <StudentNoelTrain accountId={profile.id} completed={completedAssignments} more={assignmentsHasMore} name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} />
+          <StudentNoelTicket average={show(average || "—")} className={profile.className} done={show(completedAssignments.length)} todo={show(openAssignments.length)} onPageChange={onPageChange} />
+        </>
+      ) : (
+        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
+          <MetricCard label="Cần làm" onClick={() => onPageChange("assignments", "todo")} value={show(openAssignments.length)} />
+          <MetricCard label="Đã nộp" onClick={() => onPageChange("assignments", "submitted")} value={show(completedAssignments.length)} />
+          <MetricCard label="Điểm trung bình (thang 10)" onClick={() => onPageChange("scores")} value={show(average || "—")} />
+        </Box>
+      )}
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "1.7fr 1fr" }, alignItems: "start" }}>
         <SectionCard action={<Button variant="text" onClick={() => onPageChange("assignments")} size="small">Tất cả bài tập</Button>} title="Bài sắp hết hạn">
           <Stack spacing={1.25}>

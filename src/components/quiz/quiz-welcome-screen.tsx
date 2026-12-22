@@ -15,9 +15,12 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { buildIntroFacts, introRules, type IntroFact } from "@/components/quiz/intro-facts";
 import { quizAccent, webSideSx } from "@/components/quiz/player-web-frame";
+import { QuizSeasonArt } from "@/components/quiz/quiz-season-art";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import type { Question, Quiz } from "@/domain/quiz/types";
+import type { QuizSeasonScene } from "@/domain/seasonal/quiz-season";
 import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
+import { noelQuizSx } from "@/themes/erg-seasonal-noel-quiz";
 
 /** Only what the assignment really provides. Teacher, XP, rank and class progress need a backend that does not exist yet. */
 export type QuizWelcomeMeta = {
@@ -39,6 +42,8 @@ type QuizWelcomeScreenProps = {
   canvasStyle: CSSProperties;
   welcomeMeta?: QuizWelcomeMeta;
   onStart: () => void;
+  /** Christmas decoration; absent means the plain screen. */
+  season?: QuizSeasonScene;
 };
 
 const radius = `var(--quiz-radius, ${tk.radius.card}px)`;
@@ -148,7 +153,7 @@ function Pill({ children, icon, tone }: { children: ReactNode; icon?: ReactNode;
 
 /** WL1: hero card (chips, title, due, fact tiles, start) and the "Trước khi bắt đầu" card on the right. */
 export function QuizWelcomeScreen({
-  quiz, questions, answeredCount, restoredDraft, isTrainingMode, playerCardStyle, canvasStyle, welcomeMeta, onStart,
+  quiz, questions, answeredCount, restoredDraft, isTrainingMode, playerCardStyle, canvasStyle, welcomeMeta, onStart, season,
 }: QuizWelcomeScreenProps) {
   const { facts, rules } = buildIntroContent(quiz, questions, welcomeMeta);
   const subject = welcomeMeta?.subjectLabel?.trim();
@@ -158,16 +163,18 @@ export function QuizWelcomeScreen({
   const timed = rules.includes(TIMED_RULE);
   const blocked = startBlockedReason(quiz, welcomeMeta);
   const ruleRows = rules.flatMap((rule) => (RULE_ROW[rule] ? [RULE_ROW[rule]] : []));
+  const station = season?.station?.pending ? season.station.after : null;
 
   return (
     <>
-      <Box component="section" sx={{ display: "flex", flex: "1 1 640px", flexDirection: "column", gap: 2, maxWidth: 1200, minWidth: 0 }}>
-        <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, ...playerCardStyle, ...canvasStyle, borderRadius: radius, display: "flex", flexDirection: "column", gap: 2.5, overflow: "hidden", p: 4, position: "relative" }}>
+      <Box component="section" sx={{ display: "flex", flex: "1 1 640px", flexDirection: "column", gap: 2, maxWidth: season ? 1000 : 1200, minWidth: 0 }}>
+        <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, ...playerCardStyle, ...canvasStyle, borderRadius: radius, display: "flex", flexDirection: "column", gap: 2.5, overflow: "hidden", p: 4, position: "relative", ...(season ? noelQuizSx.hero : {}) }}>
           <Box aria-hidden component="svg" viewBox="0 0 260 200" sx={{ color: quizAccent, height: 300, pointerEvents: "none", position: "absolute", right: -15, top: -21, width: 390 }}>
             <circle cx="200" cy="56" r="58" fill="currentColor" opacity=".10" />
             <circle cx="96" cy="150" r="26" fill="currentColor" opacity=".08" />
             <circle cx="236" cy="150" r="14" fill="currentColor" opacity=".12" />
           </Box>
+          {season ? <Box data-season-banner sx={{ position: "relative", ...noelQuizSx.bannerBleed(4) }}><QuizSeasonArt part="welcome" season={season} /></Box> : null}
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, position: "relative" }}>
             <Box aria-hidden sx={{ bgcolor: quizAccent, borderRadius: `${tk.radius.xl}px`, color: `var(--quiz-accent-contrast, ${tk.color.surface})`, display: "grid", flexShrink: 0, height: 56, placeItems: "center", width: 56 }}>
               <QuizRounded />
@@ -188,7 +195,8 @@ export function QuizWelcomeScreen({
           ) : null}
           <IntroFactGrid facts={facts.filter((fact) => fact.id !== "due")} />
           {restoredDraft ? <IntroDraftNotice answered={answeredCount} total={questions.length} /> : null}
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 2, position: "relative" }}>
+          <Box data-stub={season ? true : undefined} sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 2, position: "relative" }}>
+            {station ? <Typography component="p" sx={noelQuizSx.stubTitle} variant="h2">{station.done === station.total ? "Ga Noel" : `Ga ${station.done}`}</Typography> : null}
             <IntroStartButton disabled={blocked !== null} label={blocked ? "Đã hết hạn" : restoredDraft ? "Tiếp tục làm bài" : "Bắt đầu làm bài"} onClick={onStart} />
             {blocked ? <Typography role="status" sx={{ color: tk.statusTint.error.color }} variant="caption">{blocked}</Typography> : timed ? <Typography sx={{ color: tk.color.textMuted }} variant="caption">{TIMED_RULE}</Typography> : null}
           </Box>

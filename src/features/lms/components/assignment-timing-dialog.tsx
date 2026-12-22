@@ -1,6 +1,11 @@
 import { useState } from "react";
 import Alert from "@mui/material/Alert";
 import InputAdornment from "@mui/material/InputAdornment";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 import { toast } from "sonner";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
@@ -80,16 +85,17 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }
           Bài mở lúc {formatDateTimeVi(startAt)}. Trước giờ này học sinh chưa làm được.
         </Alert>
       ) : null}
-      <ErgTextField
-        error={startAfterDue}
-        helperText={startAfterDue ? "Giờ mở phải trước hạn nộp." : "Trước giờ này học sinh chưa làm được."}
-        label="Giờ mở bài"
-        onChange={(event) => setStart(event.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
-        sx={{ mb: 2, mt: 1 }}
-        type="datetime-local"
-        value={start}
-      />
+      {/* Not a native datetime-local: that one shows AM/PM in an English browser, how 12:41 became 00:41 (#132). */}
+      <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
+        <DateTimePicker
+          ampm={false}
+          format="DD/MM/YYYY HH:mm"
+          label="Giờ mở bài"
+          onChange={(next) => setStart(next?.isValid() ? next.format("YYYY-MM-DDTHH:mm") : "")}
+          slotProps={{ textField: { error: startAfterDue, fullWidth: true, helperText: startAfterDue ? "Giờ mở phải trước hạn nộp." : "Trước giờ này học sinh chưa làm được.", sx: { mb: 2, mt: 1 } } }}
+          value={start ? dayjs(start) : null}
+        />
+      </LocalizationProvider>
       <ErgTextField
         label="Hạn nộp (23:59)"
         onChange={(event) => setDue(event.target.value)}

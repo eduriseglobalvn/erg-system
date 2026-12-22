@@ -4,14 +4,24 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import { ERG_SCHEME_IDS, ergSchemes, type ErgScheme } from "@/themes/erg-color-schemes";
+import { useNoelPhase } from "@/themes/use-noel-phase";
+import { ERG_SCHEME_IDS, ergSchemes } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import type { StudentThemeChoice } from "@/themes/student-theme-store";
+import { noelSwatches } from "@/themes/erg-seasonal-noel-student";
+import type { StudentThemeChoice, StudentThemeControls } from "@/themes/student-theme-store";
 
 const SYSTEM = { label: "Theo máy", hint: "Sáng ban ngày, tối khi máy để chế độ tối" };
 
+const NOEL_TILES = [
+  { look: "auto", label: "Tự động", hint: "Sáng ban ngày, đêm tuyết từ 18 giờ", scheme: noelSwatches.day, split: noelSwatches.evening },
+  { look: "day", label: "Ban ngày", hint: "Nhà ga trong nắng", scheme: noelSwatches.day, split: undefined },
+  { look: "evening", label: "Đêm Giáng sinh", hint: "Đêm tuyết, trăng sao", scheme: noelSwatches.evening, split: undefined },
+] as const;
+
+type SwatchColors = { color: Record<"surfaceSubtle" | "surface" | "border" | "primary" | "text" | "textMuted" | "success" | "danger", string> };
+
 /** A tiny page drawn in the scheme's own colours: sidebar, card, primary button, right/wrong marks. */
-function Swatch({ scheme, split }: { scheme: ErgScheme; split?: ErgScheme }) {
+function Swatch({ scheme, split }: { scheme: SwatchColors; split?: SwatchColors }) {
   const c = scheme.color;
   const ground = split ? `linear-gradient(135deg, ${c.surfaceSubtle} 50%, ${split.color.surfaceSubtle} 50%)` : c.surfaceSubtle;
   const bar = { borderRadius: "3px", height: 6 };
@@ -35,11 +45,32 @@ function Swatch({ scheme, split }: { scheme: ErgScheme; split?: ErgScheme }) {
   );
 }
 
+type Tile = { key: string; label: string; hint: string; scheme: SwatchColors; split?: SwatchColors; selected: boolean; pick: () => void };
+
+function ThemeTile({ label, hint, scheme, split, selected, pick }: Tile) {
+  return (
+    <ButtonBase role="radio" aria-checked={selected} onClick={pick} sx={{ alignItems: "stretch", border: `2px solid ${selected ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 1, p: 1, textAlign: "left" }}>
+      <Swatch scheme={scheme} split={split} />
+      <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
+        <Typography variant="subtitle2" sx={{ flex: 1 }}>{label}</Typography>
+        {selected ? <CheckRoundedIcon sx={{ color: t.color.primary, fontSize: t.size.iconMd }} /> : null}
+      </Box>
+      <Typography variant="caption" color="text.secondary">{hint}</Typography>
+    </ButtonBase>
+  );
+}
+
 /** "Giao diện" card on the student's account page: one tap repaints the whole portal. */
-export function StudentThemePicker({ choice, onChange, sx }: { choice: StudentThemeChoice; onChange: (next: StudentThemeChoice) => void; sx?: object }) {
-  const options: { id: StudentThemeChoice; label: string; hint: string; scheme: ErgScheme; split?: ErgScheme }[] = [
-    ...ERG_SCHEME_IDS.map((id) => ({ id, label: ergSchemes[id].label, hint: ergSchemes[id].hint, scheme: ergSchemes[id] })),
-    { id: "system", ...SYSTEM, scheme: ergSchemes.light, split: ergSchemes.warm },
+export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChange, sx }: StudentThemeControls & { sx?: object }) {
+  // At Christmas the default look is the seasonal one, so the Noel tiles stand in for "Sáng".
+  const season = useNoelPhase() !== null;
+  const noelTiles: Tile[] = season
+    ? NOEL_TILES.map(({ look, ...tile }) => ({ ...tile, key: look, selected: choice === "light" && noelLook === look, pick: () => { onChange("light"); onNoelLookChange(look); } }))
+    : [];
+  const tile = (id: StudentThemeChoice, rest: Pick<Tile, "label" | "hint" | "scheme" | "split">): Tile => ({ ...rest, key: id, selected: id === choice, pick: () => onChange(id) });
+  const tiles = [
+    ...ERG_SCHEME_IDS.filter((id) => !season || id !== "light").map((id) => tile(id, { label: ergSchemes[id].label, hint: ergSchemes[id].hint, scheme: ergSchemes[id] })),
+    tile("system", { ...SYSTEM, scheme: ergSchemes.light, split: ergSchemes.warm }),
   ];
   return (
     <Paper component="section" aria-labelledby="student-theme-title" sx={sx}>
@@ -49,19 +80,14 @@ export function StudentThemePicker({ choice, onChange, sx }: { choice: StudentTh
         <Typography color="text.secondary" component="span" sx={{ ml: "auto" }} variant="caption">Bấm là đổi ngay</Typography>
       </Box>
       <Box role="radiogroup" aria-labelledby="student-theme-title" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, px: 3, pb: 2.5, pt: 2 }}>
-        {options.map((option) => {
-          const selected = option.id === choice;
-          return (
-            <ButtonBase key={option.id} role="radio" aria-checked={selected} onClick={() => onChange(option.id)} sx={{ alignItems: "stretch", border: `2px solid ${selected ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 1, p: 1, textAlign: "left" }}>
-              <Swatch scheme={option.scheme} split={option.split} />
-              <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-                <Typography variant="subtitle2" sx={{ flex: 1 }}>{option.label}</Typography>
-                {selected ? <CheckRoundedIcon sx={{ color: t.color.primary, fontSize: t.size.iconMd }} /> : null}
-              </Box>
-              <Typography variant="caption" color="text.secondary">{option.hint}</Typography>
-            </ButtonBase>
-          );
-        })}
+        {season ? (
+          <>
+            <Typography component="p" variant="subtitle2" sx={{ gridColumn: "1 / -1" }}>Giao diện Noel</Typography>
+            {noelTiles.map(({ key, ...props }) => <ThemeTile key={key} {...props} />)}
+            <Box aria-hidden sx={{ borderTop: `1px solid ${t.color.border}`, gridColumn: "1 / -1" }} />
+          </>
+        ) : null}
+        {tiles.map(({ key, ...props }) => <ThemeTile key={key} {...props} />)}
       </Box>
     </Paper>
   );

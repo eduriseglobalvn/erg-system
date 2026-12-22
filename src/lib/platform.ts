@@ -6,6 +6,8 @@ export function isTauriRuntime() {
   return Boolean("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 }
 
+export const prefersReducedMotion = () => typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false);
+
 export function shouldUseHashRouter() {
   if (typeof window === "undefined") {
     return false;

@@ -12,6 +12,7 @@ import { PlayerShell } from "@/features/lcms/quiz/player/player-shell";
 import { useQuizIntegrityGuard } from "@/features/lcms/quiz/player/integrity/use-quiz-integrity-guard";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { MUI_BG, MUI_TEXT } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
+import { useNoelQuizSeason } from "@/features/elearning/student-dashboard/hooks/use-noel-quiz-season";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { PlayerShellProps } from "@/features/lcms/quiz/player/player-shell-props";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -56,7 +57,7 @@ export function StudentQuizSession({
   runtimePortal,
 }: {
   /** No id: self-practice ("Tự ôn"), started without an assignment. */
-  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
+  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "kind" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
   copy: DashboardCopy;
   onBack: () => void;
   practicePart?: PlayerShellProps["practicePart"];
@@ -68,6 +69,7 @@ export function StudentQuizSession({
   useEffect(() => {
     if (preview) toast.info("Chế độ xem thử: bài làm không được nộp.");
   }, [preview]);
+  const season = useNoelQuizSeason(assignment, preview);
   const subjectLabel = assignment.subjectLabel ?? "Chưa có môn học";
   const teacherName = assignment.teacherName ?? "Chưa có giáo viên";
   return (
@@ -150,7 +152,7 @@ export function StudentQuizSession({
           assignmentId={assignment.id}
           quizId={assignment.quizId}
           title={assignment.title}
-          portableOffline={preview}
+          portableOffline={preview} season={season}
           practicePart={practicePart}
           runtimePortal={runtimePortal}
           welcomeMeta={{ preview, dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel, timeLimitMinutes: assignment.estimatedMinutes }}

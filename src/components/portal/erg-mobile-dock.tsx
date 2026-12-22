@@ -1,10 +1,13 @@
-import { useEffect, type ComponentType } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import type { Breakpoint } from "@mui/material/styles";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 import Typography from "@mui/material/Typography";
 import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
+import { noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
+import { noelDockSx } from "@/themes/erg-seasonal-noel-sidebar";
 import type { TierKey } from "@/domain/student-tier/tiers";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { useDockAutohide } from "./use-dock-autohide";
@@ -74,6 +77,7 @@ export function ErgMobileDock<TId extends string>({
   hideAt: Breakpoint | "never";
 }) {
   const hidden = useDockAutohide(activeId);
+  const noelOn = useNoelStaff();
   useEffect(() => {
     const root = document.documentElement;
     if (hidden) root.style.setProperty("--erg-dock-lift", `max(0px, env(safe-area-inset-bottom, 0px) - ${DOCK_BOTTOM})`);
@@ -130,6 +134,7 @@ export function ErgMobileDock<TId extends string>({
           visibility: hidden ? "hidden" : "visible",
           width: "fit-content",
           zIndex: (theme) => theme.zIndex.appBar,
+          ...(noelOn ? noelDockSx : {}),
         }}
       >
         {items.map((item) => (
@@ -137,6 +142,7 @@ export function ErgMobileDock<TId extends string>({
             active={activeId === item.id}
             item={item}
             key={item.id}
+            noelIcon={noelOn ? noelMobileIcon(item.label, true) : undefined}
             onClick={() => (item.opensSheet ? onOpenSheet?.() : onNavigate(item.path))}
           />
         ))}
@@ -148,10 +154,12 @@ export function ErgMobileDock<TId extends string>({
 function DockButton<TId extends string>({
   active,
   item: { activeIcon, avatarInitials, avatarTier, badgeCount, icon, label, opensSheet },
+  noelIcon,
   onClick,
 }: {
   active: boolean;
   item: ErgMobileDockItem<TId>;
+  noelIcon?: ReactNode;
   onClick: () => void;
 }) {
   const badge = formatDockBadge(badgeCount);
@@ -188,10 +196,10 @@ function DockButton<TId extends string>({
               <Box sx={{ alignItems: "center", bgcolor: color.primary, borderRadius: "50%", color: "primary.contrastText", display: "flex", justifyContent: "center", typography: "caption" }}>{avatarInitials}</Box>
             </ErgTierFrame>
           ) : (
-            <Box sx={{ alignItems: "center", bgcolor: color.primarySofter, borderRadius: "50%", color: "primary.main", display: "flex", height: 32, justifyContent: "center", typography: "caption", width: 32 }}>{avatarInitials}</Box>
+            <Box className="erg-dock-avatar" sx={{ alignItems: "center", bgcolor: color.primarySofter, borderRadius: "50%", color: "primary.main", display: "flex", height: 32, justifyContent: "center", typography: "caption", width: 32 }}>{avatarInitials}</Box>
           )
         ) : (
-          <Icon sx={{ fontSize: size.iconLg }} />
+          noelIcon ?? <Icon sx={{ fontSize: size.iconLg }} />
         )}
         {badge ? (
           <Box

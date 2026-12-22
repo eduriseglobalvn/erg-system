@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 
 import { classroomSnapshots } from "@/test/fixtures/mock-classroom-data";
 import { createLmsAssignment } from "@/features/lms/api/lms-assignment-command-api";
@@ -124,6 +124,8 @@ describe("AssignHomeworkMobile (N8)", () => {
   });
 
   it("submits the same payload as the desktop wizard", async () => {
+    vi.setSystemTime(new Date()); // both forms start at the same minute
+    onTestFinished(() => { vi.useRealTimers(); });
     const desktop = renderPage(false);
     await waitFor(() => expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0));
     fireEvent.click(screen.getByRole("button", { name: "Tiếp theo" }));
