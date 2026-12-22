@@ -58,7 +58,7 @@ export function StudentInboxListPane({ chip, entries, failed, loading, selectedK
           {entries.map((entry) => <InboxRow key={entry.key} entry={entry} selected={entry.key === selectedKey} onSelect={onSelect} />)}
         </List>
       ) : (
-        <ErgEmptyState title="Hộp thư trống." description="Tin nhắn của cô và thông báo của lớp sẽ hiện ở đây." />
+        <ErgEmptyState title="Hộp thư trống." description="Tin nhắn của thầy cô và thông báo của lớp sẽ hiện ở đây." />
       )}
     </Box>
   );

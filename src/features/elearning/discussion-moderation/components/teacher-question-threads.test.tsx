@@ -44,6 +44,7 @@ it("opens the question of a notice link, and keeps the draft until the answer is
   await waitFor(() => expect(api.answerQuestionThread).toHaveBeenCalledWith("th1", "Em chuyển vế nhé"));
   await waitFor(() => expect(screen.getByRole("button", { name: "Gửi" })).toBeEnabled());
   expect(field).toHaveValue(" Em chuyển vế nhé ");
+  expect(screen.getByRole("alert")).toHaveTextContent("Chưa gửi được câu trả lời");
   fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
   await waitFor(() => expect(field).toHaveValue(""));
   expect(api.loadTeacherQuestionThread).toHaveBeenCalledTimes(2);

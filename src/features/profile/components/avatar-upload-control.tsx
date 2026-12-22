@@ -13,7 +13,7 @@ import { setMyAvatarUrl, useMyAvatarUrl } from "@/platform/auth/hooks/use-my-ava
 type Pending = { blob: Blob; preview: string };
 
 /** Avatar with upload / change / remove for the signed-in user. Pick → square 256px preview → save. Initials when there is none. */
-export function AvatarUploadControl({ initials, name, onChange, portal, size = 56 }: {
+export function AvatarUploadControl({ initials, name, onChange, portal, size = 56, showAvatar = true, onPreview }: {
   initials: string;
   name: string;
   /** Receives the new stored URL ("" after removal). */
@@ -21,6 +21,10 @@ export function AvatarUploadControl({ initials, name, onChange, portal, size = 5
   /** Portal holding the session token (a student's is "elearning"). */
   portal?: "lms" | "lcms" | "elearning";
   size?: number;
+  /** False when the caller already draws the picture (e.g. inside a rank crest): only the buttons render. */
+  showAvatar?: boolean;
+  /** Photo waiting to be saved (undefined once saved or cancelled); lets a caller that draws the picture show it. */
+  onPreview?: (url: string | undefined) => void;
 }) {
   const saved = useMyAvatarUrl(portal);
   const input = useRef<HTMLInputElement>(null);
@@ -28,6 +32,7 @@ export function AvatarUploadControl({ initials, name, onChange, portal, size = 5
   const [busy, setBusy] = useState<"crop" | "save" | "remove" | null>(null);
 
   useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.preview); }, [pending]);
+  useEffect(() => { onPreview?.(pending?.preview); }, [onPreview, pending]);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -59,9 +64,11 @@ export function AvatarUploadControl({ initials, name, onChange, portal, size = 5
 
   return (
     <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-      <Avatar alt={name || "Ảnh đại diện"} src={pending?.preview ?? saved} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: size, width: size }}>
-        <Typography color="inherit" component="span" variant="h6">{initials}</Typography>
-      </Avatar>
+      {showAvatar ? (
+        <Avatar alt={name || "Ảnh đại diện"} src={pending?.preview ?? saved} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: size, width: size }}>
+          <Typography color="inherit" component="span" variant="h6">{initials}</Typography>
+        </Avatar>
+      ) : null}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <input
           accept="image/jpeg,image/png,image/webp"

@@ -1,6 +1,6 @@
 // Where a student's climb stands: which stage, and how it goes on after a reload or after a mate who went ahead.
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
-import { ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import type { ClimbSetup } from "@/features/games/climb/engine/climb-scene";
 import { STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import type { GameSettings, GameTeam, PlayerState, RoundData } from "@/features/games/game-types";
@@ -16,7 +16,10 @@ export function firstRun(me: PlayerState, round: RoundData | null): ClimbRun {
   const start = { stage, setup: {} };
   // The kinds are the engine's own: the server only hands them back.
   const resume = { meters, hearts: me.lives || ROUND.hearts };
-  if (round?.open) return { stage, setup: { resume: { ...resume, round: round.kind as RoundKind } } };
+  const kind = round?.kind as RoundKind;
+  // A closed round without a right answer paid nothing: it is still to be done.
+  const again = round !== null && !round.open && repeats(kind, round.marks.filter(Boolean).length);
+  if (round?.open || again) return { stage, setup: { resume: { ...resume, round: kind, ...(again && { again }) } } };
   if (meters > 0) return { stage, setup: { resume } };
   if (round?.kind === "START") return { stage, setup: { resume: { ...resume, opening: round.marks.filter(Boolean).length } } };
   return start;

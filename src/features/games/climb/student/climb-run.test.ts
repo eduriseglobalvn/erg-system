@@ -27,3 +27,12 @@ describe("where the climb goes on", () => {
     for (const bad of [null, {}, { stage: -1 }, { stage: 1.5 }, { stage: "2" }]) expect(stageOf(bad)).toBeNull();
   });
 });
+
+describe("a round without one right answer", () => {
+  it("is still to be done after a reload", () => {
+    const missed = [false, false, false];
+    expect(firstRun(me(0), round("START", false, missed)).setup.resume).toMatchObject({ round: "START", again: true });
+    expect(firstRun(me(31), round("HEARTS", false, missed)).setup.resume).toMatchObject({ round: "HEARTS", again: true });
+    expect(firstRun(me(31), round("PULL", false, [false])).setup.resume).not.toHaveProperty("round", "PULL");
+  });
+});

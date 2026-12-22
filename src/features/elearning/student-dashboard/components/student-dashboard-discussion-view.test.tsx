@@ -35,7 +35,7 @@ describe("DiscussionView", () => {
   it("lists the pinned thread first with its marker, and filters by subject", () => {
     renderView();
     const rows = screen.getAllByRole("button").filter((button) => /Lịch kiểm tra|Phân biệt danh từ|Ôn tập chương 2/u.test(button.textContent ?? ""));
-    expect(rows[0].textContent).toContain("Cô ghim");
+    expect(rows[0].textContent).toContain("Thầy cô ghim");
     expect(rows[0].textContent).toContain("Lịch kiểm tra giữa kỳ I");
     expect(screen.getByRole("button", { name: /Chưa có trả lời/u }).textContent).toContain("2");
     fireEvent.click(screen.getByRole("button", { name: "Ngữ văn" }));

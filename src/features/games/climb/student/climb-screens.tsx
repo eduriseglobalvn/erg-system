@@ -31,8 +31,8 @@ const cardSx = { ...gamePanelSx, width: "min(720px, 100%)", p: { xs: 2, md: 3 },
 
 const RULES = [
   "← → để chạy, Space để nhảy, bấm thêm lần nữa để nhảy hai lần. Trên điện thoại dùng các nút trên màn hình.",
-  "Trả lời đúng càng nhiều, máy bắn đá bắn bạn càng cao.",
-  "Đụng vật cản mất 1 tim. Hết 3 tim thì trả lời 3 câu để lấy lại tim.",
+  "Trả lời đúng càng nhiều, máy bắn đá bắn bạn càng cao. Sai hết thì làm lại, đúng ít nhất 1 câu mới được đi tiếp.",
+  "Đụng vật cản mất 1 tim. Hết 3 tim thì trả lời 3 câu: đúng mấy câu hồi bấy nhiêu tim.",
   "Tới đỉnh 100 m là sang màn mới, số mét cộng dồn.",
 ];
 

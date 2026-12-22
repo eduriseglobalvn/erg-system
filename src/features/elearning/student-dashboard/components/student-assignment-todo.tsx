@@ -10,7 +10,7 @@ import { formatViNumber } from "@/domain/student-tier/tiers";
 import { KindPill, Pill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx, type PillTone } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
-  dueChip, dueClock, dueShort, groupSummary, groupTodo, pickResume, progressPercent, type BoardGroup,
+  dueChip, dueClock, dueShort, groupSummary, groupTodo, opensLabel, pickResume, progressPercent, type BoardGroup,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -26,9 +26,10 @@ function metaLine(a: StudentDashboardAssignment, mobile: boolean): string {
 }
 
 function RowAction({ a, contained, onOpen }: { a: StudentDashboardAssignment; contained: boolean; onOpen: (id: string) => void }) {
+  const opens = opensLabel(a);
   return (
-    <Button disabled={!a.quizId} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant={contained ? "contained" : "outlined"}>
-      {actionLabel(a)}
+    <Button disabled={!a.quizId || Boolean(opens)} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant={contained ? "contained" : "outlined"}>
+      {opens || actionLabel(a)}
     </Button>
   );
 }
@@ -126,7 +127,10 @@ function MobileCard({ a, now, contained, onOpen }: { a: StudentDashboardAssignme
 function GroupHeader({ group, mobile }: { group: BoardGroup; mobile: boolean }) {
   return (
     <Box sx={{ alignItems: "center", bgcolor: mobile ? "transparent" : t.color.surfaceMuted, borderTop: mobile ? 0 : 1, borderColor: "divider", display: "flex", justifyContent: "space-between", ...(mobile ? { px: 0.5, py: 0.5 } : { borderBottom: 1, pb: 1, pt: 1.5, px: 2.5 }) }}>
-      <Typography color="textSecondary" variant="caption">{group.label}</Typography>
+      <Typography color="textSecondary" sx={{ alignItems: "center", display: "flex", gap: 1 }} variant="caption">
+        {group.label}
+        {group.hint && !mobile ? <Typography component="span" sx={{ textTransform: "none" }} variant="caption">{`· ${group.hint}`}</Typography> : null}
+      </Typography>
       <Typography color="textSecondary" variant="caption">{groupSummary(group)}</Typography>
     </Box>
   );
@@ -138,7 +142,7 @@ export function TodoBoard({ items, now, mobile, onOpen }: { items: StudentDashbo
   // Mobile hides the resumed work from the list (it is the card above); web keeps it as a row.
   const groups = groupTodo(mobile && resume ? items.filter((a) => a.id !== resume.id) : items, now);
   // Without a started assignment the first startable row carries the page's contained button.
-  const containedId = resume ? undefined : items.find((a) => a.quizId)?.id;
+  const containedId = resume ? undefined : items.find((a) => a.quizId && !opensLabel(a, now))?.id;
   const rowProps = (a: StudentDashboardAssignment) => ({ a, contained: a.id === containedId, now, onOpen });
   return (
     <>
@@ -165,7 +169,7 @@ export function TodoBoard({ items, now, mobile, onOpen }: { items: StudentDashbo
       )}
       {!mobile ? (
         <Typography color="textSecondary" variant="caption">
-          Nộp trước hạn được thêm +20 XP. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất; lần làm lại đầu tiên mỗi ngày luôn được cộng 80% XP ở lần 2, 70% từ lần 3; các lần sau trong cùng ngày phải cao điểm hơn mới được cộng.
+          Mỗi Module tối đa 1500 XP, chia theo số câu. Thưởng làm nhanh và nộp đúng hạn chỉ tính ở lần nộp đầu. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất; làm lại chỉ được cộng phần chênh lệch so với điểm cao nhất, đạt từ 90% được cộng đủ thêm 1 lần.
         </Typography>
       ) : null}
     </>

@@ -8,7 +8,8 @@ import {
   saveServerAuthSession,
 } from "@/platform/auth/api/auth-storage";
 import { authApi } from "@/platform/auth/api/auth-api";
-import { clearTeacherSessionSnapshot, readStoredAuthSession, resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
+import { clearTeacherSessionSnapshot, readStoredAuthIdentity, readStoredAuthSession, resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
+import { isSharedDevice } from "@/platform/auth/api/shared-device";
 import { logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
 import { useI18n } from "@/platform/i18n";
 import { passwordPolicyError } from "@/platform/auth/password-policy";
@@ -72,6 +73,11 @@ function createProfileForm(account: TeacherAccount | null): ProfileFormState {
   };
 }
 
+/** Saving a profile or password keeps the choice made at sign-in; it must never turn "remember me" on. */
+function isRemembered(portal: StoredAuthSession["portal"]) {
+  return Boolean(readStoredAuthIdentity(portal)?.rememberMe);
+}
+
 // Shared across hook instances so one 403 burst costs one session request.
 let bffSessionRefresh: Promise<Awaited<ReturnType<typeof authApi.bffSession>>> | null = null;
 
@@ -84,8 +90,8 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
   const [session, setSession] = useState<StoredAuthSession | null>(() => readStoredAuthSession(portal));
   const [notice, setNotice] = useState<Notice | null>(null);
   const [reauthRequired, setReauthRequired] = useState(false);
-  // Students opt in to "remember me" (owner decision 2026-11-13); staff keep the old default.
-  const [rememberMe, setRememberMe] = useState(portal !== "elearning");
+  // Everyone opts in (owner decision 2026-12-22): students of a computer room sign in on the staff host's form too.
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loginForm, setLoginForm] = useState<LoginFormState>(defaultLoginForm);
   const [registerForm, setRegisterForm] = useState<RegisterFormState>(defaultRegisterForm);
@@ -159,7 +165,7 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
         if (isCancelled) return;
         const nextAccount = isBffAuthEnabled()
           ? ({ ...profile } satisfies TeacherAccount)
-          : saveServerAuthSession({ account: profile }, true, portal);
+          : saveServerAuthSession({ account: profile }, isRemembered(portal), portal);
         setAccount(nextAccount);
         setProfileForm(createProfileForm(nextAccount));
         setAccountTab("profile");
@@ -288,14 +294,15 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
       return new Promise<TeacherAccount>(() => undefined);
     }
 
+    const remember = rememberMe && !isSharedDevice();
     const nextAccount = saveServerAuthSession(
       await loginMutation.mutateAsync({
         identifier: loginForm.email,
         password: loginForm.password,
-        rememberMe,
+        rememberMe: remember,
         portal,
       }),
-      rememberMe,
+      remember,
       portal,
     );
 
@@ -414,7 +421,7 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
       {
         account: await profileMutation.mutateAsync({ accountId: account.id, nextProfileForm: profileForm }),
       },
-      true,
+      isRemembered(portal),
       portal,
     );
     setAccount(nextAccount);
@@ -444,7 +451,7 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
           nextPassword: passwordForm.nextPassword,
         }),
       },
-      true,
+      isRemembered(portal),
       portal,
     );
     setAccount(nextAccount);

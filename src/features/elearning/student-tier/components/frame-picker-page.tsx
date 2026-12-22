@@ -86,7 +86,7 @@ export function FramePickerPage({ accountId, studentName, className = "", onBack
     <Box sx={{ display: "grid", gap: phone ? 1.5 : 2.5, pb: { xs: 22, md: 0 } }}>
       <TierHeader
         title={phone ? "Khung viền" : "Khung viền ảnh đại diện"}
-        subtitle={phone ? `Hồ sơ › Khung viền · ${unlockedCount} / 8 đã mở` : "Mở từ menu tài khoản › Khung viền, hoặc từ trang Rank của bạn. Đổi bất cứ lúc nào."}
+        subtitle={phone ? `Hồ sơ › Khung viền · ${unlockedCount} / ${TIER_KEYS.length} đã mở` : "Mở từ menu tài khoản › Khung viền, hoặc từ trang Rank của bạn. Đổi bất cứ lúc nào."}
         onBack={onBack}
         actions={phone ? undefined : (
           <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
@@ -114,12 +114,12 @@ export function FramePickerPage({ accountId, studentName, className = "", onBack
             {phone ? <Typography variant="overline" sx={{ color: "text.secondary", display: "block", mb: 1 }}>Chọn khung</Typography> : (
               <Box sx={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", mb: 2 }}>
                 <Typography variant="h5">Khung của bạn</Typography>
-                <Typography variant="caption" sx={{ color: "text.secondary" }}>{`${unlockedCount} / 8 đã mở · khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới`}</Typography>
+                <Typography variant="caption" sx={{ color: "text.secondary" }}>{`${unlockedCount} / ${TIER_KEYS.length} đã mở · khung đã mở giữ mãi, kể cả khi tụt bậc hay sang khóa mới`}</Typography>
               </Box>
             )}
             <Box role="radiogroup" aria-label="Chọn khung" sx={{ display: "grid", gap: phone ? 1 : 1.5, gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", md: "repeat(5, 1fr)" } }}>
               <Tile
-                avatar={<Box sx={{ alignItems: "center", border: `2px dashed ${t.color.borderStrong}`, borderRadius: "50%", color: "text.secondary", display: "grid", height: phone ? 44 : 56, placeItems: "center", width: phone ? 44 : 56 }}><BlockRoundedIcon /></Box>}
+                avatar={<Box sx={{ alignItems: "center", border: `2px dashed ${t.color.borderStrong}`, borderRadius: "50%", color: "text.secondary", display: "grid", height: phone ? 72 : 84, placeItems: "center", width: phone ? 72 : 84 }}><BlockRoundedIcon /></Box>}
                 name="Không dùng"
                 note="Ảnh không có khung"
                 onPick={() => setPicked(null)}
@@ -130,7 +130,7 @@ export function FramePickerPage({ accountId, studentName, className = "", onBack
                 const unlocked = Boolean(frame?.unlocked);
                 return (
                   <Tile
-                    avatar={<TierAvatar name={studentName} tier={key} size={phone ? 44 : 56} muted={!unlocked} />}
+                    avatar={<TierAvatar name={studentName} tier={key} size={phone ? 34 : 40} muted={!unlocked} />}
                     caption={current === key ? "Đang dùng" : undefined}
                     disabled={!unlocked}
                     key={key}

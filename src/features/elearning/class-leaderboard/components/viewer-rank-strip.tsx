@@ -9,7 +9,8 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgRankEmblem, ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
+import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
 import { formatViNumber, tierLabel } from "@/domain/student-tier/tiers";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { asTier, emblemOf } from "@/features/elearning/student-tier/tier-format";
@@ -31,8 +32,7 @@ type Grade = { label: string; rank: number | null; size: number };
 function MeAvatar({ me, size }: { me: ClassLeaderboardEntry; size: number }) {
   const avatar = <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: size, typography: size > 44 ? "h5" : "caption", width: size }}>{getInitials(me.studentName || "Học sinh")}</Avatar>;
   // The server resolves frameKey: the chosen frame, else the current tier; null = "Không dùng khung".
-  const tier = asTier(me.frameKey);
-  return tier ? <ErgTierFrame tier={tier} size={size}>{avatar}</ErgTierFrame> : avatar;
+  return <ErgRankRing tier={emblemOf(me.frameKey, me.challenger, me.grandmaster)} size={size}>{avatar}</ErgRankRing>;
 }
 
 function Delta({ change, long }: { change: number; long: boolean }) {
@@ -82,11 +82,11 @@ export function ViewerRankStrip({ entries, label, grade }: { entries: readonly C
   if (phone) {
     return (
       <Box aria-label="Thứ hạng của bạn lúc này" role="region" sx={{ ...sx, flexWrap: "nowrap" }}>
-        <MeAvatar me={me} size={40} />
+        <MeAvatar me={me} size={30} />
         <Box sx={{ display: "grid", flex: 1, gap: 0.25, minWidth: 0 }}>
           <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
             <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Thứ hạng năm học</Typography>
-            {tier ? <><ErgRankEmblem tier={emblemOf(tier, me.challenger) ?? tier} size={16} /><Typography variant="caption" sx={{ color: t.tierTitle[tier], fontWeight: "fontWeightBold" }}>{tierLabel(tier, me.division)}</Typography></> : null}
+            {tier ? <><ErgRankEmblem tier={emblemOf(tier, me.challenger, me.grandmaster) ?? tier} size={16} /><Typography variant="caption" sx={{ color: t.tierTitle[tier], fontWeight: "fontWeightBold" }}>{tierLabel(tier, me.division)}</Typography></> : null}
           </Box>
           <Box sx={{ alignItems: "baseline", display: "flex", gap: 1 }}>
             <Typography component="span" variant="h2" sx={{ color: "primary.main", fontVariantNumeric: "tabular-nums" }}>{`#${me.rank}`}</Typography>
@@ -99,7 +99,7 @@ export function ViewerRankStrip({ entries, label, grade }: { entries: readonly C
   }
   return (
     <Box aria-label="Thứ hạng của bạn lúc này" role="region" sx={sx}>
-      <MeAvatar me={me} size={52} />
+      <MeAvatar me={me} size={40} />
       <Box sx={{ display: "grid", gap: 0.25 }}>
         <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>Thứ hạng của bạn lúc này</Typography>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>

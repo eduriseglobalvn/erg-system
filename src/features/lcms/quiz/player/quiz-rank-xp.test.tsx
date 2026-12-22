@@ -31,7 +31,7 @@ describe("QuizRankResult", () => {
   it("does not show an earlier hand-in's XP as earned by a redo that earned none", async () => {
     api.changes.mockResolvedValue([first]);
     show();
-    expect(await screen.findByText(/Lần làm lại đầu tiên mỗi ngày luôn được cộng XP/)).toBeInTheDocument();
+    expect(await screen.findByText(/Làm lại chỉ được cộng phần cao hơn lần tốt nhất/)).toBeInTheDocument();
     expect(screen.queryByText("+73 XP")).not.toBeInTheDocument();
   });
 

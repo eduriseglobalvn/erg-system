@@ -22,7 +22,7 @@ export const notificationUnread = { unread: 2 };
 
 const thread = {
   id: "thread-1", assignmentId: "a1", assignmentTitle: "Luyện tập: Phương trình bậc nhất", subjectName: "Toán", className: "Lớp 7A", questionIndex: 7,
-  questionPrompt: "2x + 5 = 13", studentAnswerText: "x = 9", correctAnswerText: "x = 4", teacherId: "teacher-1", teacherName: "Trần Thị Hạnh",
+  questionPrompt: "2x + 5 = 13", studentAnswerText: "x = 9", correctAnswerText: "x = 4", teacherId: "teacher-1", teacherGender: "female", teacherName: "Trần Thị Hạnh",
   status: "ANSWERED", lastMessageAt: at("12", "07:55"), lastMessagePreview: "Em chuyển 5 sang vế phải thì phải đổi dấu…", unread: true,
 };
 const message = (id: string, mine: boolean, body: string, createdAt: string) => ({

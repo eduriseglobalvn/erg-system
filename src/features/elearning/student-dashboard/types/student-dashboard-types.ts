@@ -51,6 +51,10 @@ export type StudentDashboardAssignment = {
   maxScore: number | null;
   /** Raw ISO deadline; lets the UI format dd/MM/yyyy itself. */
   dueAt?: string;
+  /** When the teacher gave it (ISO): creation time, or the open time if later. Absent for old rows. */
+  assignedAt?: string;
+  /** Cannot be started before this ISO time. */
+  startAt?: string;
   dueLabel: string;
   statusLabel: string;
   lastActivityLabel?: string;

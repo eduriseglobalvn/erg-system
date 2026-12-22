@@ -68,7 +68,10 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
     if (!roped || theirs === null || theirs < stage) return;
     if (theirs > stage) {
       // A mate reached the summit: the rope takes everybody along to the next stage.
-      if (!atTop) setRun({ stage: theirs, setup: { board: true } });
+      if (!atTop) {
+        setRun({ stage: theirs, setup: { board: true } });
+        rounds.cancel();
+      }
       return;
     }
     const known = readRopeMessage(message, ledgesOf(map));

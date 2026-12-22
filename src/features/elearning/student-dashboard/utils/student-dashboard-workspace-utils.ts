@@ -1,9 +1,12 @@
+import { toast } from "sonner";
+
 import { nameInitials } from "@/domain/formatters/format-initials";
 import profanityWords from "@/features/elearning/student-dashboard/config/profanity-words.json";
 import type { StudentDiscussionFeedPost } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
-import type { StudentAssignmentAttempt, StudentDiscussionThread } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
+import type { StudentAssignmentAttempt, StudentDashboardAssignment, StudentDiscussionThread } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import type { StudentDiscussionNotification } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { createReactionSummary, getPostCommentCount, getFeedPostActivityMs } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
+import { opensLabel } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
 
 export const ANNOUNCEMENT_POPUP_SNOOZE_MS = 2 * 60 * 60 * 1000;
@@ -14,6 +17,16 @@ export function getBestAttempt(attempts: StudentAssignmentAttempt[]) {
     (bestAttempt, attempt) => (!bestAttempt || attempt.score > bestAttempt.score ? attempt : bestAttempt),
     null,
   );
+}
+
+/** The one the home page offers to do next: a scheduled one only when nothing can be started yet. */
+export const pickPriorityAssignment = (open: ReadonlyArray<StudentDashboardAssignment>) => open.find((a) => !opensLabel(a)) ?? open[0];
+
+/** True, with a notice, for an assignment the teacher has not opened yet. */
+export function refuseUnopened(assignment: StudentDashboardAssignment | undefined) {
+  const opens = assignment ? opensLabel(assignment) : "";
+  if (opens) toast.info(`Bài này chưa mở. ${opens}.`);
+  return Boolean(opens);
 }
 
 export function getInitials(name: string) {

@@ -43,7 +43,7 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
       <Box>
         <Typography component="h1" sx={mobile ? undefined : t.type.pageTitle} variant="h1">Tự ôn</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>
-          {data ? `Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất. Mỗi phần được tối đa 150 XP theo số câu đúng, nhân theo bậc; làm lại lần 2 được 80%, từ lần 3 được 70%. Làm lại trong cùng ngày phải cao điểm hơn mới được cộng.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
+          {data ? `Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất. Mỗi Module tối đa 1.500 XP mỗi tuần, chia cho các chủ đề theo số câu; XP = % câu đúng × XP chủ đề, làm lại chỉ cộng phần chênh lệch so với điểm cao nhất, và Tự ôn tính lại từ thứ Hai hằng tuần.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
         </Typography>
       </Box>
       {data ? (

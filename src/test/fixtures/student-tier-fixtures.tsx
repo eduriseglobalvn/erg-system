@@ -16,7 +16,7 @@ export const RANKED: MyRank = {
   seriesWins: 0,
   seriesLosses: 0,
   seriesGamesLeft: 0,
-  challenger: false,
+  challenger: false, grandmaster: false,
   gradeRank: 12,
   gradeSize: 128,
   shieldRemaining: 2,
@@ -41,14 +41,14 @@ export const NEW_STUDENT: MyRank = { ...RANKED, tierKey: "go", division: 4, lp: 
 export const IN_SERIES: MyRank = { ...RANKED, tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2, shieldRemaining: 0 };
 
 /** Cao thủ in the grade's top 10 XP. */
-export const CHALLENGER: MyRank = { ...RANKED, tierKey: "ct", division: null, lp: 312, challenger: true, gradeRank: 3, shieldRemaining: 0 };
+export const CHALLENGER: MyRank = { ...RANKED, tierKey: "ct", division: null, lp: 312, challenger: true, grandmaster: false, gradeRank: 3, shieldRemaining: 0 };
 
 export const PROMOTED: RankMove = { id: "m1", kind: "PROMOTED", fromKey: "dong", fromDivision: 1, toKey: "bac", toDivision: 4, at: "2026-11-20T08:00:00Z" };
 
 export const RANK_BOARD: RankBoardEntry[] = [
-  { rank: 1, studentId: "s1", name: "Khánh Thy", tierKey: "ct", division: null, lp: 412, challenger: true, isViewer: false, frameKey: "ct", schoolName: null, className: "7A1", hidden: false },
-  { rank: 2, studentId: "s2", name: "Gia Huy", tierKey: "kc", division: 1, lp: 80, challenger: false, isViewer: false, frameKey: null, schoolName: null, className: "7A2", hidden: false },
-  { rank: 12, studentId: "me", name: "Nguyễn Minh Anh", tierKey: "bac", division: 3, lp: 47, challenger: false, isViewer: true, frameKey: "bac", schoolName: null, className: "7A1", hidden: false },
+  { rank: 1, studentId: "s1", name: "Khánh Thy", tierKey: "ct", division: null, lp: 412, challenger: true, grandmaster: false, isViewer: false, frameKey: "ct", schoolName: null, className: "7A1", hidden: false },
+  { rank: 2, studentId: "s2", name: "Gia Huy", tierKey: "kc", division: 1, lp: 80, challenger: false, grandmaster: false, isViewer: false, frameKey: null, schoolName: null, className: "7A2", hidden: false },
+  { rank: 12, studentId: "me", name: "Nguyễn Minh Anh", tierKey: "bac", division: 3, lp: 47, challenger: false, grandmaster: false, isViewer: true, frameKey: "bac", schoolName: null, className: "7A1", hidden: false },
 ];
 
 /** Gỗ, Sắt and Đồng unlocked; Bạch kim earned in an earlier course; the rest locked. */

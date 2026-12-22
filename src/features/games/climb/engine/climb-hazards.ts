@@ -27,7 +27,7 @@ export type Hazard =
   | (Spot & { kind: "mud"; phase?: number });
 
 export const BEAM = { off: 1.0, warn: 0.6, on: 0.9, foot: 36, length: 280, half: 10 } as const;
-export const THROWER = { period: 2.6, windUp: 0.6, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
+export const THROWER = { period: 3.2, windUp: 1.2, ballSeconds: 2.4, handHeight: 150, speed: 430, lift: 260, gravity: 450 } as const;
 export const ICICLE = { hang: 1.4, shake: 0.7, gone: 0.6, gravity: 1500, length: 92, half: 12 } as const;
 /** `dizzy`: seconds the keys stay swapped. The cloud is a ball of `radius` whose centre floats `lift` above the mushroom. */
 export const SPORE = { rest: 2.4, warn: 0.8, puff: 1.4, radius: 105, lift: 70, dizzy: 3 } as const;
@@ -43,7 +43,7 @@ export const GHOST = { seen: 2.4, fade: 0.5, away: 1.3, radius: 34 } as const;
 export const WIND = { calm: 3, warn: 1, gust: 2.5, push: 170 } as const;
 const FENCE = { half: 46, height: 58 } as const;
 const SAW_RADIUS = 38;
-const BALL_RADIUS = 16;
+export const BALL_RADIUS = 22;
 const BODY = { half: 17, foot: 5, head: 78 } as const;
 
 const cycle = (time: number, period: number, phase = 0) => (((time + phase) % period) + period) % period;

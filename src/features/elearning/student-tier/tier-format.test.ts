@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emblemOf, formatLpDelta, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel, reasonLabel, unseenChanges } from "@/features/elearning/student-tier/tier-format";
+import { emblemOf, formatLpDelta, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel, reasonLabel, seriesBackfillLabel, unseenChanges } from "@/features/elearning/student-tier/tier-format";
 
 describe("XP formatting", () => {
   it("labels a rank with its XP", () => {
@@ -47,6 +47,8 @@ describe("nextRankStep", () => {
     expect(nextRankStep("bac", 3)).toEqual({ tier: "bac", division: 2 });
     expect(nextRankStep("bac", 1)).toEqual({ tier: "vang", division: 4 });
     expect(nextRankStep("kc", 1)).toEqual({ tier: "ct", division: null });
+    expect(nextRankStep("bk", 1)).toEqual({ tier: "lb", division: 4 });
+    expect(nextRankStep("lb", 1)).toEqual({ tier: "kc", division: 4 });
     expect(nextRankStep("ct", null)).toBeNull();
     expect(nextRankStep("bac", null)).toEqual({ tier: "bac", division: 3 });
   });
@@ -60,7 +62,8 @@ describe("lpProgress", () => {
   });
   it("uses the tier's XP per division", () => {
     expect(lpProgress(350, "bac")).toBeCloseTo(0.5);
-    expect(lpProgress(1100, "kc")).toBeCloseTo(0.5);
+    expect(lpProgress(1100, "lb")).toBeCloseTo(0.5);
+    expect(lpProgress(1500, "kc")).toBeCloseTo(0.5);
     expect(lpProgress(5000, "ct")).toBe(1);
   });
 });
@@ -68,6 +71,8 @@ describe("lpProgress", () => {
 describe("emblemOf", () => {
   it("gives a challenger the Thách đấu emblem and drops unknown tiers", () => {
     expect(emblemOf("ct", true)).toBe("td");
+    expect(emblemOf("ct", false, true)).toBe("dct");
+    expect(emblemOf(null, false, true)).toBeNull();
     expect(emblemOf("bac")).toBe("bac");
     expect(emblemOf("xyz", true)).toBeNull();
   });
@@ -84,5 +89,14 @@ describe("unseenChanges", () => {
   });
   it("treats every change as new when the last seen one fell off the list", () => {
     expect(unseenChanges(changes, "c0")).toHaveLength(3);
+  });
+});
+
+describe("series labels", () => {
+  it("names the make-up XP from the backfill reason delta, not a total", () => {
+    const row = { kind: "SERIES_BACKFILL", assignmentTitle: "Bài 3", at: "2026-12-18T03:00:00Z", reasons: [{ reason: "SERIES_BACKFILL", delta: 120 }, { reason: "SERIES_WIN", delta: 0 }] };
+    expect(seriesBackfillLabel(row)).toBe("+120 XP bù · Bài 3 · 18/12/2026");
+    expect(seriesBackfillLabel({ ...row, kind: "SUBMIT" })).toBeNull();
+    expect(reasonLabel({ reason: "SERIES_MANUAL_CANCEL", delta: 0 })).toBe("Giáo viên huỷ chuỗi thăng hạng");
   });
 });
