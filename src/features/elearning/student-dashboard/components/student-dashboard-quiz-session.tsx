@@ -155,7 +155,7 @@ export function StudentQuizSession({
           portableOffline={preview} season={season}
           practicePart={practicePart}
           runtimePortal={runtimePortal}
-          welcomeMeta={{ dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel, timeLimitMinutes: assignment.estimatedMinutes }}
+          welcomeMeta={{ preview, dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel, timeLimitMinutes: assignment.estimatedMinutes }}
           onExit={onBack}
           onPhaseChange={onPhaseChange}
           onAnswer={onAnswer}

@@ -1,26 +1,15 @@
-import GradeIcon from "@mui/icons-material/GradeOutlined";
-import PracticeIcon from "@mui/icons-material/SchoolOutlined";
-import HelpIcon from "@mui/icons-material/HelpOutlineRounded";
-import KeyIcon from "@mui/icons-material/KeyRounded";
-import StairsIcon from "@mui/icons-material/StairsRounded";
 import Bell from "@mui/icons-material/NotificationsNoneRounded";
-import LogIn from "@mui/icons-material/LoginRounded";
-import LogOut from "@mui/icons-material/LogoutRounded";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
-import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { activeNoelPhase } from "@/domain/seasonal/noel-season";
 import { StudentNoelTicket, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
-import { formatDateTimeVi } from "@/domain/formatters/format-date";
-import { nameInitials, nameWithoutTags } from "@/domain/formatters/format-initials";
+import { nameInitials } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
-import { type ElearningViewerSession, viewerAccountPortal } from "@/platform/auth/api/elearning-viewer-session";
-import { AvatarUploadControl } from "@/features/profile/components/avatar-upload-control";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile, StudentTeacherAnnouncement } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
@@ -28,9 +17,6 @@ import { score10, submittedStats, todoHeadline } from "@/features/elearning/stud
 import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
-import { StudentChangePasswordDialog } from "@/features/elearning/student-dashboard/components/student-change-password-dialog";
-import { StudentThemePicker } from "@/features/elearning/student-dashboard/components/student-theme-picker";
-import type { StudentThemeControls } from "@/themes/student-theme-store";
 import { PageHeader, SectionCard, MetricCard, AssignmentListItem, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 
 /** Desktop overview (mockup hoc-sinh-tong-quan): to-do first, border-only cards, one contained button (the most urgent row). */
@@ -127,76 +113,3 @@ export function AnnouncementsView({ announcements, copy, selectedAnnouncementId 
     </Stack>
   );
 }
-
-const accountCardSx = { border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, boxShadow: "none", p: { xs: 2, md: 3 } };
-
-/** Student account (mockup hoc-sinh-tai-khoan): one narrow column, school-issued facts; a student may change the password here (never forced to). */
-export function AccountView({ account, className, copy, profile, theme, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: { account: ElearningViewerSession | null; /** "Giao diện" picker. */ theme?: StudentThemeControls; /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */ className: string; copy: DashboardCopy; profile: StudentDashboardProfile; /** Phones reach the help guide from here (the bottom nav stays as it is). */ onHelpOpen?: () => void; /** Phones reach "Tự ôn" from here (no dock slot). */ onPracticeOpen?: () => void; /** Phones reach "Điểm số" from here (no dock slot). */ onScoresOpen?: () => void; onSignIn: () => void; onSignOut: () => void; /** Phones reach "Rank của bạn" (H15m) from here. */ onTierOpen?: () => void; }) {
-  const isGuest = !account;
-  const name = nameWithoutTags(account?.name ?? profile.name);
-  const isStudentSession = account?.viewerKind === "student";
-  const canChangePassword = isStudentSession || Boolean(account?.learnerPortal);
-  const [passwordOpen, setPasswordOpen] = useState(false);
-  const classLine = [className ||(isStudentSession ? profile.className : ""), isStudentSession ? account?.schoolName : ""].filter(Boolean).join(" · ");
-  const lastLogin = account ? formatDateTimeVi(account.loggedInAt) : "";
-  const facts = [
-    { label: "Mã đăng nhập", value: account?.email ?? "" },
-    { label: "Giáo viên chủ nhiệm", value: account?.viewerKind === "student" ? profile.homeroomTeacher : "" },
-    { label: "Đăng nhập gần nhất", value: lastLogin },
-  ].filter((fact) => fact.value);
-  return (
-    <Stack spacing={2.5} sx={{ maxWidth: 760, mx: "auto", width: "100%" }}>
-      <Box>
-        <Typography component="h1" variant="h1" sx={t.type.pageTitle}>{copy.accountTitle}</Typography>
-        <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>Thông tin do nhà trường cấp. Sai thông tin thì báo giáo viên.</Typography>
-      </Box>
-      <Paper sx={accountCardSx}>
-        {/* Only the photo is the student's to change; the rest is school-issued. */}
-        {isGuest ? null : <Box sx={{ mb: 2 }}><AvatarUploadControl initials={nameInitials(account.name) || "HS"} name={name} portal={viewerAccountPortal(account)} /></Box>}
-        <Stack direction="row" spacing={2} alignItems="center">
-          {isGuest ? <Avatar sx={{ bgcolor: "primary.main", height: 56, width: 56 }}>{nameInitials(profile.name) || "HS"}</Avatar> : null}
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" noWrap>{name}</Typography>
-            {classLine ? <Typography variant="body2" color="text.secondary">{classLine}</Typography> : null}
-          </Box>
-        </Stack>
-        {facts.length ? (
-          <Box component="dl" sx={{ m: 0, mt: 2.5, borderTop: `1px solid ${t.color.divider}` }}>
-            {facts.map((fact) => (
-              <Stack key={fact.label} direction="row" justifyContent="space-between" spacing={2} sx={{ borderBottom: `1px solid ${t.color.divider}`, py: 1.5 }}>
-                <Typography component="dt" variant="body2" color="text.secondary">{fact.label}</Typography>
-                <Typography component="dd" variant="body2" sx={{ m: 0, textAlign: "right", wordBreak: "break-word" }}>{fact.value}</Typography>
-              </Stack>
-            ))}
-          </Box>
-        ) : null}
-      </Paper>
-      {isGuest ? null : (
-        <Paper sx={accountCardSx}>
-          <Typography variant="subtitle1">Mật khẩu</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-            {canChangePassword ? "Em có thể tự đổi mật khẩu (ít nhất 6 ký tự). Quên mật khẩu thì báo giáo viên để được cấp lại." : "Quên mật khẩu thì báo giáo viên để được cấp lại."}
-          </Typography>
-          {canChangePassword ? <Button variant="outlined" startIcon={<KeyIcon />} onClick={() => setPasswordOpen(true)} sx={{ mt: 1.5 }}>Đổi mật khẩu</Button> : null}
-          <StudentChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} portal={account?.learnerPortal} />
-        </Paper>
-      )}
-      {theme && !isGuest ? <StudentThemePicker {...theme} sx={accountCardSx} /> : null}
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ flexWrap: "wrap" }}>
-        {isGuest ? (
-          <Button variant="contained" startIcon={<LogIn />} onClick={onSignIn}>{copy.signIn}</Button>
-        ) : (
-          <>
-            {onPracticeOpen ? <Button variant="outlined" startIcon={<PracticeIcon />} onClick={onPracticeOpen}>Tự ôn</Button> : null}
-            {onScoresOpen ? <Button variant="outlined" startIcon={<GradeIcon />} onClick={onScoresOpen}>Điểm số</Button> : null}
-            {onTierOpen ? <Button variant="outlined" startIcon={<StairsIcon />} onClick={onTierOpen}>Rank của tôi</Button> : null}
-            {onHelpOpen ? <Button variant="outlined" startIcon={<HelpIcon />} onClick={onHelpOpen}>Hướng dẫn sử dụng</Button> : null}
-            {/* The theme paints every outlined button in text colour; sign-out keeps the danger colour. */}
-            <Button variant="outlined" color="error" startIcon={<LogOut />} onClick={onSignOut} sx={{ borderColor: "error.main", color: "error.main" }}>{copy.signOut}</Button>
-          </>
-        )}
-      </Stack>
-    </Stack>
-  );
-}
-

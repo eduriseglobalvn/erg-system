@@ -1,7 +1,7 @@
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { toast } from "sonner";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
@@ -11,6 +11,7 @@ import { compareStudentNames } from "@/domain/school/student-name-order";
 import { classLeaderboardKeys, loadClassRanks, loadLeaderboardClasses, loadStudentRankHistory } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { createSupportTicket, supportTicketKeys, type SupportTicketKind } from "@/features/elearning/support-tickets/api/support-tickets-api";
 import { TICKET_KINDS } from "@/features/elearning/support-tickets/components/support-ticket-list";
+import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 
 const NONE = { label: "Không chọn", value: "" };
 
@@ -23,7 +24,15 @@ export function SupportTicketCreateDialog({ onClose }: { onClose: () => void }) 
   const [assignmentId, setAssignmentId] = useState("");
   const [body, setBody] = useState("");
   const about = kind !== "HOW_TO";
-  const classes = useQuery({ enabled: about, queryKey: classLeaderboardKeys.classes("lms"), queryFn: ({ signal }) => loadLeaderboardClasses("lms", signal) });
+  const shell = useContext(LmsTeacherShellContext);
+  const schoolId = shell?.selectedSchoolId ?? "";
+  const allClasses = useQuery({ enabled: about, queryKey: classLeaderboardKeys.classes("lms", schoolId), queryFn: ({ signal }) => loadLeaderboardClasses("lms", signal) });
+  const inSchool = schoolId && shell ? new Set(shell.classes.filter((item) => item.schoolId === schoolId).map((item) => item.id)) : null;
+  const classes = (allClasses.data ?? []).filter((item) => !inSchool || inSchool.has(item.id));
+  // Two classes of one school share a name only across school years.
+  const classLabel = (item: (typeof classes)[number]) => (classes.filter((other) => other.name === item.name).length > 1
+    ? [item.name, item.grade && `Khối ${item.grade}`, item.academicYear].filter(Boolean).join(" · ")
+    : item.name || item.id);
   const members = useQuery({ enabled: about && Boolean(classId), queryKey: classLeaderboardKeys.ranks("lms", classId), queryFn: ({ signal }) => loadClassRanks("lms", classId, signal) });
   const history = useQuery({ enabled: about && Boolean(studentId), queryKey: classLeaderboardKeys.history("lms", classId, studentId), queryFn: ({ signal }) => loadStudentRankHistory("lms", classId, studentId, signal) });
   const students = [...(members.data ?? [])].sort((a, b) => compareStudentNames(a.name ?? "", b.name ?? ""));
@@ -56,7 +65,7 @@ export function SupportTicketCreateDialog({ onClose }: { onClose: () => void }) 
         <ErgSelect label="Cần hỗ trợ về" onChange={(event) => setKind(event.target.value as SupportTicketKind)} options={(["HOW_TO", "XP", "BUG"] as const).map((value) => ({ label: TICKET_KINDS[value], value }))} size="small" value={kind} />
         {about ? (
           <>
-            <ErgSelect label="Lớp" onChange={(event) => { setClassId(String(event.target.value)); setStudentId(""); setAssignmentId(""); }} options={[NONE, ...(classes.data ?? []).map((item) => ({ label: item.name || item.id, value: item.id }))]} size="small" value={classId} />
+            <ErgSelect label="Lớp" onChange={(event) => { setClassId(String(event.target.value)); setStudentId(""); setAssignmentId(""); }} options={[NONE, ...classes.map((item) => ({ label: classLabel(item), value: item.id }))]} size="small" value={classId} />
             <ErgSelect disabled={!classId} label="Học sinh" onChange={(event) => { setStudentId(String(event.target.value)); setAssignmentId(""); }} options={[NONE, ...students.map((item) => ({ label: item.name ?? "", value: item.studentId }))]} size="small" value={studentId} />
             <ErgSelect disabled={!studentId} helperText="Chỉ có bài đã cộng hoặc trừ XP. Bài khác thì ghi tên trong nội dung." label="Bài" onChange={(event) => setAssignmentId(String(event.target.value))} options={[NONE, ...[...assignments].map(([value, label]) => ({ label, value }))]} size="small" value={assignmentId} />
           </>

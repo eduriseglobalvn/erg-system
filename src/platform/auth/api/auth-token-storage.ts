@@ -193,11 +193,30 @@ export function clearStoredAuthSessions() {
 }
 
 const LEGACY_SSO_COOKIE = "erg_sso";
+const STUDENT_OPT_IN_KEY = "erg-remember-opt-in";
+
+/**
+ * Once per browser: students who signed in on the staff form before 22/12/2026 were remembered by its pre-ticked box, so the
+ * next class on a school computer opened their account. Forgets those; an open tab stays signed in until it closes.
+ */
+function forgetPreTickedStudents() {
+  if (getPersistedJsonValue<boolean>(STUDENT_OPT_IN_KEY, false)) return;
+  setPersistedJsonValue(STUDENT_OPT_IN_KEY, true);
+  const studentOnly = (session: StoredAuthIdentity | null) => session?.portals?.join() === "elearning" || session?.workspaces?.join() === "STUDENT";
+  if (studentOnly(legacyPersistentSession<StoredAuthIdentity>(TEACHER_LOCAL_SESSION_KEY))) removePersistedJsonValue(TEACHER_LOCAL_SESSION_KEY);
+  for (const portal of ["admin", "crm", "lms", "lcms"] as const) {
+    const key = portalSessionKey(TEACHER_TEMP_SESSION_KEY, portal);
+    const open = parseJson<StoredAuthIdentity | null>(window.sessionStorage.getItem(key), null);
+    // The next token refresh would write the remembered copy back.
+    if (open?.rememberMe && studentOnly(open)) window.sessionStorage.setItem(key, JSON.stringify({ ...open, rememberMe: false }));
+  }
+}
 
 /** Startup purge of legacy bearer material (unscoped/student localStorage sessions, parent-domain cookie). The shared "remember me" session (refresh token only) stays. */
 export function purgeLegacyAuthStorage() {
   if (!canUseStorage()) return;
 
+  forgetPreTickedStudents();
   // Per-portal slots from the previous build.
   for (const portal of ["admin", "crm", "lms", "lcms"] as const) {
     removePersistedJsonValue(portalSessionKey(TEACHER_LOCAL_SESSION_KEY, portal));

@@ -3,6 +3,8 @@ import type {
   ElearningClassLeaderboardQueryVariables,
   ElearningClassRanksQuery,
   ElearningClassRanksQueryVariables,
+  ElearningControlRankSeriesMutation,
+  ElearningControlRankSeriesMutationVariables,
   ElearningDeleteRankEventMutation,
   ElearningDeleteRankEventMutationVariables,
   ElearningDeleteRankResetMutation,
@@ -76,6 +78,7 @@ export async function loadStudentClassLeaderboard(classId: string, period: Leade
 export async function loadLeaderboardClasses(portal: GraphQlPortal, signal?: AbortSignal) {
   const response = await graphQlRequest<ElearningLeaderboardClassesQuery>({
     operationName: "ElearningLeaderboardClasses",
+    optionalFields: ["academicYear"],
     portal,
     query: ClassLeaderboardDocument,
     signal,
@@ -188,5 +191,12 @@ export async function deleteRankEvent(portal: GraphQlPortal, id: string) {
 export async function setRankPause(portal: GraphQlPortal, scope: "RANK" | "PET", paused: boolean) {
   return graphQlRequest<ElearningSetRankPauseMutation, ElearningSetRankPauseMutationVariables & Record<string, unknown>>({
     operationName: "ElearningSetRankPause", portal, query: ClassLeaderboardDocument, variables: { scope, paused },
+  });
+}
+
+/** A teacher of the class (or an admin) ends the student's promotion series (CANCEL) or counts one win by hand (WIN). expected* is the series the screen shows: the server refuses with a conflict if it moved. */
+export async function controlRankSeries(portal: GraphQlPortal, input: { classId: string; studentId: string; action: "CANCEL" | "WIN"; reason: string; expectedWins: number; expectedLosses: number }) {
+  return graphQlRequest<ElearningControlRankSeriesMutation, ElearningControlRankSeriesMutationVariables & Record<string, unknown>>({
+    operationName: "ElearningControlRankSeries", portal, query: ClassLeaderboardDocument, variables: { input },
   });
 }

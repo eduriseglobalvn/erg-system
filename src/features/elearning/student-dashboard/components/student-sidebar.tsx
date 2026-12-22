@@ -15,8 +15,10 @@ import IconButton from "@mui/material/IconButton";
 import ListItemButton from "@mui/material/ListItemButton";
 import Typography from "@mui/material/Typography";
 
-import { ErgTierChip, ErgTierFrame } from "@/components/erg-mui/erg-tier";
+import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/portal-sidebar-styles";
+import { tierLabel } from "@/domain/student-tier/tiers";
+import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { STUDENT_NAV_ICONS } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
@@ -65,7 +67,7 @@ const STAT_TONES = { fire: { bg: t.fireTint.chip, color: t.fireTint.ink } } as c
 
 function StatChip({ tone, icon, children }: { tone: keyof typeof STAT_TONES; icon: ReactNode; children: string }) {
   return (
-    <Box component="span" sx={{ alignItems: "center", bgcolor: STAT_TONES[tone].bg, borderRadius: `${t.radius.chip}px`, color: STAT_TONES[tone].color, display: "inline-flex", gap: 0.375, height: 26, pl: 0.75, pr: 1.125, typography: "caption", fontWeight: "fontWeightBold" }}>
+    <Box component="span" sx={{ alignItems: "center", bgcolor: STAT_TONES[tone].bg, borderRadius: `${t.radius.chip}px`, color: STAT_TONES[tone].color, display: "inline-flex", gap: 0.375, height: 22, pl: 0.5, pr: "7px", ...t.type.microStrong, fontWeight: "fontWeightBold" }}>
       {icon}{children}
     </Box>
   );
@@ -113,47 +115,66 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   const GamesIcon = season ? NoelGamesIcon : SportsEsportsOutlinedIcon;
   const HelpIcon = season ? NoelHelpIcon : HelpOutlineRoundedIcon;
   const SignOutIcon = season ? NoelSignOutIcon : LogoutRoundedIcon;
-  const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption", fontWeight: "fontWeightBold" }}>{initials}</Avatar>;
-  // XP now sits in the rank chip, so this row only carries the streak.
-  const streak = data.streakDays ? (
-    <Box sx={{ display: "flex", gap: 0.5, gridColumn: "1 / -1" }}>
-      <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconMd }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip>
-    </Box>
+  const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;
+  const classLabel = data.className ? (/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`) : "";
+  // rankLabel carries tier, division and XP, or the promotion series while one runs.
+  const tierName = data.tier ? (data.rankLabel || tierLabel(data.tier, data.division)).replace(/^Cao thủ/, data.challenger ? "Thách đấu" : data.grandmaster ? "Đại cao thủ" : "Cao thủ") : "";
+  const rankLine = data.tier || classLabel ? (
+    <Typography color="text.secondary" component="p" variant="caption">
+      {data.tier ? <Box component="span" sx={{ color: noelTime === "evening" ? "inherit" : data.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{tierName}</Box> : null}
+      {data.tier && classLabel ? " · " : null}
+      {classLabel}
+    </Typography>
   ) : null;
-  const profile = (
-    <ButtonBase aria-label={data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ"} data-design="sidebar-profile" onClick={data.tier && onTierOpen ? onTierOpen : onAccountOpen} sx={noelTime ? noelStudentSx.profile : { alignItems: "stretch", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid", flex: "none", gap: 1.25, mb: 0.75, minWidth: 0, mx: 0.25, p: 1.5, textAlign: "left", width: "100%" }}>
-      <Box sx={{ alignItems: "center", display: "flex", gap: noelTime ? 1 : 1.25 }}>
-        {noelTime ? <NoelStudentAvatar tier={data.tier} time={noelTime}>{avatar}</NoelStudentAvatar> : <ErgTierFrame size={36} tier={data.tier}>{avatar}</ErgTierFrame>}
-        <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap={!noelTime} sx={noelTime ? noelStudentSx.name : undefined} variant="subtitle2">{name}</Typography>
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
-            {data.tier && data.rankLabel ? <ErgTierChip tier={data.tier}>{data.rankLabel}</ErgTierChip> : null}
-            {data.className ? <Typography color="text.secondary" noWrap variant="caption">{/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`}</Typography> : null}
-          </Box>
-        </Box>
-      </Box>
-      {noelTime ? null : streak}
-    </ButtonBase>
-  );
+  const streak = data.streakDays ? <StatChip icon={<LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon, fontSize: t.size.iconSm }} />} tone="fire">{`${data.streakDays} ngày`}</StatChip> : null;
+  const openProfile = data.tier && onTierOpen ? onTierOpen : onAccountOpen;
+  const profileLabel = data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ";
   return (
     <>
-      {noelTime && hasSwitcher ? null : (
-        <Box sx={{ alignItems: "center", display: "flex", gap: noelTime ? 0.5 : 1.25, pb: noelTime ? 0.75 : 1.5, pt: 0.25, px: noelTime ? 0.25 : 1 }}>
-          {noelTime ? null : <Box sx={{ alignItems: "center", background: NAV_ACTIVE_BG, borderRadius: `${t.radius.control}px`, boxShadow: t.shadow.float, color: t.color.onPrimary, display: "flex", flexShrink: 0, height: 34, justifyContent: "center", width: 34 }}><SchoolRoundedIcon fontSize="medium" /></Box>}
-          <Box sx={noelTime ? noelStudentSx.brand(noelTime) : { flex: 1, minWidth: 0 }}>
-            <Typography component="p" variant="h6">ERG Học tập</Typography>
-            <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
-          </Box>
-          {noelTime ? null : notificationSlot}
-        </Box>
-      )}
       {noelTime ? (
-        <Box data-design="sidebar-account" sx={noelStudentSx.account(noelTime)}>
-          {profile}
-          {notificationSlot}
-          {streak}
-        </Box>
-      ) : profile}
+        <>
+          {hasSwitcher ? null : (
+            <Box sx={{ alignItems: "center", display: "flex", gap: 0.5, pb: 0.75, pt: 0.25, px: 0.25 }}>
+              <Box sx={noelStudentSx.brand(noelTime)}>
+                <Typography component="p" variant="h6">ERG Học tập</Typography>
+                <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
+              </Box>
+            </Box>
+          )}
+          <Box data-design="sidebar-account" sx={noelStudentSx.account(noelTime)}>
+            <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={openProfile} sx={noelStudentSx.profile}>
+              <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+                <NoelStudentAvatar tier={data.tier} time={noelTime}>{avatar}</NoelStudentAvatar>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={noelStudentSx.name} variant="subtitle2">{name}</Typography>
+                  {rankLine}
+                </Box>
+              </Box>
+            </ButtonBase>
+            {notificationSlot}
+            {streak ? <Box sx={{ display: "flex", gridColumn: "1 / -1" }}>{streak}</Box> : null}
+          </Box>
+        </>
+      ) : (
+        <>
+          <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, pb: 1.5, pt: 0.25, px: 1 }}>
+            <Box sx={{ alignItems: "center", background: NAV_ACTIVE_BG, borderRadius: `${t.radius.control}px`, boxShadow: t.shadow.float, color: t.color.onPrimary, display: "flex", flexShrink: 0, height: 34, justifyContent: "center", width: 34 }}><SchoolRoundedIcon fontSize="medium" /></Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography component="p" variant="h6">ERG Học tập</Typography>
+              <Typography color="text.secondary" component="p" variant="caption">Cổng học sinh</Typography>
+            </Box>
+            {notificationSlot}
+          </Box>
+          <ButtonBase aria-label={profileLabel} data-design="sidebar-profile" onClick={openProfile} sx={{ alignItems: "center", bgcolor: t.color.surfaceMuted, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "flex", gap: "10px", mb: 0.75, mx: 0.25, p: "8px 12px 8px 8px", textAlign: "left", width: "100%" }}>
+            {data.tier ? <ErgTierCrest division={data.division} tier={data.challenger ? "td" : data.grandmaster ? "dct" : data.tier}>{avatar}</ErgTierCrest> : avatar}
+            <Box sx={{ alignItems: "flex-start", display: "flex", flex: 1, flexDirection: "column", gap: 0.25, minWidth: 0 }}>
+              <Typography sx={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden", wordBreak: "break-word" }} variant="subtitle2">{name}</Typography>
+              {rankLine}
+              {streak}
+            </Box>
+          </ButtonBase>
+        </>
+      )}
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
         <NavGroup activePage={activePage} items={classItems} label="Lớp của tôi" onPageChange={onPageChange} />

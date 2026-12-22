@@ -9,13 +9,14 @@ import type { PlayerRuntime } from "./use-player-runtime";
 
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
-import { divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { loadAssignmentRankChanges, loadAssignmentXpPreview, loadMyRank, studentRankKeys, type MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
 import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { XpBreakdown } from "@/features/elearning/student-tier/components/rank-history";
 import { TierProgress } from "@/features/elearning/student-tier/components/tier-parts";
 import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 
 /** Whose rank to show: a signed-in student taking an assigned quiz online; null hides the rank UI (teacher preview, portable, self-practice). */
 export type QuizRankTarget = { accountId: string; assignmentId: string } | null;
@@ -45,10 +46,18 @@ export function QuizSelfPracticeXpNote() {
 const useRank = (target: QuizRankTarget) =>
   useQuery({ enabled: Boolean(target), queryKey: studentRankKeys.mine(target?.accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
 
+/** Frame tier of the signed-in student on this run (also self-practice); null for teacher preview, portable and while the rank loads. */
+export function useQuizFrameTier(rt: Pick<PlayerRuntime, "attemptScope">, portableOffline: boolean): CrestKey | null {
+  const { accountId, portal } = rt.attemptScope;
+  const mine = useQuery({ enabled: !portableOffline && portal === "elearning" && Boolean(accountId), queryKey: studentRankKeys.mine(accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+  if (!mine.data) return null;
+  return emblemOf(asTier(mine.data.tierKey) ?? "go", mine.data.challenger, mine.data.grandmaster);
+}
+
 function rankOf(rank: MyRank) {
   const tier: TierKey = asTier(rank.tierKey) ?? "go";
   const cap = divisionXp(tier);
-  return { tier, cap, emblem: emblemOf(tier, rank.challenger) ?? tier, name: rank.challenger ? "Thách đấu" : tierLabel(tier, rank.division) };
+  return { tier, cap, emblem: emblemOf(tier, rank.challenger, rank.grandmaster) ?? tier, name: rank.challenger ? RANK_NAMES.td : rank.grandmaster ? RANK_NAMES.dct : tierLabel(tier, rank.division) };
 }
 
 function Line({ label, value }: { label: string; value: number }) {
@@ -111,18 +120,16 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
         {xp.counts ? (
           <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "grid", gap: 0.75, pt: 1.5 }}>
             <Typography variant="subtitle2">Bài này cho tối đa</Typography>
-            {/* The lines are before the tier's multiplier; the sum has it. */}
-            <Line label={`Làm đúng hết ${questionCount} câu`} value={(xp.accuracyXp)} />
-            <Line label={`Làm nhanh: đúng từ ${Math.ceil((questionCount * xp.speedMinAccuracyPct) / 100)} câu, xong trước ${minutes} phút`} value={(xp.speedXp)} />
+            <Line label={`Làm đúng hết ${questionCount} câu (gồm thưởng đạt từ 90%)`} value={(xp.accuracyXp)} />
+            {xp.speedXp > 0 ? <Line label={`Làm nhanh: đúng từ ${Math.ceil((questionCount * xp.speedMinAccuracyPct) / 100)} câu, xong trước ${minutes} phút`} value={(xp.speedXp)} /> : null}
             {xp.deadlineXp > 0 ? <Line label={xp.dueAt ? `Nộp đúng hạn: trước ${formatTimeVi(xp.dueAt)} ngày ${formatDateVi(xp.dueAt)}` : "Nộp đúng hạn"} value={(xp.deadlineXp)} /> : null}
-            {xp.tierPct > 100 ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP được cộng nhân ×${formatViNumber(xp.tierPct / 100)} theo bậc`}</Typography> : null}
             <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "flex", justifyContent: "space-between", pt: 0.75 }}>
               <Typography variant="subtitle2">Nhiều nhất</Typography>
               <Typography variant="subtitle2" sx={{ color: t.color.success, fontVariantNumeric: "tabular-nums" }}>{`${formatLpDelta(xp.maxXp)} XP`}</Typography>
             </Box>
           </Box>
         ) : (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Bạn đã nộp bài này. Lần này tính ${xp.retryPct}%: nhiều nhất ${formatLpDelta(xp.maxXp)} XP.`}</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>Bạn đã làm đúng hết bài này: làm lại không cộng thêm XP.</Typography>
         )}
         <Typography variant="caption" sx={{ color: "text.secondary" }}>{REDO_RULE} Thẻ này không cho biết câu nào đúng hay sai.</Typography>
       </Popover>
@@ -130,7 +137,7 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
   );
 }
 
-const REDO_RULE = "Lần làm lại đầu tiên mỗi ngày luôn được cộng XP; các lần sau trong ngày phải cao điểm hơn.";
+const REDO_RULE = "Làm lại chỉ được cộng phần cao hơn lần tốt nhất; lần đầu đạt từ 90% được thưởng thêm.";
 /** The backend writes the XP just after the hand-in is saved: look again this often, for this long. */
 const XP_POLL_MS = 2_000;
 const XP_POLL_FOR_MS = 30_000;

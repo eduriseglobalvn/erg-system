@@ -28,6 +28,8 @@ export type QuizWelcomeMeta = {
   dueAt?: string;
   /** The assignment's own duration; it wins over the quiz's default limit. */
   timeLimitMinutes?: number | null;
+  /** Teacher preview: nothing is handed in, so an expired test is not locked. */
+  preview?: boolean;
 };
 
 type QuizWelcomeScreenProps = {
@@ -59,6 +61,13 @@ export function buildIntroContent(quiz: Quiz, questions: Question[], welcomeMeta
   return { facts, rules };
 }
 
+/** A test (not practice) past its due time cannot be started; the reason names the due time. Null = open. */
+export function startBlockedReason(quiz: Quiz, welcomeMeta: QuizWelcomeMeta | undefined, now: Date = new Date()): string | null {
+  const due = welcomeMeta?.dueAt ? new Date(welcomeMeta.dueAt).getTime() : NaN;
+  if (welcomeMeta?.preview || quiz.settings.mode !== "testing" || Number.isNaN(due) || due > now.getTime()) return null;
+  return `Bài kiểm tra đã quá hạn nộp lúc ${formatDateTimeVi(welcomeMeta?.dueAt)}, không thể bắt đầu nữa.`;
+}
+
 const FACT_ICON: Record<IntroFact["id"], typeof TimerRounded> = {
   questions: FormatListNumberedRounded,
   duration: TimerRounded,
@@ -86,9 +95,10 @@ export function IntroFactGrid({ facts }: { facts: ReturnType<typeof buildIntroFa
   );
 }
 
-export function IntroStartButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function IntroStartButton({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <Button
+      disabled={disabled}
       size="large"
       startIcon={<PlayArrowRounded />}
       sx={{
@@ -151,6 +161,7 @@ export function QuizWelcomeScreen({
   const due = facts.find((fact) => fact.id === "due");
   const dueTime = formatDateTimeVi(welcomeMeta?.dueAt);
   const timed = rules.includes(TIMED_RULE);
+  const blocked = startBlockedReason(quiz, welcomeMeta);
   const ruleRows = rules.flatMap((rule) => (RULE_ROW[rule] ? [RULE_ROW[rule]] : []));
   const station = season?.station?.pending ? season.station.after : null;
 
@@ -186,8 +197,8 @@ export function QuizWelcomeScreen({
           {restoredDraft ? <IntroDraftNotice answered={answeredCount} total={questions.length} /> : null}
           <Box data-stub={season ? true : undefined} sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 2, position: "relative" }}>
             {station ? <Typography component="p" sx={noelQuizSx.stubTitle} variant="h2">{station.done === station.total ? "Ga Noel" : `Ga ${station.done}`}</Typography> : null}
-            <IntroStartButton label={restoredDraft ? "Tiếp tục làm bài" : "Bắt đầu làm bài"} onClick={onStart} />
-            {timed ? <Typography sx={{ color: tk.color.textMuted }} variant="caption">{TIMED_RULE}</Typography> : null}
+            <IntroStartButton disabled={blocked !== null} label={blocked ? "Đã hết hạn" : restoredDraft ? "Tiếp tục làm bài" : "Bắt đầu làm bài"} onClick={onStart} />
+            {blocked ? <Typography role="status" sx={{ color: tk.statusTint.error.color }} variant="caption">{blocked}</Typography> : timed ? <Typography sx={{ color: tk.color.textMuted }} variant="caption">{TIMED_RULE}</Typography> : null}
           </Box>
         </Box>
       </Box>

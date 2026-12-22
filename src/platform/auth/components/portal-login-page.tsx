@@ -38,9 +38,8 @@ export function PortalLoginPage({ badge, description, portal, title }: PortalLog
   const location = useLocation();
   const navigate = useNavigate();
   const [studentNotice, setStudentNotice] = useState<AuthSession["notice"] | null>(null);
-  // ?shared-device=on|off on the student login marks this computer as shared (see shared-device.ts).
+  // ?shared-device=on|off on the login page marks this computer as shared (see shared-device.ts).
   const [sharedDevice] = useState(() => {
-    if (portal !== "elearning") return false;
     applySharedDeviceParam(location.searchStr);
     return isSharedDevice();
   });

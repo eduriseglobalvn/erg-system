@@ -9,6 +9,7 @@ query ElearningMyRank($tenantId: String) {
       seriesLosses
       seriesGamesLeft
       challenger
+      grandmaster
       gradeRank
       gradeSize
       shieldRemaining
@@ -42,6 +43,7 @@ query ElearningGradeRankBoard($limit: Int, $scope: String, $tenantId: String) {
       division
       lp
       challenger
+      grandmaster
       isViewer
       frameKey
       schoolName
@@ -61,6 +63,7 @@ query ElearningMasterRankBoard($limit: Int, $tenantId: String) {
       division
       lp
       challenger
+      grandmaster
       isViewer
       frameKey
       schoolName

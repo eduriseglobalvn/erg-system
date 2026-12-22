@@ -9,14 +9,14 @@ query ElearningStudentClassLeaderboard($input: StudentClassLeaderboardInput) {
       periodEndsAt
       viewerHidden
       me { rank size xp gradeRank gradeSize xpToNextRank nextRankName }
-      entries { rank studentId studentName xp streakDays rankChange isViewer rankDelta submittedInPeriod xpToday tierKey division frameKey hidden challenger }
+      entries { rank studentId studentName xp streakDays rankChange isViewer rankDelta submittedInPeriod xpToday tierKey division frameKey hidden challenger grandmaster }
     }
   }
 }
 
 query ElearningLeaderboardClasses {
   elearning {
-    leaderboardClasses { id name leaderboardEnabled grade }
+    leaderboardClasses { id name leaderboardEnabled grade academicYear }
   }
 }
 
@@ -30,7 +30,7 @@ query ElearningClassLeaderboard($input: ClassLeaderboardInput!) {
       scope
       periodEndsAt
       viewerHidden
-      entries { rank studentId studentName xp streakDays rankChange isViewer tierKey division frameKey hidden challenger }
+      entries { rank studentId studentName xp streakDays rankChange isViewer tierKey division frameKey hidden challenger grandmaster }
     }
   }
 }
@@ -44,6 +44,7 @@ query ElearningClassRanks($input: ClassLeaderboardInput!) {
       division
       lp
       challenger
+      grandmaster
       gradeRank
       gradeSize
       inSeries
@@ -67,7 +68,7 @@ query ElearningStudentRankHistory($input: StudentRankHistoryInput!) {
       placementRemaining
       placementWins
       season { key label startsOn endsOn }
-      changes { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct }
+      changes { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct note actorName }
       moves { id kind fromKey fromDivision toKey toDivision at }
     }
   }
@@ -102,6 +103,10 @@ mutation ElearningDeleteRankEvent($id: ID!) {
 
 mutation ElearningSetRankPause($scope: String!, $paused: Boolean!) {
   setRankPause(scope: $scope, paused: $paused) { rankPaused petPaused }
+}
+
+mutation ElearningControlRankSeries($input: ControlRankSeriesInput!) {
+  controlRankSeries(input: $input) { studentId action inSeries seriesWins seriesLosses promoted }
 }
 
 mutation ElearningSetClassLeaderboardEnabled($input: SetClassLeaderboardEnabledInput!) {

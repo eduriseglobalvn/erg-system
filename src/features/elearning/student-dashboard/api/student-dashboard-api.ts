@@ -50,6 +50,7 @@ export async function loadStudentDashboardData({
     ElearningStudentDashboardQueryVariables & Record<string, unknown>
   >({
     operationName: "ElearningStudentDashboard",
+    optionalFields: ["startAt"],
     portal: "elearning",
     query: ElearningStudentDashboardDocument,
     signal,
@@ -199,6 +200,8 @@ function mapAssignment(
     xpReward: assignment.xpReward,
     closed: assignment.closed,
     ...(assignment.dueAt ? { dueAt: assignment.dueAt } : {}),
+    ...(assignment.assignedAt ? { assignedAt: assignment.assignedAt } : {}),
+    ...(assignment.startAt ? { startAt: assignment.startAt } : {}),
     ...(assignment.submittedAt ? { submittedAt: assignment.submittedAt } : {}),
     dueLabel: assignment.dueAt ? formatDueLabel(assignment.dueAt) : "Chưa có hạn nộp",
     statusLabel: statusLabelFor(status),

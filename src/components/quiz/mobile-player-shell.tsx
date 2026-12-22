@@ -100,7 +100,7 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
   );
   return (
     <Box sx={{ display: { md: "none" } }}>
-      <Box component="section" sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "100svh", pb: "calc(112px + env(safe-area-inset-bottom, 0px))" }}>
+      <Box component="section" sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100svh - 2 * var(--pad, 0px))", pb: "calc(112px + env(safe-area-inset-bottom, 0px))" }}>
         <Box sx={{ bgcolor: tk.color.surface, position: "sticky", top: 0, zIndex: 30 }}>
           {/* One flex row: the title takes what is left (minWidth 0), so a long name truncates instead of widening the page. */}
           <Box sx={{ alignItems: "center", display: "flex", gap: 1, minHeight: 56, pb: 1, pt: 1.5, px: 1.5 }}>

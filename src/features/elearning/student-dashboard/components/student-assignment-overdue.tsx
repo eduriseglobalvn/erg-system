@@ -11,7 +11,7 @@ import type { StudentDashboardAssignment } from "@/features/elearning/student-da
 import { overdueAgo, shortDue } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 84px 120px";
+const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 104px 148px";
 const lateUntil = (a: StudentDashboardAssignment) => {
   const ms = a.lateSubmitUntil ? Date.parse(a.lateSubmitUntil) : Number.NaN;
   return Number.isNaN(ms) ? "" : `đến ${formatDateVi(ms).slice(0, 5)} ${formatTimeVi(ms)}`;
@@ -30,17 +30,17 @@ function Reward({ a }: { a: StudentDashboardAssignment }) {
   return a.closed || !a.xpReward ? <Pill tone="muted">Không còn XP</Pill> : <Pill tone="info">{`+${a.xpReward} XP`}</Pill>;
 }
 
-/** "Nộp muộn" while open; "Hỏi cô" (message the teacher) once closed. */
+/** "Nộp muộn" while open; "Hỏi thầy cô" (message the teacher) once closed. */
 function LateAction({ a, onAsk, onOpen }: { a: StudentDashboardAssignment; onAsk: (a: StudentDashboardAssignment) => void; onOpen: (id: string) => void }) {
   return a.closed ? (
-    <Button onClick={() => onAsk(a)} size="small" startIcon={<ChatOutlinedIcon />} sx={rowButtonSx} variant="outlined">Hỏi cô</Button>
+    <Button onClick={() => onAsk(a)} size="small" startIcon={<ChatOutlinedIcon />} sx={rowButtonSx} variant="outlined">Hỏi thầy cô</Button>
   ) : (
     <Button disabled={!a.quizId} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant="outlined">Nộp muộn</Button>
   );
 }
 
 function Notice({ count, mobile }: { count: number; mobile: boolean }) {
-  const open = "Bài còn mở thì vẫn nộp muộn được và vẫn nhận XP theo số câu đúng, chỉ mất +20 XP nộp đúng hạn.";
+  const open = "Bài còn mở thì vẫn nộp muộn được và vẫn nhận XP theo số câu đúng, chỉ mất thưởng nộp đúng hạn.";
   return (
     <Box data-design="overdue-notice" sx={{ alignItems: "center", bgcolor: t.statusTint.error.bg, border: 1, borderColor: "error.light", borderRadius: `${t.radius.card}px`, color: t.statusTint.error.color, display: "flex", gap: 2, p: 2 }}>
       <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, height: 40, justifyContent: "center", width: 40 }}><EventBusyRoundedIcon sx={{ color: "error.main", fontSize: t.size.iconLg }} /></Box>
@@ -76,7 +76,7 @@ export function OverdueBoard({ items, now, mobile, onAsk, onOpen }: { items: Stu
           <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
             <AgoPill a={a} now={now} />
             <StateText a={a} />
-            <Typography color="textSecondary" variant="body2">{a.closed ? "cô đã chốt điểm" : lateUntil(a)}</Typography>
+            <Typography color="textSecondary" variant="body2">{a.closed ? "thầy cô đã chốt điểm" : lateUntil(a)}</Typography>
           </Box>
           <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}><Reward a={a} />{action(a)}</Box>
         </Box>

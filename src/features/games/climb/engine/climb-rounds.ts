@@ -17,9 +17,12 @@ export const ROUND = {
   deepFall: 12,
   /** Seconds of climbing after a round in which a deep fall asks nothing: the player just lands lower. */
   fallEvery: 40,
-  /** No right answer in a HEARTS round: one heart, and this many meters down. */
+  /** The swing game only: no right answer in its HEARTS round costs this many meters. */
   heartsDrop: 12,
 } as const;
+
+/** No right answer: the round is asked again, and nothing is paid. A wrong PULL is asked again by pressing pull. */
+export const repeats = (kind: RoundKind, correct: number) => kind !== "PULL" && correct <= 0;
 
 const START_METERS = [4, 12, 18, 24];
 const QUICK_METERS = [0, 6, 12, 20];

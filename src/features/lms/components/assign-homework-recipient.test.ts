@@ -4,7 +4,7 @@ import { buildAssignmentRecipientInput, createAssignFormNonce, createAssignmentI
 describe("futureStartHint", () => {
   const now = new Date(2026, 11, 8, 6, 30).getTime();
   it("warns only while the start is still ahead", () => {
-    expect(futureStartHint("08/12/2026 08:00:00", now)).toContain("Học sinh chỉ làm được từ");
+    expect(futureStartHint("08/12/2026 08:00:00", now)).toContain("Học sinh chỉ làm được từ 08:00 08/12/2026");
     expect(futureStartHint("08/12/2026 06:30:00", now)).toBe("");
     expect(futureStartHint("08/12/2026 06:00:00", now)).toBe("");
   });

@@ -27,6 +27,7 @@ import {
 } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
+import { opensLabel } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
@@ -87,6 +88,7 @@ const STATUS_TONE = { submitted: "success", overdue: "error", in_progress: "info
 /** One assignment card. Only the single most urgent row passes `primary` (contained); every other action is outlined. */
 export function AssignmentListItem({ assignment, copy, primary = false, onOpenAssignment }: { assignment: StudentDashboardAssignment; copy: DashboardCopy; primary?: boolean; onOpenAssignment: (assignmentId: string) => void }) {
   const isCompleted = assignment.status === "submitted";
+  const opens = opensLabel(assignment);
   const due = assignment.dueAt ? formatDateTimeVi(assignment.dueAt) : "";
   const hasScore = assignment.score !== null && assignment.maxScore !== null;
   return (
@@ -104,11 +106,11 @@ export function AssignmentListItem({ assignment, copy, primary = false, onOpenAs
         </Box>
         <Button
           variant={primary ? "contained" : "outlined"}
-          disabled={!assignment.quizId}
+          disabled={!assignment.quizId || Boolean(opens)}
           onClick={() => { if (assignment.quizId) onOpenAssignment(assignment.id); }}
           sx={{ flexShrink: 0, minHeight: 44, minWidth: { md: 120 } }}
         >
-          {isCompleted ? "Làm lại" : copy.assignmentAction(assignment.status)}
+          {opens || (isCompleted ? "Làm lại" : copy.assignmentAction(assignment.status))}
         </Button>
       </Stack>
     </Paper>

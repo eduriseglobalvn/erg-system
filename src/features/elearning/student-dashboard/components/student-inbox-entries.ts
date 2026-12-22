@@ -1,4 +1,5 @@
 import type { NotificationFeedItem } from "@/features/notifications/api/notification-types";
+import { teacherDisplayName } from "@/domain/formatters/format-honorific";
 import { isSchoolMessage } from "@/features/notifications/components/inbox-filters";
 
 import type { QuestionThreadSummary } from "../api/student-question-thread-api";
@@ -34,7 +35,7 @@ export function notificationKind(item: NotificationFeedItem): InboxEntryKind {
 }
 
 export function threadTitle(thread: QuestionThreadSummary) {
-  const teacher = thread.teacherName ? `Cô ${thread.teacherName}` : "Giáo viên";
+  const teacher = teacherDisplayName(thread.teacherName, thread.teacherGender);
   return thread.status === "ANSWERED" ? `${teacher} đã trả lời câu ${thread.questionIndex}` : `Bạn hỏi câu ${thread.questionIndex}`;
 }
 

@@ -254,12 +254,14 @@ describe("student dashboard API", () => {
         title: "Assignment A",
         status: "ACTIVE",
         dueAt: null,
+        assignedAt: "2026-12-20T02:00:00Z",
       }],
     }));
 
     const dashboard = await loadStudentDashboardData();
 
     expect(dashboard.assignments[0]?.quizId).toBe("quiz-a");
+    expect(dashboard.assignments[0]?.assignedAt).toBe("2026-12-20T02:00:00Z");
   });
 
   test("does not treat a due date as learner activity", async () => {

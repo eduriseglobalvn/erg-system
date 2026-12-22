@@ -13,13 +13,13 @@ import type { RankBoardEntry } from "@/features/elearning/student-tier/api/stude
 import { RankBoard } from "@/features/elearning/student-tier/components/rank-board";
 import { TierAvatar, TierError, TierHeader, TierLoading, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMasterRankBoard } from "@/features/elearning/student-tier/components/use-student-tier";
-import { asTier } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 /** Owner, 08/12/2026: the Cao thủ board shows the top 10, 50 or 100 of the grade system-wide. */
 export const MASTER_TOPS = [10, 50, 100] as const;
 
-/** Tiers still to pass before Cao thủ: Bạc -> Vàng, Bạch kim, Kim cương. */
+/** Tiers still to pass before Cao thủ: Bạc -> Vàng, Bạch kim, Lục bảo, Kim cương. */
 export function tiersBeforeMaster(tierKey: string | null | undefined): string[] {
   const tier = asTier(tierKey) ?? "go";
   return TIER_KEYS.slice(TIER_KEYS.indexOf(tier) + 1, TIER_KEYS.indexOf("ct")).map((key) => TIER_NAMES[key]);
@@ -36,7 +36,7 @@ function OutsideStrip({ viewer }: { viewer: RankBoardEntry }) {
   const left = tiersBeforeMaster(tier);
   return (
     <Box role="region" aria-label="Chỗ của bạn" sx={{ ...cardSx, alignItems: "center", bgcolor: t.color.primarySofter, borderColor: t.color.primarySoft, display: "flex", gap: 1.5, py: 1.5 }}>
-      <TierAvatar name={viewer.name} tier={asTier(viewer.frameKey)} size={40} />
+      <TierAvatar name={viewer.name} tier={emblemOf(viewer.frameKey, viewer.challenger, viewer.grandmaster)} size={32} />
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="subtitle2">{`Bạn chưa vào bảng này · đang ở ${tierLabel(tier, viewer.division)}`}</Typography>
         <Typography variant="caption" sx={{ color: "text.secondary" }}>{`Lên tới Cao thủ sẽ có tên ở đây.${left.length ? ` Còn ${left.length} bậc: ${left.join(", ")}.` : ""}`}</Typography>

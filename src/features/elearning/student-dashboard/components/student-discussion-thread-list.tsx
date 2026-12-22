@@ -86,7 +86,7 @@ function ThreadRow({ onOpen, post, selected }: { onOpen: () => void; post: Stude
         {pinned ? (
           <Box component="span" sx={{ alignItems: "center", color: statusTint.warning.color, display: "inline-flex", gap: 0.25, typography: "caption", fontWeight: "fontWeightBold" }}>
             <PushPinIcon sx={threadIconSx} />
-            Cô ghim
+            Thầy cô ghim
           </Box>
         ) : null}
         <Typography variant="subtitle2" sx={{ color: color.text }}>{getPostTitle(post)}</Typography>

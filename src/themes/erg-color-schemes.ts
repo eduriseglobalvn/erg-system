@@ -48,16 +48,16 @@ type TintKey = "success" | "warning" | "error" | "info" | "neutral";
 // Rank and streak accents (design H08-H18). Their light values are dark inks and pale tints, unreadable or glaring on a
 // dark card, so dark schemes swap in light inks and translucent tints.
 const lightAccent = {
-  tierTitle: { go: "#6E4520", sat: "#4A515B", dong: "#8A431A", bac: "#5E6778", vang: "#7A5A00", bk: "#227A72", kc: "#3B52C8", ct: "#7A1FA2" },
-  tierTint: { go: "#F7EFE7", sat: "#F0F2F4", dong: "#FBF1E9", bac: "#F3F5F8", vang: "#FFF8E1", bk: "#E9F8F5", kc: "#EDF2FF", ct: "#FBEFFD" },
+  tierTitle: { go: "#6E4520", sat: "#4A515B", dong: "#8A431A", bac: "#5E6778", vang: "#7A5A00", bk: "#227A72", lb: "#0F5A3F", kc: "#3B52C8", ct: "#7A1FA2" },
+  tierTint: { go: "#F7EFE7", sat: "#F0F2F4", dong: "#FBF1E9", bac: "#F3F5F8", vang: "#FFF8E1", bk: "#E9F8F5", lb: "#E8F8F1", kc: "#EDF2FF", ct: "#FBEFFD" },
   fire: { chip: "#FFEDD5", card: "#FFF7ED", border: "#FED7AA", ink: "#9A3412", icon: "#EA580C" },
 };
 type ErgAccent = { [G in keyof typeof lightAccent]: { [K in keyof (typeof lightAccent)[G]]: string } };
 const darkAccent: ErgAccent = {
-  tierTitle: { go: "#E0B48A", sat: "#C3CAD3", dong: "#F2AE7E", bac: "#CED5DF", vang: "#F5CF5C", bk: "#86DED2", kc: "#A9BEFF", ct: "#E9A8F5" },
+  tierTitle: { go: "#E0B48A", sat: "#C3CAD3", dong: "#F2AE7E", bac: "#CED5DF", vang: "#F5CF5C", bk: "#86DED2", lb: "#8FE3BC", kc: "#A9BEFF", ct: "#E9A8F5" },
   tierTint: {
     go: "rgba(139, 90, 43, 0.18)", sat: "rgba(91, 99, 110, 0.18)", dong: "rgba(180, 99, 43, 0.18)", bac: "rgba(138, 148, 166, 0.18)",
-    vang: "rgba(201, 138, 4, 0.18)", bk: "rgba(46, 143, 134, 0.18)", kc: "rgba(59, 108, 240, 0.18)", ct: "rgba(176, 38, 107, 0.18)",
+    vang: "rgba(201, 138, 4, 0.18)", bk: "rgba(46, 143, 134, 0.18)", lb: "rgba(24, 128, 90, 0.18)", kc: "rgba(59, 108, 240, 0.18)", ct: "rgba(176, 38, 107, 0.18)",
   },
   fire: { chip: "rgba(234, 88, 12, 0.2)", card: "rgba(234, 88, 12, 0.12)", border: "rgba(234, 88, 12, 0.4)", ink: "#FDBA74", icon: "#FB923C" },
 };

@@ -14,7 +14,7 @@ import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { TIER_NAMES, divisionXp, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { studentTierKeys, type RankLpChange, type RankMove } from "@/features/elearning/student-tier/api/student-tier-api";
 import { TierAvatar, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
-import { useAcknowledgeRankMove, useMyRank, useSelectFrame } from "@/features/elearning/student-tier/components/use-student-tier";
+import { useAcknowledgeRankMove, useMyRank } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, formatLpDelta, unseenChanges } from "@/features/elearning/student-tier/tier-format";
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -51,18 +51,16 @@ type Props = {
   onClose: () => void;
   onUseFrame: () => void;
   onViewRank: () => void;
-  /** The frame is being saved: "Dùng khung" spins and cannot be pressed twice. */
-  framePending?: boolean;
 };
 
 // From Bạch kim on a tier is won in a promotion series (erg-spring RankEngine.SERIES_FROM); below it the step is immediate.
-const SERIES_TIERS: readonly TierKey[] = ["kc", "ct"];
+const SERIES_TIERS: readonly TierKey[] = ["lb", "kc", "ct"];
 
 /**
  * A rank move (design H16): PROMOTED celebrates (and offers the new tier's frame when the tier changed),
  * DEMOTED is a calm note. A dialog on web, full screen on phones; shown once per move.
  */
-export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, onViewRank, framePending = false }: Props) {
+export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, onViewRank }: Props) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("sm"));
   const to = asTier(move.toKey);
@@ -116,7 +114,7 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
         <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "column-reverse", sm: "row" }, gap: 1, justifyContent: "flex-end", mt: { sm: 1.5 }, width: "100%" }}>
           <ErgButton variant="text" onClick={onClose} sx={{ width: { xs: "100%", sm: "auto" } }}>{newTier ? "Để sau" : "Đóng"}</ErgButton>
           {newTier ? <ErgButton variant="outlined" onClick={onViewRank} sx={{ display: { xs: "none", sm: "inline-flex" }, whiteSpace: "nowrap" }}>Xem rank của tôi</ErgButton> : null}
-          <ErgButton autoFocus variant="contained" loading={newTier && framePending} onClick={newTier ? onUseFrame : onViewRank} sx={{ minHeight: { xs: 52, sm: 0 }, whiteSpace: "nowrap", width: { xs: "100%", sm: "auto" } }}>{newTier ? `Dùng khung ${TIER_NAMES[to]}` : "Xem rank của tôi"}</ErgButton>
+          <ErgButton autoFocus variant="contained" onClick={newTier ? onUseFrame : onViewRank} sx={{ minHeight: { xs: 52, sm: 0 }, whiteSpace: "nowrap", width: { xs: "100%", sm: "auto" } }}>{newTier ? `Dùng khung ${TIER_NAMES[to]}` : "Xem rank của tôi"}</ErgButton>
         </Box>
       </Box>
     </Dialog>
@@ -141,7 +139,6 @@ export function RankMoveGate({ accountId, studentName, onViewRank }: { accountId
   const mine = useMyRank(accountId);
   const queryClient = useQueryClient();
   const ack = useAcknowledgeRankMove(accountId);
-  const frame = useSelectFrame(accountId);
   const [seen, setSeen] = useState<string | null>(null);
   const changes = mine.data?.recentChanges;
 
@@ -167,9 +164,9 @@ export function RankMoveGate({ accountId, studentName, onViewRank }: { accountId
     <RankMoveDialog
       move={move}
       onClose={done}
-      onUseFrame={() => frame.mutate(move.toKey, { onSettled: done })}
+      // The frame follows the tier on its own; saving it as a choice would pin it past the next promotion.
+      onUseFrame={done}
       onViewRank={() => { done(); onViewRank(); }}
-      framePending={frame.isPending}
       open={seen !== move.id}
       studentName={studentName}
     />

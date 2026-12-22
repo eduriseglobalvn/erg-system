@@ -8,23 +8,28 @@ import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useUpdateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import { dueInputToIso, toLocalDateInput } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
 import { opensLater } from "@/features/lms/components/homework-panel";
-import { formatDateTimeVi } from "@/domain/formatters/format-date";
+import { formatDateTimeVi, formatTimeVi } from "@/domain/formatters/format-date";
 
 /**
- * Đổi hạn nộp / thời gian làm của bài đã giao. Học sinh đang làm thấy hạn mới ngay (topic attempt:<id>):
+ * Đổi giờ mở / hạn nộp / thời gian làm của bài đã giao. Học sinh đang làm thấy hạn mới ngay (topic attempt:<id>):
  * thêm giờ áp dụng ngay, bớt giờ chỉ áp cho lượt làm sau.
  */
 export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }: { assignmentId: string; dueAt?: string | null; startAt?: string | null; onClose: () => void }) {
   const initialDue = dueAt && !Number.isNaN(Date.parse(dueAt)) ? toLocalDateInput(new Date(dueAt)) : "";
   const notOpenYet = opensLater({ startAt });
+  const initialStart = startAt && !Number.isNaN(Date.parse(startAt)) ? `${toLocalDateInput(new Date(startAt))}T${formatTimeVi(startAt)}` : "";
+  const [start, setStart] = useState(initialStart);
   const [due, setDue] = useState(initialDue);
   const [minutes, setMinutes] = useState("");
   const mutation = useUpdateLmsAssignmentMutation();
   const dueChanged = due !== initialDue;
   const nextDueAt = dueChanged ? dueInputToIso(due) : null;
+  const nextStartAt = start && start !== initialStart ? new Date(start).toISOString() : null;
+  const effectiveDue = nextDueAt ?? dueAt;
+  const startAfterDue = Boolean(nextStartAt && effectiveDue && Date.parse(nextStartAt) >= Date.parse(effectiveDue));
   const parsedMinutes = minutes.trim() === "" ? null : Number(minutes);
   const minutesValid = parsedMinutes === null || (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240);
-  const canSubmit = minutesValid && (parsedMinutes !== null || Boolean(nextDueAt)) && !mutation.isPending;
+  const canSubmit = minutesValid && !startAfterDue && (parsedMinutes !== null || Boolean(nextDueAt) || Boolean(nextStartAt)) && !mutation.isPending;
 
   async function submit() {
     if (!canSubmit) return;
@@ -32,6 +37,7 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }
       await mutation.mutateAsync({
         assignmentId,
         dueAt: nextDueAt,
+        startAt: nextStartAt,
         // 0 = bỏ giới hạn; null = giữ nguyên (API chỉ đổi trường khác null).
         maxDurationMinutes: parsedMinutes,
       });
@@ -74,6 +80,16 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }
           Bài mở lúc {formatDateTimeVi(startAt)}. Trước giờ này học sinh chưa làm được.
         </Alert>
       ) : null}
+      <ErgTextField
+        error={startAfterDue}
+        helperText={startAfterDue ? "Giờ mở phải trước hạn nộp." : "Trước giờ này học sinh chưa làm được."}
+        label="Giờ mở bài"
+        onChange={(event) => setStart(event.target.value)}
+        slotProps={{ inputLabel: { shrink: true } }}
+        sx={{ mb: 2, mt: 1 }}
+        type="datetime-local"
+        value={start}
+      />
       <ErgTextField
         label="Hạn nộp (23:59)"
         onChange={(event) => setDue(event.target.value)}

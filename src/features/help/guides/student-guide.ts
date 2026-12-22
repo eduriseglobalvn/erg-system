@@ -43,8 +43,8 @@ const studentGuide: HelpGuide = {
       id: "hoi-thay-co",
       title: "Hỏi thầy cô",
       steps: [
-        { text: "Không hiểu một câu? Nhấn «Hỏi cô» trong bài." },
-        { text: "Chọn bài và câu em muốn hỏi, rồi viết tin nhắn cho cô." },
+        { text: "Không hiểu một câu? Nhấn «Hỏi thầy cô» trong bài." },
+        { text: "Chọn bài và câu em muốn hỏi, rồi viết tin nhắn cho thầy cô." },
         { text: "Vào «Thảo luận» để xem câu trả lời." },
         { text: "Vào «Hộp thư» để xem thông báo của trường và thầy cô." },
       ],

@@ -37,6 +37,8 @@ type GraphQlErrorBody = {
 type GraphQlRequestInput<TVariables extends Record<string, unknown>> = {
   errorPolicy?: "allow-partial" | "throw";
   operationName: string;
+  /** Fields newer than the deployed backend may be: a server that rejects one is asked again without it. */
+  optionalFields?: string[];
   portal: GraphQlPortal;
   query: string;
   signal?: AbortSignal;
@@ -83,6 +85,7 @@ export async function graphQlRequest<TData, TVariables extends Record<string, un
 async function performGraphQlRequest<TData, TVariables extends Record<string, unknown> = Record<string, never>>({
   errorPolicy = "throw",
   operationName,
+  optionalFields = [],
   portal,
   query,
   signal,
@@ -118,6 +121,13 @@ async function performGraphQlRequest<TData, TVariables extends Record<string, un
     //   "X-Portal": portal,
     // },
   });
+
+  // A rejected document ran nothing, so asking again is safe for mutations too.
+  const unknown = optionalFields.filter((field) => payload.errors?.some((error) => error.message.includes(`Field '${field}' in type`)));
+  if (unknown.length) {
+    const trimmed = unknown.reduce((document, field) => document.replace(new RegExp(`\\b${field}\\b`, "g"), ""), query);
+    return performGraphQlRequest({ errorPolicy, operationName, portal, query: trimmed, signal, tenantId, variables });
+  }
 
   if (payload.errors?.length && errorPolicy === "throw") {
     throw new ApiClientError(

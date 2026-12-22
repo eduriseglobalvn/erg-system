@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { activeNoelPhase } from "@/domain/seasonal/noel-season";
 import { ERG_SCHEME_IDS, ergSchemes } from "@/themes/erg-color-schemes";
@@ -73,9 +74,12 @@ export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChang
   ];
   return (
     <Paper component="section" aria-labelledby="student-theme-title" sx={sx}>
-      <Typography id="student-theme-title" component="h2" variant="subtitle1">Giao diện</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>Đổi màu cho cả cổng học sinh. Bấm là đổi ngay.</Typography>
-      <Box role="radiogroup" aria-labelledby="student-theme-title" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" }, mt: 2 }}>
+      <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, color: "primary.main", display: "flex", gap: 1.25, px: 3, py: 2.25 }}>
+        <PaletteOutlinedIcon />
+        <Typography id="student-theme-title" component="h2" sx={{ color: "text.primary" }} variant="subtitle1">Giao diện</Typography>
+        <Typography color="text.secondary" component="span" sx={{ ml: "auto" }} variant="caption">Bấm là đổi ngay</Typography>
+      </Box>
+      <Box role="radiogroup" aria-labelledby="student-theme-title" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, px: 3, pb: 2.5, pt: 2 }}>
         {season ? (
           <>
             <Typography component="p" variant="subtitle2" sx={{ gridColumn: "1 / -1" }}>Giao diện Noel</Typography>
