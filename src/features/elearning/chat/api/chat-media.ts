@@ -44,7 +44,9 @@ export async function uploadChatImage(portal: GraphQlPortal, file: File, signal?
     portal,
     signal,
   });
-  if (!deduped && uploadUrl) await putPresignedImage(uploadUrl, blob, blob.type, sha256);
+  // Presign already granted a deduped asset to us; commit accepts only its original uploader (404 for anyone else).
+  if (deduped) return mediaId;
+  if (uploadUrl) await putPresignedImage(uploadUrl, blob, blob.type, sha256);
   await apiRequest(API_ENDPOINTS.elearning.mediaCommit(mediaId), {
     body: JSON.stringify({ mediaId, width, height }),
     method: "POST",
