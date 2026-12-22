@@ -52,6 +52,7 @@ function eventText(e: PetEvent): [string, string] {
   if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25%"];
   if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, "Chuỗi"];
   if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "Trứng mới"];
+  if (e.kind === "PRACFIX") return [`${day} · Bù trứng Tự ôn`, signed(e.warmthDelta, " câu đúng")];
   if (e.kind === "PRACTICE") return [`${day} · Tự ôn`, `${signed(e.warmthDelta)} câu đúng`];
   const what = `${day} · ${e.assignmentTitle ?? "Bài tập"}${e.kind === "MISSED" ? " · bỏ bài" : ""}`;
   if (e.warmthDelta !== 0) return [what, `${signed(e.warmthDelta)} câu đúng`];
