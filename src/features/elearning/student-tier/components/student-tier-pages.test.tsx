@@ -203,6 +203,15 @@ describe("RankMoveGate", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Để sau" }));
     await waitFor(() => expect(api.acknowledgeRankMove).toHaveBeenCalledWith("m1"));
   });
+
+  it("uses the new frame without pinning it as a choice", async () => {
+    api.loadMyRank.mockResolvedValue({ ...RANKED, pendingMove: PROMOTED });
+    api.selectFrame.mockClear();
+    renderWithQuery(<RankMoveGate accountId="t4" studentName="Minh Anh" onViewRank={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dùng khung Bạc" }));
+    await waitFor(() => expect(api.acknowledgeRankMove).toHaveBeenCalledWith("m1"));
+    expect(api.selectFrame).not.toHaveBeenCalled();
+  });
 });
 
 describe("FramePickerPage (H17)", () => {
