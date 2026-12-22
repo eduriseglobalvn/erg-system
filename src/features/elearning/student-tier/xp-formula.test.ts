@@ -25,6 +25,9 @@ describe("xpFormula", () => {
   it("from 22/12/2026 shows the gap to the best try, never the retry share or the tier multiplier", () => {
     const v3 = { at: "2026-12-22T03:00:00Z", tierPct: 135, retryPct: 80 };
     expect(xpFormula(row([["ACCURACY", 20]], { ...v3, kind: "REDO", run: 2 }))).toBe("Đúng 8/10: 20 (phần chênh lệch so với lần tốt nhất) XP");
+    const v4 = { ...v3, at: "2026-12-23T03:00:00Z" };
+    expect(xpFormula(row([["ACCURACY", 90], ["BONUS_90", 100], ["ON_TIME", 20]], { ...v4, correctCount: 9 }))).toBe("Đúng 9/10: 90 (phần chênh lệch so với lần tốt nhất) + thưởng đạt từ 90% 100 + đúng hạn 20 = 210 XP");
+    expect(xpFormula(row([["PRACTICE_REST", 200]], { ...v4, kind: "PRACTICE", correctCount: 10 }))).toBe("Tự ôn đúng 10/10: 200 (phần hôm trước chưa cộng do chạm mức tối đa mỗi ngày) XP");
     expect(xpFormula(row([["ACCURACY", 250], ["ON_TIME", 20]], { ...v3, correctCount: 10 }))).toBe("Đúng 10/10: 250 (phần chênh lệch so với lần tốt nhất, đạt 100% được cộng full một lần) + đúng hạn 20 = 270 XP");
   });
   it("says why a hand-in earned nothing", () => {

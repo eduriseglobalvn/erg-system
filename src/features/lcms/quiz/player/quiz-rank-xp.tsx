@@ -120,7 +120,7 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
         {xp.counts ? (
           <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "grid", gap: 0.75, pt: 1.5 }}>
             <Typography variant="subtitle2">Bài này cho tối đa</Typography>
-            <Line label={`Làm đúng hết ${questionCount} câu`} value={(xp.accuracyXp)} />
+            <Line label={`Làm đúng hết ${questionCount} câu (gồm thưởng đạt từ 90%)`} value={(xp.accuracyXp)} />
             {xp.speedXp > 0 ? <Line label={`Làm nhanh: đúng từ ${Math.ceil((questionCount * xp.speedMinAccuracyPct) / 100)} câu, xong trước ${minutes} phút`} value={(xp.speedXp)} /> : null}
             {xp.deadlineXp > 0 ? <Line label={xp.dueAt ? `Nộp đúng hạn: trước ${formatTimeVi(xp.dueAt)} ngày ${formatDateVi(xp.dueAt)}` : "Nộp đúng hạn"} value={(xp.deadlineXp)} /> : null}
             <Box sx={{ borderTop: 1, borderTopColor: t.color.divider, display: "flex", justifyContent: "space-between", pt: 0.75 }}>
@@ -137,7 +137,7 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
   );
 }
 
-const REDO_RULE = "Làm lại chỉ được cộng phần cao hơn lần tốt nhất; lần đầu đúng hết được thưởng thêm.";
+const REDO_RULE = "Làm lại chỉ được cộng phần cao hơn lần tốt nhất; lần đầu đạt từ 90% được thưởng thêm.";
 /** The backend writes the XP just after the hand-in is saved: look again this often, for this long. */
 const XP_POLL_MS = 2_000;
 const XP_POLL_FOR_MS = 30_000;

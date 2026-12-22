@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byAttention, integrityNote, matchesFilter, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
+import { byAttention, fastAnswerNote, integrityNote, matchesFilter, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 
 const row = (name: string, status: StudentProgressRow["status"], presence?: StudentProgressRow["presence"]) => ({ name, status, presence });
 
@@ -10,6 +10,10 @@ describe("anti-cheat note", () => {
     expect(integrityNote({ focusLostCount: 0 })).toBe("");
     expect(integrityNote({ otherDeviceCount: 1 })).toBe("mở trên thiết bị khác (nghi làm hộ) 1");
     expect(integrityNote(undefined)).toBe("");
+    expect(integrityNote({ fastAnswerCount: 9 })).toBe("");
+    expect(fastAnswerNote({ fastAnswerCount: 6 }, 22)).toBe("");
+    expect(fastAnswerNote({ fastAnswerCount: 7 }, 22)).toBe("trả lời rất nhanh 7/22 câu");
+    expect(fastAnswerNote({ fastAnswerCount: 7 }, undefined)).toBe("");
   });
 });
 

@@ -168,7 +168,7 @@ export function TodoBoard({ items, now, mobile, onOpen }: { items: StudentDashbo
       )}
       {!mobile ? (
         <Typography color="textSecondary" variant="caption">
-          Mỗi Module tối đa 1500 XP, chia theo số câu. Thưởng làm nhanh và nộp đúng hạn chỉ tính ở lần nộp đầu. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất; làm lại chỉ được cộng phần chênh lệch so với điểm cao nhất, đạt 100% được cộng đủ thêm 1 lần.
+          Mỗi Module tối đa 1500 XP, chia theo số câu. Thưởng làm nhanh và nộp đúng hạn chỉ tính ở lần nộp đầu. Bài kiểm tra chỉ làm 1 lần; bài luyện tập làm lại bao nhiêu lần cũng được, tính điểm cao nhất; làm lại chỉ được cộng phần chênh lệch so với điểm cao nhất, đạt từ 90% được cộng đủ thêm 1 lần.
         </Typography>
       ) : null}
     </>
