@@ -1,7 +1,8 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { ARROW, arrowAt, arrowFrom, arrowHit, BEAM, beamState, BOLT, boltState, crackState, fadeState, ghostShown, hazardEffect, hazardHit, headBumps, ICICLE, icicleAt, lavaBack, lavaLevel, lavaStart, lightRadius, logAt, MUD, mudAt, outOfFences, sawAt, SINK, sinkStep, SNOW, snowHits, snowLoad, snowSpots, spiderAt, SPORE, sporeState, throwerAt, touches, windAt, windPush, type Hazard, type Lava } from "@/features/games/climb/engine/climb-hazards";
+import { ARROW, arrowAt, arrowFrom, arrowHit, BALL_RADIUS, BEAM, beamState, BOLT, boltState, crackState, fadeState, ghostShown, hazardEffect, hazardHit, headBumps, ICICLE, icicleAt, lavaBack, lavaLevel, lavaStart, lightRadius, logAt, MUD, mudAt, outOfFences, sawAt, SINK, sinkStep, SNOW, snowHits, snowLoad, snowSpots, spiderAt, SPORE, sporeState, THROWER, throwerAt, touches, windAt, windPush, type Hazard, type Lava } from "@/features/games/climb/engine/climb-hazards";
+import { ballComes, edgeMark, type View } from "@/features/games/climb/engine/climb-edge";
 import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
@@ -80,6 +81,9 @@ const COLUMN_PIECE = 600;
 const STREAM_SPEED = 900;
 /** The cog that drives a turning ledge: how far its axle is under the top, and its size. */
 const COG = { drop: 86, radius: 52 } as const;
+/** Seconds between the pieces of a ball's trail, and how large the arrow for a ball from off screen is. */
+const BALL_TRAIL = { gap: 0.05, pieces: 3 } as const;
+const MARK_SIZE = 96;
 /** Under its picture the lava goes on in the colour of the picture's lower edge; the picture drifts this far to each side. */
 const LAVA_VIEW = { deep: 0xb91d14, drift: 40 } as const;
 /** Pixels of the picture of the dark, the share of its radius that is fully lit, the size of the black around it, and half the distance between the eyes of a bat. */
@@ -131,6 +135,8 @@ export class ClimbScene extends Phaser.Scene {
   private quickIn: number | null = null;
   private viewY = 0;
   private viewX = SEEN.width / 2;
+  /** The part of the world on screen, updated every frame. */
+  private readonly view: View = { x: 0, y: 0, width: SEEN.width, height: SEEN.height };
   private player!: Phaser.GameObjects.Sprite;
   private shadow!: Phaser.GameObjects.Image;
   private backdrop!: Phaser.GameObjects.Image;
@@ -218,6 +224,7 @@ export class ClimbScene extends Phaser.Scene {
     this.backdrop.setScale(BACKDROP_WIDTH / this.backdrop.width);
     this.makeDot();
     this.makeBeam();
+    this.makeBallMarks();
     this.level.forEach((platform) => this.addPlatform(platform));
     this.map.hazards.forEach((hazard) => this.addHazard(hazard));
     this.map.streams?.forEach((column) => this.addColumn("stream", column, -STREAM_SPEED));
@@ -835,6 +842,12 @@ export class ClimbScene extends Phaser.Scene {
     this.viewY += (this.targetViewY() - this.viewY) * (1 - Math.exp(-dt * 7));
     this.viewX += (this.targetViewX() - this.viewX) * (1 - Math.exp(-dt * 5));
     this.cameras.main.centerOn(this.viewX, this.viewY);
+    // The canvas covers the window, so a window of another shape cuts a strip off.
+    const { parentSize, displaySize } = this.scale;
+    this.view.x = this.viewX;
+    this.view.y = this.viewY;
+    this.view.width = SEEN.width * Math.min(1, parentSize.width / displaySize.width);
+    this.view.height = SEEN.height * Math.min(1, parentSize.height / displaySize.height);
 
     const progress = Math.min(1, climber.h / this.level[this.summit].h);
     const slack = (this.backdrop.displayHeight - SEEN.height) / 2;
@@ -1060,13 +1073,34 @@ export class ClimbScene extends Phaser.Scene {
         calm.setOrigin(1 - ox / w, calm.originY);
         armed.setOrigin(1 - throwOx / throwW, armed.originY);
       }
-      const ball = this.prop("ball", x, h).setDepth(DEPTH.front);
+      const ball = this.prop("ball", x, h).setScale(ART_SCALE * 1.25).setDepth(DEPTH.front);
+      // The ring is as wide as what hurts.
+      const ring = this.add.image(x, -h, "ring").setDisplaySize(2 * BALL_RADIUS, 2 * BALL_RADIUS).setDepth(DEPTH.front);
+      const trail = Array.from({ length: BALL_TRAIL.pieces }, (_, i) => this.add.image(x, -h, "dot").setTint(0xff7a1a).setDisplaySize(38 - 7 * i, 38 - 7 * i).setAlpha(0.9 - 0.2 * i).setDepth(DEPTH.prop));
+      const arrow = this.add.image(x, -h, "mark").setDepth(DEPTH.glow);
+      const mark = { x: 0, y: 0, angle: 0 };
       this.hazardViews.push(() => {
         const now = throwerAt(hazard, this.hazardClock);
         armed.setVisible(now.armed);
         calm.setVisible(!now.armed);
         ball.setVisible(now.ball !== null);
-        if (now.ball) ball.setPosition(now.ball.x, -now.ball.h).setRotation(this.clock * 6);
+        ring.setVisible(now.ball !== null);
+        // Seconds since the throw.
+        const flown = now.ball ? (now.ball.x - x) / (hazard.facing * THROWER.speed) : 0;
+        if (now.ball) {
+          ball.setPosition(now.ball.x, -now.ball.h).setRotation(this.clock * 6);
+          ring.setPosition(now.ball.x, -now.ball.h);
+        }
+        for (let i = 0; i < trail.length; i += 1) {
+          const back = BALL_TRAIL.gap * (i + 1);
+          const shown = now.ball !== null && flown >= back;
+          trail[i].setVisible(shown);
+          if (shown) trail[i].setPosition(now.ball!.x - hazard.facing * THROWER.speed * back, -(now.ball!.h - (THROWER.lift - THROWER.gravity * flown) * back - (THROWER.gravity * back * back) / 2));
+        }
+        // From the moment the thrower takes aim until the ball is on screen.
+        const warns = (now.armed || now.ball !== null) && edgeMark(this.view, now.ball ? now.ball.x : x, now.ball ? -now.ball.h : -h - THROWER.handHeight, mark) && ballComes(this.view, hazard, flown);
+        arrow.setVisible(warns);
+        if (warns) arrow.setPosition(mark.x, mark.y).setRotation(mark.angle).setScale(1 + 0.15 * Math.sin(this.clock * 12));
       });
       return;
     }
@@ -1189,6 +1223,42 @@ export class ClimbScene extends Phaser.Scene {
     context.fillStyle = fade;
     context.fillRect(0, 0, 64, 90);
     texture.refresh();
+  }
+
+  /** The ring around a thrown ball and the arrow that warns of one: both dark-rimmed, to show on snow and in the dark. */
+  private makeBallMarks() {
+    const size = MARK_SIZE;
+    const middle = size / 2;
+    const draw = (key: string, paint: (context: CanvasRenderingContext2D) => void) => {
+      const texture = this.textures.createCanvas(key, size, size);
+      if (!texture) return;
+      paint(texture.context);
+      texture.refresh();
+    };
+    const circle = (context: CanvasRenderingContext2D, radius: number, width: number, color: string, x = middle) => {
+      context.beginPath();
+      context.arc(x, middle, radius, 0, Math.PI * 2);
+      context.lineWidth = width;
+      context.strokeStyle = color;
+      context.stroke();
+    };
+    draw("ring", (context) => {
+      circle(context, middle - 7, 14, "black");
+      circle(context, middle - 9, 7, "gold");
+    });
+    // A pin that points to the right (rotation 0) with a ball in it: not to be taken for a play button.
+    draw("mark", (context) => {
+      context.beginPath();
+      context.arc(middle - 10, middle, 32, Math.PI * 0.22, Math.PI * 1.78);
+      context.lineTo(size - 3, middle);
+      context.closePath();
+      context.lineWidth = 10;
+      context.strokeStyle = "black";
+      context.stroke();
+      context.fillStyle = "crimson";
+      context.fill();
+      circle(context, 8, 16, "white", middle - 10);
+    });
   }
 
   /** Soft white dot shared by snow, puffs and the shadow. */
