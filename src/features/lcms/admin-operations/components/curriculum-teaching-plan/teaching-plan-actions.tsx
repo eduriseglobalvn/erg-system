@@ -25,7 +25,7 @@ export function TeachingPlanActions({
 }) {
   return (
     <DialogActions sx={{ px: 2.5, py: 1.5, justifyContent: "space-between" }}>
-      <Button variant="contained" onClick={onClose} disabled={isSaving || isSyncing} sx={{ textTransform: "none" }}>
+      <Button variant="text" onClick={onClose} disabled={isSaving || isSyncing} sx={{ textTransform: "none" }}>
         Đóng
       </Button>
 

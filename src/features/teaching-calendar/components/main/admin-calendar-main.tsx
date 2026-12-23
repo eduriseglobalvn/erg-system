@@ -26,7 +26,7 @@ import { RangeDeleteDialog } from "../bulk-delete/range-delete-dialog";
 import { AdminMobileDay } from "../mobile/admin-mobile-day";
 import { scheduleTokens } from "../shared/schedule-cell-sx";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { teacherTone } from "../shared/teacher-tone";
+import { teacherTonesFor } from "../shared/teacher-tone";
 import { ReuseDialog } from "../reuse/reuse-dialog";
 import { useSlotChangeDialogs } from "../slot-change/use-slot-change-dialogs";
 import { DaysOffLink } from "./days-off-link";
@@ -37,9 +37,7 @@ import { MainSidePanel } from "./main-side-panel";
 import { MainWeekGrid } from "./main-week-grid";
 import { useCalendarMain, type CalendarMode } from "./use-calendar-main";
 
-const MODES: ReadonlyArray<{ label: string; value: CalendarMode | "overview" }> = [
-  { label: "Ngày", value: "day" }, { label: "Tuần", value: "week" }, { label: "Tháng", value: "month" }, { label: "Bảng tổng", value: "overview" },
-];
+const MODES: ReadonlyArray<{ label: string; value: CalendarMode }> = [{ label: "Ngày", value: "day" }, { label: "Tuần", value: "week" }, { label: "Tháng", value: "month" }];
 
 const color = ergEnterpriseTokens.color;
 /** Board 6.1: nut 36px bo 10, vien xam, chu 14/400. */
@@ -75,6 +73,7 @@ function AdminCalendarDesktop() {
     onSuccess: () => { toast.success("Đã xoá tiết"); return queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", getDefaultTenantId()) }); },
   });
   const errorEventIds = useMemo(() => new Set(main.conflicts.filter((conflict) => conflict.severity === "ERROR" && conflict.mine.eventId).map((conflict) => conflict.mine.eventId as string)), [main.conflicts]);
+  const toneOf = useMemo(() => teacherTonesFor(main.teacherCounts.map((teacher) => teacher.id)), [main.teacherCounts]);
   const reuseSchools = main.schoolOptions.filter((school) => school.periodCount > 0 && (!main.schoolIds.length || main.schoolIds.includes(school.schoolId))).map((school) => ({ id: school.schoolId, name: school.schoolName }));
   const reuseSchoolId = reuseSchools.find((school) => school.id === reuseSchool)?.id ?? reuseSchools[0]?.id ?? "";
   const showSchool = new Set(main.events.map((event) => event.schoolId)).size > 1 || main.schoolIds.length > 1;
@@ -103,12 +102,11 @@ function AdminCalendarDesktop() {
         <ErgIconButton label={`${unit[0].toUpperCase()}${unit.slice(1)} sau`} onClick={() => step(1)} sx={arrowSx}><ChevronRightIcon /></ErgIconButton>
         <Typography sx={{ fontSize: "1.125rem", fontWeight: "fontWeightMedium" }}>{label}</Typography>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1, ml: "auto" }}>
-          <Tabs
-            onChange={(_event, value: CalendarMode | "overview") => (value === "overview" ? go("/calendar/overview", `?week=${weekStartOf(main.anchor)}`) : main.setMode(value))}
-            sx={segmentedSx} value={main.mode}
-          >
+          <Tabs onChange={(_event, value: CalendarMode) => main.setMode(value)} sx={segmentedSx} value={main.mode}>
             {MODES.map((mode) => <Tab key={mode.value} label={mode.label} value={mode.value} />)}
           </Tabs>
+          {/* Another page (own title and week picker), so a button and not a fourth view mode. */}
+          <ErgButton onClick={() => go("/calendar/overview", `?week=${weekStartOf(main.anchor)}`)} sx={controlSx} variant="outlined">Bảng tổng</ErgButton>
           <DaysOffLink />
           {main.canDelete ? <ErgButton color="error" onClick={() => setRangeOpen(true)} sx={controlSx} variant="text">Xoá theo khoảng…</ErgButton> : null}
           <ErgButton disabled={!reuseSchoolId} onClick={() => setReuseOpen(true)} sx={controlSx} variant="outlined">Dùng lại tuần này…</ErgButton>
@@ -120,7 +118,7 @@ function AdminCalendarDesktop() {
           anchor={main.anchor} onPickDay={(day) => { main.setAnchor(day); if (main.mode === "month") main.setMode("day"); }}
           onToggleSchool={main.toggleSchool} onToggleTeacher={main.toggleTeacher} schoolIds={main.schoolIds}
           schools={main.schoolOptions.map((school) => ({ id: school.schoolId, label: school.schoolName }))}
-          teacherIds={main.teacherIds} teachers={main.teacherCounts.map((teacher) => ({ color: teacherTone(teacher.id).border, id: teacher.id, label: teacher.name, meta: `${teacher.count} tiết` }))}
+          teacherIds={main.teacherIds} teachers={main.teacherCounts.map((teacher) => ({ color: toneOf(teacher.id).border, id: teacher.id, label: teacher.name, meta: `${teacher.count} tiết` }))}
         >
           {main.draftCards.map((draft) => <DraftCard draft={draft} events={main.events} key={draft.batch.id} shortNames={main.shortNames} />)}
         </MainSidePanel>
@@ -134,7 +132,7 @@ function AdminCalendarDesktop() {
           ) : (
             <MainWeekGrid
               days={days} errorEventIds={errorEventIds} events={main.events}
-              onEventClick={(event, anchor) => setSelected({ anchor, event })} shortNames={main.shortNames} showSchool={showSchool}
+              onEventClick={(event, anchor) => setSelected({ anchor, event })} shortNames={main.shortNames} showSchool={showSchool} toneOf={toneOf}
             />
           )}
         </Box>
@@ -150,7 +148,7 @@ function AdminCalendarDesktop() {
       <EventPopover
         anchorEl={selected?.anchor ?? null} canDelete={main.canDelete} conflicts={main.conflicts} event={selected?.event ?? null}
         onClose={() => setSelected(null)} onDelete={(event) => deleteEvent.mutateAsync(event).then(() => undefined)} onOpenSchedule={openSchedule}
-        repeatUntil={main.repeatUntilOf(selected?.event.batchId)}
+        repeatUntil={main.repeatUntilOf(selected?.event.batchId)} toneOf={toneOf}
       />
     </Stack>
   );

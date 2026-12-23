@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import { shiftPeriod } from "../../components/my-timesheet/timesheet-summary";
 import { timekeepingTeachingApi, teachingKeys, type ConfirmTeachingCommand, type TeachingPeriodsParams, type TeachingRole } from "../../api/timekeeping-teaching-api";
 
 /** "Công của tôi" of one month. A teacher without teaching gets an empty month; the page hides the tab then. */
@@ -63,12 +64,16 @@ export function useTeachingMonthSheet(month: string, role: TeachingRole, enabled
   });
 }
 
-/** Teachers who have not confirmed the current month yet, for the admin menu badge. Silent on error: the badge just disappears. */
-export function useUnconfirmedTeachersCount(month: string, enabled: boolean) {
+/**
+ * Teachers who have not confirmed the month that just ended, for the admin menu badge: the running month is still
+ * collecting periods (nothing to confirm or close yet), and a closed month needs nobody. Silent on error: the badge just disappears.
+ */
+export function useUnconfirmedTeachersCount(today: string, enabled: boolean) {
+  const month = shiftPeriod(today.slice(0, 7), -1);
   return useQuery({
     queryKey: teachingKeys.adminMonth(month, "MAIN"),
     queryFn: ({ signal }) => timekeepingTeachingApi.adminMonth(month, "MAIN", signal),
-    select: (sheet) => Math.max(0, (sheet.teacherCount ?? 0) - (sheet.confirmedCount ?? 0)),
+    select: (sheet) => (sheet.status === "CLOSED" ? 0 : Math.max(0, (sheet.teacherCount ?? 0) - (sheet.confirmedCount ?? 0))),
     enabled,
     retry: false,
     meta: { silent: true },

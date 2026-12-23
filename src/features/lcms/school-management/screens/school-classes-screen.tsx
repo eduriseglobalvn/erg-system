@@ -51,7 +51,7 @@ export default function SchoolClassesScreen() {
   return (
     <SchoolPageShell
       title="Lớp học"
-      description="Quản lý lớp, khối và sĩ số theo contract backend; phân công giáo viên chủ nhiệm và hồ sơ lớp."
+      description="Quản lý lớp, khối và sĩ số theo contract backend; phân công giáo viên phụ trách và hồ sơ lớp."
       action={
         <Button
           onClick={() => setDialogOpen(true)}
@@ -105,9 +105,9 @@ export default function SchoolClassesScreen() {
           icon={<PersonRoundedIcon sx={{ fontSize: 20 }} />}
           iconBg="rgba(175, 82, 222, 0.12)"
           iconColor="#7E22CE"
-          label="Giáo viên chủ nhiệm"
+          label="Giáo viên phụ trách"
           value={`${assignedTeachers}/${selectedSchool.classes.length}`}
-          subtext={`${Math.round((assignedTeachers / (selectedSchool.classes.length || 1)) * 100)}% lớp đã có GVCN`}
+          subtext={`${Math.round((assignedTeachers / (selectedSchool.classes.length || 1)) * 100)}% lớp đã có giáo viên`}
         />
       </Box>
 
@@ -245,7 +245,7 @@ export default function SchoolClassesScreen() {
                             fontStyle: item.homeroomTeacher ? "normal" : "italic",
                           }}
                         >
-                          {item.homeroomTeacher || "Chưa gán"}
+                          {item.homeroomTeacher || "Chưa phân công"}
                         </Typography>
                       </Box>
                     </TableCell>

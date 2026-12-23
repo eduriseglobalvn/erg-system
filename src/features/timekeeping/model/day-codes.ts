@@ -14,7 +14,7 @@ export const DAY_CODE: Record<DayStatus, { code: DayCodeValue; label: string; to
   MISSING_PUNCH: { code: "KC", label: "Thiếu chấm", tone: "error" },
   ABSENT_UNPAID: { code: "KC", label: "Vắng không lương", tone: "error" },
   HOLIDAY: { code: "L", label: "Ngày lễ", tone: "neutral" },
-  UNPAID_OFF: { code: "KL", label: "Ngày nghỉ không lương", tone: "neutral" },
+  UNPAID_OFF: { code: "KL", label: "Nghỉ công ty không lương", tone: "neutral" },
   OFF: { code: "", label: "Ngày nghỉ", tone: "neutral" },
 };
 

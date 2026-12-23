@@ -9,9 +9,9 @@ export type OverviewSlot = TeachingOverviewGrid["template"]["slots"][number];
 /** So truong ve moi trang cua luoi (so cot hien thi tot tren may tinh). BE nhan toi da 50 truong moi lan goi. */
 export const SCHOOLS_PER_PAGE = 4;
 
-/** Truong dang chon: lay tu URL (khong gioi han so luong); khong co thi mac dinh la trang dau cua danh sach. */
+/** Truong dang chon: lay tu URL (khong gioi han so luong); khong co thi mac dinh la moi truong da tai (luoi tu chia trang), de khong ai thay «4 / 5» ma khong ro vi sao thieu. */
 export function selectedSchoolIds(urlIds: readonly string[], defaults: readonly { schoolId: string }[]): string[] {
-  return urlIds.length ? [...urlIds] : defaults.slice(0, SCHOOLS_PER_PAGE).map((school) => school.schoolId);
+  return urlIds.length ? [...urlIds] : defaults.map((school) => school.schoolId);
 }
 
 /** Cat danh sach truong da chon thanh trang: `page` tu 0, tu dong ep vao [0, pageCount-1]; `from`/`to` la so thu tu 1-based de hien «Trường a–b trong N». */

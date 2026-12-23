@@ -3,6 +3,7 @@ import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ChipChoice } from "../../components/requests/chip-choice";
 
 type MethodsPanelProps = {
@@ -23,6 +24,9 @@ function Row({ control, hint, title }: { title: string; hint: string; control?: 
   );
 }
 
+/** The two rows without a switch are not settings: say so instead of leaving the control slot empty. */
+const alwaysOn = <ErgStatusChip label="Luôn bật" tone="neutral" />;
+
 const CONDITION = [
   { value: "FACE", label: "GPS + khuôn mặt" },
   { value: "GPS", label: "Chỉ GPS" },
@@ -32,8 +36,8 @@ const CONDITION = [
 export function MethodsPanel({ allowOutside, onChange, requireFace }: MethodsPanelProps) {
   return (
     <Box>
-      <Row hint="Chặn vị trí giả lập trên Android" title="GPS trong bán kính" />
-      <Row hint="Chấm công được bằng Wi-Fi hoặc dữ liệu di động" title="Không ràng buộc mạng" />
+      <Row control={alwaysOn} hint="Chặn vị trí giả lập trên Android" title="GPS trong bán kính" />
+      <Row control={alwaysOn} hint="Chấm công được bằng Wi-Fi hoặc dữ liệu di động" title="Không ràng buộc mạng" />
       <Row
         control={<Switch checked={requireFace} onChange={(_, checked) => onChange({ requireFace: checked })} slotProps={{ input: { "aria-label": "Khuôn mặt (selfie)" } }} />}
         hint="Ảnh lưu 60 ngày rồi tự xoá · cần nhân sự đồng ý"
