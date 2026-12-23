@@ -1,3 +1,4 @@
+import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import Avatar from "@mui/material/Avatar";
 import Badge from "@mui/material/Badge";
 
@@ -7,7 +8,9 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { usePresence, type Presence } from "../realtime/presence-store";
 
-const TONES: Record<string, string> = { TEACHER: t.statusTint.warning.dot, STAFF: t.statusTint.error.dot };
+const TONES: Record<string, string> = { TEACHER: t.statusTint.warning.dot, STAFF: t.statusTint.error.dot, GROUP: t.color.primaryHover, ROOM: t.statusTint.success.dot };
+/** Conversations of several people: drawn as an icon, with no presence. */
+const isShared = (role?: string) => role === "GROUP" || role === "ROOM";
 // Students get one of these by their id, so a list of people is not a wall of grey circles.
 const PALETTE = [t.statusTint.info.dot, t.statusTint.success.dot, t.color.primaryHover, t.statusTint.neutral.color];
 
@@ -44,7 +47,7 @@ export function ChatAvatar({ userId, name, role, size = 40 }: { userId: string; 
       sx={{ flexShrink: 0, "& .MuiBadge-badge": { bgcolor: online ? t.statusTint.success.dot : t.statusTint.neutral.dot, border: 2, borderColor: "background.paper", borderRadius: "50%", height: dot, minWidth: dot, width: dot } }}
       variant="dot"
     >
-      <Avatar aria-hidden sx={{ bgcolor: tone, color: "common.white", fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{nameInitials(name)}</Avatar>
+      <Avatar aria-hidden sx={{ bgcolor: tone, color: "common.white", fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{isShared(role) ? <GroupsRoundedIcon sx={{ height: "60%", width: "60%" }} /> : nameInitials(name)}</Avatar>
     </Badge>
   );
 }

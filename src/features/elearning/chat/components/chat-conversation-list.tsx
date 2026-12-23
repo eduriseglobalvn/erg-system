@@ -16,17 +16,24 @@ import { useOnlinePresence, usePresence } from "../realtime/presence-store";
 
 export const SUPPORT_STATUS: Record<string, string> = { OPEN: "Đã gửi", IN_PROGRESS: "Đang xử lý", DONE: "Đã xong" };
 
-/** The person on the other side of a DIRECT conversation; a SUPPORT ticket is shown as IT. */
+export const isGroupChat = (conversation: Pick<ChatConversation, "kind">) => conversation.kind === "GROUP" || conversation.kind === "ROOM";
+
+/** The person on the other side of a DIRECT conversation; a SUPPORT ticket is shown as IT, a group or class room as itself. */
 export function counterpart(conversation: ChatConversation, me: string) {
+  if (isGroupChat(conversation)) return { userId: "", role: conversation.kind };
   if (conversation.kind === "SUPPORT") return { userId: conversation.assigneeUserId ?? "", role: "STAFF" };
   const other = conversation.participants.find((p) => p.userId !== me);
   return { userId: other?.userId ?? "", role: other?.role ?? "" };
 }
 
-function preview({ lastMessage }: ChatConversation, me: string) {
-  if (!lastMessage) return "Chưa có tin nhắn";
+function preview(conversation: ChatConversation, me: string) {
+  const { lastMessage } = conversation;
+  if (!lastMessage) return isGroupChat(conversation) ? `${conversation.participants.length} thành viên` : "Chưa có tin nhắn";
   const text = lastMessage.body || "Đã gửi một ảnh";
-  return lastMessage.senderId === me ? `Bạn: ${text}` : text;
+  if (lastMessage.senderId === me) return `Bạn: ${text}`;
+  // In a group the given name (last word of a Vietnamese name) says who wrote.
+  const sender = isGroupChat(conversation) ? conversation.participants.find((p) => p.userId === lastMessage.senderId)?.displayName?.trim().split(" ").pop() : "";
+  return sender ? `${sender}: ${text}` : text;
 }
 
 /** Someone of the open tab who has no conversation yet: one tap starts it. */
@@ -43,7 +50,7 @@ function PersonRow({ person, onOpen }: { person: RailPerson; onOpen: (person: Ra
   );
 }
 
-type Filter = "ALL" | "UNREAD" | "TEACHER" | "STUDENT" | "SUPPORT";
+type Filter = "ALL" | "UNREAD" | "GROUP" | "TEACHER" | "STUDENT" | "SUPPORT";
 
 /** Messenger-style list: search, filter pills, then one row per conversation (name, preview · time, unread dot). */
 export function ChatConversationList({ conversations, me, role, selectedId, onSelect, hideFilters, header, people = [], onOpenPerson }: {
@@ -64,14 +71,18 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
   const filters: [Filter, string][] = [
     ["ALL", "Tất cả"],
     ["UNREAD", "Chưa đọc"],
+    ["GROUP", "Nhóm"],
     ...(role === "STUDENT" ? [["TEACHER", "Giáo viên"], ["SUPPORT", "IT"], ["STUDENT", "Bạn cùng lớp"]] as [Filter, string][] : [["STUDENT", "Học sinh"], ["SUPPORT", "IT"]] as [Filter, string][]),
   ];
   const wanted = keyword.trim().toLocaleLowerCase("vi");
   const shown = conversations.filter((c) => {
     if (wanted && !c.title.toLocaleLowerCase("vi").includes(wanted)) return false;
+    // A class room nobody has written in yet waits in «Nhóm» (or a search), so it does not bury real conversations.
+    if (c.kind === "ROOM" && !c.lastMessage && filter !== "GROUP" && !wanted) return false;
     if (filter === "ALL") return true;
     if (filter === "UNREAD") return c.unreadCount > 0;
     if (filter === "SUPPORT") return c.kind === "SUPPORT";
+    if (filter === "GROUP") return isGroupChat(c);
     return c.kind === "DIRECT" && counterpart(c, me).role === filter;
   });
   // The tab of a group also lists its people who are not in a conversation yet; IT is always listed (a ticket is with the whole IT team).
@@ -120,7 +131,7 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
                 <Typography noWrap sx={{ fontWeight: unread ? "fontWeightBold" : "fontWeightMedium" }} variant="body1">{c.title}{other.role === "TEACHER" ? " · GV" : ""}</Typography>
                 <Box sx={{ alignItems: "baseline", color: unread ? "text.primary" : "text.secondary", display: "flex", gap: 0.5 }}>
                   <Typography noWrap sx={{ fontWeight: unread ? "fontWeightBold" : "fontWeightRegular", minWidth: 0 }} variant="body2">{preview(c, me)}</Typography>
-                  <Typography sx={{ flexShrink: 0 }} variant="caption">{`· ${formatListTimeVi(c.lastMessageAt)}`}</Typography>
+                  {c.lastMessage ? <Typography sx={{ flexShrink: 0 }} variant="caption">{`· ${formatListTimeVi(c.lastMessageAt)}`}</Typography> : null}
                 </Box>
                 {status ? <Typography color="text.secondary" component="p" noWrap variant="caption">{status}</Typography> : null}
               </Box>

@@ -13,15 +13,16 @@ import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date"
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
-import { chatKeys, loadMessages, reportMessage, setHeart, type ChatConversation, type ChatMessage } from "../api/chat-api";
+import { chatKeys, loadMessages, reactToMessage, reportMessage, type ChatConversation, type ChatMessage } from "../api/chat-api";
 import { usePresence } from "../realtime/presence-store";
-import { patchQuery } from "../realtime/refresh-query";
+import { patchQuery, refreshQuery } from "../realtime/refresh-query";
 import { useChatConversation } from "../realtime/use-chat-conversation";
 import { useMarkRead } from "../realtime/use-mark-read";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
-import { counterpart, SUPPORT_STATUS } from "./chat-conversation-list";
+import { counterpart, isGroupChat, SUPPORT_STATUS } from "./chat-conversation-list";
 import { BUBBLE_AVATAR, ChatMessageBubble } from "./chat-message-bubble";
+import { withMyReaction } from "./chat-reactions";
 import { chatSoftGradient } from "./chat-styles";
 import { useScrollToNewest } from "./use-scroll-to-newest";
 
@@ -32,7 +33,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
   portal: GraphQlPortal;
   classLabel?: string | null;
   onBack: () => void;
-  /** Shows or hides the side panel (wide screens only). */
+  /** Shows or hides the side panel; narrower screens only offer it for groups (their member list). */
   onToggleInfo?: () => void;
 }) {
   const { id, readOnly } = conversation;
@@ -50,12 +51,15 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
   useMarkRead(portal, id, last && last.senderId !== me ? last.id : null);
   const scroller = useScrollToNewest(last?.id, typingUserIds.length);
 
-  const heart = useMutation({
-    mutationFn: ({ messageId, on }: { messageId: string; on: boolean }) => setHeart(portal, messageId, on),
-    onSuccess: (updated) => {
-      const queryKey = chatKeys.messages(id);
-      patchQuery(queryClient, queryKey, () => queryClient.setQueryData<ChatMessage[]>(queryKey, (list) => list?.map((m) => (m.id === updated.id ? updated : m))));
-    },
+  const messagesKey = chatKeys.messages(id);
+  const patchMessage = (messageId: string, change: (message: ChatMessage) => ChatMessage) =>
+    queryClient.setQueryData<ChatMessage[]>(messagesKey, (list) => list?.map((m) => (m.id === messageId ? change(m) : m)));
+  const react = useMutation({
+    mutationFn: ({ messageId, emoji }: { messageId: string; emoji: string }) => reactToMessage(portal, messageId, emoji),
+    // Shown at once; the server's answer (or a refetch when it refuses) settles it.
+    onMutate: ({ messageId, emoji }) => { patchMessage(messageId, (m) => withMyReaction(m, emoji)); },
+    onSuccess: (updated) => patchQuery(queryClient, messagesKey, () => patchMessage(updated.id, () => updated)),
+    onError: () => { toast.error("Không thả được cảm xúc."); refreshQuery(queryClient, messagesKey); },
   });
   const report = useMutation({
     mutationFn: () => reportMessage(portal, reportId!, reason.trim()),
@@ -68,7 +72,8 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
   const nameOf = (userId: string) => conversation.participants.find((p) => p.userId === userId)?.displayName ?? "";
   const roleOf = (userId: string) => conversation.participants.find((p) => p.userId === userId)?.role;
   const newDay = (index: number) => index === 0 || formatDateVi(messages[index].createdAt) !== formatDateVi(messages[index - 1].createdAt);
-  const subtitle = conversation.kind === "SUPPORT" ? SUPPORT_STATUS[conversation.supportStatus ?? ""] : presenceLabel(presence);
+  const group = isGroupChat(conversation);
+  const subtitle = conversation.kind === "SUPPORT" ? SUPPORT_STATUS[conversation.supportStatus ?? ""] : group ? `${conversation.participants.length} thành viên` : presenceLabel(presence);
 
   return (
     <Box component="section" aria-label="Hội thoại" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
@@ -79,8 +84,11 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
           <Typography component="h2" noWrap variant="subtitle1">{conversation.title}</Typography>
           <Typography color="text.secondary" component="p" variant="caption">{subtitle}</Typography>
         </Box>
-        {onToggleInfo ? <IconButton aria-label="Thông tin đoạn chat" color="primary" onClick={onToggleInfo} sx={{ display: { xs: "none", lg: "inline-flex" } }}><InfoRoundedIcon /></IconButton> : null}
+        {onToggleInfo ? <IconButton aria-label="Thông tin đoạn chat" color="primary" onClick={onToggleInfo} sx={{ display: group ? "inline-flex" : { xs: "none", lg: "inline-flex" } }}><InfoRoundedIcon /></IconButton> : null}
       </Box>
+      {role === "STUDENT" && group ? (
+        <Typography color="text.secondary" sx={{ px: 2, py: 0.75, textAlign: "center" }} variant="caption">Giáo viên chủ nhiệm có thể xem tin bị báo cáo trong nhóm.</Typography>
+      ) : null}
       {role === "STUDENT" && conversation.kind === "DIRECT" && other.role === "STUDENT" ? (
         <Typography color="text.secondary" sx={{ px: 2, py: 0.75, textAlign: "center" }} variant="caption">
           {`Bạn cùng lớp${classLabel ? ` ${classLabel}` : ""}. Giáo viên chủ nhiệm có thể xem tin bị báo cáo.`}
@@ -106,7 +114,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
               first={newDay(index) || messages[index - 1].senderId !== message.senderId}
               last={index === messages.length - 1 || newDay(index + 1) || messages[index + 1].senderId !== message.senderId}
               linkable={role === "STUDENT"} message={message} mine={message.senderId === me} readOnly={readOnly}
-              onHeart={(on) => heart.mutate({ messageId: message.id, on })} onReport={() => setReportId(message.id)}
+              onReact={(emoji) => react.mutate({ messageId: message.id, emoji })} onReport={() => setReportId(message.id)} senderName={group ? nameOf(message.senderId) : undefined}
             />
             {seen && index === myLast ? <Typography color="text.secondary" sx={{ alignSelf: "flex-end" }} variant="caption">Đã xem</Typography> : null}
           </Fragment>

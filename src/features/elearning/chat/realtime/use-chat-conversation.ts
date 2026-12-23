@@ -47,9 +47,9 @@ export function useChatConversation(conversationId: string | null): { typingUser
       const message = data as ChatMessage;
       patchMessages(id, (messages) => (messages.some((m) => m.id === message.id) ? messages : [...messages, message]));
     } else if (type === "reaction") {
-      const { messageId, heartCount, userId, on } = data as { messageId: string; heartCount: number; userId: string; on: boolean };
+      const { messageId, userId, on, reactions, emoji } = data as { messageId: string; userId: string; on: boolean; reactions?: ChatMessage["reactions"]; emoji?: string };
       patchMessages(id, (messages) => messages.map((m) =>
-        m.id === messageId ? { ...m, heartCount, heartedByMe: userId === me ? on : m.heartedByMe } : m));
+        m.id === messageId ? { ...m, reactions: reactions ?? m.reactions, myReaction: userId === me ? (on ? emoji ?? null : null) : m.myReaction } : m));
     } else if (type === "read") {
       const { userId, messageId } = data as { userId: string; messageId: string };
       for (const queryKey of CONVERSATION_LISTS) {

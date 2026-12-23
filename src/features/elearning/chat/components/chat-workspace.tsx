@@ -3,12 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import BugReportOutlinedIcon from "@mui/icons-material/BugReportOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
+import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { useTheme } from "@mui/material/styles";
+
+import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { GraphQlPortal } from "@/lib/graphql-client";
@@ -18,7 +23,9 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, loadContacts, loadConversations, loadSupportStaff, studentChatPortal } from "../api/chat-api";
 import { BugReportDialog } from "./bug-report-dialog";
-import { ChatConversationList, counterpart } from "./chat-conversation-list";
+import { ChatConversationList, counterpart, isGroupChat } from "./chat-conversation-list";
+import { ChatGroupDialog } from "./chat-group-dialog";
+import { ChatGroupInfo } from "./chat-group-info";
 import { ChatMobileList } from "./chat-mobile-list";
 import { ChatMobileThread } from "./chat-mobile-thread";
 import { ChatNewMessageDialog } from "./chat-new-message-dialog";
@@ -46,6 +53,10 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("conversation"));
   const [composing, setComposing] = useState(false);
   const [infoOpen, setInfoOpen] = useState(true);
+  const [grouping, setGrouping] = useState<"create" | "add" | null>(null);
+  // Below `lg` there is no side panel: a group shows its members in a dialog instead.
+  const hasPanel = useMediaQuery(useTheme().breakpoints.up("lg"));
+  const [membersOpen, setMembersOpen] = useState(false);
   // shortcut: first page only; page with `cursor` when someone outgrows it.
   const conversations = useQuery({ queryKey: chatKeys.conversations(), queryFn: ({ signal }) => loadConversations(portal, {}, signal) });
   const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(portal, signal) }).data ?? [];
@@ -83,6 +94,9 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   ) : null;
   const paneSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, overflow: "hidden" };
   const ROLE_NOTE: Record<string, string> = { STAFF: "Bộ phận IT của ERG", STUDENT: "Học sinh", TEACHER: "Giáo viên" };
+  const groupInfo = selected && isGroupChat(selected) ? (
+    <ChatGroupInfo conversation={selected} me={me} onAdd={() => setGrouping("add")} onLeft={() => { setMembersOpen(false); select(null); }} portal={portal} />
+  ) : null;
   const profileNote = selected ? [ROLE_NOTE[counterpart(selected, me).role], contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel].filter(Boolean).join(" · ") : "";
   const roundSx = { bgcolor: t.color.surfaceMuted };
   // Messenger keeps the title and the two actions on top of the list; phones have their own header.
@@ -91,6 +105,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
         <Typography component="h1" sx={{ flex: 1 }} variant="h5">Đoạn chat</Typography>
         <Tooltip title="Báo lỗi cho IT"><IconButton aria-label="Báo lỗi cho IT" onClick={() => setReporting(true)} sx={roundSx}><BugReportOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title="Tạo nhóm"><IconButton aria-label="Tạo nhóm" onClick={() => setGrouping("create")} sx={roundSx}><GroupAddOutlinedIcon fontSize="small" /></IconButton></Tooltip>
         <Tooltip title="Tin nhắn mới"><IconButton aria-label="Tin nhắn mới" onClick={() => setComposing(true)} sx={roundSx}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
       </Box>
       {filter ? <Box sx={{ pt: 1.25 }}>{filter}</Box> : null}
@@ -99,11 +114,13 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const list = (wide: boolean) => <ChatConversationList conversations={listed} header={wide ? listHeader : undefined} me={me} onOpenPerson={openPerson} onSelect={select} people={rail} role={role} selectedId={selectedId} />;
   const thread = selected ? {
     classLabel: contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel,
-    conversation: selected, me, onBack: () => select(null), onToggleInfo: () => setInfoOpen((open) => !open), portal, role,
+    conversation: selected, me, onBack: () => select(null), onToggleInfo: () => (hasPanel ? setInfoOpen((open) => !open) : setMembersOpen(true)), portal, role,
   } : null;
   const dialogs = (
     <>
       <ChatNewMessageDialog contacts={classContacts} onClose={() => setComposing(false)} onOpened={select} open={composing} portal={portal} />
+      <ChatGroupDialog contacts={classContacts} group={grouping === "add" ? selected : undefined} onClose={() => setGrouping(null)} onOpened={select} open={grouping !== null} portal={portal} />
+      <ErgDialog maxWidth="xs" onClose={() => setMembersOpen(false)} open={membersOpen && !hasPanel && groupInfo !== null} title="Thông tin nhóm">{groupInfo}</ErgDialog>
       <BugReportDialog mobile={mobile} onClose={() => setReporting(false)} onOpened={select} open={reporting} portal={portal} />
     </>
   );
@@ -111,7 +128,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   if (mobile && role === "STUDENT") {
     return (
       <>
-        <ChatMobileList contacts={contacts} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
+        <ChatMobileList contacts={contacts} onGroup={() => setGrouping("create")} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
           {loadError}
           {conversations.isLoading ? <ContentPendingSkeleton /> : (
             <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list(false)}</Box>
@@ -130,7 +147,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
         <Box sx={{
           display: "grid", gap: 1.5,
           gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
-          gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: "calc(100vh - 128px)" }, minHeight: 420,
+          gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: "calc(100vh - 168px)" }, minHeight: 420,
         }}>
           {/* Phones show one pane at a time. */}
           <Box sx={{ ...paneSx, display: { xs: selected ? "none" : "grid", md: "grid" }, gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
@@ -150,7 +167,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
           <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             <ChatOnlinePanel
               contacts={rail} onOpen={openPerson} studentLabel={role === "TEACHER" ? "Học sinh" : "Bạn cùng lớp"}
-              profile={selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null}
+              profile={groupInfo ?? (selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null)}
             />
           </Box>
         </Box>
