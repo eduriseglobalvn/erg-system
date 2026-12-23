@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
+import { formatUserAgent } from "@/features/employee-management/lib/user-agent";
 import { ProfileCard, SectionHeader } from "@/features/profile/components/profile-primitives";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -17,7 +18,9 @@ export function groupDevices(sessions: readonly LoginSessionLog[], now = Date.no
   for (const session of sessions) {
     if (session.revoked || (session.expiresAt && Date.parse(session.expiresAt) <= now)) continue;
     const key = session.deviceId || session.sessionId;
-    const device = devices.get(key) ?? { key, name: session.deviceName || session.deviceType || "Thiết bị không rõ tên", current: false, sessionIds: [] };
+    // The server names a browser by its raw User-Agent ("Win32 - Mozilla/5.0 ..."): show "Chrome · Windows" instead.
+    const rawName = session.deviceName || session.deviceType || "Thiết bị không rõ tên";
+    const device = devices.get(key) ?? { key, name: (rawName.includes("Mozilla/") && formatUserAgent(rawName)) || rawName, current: false, sessionIds: [] };
     device.current ||= session.current;
     device.sessionIds.push(session.sessionId);
     const seen = session.lastSeenAt ?? session.createdAt;
