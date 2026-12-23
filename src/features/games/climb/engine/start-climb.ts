@@ -1,8 +1,8 @@
-import * as Phaser from "phaser";
-
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import type { RopeMate, RopeMessage } from "@/features/games/climb/engine/climb-rope";
-import { ClimbScene, VIEW, type ClimbActivity, type ClimbEvents, type ClimbSetup } from "@/features/games/climb/engine/climb-scene";
+import { ClimbScene, KEYS, SEEN, type ClimbActivity, type ClimbEvents, type ClimbSetup } from "@/features/games/climb/engine/climb-scene";
+import { SKINS } from "@/features/games/climb/engine/climb-skins";
+import { Stage } from "@/features/games/climb/engine/climb-stage";
 
 export type ClimbGame = {
   press: (key: keyof ClimbScene["touch"], down: boolean) => void;
@@ -20,22 +20,10 @@ export type ClimbGame = {
 
 /** The only door between the LMS and the game engine. */
 export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents, setup: ClimbSetup = {}): ClimbGame {
-  // Sharp on desktop, but never more pixels than the art has; weak phones stay at the base size.
-  const wanted = (parent.clientWidth * window.devicePixelRatio) / VIEW.width;
-  const renderScale = Math.min(1.5, Math.max(1, wanted));
-  const scene = new ClimbScene(CLIMB_MAPS[map], renderScale, events, setup);
-  const game = new Phaser.Game({
-    type: Phaser.WEBGL,
-    parent,
-    width: Math.round(VIEW.width * renderScale),
-    height: Math.round(VIEW.height * renderScale),
-    transparent: false,
-    banner: false,
-    audio: { noAudio: true },
-    // Covers the whole window: a screen that is not 16:9 loses a strip of scenery instead of showing empty bands.
-    scale: { mode: Phaser.Scale.ENVELOP, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene,
-  });
+  const stage = new Stage(parent, SEEN, SKINS[map].shadow, KEYS);
+  const scene = new ClimbScene(CLIMB_MAPS[map], events, setup);
+  // A picture that does not arrive leaves the room as it is: the player reloads, the round is kept.
+  void scene.open(stage).catch((error: unknown) => console.error("Climb: the pictures did not load", error));
   return {
     press: (key, down) => {
       scene.touch[key] = down;
@@ -44,11 +32,8 @@ export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents,
     receive: (from, message) => scene.receive(from, message),
     setMates: (mates) => scene.setMates(mates),
     board: () => scene.board(),
-    pause: (on) => {
-      if (on) scene.scene.pause();
-      else scene.scene.resume();
-    },
+    pause: (on) => stage.pause(on),
     activity: () => scene.activity(),
-    destroy: () => game.destroy(true),
+    destroy: () => stage.destroy(),
   };
 }
