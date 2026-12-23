@@ -17,6 +17,7 @@ import type { useRounds } from "@/features/games/climb/student/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import { CLIMB_AGAIN_COPY, CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
+import { alertColor } from "@/features/games/teacher/host/host-styles";
 import { QuestionCard } from "@/features/games/ui/question-card";
 
 const LAUNCH_NOTE_MS = 2600;
@@ -165,10 +166,13 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
     <Box sx={{ position: "absolute", inset: 0, overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
       <Box ref={stageRef} sx={{ position: "absolute", inset: 0 }} />
 
-      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1 }}>
+      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1, minWidth: 168 }}>
         <Typography variant="caption" component="p">Màn {stage + 1} · {MAP_NAMES[map]}</Typography>
         <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
         <Typography variant="caption" component="p">Đỉnh màn này {(stage + 1) * STAGE_METERS} m</Typography>
+        <Box aria-hidden sx={{ my: 0.5, height: 6, borderRadius: "3px", bgcolor: "rgba(255,255,255,.22)", overflow: "hidden" }}>
+          <Box sx={{ width: `${Math.min(100, Math.max(0, ((height - stage * STAGE_METERS) / STAGE_METERS) * 100))}%`, height: "100%", bgcolor: alertColor, transition: "width .3s ease-out" }} />
+        </Box>
         <HeartHud hearts={life.hearts} shield={life.shield} note={heartNote} />
       </Box>
       <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
