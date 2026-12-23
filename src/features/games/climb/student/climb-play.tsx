@@ -17,6 +17,7 @@ import type { useRounds } from "@/features/games/climb/student/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import { CLIMB_AGAIN_COPY, CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
+import { keyframes } from "@mui/material/styles";
 import { alertColor } from "@/features/games/teacher/host/host-styles";
 import { QuestionCard } from "@/features/games/ui/question-card";
 
@@ -33,6 +34,8 @@ function roundNote(kind: RoundKind, right: number, meters: number | null) {
   return `${score} · độ cao ${Math.floor(meters)} m${shield}`;
 }
 
+/** A note slides down from the top edge. */
+const drop = keyframes`from { opacity: 0; transform: translateY(-12px); }`;
 const ROPE_NOTES: Record<RopeNotice, string> = {
   waitStart: "Chờ bạn trả lời xong để cùng bắn lên",
   waitTop: "Tới đỉnh rồi, chờ bạn lên cùng",
@@ -195,7 +198,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
       )}
 
       {note && (
-        <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", px: 2.5, py: 0.75, whiteSpace: "nowrap" }}>{note}</Typography>
+        <Typography key={note.replace(/\d+/g, "")} role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, translate: "-50% 0", px: 2.5, py: 0.75, whiteSpace: "nowrap", animation: `${drop} 260ms ease-out`, "@media (prefers-reduced-motion: reduce)": { animation: "none" } }}>{note}</Typography>
       )}
       {rounds.card && <QuestionCard {...rounds.card} copy={rounds.card.again ? CLIMB_AGAIN_COPY : CLIMB_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
       {!game && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải map…</Typography>}
