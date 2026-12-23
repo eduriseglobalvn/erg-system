@@ -66,15 +66,19 @@ describe("Teacher workspace navigation state", () => {
   it("uses the shared resource label for the resource workspace", () => {
     expect(lmsNavItems.find((item) => item.id === "resources")?.label).toBe(LEARNING_RESOURCE_WORKSPACE_LABEL);
     expect(LMS_MENU_GROUPS.flatMap((group) => group.items).find((item) => item.id === "resources")?.badge).toBe("Sắp ra mắt");
-    expect(LMS_MENU_GROUPS.find((group) => group.items.some((item) => item.id === "resources"))?.label).toBe("Học liệu");
+    expect(LMS_MENU_GROUPS.find((group) => group.items.some((item) => item.id === "resources"))?.label).toBe("Học tập");
     expect(LMS_MENU_GROUPS.flatMap((group) => group.items).find((item) => item.id === "resources")?.label).toBe(LEARNING_RESOURCE_WORKSPACE_LABEL);
   });
 
-  it("puts the inbox and «Gửi thông báo» in the sidebar, the send entry only for senders (BUG-077)", () => {
-    const paths = (granted: string[]) => filterLmsNavigation(LMS_MENU_GROUPS, granted, [])
-      .find((group) => group.label === "Thông báo")?.items.map((item) => item.path);
-    expect(paths(["lms.notification.read", "notification.campaign.send"])).toEqual(["/teacher/notifications", "/teacher/notifications/compose"]);
-    expect(paths(["lms.notification.read"])).toEqual(["/teacher/notifications"]);
+  it("keeps one sidebar entry per function: inbox carries the send button, progress opens from the list (BUG-077)", () => {
+    const paths = LMS_MENU_GROUPS.flatMap((group) => group.items).flatMap((item) => [item.path, ...(item.children ?? []).map((child) => child.path)]).filter(Boolean);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toContain("/teacher/notifications");
+    expect(paths).not.toContain("/teacher/notifications/compose");
+    expect(paths).not.toContain("/teacher/homework/progress");
+    // A teacher without class rights gets no empty «Lớp & nhóm» row.
+    expect(filterLmsNavigation(LMS_MENU_GROUPS, ["lms.notification.read"], []).flatMap((group) => group.items).map((item) => item.id))
+      .toEqual(["lms-home", "notifications-inbox", "help"]);
     expect(lmsMobileMoreItems.some((item) => item.path === "/teacher/notifications/compose")).toBe(true);
     expect(resolveMobileTitle("/teacher/notifications/compose", "inbox", "Hộp thư")).toBe("Gửi thông báo");
   });

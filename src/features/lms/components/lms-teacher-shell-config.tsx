@@ -71,108 +71,65 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
   {
     label: "Giảng dạy",
     items: [
+      { id: "schedule", label: "Lịch dạy", icon: <CalendarMonthRoundedIcon />, path: teacherPath("/calendar") },
+      { id: "attendance", label: "Điểm danh & KCT", icon: <EventAvailableRoundedIcon />, path: teacherPath("/attendance") },
+      { id: "class-log", label: "Sổ đầu bài", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
+    ],
+  },
+  {
+    label: "Học tập",
+    items: [
       {
         id: "learning-activities",
         label: "Hoạt động học tập",
-        icon: <AssignmentRoundedIcon sx={{ fontSize: 24 }} />,
+        icon: <AssignmentRoundedIcon />,
+        // The progress of one activity opens from its row in the list, so it has no entry of its own.
         children: [
           { id: "homework-list", label: "Danh sách hoạt động", path: teacherPath("/homework") },
           { id: "assign-homework", label: "Giao bài tập", path: teacherPath("/homework/assign") },
           { id: "exercise-bank", label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
-          { id: "homework-progress", label: "Tiến độ học tập", path: teacherPath("/homework/progress") },
+        ],
+      },
+      {
+        id: "classes",
+        label: "Lớp & nhóm",
+        icon: <GroupsRoundedIcon />,
+        children: [
           { id: "class-management", label: "Lớp học", path: teacherPath("/homework/class") },
           { id: "student-groups", label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
         ],
       },
-      {
-        id: "score",
-        label: "Bảng điểm",
-        icon: <BarChartRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/score"),
-      },
-      {
-        id: "attendance",
-        label: "Điểm danh & KCT",
-        icon: <EventAvailableRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/attendance"),
-      },
-      {
-        id: "schedule",
-        label: "Lịch dạy",
-        icon: <CalendarMonthRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/calendar"),
-      },
-      {
-        id: "class-log",
-        label: "Sổ đầu bài",
-        icon: <MenuBookRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/class-log"),
-      },
-      {
-        id: "discussion",
-        label: "Thảo luận",
-        icon: <ForumRoundedIcon />,
-        path: teacherPath("/discussion"),
-      },
-      {
-        id: "messages",
-        label: "Tin nhắn",
-        icon: <ChatRoundedIcon />,
-        path: teacherPath("/messages"),
-      },
-      {
-        id: "games",
-        label: "Trò chơi",
-        icon: <SportsEsportsRoundedIcon />,
-        path: teacherPath("/games"),
-      },
+      { id: "games", label: "Trò chơi", icon: <SportsEsportsRoundedIcon />, path: teacherPath("/games") },
+      { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, icon: <FolderRoundedIcon />, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { badge: RESOURCES_COMING_SOON_BADGE }) },
     ],
   },
   {
-    // BUG-077: inbox and "send to my class" were only reachable from the bell; the backend limits teachers to their own classes.
-    label: "Thông báo",
+    label: "Kết quả",
     items: [
-      { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
-      { id: "notifications-compose", label: "Gửi thông báo", icon: <CampaignRoundedIcon />, path: teacherPath("/notifications/compose") },
-    ],
-  },
-  {
-    label: "Học liệu",
-    items: [
+      { id: "score", label: "Bảng điểm", icon: <BarChartRoundedIcon />, path: teacherPath("/score") },
+      { id: "reports", label: "Báo cáo lớp học", icon: <FileText />, path: teacherPath("/reports") },
       {
-        id: "resources",
-        label: LEARNING_RESOURCE_WORKSPACE_LABEL,
-        icon: <FolderRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/resources"),
-        ...(RESOURCES_ENABLED ? {} : { badge: RESOURCES_COMING_SOON_BADGE }),
-      },
-    ],
-  },
-  {
-    label: "Báo cáo",
-    items: [
-      {
-        id: "reports",
-        label: "Báo cáo lớp học",
-        icon: <GroupsRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/reports"),
-      },
-      {
-        id: "leaderboard",
+        id: "competition",
         label: "Thi đua",
         icon: <LeaderboardRoundedIcon />,
-        path: teacherPath("/leaderboard"),
-      },
-      {
-        id: "xp-detail",
-        label: "Chi tiết XP",
-        icon: <BoltRoundedIcon />,
-        path: teacherPath("/xp-detail"),
+        children: [
+          { id: "leaderboard", label: "Bảng xếp hạng", path: teacherPath("/leaderboard") },
+          { id: "xp-detail", label: "Chi tiết XP", path: teacherPath("/xp-detail") },
+        ],
       },
     ],
   },
   {
-    label: "Chấm công",
+    label: "Trao đổi",
+    items: [
+      // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
+      { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
+      { id: "messages", label: "Tin nhắn", icon: <ChatRoundedIcon />, path: teacherPath("/messages") },
+      { id: "discussion", label: "Thảo luận", icon: <ForumRoundedIcon />, path: teacherPath("/discussion") },
+    ],
+  },
+  {
+    label: "Cá nhân",
     items: [
       {
         id: "timekeeping",
@@ -184,9 +141,9 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
           { id: "timekeeping-requests", label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
         ],
       },
+      { id: "help", label: "Hướng dẫn", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") },
     ],
   },
-  { label: "", items: [{ id: "help", label: "Hướng dẫn", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") }] },
 ];
 
 const lmsMobileDockItems: Array<ErgMobileDockItem<LmsMobileSection>> = [

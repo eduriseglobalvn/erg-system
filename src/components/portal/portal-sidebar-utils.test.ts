@@ -29,6 +29,11 @@ describe("pathMatches", () => {
     expect(pathMatches("/admin", "/teacher", true)).toBe(false);
   });
 
+  it("lights «Danh sách hoạt động» on an activity's progress page, not on the assign page", () => {
+    expect(pathMatches("/teacher/homework", "/teacher/homework/progress")).toBe(true);
+    expect(pathMatches("/teacher/homework", "/teacher/homework/assign")).toBe(false);
+  });
+
   it("allows prefix matching for nested non-root branches", () => {
     expect(pathMatches("/admin/content", "/admin/content/resources", true)).toBe(true);
     expect(pathMatches("/admin/content", "/admin/content/quiz-bank", true)).toBe(true);

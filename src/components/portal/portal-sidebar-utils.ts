@@ -24,7 +24,12 @@ const ROOT_WORKSPACE_PATHS = new Set([
   "/crm",
 ]);
 
-const TEACHER_HOME_ALIASES: Record<string, string> = { "/teacher": "/teacher/home", "/teacher/dashboard": "/teacher/home" };
+/** Pages without a menu entry of their own light the entry they belong to. */
+const MENU_PATH_OF_PAGE: Record<string, string> = {
+  "/teacher": "/teacher/home",
+  "/teacher/dashboard": "/teacher/home",
+  "/teacher/homework/progress": "/teacher/homework",
+};
 
 export function pathMatches(
   path: string | undefined,
@@ -38,8 +43,7 @@ export function pathMatches(
       ? currentPath.slice(0, -1)
       : currentPath;
 
-  // The teacher lands on /teacher (and /teacher/dashboard) but «Trang chủ» links to /teacher/home: same page.
-  if (normalizedPath === normalizedCurrent || normalizedPath === TEACHER_HOME_ALIASES[normalizedCurrent]) return true;
+  if (normalizedPath === normalizedCurrent || normalizedPath === MENU_PATH_OF_PAGE[normalizedCurrent]) return true;
   if (!allowPrefix || ROOT_WORKSPACE_PATHS.has(normalizedPath)) return false;
   return normalizedCurrent.startsWith(`${normalizedPath}/`);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import Box from "@mui/material/Box";
@@ -346,6 +347,7 @@ export function HomeworkProgressPage({
       ) : null}
       {drawer}
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, typography: "body2", color: "text.secondary" }}>
+        <Button onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} variant="text">Danh sách hoạt động</Button>
         {runs.length ? (
           <Select
             inputProps={{ "aria-label": "Bài đã giao" }}
