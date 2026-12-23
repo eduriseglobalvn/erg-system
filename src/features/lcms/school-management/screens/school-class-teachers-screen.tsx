@@ -64,8 +64,8 @@ export default function SchoolClassTeachersScreen() {
         scrollLabel="Danh sách giáo viên phụ trách"
         toolbar={(
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, p: 2 }}>
-            <ErgTextField label="Tìm giáo viên" onChange={(event) => setSearch(event.target.value)} size="small" sx={{ minWidth: 220 }} value={search} />
-            <ErgTextField label="Trường" onChange={(event) => setSchoolFilter(event.target.value)} select size="small" sx={{ minWidth: 220 }} value={schoolFilter}>
+            <ErgTextField label="Tìm giáo viên" onChange={(event) => setSearch(event.target.value)} size="small" sx={{ maxWidth: 320, minWidth: 220 }} value={search} />
+            <ErgTextField label="Trường" onChange={(event) => setSchoolFilter(event.target.value)} select size="small" sx={{ maxWidth: 320, minWidth: 220 }} value={schoolFilter}>
               <MenuItem value="">Tất cả trường</MenuItem>
               {rowSchools.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
             </ErgTextField>
