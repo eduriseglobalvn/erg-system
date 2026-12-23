@@ -69,10 +69,10 @@ export function TeachingHoursPage() {
   const openTab = (tab: string) => change(teachingTabPatch(tab, search.sheet, search.month, months));
   const openMonth = (sheet: string | undefined) => change({ sheet, month: sheet, year: sheet ? Number(sheet.slice(0, 4)) : search.year });
   const monthFilters = (
-    <>
+    <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, ...noPrint }}>
       <RoleSwitch onChange={(role) => change({ role })} value={search.role} />
-      <PeriodSelects month={search.sheet} months={months} onMonth={openMonth} onYear={(year) => openMonth(yearMonths(year, today).at(-1))} year={year} years={years} />
-    </>
+      <PeriodSelects month={search.sheet} months={months} onMonth={openMonth} onYear={(next) => openMonth(yearMonths(next, today).at(-1))} year={year} years={years} />
+    </Box>
   );
   const count = periods.data ? `${periods.data.rows?.length ?? 0} / ${(periods.data.total ?? 0).toLocaleString("vi-VN")} tiết` : "";
 
