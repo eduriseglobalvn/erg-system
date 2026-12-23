@@ -54,8 +54,8 @@ export function AuditTrailWorkspace({ scopeId }: { scopeId?: string }) {
   const errorMessage = getAuditErrorMessage(eventsQuery.error);
   const loaded = eventsQuery.data?.items;
   const entries = useMemo(() => (loaded ?? []).filter((entry) => {
-    const of = auditGroup(entry);
-    return group === "all" || (group === "staff" ? of !== "student" : of === group);
+    const kind = auditGroup(entry);
+    return group === "all" || (group === "staff" ? kind !== "student" : kind === group);
   }), [group, loaded]);
   const hidden = (loaded?.length ?? 0) - entries.length;
   const normalizedFilters = useMemo(() => ({ ...filters, page: Math.max(0, filters.page ?? 0), size: filters.size ?? PAGE_SIZE }), [filters]);
