@@ -28,10 +28,10 @@ const cell = { borderBottom: `1px solid ${color.divider}`, borderRight: `1px sol
 const head = { ...cell, bgcolor: color.surfaceMuted, color: color.textMuted, position: "sticky", zIndex: 2 } as const;
 const group = { borderLeft: `1px solid ${color.borderStrong}` } as const;
 const pinned = (left: number) => ({ left, position: "sticky", zIndex: 1, bgcolor: "inherit" }) as const;
-// Cô giáo yêu cầu: học sinh yếu (<50) tô đỏ, hoàn thành (≥80) tô xanh; 50–79 để trơn như bảng di động.
+// Cô giáo yêu cầu: học sinh yếu (<500) tô đỏ, hoàn thành (≥800) tô xanh; 500–799 để trơn như bảng di động.
 const toneSx = (score: number | "") => {
   if (score === "") return null;
-  const tint = score < 50 ? ergEnterpriseTokens.statusTint.error : score >= 80 ? ergEnterpriseTokens.statusTint.success : null;
+  const tint = score < 500 ? ergEnterpriseTokens.statusTint.error : score >= 800 ? ergEnterpriseTokens.statusTint.success : null;
   return tint ? { bgcolor: tint.bg, color: tint.color } : null;
 };
 const markColor = { "": color.textMuted, K: classLog.absentK.color, P: classLog.absentP.color, x: color.textMuted } as const;
@@ -169,9 +169,9 @@ export function ClassScoreSheet({ board, info }: { board: ClassScoreBoard; info?
       </Box>
       <Typography component="p" variant="caption" sx={{ color: "text.secondary" }}>
         {testing
-          ? "Chỉ gồm bài Kiểm tra: mỗi học sinh làm 1 lần, mỗi ô là điểm của lần đó. Điểm quy về thang 100, làm tròn; ô trống: chưa làm."
-          : "Chỉ gồm bài Luyện tập. Điểm quy về thang 100, làm tròn. «Cao nhất» là lượt điểm cao nhất (bằng điểm thì lấy lượt làm nhanh hơn), «Gần nhất» là lượt nộp sau cùng; ô trống: chưa làm. Bấm vào ô để xem từng lần làm."}
-        {" Ô đỏ: dưới 50 điểm · ô xanh: từ 80 điểm."}
+          ? "Chỉ gồm bài Kiểm tra: mỗi học sinh làm 1 lần, mỗi ô là điểm của lần đó. Điểm theo thang 1000; ô trống: chưa làm."
+          : "Chỉ gồm bài Luyện tập. Điểm theo thang 1000. «Cao nhất» là lượt điểm cao nhất (bằng điểm thì lấy lượt làm nhanh hơn), «Gần nhất» là lượt nộp sau cùng; ô trống: chưa làm. Bấm vào ô để xem từng lần làm."}
+        {" Ô đỏ: dưới 500 điểm · ô xanh: từ 800 điểm."}
         {showAttendance ? " Điểm danh: x có mặt · K vắng không phép · P vắng có phép." : ""}
       </Typography>
       <AttemptLogDialog onClose={() => setLogTarget(null)} target={logTarget} />

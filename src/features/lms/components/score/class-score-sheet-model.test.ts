@@ -33,8 +33,8 @@ test("the highest score compares quizzes of different maximums on one scale", ()
   ] });
   const cell = board.cellOf("stu-1", "topic:t2");
   expect(cell?.best.id).toBe("b");
-  expect(sheetScore(cell?.best)).toBe(90);
-  expect(sheetScore(attempt("p", { percent: 66.6 }))).toBe(67);
+  expect(sheetScore(cell?.best)).toBe(900);
+  expect(sheetScore(attempt("p", { percent: 66.6 }))).toBe(666);
   expect(sheetScore(undefined)).toBe("");
 });
 
@@ -51,7 +51,7 @@ test("the spreadsheet carries info lines, two header rows and a row per student"
   });
   expect(rows[2]).toEqual(["STT", "Họ và tên", "Lớp", "04/11", "Chủ đề 1: Thuật toán", "", "Nhận xét"]);
   expect(rows[3]).toEqual(["", "", "", "T2", "Cao nhất", "Gần nhất", ""]);
-  expect(rows[4]).toEqual([1, "'=An", "6A1", "K", 67, 67, "Tiến bộ"]);
+  expect(rows[4]).toEqual([1, "'=An", "6A1", "K", 667, 667, "Tiến bộ"]);
 });
 
 test("the Kiểm tra sheet exports one score per column: the latest hand-in, even when old data holds several", () => {
@@ -64,7 +64,7 @@ test("the Kiểm tra sheet exports one score per column: the latest hand-in, eve
   const rows = scoreSheetRows({ testing: true, info: [], className: "6A1", students: [{ id: "stu-1", fullName: "An" }], columns: board.columns, cellOf: board.cellOf, remarkOf: () => "" });
   expect(rows[1]).toEqual(["STT", "Họ và tên", "Lớp", "Kiểm tra 15 phút: Kiểm tra 15 phút", "Nhận xét"]);
   expect(rows[2]).toEqual(["", "", "", "Kiểm tra", ""]);
-  expect(rows[3]).toEqual([1, "An", "6A1", 50, ""]);
+  expect(rows[3]).toEqual([1, "An", "6A1", 500, ""]);
 });
 
 test("a topic with both kinds keeps them apart: practice and test attempts never share a cell", () => {
