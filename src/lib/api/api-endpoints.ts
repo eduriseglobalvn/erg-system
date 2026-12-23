@@ -213,6 +213,9 @@ export const API_ENDPOINTS = {
     studentGroups: "/api/v1/lms/student-groups" satisfies ContractPath,
     studentGroup: (groupId: string) => path(`/api/v1/lms/student-groups/${encodeApiPathSegment(groupId)}`),
     educationUnits: "/api/v1/lms/education-units" satisfies ContractPath,
+    /** Admin and teacher home charts; the backend clips the result to the classes the caller manages. */
+    homeActivity: (schoolId?: string | null) =>
+      (schoolId ? `/api/v1/lms/home/activity?schoolId=${encodeURIComponent(schoolId)}` : "/api/v1/lms/home/activity") as ContractPath,
   },
   learningOutcomes: {
     attainments: "/api/v1/learning-outcomes/attainments" satisfies ContractPath,
