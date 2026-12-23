@@ -36,6 +36,7 @@ export const discussionModerationKeys = {
 export async function loadModerationClasses(portal: GraphQlPortal, signal?: AbortSignal) {
   const response = await graphQlRequest<ElearningDiscussionModerationClassesQuery>({
     operationName: "ElearningDiscussionModerationClasses",
+    optionalFields: ["schoolName"],
     portal,
     query: DiscussionModerationDocument,
     signal,
