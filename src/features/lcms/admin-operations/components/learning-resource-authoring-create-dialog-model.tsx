@@ -93,7 +93,7 @@ export function getSubmitHint({
   if (selectedOption === "lecture" && !label.trim()) return "Nhập tên bài học.";
   if (selectedOption === "lecture" && !slidesUrl.trim()) return "Dán link Google Slides để thêm bài giảng.";
   if (selectedOption === "resource" && !resourceUrl.trim()) return "Dán link tài liệu để gắn vào chủ đề.";
-  if (selectedOption === "exercise" && !selectedExerciseIds.length) return "Chọn ít nhất một bài tập từ Quiz bank.";
+  if (selectedOption === "exercise" && !selectedExerciseIds.length) return "Chọn ít nhất một bài tập.";
   return "Hoàn tất thông tin bắt buộc để tạo mục.";
 }
 
@@ -102,7 +102,7 @@ export function getDialogTitle(mode: ResolvedTaxonomyMode, option: ContentDialog
   if (mode === "level") return "Tạo module";
   if (mode === "topic") return "Tạo chủ đề";
   if (option === "lecture") return "Thêm bài học";
-  if (option === "exercise") return "Gắn bài tập từ Quiz bank";
+  if (option === "exercise") return "Gắn bài tập";
   if (option === "resource") return "Gắn tài liệu";
   return "Tạo mới";
 }
@@ -112,7 +112,7 @@ export function getDialogSubtitle(mode: ResolvedTaxonomyMode, option: ContentDia
   if (mode === "level") return "Nhóm các chủ đề trong môn học.";
   if (mode === "topic") return "Chủ đề học tập.";
   if (option === "lecture") return "Bài học kèm bài giảng Google Slides.";
-  if (option === "exercise") return "Bài tập từ Quiz bank.";
+  if (option === "exercise") return "Bài tập có sẵn.";
   if (option === "resource") return "Tài liệu đính kèm.";
   return "";
 }
@@ -139,7 +139,7 @@ export function getOptionMeta(option: ContentDialogOptionId) {
   if (option === "section") return { title: "Chủ đề", description: "Tạo chủ đề dưới module.", icon: <Folder className="h-5 w-5" />, tone: "red" as const };
   if (option === "lecture") return { title: "Bài giảng", description: "Google Slides hoặc PPTX.", icon: <Presentation className="h-5 w-5" />, tone: "blue" as const };
   if (option === "resource") return { title: "Tài liệu", description: "PDF, Drive, Video, Audio.", icon: <FileText className="h-5 w-5" />, tone: "blue" as const };
-  return { title: "Bài tập từ Quiz bank", description: "Train/Test quiz có sẵn.", icon: <FileQuestion className="h-5 w-5" />, tone: "red" as const };
+  return { title: "Bài tập có sẵn", description: "Bài luyện tập hoặc kiểm tra đã soạn.", icon: <FileQuestion className="h-5 w-5" />, tone: "red" as const };
 }
 
 export function isLevelNode(node: StudioNode) {

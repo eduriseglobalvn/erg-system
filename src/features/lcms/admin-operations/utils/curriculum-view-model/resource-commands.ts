@@ -63,7 +63,7 @@ export function getResourceCommandSpecs({
     createCommand,
     { id: "add-lecture", label: "Thêm bài giảng", enabled: selectedKind === "topic", tone: "blue" },
     { id: "add-resource", label: "Gắn tài liệu", enabled: selectedKind === "topic", tone: "blue" },
-    { id: "add-exercise", label: "Gắn bài tập từ Quiz bank", enabled: selectedKind === "topic", tone: "red" },
+    { id: "add-exercise", label: "Gắn bài tập", enabled: selectedKind === "topic", tone: "red" },
     { id: "copy-url", label: "Copy URL", enabled: hasSelectedSubject, tone: "neutral" },
     { id: "edit", label: "Sửa", enabled: canEditSelection, tone: "neutral" },
     { id: "delete", label: "Xem tác động", enabled: canDeleteSelection, tone: "danger" },

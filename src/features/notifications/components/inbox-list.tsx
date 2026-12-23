@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import Box from "@mui/material/Box";
@@ -38,9 +38,11 @@ type InboxListProps = {
   title?: string;
   /** Shows the primary send action ("Soạn thông báo" / "Gửi thông báo"). Pass it only when the session may send. */
   onCompose?: () => void;
+  /** Action under the "nothing here yet" message, e.g. a send button. */
+  emptyAction?: ReactNode;
 };
 
-export function InboxList({ portal, workspace, onOpen, title, onCompose }: InboxListProps) {
+export function InboxList({ portal, workspace, onOpen, title, onCompose, emptyAction }: InboxListProps) {
   const filters = inboxFiltersFor(workspace);
   const [filter, setFilter] = useState<InboxFilter>("ALL");
   // Unread comes from the server (status=unread), so it is right past the first page; SCHOOL/SYSTEM split the newest page.
@@ -96,7 +98,9 @@ export function InboxList({ portal, workspace, onOpen, title, onCompose }: Inbox
           {items.map((item) => <InboxItem key={item.id} item={item} onOpen={onOpen} />)}
         </List>
       ) : (
-        <ErgEmptyState title={EMPTY_LABEL[filter] ?? "Chưa có thông báo."} />
+        EMPTY_LABEL[filter]
+          ? <ErgEmptyState title={EMPTY_LABEL[filter]} />
+          : <ErgEmptyState title="Chưa có thông báo." description="Thông báo gửi đến bạn sẽ hiện ở đây." action={emptyAction} />
       )}
     </Box>
   );

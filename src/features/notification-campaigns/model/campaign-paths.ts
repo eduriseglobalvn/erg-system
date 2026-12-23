@@ -8,8 +8,11 @@ const base = (kind: ComposePortalKind, path: string) => (kind === "admin" ? admi
 export const notificationComposePath = (kind: ComposePortalKind, campaignId?: string) =>
   base(kind, campaignId ? `/notifications/compose/${encodeURIComponent(campaignId)}` : "/notifications/compose");
 
+/** The Hộp thư page (its Nhận tab). */
+export const notificationsInboxPath = (kind: ComposePortalKind) => base(kind, "/notifications");
+
 /** Where the sender lands after sending: the admin Đã gửi box, or the teacher Hộp thư. */
-export const notificationsHomePath = (kind: ComposePortalKind) => `${base(kind, "/notifications")}${kind === "admin" ? "?tab=SENT" : ""}`;
+export const notificationsHomePath = (kind: ComposePortalKind) => `${notificationsInboxPath(kind)}${kind === "admin" ? "?tab=SENT" : ""}`;
 
 /** One box of the sender's campaigns on the Hộp thư page (`?tab=`). */
 export const notificationsBoxPath = (kind: ComposePortalKind, box: "SENT" | "SCHEDULED" | "DRAFT") => `${base(kind, "/notifications")}?tab=${box}`;

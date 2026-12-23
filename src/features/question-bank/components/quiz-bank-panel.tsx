@@ -16,7 +16,7 @@ import Typography from "@mui/material/Typography";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
-import { formatDateTimeVi } from "@/domain/formatters/format-date";
+import { formatDateVi, viDateToInput } from "@/domain/formatters/format-date";
 import type {
   QuestionBankLevel,
   QuestionBankSubject,
@@ -39,6 +39,9 @@ export const QUIZ_STATUS_TONE: Record<QuizBankStatus, "success" | "warning" | "n
 const isTeacherQuiz = (quiz: QuizBankItem) => quiz.scopeLabel === "Giáo viên";
 type QuizOwner = "system" | "teacher" | "offCurriculum";
 const ownerOf = (quiz: QuizBankItem): QuizOwner => (quiz.offCurriculum ? "offCurriculum" : isTeacherQuiz(quiz) ? "teacher" : "system");
+
+/** `updatedAt` arrives as a dd/MM/yyyy label (no time); "" when it is not a date ("Mới cập nhật"). */
+export const updatedLabel = (quiz: QuizBankItem) => formatDateVi(viDateToInput(quiz.updatedAt));
 
 const wideOnly = { display: { xs: "none", md: "table-cell" } } as const;
 
@@ -99,7 +102,7 @@ export function QuizBankPanel({
   allQuizzes.forEach((quiz) => { ownerCounts[ownerOf(quiz)] += 1; });
   const quizzes = allQuizzes.filter((quiz) => ownerOf(quiz) === owner);
   // A column where every row reads «—» is noise; it returns once the server sends update times.
-  const showUpdated = isLoading || quizzes.some((quiz) => formatDateTimeVi(quiz.updatedAt));
+  const showUpdated = isLoading || quizzes.some((quiz) => updatedLabel(quiz));
   const columnCount = showUpdated ? 8 : 7;
   return (
     <Stack spacing={2}>
@@ -253,7 +256,7 @@ export function QuizBankPanel({
                   </TableCell>
                   {showUpdated ? (
                     <TableCell sx={{ ...wideOnly, color: t.color.textSecondary, whiteSpace: "nowrap" }}>
-                      {formatDateTimeVi(quiz.updatedAt) || "—"}
+                      {updatedLabel(quiz) || "—"}
                     </TableCell>
                   ) : null}
                   <TableCell align="right">
