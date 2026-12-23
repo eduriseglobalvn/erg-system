@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { noteServerDate } from "@/lib/server-clock";
 import { AssignmentsView, filterAssignments } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import { viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -103,6 +104,17 @@ describe("AssignmentsView", () => {
     const scheduled = make("9", "not_started", { startAt: at(3), dueAt: at(30) });
     render(<AssignmentsView assignments={[scheduled]} copy={viCopy} onOpenAssignment={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Mở lúc 19:00 12/11/2026" })).toBeDisabled();
+  });
+
+  it("lets a test start by the server's clock when the student's device runs slow", () => {
+    const test = make("9", "not_started", { kind: "TEST", startAt: at(0.05), dueAt: at(30) });
+    render(<AssignmentsView assignments={[test]} copy={viCopy} onOpenAssignment={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Mở lúc/ })).toBeDisabled();
+    act(() => noteServerDate(at(0.05)));
+    expect(screen.queryByRole("button", { name: /^Mở lúc/ })).toBeNull();
+    const start = screen.getAllByRole("button").find((button) => button.closest("[class*=MuiButton-contained]"));
+    expect(start).toBeEnabled();
+    act(() => noteServerDate(at(0)));
   });
 
   it("overdue: closed work offers Hỏi thầy cô, not Nộp muộn", () => {
