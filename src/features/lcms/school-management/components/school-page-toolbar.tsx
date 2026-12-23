@@ -22,7 +22,9 @@ export function SchoolPageToolbar({
   title: string;
   unscoped: boolean;
 }) {
-  const { schools, selectedSchool, selectSchool } = useSchoolManagementContext();
+  const { isFetching, schools, selectedSchool, selectSchool } = useSchoolManagementContext();
+  // Green only once the school's data is on screen; while it loads or refreshes the chip says so.
+  const syncTint = isFetching ? ergEnterpriseTokens.statusTint.neutral : ergEnterpriseTokens.statusTint.success;
 
   return (
     <Box
@@ -110,10 +112,9 @@ export function SchoolPageToolbar({
               <Box
                 sx={{
                   alignItems: "center",
-                  bgcolor: ergAlpha(ergEnterpriseTokens.color.success, 0.1),
-                  border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.success, 0.22)}`,
+                  bgcolor: syncTint.bg,
                   borderRadius: "9999px",
-                  color: "#15803D",
+                  color: syncTint.color,
                   display: "inline-flex",
                   fontSize: "0.75rem",
                   fontWeight: 600,
@@ -122,8 +123,8 @@ export function SchoolPageToolbar({
                   py: 0.5,
                 }}
               >
-                <CheckCircleRoundedIcon sx={{ fontSize: 15 }} />
-                Dữ liệu đã đồng bộ
+                {isFetching ? null : <CheckCircleRoundedIcon sx={{ fontSize: 15 }} />}
+                {isFetching ? "Đang tải dữ liệu" : "Dữ liệu đã đồng bộ"}
               </Box>
             </>
           ) : null}

@@ -79,7 +79,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
       </Paper>
 
       {/* 4 Apple KPI Cards */}
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", xl: "repeat(4, 1fr)" } }}>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", xl: `repeat(${summary.averageScore === null ? 3 : 4}, 1fr)` } }}>
         <AnalyticsMetricCard
           detail="Đang theo học tại trường"
           icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
@@ -104,14 +104,17 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
           label="Môn học"
           value={summary.subjectCount}
         />
-        <AnalyticsMetricCard
-          detail={summary.averageScore === null ? "Chưa có bài được chấm" : `${summary.scoredStudentCount} học sinh có điểm`}
-          icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
-          iconColor="#B45309"
-          label="Điểm trung bình"
-          value={summary.averageScore === null ? "-" : `${summary.averageScore}%`}
-        />
+        {/* No card without a number: the backend has no school average yet (erg-spring-boot#266), and "chưa có bài được chấm" was wrong for a school full of scores. */}
+        {summary.averageScore === null ? null : (
+          <AnalyticsMetricCard
+            detail={`${summary.scoredStudentCount} học sinh có điểm`}
+            icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
+            iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
+            iconColor="#B45309"
+            label="Điểm trung bình"
+            value={`${summary.averageScore}%`}
+          />
+        )}
       </Box>
 
       {/* Alert Banner */}
