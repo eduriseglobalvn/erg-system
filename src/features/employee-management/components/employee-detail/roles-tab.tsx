@@ -8,11 +8,13 @@ import { can } from "@/features/rbac/lib/can";
 import { assignableRoleValue } from "@/features/rbac/lib/exclusive-roles";
 import SecurityRoundedIcon from "@mui/icons-material/SecurityRounded";
 import Box from "@mui/material/Box";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
   appleDesign,
   AppleStatusBadge,
 } from "@/features/employee-management/components/apple-ui-tokens";
+import { sortRolesByRank } from "@/features/employee-management/lib/employee-display";
 import { getRoleMeta } from "@/platform/auth/permissions/role-display-catalog";
 import { AppleFieldCard } from "@/features/employee-management/components/employee-detail/apple-field-card";
 import type { EmployeeAccount, EmployeeProfile } from "@/features/employee-management/components/employee-detail/types";
@@ -51,7 +53,7 @@ export function EmployeeRolesTab({
     <Box sx={{ display: "grid", gap: 1.75 }}>
       <AppleFieldCard
         icon={<BusinessRoundedIcon fontSize="small" sx={{ color: appleDesign.colors.purpleText }} />}
-        label="Tổ chức / Tenant"
+        label="Tổ chức"
         value={profile?.tenantId || tenantId}
       />
 
@@ -80,7 +82,7 @@ export function EmployeeRolesTab({
       </Box>
 
       {account?.roles?.length ? (
-        account.roles.map((role) => {
+        sortRolesByRank(account.roles).map((role) => {
           const meta = getRoleMeta(role);
           return (
             <Box
@@ -95,23 +97,12 @@ export function EmployeeRolesTab({
             >
               <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mb: 1 }}>
                 <AppleStatusBadge label={meta.category} tone={meta.badgeTone} />
-                <Typography sx={{ color: appleDesign.colors.textPrimary, fontSize: "0.875rem", fontWeight: 600 }}>
-                  {meta.label}
-                </Typography>
-                <Typography
-                  sx={{
-                    bgcolor: "rgba(0, 0, 0, 0.04)",
-                    borderRadius: "4px",
-                    color: appleDesign.colors.textSecondary,
-                    fontFamily: '"SF Mono", "JetBrains Mono", Menlo, Consolas, monospace',
-                    fontSize: "0.72rem",
-                    fontWeight: 600,
-                    px: 0.65,
-                    py: 0.15,
-                  }}
-                >
-                  {role}
-                </Typography>
+                {/* Mã quyền chỉ cần khi đối chiếu kỹ thuật nên nằm trong tooltip. */}
+                <Tooltip title={`Mã quyền: ${role}`}>
+                  <Typography sx={{ color: appleDesign.colors.textPrimary, fontSize: "0.875rem", fontWeight: 600 }}>
+                    {meta.label}
+                  </Typography>
+                </Tooltip>
               </Box>
 
               <Typography sx={{ color: appleDesign.colors.textSecondary, fontSize: "0.78rem", lineHeight: 1.45, mb: 1.25 }}>
@@ -175,7 +166,7 @@ export function EmployeeRolesTab({
         <SecurityRoundedIcon sx={{ color: appleDesign.colors.blue, fontSize: 20, mt: 0.2 }} />
         <Box>
           <Typography sx={{ color: appleDesign.colors.blue, fontSize: "0.8rem", fontWeight: 600 }}>
-            Kiểm soát quyền & Quản trị Scope
+            Mọi thay đổi quyền đều được ghi lại
           </Typography>
           <Typography
             variant="caption"
@@ -186,7 +177,7 @@ export function EmployeeRolesTab({
               mt: 0.25,
             }}
           >
-            Quyền hạn scoped được áp dụng theo authz version. Mọi thao tác gán hoặc hủy quyền đều được kiểm toán tự động.
+            Thao tác gán hoặc huỷ quyền được ghi vào nhật ký hệ thống.
           </Typography>
         </Box>
       </Box>
