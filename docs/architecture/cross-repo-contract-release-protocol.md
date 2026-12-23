@@ -10,7 +10,6 @@ This document defines ownership and the release handshake between the ERG reposi
 |---|---|---|
 | `D:/ERG/erg-spring` | Backend behavior, persistence, authorization, REST OpenAPI publication, GraphQL schema publication | Frontend feature implementations or generated frontend transport types |
 | `D:/ERG/erg-system` | Operational LMS, LCMS, CRM and ELEARNING portals; vendored backend contracts; generated transport types; endpoint/query/cache policy | Backend contract source or public CMS pages |
-| `D:/ERG/elearning` | Frozen secondary/legacy frontend after the `ERG-066` duplicate-source audit | New canonical copies of operational features from `erg-system` |
 | `D:/ERG/erg` | Public CMS, forum, editorial and marketing application | Operational portal feature ownership or hand-copied backend DTOs |
 
 The `ERG-066` inventory and `docs/architecture/frontend-repository-ownership.md` are the authority for frontend ownership. Do not copy modules between repositories. Fix a shared contract at its canonical publisher and consume it through a package or pinned artifact.
@@ -85,8 +84,8 @@ Both sides update the same canonical task row in `D:/ERG/TASK/ERG_Task_Managemen
 ## Drift prevention
 
 - Run `bun run governance:check` from `erg-system` to verify repository rule files and expected contract artifacts.
-- Run `bun run repository-drift:check` to verify canonical frontend ownership and frozen legacy scopes.
+- Run `bun run repository-drift:check` to verify that the public website (`erg`) holds no operational portal code.
 - Keep backend checksum gates and compatibility checks required in CI.
 - Keep FE vendored locks and generated-type checks required in CI.
-- Never resolve drift by copying feature source between `erg-system`, `elearning`, and `erg`.
+- Never resolve drift by copying feature source between `erg-system` and `erg`.
 - Never let mocks become the implicit production contract; production fallbacks require an explicit task and environment gate.
