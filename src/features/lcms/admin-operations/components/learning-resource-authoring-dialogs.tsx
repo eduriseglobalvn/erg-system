@@ -40,7 +40,7 @@ type Props = {
   setDeleteTarget: Dispatch<SetStateAction<TaxonomyDeleteTarget | null>>;
   setEditingLocalContent: Dispatch<SetStateAction<LocalContentEditTarget>>;
   setLocalContentItems: Dispatch<SetStateAction<LocalContentItem[]>>;
-  setSelectedSubjectId: Dispatch<SetStateAction<string>>;
+  setSelectedSubjectId: (subjectId: string) => void;
   setSelectedNodeId: Dispatch<SetStateAction<string>>;
   updateLocalContentItem: (itemId: string, patch: Partial<LocalContentItem>) => void;
 };

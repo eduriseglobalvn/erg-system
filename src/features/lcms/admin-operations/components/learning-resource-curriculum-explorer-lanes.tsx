@@ -23,7 +23,7 @@ export function TopicContentLanes({
   const lanes: Array<{ kind: CurriculumContentKind; title: string; description: string; action: string }> = [
     { kind: "lecture", title: "Bài giảng", description: "Google Slides hoặc PPTX dùng trên LMS.", action: "Thêm bài giảng" },
     { kind: "resource", title: "Tài liệu", description: "PDF, Drive, Video, Audio hoặc file tham khảo.", action: "Gắn tài liệu" },
-    { kind: "exercise", title: "Bài tập từ Quiz bank", description: "Train/Test quiz lấy từ ngân hàng bài tập.", action: "Gắn bài tập từ Quiz bank" },
+    { kind: "exercise", title: "Bài tập có sẵn", description: "Bài luyện tập hoặc kiểm tra đã soạn.", action: "Gắn bài tập" },
   ];
 
   return (

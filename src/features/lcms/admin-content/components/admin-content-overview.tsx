@@ -20,10 +20,10 @@ const ICONS: Record<AdminContentSectionKey, typeof FolderRoundedIcon> = {
 };
 
 const DESCRIPTIONS: Record<AdminContentSectionKey, string> = {
-  structure: "Quản lý môn học, module, chủ đề, phân phối chương trình và vị trí nội dung hiển thị trên LMS.",
-  resources: "Taxonomy, tài liệu, metadata và trạng thái xuất bản dùng chung cho các lớp học.",
-  "quiz-bank": "Quản lý các gói bài tập để giáo viên giao và theo dõi trong Teacher Workspace.",
-  "quiz-editor": "Soạn, nhập và quản lý câu hỏi theo chủ đề; bốc ngẫu nhiên và tạo gói bài tập.",
+  structure: "Môn học, module, chủ đề, bài học và khung chương trình của từng module.",
+  resources: "Tài liệu và bài giảng dùng chung cho các lớp học.",
+  "quiz-bank": "Các bài luyện tập và kiểm tra để giáo viên giao cho lớp.",
+  "quiz-editor": "Soạn và nhập câu hỏi theo chủ đề, rồi tạo bài tập từ các câu đã chọn.",
 };
 
 export function AdminContentOverview() {
@@ -36,7 +36,7 @@ export function AdminContentOverview() {
           Nội dung
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.75, maxWidth: 720 }}>
-          Một nơi cho toàn bộ học liệu và công cụ authoring của ERG. Quyền truy cập vẫn được kiểm tra ở backend.
+          Chương trình học, tài liệu và bài tập dùng chung cho mọi trường.
         </Typography>
       </Box>
 

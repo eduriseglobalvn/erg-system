@@ -185,7 +185,7 @@ async function submitLecture(input: SubmissionInput) {
 }
 
 async function submitExercises(input: SubmissionInput) {
-  if (!input.selectedExerciseIds.length) throw new Error("Vui lòng chọn ít nhất một bài tập từ Quiz bank.");
+  if (!input.selectedExerciseIds.length) throw new Error("Vui lòng chọn ít nhất một bài tập.");
 
   const { subjectId, targetTopicId } = await resolveTargetTopicAndLevel(input);
 
@@ -204,7 +204,7 @@ async function submitExercises(input: SubmissionInput) {
     questionCount: item.questionCount,
     durationMinutes: item.durationMinutes,
     sourceQuizId: item.sourceQuizId ?? item.id,
-    sourceLabel: item.sourceLabel ?? "Quiz bank",
+    sourceLabel: item.sourceLabel ?? "Bài tập",
     quizKind: item.quizKind,
     scopeLabel: item.scopeLabel,
     status: input.status,
