@@ -71,12 +71,12 @@ const adminGuide: HelpGuide = {
     },
     {
       id: "noi-dung",
-      title: "Nội dung: môn học, câu hỏi và bài tập",
+      title: "Nội dung: môn học và bài tập",
       intro: "Mục «Nội dung» là nơi soạn mọi thứ giáo viên sẽ giao cho lớp.",
       steps: [
-        { text: "«Nội dung» → «Cấu trúc môn học»: tổ chức môn học, cấp độ, chủ đề và khung chương trình. Các lớp dùng chung cấu trúc này." },
-        { text: "«Nội dung» → «Ngân hàng câu hỏi»: soạn hoặc nhập câu hỏi theo chủ đề, rồi tạo bài tập từ các câu đã chọn." },
-        { text: "«Nội dung» → «Ngân hàng bài tập»: các bài luyện tập và kiểm tra đã đóng gói. Giáo viên lấy bài ở đây để giao cho lớp.", note: "Sửa cấu trúc môn học trước, rồi mới soạn câu hỏi: câu hỏi gắn vào chủ đề." },
+        { text: "«Nội dung» → «Cấu trúc môn học»: tổ chức môn học, module, chủ đề, bài học và khung chương trình. Các lớp dùng chung cấu trúc này." },
+        { text: "«Nội dung» → «Bài tập»: danh sách bài luyện tập và kiểm tra để giáo viên giao cho lớp. Nhấn «Tạo bài tập» để thêm bài mới.", note: "Sửa cấu trúc môn học trước: bài tập trong chương trình gắn vào chủ đề." },
+        { text: "Mở một bài để xem thuộc tính và câu hỏi của bài. Dùng «Thêm câu hỏi» để soạn từng câu, hoặc «Nhập từ Excel» để nhập nhiều câu một lần." },
       ],
     },
     {

@@ -43,7 +43,7 @@ describe("help guide entry points", () => {
     const text = JSON.stringify(adminGuide);
     const labels = flattenMenuItems(ADMIN_MENU_GROUPS).map((item) => item.label).filter((label) => label !== "Hướng dẫn");
     expect(labels.filter((label) => !text.includes(`«${label}»`))).toEqual([]);
-    for (const gone of ["«Chuẩn đầu ra»", "«Kiểm tra & câu hỏi»", "«Nhật ký hoạt động»", "«Người học»", "«Tích hợp»"]) expect(text).not.toContain(gone);
+    for (const gone of ["«Chuẩn đầu ra»", "«Kiểm tra & câu hỏi»", "«Nhật ký hoạt động»", "«Người học»", "«Tích hợp»", "«Ngân hàng bài tập»", "«Ngân hàng câu hỏi»"]) expect(text).not.toContain(gone);
   });
 
   it("the student sidebar shows «Hướng dẫn» and opens the guide", () => {
