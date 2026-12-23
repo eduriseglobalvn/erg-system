@@ -689,7 +689,7 @@ export type ElearningStudentClassLeaderboardQuery = { readonly elearning: { read
 export type ElearningLeaderboardClassesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ElearningLeaderboardClassesQuery = { readonly elearning: { readonly leaderboardClasses: ReadonlyArray<{ readonly id: string, readonly name: string | null, readonly leaderboardEnabled: boolean, readonly grade: string | null, readonly academicYear: string | null }> } };
+export type ElearningLeaderboardClassesQuery = { readonly elearning: { readonly leaderboardClasses: ReadonlyArray<{ readonly id: string, readonly name: string | null, readonly leaderboardEnabled: boolean, readonly grade: string | null, readonly academicYear: string | null, readonly schoolName: string | null }> } };
 
 export type ElearningClassLeaderboardQueryVariables = Exact<{
   input: ClassLeaderboardInput;
@@ -777,7 +777,7 @@ export type ElearningSetMyLeaderboardHiddenMutation = { readonly setMyLeaderboar
 export type ElearningDiscussionModerationClassesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ElearningDiscussionModerationClassesQuery = { readonly elearning: { readonly discussionModerationClasses: ReadonlyArray<{ readonly id: string, readonly name: string | null }> } };
+export type ElearningDiscussionModerationClassesQuery = { readonly elearning: { readonly discussionModerationClasses: ReadonlyArray<{ readonly id: string, readonly name: string | null, readonly schoolName: string | null }> } };
 
 export type ElearningDiscussionModerationFeedQueryVariables = Exact<{
   input: StudentDiscussionModerationFeedInput;
