@@ -7,6 +7,7 @@ import {
   DeviceIcon,
   parseDeviceString,
 } from "@/features/employee-management/components/apple-ui-tokens";
+import { describePortal } from "@/features/employee-management/lib/access-log-display";
 import type { EmployeeSessions } from "@/features/employee-management/components/employee-detail/types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -96,7 +97,7 @@ export function EmployeeSessionsTab({
                       ·
                     </Typography>
                     <Typography variant="caption" sx={{ color: appleDesign.colors.textSecondary, fontWeight: 550 }}>
-                      {session.portal}
+                      {describePortal(session.portal) || "Không rõ cổng"}
                     </Typography>
                   </Box>
                 </Box>
@@ -134,7 +135,7 @@ export function EmployeeSessionsTab({
         })
       ) : (
         <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-          Không có session.
+          Chưa có phiên đăng nhập nào.
         </Typography>
       )}
     </Box>

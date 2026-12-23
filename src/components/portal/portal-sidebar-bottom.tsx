@@ -41,6 +41,7 @@ import {
   NAV_RAISED_RADIUS,
   NAV_TILE_SIZE,
 } from "./portal-sidebar-styles";
+import { SEARCH_SHORTCUT_LABEL } from "./portal-sidebar-utils";
 import { notificationPortalFromPath, usePortalNotifications } from "./use-portal-notifications";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { useMyAvatarUrl } from "@/platform/auth/hooks/use-my-avatar";
@@ -109,7 +110,7 @@ export function SidebarBottom({
     <Box className="erg-nav-bottom" sx={{ display: "flex", flexDirection: "column", gap: 1, mt: "auto", p: `8px ${NAV_PADDING}px ${NAV_PADDING}px`, alignItems: collapsed ? "center" : "stretch", position: "relative" }}>
       {collapsed ? null : <NoelWish />}
       {collapsed ? (
-        <Tooltip placement="right" title="Tìm kiếm (⌘K)">
+        <Tooltip placement="right" title={`Tìm kiếm (${SEARCH_SHORTCUT_LABEL})`}>
           <IconButton aria-label="Tìm kiếm" onClick={handleSearchClick} sx={{ borderRadius: NAV_ITEM_RADIUS, height: 44, width: 44, "&:hover": { bgcolor: NAV_HOVER_BG, color: NAV_PRIMARY } }}>
             <SearchRoundedIcon sx={{ fontSize: NAV_ICON_SIZE }} />
           </IconButton>
@@ -133,7 +134,7 @@ export function SidebarBottom({
         >
           <SearchRoundedIcon sx={{ fontSize: NAV_ICON_SIZE }} />
           <Typography component="span" sx={{ color: "inherit", flex: 1, fontSize: NAV_FS.label, textAlign: "left" }}>Tìm kiếm...</Typography>
-          <Typography component="span" sx={{ border: `1px solid ${NAV_BORDER}`, borderRadius: "6px", color: "text.secondary", fontSize: NAV_FS.caption, px: "6px" }}>⌘K</Typography>
+          <Typography component="span" sx={{ border: `1px solid ${NAV_BORDER}`, borderRadius: "6px", color: "text.secondary", fontSize: NAV_FS.caption, px: "6px" }}>{SEARCH_SHORTCUT_LABEL}</Typography>
         </ButtonBase>
       )}
 

@@ -4,7 +4,7 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { AppleAvatar } from "@/features/employee-management/components/apple-ui-tokens";
 import { EmployeeStatusChip } from "@/features/employee-management/components/employee-list/employee-cells";
-import { employeeRoleLabel } from "@/features/employee-management/lib/employee-display";
+import { employeeRoleLabel, sortRolesByRank } from "@/features/employee-management/lib/employee-display";
 import type { EmployeeItem } from "@/features/employee-management/types/employee-management";
 
 /** Hai dòng mỗi nhân sự: tên + trạng thái / email · vai trò. */
@@ -33,7 +33,7 @@ export function EmployeeMobileList({
               <EmployeeStatusChip status={employee.status} />
             </Box>
             <Typography color="text.secondary" noWrap variant="caption">
-              {[employee.email, employee.roles[0] ? employeeRoleLabel(employee.roles[0]) : ""].filter(Boolean).join(" · ")}
+              {[employee.email, employee.roles.length ? employeeRoleLabel(sortRolesByRank(employee.roles)[0]) : ""].filter(Boolean).join(" · ")}
             </Typography>
           </Box>
           <IconButton aria-label={`Thao tác cho ${employee.fullName}`} onClick={(event) => onOpenMenu(event, employee)} size="small">

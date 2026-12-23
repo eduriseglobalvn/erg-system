@@ -6,6 +6,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import visuallyHidden from "@mui/utils/visuallyHidden";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import {
   EmployeeIdentity,
@@ -42,7 +43,8 @@ export function EmployeeTable({
           <TableCell>Trạng thái</TableCell>
           <TableCell>Đăng nhập cuối</TableCell>
           <TableCell align="right" sx={{ width: 56 }}>
-            <Box component="span" sx={{ clipPath: "inset(50%)", position: "absolute" }}>Thao tác</Box>
+            {/* Chỉ clip-path thì chữ vẫn chiếm bề rộng và đẩy bảng tràn ngang. */}
+            <Box component="span" sx={visuallyHidden}>Thao tác</Box>
           </TableCell>
         </TableRow>
       </TableHead>

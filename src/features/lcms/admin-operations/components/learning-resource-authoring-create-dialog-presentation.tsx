@@ -6,6 +6,7 @@ import { ErgTextField } from "@/components/erg-mui";
 import type { StudioNode, StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
 import type { TaxonomyRole } from "@/features/lcms/admin-operations/components/learning-resource-authoring-icons";
 import type { ContentDialogOptionId, ExerciseLibraryItem } from "@/features/lcms/admin-operations/utils/learning-resource-content-dialog";
+import { viCopy } from "@/features/question-bank/components/question-bank-copy";
 import { cn } from "@/lib/utils";
 import { RESOURCE_BLUE, RESOURCE_BLUE_BORDER, RESOURCE_BLUE_SOFT, RESOURCE_BORDER, RESOURCE_RED, RESOURCE_RED_BORDER, RESOURCE_RED_SOFT, type ResolvedTaxonomyMode } from "./learning-resource-authoring-create-dialog-config";
 import { getOptionMeta, getTaxonomyMeta } from "./learning-resource-authoring-create-dialog-model";
@@ -134,7 +135,8 @@ export function getContextBreadcrumbText({
     } else if (selectedNode?.label && selectedNode?.sourceKind !== "category") {
       parts.push(selectedNode.label);
     } else if (contextLabel) {
-      parts.push(contextLabel);
+      // contextLabel is "Môn / Module / Chủ đề"; the subject is already the first part.
+      parts.push(...contextLabel.split(" / ").filter((part, index) => index > 0 || part !== subjectName));
     }
   }
 
@@ -234,9 +236,9 @@ export function ExerciseOptionCard({ item, selected, onToggle }: { item: Exercis
         <input type="checkbox" readOnly checked={selected} className="mt-1 h-4 w-4 shrink-0 accent-[#F35C6B]" />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#637381]">
-        <span className="rounded-md bg-[#F4F6F8] px-2 py-1">{item.quizKind === "test" ? "Test" : "Train"}</span>
+        <span className="rounded-md bg-[#F4F6F8] px-2 py-1">{viCopy.quizKind[item.quizKind ?? "train"]}</span>
         <span>{item.questionCount} câu</span>
-        <span>{item.durationMinutes} phút</span>
+        <span>{item.durationLabel || `${item.durationMinutes} phút`}</span>
         {item.scopeLabel ? <span>{item.scopeLabel}</span> : null}
       </div>
     </button>

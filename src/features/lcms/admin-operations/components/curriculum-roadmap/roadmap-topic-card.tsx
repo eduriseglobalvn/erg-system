@@ -89,7 +89,7 @@ export function RoadmapTopicCard({
           <Tooltip title="Thêm bài học mới vào chủ đề này">
             <Button
               size="small"
-              variant="contained"
+              variant="outlined"
               startIcon={<Add sx={{ fontSize: 14 }} />}
               onClick={() => actions.onCreateLesson(targetFolder)}
               sx={{
@@ -98,11 +98,7 @@ export function RoadmapTopicCard({
                 py: 0.35,
                 px: 1.25,
                 textTransform: "none",
-                bgcolor: "#0071E3",
-                color: "#FFFFFF",
                 borderRadius: 1.25,
-                boxShadow: "none",
-                "&:hover": { bgcolor: "#0058B0" },
               }}
             >
               Bài học

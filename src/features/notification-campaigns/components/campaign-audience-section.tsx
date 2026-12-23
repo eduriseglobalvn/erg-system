@@ -29,7 +29,8 @@ export function CampaignAudienceSection({ draft, estimate, kind, onChange }: Pro
       <AudienceScopeSelectors draft={draft} kind={kind} onChange={onChange} />
       {draft.scope === "TENANT" ? null : (
         <>
-          <Typography component="h3" variant="subtitle2">Thêm từng người</Typography>
+          {/* With the "Từng người" chip this block is the whole audience; with any other scope it adds people on top. */}
+          <Typography component="h3" variant="subtitle2">{draft.scope === "PEOPLE" ? "Chọn người nhận" : "Thêm người nhận lẻ (ngoài phạm vi trên)"}</Typography>
           <PeoplePicker draft={draft} onChange={onChange} />
           <PickedPeopleSummary draft={draft} onChange={onChange} onOpenSheet={() => setSheetOpen(true)} />
         </>
