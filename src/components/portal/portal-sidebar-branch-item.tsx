@@ -30,6 +30,7 @@ export function SidebarBranchItem({ item, currentPath, onNavigate }: SidebarBran
       <Box>
         <ListItemButton
           aria-controls={disclosureId}
+          aria-current={parentActive ? "page" : undefined}
           aria-expanded={isExpanded}
           disableRipple
           onClick={() => setManualOpen(!isExpanded)}

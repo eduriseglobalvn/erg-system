@@ -7,6 +7,9 @@ export function normalizedLabel(label: string) {
     .toLowerCase();
 }
 
+/** Hint beside the search box: ⌘K on Apple devices, Ctrl K elsewhere. */
+export const SEARCH_SHORTCUT_LABEL = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+
 export function isReportMenu(label: string) {
   return normalizedLabel(label).includes("bao cao");
 }
