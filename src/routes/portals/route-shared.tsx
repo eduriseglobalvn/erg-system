@@ -131,11 +131,11 @@ export function stripPath(pathname: string) {
   return pathname.replace(/^\/+/, "").replace(/\/+$/, "");
 }
 
-export function ProfileBody() {
+export function ProfileBody({ embedded }: { embedded?: boolean }) {
   return (
     <AuthenticatedAccountGate>
       <Suspense fallback={<RoutePendingSkeleton />}>
-        <ProfilePage />
+        <ProfilePage embedded={embedded} />
       </Suspense>
     </AuthenticatedAccountGate>
   );

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { AmsQrCode } from "@/features/ams/labels/ams-qr-code";
-import { badGroups, GROUP_LIMITS, MODES, rankGroups, type HostRoom, type RoomClimber } from "@/features/games/teacher/host/host-room";
+import { badGroups, GROUP_LIMITS, groupWord, rankGroups, type HostRoom, type RoomClimber } from "@/features/games/teacher/host/host-room";
 import { alertColor, bigText, glassButtonSx, glassLine, glassRowSx } from "@/features/games/teacher/host/host-styles";
 import { BigTitle, GlassPanel, GroupDot, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
 
@@ -36,7 +36,7 @@ export function HostLobby({ game, room, joinUrl, settings, onShuffle, onMove, on
   const [moving, setMoving] = useState<{ climber: RoomClimber; anchor: HTMLElement } | null>(null);
   const groups = rankGroups(mode, climbers).sort((a, b) => a.no - b.no);
   const bad = badGroups(mode, climbers);
-  const word = MODES[mode].group;
+  const word = groupWord(room);
   const problem = climbers.length === 0 ? "Chưa có bạn nào vào phòng." : bad.length > 0 ? `${word} ${bad.join(", ")} chưa đúng số người (${mode === "SOLO" ? "" : GROUP_LIMITS[mode].join("–")} bạn).` : null;
   const copyLink = () => {
     navigator.clipboard.writeText(joinUrl).then(() => toast.success("Đã chép link vào phòng"), () => toast.error("Chưa chép được, hãy chép tay link trên màn hình"));

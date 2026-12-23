@@ -55,21 +55,23 @@ export const HAND_IN_EXP_MAX = 20;
 export const PRACTICE_EXP_PER_DAY = 10;
 /** Perfect hand-ins that cover {@code exp}. */
 export const handInsToNext = (exp: number) => Math.max(1, Math.ceil(exp / HAND_IN_EXP_MAX));
-/** PetEngine: below this the PET is hungry; 0% for this many days and it leaves. */
+/** PetEngine: below this the PET is hungry; 0% for this many days and it sleeps until the next hand-in, which wakes it at WAKE_FULLNESS. */
 export const HUNGRY_BELOW = 30;
-export const LEAVE_AFTER_DAYS = 3;
+export const SLEEP_AFTER_DAYS = 3;
+export const WAKE_FULLNESS = 50;
 
 export const speciesName = (key: string | null | undefined) => PET_SPECIES.find((s) => s.key === key)?.name ?? "PET";
 export const petName = (pet: { name?: string | null; species?: string | null }) => pet.name || speciesName(pet.species);
 /** "1.040" */
 export const viNumber = (value: number) => value.toLocaleString("vi-VN");
 
-export type PetMood = "sad" | "hungry" | "sleepy" | "happy";
+export type PetMood = "asleep" | "sad" | "hungry" | "sleepy" | "happy";
 
-export const MOOD_LABELS: Record<PetMood, string> = { sad: "Đang buồn", hungry: "Đang đói", sleepy: "Đang ngủ", happy: "Đang vui" };
+export const MOOD_LABELS: Record<PetMood, string> = { asleep: "Đang ngủ đông", sad: "Đang buồn", hungry: "Đang đói", sleepy: "Đang ngủ", happy: "Đang vui" };
 
-/** Sad (a missed assignment) wins, then hungry, then asleep 21:30-06:00 local time. */
-export function petMood(pet: Pick<StudentPet, "sad" | "fullness">, now: Date = new Date()): PetMood {
+/** The long sleep of a starved PET wins, then sad (a missed assignment), then hungry, then the night's sleep 21:30-06:00 local time. */
+export function petMood(pet: Pick<StudentPet, "sad" | "fullness"> & { hungryDays?: number }, now: Date = new Date()): PetMood {
+  if ((pet.hungryDays ?? 0) >= SLEEP_AFTER_DAYS) return "asleep";
   if (pet.sad) return "sad";
   if (pet.fullness < HUNGRY_BELOW) return "hungry";
   const minutes = now.getHours() * 60 + now.getMinutes();
@@ -77,11 +79,12 @@ export function petMood(pet: Pick<StudentPet, "sad" | "fullness">, now: Date = n
 }
 
 /** What the PET does when nothing else is going on. */
-export const moodMotion = (mood: PetMood): PetMotion => (mood === "sleepy" ? "sleep" : mood === "sad" ? "sad" : "idle");
+export const moodMotion = (mood: PetMood): PetMotion => (mood === "sleepy" || mood === "asleep" ? "sleep" : mood === "sad" ? "sad" : "idle");
 
 /** One line the PET says in the care panel. */
 export function petLine(mood: PetMood): string {
   switch (mood) {
+    case "asleep": return "Mình ngủ đông vì đói lâu quá. Nộp 1 bài là mình thức dậy.";
     case "sad": return "Mình buồn vì có bài bị bỏ. Nộp bài tiếp theo là mình vui lại.";
     case "hungry": return "Mình đói rồi, cho mình 1 hạt nhé.";
     case "sleepy": return "Khuya rồi, mình ngủ đây. Mai học tiếp nhé.";
@@ -176,6 +179,18 @@ const leftSeenKey = (accountId: string) => `erg.student-pet.left-seen.${accountI
 export const leftSeen = (accountId: string, at: string) => getPersistedJsonValue<string | null>(leftSeenKey(accountId), null) === at;
 
 export const markLeftSeen = (accountId: string, at: string) => setPersistedJsonValue(leftSeenKey(accountId), at);
+
+const roamKey = (accountId: string) => `erg.student-pet.roam-off.${accountId}`;
+/** The PET wanders by itself unless the student turned it off. */
+export const roamOn = (accountId: string) => !getPersistedJsonValue<boolean>(roamKey(accountId), false);
+export const setRoamOn = (accountId: string, on: boolean) => setPersistedJsonValue(roamKey(accountId), !on);
+/** PetEngine stage from which the PET runs around. */
+export const ROAM_FROM_STAGE = 2;
+
+const giftSeenKey = (accountId: string) => `erg.student-pet.gift-seen.${accountId}`;
+/** The comeback gift dialog shows once per gift (keyed by its time). */
+export const giftSeen = (accountId: string, at: string) => getPersistedJsonValue<string | null>(giftSeenKey(accountId), null) === at;
+export const markGiftSeen = (accountId: string, at: string) => setPersistedJsonValue(giftSeenKey(accountId), at);
 
 export type WearSlot = "hat" | "face" | "neck" | "body";
 export const SLOT_LABELS: Record<WearSlot, string> = { hat: "Mũ", face: "Kính", neck: "Cổ", body: "Áo" };

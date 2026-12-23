@@ -30,6 +30,14 @@ describe("device sessions card", () => {
     ]);
   });
 
+  it("shortens a raw User-Agent to browser and system, and keeps a name the device gave itself", () => {
+    const names = groupDevices([
+      session({ sessionId: "a", deviceId: "pc", deviceName: "Win32 - Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" }),
+      session({ sessionId: "b", deviceId: "phone", deviceName: "iPhone" }),
+    ]).map((device) => device.name);
+    expect(names.sort()).toEqual(["Chrome · Windows", "iPhone"]);
+  });
+
   it("signs out one device, or every device but this one", async () => {
     mocks.apiRequest.mockImplementation((path: unknown) =>
       String(path).endsWith("/users/me/sessions")
