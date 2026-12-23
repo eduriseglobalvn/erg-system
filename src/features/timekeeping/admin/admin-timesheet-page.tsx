@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
@@ -12,6 +13,7 @@ import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useAdminTimesheet, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { dayMonth, monthLabel, shiftPeriod } from "../components/my-timesheet/timesheet-summary";
 import { periodOf } from "../components/punch/punch-format";
@@ -37,6 +39,7 @@ function periodRange(period: string) {
 /** A02: monthly sheet of a school with stage stepper, lock/reopen and payroll export. School and month live in `?schoolId=&period=`. */
 export function AdminTimesheetPage() {
   const { search, update } = useAdminSearch("/employees/timesheet");
+  const navigate = useNavigate();
   const schools = useTimekeepingSchools();
   const currentPeriod = periodOf(new Date());
   const period = search.period && PERIOD_PATTERN.test(search.period) ? search.period : currentPeriod;
@@ -115,6 +118,7 @@ export function AdminTimesheetPage() {
               rowsPerPageOptions={[25, 50, 100]}
             />
           }
+          onOpenDay={(date) => void navigate({ href: adminPath(`/employees/timekeeping?schoolId=${encodeURIComponent(schoolId)}&date=${date}`) })}
           period={period}
           rows={rows}
         />
