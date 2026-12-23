@@ -49,9 +49,9 @@ function Warmth({ warmth, need }: { warmth: number; need: number }) {
 }
 
 /** One place of "Ô trứng" or "Ô nuôi": picture, chip, one line, its actions. */
-function Place({ art, chip, text, children }: { art?: ReactNode; chip?: ReactNode; text: string; children?: ReactNode }) {
+function Place({ art, chip, text, active = false, children }: { art?: ReactNode; chip?: ReactNode; text: string; active?: boolean; children?: ReactNode }) {
   return (
-    <Stack spacing={0.75} sx={{ ...card, alignItems: "center", justifyContent: art ? undefined : "center", textAlign: "center", minHeight: 148, ...(art ? null : { borderStyle: "dashed", bgcolor: "background.default" }) }}>
+    <Stack spacing={0.75} sx={{ ...card, ...(active ? { borderColor: "primary.main", bgcolor: "action.selected" } : null), alignItems: "center", justifyContent: art ? undefined : "center", textAlign: "center", minHeight: 148, ...(art ? null : { borderStyle: "dashed", bgcolor: "background.default" }) }}>
       {art}
       {chip}
       <Typography variant="body2" color="text.secondary">{text}</Typography>
@@ -130,20 +130,23 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   return (
     <Stack spacing={2.5}>
       <Stack spacing={1}>
-        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Trứng nở nhờ câu làm đúng, không nhờ thời gian chờ."} />
+        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đầy thì tự chuyển sang quả kế tiếp. Câu làm đúng không bị mất."} />
+        {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank} câu đúng. Mua trứng là được cộng ngay.</Typography> : null}
         <Box sx={cardGrid}>
-          {pet.hatched ? null : <Place art={<EggFigure egg={eggArt(pet)} size={72} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth} / ${pet.hatchWarmth} câu đúng`}><Warmth warmth={pet.warmth} need={pet.hatchWarmth} /></Place>}
+          {pet.hatched ? null : <Place active art={<EggFigure egg={eggArt(pet)} size={72} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth} / ${pet.hatchWarmth} câu đúng`}><Warmth warmth={pet.warmth} need={pet.hatchWarmth} /></Place>}
           {pet.eggs.map((egg) => {
             const ready = egg.warmth >= egg.need;
+            const active = pet.hatched && egg.incubating && !ready;
             return (
-              <Place key={egg.id} art={<EggFigure egg={`${egg.element}_${egg.rarity}`} size={72} />} chip={<TierChip tier={eggTier(egg.rarity)} />}
-                text={ready ? "Đủ câu đúng, sắp nở" : `${egg.incubating ? "Đang ấp" : "Chưa ấp"} · ${egg.warmth} / ${egg.need} câu đúng`}>
+              <Place key={egg.id} active={active} art={<EggFigure egg={`${egg.element}_${egg.rarity}`} size={72} />} chip={<TierChip tier={eggTier(egg.rarity)} />}
+                text={ready ? (resting ? "Đã đủ câu, chờ ô nuôi trống" : "Đã đủ câu, mở được rồi") : `${active ? "Đang ấp" : egg.warmth > 0 ? "Tạm dừng" : "Chờ ấp"} · ${egg.warmth} / ${egg.need} câu đúng`}>
                 <Warmth warmth={egg.warmth} need={egg.need} />
                 {ready ? (
-                  resting ? <Typography variant="body2">Cần một ô nuôi trống để mở.</Typography> : <Button variant="outlined" size="small" disabled={busy} onClick={() => setOpening(egg)}>Mở trứng</Button>
-                ) : egg.incubating ? null : pet.hatched ? (
-                  <Button variant="outlined" size="small" disabled={busy} onClick={() => incubate.mutate(egg.id)}>Bắt đầu ấp</Button>
-                ) : <Typography variant="body2">Ấp được khi quả đang ấp nở xong.</Typography>}
+                  resting ? <Button variant="text" size="small" color="error" disabled={busy} onClick={() => setReleasing(true)}>Thả PET đang nghỉ để mở</Button>
+                    : <Button variant="outlined" size="small" disabled={busy} onClick={() => setOpening(egg)}>Mở trứng</Button>
+                ) : active ? null : pet.hatched ? (
+                  <Button variant="outlined" size="small" disabled={busy} onClick={() => incubate.mutate(egg.id)}>Ấp quả này trước</Button>
+                ) : <Typography variant="body2">Tự ấp khi quả đang ấp nở xong.</Typography>}
               </Place>
             );
           })}
@@ -197,6 +200,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
             {confirm.key === EGG_OFFERS.random.key ? <><EggFigure egg="random" size={112} /><Odds /></> : null}
             <Line label="Ví sau khi mua" value={after} />
             <Line label="Ô trứng sau khi mua" value={`${held + 1} / ${EGG_SLOTS}${held + 1 >= EGG_SLOTS ? " (đầy)" : ""}`} />
+            {resting ? <Typography variant="body2" color="warning.main" sx={{ alignSelf: "stretch" }}>Bạn đã nuôi đủ {PET_PLACES} PET. Trứng đủ câu phải chờ đến khi có ô nuôi trống mới mở được.</Typography> : null}
             <Typography variant="body2" color="text.secondary" sx={{ alignSelf: "stretch" }}>{held + 1 >= EGG_SLOTS ? "Sau lần mua này ô trứng sẽ đầy. " : ""}Không hoàn lại.</Typography>
           </Stack>
         ) : null}
@@ -205,14 +209,15 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
       <ErgDialog open={bought !== null} onClose={() => setBought(null)} maxWidth="xs" fullWidth title={bought ? `Bạn nhận được trứng ${TIER_LABELS[eggTier(bought.rarity)]}!` : ""}
         description={bought ? `Trứng hệ ${elementLabel(bought.element)}. Loài bên trong vẫn là bí mật. Làm đúng ${bought.need} câu để trứng nở.` : undefined}
         actions={<>
-          <Button variant="outlined" onClick={() => setBought(null)}>{pet.hatched ? "Để trong ô trứng" : "Đóng"}</Button>
-          {pet.hatched ? <ErgButton loading={incubate.isPending} onClick={() => bought && incubate.mutate(bought.id)}>Bắt đầu ấp</ErgButton> : null}
+          {bought && pet.hatched && !bought.incubating && bought.warmth < bought.need ? <Button variant="outlined" disabled={incubate.isPending} onClick={() => incubate.mutate(bought.id)}>Ấp quả này trước</Button> : null}
+          <ErgButton onClick={() => setBought(null)}>Đã hiểu</ErgButton>
         </>}>
         {bought ? (
           <Stack spacing={1} sx={{ alignItems: "center" }}>
             <EggFigure egg={`${bought.element}_${bought.rarity}`} size={150} />
             <TierChip tier={eggTier(bought.rarity)} />
-            {pet.hatched ? null : <Typography variant="body2" color="text.secondary">Quả đang ấp nở trước, rồi bạn ấp tới quả này.</Typography>}
+            {bought.warmth > 0 ? <Typography variant="body2">Đã cộng sẵn {bought.warmth} câu đúng bạn để dành.</Typography> : null}
+            <Typography variant="body2" color="text.secondary">{bought.warmth >= bought.need ? "Trứng đã đủ câu, mở được ngay ở ô trứng." : pet.hatched && bought.incubating ? "Trứng đang được ấp." : "Trứng tự ấp khi quả trước đầy."}</Typography>
           </Stack>
         ) : null}
       </ErgDialog>

@@ -26,7 +26,7 @@ export function eventText(e: WalletEvent): [string, string] {
   return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}`, delta || "0 xu"];
 }
 
-export function ConfirmBuyDialog({ itemKey, pet, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {
+export function ConfirmBuyDialog({ itemKey, pet, model, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; model: { species: string; stage: number }; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {
   const key = itemKey ?? "";
   const price = priceOf(key);
   const food = key === FOOD.key;
@@ -35,14 +35,16 @@ export function ConfirmBuyDialog({ itemKey, pet, wallet, pending, onBuy, onClose
     <ErgDialog open={itemKey !== null} onClose={onClose} maxWidth="xs" fullWidth title={food ? "Mua thức ăn?" : `Mua ${itemName(key)}?`}
       description={food
         ? `${itemPrice(price)}: cộng ${FOOD.fullness}% no bụng cho ${petName(pet)} (đang ${pet.fullness}%). Không cộng EXP.`
-        : `${itemPrice(price)}. Mua xong còn ${after}. Đồ đã mua giữ mãi, mặc hay cởi lúc nào cũng được.`}
+        : `${itemPrice(price)}. Mua xong còn ${after}. Đồ đã mua giữ mãi, mặc hay cởi lúc nào cũng được.${pet.hatched ? "" : " Trứng nở xong PET của bạn mới mặc được."}`}
       actions={<>
         <Button variant="text" onClick={onClose}>Huỷ</Button>
         <ErgButton loading={pending} onClick={onBuy}>{food ? "Mua và cho ăn" : "Mua"}</ErgButton>
       </>}
     >
       <Stack sx={{ alignItems: "center" }}>
-        <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={120} worn={food ? wallet.worn : [key]} motion={food ? "eat" : undefined} />
+        {food
+          ? <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={120} worn={wallet.worn} motion="eat" />
+          : <PetFigure hatched species={model.species} stage={model.stage} size={120} worn={[key]} />}
       </Stack>
     </ErgDialog>
   );

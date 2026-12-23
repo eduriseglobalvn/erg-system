@@ -110,12 +110,13 @@ function EggBody({ pet }: { pet: StudentPet }) {
 function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onFeed">) {
   const span = stageSpan(pet);
   const name = petName(pet);
-  const incubating = pet.eggs.find((egg) => egg.incubating);
+  // A full egg waiting to be opened comes before the one being filled.
+  const incubating = pet.eggs.find((egg) => egg.warmth >= egg.need) ?? pet.eggs.find((egg) => egg.incubating);
   return (
     <>
       {incubating ? (
         <Stack spacing={0.75}>
-          <Row left={`Đang ấp trứng ${TIER_LABELS[eggTier(incubating.rarity)]}`} right={incubating.warmth >= incubating.need ? "Đủ câu, mở ở Cửa hàng" : `${incubating.warmth} / ${incubating.need} câu đúng`} strong />
+          <Row left={`Trứng ${TIER_LABELS[eggTier(incubating.rarity)]}`} right={incubating.warmth >= incubating.need ? (pet.restingPet ? "Đủ câu, chờ ô nuôi trống" : "Đủ câu, mở ở Cửa hàng") : `${incubating.warmth} / ${incubating.need} câu đúng`} strong />
           <Bar value={(incubating.warmth / incubating.need) * 100} label="Độ ấm của trứng đang ấp" />
         </Stack>
       ) : null}
