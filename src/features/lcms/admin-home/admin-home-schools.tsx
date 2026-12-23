@@ -53,7 +53,7 @@ export function AdminHomeSchools({ loading, rows, onOpen, onOpenAll }: {
 
 function SchoolRow({ divider, row, onOpen }: { divider: boolean; row: AdminHomeSchoolRow; onOpen: (schoolId: string) => void }) {
   const status = STATUS[row.status] ?? STATUS.paused;
-  const percent = row.placedRate === null ? null : Math.round(row.placedRate * 100);
+  const percent = row.placedRate === null ? null : Math.floor(row.placedRate * 100);
   return (
     <ButtonBase
       onClick={() => onOpen(row.id)}
