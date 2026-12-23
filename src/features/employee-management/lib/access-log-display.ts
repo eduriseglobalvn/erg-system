@@ -126,3 +126,17 @@ export function describeDevice(item: Pick<SecurityFeedItem, "metadata" | "platfo
   if (item.platform === "WEB_DESKTOP") return "Máy tính";
   return "—";
 }
+
+/**
+ * One sign-in is stored twice (the login attempt and the session it opened): keep the attempt, drop the session row
+ * of the same person within a few seconds.
+ * shortcut: only pairs that land on the same loaded page are merged, so the total still counts both; dedupe on the server with erg-spring-boot#257.
+ */
+export function mergeSignInRows<T extends Pick<SecurityFeedItem, "eventType" | "occurredAt" | "sourceType" | "userId">>(items: readonly T[]): T[] {
+  const logins = items.filter((item) => item.sourceType === "LOGIN_ATTEMPT" && item.eventType === "LOGIN_SUCCESS");
+  const near = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) <= 5000;
+  return items.filter((item) => !(
+    item.sourceType === "SESSION" && item.eventType === "SESSION_CREATED" && item.userId
+    && logins.some((login) => login.userId === item.userId && near(login.occurredAt, item.occurredAt))
+  ));
+}
