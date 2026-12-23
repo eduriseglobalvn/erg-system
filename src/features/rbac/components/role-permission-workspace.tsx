@@ -98,7 +98,7 @@ export function RolePermissionWorkspace() {
         <ErgErrorState action={<ErgButton onClick={() => void query.refetch()} variant="outlined">Thử lại</ErgButton>} description="Hệ thống không dùng dữ liệu giả khi máy chủ gặp lỗi." title="Không tải được vai trò và quyền" />
       ) : null}
       {query.data && roleId ? (
-        <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { md: "280px minmax(0, 1fr)", xs: "1fr" } }}>
+        <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { md: "280px minmax(0, 1fr)", xs: "1fr" }, maxWidth: 1040 }}>
           <RoleList catalog={query.data} onSelect={setSelectedId} selectedId={roleId} />
           <RoleGrantsTable catalog={query.data} roleId={roleId} />
         </Box>

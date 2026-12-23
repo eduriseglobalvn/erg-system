@@ -1,3 +1,4 @@
+import { viVN } from "@mui/material/locale";
 import { alpha, createTheme, type Theme } from "@mui/material/styles";
 import { ergAlpha, ergSchemes, type ErgActiveScheme } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -479,7 +480,8 @@ function buildErgTheme(id: ErgActiveScheme) {
       },
     },
   },
-  });
+  // MUI's own texts in Vietnamese: table pagination ("Rows per page", "1–25 of 63"), autocomplete, alert close.
+  }, viVN);
 }
 
 export const ergEnterpriseTheme = createErgTheme();

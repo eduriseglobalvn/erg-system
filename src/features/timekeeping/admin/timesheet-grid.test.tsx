@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { TimesheetRow } from "../api/timekeeping-types";
 import { offColumns, TimesheetGrid } from "./timesheet-grid";
@@ -20,6 +20,14 @@ describe("TimesheetGrid", () => {
     expect(within(first).getByRole("img", { name: "Ngày 1: Đủ công" })).toHaveTextContent("X");
     expect(within(first).getByRole("img", { name: "Ngày 7: Thiếu chấm" })).toHaveTextContent("KC");
     expect(within(first).getByText("20.5")).toBeInTheDocument();
+  });
+
+  it("opens a filled day when the page asks for it and explains the «Tiết dạy» column", () => {
+    const onOpenDay = vi.fn();
+    render(<TimesheetGrid onOpenDay={onOpenDay} period="2026-10" rows={ROWS} />);
+    fireEvent.click(within(screen.getAllByRole("row")[1]).getByRole("button", { name: /Ngày 7: Thiếu chấm/ }));
+    expect(onOpenDay).toHaveBeenCalledWith("2026-10-07");
+    expect(screen.getByRole("columnheader", { name: "Tiết dạy" })).toHaveAttribute("title", expect.stringContaining("cơ sở đang chọn"));
   });
 
   it("pins the name column and marks weekends and holidays as off columns", () => {

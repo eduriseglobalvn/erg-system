@@ -30,6 +30,8 @@ type Props = {
   event: TeachingCalendarEvent | null;
   onClose: () => void;
   repeatUntil?: string;
+  /** Same tone source as the grid the popover opens from. */
+  toneOf?: typeof teacherTone;
   onDelete: (event: TeachingCalendarEvent) => Promise<void>;
   /** `edit` -> trang xep lich focus o; `copy` -> mo o ke ben voi du lieu copy; `teacher` -> doi GV; `move` -> che do keo. */
   onOpenSchedule: (event: TeachingCalendarEvent, intent: "edit" | "copy" | "teacher" | "move") => void;
@@ -38,7 +40,7 @@ type Props = {
 type DetailsProps = Omit<Props, "anchorEl" | "event"> & { event: TeachingCalendarEvent; /** Ngay cuoi cua dot lap (yyyy-MM-dd) khi biet; dot da xuat ban chua co trong hop dong su kien. */ repeatUntil?: string; showClose?: boolean };
 
 /** Noi dung chi tiet tiet (6.1): dung chung cho popover desktop va bottom sheet mobile (6.8). */
-export function EventDetails({ canDelete, conflicts, event, onClose, onDelete, onOpenSchedule, repeatUntil, showClose = true }: DetailsProps) {
+export function EventDetails({ canDelete, conflicts, event, onClose, onDelete, onOpenSchedule, repeatUntil, showClose = true, toneOf = teacherTone }: DetailsProps) {
   const [confirm, setConfirm] = useState(false);
   const [deleteBatch, setDeleteBatch] = useState(false);
   const main = event.teachers.find((teacher) => teacher.role === "MAIN")?.displayName;
@@ -56,7 +58,7 @@ export function EventDetails({ canDelete, conflicts, event, onClose, onDelete, o
           {showClose ? <ErgIconButton label="Đóng" onClick={onClose} size="small"><CloseIcon fontSize="small" /></ErgIconButton> : null}
         </Stack>
         <Box sx={{ display: "flex", gap: "10px" }}>
-          <Box aria-hidden component="span" sx={{ bgcolor: teacherTone(event.teachers.find((teacher) => teacher.role === "MAIN")?.userId).border, borderRadius: "4px", flexShrink: 0, height: 12, mt: "4px", width: 12 }} />
+          <Box aria-hidden component="span" sx={{ bgcolor: toneOf(event.teachers.find((teacher) => teacher.role === "MAIN")?.userId).border, borderRadius: "4px", flexShrink: 0, height: 12, mt: "4px", width: 12 }} />
           <Box>
             <Box sx={{ color: color.text, typography: "h5", fontSize: "1rem" }}>{[event.className, event.subjectName, event.levelName].filter(Boolean).join(" · ")}</Box>
             <Box>{dayLabel(event.date)} · Tiết {event.periodStart} · {event.startTime} – {event.endTime}</Box>

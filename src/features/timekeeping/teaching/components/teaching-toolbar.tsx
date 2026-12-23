@@ -41,14 +41,26 @@ export function RoleSwitch({ onChange, value }: { onChange: (role: TeachingRole)
   );
 }
 
+type PeriodProps = { allowAll?: boolean; month?: string; months: readonly string[]; onMonth: (month: string) => void; onYear: (year: number) => void; year: number; years: readonly number[] };
+
+/** «Năm» + «Tháng»: the one period picker both tabs share. `allowAll` adds «Tất cả» (the detail tab can list a whole year). */
+export function PeriodSelects({ allowAll = false, month, months, onMonth, onYear, year, years }: PeriodProps) {
+  const options = [...(allowAll ? [{ label: "Tất cả", value: "" }] : []), ...months.map((m) => ({ label: m.slice(5), value: m }))];
+  return (
+    <>
+      <ErgSelect slotProps={chip("Năm")} onChange={(event) => onYear(Number(event.target.value))} options={years.map((y) => ({ label: String(y), value: y }))} size="small" sx={{ ...field, width: { xs: "100%", sm: 150 } }} value={year} />
+      <ErgSelect slotProps={chip("Tháng")} onChange={(event) => onMonth(event.target.value)} options={options} size="small" sx={{ ...field, width: { xs: "100%", sm: 170 } }} value={month && months.includes(month) ? month : allowAll ? "" : months.at(-1) ?? ""} />
+    </>
+  );
+}
+
 /** Filter row of the Total sheet (Main board): Năm · Tháng · Trường · Giáo viên, search 220 wide, the count on the right; plus the «Giáo viên chính | Trợ giảng» switch (plan 2.8-5). */
 export function TeachingToolbar({ count, months, onChange, onQuery, q, schools, search, teachers, years }: Props) {
   const all: Option = { label: "Tất cả", value: "" };
   return (
     <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1.5, "@media print": { display: "none" } }}>
       <RoleSwitch onChange={(role) => onChange({ role })} value={search.role} />
-      <ErgSelect slotProps={chip("Năm")} onChange={(event) => onChange({ year: Number(event.target.value), month: undefined })} options={years.map((y) => ({ label: String(y), value: y }))} size="small" sx={{ ...field, width: { xs: "100%", sm: 150 } }} value={search.year} />
-      <ErgSelect slotProps={chip("Tháng")} onChange={(event) => onChange({ month: event.target.value })} options={[all, ...months.map((m) => ({ label: m.slice(5), value: m }))]} size="small" sx={{ ...field, width: { xs: "100%", sm: 170 } }} value={search.month && months.includes(search.month) ? search.month : ""} />
+      <PeriodSelects allowAll month={search.month} months={months} onMonth={(month) => onChange({ month })} onYear={(year) => onChange({ year, month: undefined })} year={search.year} years={years} />
       <ErgSelect slotProps={chip("Trường")} onChange={(event) => onChange({ schoolId: event.target.value })} options={[{ label: ALL_SCHOOLS_LABEL, value: "" }, ...schools]} size="small" sx={{ ...field, width: { xs: "100%", sm: 220 } }} value={search.schoolId ?? ""} />
       <ErgSelect slotProps={chip("Giáo viên")} onChange={(event) => onChange({ teacherId: event.target.value })} options={[all, ...teachers]} size="small" sx={{ ...field, width: { xs: "100%", sm: 220 } }} value={search.teacherId ?? ""} />
       <ErgSearchField onChange={(event) => onQuery(event.target.value)} placeholder="Tìm lớp, nội dung…" slotProps={{ htmlInput: { "aria-label": "Tìm lớp, nội dung" } }} sx={{ ...field, width: { xs: "100%", sm: 220 } }} value={q} />

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { ApiClientError } from "@/lib/api-client/errors";
-import { buildSchoolDayChips, chipWho, conflictNote, foldPeriod, foldSlots, slotText, type TeacherSlotInput, overviewCellKind, overviewErrorMessage, paginateSchools, rowNote, SCHOOLS_PER_PAGE, selectedSchoolIds, toggleSchool, type OverviewCell, type OverviewConflict } from "./overview-model";
+import { buildSchoolDayChips, chipWho, conflictNote, foldPeriod, foldSlots, slotText, type TeacherSlotInput, overviewCellKind, overviewErrorMessage, paginateSchools, rowNote, selectedSchoolIds, toggleSchool, type OverviewCell, type OverviewConflict } from "./overview-model";
 
 const side = (className: string, schoolShortName: string, teacherName = "Q.Vương", eventId = className) => ({ className, eventId, roomName: "PM 03", schoolShortName, teacherName });
 const clash = { kind: "TEACHER_TIME", mine: side("9A4", "TCĐ"), other: side("8A2", "Nguyễn Du"), severity: "ERROR" } as unknown as OverviewConflict;
@@ -31,7 +31,7 @@ it("does not cap the selection; default is the first page only", () => {
   const many = Array.from({ length: 200 }, (_, n) => `s${n}`);
   expect(toggleSchool(many, "extra")).toHaveLength(201);
   expect(selectedSchoolIds(many, [])).toHaveLength(200);
-  expect(selectedSchoolIds([], many.map((schoolId) => ({ schoolId })))).toEqual(many.slice(0, SCHOOLS_PER_PAGE));
+  expect(selectedSchoolIds([], many.map((schoolId) => ({ schoolId })))).toEqual(many);
 });
 
 it("pages the selected schools: empty, exact multiple, remainder, last page, clamping", () => {

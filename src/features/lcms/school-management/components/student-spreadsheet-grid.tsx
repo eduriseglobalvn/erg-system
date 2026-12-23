@@ -68,7 +68,7 @@ export function StudentSpreadsheetGrid({ onChange, rows, usesGrades = true }: { 
         <Typography color="text.secondary" variant="caption">
           {rows.length > 50 ? `Hiển thị trang ${page + 1} (${displayedRows.length} / ${rows.length} học sinh) · có thể sao chép và dán trực tiếp vào bảng.` : "Bôi đen từ cột Họ tên đến cột Lớp trong Excel/Google Sheets (cả khi họ và tên tách 2 cột), Ctrl+C rồi bấm vào ô Họ tên đầu tiên và Ctrl+V."}
         </Typography>
-        <Button variant="contained" onClick={() => onChange([...rows, createBlankImportRow(rows.length)])} size="small" startIcon={<AddRoundedIcon />}>Thêm hàng</Button>
+        <Button variant="outlined" onClick={() => onChange([...rows, createBlankImportRow(rows.length)])} size="small" startIcon={<AddRoundedIcon />}>Thêm hàng</Button>
       </Box>
       <TableContainer sx={{ flex: 1, maxHeight: 420 }}>
         <Table stickyHeader sx={{ minWidth: usesGrades ? 760 : 670, tableLayout: "fixed" }}>
