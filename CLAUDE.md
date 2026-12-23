@@ -82,9 +82,8 @@ CI: `.github/workflows/ci.yml`. Mọi GitHub Action phải ghim theo SHA.
 
 ### Luồng nhánh (chốt 24/12/2026)
 
-- **PR thường nhắm `dev`.** CI chỉ chạy typecheck + lint + verify (không test, build, budget, E2E); merge vào `dev` không deploy.
-- **Gom đợt:** một PR `dev` → `main` chạy đủ bộ CI rồi deploy production một lần. Dùng **merge commit, KHÔNG squash** (squash làm `dev` lệch `main`).
-- **Fix gấp:** PR thẳng `main` (đủ bộ CI, deploy ngay), sau đó merge `main` ngược về `dev`.
+- **Mọi PR nhắm `dev`**, kể cả fix gấp; cắt nhánh từ `origin/dev`. CI chỉ chạy typecheck + lint + verify (không test, build, budget, E2E); merge vào `dev` không deploy.
+- **Lên production chỉ khi chủ dự án yêu cầu deploy main:** một PR `dev` → `main` chạy đủ bộ CI rồi deploy một lần. Dùng **merge commit, KHÔNG squash** (squash làm `dev` lệch `main`). Không mở PR thẳng vào `main`.
 - Vì PR vào `dev` không chạy test, tự chạy `bun run test` cho phần mình sửa trước khi mở PR.
 
 ## 🔐 Auth và route
