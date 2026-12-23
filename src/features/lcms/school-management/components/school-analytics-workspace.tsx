@@ -15,6 +15,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
+import { scoreText } from "@/features/lms/api/lms-class-score-board-api";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -104,15 +105,15 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
           label="Môn học"
           value={summary.subjectCount}
         />
-        {/* No card without a number: the backend has no school average yet (erg-spring-boot#266), and "chưa có bài được chấm" was wrong for a school full of scores. */}
+        {/* No card without a number. The average is on the 0–1000 scale of the class score board, not a percent (owner rule 24/12/2026). */}
         {summary.averageScore === null ? null : (
           <AnalyticsMetricCard
-            detail={`${summary.scoredStudentCount} học sinh có điểm`}
+            detail={`${summary.scoredStudentCount} học sinh có điểm · thang 1000`}
             icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
             iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
             iconColor="#B45309"
             label="Điểm trung bình"
-            value={`${summary.averageScore}%`}
+            value={scoreText(summary.averageScore)}
           />
         )}
       </Box>
