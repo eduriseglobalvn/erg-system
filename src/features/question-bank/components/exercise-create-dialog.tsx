@@ -86,7 +86,7 @@ export function ExerciseCreateDialog({ copy, subjects, initialSubjectId, initial
       }
     >
       <Stack sx={{ gap: 2 }}>
-        <ChoiceGroup label={copy.createExercise.placeLabel} value={place} options={copy.createExercise.place} onChange={setPlace} />
+        <ChoiceGroup label={copy.createExercise.placeLabel} value={place} options={copy.createExercise.place} onChange={(next) => setPlace(next === "offCurriculum" ? "offCurriculum" : "curriculum")} />
         {inCurriculum ? (
           <>
             <ErgSelect
