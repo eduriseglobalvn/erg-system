@@ -86,6 +86,6 @@ export function SchoolEnrollmentDialog({ initialClassId, onClose, onEnroll, scho
       </TableBody></Table></TableContainer>
       <TablePagination component="div" count={studentPage.data?.totalItems ?? 0} onPageChange={(_, value) => setPage(value)} page={page} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[PAGE_SIZE]} sx={{ flexShrink: 0 }} />
     </DialogContent>
-    <DialogActions sx={{ borderTop: "1px solid", borderColor: "divider", px: 3, py: 1.75 }}><Typography color="text.secondary" sx={{ mr: "auto" }} variant="body2">Đã chọn {studentIds.size} người học</Typography><Button variant="contained" disabled={saving} onClick={onClose}>Hủy</Button><Button disabled={!studentIds.size || !classId || saving} onClick={confirm} startIcon={saving ? <CircularProgress color="inherit" size={16} /> : <PlaylistAddCheckRoundedIcon />} variant="contained">{saving ? "Đang ghi danh..." : "Xác nhận ghi danh"}</Button></DialogActions>
+    <DialogActions sx={{ borderTop: "1px solid", borderColor: "divider", px: 3, py: 1.75 }}><Typography color="text.secondary" sx={{ mr: "auto" }} variant="body2">Đã chọn {studentIds.size} người học</Typography><Button variant="text" disabled={saving} onClick={onClose}>Hủy</Button><Button disabled={!studentIds.size || !classId || saving} onClick={confirm} startIcon={saving ? <CircularProgress color="inherit" size={16} /> : <PlaylistAddCheckRoundedIcon />} variant="contained">{saving ? "Đang ghi danh..." : "Xác nhận ghi danh"}</Button></DialogActions>
   </Dialog>;
 }

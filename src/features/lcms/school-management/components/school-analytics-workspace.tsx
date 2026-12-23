@@ -161,7 +161,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
             Phân bổ lớp học
           </Typography>
           <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.78rem", mt: 0.25 }}>
-            Sĩ số và giáo viên chủ nhiệm của từng lớp theo dữ liệu hệ thống
+            Sĩ số và giáo viên phụ trách của từng lớp theo dữ liệu hệ thống
           </Typography>
         </Box>
         <TableContainer>
@@ -171,7 +171,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
                 <TableCell sx={headerCellSx}>Lớp</TableCell>
                 <TableCell sx={headerCellSx}>Khối</TableCell>
                 <TableCell align="right" sx={headerCellSx}>Số học sinh</TableCell>
-                <TableCell sx={headerCellSx}>Giáo viên chủ nhiệm</TableCell>
+                <TableCell sx={headerCellSx}>Giáo viên phụ trách</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -222,7 +222,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
                     </Box>
                   </TableCell>
                   <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", color: classroom.homeroomTeacher ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", fontWeight: classroom.homeroomTeacher ? 600 : 400, fontStyle: classroom.homeroomTeacher ? "normal" : "italic", py: 1.4 }}>
-                    {classroom.homeroomTeacher || "Chưa gán"}
+                    {classroom.homeroomTeacher || "Chưa phân công"}
                   </TableCell>
                 </TableRow>
               ))}

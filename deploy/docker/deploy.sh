@@ -27,21 +27,59 @@ OPS_ENV=$ROOT/ops/docker/$ENV_NAME
 # The image name differs per stack: the build bakes that stack's host names in, and the cleanup below keeps two per stack.
 IMAGE=$NAME:$SHA
 STEP=start
+# Turns the "• PR #12: title" lines into Telegram HTML: grouped by kind of change, module in bold, number linking to the PR.
+pretty_changes() { # $1 GitHub repository
+  awk -v repo="$1" '
+    /^… / { more = $0; next }
+    {
+      line = $0; num = mod = ""; kind = 4
+      sub(/^• /, "", line)
+      if (match(line, /^PR #[0-9]+: /)) { num = substr(line, 5, RLENGTH - 6); line = substr(line, RLENGTH + 1) }
+      gsub(/&/, "\\&amp;", line); gsub(/</, "\\&lt;", line); gsub(/>/, "\\&gt;", line)
+      low = tolower(line)
+      if (low ~ /^(\[feature\]|feat[(:!])/) kind = 1
+      else if (low ~ /^(\[bug\]|(hot)?fix[(:!])/) kind = 2
+      else if (low ~ /^(\[ui\]|style[(:!])/) kind = 3
+      if (kind < 4) sub(/^\[[^]]*\] */, "", line)
+      if (match(line, /^\[[^]]*\] */) || match(line, /^[a-z]+\([^)]*\)!?: */)) {
+        mod = substr(line, 1, RLENGTH); line = substr(line, RLENGTH + 1)
+        sub(/^[a-z]*[[(]/, "", mod); sub(/[])]!?:? *$/, "", mod)
+        mod = "<b>" toupper(substr(mod, 1, 1)) substr(mod, 2) "</b>: "
+      } else sub(/^[a-z]+!?: */, "", line)
+      group[kind] = group[kind] "\n• " mod toupper(substr(line, 1, 1)) substr(line, 2) \
+        (num == "" ? "" : " (<a href=\"https://github.com/" repo "/pull/" num "\">#" num "</a>)")
+    }
+    END {
+      split("✨ Tính năng mới|🐛 Sửa lỗi|🎨 Giao diện|🔧 Thay đổi khác", title, "|")
+      for (k = 1; k <= 4; k++) if (group[k] != "") printf "\n\n<b>%s</b>%s", title[k], group[k]
+      if (more != "") printf "\n%s", more
+    }'
+}
+cheer() {
+  local lines=("🎉 Xong rồi, mời cả nhà dùng thử!" "☕ Lên sóng êm đẹp, làm ly cà phê thôi!" "💪 Thêm một bước nữa, cảm ơn cả đội!" "🌟 Hàng mới về, F5 là thấy!" "🏁 Về đích an toàn!")
+  echo "${lines[RANDOM % ${#lines[@]}]}"
+}
 # The pull requests in this deploy, listed by .github/workflows/deploy.yml (absent when deployed by hand). Not part of the image.
 CHANGES=
-[ ! -s "$SRC/.deploy-changes" ] || CHANGES=$'\n'$(cat "$SRC/.deploy-changes")
+[ ! -s "$SRC/.deploy-changes" ] || CHANGES=$(pretty_changes eduriseglobalvn/erg-system < "$SRC/.deploy-changes") || CHANGES= # looks only, never a reason to stop
 rm -f "$SRC/.deploy-changes"
 
 log() { STEP=$*; echo "=== [$(date -u +%H:%M:%S)] $*"; }
 # Telegram and Zalo notice with the ops stack's bot token; the token goes through curl's stdin so it never shows in `ps`.
 envval() { grep -E "^$1=" "$OPS_ENV" 2>/dev/null | tail -n1 | cut -d= -f2- || true; }
+# $1 is Telegram HTML. If Telegram refuses it (a tag cut or missing), the same text goes out plain: a notice is never lost to its looks.
 notify() {
-  local token chat
+  local token chat html plain url
+  html="<b>[THÔNG BÁO] [DEPLOY $LABEL]</b>
+$1"
+  plain=$(sed -e 's/<[^>]*>//g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g' <<<"$html")
   token=$(envval TELEGRAM_BOT_TOKEN); chat=$(envval TELEGRAM_CHAT_ID)
   [ -n "$token" ] && [ -n "$chat" ] || return 0
-  curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=$chat" --data-urlencode "text=[THÔNG BÁO] [DEPLOY $LABEL] $1$CHANGES" \
-    <<<"url = \"https://api.telegram.org/bot$token/sendMessage\"" || true
-  zalo_send "$(envval ZALO_BOT_TOKEN)" "$(envval ZALO_CHAT_ID)" "[THÔNG BÁO] [DEPLOY $LABEL] $1$CHANGES"
+  url="url = \"https://api.telegram.org/bot$token/sendMessage\""
+  curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=$chat" -d parse_mode=HTML -d disable_web_page_preview=true \
+    --data-urlencode "text=$html" <<<"$url" \
+    || curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=$chat" --data-urlencode "text=$plain" <<<"$url" || true
+  zalo_send "$(envval ZALO_BOT_TOKEN)" "$(envval ZALO_CHAT_ID)" "$plain"
 }
 # Same as in the backend repo's ops/docker/deploy.sh: JSON body, escaped by hand (no jq on the host).
 zalo_send() {
@@ -51,7 +89,9 @@ zalo_send() {
     --data-raw "{\"chat_id\":\"$2\",\"text\":\"$s\"}" \
     <<<"url = \"https://bot-api.zaloplatforms.com/bot$1/sendMessage\"" || true
 }
-trap 'trap - ERR; notify "❌ Deploy frontend ${SHA:0:7} lỗi ở bước \"$STEP\" (dòng $LINENO). Bản đang chạy không bị đổi."' ERR
+trap 'trap - ERR; notify "❌ <b>Deploy frontend bị lỗi</b> <code>${SHA:0:7}</code>
+📍 Bước \"$STEP\" (dòng $LINENO)
+👉 Bản đang chạy không bị đổi.$CHANGES"' ERR
 
 up() { # $1 image
   FE_IMAGE=$1 FE_CONTAINER_NAME=$NAME FE_PORT=127.0.0.1:$PORT EDGE_NETWORK=$EDGE BACKEND_UPSTREAM=http://nginx:8080 docker compose -p "erg-fe$SUFFIX" \
@@ -95,9 +135,11 @@ fi
 trap - ERR
 if ! switch "$IMAGE" "$IMAGE"; then
   if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$IMAGE" ] && switch "$PREVIOUS" "${RUNNING:-$PREVIOUS}"; then
-    notify "❌ Frontend ${SHA:0:7} không lên được nên đã TỰ QUAY LẠI $PREVIOUS."
+    notify "❌ <b>Frontend không lên được bản mới</b> <code>${SHA:0:7}</code>
+👉 Đã TỰ QUAY LẠI $PREVIOUS, trang vẫn chạy.$CHANGES"
   else
-    notify "❌ Frontend ${SHA:0:7} không lên được và không quay lại được bản trước: cần người xử lý ngay."
+    notify "🆘 <b>Frontend không lên được bản mới</b> <code>${SHA:0:7}</code>
+👉 Không quay lại được bản trước: cần người xử lý ngay.$CHANGES"
   fi
   exit 1
 fi
@@ -108,8 +150,11 @@ echo "$SHA" > "$FE_DIR/DEPLOYED"
 docker images "$NAME" --format '{{.Repository}}:{{.Tag}}' | grep -vxF -e "$IMAGE" -e "${PREVIOUS:-$IMAGE}" \
   | xargs -r docker rmi >/dev/null 2>&1 || true
 log "deployed $SHA (previous release: ${PREVIOUS:-none}, container recreated: $RECREATE)"
-if [ "$RECREATE" = 1 ]; then
-  notify "✅ Deploy frontend ${SHA:0:7} xong. Cấu hình nginx đổi nên container được tạo lại: kết nối bị ngắt vài giây. Bản trước: ${PREVIOUS:-không có}."
-else
-  notify "✅ Deploy frontend ${SHA:0:7} xong, không ngắt kết nối. Bản trước: ${PREVIOUS:-không có}."
-fi
+HOW="⚡ không gián đoạn"
+[ "$RECREATE" = 0 ] || HOW="⚠️ đã ngắt vài giây vì cấu hình nginx đổi"
+BEFORE=${PREVIOUS#*:}
+[ -z "$BEFORE" ] || BEFORE=$'\n'"↩️ Bản trước <code>${BEFORE:0:7}</code>"
+notify "✅ <b>Frontend đã lên bản mới</b> <code>${SHA:0:7}</code>
+⏱ $((SECONDS / 60)) phút · $HOW$CHANGES
+
+$(cheer)$BEFORE"

@@ -10,7 +10,7 @@ import { HackRoom } from "@/features/games/hack/hack-room";
 import { HackThemeProvider } from "@/features/games/hack/hack-theme";
 import { RoutePendingSkeleton } from "@/routes/route-feedback";
 
-// Brings Phaser and the maps: only for this game.
+// Brings three.js and the maps: only for this game.
 const ClimbRoom = lazy(() => import("@/features/games/climb/student/climb-room"));
 const SwingRoom = lazy(() => import("@/features/games/swing/student/swing-room"));
 // Dev-only visual preview with fixed states (no socket): /student/games/preview?screen=machine. Dropped from production builds.

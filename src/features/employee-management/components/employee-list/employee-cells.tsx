@@ -8,6 +8,7 @@ import {
   employeeRoleLabel,
   employeeStatusView,
   scopeLabel,
+  sortRolesByRank,
   summarize,
 } from "@/features/employee-management/lib/employee-display";
 import type { EmployeeItem } from "@/features/employee-management/types/employee-management";
@@ -33,7 +34,7 @@ export function EmployeeIdentity({ employee, size = 36 }: { employee: EmployeeIt
 
 /** Một chip + "+n"; tooltip liệt kê đủ. */
 export function EmployeeRoleSummary({ roles }: { roles: string[] }) {
-  const { all, first, rest } = summarize(roles.map(employeeRoleLabel));
+  const { all, first, rest } = summarize(sortRolesByRank(roles).map(employeeRoleLabel));
   if (!first) return <Typography color="text.secondary" variant="body2">Chưa gán</Typography>;
   return (
     <Tooltip title={all.join(", ")}>

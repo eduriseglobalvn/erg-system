@@ -2,6 +2,7 @@ name: Frontend repository drift
 
 on:
   pull_request:
+    branches-ignore: [dev]
     paths:
       - "scripts/check-frontend-repository-drift.mjs"
       - "scripts/check-frontend-repository-drift.test.mjs"

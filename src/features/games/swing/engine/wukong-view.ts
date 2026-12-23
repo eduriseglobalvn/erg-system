@@ -1,10 +1,9 @@
 // Draws Sun Wukong from his parts: a trunk, a head with nine turns, arms and legs that bend along their bones, and what flies after him.
-import type * as Phaser from "phaser";
-
 import art from "@/features/games/swing/assets/wukong.json";
 import type { Surface } from "@/features/games/swing/engine/swing-map";
 import { Streamer } from "@/features/games/swing/engine/streamer";
 import { BODY, isHolding, type Climber, type Hand } from "@/features/games/swing/engine/swing-physics";
+import type { Ribbon, Stage, View } from "@/features/games/stage";
 
 /** The pictures have two pixels for one game pixel. */
 const SCALE = 0.5;
@@ -39,7 +38,7 @@ export const WUKONG_PARTS: readonly string[] = [
 type Vec = { x: number; y: number };
 /** Where the joints are in a strip picture, from its top edge. */
 type Strip = { h: number; root: number; mid: number; end: number };
-type Limb = { rope: Phaser.GameObjects.Rope; strip: Strip; points: Vec[]; bend: number };
+type Limb = { rope: Ribbon; strip: Strip; points: Vec[]; bend: number };
 type Foot = Vec & { planted: Vec | null };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -87,9 +86,10 @@ function joint(a: Vec, b: Vec, first: number, second: number, bend: number): Vec
 }
 
 export class WukongView {
-  private readonly trunk: Phaser.GameObjects.Image;
+  private readonly trunk: View;
+  private readonly stage: Stage;
   /** Two neighbouring turns of the head; the upper one fades in while the head turns. */
-  private readonly heads: readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
+  private readonly heads: readonly [View, View];
   private readonly arms: { left: Limb; right: Limb };
   private readonly legs: { left: Limb; right: Limb };
   private readonly scarf: readonly Streamer[];
@@ -110,21 +110,22 @@ export class WukongView {
 
   private readonly surfaceAt: (x: number, h: number) => Surface;
 
-  constructor(scene: Phaser.Scene, depth: number, surfaceAt: (x: number, h: number) => Surface) {
+  constructor(stage: Stage, depth: number, surfaceAt: (x: number, h: number) => Surface) {
+    this.stage = stage;
     this.surfaceAt = surfaceAt;
     const limb = (texture: string, strip: Strip, at: number): Limb => {
       const points = Array.from({ length: SEGMENTS }, () => ({ x: 0, y: 0 }));
-      return { rope: scene.add.rope(0, 0, texture, undefined, points, false).setColors(LIMB_SHADE).setScale(SCALE).setDepth(at), strip, points, bend: 0 };
+      return { rope: stage.ribbon(texture, SEGMENTS, SCALE).setTint(LIMB_SHADE).setDepth(at), strip, points, bend: 0 };
     };
     // Seen from behind: the wall, the limbs that reach for it, the back, the head.
     this.legs = { left: limb("leg-l", art.legs, depth), right: limb("leg-r", art.legs, depth) };
     this.arms = { left: limb("arm-l-open", art.arms, depth + 0.1), right: limb("arm-r-open", art.arms, depth + 0.1) };
-    this.trunk = scene.add.image(0, 0, "trunk").setOrigin(art.trunk.ox / art.trunk.w, art.trunk.oy / art.trunk.h).setDepth(depth + 0.2);
-    const head = (at: number) => scene.add.image(0, 0, "head-0").setScale(SCALE).setOrigin(art.head.ox / art.head.w, art.head.oy / art.head.h).setDepth(at);
+    this.trunk = stage.image(0, 0, "trunk").setOrigin(art.trunk.ox / art.trunk.w, art.trunk.oy / art.trunk.h).setDepth(depth + 0.2);
+    const head = (at: number) => stage.image(0, 0, "head-0").setScale(SCALE).setOrigin(art.head.ox / art.head.w, art.head.oy / art.head.h).setDepth(at);
     this.heads = [head(depth + 0.3), head(depth + 0.31)];
-    this.tail = new Streamer(scene, "tail", depth + 0.22, { length: art.lengths.tail * 0.9, air: 1.4, wave: 0.28 });
-    this.scarf = [-1, 1].map((side) => new Streamer(scene, "scarf", depth + 0.24, { length: art.lengths.scarf * (side < 0 ? 0.86 : 0.7), air: 2.6, wave: 0.34, phase: side * 1.3 }));
-    this.feathers = [-1, 1].map((side) => new Streamer(scene, "feather", depth + 0.28, { length: art.lengths.feather * 0.8, air: 1.1, wave: 0.1, phase: side, fromTip: true }));
+    this.tail = new Streamer(stage, "tail", depth + 0.22, { length: art.lengths.tail * 0.9, air: 1.4, wave: 0.28 });
+    this.scarf = [-1, 1].map((side) => new Streamer(stage, "scarf", depth + 0.24, { length: art.lengths.scarf * (side < 0 ? 0.86 : 0.7), air: 2.6, wave: 0.34, phase: side * 1.3 }));
+    this.feathers = [-1, 1].map((side) => new Streamer(stage, "feather", depth + 0.28, { length: art.lengths.feather * 0.8, air: 1.1, wave: 0.1, phase: side, fromTip: true }));
   }
 
   /** Bends a strip from `root` to `end`; the hand or foot goes on from there in the direction `tip`. What lies before the root stays inside the body. */
@@ -151,10 +152,10 @@ export class WukongView {
         x += at.x / 7;
         y += at.y / 7;
       }
-      point.x = x / SCALE;
-      point.y = y / SCALE;
+      point.x = x;
+      point.y = y;
     }
-    rope.setDirty();
+    rope.follow(points);
   }
 
   /** `aim` is where the player looks, null while nobody does. Call once per frame. */
@@ -201,7 +202,7 @@ export class WukongView {
     const lean = tilt * 0.5 + nod;
     const frame = Math.min(FRAMES - 2, Math.floor(this.turn));
     for (const [index, head] of this.heads.entries()) {
-      head.setTexture(`head-${frame + index}`).setPosition(neck.x, neck.y).setRotation(lean);
+      head.setTexture(this.stage.picture(`head-${frame + index}`)).setPosition(neck.x, neck.y).setRotation(lean);
     }
     const part = this.turn - frame;
     // The lower picture stays whole until the upper one covers it, so the rock never shines through.
@@ -233,7 +234,7 @@ export class WukongView {
   private arm(name: "left" | "right", hand: Hand, shoulder: Vec, side: number, seconds: number) {
     const limb = this.arms[name];
     this.grips[name] = clamp(this.grips[name] + (hand.holds ? 1 : -1) * seconds * 22, 0, GRIPS.length - 1);
-    limb.rope.setTexture(`arm-${name === "left" ? "l" : "r"}-${GRIPS[Math.round(this.grips[name])]}`);
+    limb.rope.setTexture(this.stage.picture(`arm-${name === "left" ? "l" : "r"}-${GRIPS[Math.round(this.grips[name])]}`));
     const palm = { x: hand.x, y: -hand.h };
     const way = unit({ x: palm.x - shoulder.x, y: palm.y - shoulder.y });
     // A hand that holds hangs from its fingers: it points up more than the arm does.

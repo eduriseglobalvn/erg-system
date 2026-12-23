@@ -1,6 +1,6 @@
 // How a knight stands, runs, jumps and lands on screen; the player and the roped mate look the same way.
 import type { ArtBox } from "@/features/games/climb/engine/climb-skins";
-import type { Stage, View } from "@/features/games/climb/engine/climb-stage";
+import type { Stage, View } from "@/features/games/stage";
 
 /** The art is exported at 1.5 px per game pixel. */
 export const ART_SCALE = 1 / 1.5;

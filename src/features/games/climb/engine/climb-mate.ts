@@ -2,7 +2,7 @@
 import { addKnight, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import type { MateState } from "@/features/games/climb/engine/climb-rope";
 import type { ArtBox } from "@/features/games/climb/engine/climb-skins";
-import type { Stage, View } from "@/features/games/climb/engine/climb-stage";
+import type { Stage, View } from "@/features/games/stage";
 
 /** Where the rope is tied, above the feet. */
 const WAIST = 42;

@@ -91,7 +91,7 @@ export function SettingsForm({ onSelect, schoolFilter, schoolId, selectedId, sit
       <Tabs aria-label="Cấu hình chấm công" onChange={(_, next: number) => setTab(next)} value={tab} variant="scrollable">
         {TABS.map((label, index) => <Tab id={`tk-settings-tab-${index}`} key={label} label={label} />)}
       </Tabs>
-      <Box aria-labelledby={`tk-settings-tab-${tab}`} role="tabpanel">
+      <Box aria-labelledby={`tk-settings-tab-${tab}`} role="tabpanel" sx={{ maxWidth: 960 }}>
         {tab === 0 ? (
           <LocationsTab
             allowOutside={values.policy.allowOutside}
