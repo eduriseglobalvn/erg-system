@@ -65,10 +65,11 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
 
   return (
     <Stack spacing={2.5}>
-      <PetShopHero pet={pet} wallet={data} worn={preview} mobile={mobile} onHistory={() => setHistory(true)} onDoAssignments={onDoAssignments} />
+      <PetShopHero pet={pet} wallet={data} worn={preview} sample={!pet.hatched && tryKey ? model : null} mobile={mobile} onHistory={() => setHistory(true)} onDoAssignments={onDoAssignments} />
       <ShelfTiles shelf={shelf} onShelf={(s) => { setShelf(s); setTryKey(null); }} />
 
       {shelf === "wear" ? <SlotTabs value={filter} onChange={setFilter} /> : null}
+      {wearables && !pet.hatched ? <Typography variant="body2" color="text.secondary">Trứng nở xong PET của bạn mới mặc được đồ. Hình trên thẻ là thú mẫu.</Typography> : null}
 
       {shelf === "food" ? (
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", p: 2, border: "1px solid", borderColor: "divider", borderRadius: `${tokens.radius.card}px`, bgcolor: "background.paper" }}>
@@ -100,7 +101,7 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
         </Box>
       ) : null}
 
-      <ConfirmBuyDialog itemKey={confirm} pet={pet} wallet={data} pending={buy.isPending} onBuy={() => confirm && buy.mutate(confirm)} onClose={() => setConfirm(null)} />
+      <ConfirmBuyDialog itemKey={confirm} pet={pet} model={model} wallet={data} pending={buy.isPending} onBuy={() => confirm && buy.mutate(confirm)} onClose={() => setConfirm(null)} />
       <RevealDialog itemKey={reveal} pet={pet} model={model} onClose={() => setReveal(null)} onMore={() => setReveal(null)}
         onWear={() => { if (reveal) wear.mutate(toggleWorn(data.worn, reveal)); setReveal(null); }} />
       <WalletHistoryDialog open={history} accountId={accountId} wallet={data} onClose={() => setHistory(false)} />

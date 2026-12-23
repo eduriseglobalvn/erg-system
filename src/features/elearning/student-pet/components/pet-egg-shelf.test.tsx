@@ -14,7 +14,7 @@ const egg = (id: string, more: Partial<PetEgg> = {}): PetEgg => ({ id, element: 
 const base: StudentPet = {
   warmth: 12, hatchWarmth: 30, firstPick: true, paused: false, hatched: false, hatchedAt: null, species: null, name: null, growth: 0, stage: 1, stageFrom: 0, nextStageAt: 200,
   bonusPct: 0, seeds: 0, fullness: 0, sad: false, hatchStats: null, recent: [], streak: 0, streakDays: [], hungryDays: 0, leftPet: null,
-  eggElement: null, eggRarity: null, eggs: [], restingPet: null, weeklyEggElement: "lua", weeklyEggDaysLeft: 4,
+  eggElement: null, eggRarity: null, eggs: [], restingPet: null, weeklyEggElement: "lua", weeklyEggDaysLeft: 4, answerBank: 0,
 };
 const companion: Partial<StudentPet> = { hatched: true, species: "cu", name: "Bông", fullness: 80 };
 const wallet: StudentWallet = { coins: 340, gems: 2, earnedToday: 0, dailyCap: 100, owned: [], worn: [], recent: [] };
@@ -40,8 +40,17 @@ describe("PetEggShelf", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Mua · 150 xu" }));
     await waitFor(() => expect(screen.getByText("Bạn nhận được trứng Hiếm!")).toBeInTheDocument());
     expect(api.buyPetEgg.mock.calls[0][0]).toBe("egg_random");
-    // The first egg is still being hatched, so the new one waits.
-    expect(screen.queryByRole("button", { name: "Bắt đầu ấp" })).not.toBeInTheDocument();
+    // The first egg is still being hatched, so the new one waits its turn by itself.
+    expect(screen.getByText("Trứng tự ấp khi quả trước đầy.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ấp quả này trước" })).not.toBeInTheDocument();
+  });
+
+  it("shows the egg that is filling, the paused one and the answers kept for the next egg", () => {
+    show({ ...companion, answerBank: 12, eggs: [egg("a", { warmth: 10, incubating: true }), egg("b", { warmth: 7 }), egg("c")] });
+    expect(screen.getByText("Đang ấp · 10 / 45 câu đúng")).toBeInTheDocument();
+    expect(screen.getByText("Tạm dừng · 7 / 45 câu đúng")).toBeInTheDocument();
+    expect(screen.getByText("Chờ ấp · 0 / 45 câu đúng")).toBeInTheDocument();
+    expect(screen.getByText("Bạn đang để dành 12 câu đúng. Mua trứng là được cộng ngay.")).toBeInTheDocument();
   });
 
   it("locks every sale when the three slots are full", () => {
@@ -54,14 +63,17 @@ describe("PetEggShelf", () => {
   it("starts another egg and opens a full one only with a free PET place", async () => {
     api.incubatePetEgg.mockResolvedValue({ ...base, ...companion });
     const { unmount } = show({ ...companion, eggs: [egg("a"), egg("b", { warmth: 45, incubating: true })] });
-    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ấp" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ấp quả này trước" }));
     await waitFor(() => expect(api.incubatePetEgg.mock.calls[0]?.[0]).toBe("a"));
     await waitFor(() => expect(screen.getByRole("button", { name: "Mở trứng" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Mở trứng" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Trứng nở rồi!");
     unmount();
     show({ ...companion, eggs: [egg("b", { warmth: 45 })], restingPet: { species: "soi", name: null, growth: 0, stage: 1 } });
+    // Both PET places taken: the full egg says what it waits for and offers the only way to open it.
     expect(screen.queryByRole("button", { name: "Mở trứng" })).not.toBeInTheDocument();
+    expect(screen.getByText("Đã đủ câu, chờ ô nuôi trống")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thả PET đang nghỉ để mở" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cho đi cùng" })).toBeInTheDocument();
   });
 });
