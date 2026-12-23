@@ -40,10 +40,6 @@ const SWITCHES: { key: SwitchKey; label: string; hint: string }[] = [
   { key: "showSolution", label: "Hiện đáp án đúng khi sai", hint: "Kèm lời giải của LMS." },
   { key: "allowLateJoin", label: "Cho vào muộn", hint: "Học sinh vào sau khi ván đã bắt đầu." },
 ];
-const LOCKED = [
-  { label: "Cho phép hack", hint: "Lấy xu của nhau bằng một câu khó." },
-  { label: "Vá khẩn cấp", hint: "Người bị hack được trả lời 1 câu để chặn." },
-];
 const ORDERS: { value: RoomRules["questionOrder"]; label: string }[] = [
   { value: "RANDOM", label: "Ngẫu nhiên" },
   { value: "LESSON", label: "Theo bài" },
@@ -138,13 +134,7 @@ export function SettingsStep({ game, settings, classes, source, problem, failure
           {game === "CLIMB" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đôi, đội), màn đầu tiên và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "SWING" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đội) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "TOWN" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, theo bàn) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
-          {game === "HACK" && LOCKED.map((row) => (
-            <Box key={row.label} sx={{ display: "flex", alignItems: "center", gap: 2, opacity: 0.6 }}>
-              <Box sx={{ flex: 1 }}><Typography variant="subtitle2">{row.label}</Typography><Typography variant="caption" sx={{ color: "text.secondary" }}>{row.hint}</Typography></Box>
-              <Switch checked={false} disabled slotProps={{ input: { "aria-label": row.label } }} />
-            </Box>
-          ))}
-          {game === "HACK" && <Alert severity="info" variant="outlined">Hack và vá khẩn cấp chưa mở ở đợt này, hai công tắc trên đang khóa tắt.</Alert>}
+          {game === "HACK" && <Alert severity="info" variant="outlined">Chơi cá nhân hay chia đội (4, 5, 6 bạn) chọn ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {SWITCHES.map((row) => (
             <Box key={row.key} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
               <Box sx={{ flex: 1 }}><Typography variant="subtitle2">{row.label}</Typography><Typography variant="caption" sx={{ color: "text.secondary" }}>{row.hint}</Typography></Box>

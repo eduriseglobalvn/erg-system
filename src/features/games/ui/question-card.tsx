@@ -1,5 +1,5 @@
 import Box from "@mui/material/Box";
-import { useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { MobilePlayerShell } from "@/components/quiz/mobile-player-shell";
 import { AnswerKeyCard } from "@/components/quiz/player-shell-parts";
@@ -19,6 +19,9 @@ import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
 
 
 const TYPED = ["short_answer", "numeric", "fill_blank"];
+/** Kinds answered by one tap: with `quick`, the tap sends the answer. */
+const ONE_TAP = ["single_choice", "true_false"];
+const WRONG_SHOWN_MS = 2500;
 
 // The server deals and grades one question at a time, so the homework player gets a practice quiz of this round only.
 const ROUND_QUIZ: Quiz = {
@@ -55,13 +58,15 @@ type QuestionCardProps<K extends string> = {
   locked: boolean;
   onSubmit: (answer: AnswerPayload) => void;
   onNext: () => void;
+  /** Game pace: one tap sends a one-choice answer, and a wrong answer moves on by itself after a short look. */
+  quick?: boolean;
 };
 
 /**
  * One question of a round in the homework player itself (practice mode: "Kết quả", then "Câu tiếp"), large and centred
  * over the blurred game. Only the wiring to the game server is here. Mount with a key per question.
  */
-export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, marks, question, outcome, locked, onSubmit, onNext }: QuestionCardProps<K>) {
+export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, marks, question, outcome, locked, onSubmit, onNext, quick = false }: QuestionCardProps<K>) {
   const [value, setValue] = useState<AnswerPayload>(() => createInitialAnswer(question));
   const isMobile = useIsMobile();
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -73,8 +78,16 @@ export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, m
   const isLast = index === total - 1;
 
   const change = (next: AnswerPayload) => {
-    if (!closed) setValue(next);
+    if (closed) return;
+    setValue(next);
+    if (quick && ONE_TAP.includes(question.kind) && isAnswerComplete(question, next)) onSubmit(normalizeAnswerForSubmission(question, next));
   };
+  const wrong = outcome !== null && !outcome.correct;
+  useEffect(() => {
+    if (!quick || !wrong) return;
+    const timer = setTimeout(onNext, WRONG_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [quick, wrong, onNext]);
   const check = async () => {
     if (!closed && complete) onSubmit(normalizeAnswerForSubmission(question, value));
   };
@@ -119,7 +132,7 @@ export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, m
   );
   const shared = {
     embedded: true, attemptCompleted: false, canvasStyle: STYLES.canvasStyle, cells, currentAnswerComplete: complete,
-    footerMessage: submitted ? "" : "Trả lời rồi bấm Kết quả để xem đúng sai.",
+    footerMessage: submitted ? "" : quick && ONE_TAP.includes(question.kind) ? "Chạm vào đáp án để trả lời." : "Trả lời rồi bấm Kết quả để xem đúng sai.",
     isFirstQuestion: true, isLastQuestion: isLast, isTestingMode: false, isTrainingMode: true,
     questions: Array.from({ length: total }, () => question), reviewingSubmittedAttempt: false, saveIndicator: null,
     submitFailed: false, submitting, onJumpToQuestion: nothing,
