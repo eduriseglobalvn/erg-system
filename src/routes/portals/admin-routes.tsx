@@ -183,13 +183,15 @@ const adminHelpRoute = createRoute({
   ),
 });
 
-// Standalone pages: same session/host guard, but not inside the Admin shell.
+// Inside the shell, so the sidebar stays while the admin edits their profile (#408).
 const adminProfileRoute = createRoute({
-  getParentRoute: () => authedRoute,
+  getParentRoute: () => adminShellRoute,
   path: adminPath("/profile"),
   beforeLoad: ({ context, location }) => enforcePermissionRoute(context.auth, location, "account.self.read"),
-  component: ProfileBody,
+  component: () => <ProfileBody embedded />,
 });
+
+// Standalone pages: same session/host guard, but not inside the Admin shell.
 
 const questionTypesRoute = createRoute({
   getParentRoute: () => authedRoute,
@@ -238,13 +240,13 @@ export const adminRoutes = [...legacyAdminContentRoutes, ...legacyIntegrationRou
 
 /** Children of `_authed`: guarded once by authedBeforeLoad. */
 export const adminAuthedRoutes = [
-  adminProfileRoute,
   questionTypesRoute,
   settingCenterRoleRedirectRoute,
   faceDetectionRedirectRoute,
   adminShellRoute.addChildren([
     adminIndexRoute,
     adminHelpRoute,
+    adminProfileRoute,
     ...adminContentRoutes,
     ...adminMenuRoutes,
     adminNotificationComposeEditRoute,
