@@ -21,7 +21,11 @@ export function firstRun(me: PlayerState, round: RoundData | null): ClimbRun {
   const again = round !== null && !round.open && repeats(kind, round.marks.filter(Boolean).length);
   if (round?.open || again) return { stage, setup: { resume: { ...resume, round: kind, ...(again && { again }) } } };
   if (meters > 0) return { stage, setup: { resume } };
-  if (round?.kind === "START") return { stage, setup: { resume: { ...resume, opening: round.marks.filter(Boolean).length } } };
+  if (round?.kind === "START") {
+    // Has been higher in this stage: the launch was paid, the player fell back down since.
+    const launched = (me.score ?? 0) > stage * STAGE_METERS;
+    return { stage, setup: { resume: launched ? resume : { ...resume, opening: round.marks.filter(Boolean).length } } };
+  }
   return start;
 }
 
