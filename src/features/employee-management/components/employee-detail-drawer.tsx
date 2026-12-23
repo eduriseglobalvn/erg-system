@@ -221,7 +221,7 @@ export function EmployeeDetailDrawer({
           {query.isError ? (
             <ErgErrorState
               title="Không tải được nhân sự"
-              description="Tài khoản không tồn tại trong tenant hiện tại hoặc bạn không có quyền."
+              description="Tài khoản không tồn tại trong tổ chức hiện tại hoặc bạn không có quyền xem."
             />
           ) : null}
 
@@ -259,7 +259,7 @@ export function EmployeeDetailDrawer({
                       mb: 0.5,
                     }}
                   >
-                    Temporary credential — chỉ hiển thị lần này
+                    Mật khẩu tạm — chỉ hiển thị lần này
                   </Typography>
                   <Typography
                     sx={{
@@ -312,14 +312,14 @@ export function EmployeeDetailDrawer({
         confirmLabel="Xác nhận"
         description={
           confirmAction === "RESET"
-            ? "Hệ thống sẽ tạo temporary credential một lần, thu hồi session cũ và bắt buộc đổi mật khẩu ở lần đăng nhập kế tiếp."
-            : "Thay đổi trạng thái có thể thu hồi toàn bộ session của nhân sự."
+            ? "Hệ thống sẽ tạo mật khẩu tạm dùng một lần, đăng xuất các phiên cũ và bắt buộc đổi mật khẩu ở lần đăng nhập kế tiếp."
+            : "Thay đổi trạng thái có thể thu hồi toàn bộ phiên đăng nhập của nhân sự."
         }
         destructive
         onCancel={() => setConfirmAction(null)}
         onConfirm={() => void confirm()}
         open={Boolean(confirmAction)}
-        title={confirmAction === "RESET" ? "Reset credential an toàn" : "Xác nhận đổi trạng thái"}
+        title={confirmAction === "RESET" ? "Đặt lại mật khẩu" : "Xác nhận đổi trạng thái"}
       />
 
       <PurgeEmployeeDialog
@@ -331,12 +331,12 @@ export function EmployeeDetailDrawer({
 
       <ErgConfirmDialog
         confirmLabel="Thu hồi phiên"
-        description="Thiết bị sẽ bị đăng xuất ở request tiếp theo. Hành động được ghi audit."
+        description="Thiết bị sẽ bị đăng xuất ở lần tải trang kế tiếp. Thao tác được ghi vào nhật ký."
         destructive
         onCancel={() => setSessionToRevoke(undefined)}
         onConfirm={() => void revokeSession()}
         open={Boolean(sessionToRevoke)}
-        title="Thu hồi session"
+        title="Thu hồi phiên đăng nhập"
       />
     </>
   );

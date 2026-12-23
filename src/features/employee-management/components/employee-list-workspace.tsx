@@ -36,7 +36,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
-  const [selectedUserId, setSelectedUserId] = useState<string>();
+  const [selectedUserId, setSelectedUserId] = useState(() => new URLSearchParams(window.location.search).get("employeeId") ?? undefined);
   const [createOpen, setCreateOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [actionEmployee, setActionEmployee] = useState<EmployeeItem>();
@@ -44,6 +44,15 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   const [roleName, setRoleName] = useState("");
   const [statusTarget, setStatusTarget] = useState<EmployeeItem>();
   const [purgeTarget, setPurgeTarget] = useState<EmployeeItem>();
+
+  // Hồ sơ đang mở nằm trên URL (?employeeId=) để tải lại trang hoặc gửi link vẫn mở đúng người.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if ((url.searchParams.get("employeeId") ?? undefined) === selectedUserId) return;
+    if (selectedUserId) url.searchParams.set("employeeId", selectedUserId);
+    else url.searchParams.delete("employeeId");
+    window.history.replaceState(window.history.state, "", url);
+  }, [selectedUserId]);
 
   const commands = useEmployeeCommands(tenantId);
   const rolesQuery = useEmployeeRoleOptions(tenantId);

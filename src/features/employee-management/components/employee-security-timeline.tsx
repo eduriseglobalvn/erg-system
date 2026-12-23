@@ -10,19 +10,16 @@ import Typography from "@mui/material/Typography";
 
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { appleDesign, AppleStatusBadge } from "@/features/employee-management/components/apple-ui-tokens";
+import {
+  ACCESS_RESULT_LABEL,
+  accessResult,
+  describePortal,
+  describeReason,
+  describeSecurityEvent,
+} from "@/features/employee-management/lib/access-log-display";
 import { useEmployeeSecurityEvents } from "@/features/employee-management/hooks/use-employee-management";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
-
-const EVENT_TITLES: Record<string, string> = {
-  CREDENTIAL_RESET: "Đặt lại thông tin xác thực",
-  LOGIN_FAILED: "Đăng nhập thất bại",
-  LOGIN_SUCCESS: "Đăng nhập thành công",
-  PASSWORD_CHANGE: "Đổi mật khẩu",
-  SESSION_CREATED: "Khởi tạo phiên làm việc",
-  SESSION_REVOKED: "Thu hồi phiên làm việc",
-  STATUS_CHANGED: "Thay đổi trạng thái tài khoản",
-};
 
 export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: string; userId: string }) {
   const query = useEmployeeSecurityEvents(tenantId, userId, 1, 20);
@@ -31,8 +28,8 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
   if (query.isError) {
     return (
       <ErgErrorState
-        title="Không tải được security log"
-        description="Kiểm tra quyền users.manage và thử lại."
+        title="Không tải được nhật ký bảo mật"
+        description="Bạn cần quyền quản lý người dùng để xem mục này."
       />
     );
   }
@@ -56,8 +53,11 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
           event.severity === "CRITICAL" ||
           event.result === "WARNING" ||
           Boolean(event.riskCode);
-        const isFailed = event.result === "FAILED";
-        const isSuccess = event.result === "SUCCESS";
+        const result = accessResult(event);
+        const isFailed = result === "failed";
+        const isSuccess = result === "success";
+        const portal = describePortal(event.portal);
+        const reason = describeReason(event.reason);
 
         let badgeTone: "warning" | "danger" | "success" | "info" = "info";
         if (isFailed) badgeTone = "danger";
@@ -132,7 +132,7 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
                     letterSpacing: "-0.01em",
                   }}
                 >
-                  {EVENT_TITLES[event.eventType] || event.riskCode || event.eventType}
+                  {describeSecurityEvent(event)}
                 </Typography>
                 <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mt: 0.35 }}>
                   <Box sx={{ alignItems: "center", display: "inline-flex", gap: 0.4 }}>
@@ -142,15 +142,19 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
                       <ComputerRoundedIcon sx={{ color: appleDesign.colors.textTertiary, fontSize: 14 }} />
                     )}
                     <Typography variant="caption" sx={{ color: appleDesign.colors.textSecondary, fontWeight: 550 }}>
-                      {event.platform || "UNKNOWN_PLATFORM"}
+                      {isMobile ? "Di động" : "Máy tính"}
                     </Typography>
                   </Box>
-                  <Typography variant="caption" sx={{ color: appleDesign.colors.textTertiary }}>
-                    ·
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: appleDesign.colors.textSecondary }}>
-                    {event.portal || "all portal"}
-                  </Typography>
+                  {portal ? (
+                    <>
+                      <Typography variant="caption" sx={{ color: appleDesign.colors.textTertiary }}>
+                        ·
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: appleDesign.colors.textSecondary }}>
+                        {portal}
+                      </Typography>
+                    </>
+                  ) : null}
                   <Typography variant="caption" sx={{ color: appleDesign.colors.textTertiary }}>
                     ·
                   </Typography>
@@ -163,13 +167,13 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
                 </Box>
               </Box>
 
-              <AppleStatusBadge
-                label={event.result || event.severity}
-                tone={badgeTone}
-              />
+              {/* Kết quả không rõ thì không gắn nhãn, tránh lộ mã mức độ (INFO, LOW…). */}
+              {result === "unknown" && !isWarning ? null : (
+                <AppleStatusBadge label={result === "unknown" ? ACCESS_RESULT_LABEL.warning : ACCESS_RESULT_LABEL[result]} tone={badgeTone} />
+              )}
             </Box>
 
-            {event.reason ? (
+            {reason ? (
               <Box
                 sx={{
                   bgcolor: "rgba(0, 0, 0, 0.03)",
@@ -182,7 +186,7 @@ export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: strin
                 }}
               >
                 <Typography variant="body2" sx={{ fontSize: "inherit" }}>
-                  {event.reason}
+                  {reason}
                 </Typography>
               </Box>
             ) : null}

@@ -1,10 +1,7 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import {
-  AppleAvatar,
-  appleDesign,
-  AppleStatusBadge,
-} from "@/features/employee-management/components/apple-ui-tokens";
+import { AppleAvatar, appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
+import { EmployeeStatusChip } from "@/features/employee-management/components/employee-list/employee-cells";
 import type { EmployeeAccount, EmployeeProfile } from "@/features/employee-management/components/employee-detail/types";
 
 export function EmployeeProfileHeader({ account, profile }: { account: EmployeeAccount; profile: EmployeeProfile }) {
@@ -35,10 +32,7 @@ export function EmployeeProfileHeader({ account, profile }: { account: EmployeeA
           >
             {String(account?.fullName)}
           </Typography>
-          <AppleStatusBadge
-            label={String(account?.status)}
-            tone={account?.status === "ACTIVE" ? "success" : "warning"}
-          />
+          <EmployeeStatusChip status={String(account?.status)} />
         </Box>
         <Typography
           variant="body2"
