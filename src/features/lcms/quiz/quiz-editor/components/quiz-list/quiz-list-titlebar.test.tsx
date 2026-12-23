@@ -15,6 +15,7 @@ function renderBar(props: Partial<Parameters<typeof QuizListTitlebar>[0]> = {}) 
   render(
     <I18nProvider>
     <QuizListTitlebar
+      title="Căn bản về công nghệ"
       courseOptions={[]}
       levelOptions={[]}
       notReady={[]}
@@ -93,6 +94,17 @@ describe("QuizListTitlebar publish", () => {
     expect(retry).toHaveClass("MuiButton-text");
     fireEvent.click(retry);
     expect(onPublish).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("QuizListTitlebar breadcrumb", () => {
+  it("names the open exercise under Bài tập and goes back to the list", () => {
+    const onBack = vi.fn();
+    renderBar({ onBack });
+    expect(screen.getByRole("heading", { name: "Căn bản về công nghệ" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Bài tập" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quay lại danh sách bài tập" }));
+    expect(onBack).toHaveBeenCalledTimes(2);
   });
 });
 
