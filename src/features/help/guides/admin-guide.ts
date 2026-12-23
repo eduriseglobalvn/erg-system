@@ -3,7 +3,7 @@ import type { HelpGuide } from "@/features/help/help-types";
 
 const adminGuide: HelpGuide = {
   title: "Hướng dẫn cho quản trị và phòng đào tạo",
-  intro: "Các bước dưới đây đi theo thứ tự công việc: tạo trường, nhập học sinh, tạo tài khoản nhân sự, xếp lịch, theo dõi và duyệt chấm công.",
+  intro: "Các bước dưới đây đi theo thứ tự công việc: tạo trường, nhập học sinh, tạo tài khoản nhân sự, xếp lịch, soạn nội dung, theo dõi việc học, gửi thông báo và duyệt chấm công.",
   chapters: [
     {
       id: "bat-dau",
@@ -15,9 +15,10 @@ const adminGuide: HelpGuide = {
           text: "Quên mật khẩu: nhấn «Quên mật khẩu?» và làm theo hướng dẫn trên màn hình. Thường bạn cần liên hệ quản trị viên ERG để được cấp lại.",
           note: "Nhập sai mật khẩu 5 lần liền thì tài khoản bị tạm khoá 15 phút.",
         },
-        { text: "Sau khi vào, menu nằm bên trái. Trên điện thoại, nhấn biểu tượng menu ở góc trên để mở." },
+        { text: "Sau khi vào, menu nằm bên trái, chia nhóm «Giảng dạy», «Vận hành», «Hệ thống». Trên điện thoại, các mục chính nằm ở thanh dưới cùng; nhấn «Tất cả» để mở mọi chức năng." },
+        { text: "Tìm nhanh một chức năng: nhấn ô «Tìm kiếm...» cuối menu (hoặc Ctrl + K) rồi gõ tên, ví dụ “duyệt đơn”." },
         { text: "«Trang chủ» có các việc cần làm hôm nay và nút tắt «Thêm trường», «Tạo tài khoản nhân sự»." },
-        { text: "Phòng đào tạo dùng chung cổng này. Bạn chỉ thấy những mục được cấp quyền.", note: "Thiếu mục nào, hãy báo người quản trị cấp thêm quyền trong «Vai trò & quyền»." },
+        { text: "Phòng đào tạo dùng chung cổng này. Bạn chỉ thấy những mục được cấp quyền.", note: "Thiếu mục nào, hãy báo người quản trị gán thêm nhóm quyền cho bạn ở «Tài khoản nhân sự»." },
       ],
     },
     {
@@ -28,6 +29,7 @@ const adminGuide: HelpGuide = {
         { text: "Nhấn «Thêm trường». Điền tên trường và các thông tin bắt buộc, rồi lưu." },
         { text: "Nhấn vào một trường trong danh sách để xem và sửa thông tin của trường." },
         { text: "Kiểm tra lại tên trường trước khi nhập học sinh, vì danh sách lớp sẽ gắn vào trường này." },
+        { text: "«Giáo viên phụ trách»: gán giáo viên cho lớp ở từng trường. Giáo viên chỉ thấy trường và lớp mình được gán trong cổng giáo viên." },
       ],
     },
     {
@@ -35,7 +37,7 @@ const adminGuide: HelpGuide = {
       title: "Nhập danh sách học sinh",
       intro: "Có hai cách: chọn file Excel/CSV, hoặc dán đường dẫn Google Sheet.",
       steps: [
-        { text: "Vào «Quản lý trường học» → «Người học», chọn trường." },
+        { text: "Vào «Quản lý trường học» → «Người học theo khối/lớp», chọn trường." },
         { text: "Cách 1 – file: nhấn «Import danh sách lớp», rồi «Chọn file lớp». Chấp nhận file .xlsx, .xls hoặc .csv." },
         { text: "Cách 2 – Google Sheet: chọn «Nhập học sinh từ Google Sheet». Dán «Đường dẫn Google Sheets» và chọn «Tab Sheet cần đọc».", note: "Sheet phải được chia sẻ cho người có đường dẫn xem được." },
         { text: "Xem «Bảng xem trước dữ liệu học sinh». Dòng có nhãn «Cần kiểm tra» là dòng bị thiếu hoặc sai thông tin." },
@@ -53,7 +55,8 @@ const adminGuide: HelpGuide = {
         { text: "Mở một người trong danh sách để xem hồ sơ. Ở thẻ vai trò, dùng «Gán nhóm quyền» để chọn quyền cho người đó." },
         { text: "Người nghỉ việc: dùng «Khoá tài khoản». Khi cần mở lại: «Mở khoá tài khoản».", note: "Khoá thay vì xoá để giữ lại lịch sử dạy và chấm công." },
         { text: "«Nhật ký truy cập» cho biết ai đăng nhập khi nào và từ đâu." },
-        { text: "Muốn đổi những gì một nhóm quyền được làm: vào «Quyền & nhật ký» → «Vai trò & quyền».", warning: "Đổi nhóm quyền ảnh hưởng tới mọi người trong nhóm đó." },
+        { text: "«Quyền & nhật ký» → «Vai trò & quyền»: xem mỗi vai trò được xem và được sửa những chức năng nào.", note: "Danh sách vai trò do hệ thống định nghĩa sẵn, chỉ xem. Muốn đổi quyền của một người thì gán nhóm quyền khác cho người đó." },
+        { text: "«Quyền & nhật ký» → «Nhật ký hệ thống»: ai đã làm gì, lúc nào, trên toàn hệ thống. Có bộ lọc và nút xuất file." },
       ],
     },
     {
@@ -67,13 +70,42 @@ const adminGuide: HelpGuide = {
       ],
     },
     {
+      id: "noi-dung",
+      title: "Nội dung: môn học và bài tập",
+      intro: "Mục «Nội dung» là nơi soạn mọi thứ giáo viên sẽ giao cho lớp.",
+      steps: [
+        { text: "«Nội dung» → «Cấu trúc môn học»: tổ chức môn học, module, chủ đề, bài học và khung chương trình. Các lớp dùng chung cấu trúc này." },
+        { text: "«Nội dung» → «Bài tập»: danh sách bài luyện tập và kiểm tra để giáo viên giao cho lớp. Nhấn «Tạo bài tập» để thêm bài mới.", note: "Sửa cấu trúc môn học trước: bài tập trong chương trình gắn vào chủ đề." },
+        { text: "Mở một bài để xem thuộc tính và câu hỏi của bài. Dùng «Thêm câu hỏi» để soạn từng câu, hoặc «Nhập từ Excel» để nhập nhiều câu một lần." },
+      ],
+    },
+    {
       id: "giam-sat",
       title: "Theo dõi việc học",
       steps: [
-        { text: "«Giám sát đào tạo»: xem tiến độ học và làm bài theo trường, khối, lớp." },
-        { text: "«Kiểm tra & câu hỏi»: xem các bài kiểm tra và ngân hàng câu hỏi." },
-        { text: "«Thi đua», «Thảo luận», «Chuẩn đầu ra» ở thanh bên trái: xem hoạt động của lớp." },
-        { text: "«Nhật ký hoạt động»: ai đã sửa gì trong dữ liệu trường học." },
+        { text: "«Quản lý trường học» → «Giám sát đào tạo»: xem tiến độ học và làm bài theo trường, khối, lớp." },
+        { text: "«Quản lý trường học» → «Bảng điểm lớp»: điểm các bài học sinh đã nộp, theo chủ đề hoặc từng lượt làm." },
+        { text: "«Thi đua»: xem bảng xếp hạng từng lớp. Gạt «Hiện xếp hạng cho học sinh» để bật hoặc tắt bảng xếp hạng với học sinh lớp đó." },
+        { text: "«Thảo luận»: xem bài viết và bình luận của học sinh theo lớp; ẩn hoặc xoá nội dung không phù hợp." },
+        { text: "«Tự ôn»: chọn chủ đề học sinh được tự ôn. Chủ đề bị tắt sẽ ẩn khỏi màn Tự ôn của học sinh." },
+      ],
+    },
+    {
+      id: "hop-thu",
+      title: "Hộp thư và gửi thông báo",
+      steps: [
+        { text: "«Hộp thư» có bốn ô: «Nhận» (thông báo gửi tới bạn), «Đã gửi», «Lên lịch» và «Nháp»." },
+        { text: "Nhấn «Gửi thông báo» để soạn thông báo cho giáo viên hoặc học sinh. Chọn người nhận, viết nội dung, rồi chọn «Gửi ngay» hoặc «Hẹn giờ».", warning: "Kiểm tra lại người nhận trước khi gửi." },
+        { text: "Ô «Đã gửi» cho biết số thông báo đã gửi trong tháng, tỉ lệ đã xem và số người chưa xác nhận đã đọc. Nhấn vào một thông báo để xem chi tiết." },
+        { text: "Số trên mục «Hộp thư» ở menu là số thông báo bạn chưa đọc." },
+      ],
+    },
+    {
+      id: "ho-tro",
+      title: "Hỗ trợ",
+      steps: [
+        { text: "«Hỗ trợ» → «Báo lỗi»: các lỗi giáo viên và học sinh gửi cho IT. Mở từng báo lỗi để xem trang, trình duyệt và nội dung; chọn người xử lý và nhấn «Đổi trạng thái» khi xong." },
+        { text: "«Hỗ trợ» → «Tin bị báo cáo»: tin nhắn bị người dùng báo cáo. Đọc lý do và đoạn tin, xử lý xong thì nhấn «Đã xử lý»." },
       ],
     },
     {
