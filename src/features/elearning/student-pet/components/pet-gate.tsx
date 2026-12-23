@@ -14,7 +14,7 @@ import { PetCollectionDialog } from "@/features/elearning/student-pet/components
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, eggArt, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, takeReminder, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, eggArt, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, petName, takeReminder, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
@@ -170,7 +170,7 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
           {panel}
         </Popover>
       )}
-      <PetCollectionDialog open={collection} warmth={warmthText(data)} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
+      <PetCollectionDialog key={data.species ?? "egg"} open={collection} warmth={warmthText(data)} mine={data.hatched && data.species ? { species: data.species, stage: data.stage, name: petName(data) } : null} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && data.hatched && !data.species ? (
         <PetChooseDialog
