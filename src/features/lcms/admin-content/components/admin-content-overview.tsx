@@ -10,6 +10,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useNavigate } from "@tanstack/react-router";
 
+import { RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { ADMIN_CONTENT_SECTIONS, type AdminContentSectionKey } from "../admin-content-route";
 
 const ICONS: Record<AdminContentSectionKey, typeof FolderRoundedIcon> = {
@@ -41,7 +42,7 @@ export function AdminContentOverview() {
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
-        {ADMIN_CONTENT_SECTIONS.map((section) => {
+        {ADMIN_CONTENT_SECTIONS.filter((section) => RESOURCES_ENABLED || section.key !== "resources").map((section) => {
           const Icon = ICONS[section.key];
           return (
             <Card key={section.key} variant="outlined" sx={{ borderRadius: 2, height: "100%" }}>
