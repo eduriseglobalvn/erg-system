@@ -25,7 +25,7 @@ export default function SchoolStudentsScreen() {
 
   return (
     <SchoolPageShell
-      title="Người học theo trường, khối & lớp"
+      title="Người học theo khối/lớp"
       description="Duyệt cơ cấu người học trực quan từ toàn trường xuống từng khối, lớp và hồ sơ cá nhân."
       action={
         <>
@@ -63,7 +63,7 @@ export default function SchoolStudentsScreen() {
               },
             }}
           >
-            Nhập người học
+            Nhập học sinh
           </Button>
         </>
       }

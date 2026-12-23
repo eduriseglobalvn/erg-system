@@ -197,9 +197,6 @@ export function SecurityPanel({
               </Typography>
             </Box>
             <Meter label="Độ mạnh mật khẩu mới" tone={tone} value={(passwordScore / 4) * 100} />
-            <Typography color="text.secondary" sx={{ display: "block", mt: 0.75 }} variant="caption">
-              Nên có chữ hoa, chữ thường, số và ký tự đặc biệt.
-            </Typography>
           </Box>
         </Box>
         <StickyActionBar hint="Lần đăng nhập sau dùng mật khẩu mới.">
