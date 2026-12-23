@@ -21,6 +21,7 @@ import { SchoolCurriculumStep } from "@/features/lcms/school-management/componen
 import { SchoolFlowStepIcon } from "@/features/lcms/school-management/components/setup/school-flow-step-icon";
 import { SchoolInformationStep, type SchoolStepLeaveGuard } from "@/features/lcms/school-management/components/setup/school-information-step";
 import { SchoolReviewStep } from "@/features/lcms/school-management/components/setup/school-review-step";
+import { SchoolSetupSummary } from "@/features/lcms/school-management/components/setup/school-setup-summary";
 import { SchoolStructureStep } from "@/features/lcms/school-management/components/setup/school-structure-step";
 import { SchoolStudentsStep } from "@/features/lcms/school-management/components/setup/school-students-step";
 import { schoolTypeMeta, schoolTypeUsesGrades } from "@/features/lcms/school-management/types/school-type-config";
@@ -45,7 +46,8 @@ export default function SchoolDetailFlowScreen() {
   const setLeaveGuard = useCallback((guard: SchoolStepLeaveGuard | null) => { leaveGuard.current = guard; }, []);
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("md"));
-  const parsedStep = Number(new URLSearchParams(location.searchStr).get("step") ?? 0);
+  const stepParam = new URLSearchParams(location.searchStr).get("step");
+  const parsedStep = Number(stepParam ?? 0);
   const activeStep = Number.isInteger(parsedStep) && parsedStep >= 0 && parsedStep < baseStepMeta.length ? parsedStep : 0;
   if (!selectedSchool) {
     return (
@@ -70,6 +72,16 @@ export default function SchoolDetailFlowScreen() {
   const completion = [Boolean(selectedSchool.name && selectedSchool.id), hasCurrentYear, structureReady, (selectedSchool.studentCount ?? 0) > 0, selectedSchool.subjects.length > 0, structureReady && (selectedSchool.studentCount ?? 0) > 0 && selectedSchool.subjects.length > 0];
   const completedCount = completion.filter(Boolean).length;
   const stepCount = completion.length;
+  // A fully set-up school opens on a read-only summary; the wizard opens from "Sửa thiết lập", from a step link, or while setup is unfinished.
+  const overview = completedCount === stepCount && stepParam === null;
+  const summaries = [
+    [labels.label, selectedSchool.address || selectedSchool.district].filter(Boolean).join(" · "),
+    `Năm học ${selectedSchool.academicYear}`,
+    `${usesGrades ? `${selectedSchool.grades.length} khối · ` : ""}${selectedSchool.classes.length} ${labels.classLabel.toLowerCase()}`,
+    `${selectedSchool.studentCount ?? 0} ${labels.learnerLabel.toLowerCase()}`,
+    `${selectedSchool.subjects.length} ${labels.subjectLabel.toLowerCase()}`,
+    "Đủ dữ liệu để vận hành",
+  ];
   const content = [<SchoolInformationStep key="information" onLeaveGuard={setLeaveGuard} />, <SchoolAcademicYearStep key="academic-year" />, <SchoolStructureStep key="structure" />, <SchoolStudentsStep key="students" />, <SchoolCurriculumStep key="curriculum" />, <SchoolReviewStep key="review" />][activeStep];
 
   function goStep(step: number) {
@@ -77,6 +89,14 @@ export default function SchoolDetailFlowScreen() {
     const guard = leaveGuard.current;
     if (guard) guard(() => openStep(step));
     else openStep(step);
+  }
+
+  /** Back to the summary: the same page without a step, through the step's unsaved-changes guard. */
+  function goOverview() {
+    const open = () => void navigate({ href: `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(selectedSchool!.id)}` });
+    const guard = leaveGuard.current;
+    if (guard) guard(open);
+    else open();
   }
 
   function openStep(step: number) {
@@ -92,15 +112,20 @@ export default function SchoolDetailFlowScreen() {
   >
     <Paper variant="outlined" sx={{ alignItems: { xs: "flex-start", sm: "center" }, display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1.5, justifyContent: "space-between", mb: 2, px: 2, py: 1.25 }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Thiết lập trường</Typography>
+        <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{overview ? "Tổng quan thiết lập" : "Thiết lập trường"}</Typography>
         <Chip color="primary" label={schoolTypeMeta[selectedSchool.schoolType].shortLabel} size="small" variant="outlined" />
       </Box>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, minWidth: { xs: "100%", sm: 260 } }}>
         <Typography color="text.secondary" sx={{ fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>Tiến độ thiết lập: {completedCount}/{stepCount}</Typography>
         <LinearProgress color={completedCount === stepCount ? "success" : "primary"} sx={{ flex: 1, height: 6, borderRadius: 3 }} value={(completedCount / stepCount) * 100} variant="determinate" />
+        {overview ? <Button onClick={() => openStep(0)} sx={{ flexShrink: 0 }} variant="contained">Sửa thiết lập</Button> : null}
+        {!overview && completedCount === stepCount ? <Button onClick={() => goOverview()} sx={{ flexShrink: 0 }} variant="text">Xem tổng quan</Button> : null}
       </Box>
     </Paper>
 
+    {overview ? (
+      <SchoolSetupSummary onEdit={openStep} steps={stepMeta.map((step, index) => ({ label: step.label, summary: summaries[index] }))} />
+    ) : (
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "244px minmax(0, 1fr)" } }}>
       <Paper variant="outlined" sx={{ alignSelf: "start", p: { xs: 0.75, md: 1 }, position: { md: "sticky" }, top: { md: 142 } }}>
         <Stepper
@@ -163,10 +188,11 @@ export default function SchoolDetailFlowScreen() {
       <Box sx={{ minWidth: 0 }}>
         {content}
         <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between", mt: 2 }}>
-          <Button variant="contained" disabled={activeStep === 0} onClick={() => goStep(activeStep - 1)} startIcon={<ArrowBackRoundedIcon />}>Quay lại</Button>
+          <Button variant="text" disabled={activeStep === 0} onClick={() => goStep(activeStep - 1)} startIcon={<ArrowBackRoundedIcon />}>Quay lại</Button>
           {activeStep < stepMeta.length - 1 ? <Button onClick={() => goStep(activeStep + 1)} endIcon={<ArrowForwardRoundedIcon />} variant="contained">Tiếp theo: {stepMeta[activeStep + 1].label}</Button> : <Button color="success" disabled={!completion[stepCount - 1]} onClick={() => void navigate({ href: adminPath("/schools/list") })} startIcon={<CheckCircleRoundedIcon />} variant="contained">Hoàn tất thiết lập</Button>}
         </Box>
       </Box>
     </Box>
+    )}
   </SchoolPageShell>;
 }
