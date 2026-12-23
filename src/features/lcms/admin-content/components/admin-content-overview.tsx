@@ -1,4 +1,3 @@
-import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
 import AccountTreeRoundedIcon from "@mui/icons-material/AccountTreeRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import QuizRoundedIcon from "@mui/icons-material/QuizRounded";
@@ -11,20 +10,20 @@ import Typography from "@mui/material/Typography";
 import { useNavigate } from "@tanstack/react-router";
 
 import { RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
-import { ADMIN_CONTENT_SECTIONS, type AdminContentSectionKey } from "../admin-content-route";
+import { ADMIN_CONTENT_MENU_SECTIONS } from "../admin-content-route";
 
-const ICONS: Record<AdminContentSectionKey, typeof FolderRoundedIcon> = {
+type SectionKey = (typeof ADMIN_CONTENT_MENU_SECTIONS)[number]["key"];
+
+const ICONS: Record<SectionKey, typeof FolderRoundedIcon> = {
   structure: AccountTreeRoundedIcon,
   resources: FolderRoundedIcon,
   "quiz-bank": QuizRoundedIcon,
-  "quiz-editor": ArticleRoundedIcon,
 };
 
-const DESCRIPTIONS: Record<AdminContentSectionKey, string> = {
+const DESCRIPTIONS: Record<SectionKey, string> = {
   structure: "Môn học, module, chủ đề, bài học và khung chương trình của từng module.",
   resources: "Tài liệu và bài giảng dùng chung cho các lớp học.",
-  "quiz-bank": "Các bài luyện tập và kiểm tra để giáo viên giao cho lớp.",
-  "quiz-editor": "Soạn và nhập câu hỏi theo chủ đề, rồi tạo bài tập từ các câu đã chọn.",
+  "quiz-bank": "Bài luyện tập và kiểm tra để giáo viên giao cho lớp: danh sách, thuộc tính và câu hỏi của từng bài.",
 };
 
 export function AdminContentOverview() {
@@ -42,7 +41,7 @@ export function AdminContentOverview() {
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
-        {ADMIN_CONTENT_SECTIONS.filter((section) => RESOURCES_ENABLED || section.key !== "resources").map((section) => {
+        {ADMIN_CONTENT_MENU_SECTIONS.filter((section) => RESOURCES_ENABLED || section.key !== "resources").map((section) => {
           const Icon = ICONS[section.key];
           return (
             <Card key={section.key} variant="outlined" sx={{ borderRadius: 2, height: "100%" }}>

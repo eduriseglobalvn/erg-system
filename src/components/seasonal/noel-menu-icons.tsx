@@ -47,6 +47,7 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Nhật ký hoạt động": "clock",
   "Cấu trúc môn học": "books",
   "Ngân hàng bài tập": "pencil",
+  "Bài tập": "pencil",
   "Tài khoản nhân sự": "ginger",
   "Nhật ký truy cập": "clock",
   "Hôm nay": "clock",

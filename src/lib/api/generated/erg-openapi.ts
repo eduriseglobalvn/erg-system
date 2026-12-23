@@ -3774,6 +3774,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/home/activity": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["homeActivity"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/quizzes/{quizId}": {
         readonly parameters: {
             readonly query?: never;
@@ -7123,6 +7139,17 @@ export interface components {
         };
         readonly ApiResponseHolidayImportResult: {
             readonly data?: components["schemas"]["HolidayImportResult"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseHomeActivityResponse: {
+            readonly data?: components["schemas"]["HomeActivityResponse"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -11003,6 +11030,37 @@ export interface components {
             /** @enum {string} */
             readonly kind?: "STATE" | "COMPANY" | "COMPENSATORY";
             readonly name?: string;
+        };
+        readonly HomeActivityDay: {
+            /** Format: int32 */
+            readonly activeStudents?: number;
+            readonly date?: string;
+            /** Format: int32 */
+            readonly practice?: number;
+            /** Format: int32 */
+            readonly scoredCount?: number;
+            /** Format: double */
+            readonly scoreSum?: number;
+            /** Format: int32 */
+            readonly test?: number;
+        };
+        readonly HomeActivityHour: {
+            /** Format: double */
+            readonly average?: number;
+            /** Format: int32 */
+            readonly hour?: number;
+            /** Format: int32 */
+            readonly today?: number;
+        };
+        readonly HomeActivityResponse: {
+            readonly days?: readonly components["schemas"]["HomeActivityDay"][];
+            readonly hours?: readonly components["schemas"]["HomeActivityHour"][];
+            readonly schools?: readonly components["schemas"]["HomeActivitySchool"][];
+            readonly today?: string;
+        };
+        readonly HomeActivitySchool: {
+            readonly schoolId?: string;
+            readonly submissions?: readonly number[];
         };
         readonly ImportedAttemptResponse: {
             readonly assignmentId?: string;
@@ -20544,6 +20602,29 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseListSourceItem"];
+                };
+            };
+        };
+    };
+    readonly homeActivity: {
+        readonly parameters: {
+            readonly query?: {
+                readonly days?: number;
+                readonly schoolId?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseHomeActivityResponse"];
                 };
             };
         };

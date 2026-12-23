@@ -72,7 +72,7 @@ export function applyLabel(count: number | undefined, copy: QuizThemeCopy = viCo
 }
 
 export const viCopy: QuizThemeCopy = {
-  title: "Theme của bài tập",
+  title: "Giao diện bài tập",
   description: "Chọn một lần, áp dụng cho mọi câu, màn bắt đầu và màn tổng kết.",
   libraryLabel: "Thư viện theme",
   groups: { all: "Tất cả", default: "Mặc định", school: "Học đường", exam: "Thi cử", fun: "Vui nhộn", dark: "Tối" },

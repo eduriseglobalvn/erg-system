@@ -6,13 +6,15 @@ import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { PartnerSchool, SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
 import { getAvatarStyle, getInitials, statusMeta } from "@/features/lcms/school-management/components/students/school-student-directory/student-directory-utils";
+import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -29,6 +31,9 @@ export function StudentProfileDrawer({
   const meta = student ? statusMeta[student.status] : null;
   const avatarStyle = student ? getAvatarStyle(student.fullName) : null;
   const initials = student ? getInitials(student.fullName) : "";
+  // The roster rows carry the class name only; the reset endpoint needs the class id (as in the setup wizard's student step).
+  const classId = student ? school.classes.find((classroom) => classroom.name === student.className)?.id ?? "" : "";
+  const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
 
   return (
     <Drawer
@@ -197,8 +202,21 @@ export function StudentProfileDrawer({
               </Box>
             )}
           </Box>
+
+          <Box sx={{ mt: "auto", pt: 3 }}>
+            <Button
+              disabled={!classId}
+              fullWidth
+              onClick={() => setResetTarget({ classId, studentId: student.id, studentName: student.fullName })}
+              variant="outlined"
+            >
+              Cấp lại mật khẩu
+            </Button>
+            {classId ? null : <Typography color="text.secondary" component="p" sx={{ mt: 0.75, textAlign: "center" }} variant="caption">Xếp lớp cho học sinh trước khi cấp lại mật khẩu.</Typography>}
+          </Box>
         </Box>
       ) : null}
+      <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lcms" target={resetTarget} />
     </Drawer>
   );
 }
