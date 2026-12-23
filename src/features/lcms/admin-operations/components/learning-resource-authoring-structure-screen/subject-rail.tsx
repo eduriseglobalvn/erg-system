@@ -1,8 +1,6 @@
 import Add from "@mui/icons-material/Add";
 import AutoStories from "@mui/icons-material/AutoStories";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
 
 import type { StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
 import { cn } from "@/lib/utils";
@@ -32,13 +30,6 @@ export function SubjectRail({
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#D9E2EF] px-3">
         <span className="text-[12px] font-bold uppercase tracking-wide text-[#52606D]">Môn học</span>
         <div className="flex items-center gap-1">
-          {onCreateSubject ? (
-            <Tooltip title="Tạo môn học mới">
-              <IconButton size="small" color="primary" onClick={onCreateSubject} sx={{ p: 0.5 }}>
-                <Add sx={{ fontSize: 18 }} />
-              </IconButton>
-            </Tooltip>
-          ) : null}
           <Button size="small" variant="text" onClick={onBackToSubjects} sx={{ minWidth: 0, px: 0.75, fontSize: 12 }}>
             Quản lý
           </Button>
@@ -62,7 +53,7 @@ export function SubjectRail({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-bold text-[#1D1D1F]">{subject.label}</span>
-                <span className="mt-0.5 block text-[11px] text-[#637381]">{subject.groupCount} module · {subject.lessonCount} bài học</span>
+                <span className="mt-0.5 block text-[11px] text-[#637381]">{subject.groupCount} module · {subject.lessonCount} chủ đề</span>
               </span>
             </button>
           );

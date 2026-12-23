@@ -7,7 +7,6 @@ import { useState } from "react";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { useQuizEditorDraftQuery } from "@/features/lcms/quiz/quiz-editor";
 import { questionTypeLabelKeys, type QuestionType } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import type { QuestionBankQuestion, QuizBankItem } from "@/features/question-bank/types/question-bank-types";
@@ -15,7 +14,7 @@ import { useI18n } from "@/platform/i18n";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { QuestionBankCopy } from "./question-bank-copy";
 import { QuickViewDrawer, QuickViewSection } from "./question-bank-quick-view-drawer";
-import { QUIZ_STATUS_TONE } from "./quiz-bank-panel";
+import { QUIZ_STATUS_TONE, updatedLabel } from "./quiz-bank-panel";
 import { quizPackageMaxPoints, quizQuestionSlides, readQuizPackageDraft } from "./quiz-package-draft";
 
 /** B2: quick view of one quiz: properties, its questions, and the package actions. */
@@ -70,7 +69,7 @@ export function QuizQuickViewDrawer({
     ...(maxPoints > 0 ? ([[copy.maxPointsLabel, copy.pointsValue(maxPoints)]] satisfies Array<[string, string]>) : []),
     [copy.quizTable.source, copy.sourceMode[quiz.sourceMode]],
     [copy.quizTable.scope, copy.scopeLabel(quiz.scope)],
-    [copy.quizTable.updated, formatDateTimeVi(quiz.updatedAt)],
+    [copy.quizTable.updated, updatedLabel(quiz)],
   ];
 
   return (
