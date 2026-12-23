@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ARROW, arrowAt, LAVA, lavaBack, lavaLevel, lavaStart, LIGHT, lightRadius, touches, arrowFrom, arrowHit, crackState, FADE, fadeState, GHOST, ghostShown, hazardEffect, hazardHit, MUD, mudAt, outOfFences, SINK, sinkStep, SPIDER, spiderAt, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
+import { ARROW, arrowAt, LAVA, lavaBack, lavaLevel, lavaStart, LIGHT, lightRadius, touches, arrowFrom, arrowHit, crackState, FADE, fadeState, GHOST, ghostShown, hazardEffect, hazardHit, MUD, mudAt, outOfFences, SINK, sinkStep, SPIDER, spiderAt, BEAM, beamState, BOLT, boltState, headBumps, SNOW, snowHits, snowLoad, snowSpots, ICICLE, JETS, icicleAt, logAt, sawAt, SPORE, sporeState, throwerAt, WIND, windAt, windPush, type Hazard } from "@/features/games/climb/engine/climb-hazards";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import { CLIMB } from "@/features/games/climb/engine/climb-physics";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
@@ -31,6 +31,18 @@ describe("climb hazards", () => {
     expect(beamState(beam, BEAM.off + 0.1)).toBe("warn");
     expect(hazardHit(beam, { x: 500, h: 0 }, BEAM.off + 0.1)).toBeNull();
     expect(hazardHit(beam, { x: 500, h: 0 }, BEAM.off + BEAM.warn + 0.1)).not.toBeNull();
+  });
+
+  it("a geyser washes off instead of hurting, a lightning rod strikes wide but briefly", () => {
+    const geyser = { kind: "geyser", x: 500, h: 0 } as const;
+    const rod = { kind: "rod", x: 500, h: 0 } as const;
+    const on = ({ off, warn }: { off: number; warn: number }) => off + warn + 0.05;
+    expect(hazardHit(geyser, { x: 500, h: 0 }, JETS.geyser.off + 0.1)).toBeNull();
+    expect(hazardHit(geyser, { x: 500, h: 0 }, on(JETS.geyser))).not.toBeNull();
+    expect(hazardEffect(geyser)).toBe("wash");
+    expect(hazardHit(rod, { x: 560, h: 0 }, on(JETS.rod))).not.toBeNull();
+    expect(hazardHit(rod, { x: 560, h: 0 }, on(JETS.rod) + JETS.rod.on)).toBeNull();
+    expect(hazardEffect(rod)).toBe("hurt");
   });
 
   it("a saw shuttles between its two ends", () => {
@@ -325,7 +337,7 @@ describe.each(Object.keys(CLIMB_MAPS) as MapId[])("%s map", (id) => {
 
   it("has a picture for everything on it", () => {
     const extras = [...(map.wind ? ["gust"] : []), ...(map.path.some((ledge) => ledge.belt) ? ["belt"] : []), ...(map.streams ? ["stream"] : []), ...(map.bubbles ? ["bubbles"] : []), ...(map.path.some((ledge) => ledge.snowy) ? ["snow-load"] : []), ...(map.path.some((ledge) => ledge.arrow) ? ["slot", "arrow"] : []), ...(map.lava ? ["lava"] : []), ...(map.crystals ? ["crystal"] : [])];
-    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => hazard.kind) as never[], extras as never[])) {
+    for (const key of [...map.path, ...map.side].map((ledge) => ledge.art).concat(map.hazards.map((hazard) => (hazard.kind in JETS ? "beam" : hazard.kind)) as never[], extras as never[])) {
       expect(SKINS[id].art[key], key).toBeDefined();
       expect(artUrl(id, key)).toContain(key);
     }

@@ -187,8 +187,33 @@ describe("stepClimber", () => {
     expect(blown({ ...still, left: true }, 0)).toBeLessThan(-100);
   });
 
-  it("only the storm map has wind", () => {
-    expect(Object.values(CLIMB_MAPS).filter((map) => map.wind).map((map) => map.id)).toEqual(["storm"]);
+  it("only the storm and the second thunder map have wind", () => {
+    expect(Object.values(CLIMB_MAPS).filter((map) => map.wind).map((map) => map.id)).toEqual(["storm", "thunder2"]);
+  });
+
+  it("in light gravity a jump reaches as high but stays in the air longer", () => {
+    const flight = (flow: Flow) => {
+      const climber = createClimber(640);
+      let apex = 0;
+      let frames = 0;
+      for (let i = 0; i < 300 && (i < 2 || climber.standingOn === null); i += 1) {
+        stepClimber(climber, { ...still, jump: true }, [ground], i / 60, 1 / 60, undefined, 0, flow);
+        apex = Math.max(apex, climber.h);
+        frames = i;
+      }
+      return { apex, frames };
+    };
+    const land = flight(STILL);
+    const light = flight(flowAt(CLIMB_MAPS.sea2, 640, 0));
+    expect(Math.abs(light.apex - land.apex)).toBeLessThan(land.apex * 0.03);
+    expect(light.frames).toBeGreaterThan(land.frames * 1.2);
+  });
+
+  it("a ticking bridge holds still between its jerks", () => {
+    const bridge: Platform = { x: 640, h: 0, half: 100, move: { range: 70, period: 6, tick: true } };
+    const eighth = 6 / 8;
+    expect(platformX(bridge, eighth * 0.5)).toBe(platformX(bridge, eighth * 0.9));
+    expect(platformX(bridge, eighth * 1.05)).not.toBe(platformX(bridge, eighth * 0.9));
   });
 
   it("under water two jumps reach three ledges up but never four, and sinking is slow", () => {

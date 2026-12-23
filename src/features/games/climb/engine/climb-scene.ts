@@ -1,7 +1,7 @@
 // Draws the climb with Phaser. Knows nothing about React or the LMS: data in through the config, events out through callbacks.
 import * as Phaser from "phaser";
 
-import { ARROW, arrowAt, arrowFrom, arrowHit, BALL_RADIUS, BEAM, beamState, BOLT, boltState, crackState, fadeState, ghostShown, hazardEffect, hazardHit, headBumps, ICICLE, icicleAt, lavaBack, lavaLevel, lavaStart, lightRadius, logAt, MUD, mudAt, outOfFences, sawAt, SINK, sinkStep, SNOW, snowHits, snowLoad, snowSpots, spiderAt, SPORE, sporeState, THROWER, throwerAt, touches, windAt, windPush, type Hazard, type Lava } from "@/features/games/climb/engine/climb-hazards";
+import { ARROW, arrowAt, arrowFrom, arrowHit, BALL_RADIUS, beamState, BOLT, boltState, crackState, fadeState, ghostShown, hazardEffect, hazardHit, headBumps, ICICLE, icicleAt, JETS, lavaBack, lavaLevel, lavaStart, lightRadius, logAt, MUD, mudAt, outOfFences, sawAt, SINK, sinkStep, SNOW, snowHits, snowLoad, snowSpots, spiderAt, SPORE, sporeState, THROWER, throwerAt, touches, WASH, windAt, windPush, type Hazard, type Lava } from "@/features/games/climb/engine/climb-hazards";
 import { ballComes, edgeMark, type View } from "@/features/games/climb/engine/climb-edge";
 import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
@@ -465,8 +465,13 @@ export class ClimbScene extends Phaser.Scene {
       for (const hazard of this.map.hazards) {
         const blow = hazardHit(hazard, climber, this.hazardClock);
         if (!blow) continue;
-        if (hazardEffect(hazard) === "dizzy") {
+        const effect = hazardEffect(hazard);
+        if (effect === "dizzy") {
           this.dizzy = SPORE.dizzy;
+          continue;
+        }
+        if (effect === "wash") {
+          Object.assign(climber, { vx: (climber.x < hazard.x ? -1 : 1) * WASH.push, vh: Math.max(climber.vh, WASH.lift), standingOn: null });
           continue;
         }
         if (hazard.kind === "fence") climber.x = outOfFences(climber.x, hazard.h, [hazard]);
@@ -1046,20 +1051,22 @@ export class ClimbScene extends Phaser.Scene {
       });
       return;
     }
-    if (hazard.kind === "beam") {
+    if (hazard.kind === "beam" || hazard.kind === "geyser" || hazard.kind === "rod") {
+      const jet = JETS[hazard.kind];
+      const wide = { beam: 46, geyser: 64, rod: 70 }[hazard.kind];
       this.prop("beam", x, h);
-      const beam = this.add.image(x, -h - BEAM.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
+      const beam = this.add.image(x, -h - jet.foot, "ray").setOrigin(0.5, 1).setDepth(DEPTH.front);
       const { spray } = this.skin.beam;
       const drops = spray
         ? this.add
-            .particles(x, -h - BEAM.foot, "dot", { tint: spray, blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
+            .particles(x, -h - jet.foot, "dot", { tint: spray, blendMode: "ADD", x: { min: -10, max: 10 }, speedY: { min: -560, max: -380 }, speedX: { min: -26, max: 26 }, lifespan: { min: 300, max: 520 }, scale: { start: 0.75, end: 0.1 }, alpha: { start: 0.85, end: 0 }, frequency: 12, emitting: false })
             .setDepth(DEPTH.front)
         : null;
       this.hazardViews.push(() => {
         const state = beamState(hazard, this.hazardClock);
         const pulse = 0.85 + 0.15 * Math.sin(this.clock * 40);
         if (drops) drops.emitting = state === "on";
-        beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? 46 * pulse : 10, BEAM.length - BEAM.foot);
+        beam.setVisible(state !== "off").setAlpha(state === "on" ? 1 : 0.5 * pulse).setDisplaySize(state === "on" ? wide * pulse : 10, jet.length - jet.foot);
       });
       return;
     }

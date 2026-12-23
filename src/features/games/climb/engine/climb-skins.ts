@@ -1,6 +1,7 @@
 // Pictures and colours of each map. The rules never look in here.
 import castleArt from "@/features/games/climb/assets/castle/art.json";
 import clockArt from "@/features/games/climb/assets/clock/art.json";
+import clock2Art from "@/features/games/climb/assets/clock2/art.json";
 import cloudArt from "@/features/games/climb/assets/cloud/art.json";
 import darkArt from "@/features/games/climb/assets/dark/art.json";
 import desertArt from "@/features/games/climb/assets/desert/art.json";
@@ -10,13 +11,16 @@ import iceArt from "@/features/games/climb/assets/ice/art.json";
 import mushroomArt from "@/features/games/climb/assets/mushroom/art.json";
 import pyramidArt from "@/features/games/climb/assets/pyramid/art.json";
 import seaArt from "@/features/games/climb/assets/sea/art.json";
+import sea2Art from "@/features/games/climb/assets/sea2/art.json";
 import sharedArt from "@/features/games/climb/assets/shared/art.json";
 import snowArt from "@/features/games/climb/assets/snow/art.json";
 import stormArt from "@/features/games/climb/assets/storm/art.json";
 import swampArt from "@/features/games/climb/assets/swamp/art.json";
 import thunderArt from "@/features/games/climb/assets/thunder/art.json";
+import thunder2Art from "@/features/games/climb/assets/thunder2/art.json";
 import volcanoArt from "@/features/games/climb/assets/volcano/art.json";
 import waterfallArt from "@/features/games/climb/assets/waterfall/art.json";
+import waterfall2Art from "@/features/games/climb/assets/waterfall2/art.json";
 import webArt from "@/features/games/climb/assets/web/art.json";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 
@@ -57,6 +61,10 @@ export const SKINS: Record<MapId, Skin> = {
   castle: { art: { ...sharedArt, ...castleArt }, shadow: 0x14122a, dust: 0xcfe0ff, wind: { down: 0.15, side: -0.3 }, beam: { edge: "90,255,220", core: "240,255,250", spray: [0xffffff, 0xbffff0, 0x6fe8d0] } },
   volcano: { art: { ...sharedArt, ...volcanoArt }, shadow: 0x2a0a06, dust: 0xffb060, wind: { down: -0.6, side: 0.2 }, beam: { edge: "255,120,30", core: "255,240,200", spray: [0xfff0a0, 0xffa040, 0xff5a1a] } },
   dark: { art: { ...sharedArt, ...darkArt }, shadow: 0x05060c, dust: 0x9fdcff, wind: { down: 0.1, side: 0.1 }, beam: { edge: "120,220,255", core: "240,250,255" }, saw: { spins: false, rail: false } },
+  waterfall2: { art: { ...sharedArt, ...waterfall2Art }, shadow: 0x1d4a3a, dust: 0xe8fbff, wind: { down: 0.6, side: -0.3 }, beam: { edge: "70,170,255", core: "235,250,255", spray: [0xffffff, 0xbfeaff, 0x6cc8f5] } },
+  sea2: { art: { ...sharedArt, ...sea2Art }, shadow: 0x0c2a4a, dust: 0xc8f2ff, wind: { down: -0.5, side: 0.2 }, beam: { edge: "120,220,255", core: "240,255,255", spray: [0xffffff, 0xc8f2ff, 0x8fdcf5] }, saw: { spins: false, rail: false } },
+  thunder2: { art: { ...sharedArt, ...thunder2Art }, shadow: 0x1a1d3a, dust: 0xbfd0ff, wind: { down: 0.9, side: -2.4 }, beam: { edge: "150,170,255", core: "255,255,235", spray: [0xffffff, 0xfff59a, 0xbfd0ff] } },
+  clock2: { art: { ...sharedArt, ...clock2Art }, shadow: 0x3a2618, dust: 0xffe7c0, wind: { down: 0.15, side: 0.3 }, beam: { edge: "220,220,230", core: "255,255,255", spray: [0xffffff, 0xeeeeee, 0xcfd4dc] } },
 };
 
 const URLS = import.meta.glob<string>("../assets/*/*.webp", { eager: true, query: "?url", import: "default" });

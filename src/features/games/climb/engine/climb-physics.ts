@@ -6,8 +6,8 @@ export type Platform = {
   h: number;
   /** Half of the width the player can stand on. */
   half: number;
-  /** Horizontal shuttle around `x`. */
-  move?: { range: number; period: number };
+  /** Horizontal shuttle around `x`. `tick`: moves in eight jerks per period, like a clock hand, and holds still between them. */
+  move?: { range: number; period: number; tick?: boolean };
   /** Ice: speeding up, turning and stopping all take longer. */
   icy?: boolean;
   /** Springy: whoever lands on it is thrown up again. */
@@ -39,8 +39,8 @@ export type Climber = {
   torn: boolean;
 };
 
-/** What the water around a climber does: `gravity` and `fall` scale the pull and the fastest fall; `lift` is the speed bubbles carry upwards at, instead of any pull. */
-export type Flow = { gravity: number; fall: number; lift: number };
+/** What the water around a climber does: `gravity` and `fall` scale the pull and the fastest fall; `lift` is the speed bubbles carry upwards at, instead of any pull; `jump` scales the speed of a jump or a bounce, when not the usual. */
+export type Flow = { gravity: number; fall: number; lift: number; jump?: number };
 export const STILL: Flow = { gravity: 1, fall: 1, lift: 0 };
 
 /** `doubled`: the jump started in the air. `tore`: the jump only pulled the feet out of a web. */
@@ -77,7 +77,15 @@ export function createClimber(x: number): Climber {
 
 export function platformX(platform: Platform, time: number): number {
   if (!platform.move) return platform.x;
-  return platform.x + platform.move.range * Math.sin((time / platform.move.period) * Math.PI * 2);
+  const { range, period, tick } = platform.move;
+  return platform.x + range * Math.sin((tick ? tickTurns(time / period) : time / period) * Math.PI * 2);
+}
+
+/** Turns of a ticking ledge: a quick eased jerk every eighth of a turn, then a still pause. */
+function tickTurns(turns: number) {
+  const step = Math.floor(turns * 8);
+  const f = Math.min(1, (turns * 8 - step) / 0.25);
+  return (step + f * f * (3 - 2 * f)) / 8;
 }
 
 function approach(value: number, target: number, amount: number) {
@@ -93,6 +101,7 @@ export const mirrored = (input: ClimbInput): ClimbInput => ({ ...input, left: in
 export function stepClimber(climber: Climber, input: ClimbInput, platforms: readonly Platform[], time: number, dt: number, solid: (index: number) => boolean = () => true, push = 0, flow: Flow = STILL): StepEvents {
   const events: StepEvents = { jumped: false, doubled: false, landed: false, bounced: false, tore: false };
   const now = time + dt;
+  const jumpSpeed = CLIMB.jumpSpeed * (flow.jump ?? 1);
   const direction = Number(input.right) - Number(input.left);
   if (direction !== 0) climber.facing = direction > 0 ? 1 : -1;
 
@@ -111,13 +120,13 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
     climber.buffered = 0;
     events.tore = true;
   } else if (climber.buffered > 0 && climber.coyote > 0) {
-    climber.vh = CLIMB.jumpSpeed;
+    climber.vh = jumpSpeed;
     climber.standingOn = null;
     climber.coyote = 0;
     climber.buffered = 0;
     events.jumped = true;
   } else if (climber.buffered > 0 && climber.airJumps > 0) {
-    climber.vh = CLIMB.jumpSpeed * CLIMB.airJump;
+    climber.vh = jumpSpeed * CLIMB.airJump;
     climber.airJumps -= 1;
     climber.buffered = 0;
     events.jumped = true;
@@ -152,7 +161,7 @@ export function stepClimber(climber: Climber, input: ClimbInput, platforms: read
   if (landing < 0) return events;
   climber.h = platforms[landing].h;
   if (platforms[landing].bouncy) {
-    climber.vh = CLIMB.jumpSpeed * CLIMB.bounce;
+    climber.vh = jumpSpeed * CLIMB.bounce;
     climber.airJumps = 1;
     events.bounced = true;
   } else {
