@@ -3,9 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CRM_HELP_MENU_GROUP } from "@/features/crm/components/crm-nav";
 import { StudentSidebar } from "@/features/elearning/student-dashboard/components/student-sidebar";
+import adminGuide from "@/features/help/guides/admin-guide";
 import { filterChapters } from "@/features/help/help-search";
 import { HELP_PATHS } from "@/features/help/help-types";
 import { ADMIN_MENU_GROUPS } from "@/features/lcms/admin-content/admin-content-menu";
+import { flattenMenuItems } from "@/features/lcms/admin-menu";
 import { LMS_MENU_GROUPS, lmsMobileMoreItems } from "@/features/lms/components/lms-teacher-shell-config";
 import { canNavigateToLmsPath } from "@/features/lms/navigation/lms-navigation";
 import { routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
@@ -35,6 +37,13 @@ describe("help guide entry points", () => {
     expect(lmsMobileMoreItems.map((item) => item.path)).toContain(HELP_PATHS.TEACHER);
     expect(canNavigateToLmsPath(HELP_PATHS.TEACHER)).toBe(true);
     expect(menuPaths(CRM_HELP_MENU_GROUP)).toContain(HELP_PATHS.CRM);
+  });
+
+  it("the admin guide names every entry of the admin menu, and no entry the menu does not have", () => {
+    const text = JSON.stringify(adminGuide);
+    const labels = flattenMenuItems(ADMIN_MENU_GROUPS).map((item) => item.label).filter((label) => label !== "Hướng dẫn");
+    expect(labels.filter((label) => !text.includes(`«${label}»`))).toEqual([]);
+    for (const gone of ["«Chuẩn đầu ra»", "«Kiểm tra & câu hỏi»", "«Nhật ký hoạt động»", "«Người học»", "«Tích hợp»"]) expect(text).not.toContain(gone);
   });
 
   it("the student sidebar shows «Hướng dẫn» and opens the guide", () => {
