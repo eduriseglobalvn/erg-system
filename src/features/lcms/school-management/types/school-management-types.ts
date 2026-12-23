@@ -28,6 +28,7 @@ export type SchoolClass = {
   id: string;
   name: string;
   grade: string;
+  /** Display names of the teachers in charge of the class, comma-separated; "" when none. */
   homeroomTeacher: string;
   studentCount: number;
   status?: string;
