@@ -16,10 +16,10 @@ export function termStart(today: string) {
   return `${year - 1}-09-01`;
 }
 
-/** A score as the grid shows it: a whole number on the 0–100 scale every column shares. */
+/** A score as the grid shows it: a whole number on the 0–1000 scale students see when they hand in. */
 export function sheetScore(attempt?: ScoreBoardAttempt) {
   const value = attempt ? percentOf(attempt) : null;
-  return value === null ? "" : Math.round(value);
+  return value === null ? "" : Math.round(value * 10);
 }
 
 export const columnLabel = (column: ScoreBoardColumn) => (column.topicNo ? `Chủ đề ${column.topicNo}` : column.title);
