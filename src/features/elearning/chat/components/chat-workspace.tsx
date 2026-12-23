@@ -2,9 +2,12 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import BugReportOutlinedIcon from "@mui/icons-material/BugReportOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -19,8 +22,9 @@ import { ChatConversationList, counterpart } from "./chat-conversation-list";
 import { ChatMobileList } from "./chat-mobile-list";
 import { ChatMobileThread } from "./chat-mobile-thread";
 import { ChatNewMessageDialog } from "./chat-new-message-dialog";
-import { ChatOnlinePanel } from "./chat-online-panel";
+import { ChatOnlinePanel, ChatProfileCard } from "./chat-online-panel";
 import { ChatThread } from "./chat-thread";
+import { useOpenDirect } from "./use-open-direct";
 import { writeConversationParam, type ChatRole } from "./conversation-param";
 
 type Props = {
@@ -40,6 +44,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const me = getAuthScope().accountId ?? "";
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("conversation"));
   const [composing, setComposing] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(true);
   // shortcut: first page only; page with `cursor` when someone outgrows it.
   const conversations = useQuery({ queryKey: chatKeys.conversations(), queryFn: ({ signal }) => loadConversations(portal, {}, signal) });
   const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(portal, signal) }).data ?? [];
@@ -53,6 +58,8 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
     writeConversationParam(role, id);
   };
 
+  const openDirect = useOpenDirect(portal, select);
+
   const showNotices = () => {
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "announcements");
@@ -63,10 +70,25 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const loadError = conversations.isError ? (
     <Alert action={<Button color="inherit" onClick={() => void conversations.refetch()} size="small" variant="text">Thử lại</Button>} severity="error" sx={{ mb: 2 }}>Không thể tải tin nhắn.</Alert>
   ) : null;
-  const list = <ChatConversationList conversations={listed} me={me} onSelect={select} role={role} selectedId={selectedId} />;
+  const paneSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, overflow: "hidden" };
+  const ROLE_NOTE: Record<string, string> = { STAFF: "Bộ phận IT của ERG", STUDENT: "Học sinh", TEACHER: "Giáo viên" };
+  const profileNote = selected ? [ROLE_NOTE[counterpart(selected, me).role], contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel].filter(Boolean).join(" · ") : "";
+  const roundSx = { bgcolor: t.color.surfaceMuted };
+  // Messenger keeps the title and the two actions on top of the list; phones have their own header.
+  const listHeader = (
+    <Box sx={{ p: 1.5, pb: 1.25 }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
+        <Typography component="h1" sx={{ flex: 1 }} variant="h5">Đoạn chat</Typography>
+        <Tooltip title="Báo lỗi cho IT"><IconButton aria-label="Báo lỗi cho IT" onClick={() => setReporting(true)} sx={roundSx}><BugReportOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title="Tin nhắn mới"><IconButton aria-label="Tin nhắn mới" onClick={() => setComposing(true)} sx={roundSx}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+      </Box>
+      {filter ? <Box sx={{ pt: 1.25 }}>{filter}</Box> : null}
+    </Box>
+  );
+  const list = (wide: boolean) => <ChatConversationList conversations={listed} header={wide ? listHeader : undefined} me={me} onSelect={select} role={role} selectedId={selectedId} />;
   const thread = selected ? {
     classLabel: contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel,
-    conversation: selected, me, onBack: () => select(null), portal, role,
+    conversation: selected, me, onBack: () => select(null), onToggleInfo: () => setInfoOpen((open) => !open), portal, role,
   } : null;
   const dialogs = (
     <>
@@ -81,7 +103,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
         <ChatMobileList contacts={contacts} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
           {loadError}
           {conversations.isLoading ? <ContentPendingSkeleton /> : (
-            <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list}</Box>
+            <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list(false)}</Box>
           )}
         </ChatMobileList>
         {thread ? <ChatMobileThread key={thread.conversation.id} {...thread} /> : null}
@@ -92,39 +114,33 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
 
   return (
     <Box>
-      <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between", mb: 2 }}>
-        <Box>
-          <Typography component="h1" variant="h5">Tin nhắn</Typography>
-          <Typography color="text.secondary" variant="body2">
-            {role === "STUDENT" ? "Nhắn riêng với giáo viên, bạn cùng lớp và bộ phận IT" : "Nhắn riêng với học sinh và bộ phận IT"}
-          </Typography>
-        </Box>
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-          {filter}
-          <Button onClick={() => setReporting(true)} startIcon={<BugReportOutlinedIcon />} variant="outlined">Báo lỗi cho IT</Button>
-          <Button onClick={() => setComposing(true)} startIcon={<EditOutlinedIcon />} variant="contained">Tin nhắn mới</Button>
-        </Box>
-      </Box>
       {loadError}
       {conversations.isLoading ? <ContentPendingSkeleton /> : (
         <Box sx={{
-          bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: "340px minmax(0, 1fr) 260px" },
-          gridTemplateRows: "minmax(0, 1fr)", height: { xs: "70vh", md: "calc(100vh - 180px)" }, minHeight: 420, overflow: "hidden",
+          display: "grid", gap: 1.5,
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
+          gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: "calc(100vh - 128px)" }, minHeight: 420,
         }}>
           {/* Phones show one pane at a time. */}
-          <Box sx={{ borderRight: { md: 1 }, borderColor: { md: "divider" }, display: { xs: selected ? "none" : "grid", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
-            {list}
+          <Box sx={{ ...paneSx, display: { xs: selected ? "none" : "grid", md: "grid" }, gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
+            {list(true)}
           </Box>
-          <Box sx={{ display: { xs: selected ? "grid" : "none", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, minWidth: 0 }}>
+          <Box sx={{ ...paneSx, display: { xs: selected ? "grid" : "none", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, minWidth: 0 }}>
             {thread ? (
               <ChatThread key={thread.conversation.id} {...thread} />
             ) : (
-              <Typography color="text.secondary" sx={{ alignSelf: "center", justifySelf: "center", p: 2 }} variant="body2">Chọn một cuộc trò chuyện.</Typography>
+              <Box sx={{ alignItems: "center", alignSelf: "center", color: "text.secondary", display: "flex", flexDirection: "column", gap: 1, justifySelf: "center", p: 2, textAlign: "center" }}>
+                <ForumOutlinedIcon fontSize="large" />
+                <Typography color="text.primary" variant="subtitle1">Chọn một đoạn chat</Typography>
+                <Typography variant="body2">Bấm vào một người ở danh sách bên trái hoặc ở cột Đang hoạt động để nhắn tin.</Typography>
+              </Box>
             )}
           </Box>
-          <Box sx={{ borderColor: "divider", borderLeft: 1, display: { xs: "none", lg: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
-            <ChatOnlinePanel contacts={classContacts} />
+          <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
+            <ChatOnlinePanel
+              contacts={classContacts} onOpen={(userId) => openDirect.mutate(userId)}
+              profile={selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null}
+            />
           </Box>
         </Box>
       )}

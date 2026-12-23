@@ -7,10 +7,20 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { usePresence, type Presence } from "../realtime/presence-store";
 
-const TONES: Record<string, { bg: string; color: string }> = {
+type Tone = { bg: string; color: string };
+const TONES: Record<string, Tone> = {
   TEACHER: t.statusTint.warning,
   STAFF: t.statusTint.error,
 };
+// Students get one of these by their id, so a list of people is not a wall of grey circles.
+const PALETTE: Tone[] = [t.statusTint.info, t.statusTint.success, { bg: t.color.primarySoft, color: t.statusTint.info.color }, t.statusTint.neutral];
+
+function toneOf(userId: string, role?: string): Tone {
+  if (TONES[role ?? ""]) return TONES[role ?? ""];
+  let sum = 0;
+  for (const char of userId) sum += char.charCodeAt(0);
+  return PALETTE[sum % PALETTE.length];
+}
 
 export function presenceLabel({ online, lastSeenAt }: Presence, now = Date.now()) {
   if (online) return "Đang hoạt động";
@@ -21,18 +31,20 @@ export function presenceLabel({ online, lastSeenAt }: Presence, now = Date.now()
   return `Hoạt động ${formatDateTimeVi(lastSeenAt)}`;
 }
 
-export function ChatAvatar({ userId, name, role }: { userId: string; name: string; role?: string }) {
+export function ChatAvatar({ userId, name, role, size = 40 }: { userId: string; name: string; role?: string; size?: number }) {
   const { online } = usePresence(userId);
-  const tone = TONES[role ?? ""] ?? { bg: t.color.surfaceMuted, color: "text.secondary" };
+  const tone = toneOf(userId, role);
+  // Offline people keep a grey dot on list-sized avatars, so the state is always readable; tiny ones only show green.
+  const dot = size >= 72 ? 16 : size >= 40 ? 13 : 10;
   return (
     <Badge
       anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
-      invisible={!online}
+      invisible={!userId || (!online && size < 40)}
       overlap="circular"
-      sx={{ flexShrink: 0, "& .MuiBadge-badge": { bgcolor: t.statusTint.success.dot, border: 2, borderColor: "background.paper", borderRadius: "50%", height: 12, width: 12 } }}
+      sx={{ flexShrink: 0, "& .MuiBadge-badge": { bgcolor: online ? t.statusTint.success.dot : t.statusTint.neutral.dot, border: 2, borderColor: "background.paper", borderRadius: "50%", height: dot, minWidth: dot, width: dot } }}
       variant="dot"
     >
-      <Avatar aria-hidden sx={{ bgcolor: tone.bg, color: tone.color, typography: "subtitle2" }}>{nameInitials(name)}</Avatar>
+      <Avatar aria-hidden sx={{ bgcolor: tone.bg, color: tone.color, fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{nameInitials(name)}</Avatar>
     </Badge>
   );
 }

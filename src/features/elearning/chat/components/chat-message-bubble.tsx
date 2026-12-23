@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import FavoriteBorderRoundedIcon from "@mui/icons-material/FavoriteBorderRounded";
 import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
@@ -15,6 +15,11 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ChatMessage } from "../api/chat-api";
 
+const ROUND = t.radius.xl;
+const TIGHT = 4;
+/** Width kept free on the left of the other person's bubbles, where the last one of a run shows their avatar. */
+export const BUBBLE_AVATAR = 28;
+
 function DiscussionLinkCard({ link, clickable }: { link: ChatMessage["link"]; clickable: boolean }) {
   if (link?.type !== "discussion" || typeof link.postId !== "string") return null;
   const href = studentPath(`/?tab=discussion&post=${encodeURIComponent(link.postId)}`);
@@ -26,7 +31,12 @@ function DiscussionLinkCard({ link, clickable }: { link: ChatMessage["link"]; cl
   );
 }
 
-export function ChatMessageBubble({ message, mine, readOnly, linkable, onHeart, onReport }: {
+/**
+ * One Messenger-style bubble. Bubbles of one sender sent in a row form a run: the corners between them are tight
+ * and only the last one carries the avatar. Heart and report stay hidden until the row is hovered or focused
+ * (always shown on touch screens, which cannot hover).
+ */
+export function ChatMessageBubble({ message, mine, readOnly, linkable, onHeart, onReport, first = true, last = true, avatar }: {
   message: ChatMessage;
   mine: boolean;
   readOnly: boolean;
@@ -34,31 +44,54 @@ export function ChatMessageBubble({ message, mine, readOnly, linkable, onHeart, 
   linkable: boolean;
   onHeart: (on: boolean) => void;
   onReport: () => void;
+  /** First / last bubble of its sender's run. */
+  first?: boolean;
+  last?: boolean;
+  /** The other person's avatar, drawn beside the last bubble of a run. */
+  avatar?: ReactNode;
 }) {
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const near = (tight: boolean) => `${tight ? TIGHT : ROUND}px`;
+  // Corner order: top-left, top-right, bottom-right, bottom-left.
+  const radius = mine
+    ? `${ROUND}px ${near(!first)} ${near(!last)} ${ROUND}px`
+    : `${near(!first)} ${ROUND}px ${ROUND}px ${near(!last)}`;
   return (
-    <Box sx={{ alignItems: "center", display: "flex", flexDirection: mine ? "row-reverse" : "row", gap: 0.5 }}>
-      <Box sx={{ alignItems: mine ? "flex-end" : "flex-start", display: "flex", flexDirection: "column", gap: 0.5, maxWidth: "75%", minWidth: 0 }} title={formatDateTimeVi(message.createdAt)}>
+    <Box sx={{
+      alignItems: "flex-end", display: "flex", flexDirection: mine ? "row-reverse" : "row", gap: 0.75, mt: first ? 1 : 0.25,
+      "& .chat-bubble-actions": { opacity: 0, transition: `opacity ${t.motion.duration.fast}ms` },
+      "&:hover .chat-bubble-actions, &:focus-within .chat-bubble-actions": { opacity: 1 },
+      "@media (hover: none)": { "& .chat-bubble-actions": { opacity: 1 } },
+    }}>
+      {mine ? null : <Box sx={{ flexShrink: 0, width: BUBBLE_AVATAR }}>{last ? avatar : null}</Box>}
+      <Box sx={{ alignItems: mine ? "flex-end" : "flex-start", display: "flex", flexDirection: "column", gap: 0.5, maxWidth: "70%", minWidth: 0 }} title={formatDateTimeVi(message.createdAt)}>
         {message.body ? (
-          <Typography sx={{ bgcolor: mine ? "primary.main" : t.color.surfaceMuted, borderRadius: `${t.radius.xl}px`, color: mine ? "primary.contrastText" : "text.primary", overflowWrap: "anywhere", px: 1.75, py: 1, whiteSpace: "pre-wrap" }} variant="body2">{message.body}</Typography>
+          <Typography sx={{ bgcolor: mine ? "primary.main" : t.statusTint.neutral.bg, borderRadius: radius, color: mine ? "primary.contrastText" : "text.primary", overflowWrap: "anywhere", px: 1.5, py: 1, whiteSpace: "pre-wrap" }} variant="body2">{message.body}</Typography>
         ) : null}
         {message.attachments.map((image) => image.url ? (
-          <Box alt="Ảnh đính kèm" component="img" key={image.id} src={image.url} sx={{ borderRadius: `${t.radius.card}px`, height: "auto", maxHeight: 240, maxWidth: "100%", objectFit: "contain" }} />
+          <Box alt="Ảnh đính kèm" component="img" key={image.id} src={image.url} sx={{ borderRadius: `${ROUND}px`, height: "auto", maxHeight: 240, maxWidth: "100%", objectFit: "contain" }} />
         ) : null)}
         <DiscussionLinkCard clickable={linkable} link={message.link} />
+        {message.heartCount ? (
+          <Box sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.chip}px`, display: "flex", gap: 0.25, mt: -1.25, px: 0.75, zIndex: 1 }}>
+            <FavoriteRoundedIcon color="error" sx={{ height: 14, width: 14 }} />
+            <Typography color="text.secondary" variant="caption">{message.heartCount}</Typography>
+          </Box>
+        ) : null}
       </Box>
-      <IconButton aria-label="Thả tim" aria-pressed={message.heartedByMe} disabled={readOnly} onClick={() => onHeart(!message.heartedByMe)} size="small">
-        {message.heartedByMe ? <FavoriteRoundedIcon color="error" fontSize="small" /> : <FavoriteBorderRoundedIcon fontSize="small" />}
-      </IconButton>
-      {message.heartCount ? <Typography color="text.secondary" variant="caption">{message.heartCount}</Typography> : null}
-      {mine ? null : (
-        <>
-          <IconButton aria-label="Tuỳ chọn tin nhắn" onClick={(event) => setMenu(event.currentTarget)} size="small"><FlagOutlinedIcon fontSize="small" /></IconButton>
-          <Menu anchorEl={menu} onClose={() => setMenu(null)} open={Boolean(menu)}>
-            <MenuItem onClick={() => { setMenu(null); onReport(); }}>Báo cáo tin nhắn</MenuItem>
-          </Menu>
-        </>
-      )}
+      <Box className="chat-bubble-actions" sx={{ alignItems: "center", alignSelf: "center", display: "flex", flexDirection: mine ? "row-reverse" : "row" }}>
+        <IconButton aria-label="Thả tim" aria-pressed={message.heartedByMe} disabled={readOnly} onClick={() => onHeart(!message.heartedByMe)} size="small">
+          {message.heartedByMe ? <FavoriteRoundedIcon color="error" fontSize="small" /> : <FavoriteBorderRoundedIcon fontSize="small" />}
+        </IconButton>
+        {mine ? null : (
+          <>
+            <IconButton aria-label="Tuỳ chọn tin nhắn" onClick={(event) => setMenu(event.currentTarget)} size="small"><FlagOutlinedIcon fontSize="small" /></IconButton>
+            <Menu anchorEl={menu} onClose={() => setMenu(null)} open={Boolean(menu)}>
+              <MenuItem onClick={() => { setMenu(null); onReport(); }}>Báo cáo tin nhắn</MenuItem>
+            </Menu>
+          </>
+        )}
+      </Box>
     </Box>
   );
 }

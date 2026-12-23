@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import InfoRoundedIcon from "@mui/icons-material/InfoRounded";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
@@ -20,16 +21,18 @@ import { useMarkRead } from "../realtime/use-mark-read";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
 import { counterpart, SUPPORT_STATUS } from "./chat-conversation-list";
-import { ChatMessageBubble } from "./chat-message-bubble";
+import { BUBBLE_AVATAR, ChatMessageBubble } from "./chat-message-bubble";
 import { useScrollToNewest } from "./use-scroll-to-newest";
 
-export function ChatThread({ conversation, me, role, portal, classLabel, onBack }: {
+export function ChatThread({ conversation, me, role, portal, classLabel, onBack, onToggleInfo }: {
   conversation: ChatConversation;
   me: string;
   role: "STUDENT" | "TEACHER";
   portal: GraphQlPortal;
   classLabel?: string | null;
   onBack: () => void;
+  /** Shows or hides the side panel (wide screens only). */
+  onToggleInfo?: () => void;
 }) {
   const { id, readOnly } = conversation;
   const queryClient = useQueryClient();
@@ -62,33 +65,45 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack 
   const readUpTo = conversation.participants.find((p) => p.userId === other.userId)?.lastReadMessageId;
   const seen = conversation.kind === "DIRECT" && myLast >= 0 && messages.findIndex((m) => m.id === readUpTo) >= myLast;
   const nameOf = (userId: string) => conversation.participants.find((p) => p.userId === userId)?.displayName ?? "";
+  const roleOf = (userId: string) => conversation.participants.find((p) => p.userId === userId)?.role;
+  const newDay = (index: number) => index === 0 || formatDateVi(messages[index].createdAt) !== formatDateVi(messages[index - 1].createdAt);
+  const subtitle = conversation.kind === "SUPPORT" ? SUPPORT_STATUS[conversation.supportStatus ?? ""] : presenceLabel(presence);
 
   return (
     <Box component="section" aria-label="Hội thoại" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
-      <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
+      <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", gap: 1.5, px: 2, py: 1.25 }}>
         <IconButton aria-label="Quay lại danh sách" onClick={onBack} sx={{ display: { md: "none" } }}><ArrowBackRoundedIcon /></IconButton>
         <ChatAvatar name={conversation.title} role={other.role} userId={other.userId} />
-        <Box sx={{ minWidth: 0 }}>
-          <Typography component="h2" noWrap variant="h6">{conversation.title}</Typography>
-          <Typography color="text.secondary" component="p" variant="caption">
-            {conversation.kind === "SUPPORT" ? SUPPORT_STATUS[conversation.supportStatus ?? ""] : presenceLabel(presence)}
-          </Typography>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="h2" noWrap variant="subtitle1">{conversation.title}</Typography>
+          <Typography color="text.secondary" component="p" variant="caption">{subtitle}</Typography>
         </Box>
+        {onToggleInfo ? <IconButton aria-label="Thông tin đoạn chat" color="primary" onClick={onToggleInfo} sx={{ display: { xs: "none", lg: "inline-flex" } }}><InfoRoundedIcon /></IconButton> : null}
       </Box>
       {role === "STUDENT" && conversation.kind === "DIRECT" && other.role === "STUDENT" ? (
         <Typography color="text.secondary" sx={{ px: 2, py: 0.75, textAlign: "center" }} variant="caption">
           {`Bạn cùng lớp${classLabel ? ` ${classLabel}` : ""}. Giáo viên chủ nhiệm có thể xem tin bị báo cáo.`}
         </Typography>
       ) : null}
-      <Box ref={scroller} sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.75, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
+      <Box ref={scroller} sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {query.isLoading ? <ContentPendingSkeleton /> : null}
+        {query.isSuccess ? (
+          <Box aria-hidden sx={{ alignItems: "center", display: "flex", flexDirection: "column", gap: 0.5, pb: 2, pt: 3 }}>
+            <ChatAvatar name={conversation.title} role={other.role} size={72} userId={other.userId} />
+            <Typography variant="subtitle1">{conversation.title}</Typography>
+            <Typography color="text.secondary" variant="caption">{conversation.kind === "SUPPORT" ? "Bộ phận IT của ERG" : subtitle}</Typography>
+          </Box>
+        ) : null}
         {query.isError ? <Typography color="error" role="alert" variant="body2">Không tải được tin nhắn.</Typography> : null}
         {messages.map((message, index) => (
           <Fragment key={message.id}>
-            {index === 0 || formatDateVi(message.createdAt) !== formatDateVi(messages[index - 1].createdAt) ? (
-              <Typography color="text.secondary" sx={{ alignSelf: "center", py: 0.5 }} variant="caption">{formatDateTimeVi(message.createdAt)}</Typography>
+            {newDay(index) ? (
+              <Typography color="text.secondary" sx={{ alignSelf: "center", pb: 0.5, pt: 1.5 }} variant="caption">{formatDateTimeVi(message.createdAt)}</Typography>
             ) : null}
             <ChatMessageBubble
+              avatar={<ChatAvatar name={nameOf(message.senderId) || conversation.title} role={roleOf(message.senderId) ?? other.role} size={BUBBLE_AVATAR} userId={message.senderId} />}
+              first={newDay(index) || messages[index - 1].senderId !== message.senderId}
+              last={index === messages.length - 1 || newDay(index + 1) || messages[index + 1].senderId !== message.senderId}
               linkable={role === "STUDENT"} message={message} mine={message.senderId === me} readOnly={readOnly}
               onHeart={(on) => heart.mutate({ messageId: message.id, on })} onReport={() => setReportId(message.id)}
             />
@@ -96,7 +111,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack 
           </Fragment>
         ))}
         {typingUserIds.map((userId) => (
-          <Typography color="text.secondary" key={userId} variant="caption">{`${nameOf(userId)} đang soạn…`}</Typography>
+          <Typography color="text.secondary" key={userId} sx={{ alignSelf: "flex-start", bgcolor: "action.hover", borderRadius: 999, ml: `${BUBBLE_AVATAR + 6}px`, mt: 1, px: 1.5, py: 0.75 }} variant="caption">{`${nameOf(userId)} đang soạn…`}</Typography>
         ))}
       </Box>
       <ChatComposer conversationId={id} key={id} onTyping={sendTyping} portal={portal} readOnly={readOnly} />

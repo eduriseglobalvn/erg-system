@@ -18,9 +18,9 @@ export function AdminSupportMessage({ message, label, mine = false, highlight = 
 }) {
   const [zoomed, setZoomed] = useState<string | null>(null);
   return (
-    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "80%", minWidth: 0 }}>
-      <Typography color="text.secondary" component="p" variant="caption">{`${label} · ${formatDateTimeVi(message.createdAt)}`}</Typography>
-      <Box sx={{ bgcolor: t.color.surfaceMuted, border: 1, borderColor: highlight ? "error.main" : "transparent", borderRadius: `${t.radius.card}px`, px: 1.75, py: 1 }}>
+    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "70%", minWidth: 0 }}>
+      <Typography color="text.secondary" component="p" sx={{ px: 1.5, textAlign: mine ? "right" : "left" }} variant="caption">{`${label} · ${formatDateTimeVi(message.createdAt)}`}</Typography>
+      <Box sx={{ bgcolor: mine ? "primary.main" : t.statusTint.neutral.bg, border: 1, borderColor: highlight ? "error.main" : "transparent", borderRadius: `${t.radius.xl}px`, color: mine ? "primary.contrastText" : "text.primary", px: 1.5, py: 1 }}>
         {message.body ? <Typography sx={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }} variant="body2">{message.body}</Typography> : null}
         {message.attachments.map((image) => image.url ? (
           <ButtonBase aria-label="Xem ảnh lớn" key={image.id} onClick={() => setZoomed(image.url ?? null)} sx={{ display: "block", mt: 0.5 }}>
