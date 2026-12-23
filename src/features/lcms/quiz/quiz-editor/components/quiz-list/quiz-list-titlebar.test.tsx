@@ -99,7 +99,7 @@ describe("QuizListTitlebar publish", () => {
 describe("QuizListTitlebar theme", () => {
   it("opens the shared theme dialog and hands the applied template to onApplyTheme", async () => {
     const { onApplyTheme } = renderBar();
-    fireEvent.click(screen.getByRole("button", { name: "Giao diện bài" }));
+    fireEvent.click(screen.getByRole("button", { name: "Giao diện bài tập" }));
     const preset = quizThemePresets.find((item) => JSON.stringify(applyQuizThemePreset(playerTemplate, item)) !== JSON.stringify(playerTemplate))!;
     // The library card comes first; a "customize from" row may repeat the name.
     fireEvent.click((await screen.findAllByRole("button", { name: new RegExp(`^${viCopy.presets[preset.id]}`) }))[0]!);
@@ -112,7 +112,7 @@ describe("QuizListTitlebar theme", () => {
 
   it("cannot be opened while the draft is not ready, so no dialog pops up later", () => {
     renderBar({ themeDisabled: true });
-    expect(screen.getByRole("button", { name: "Giao diện bài" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Giao diện bài tập" })).toBeDisabled();
   });
 
   it("opens on load when the panel=theme link asks for it, then reports that request as handled on close", async () => {
