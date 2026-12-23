@@ -19,7 +19,8 @@ export function useInboxRealtime(enabled: boolean): void {
 
   useRealtimeTopic(enabled ? "inbox:me" : null, ({ type, data }) => {
     if (type === "snapshot") {
-      applySnapshot((data as { online: PresenceFrame[] }).online);
+      const snapshot = data as { online: PresenceFrame[]; lastSeen?: PresenceFrame[] };
+      applySnapshot(snapshot.online, snapshot.lastSeen);
       // Sent on every (re)subscribe: whatever arrived while we were away is only on the server.
       refreshQuery(queryClient, CONVERSATIONS);
       refreshQuery(queryClient, chatKeys.unread);

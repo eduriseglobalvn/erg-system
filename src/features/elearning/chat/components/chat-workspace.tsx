@@ -16,13 +16,14 @@ import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import { chatKeys, loadContacts, loadConversations, studentChatPortal } from "../api/chat-api";
+import { chatKeys, loadContacts, loadConversations, loadSupportStaff, studentChatPortal } from "../api/chat-api";
 import { BugReportDialog } from "./bug-report-dialog";
 import { ChatConversationList, counterpart } from "./chat-conversation-list";
 import { ChatMobileList } from "./chat-mobile-list";
 import { ChatMobileThread } from "./chat-mobile-thread";
 import { ChatNewMessageDialog } from "./chat-new-message-dialog";
-import { ChatOnlinePanel, ChatProfileCard } from "./chat-online-panel";
+import { ChatOnlinePanel, ChatProfileCard, type RailPerson } from "./chat-online-panel";
+import { chatBrandGradient, chatSoftGradient } from "./chat-styles";
 import { ChatThread } from "./chat-thread";
 import { useOpenDirect } from "./use-open-direct";
 import { writeConversationParam, type ChatRole } from "./conversation-param";
@@ -48,6 +49,8 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   // shortcut: first page only; page with `cursor` when someone outgrows it.
   const conversations = useQuery({ queryKey: chatKeys.conversations(), queryFn: ({ signal }) => loadConversations(portal, {}, signal) });
   const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(portal, signal) }).data ?? [];
+  // The «IT hỗ trợ» group; someone who also teaches stays under «Giáo viên» as well. An older backend refuses the list.
+  const staff = useQuery({ queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff(portal, signal), retry: false }).data ?? [];
   const selected = conversations.data?.find((c) => c.id === selectedId);
   const classContacts = classId ? contacts.filter((c) => c.academicClassId === classId) : contacts;
   const listed = (conversations.data ?? []).filter((c) =>
@@ -59,6 +62,14 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   };
 
   const openDirect = useOpenDirect(portal, select);
+  const rail: RailPerson[] = [...classContacts, ...staff.filter((s) => s.userId !== me).map((s) => ({ ...s, role: "STAFF" }))];
+  // IT is reached through the support chat: the ticket still open, or a new report.
+  const openPerson = (person: RailPerson) => {
+    if (person.role !== "STAFF") return openDirect.mutate(person.userId);
+    const ticket = conversations.data?.find((c) => c.kind === "SUPPORT" && c.supportStatus !== "DONE" && c.participants.some((p) => p.userId === me && p.role !== "STAFF"));
+    if (ticket) select(ticket.id);
+    else setReporting(true);
+  };
 
   const showNotices = () => {
     const url = new URL(window.location.href);
@@ -85,7 +96,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
       {filter ? <Box sx={{ pt: 1.25 }}>{filter}</Box> : null}
     </Box>
   );
-  const list = (wide: boolean) => <ChatConversationList conversations={listed} header={wide ? listHeader : undefined} me={me} onSelect={select} role={role} selectedId={selectedId} />;
+  const list = (wide: boolean) => <ChatConversationList conversations={listed} header={wide ? listHeader : undefined} me={me} onOpenPerson={openPerson} onSelect={select} people={rail} role={role} selectedId={selectedId} />;
   const thread = selected ? {
     classLabel: contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel,
     conversation: selected, me, onBack: () => select(null), onToggleInfo: () => setInfoOpen((open) => !open), portal, role,
@@ -129,8 +140,8 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
             {thread ? (
               <ChatThread key={thread.conversation.id} {...thread} />
             ) : (
-              <Box sx={{ alignItems: "center", alignSelf: "center", color: "text.secondary", display: "flex", flexDirection: "column", gap: 1, justifySelf: "center", p: 2, textAlign: "center" }}>
-                <ForumOutlinedIcon fontSize="large" />
+              <Box sx={{ alignItems: "center", background: chatSoftGradient, color: "text.secondary", display: "flex", flexDirection: "column", gap: 1, justifyContent: "center", p: 2, textAlign: "center" }}>
+                <Box sx={{ alignItems: "center", background: chatBrandGradient, borderRadius: "50%", color: "common.white", display: "flex", height: 72, justifyContent: "center", mb: 1, width: 72 }}><ForumOutlinedIcon fontSize="large" /></Box>
                 <Typography color="text.primary" variant="subtitle1">Chọn một đoạn chat</Typography>
                 <Typography variant="body2">Bấm vào một người ở danh sách bên trái hoặc ở cột Đang hoạt động để nhắn tin.</Typography>
               </Box>
@@ -138,7 +149,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
           </Box>
           <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             <ChatOnlinePanel
-              contacts={classContacts} onOpen={(userId) => openDirect.mutate(userId)}
+              contacts={rail} onOpen={openPerson} studentLabel={role === "TEACHER" ? "Học sinh" : "Bạn cùng lớp"}
               profile={selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null}
             />
           </Box>

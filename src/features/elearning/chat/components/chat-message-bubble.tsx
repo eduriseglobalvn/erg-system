@@ -14,6 +14,8 @@ import { studentPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ChatMessage } from "../api/chat-api";
+import { ChatImage } from "./chat-image";
+import { chatBrandGradient } from "./chat-styles";
 
 const ROUND = t.radius.xl;
 const TIGHT = 4;
@@ -59,6 +61,9 @@ export function ChatMessageBubble({ message, mine, readOnly, linkable, onHeart, 
   return (
     <Box sx={{
       alignItems: "flex-end", display: "flex", flexDirection: mine ? "row-reverse" : "row", gap: 0.75, mt: first ? 1 : 0.25,
+      animation: `chat-bubble-in ${t.motion.duration.base}ms ${t.motion.easing.emphasized}`,
+      "@keyframes chat-bubble-in": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+      "@media (prefers-reduced-motion: reduce)": { animation: "none" },
       "& .chat-bubble-actions": { opacity: 0, transition: `opacity ${t.motion.duration.fast}ms` },
       "&:hover .chat-bubble-actions, &:focus-within .chat-bubble-actions": { opacity: 1 },
       "@media (hover: none)": { "& .chat-bubble-actions": { opacity: 1 } },
@@ -66,11 +71,9 @@ export function ChatMessageBubble({ message, mine, readOnly, linkable, onHeart, 
       {mine ? null : <Box sx={{ flexShrink: 0, width: BUBBLE_AVATAR }}>{last ? avatar : null}</Box>}
       <Box sx={{ alignItems: mine ? "flex-end" : "flex-start", display: "flex", flexDirection: "column", gap: 0.5, maxWidth: "70%", minWidth: 0 }} title={formatDateTimeVi(message.createdAt)}>
         {message.body ? (
-          <Typography sx={{ bgcolor: mine ? "primary.main" : t.statusTint.neutral.bg, borderRadius: radius, color: mine ? "primary.contrastText" : "text.primary", overflowWrap: "anywhere", px: 1.5, py: 1, whiteSpace: "pre-wrap" }} variant="body2">{message.body}</Typography>
+          <Typography sx={{ background: mine ? chatBrandGradient : t.statusTint.neutral.bg, borderRadius: radius, color: mine ? "primary.contrastText" : "text.primary", overflowWrap: "anywhere", px: 1.5, py: 1, whiteSpace: "pre-wrap" }} variant="body2">{message.body}</Typography>
         ) : null}
-        {message.attachments.map((image) => image.url ? (
-          <Box alt="Ảnh đính kèm" component="img" key={image.id} src={image.url} sx={{ borderRadius: `${ROUND}px`, height: "auto", maxHeight: 240, maxWidth: "100%", objectFit: "contain" }} />
-        ) : null)}
+        {message.attachments.map((image) => image.url ? <ChatImage key={image.id} src={image.url} /> : null)}
         <DiscussionLinkCard clickable={linkable} link={message.link} />
         {message.heartCount ? (
           <Box sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.chip}px`, display: "flex", gap: 0.25, mt: -1.25, px: 0.75, zIndex: 1 }}>

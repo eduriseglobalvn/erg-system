@@ -7,15 +7,11 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { usePresence, type Presence } from "../realtime/presence-store";
 
-type Tone = { bg: string; color: string };
-const TONES: Record<string, Tone> = {
-  TEACHER: t.statusTint.warning,
-  STAFF: t.statusTint.error,
-};
+const TONES: Record<string, string> = { TEACHER: t.statusTint.warning.dot, STAFF: t.statusTint.error.dot };
 // Students get one of these by their id, so a list of people is not a wall of grey circles.
-const PALETTE: Tone[] = [t.statusTint.info, t.statusTint.success, { bg: t.color.primarySoft, color: t.statusTint.info.color }, t.statusTint.neutral];
+const PALETTE = [t.statusTint.info.dot, t.statusTint.success.dot, t.color.primaryHover, t.statusTint.neutral.color];
 
-function toneOf(userId: string, role?: string): Tone {
+function toneOf(userId: string, role?: string) {
   if (TONES[role ?? ""]) return TONES[role ?? ""];
   let sum = 0;
   for (const char of userId) sum += char.charCodeAt(0);
@@ -26,8 +22,12 @@ export function presenceLabel({ online, lastSeenAt }: Presence, now = Date.now()
   if (online) return "Đang hoạt động";
   if (!lastSeenAt) return "Ngoại tuyến";
   const minutes = Math.max(1, Math.floor((now - new Date(lastSeenAt).getTime()) / 60_000));
+  // Rough on purpose: minutes, hours, days, weeks.
   if (minutes < 60) return `Hoạt động ${minutes} phút trước`;
   if (minutes < 24 * 60) return `Hoạt động ${Math.floor(minutes / 60)} giờ trước`;
+  const days = Math.floor(minutes / (24 * 60));
+  if (days < 7) return `Hoạt động ${days} ngày trước`;
+  if (days < 60) return `Hoạt động ${Math.floor(days / 7)} tuần trước`;
   return `Hoạt động ${formatDateTimeVi(lastSeenAt)}`;
 }
 
@@ -44,7 +44,7 @@ export function ChatAvatar({ userId, name, role, size = 40 }: { userId: string; 
       sx={{ flexShrink: 0, "& .MuiBadge-badge": { bgcolor: online ? t.statusTint.success.dot : t.statusTint.neutral.dot, border: 2, borderColor: "background.paper", borderRadius: "50%", height: dot, minWidth: dot, width: dot } }}
       variant="dot"
     >
-      <Avatar aria-hidden sx={{ bgcolor: tone.bg, color: tone.color, fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{nameInitials(name)}</Avatar>
+      <Avatar aria-hidden sx={{ bgcolor: tone, color: "common.white", fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{nameInitials(name)}</Avatar>
     </Badge>
   );
 }

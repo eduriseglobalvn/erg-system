@@ -22,6 +22,7 @@ import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
 import { counterpart, SUPPORT_STATUS } from "./chat-conversation-list";
 import { BUBBLE_AVATAR, ChatMessageBubble } from "./chat-message-bubble";
+import { chatSoftGradient } from "./chat-styles";
 import { useScrollToNewest } from "./use-scroll-to-newest";
 
 export function ChatThread({ conversation, me, role, portal, classLabel, onBack, onToggleInfo }: {
@@ -88,7 +89,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
       <Box ref={scroller} sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {query.isLoading ? <ContentPendingSkeleton /> : null}
         {query.isSuccess ? (
-          <Box aria-hidden sx={{ alignItems: "center", display: "flex", flexDirection: "column", gap: 0.5, pb: 2, pt: 3 }}>
+          <Box aria-hidden sx={{ alignItems: "center", background: chatSoftGradient, display: "flex", flexDirection: "column", gap: 0.5, mt: -1.5, mx: -2, pb: 2.5, pt: 4 }}>
             <ChatAvatar name={conversation.title} role={other.role} size={72} userId={other.userId} />
             <Typography variant="subtitle1">{conversation.title}</Typography>
             <Typography color="text.secondary" variant="caption">{conversation.kind === "SUPPORT" ? "Bộ phận IT của ERG" : subtitle}</Typography>
@@ -98,7 +99,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
         {messages.map((message, index) => (
           <Fragment key={message.id}>
             {newDay(index) ? (
-              <Typography color="text.secondary" sx={{ alignSelf: "center", pb: 0.5, pt: 1.5 }} variant="caption">{formatDateTimeVi(message.createdAt)}</Typography>
+              <Typography color="text.secondary" sx={{ alignSelf: "center", bgcolor: "action.hover", borderRadius: 999, mb: 0.5, mt: 1.5, px: 1.25, py: 0.25 }} variant="caption">{formatDateTimeVi(message.createdAt)}</Typography>
             ) : null}
             <ChatMessageBubble
               avatar={<ChatAvatar name={nameOf(message.senderId) || conversation.title} role={roleOf(message.senderId) ?? other.role} size={BUBBLE_AVATAR} userId={message.senderId} />}
