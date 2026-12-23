@@ -1,12 +1,18 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NoelScene } from "./noel-scene";
 
 describe("NoelScene", () => {
   beforeEach(() => {
+    // The calendar opens by today's date: without a fixed day these tests change their answer on the 24th.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 20, 12) });
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("opens an advent window once however often it is clicked", () => {
