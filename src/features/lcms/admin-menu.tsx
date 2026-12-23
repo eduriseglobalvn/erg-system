@@ -70,7 +70,8 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       }),
       item({
         id: "admin-notifications",
-        label: "Thông báo",
+        // Same name as the page title, the phone dock and the teacher menu.
+        label: "Hộp thư",
         icon: <NotificationsRoundedIcon />,
         path: "/notifications",
         description: "Hộp thư thông báo; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
@@ -218,7 +219,7 @@ export function withTimekeepingMenuState(groups: MenuGroup[], canAccess: (path: 
   return groups.map((group) => ({ ...group, items: group.items.flatMap(refine) }));
 }
 
-/** Shows the unread inbox count on the top-level "Thông báo" item. */
+/** Shows the unread inbox count on the top-level "Hộp thư" item. */
 export function withNotificationBadge(groups: MenuGroup[], unread = 0): MenuGroup[] {
   if (unread <= 0) return groups;
   const badge = unread > 99 ? "99+" : String(unread);

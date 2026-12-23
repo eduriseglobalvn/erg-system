@@ -48,7 +48,7 @@ export function CampaignContentFields({ errors, onBlur, onChange, values }: Prop
         label="Tiêu đề"
         onBlur={() => onBlur("title")}
         onChange={(event) => onChange({ title: event.target.value })}
-        slotProps={{ htmlInput: { "aria-required": true } }}
+        slotProps={{ htmlInput: { "aria-required": true }, inputLabel: { shrink: true } }}
         value={values.title}
       />
       <Stack sx={{ gap: 0.5 }}>
@@ -60,7 +60,7 @@ export function CampaignContentFields({ errors, onBlur, onChange, values }: Prop
           multiline
           onBlur={() => onBlur("body")}
           onChange={(event) => onChange({ body: event.target.value })}
-          slotProps={{ htmlInput: { "aria-required": true } }}
+          slotProps={{ htmlInput: { "aria-required": true }, inputLabel: { shrink: true } }}
           value={values.body}
         />
         <Typography color={values.body.length > BODY_MAX ? "error" : "text.secondary"} sx={{ textAlign: "right" }} variant="caption">
