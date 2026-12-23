@@ -138,9 +138,17 @@ export function AdminInboxScreen() {
       ) : null}
       {tab === "INBOX" ? (
         // Wide screens: the list takes the room, the latest send sits beside it instead of under it.
-        <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { lg: canSend ? "minmax(0, 1fr) 360px" : "minmax(0, 1fr)" } }}>
-          <InboxList portal={ADMIN_NOTIFICATION_PORTAL} workspace="ADMIN" onOpen={(item) => void navigate({ href: `${adminPath("/notifications")}/${encodeURIComponent(item.id)}` })} />
-          {canSend ? <Box sx={{ position: { lg: "sticky" }, top: { lg: 24 } }}><LatestSentCard /></Box> : null}
+        // The side card renders nothing until something was sent; `:empty` then gives its room back to the list.
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", lg: "row" }, gap: 1.5, alignItems: { xs: "stretch", lg: "flex-start" } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <InboxList
+              portal={ADMIN_NOTIFICATION_PORTAL}
+              workspace="ADMIN"
+              onOpen={(item) => void navigate({ href: `${adminPath("/notifications")}/${encodeURIComponent(item.id)}` })}
+              emptyAction={canSend ? <ErgButton variant="outlined" onClick={compose}>Gửi thông báo</ErgButton> : undefined}
+            />
+          </Box>
+          {canSend ? <Box sx={{ flexShrink: 0, width: { lg: 360 }, position: { lg: "sticky" }, top: { lg: 24 }, "&:empty": { display: "none" } }}><LatestSentCard /></Box> : null}
         </Box>
       ) : table ? (
         <SentCampaignsDesktop onOpen={open} />
