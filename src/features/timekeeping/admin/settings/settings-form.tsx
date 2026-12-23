@@ -66,7 +66,7 @@ export function SettingsForm({ onSelect, schoolFilter, schoolId, selectedId, sit
   return (
     <Box sx={{ display: "grid", gap: 2, px: { xs: 2, sm: 3 }, py: 2 }}>
       <ErgPageHeader
-        description="Áp dụng theo cơ sở · thay đổi có hiệu lực từ kỳ công tiếp theo"
+        description={`Áp dụng theo cơ sở · thay đổi có hiệu lực từ ${effectiveFrom ? formatDateVi(effectiveFrom) : "kỳ công tiếp theo"}`}
         primaryAction={
           <>
             <ErgButton disabled={!dirty || save.pending} onClick={() => form.reset(baseline)} variant="outlined">Huỷ</ErgButton>
@@ -82,10 +82,7 @@ export function SettingsForm({ onSelect, schoolFilter, schoolId, selectedId, sit
         }
         title="Cấu hình chấm công"
       />
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-        {schoolFilter}
-        {effectiveFrom ? <Typography color="text.secondary" variant="body2">{`Chính sách mới có hiệu lực từ ${formatDateVi(effectiveFrom)}`}</Typography> : null}
-      </Box>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>{schoolFilter}</Box>
       {save.error ? <Alert severity="error">{save.error}</Alert> : null}
       {invalid && dirty ? <Alert severity="warning">Còn trường chưa hợp lệ, kiểm tra các tab cấu hình.</Alert> : null}
       <Tabs aria-label="Cấu hình chấm công" onChange={(_, next: number) => setTab(next)} value={tab} variant="scrollable">

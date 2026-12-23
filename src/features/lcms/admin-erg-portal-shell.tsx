@@ -94,7 +94,7 @@ export default function AdminErgPortalShell() {
   const canApprove = canAccess(adminPath("/employees/teacher-absence"));
   const pendingApprovals = usePendingApprovalCount(canApprove && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
   const canSeeTeachingHours = canAccess(adminPath("/employees/teaching-hours"));
-  const unconfirmedTeachers = useUnconfirmedTeachersCount(todayInput().slice(0, 7), canSeeTeachingHours && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
+  const unconfirmedTeachers = useUnconfirmedTeachersCount(todayInput(), canSeeTeachingHours && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
   // Same cache key as the header bell (admin inbox = lcms), so this adds no request.
   const unreadNotifications = useUnreadNotificationCount("lcms", !AUTH_BYPASS_ENABLED && hasApiBase());
   const menuGroups = useMemo(

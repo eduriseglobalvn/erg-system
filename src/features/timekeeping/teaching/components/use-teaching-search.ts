@@ -8,13 +8,13 @@ import { MONTH_PATTERN } from "../domain/teaching-model";
 export const TEACHING_HOURS_PATH = "/employees/teaching-hours";
 
 export type TeachingSearch = {
-  /** `total` or a `yyyy-MM` month: the tab at the bottom. */
+  /** `total` (tab «Chi tiết tiết dạy») or a `yyyy-MM` month (tab «Thống kê & xác nhận tháng»). */
   sheet: string;
   year: number;
   role: TeachingRole;
   schoolId?: string;
   teacherId?: string;
-  /** Narrows Total to one month (set by clicking a teacher in a month sheet). */
+  /** Narrows the detail tab to one month; carried over when switching tabs. */
   month?: string;
 };
 

@@ -30,6 +30,14 @@ function canSeeAllRequests(): boolean {
   return evaluatePermission({ permission: "timekeeping.manage", grantedPermissions: session?.permissions ?? [], deniedPermissions: session?.deniedPermissions ?? [] });
 }
 
+/** Empty list: say what the tab holds; blame the filters only when one is set. */
+function emptyText(tab: ApprovalTab, filtered: boolean) {
+  if (filtered) return { title: "Không có đơn khớp bộ lọc", description: "Thử bỏ bớt loại đơn, cơ sở hoặc hạn xử lý." };
+  if (tab === "mine") return { title: "Không có đơn chờ bạn duyệt", description: "Đơn mới gửi tới bạn sẽ hiện ở đây." };
+  if (tab === "done") return { title: "Bạn chưa xử lý đơn nào", description: "Đơn bạn đã duyệt hoặc từ chối sẽ hiện ở đây." };
+  return { title: "Chưa có đơn nào", description: "Chưa có nhân sự nào gửi đơn nghỉ phép, giải trình hay công tác." };
+}
+
 /** A03: list on the left, detail on the right; below `md` the detail replaces the list (`?id=`, back returns). */
 export function ApprovalsPage() {
   const canAll = useMemo(() => canSeeAllRequests(), []);
@@ -92,7 +100,7 @@ export function ApprovalsPage() {
             ) : list.isPending ? (
               <ErgSkeleton height={280} />
             ) : items.length === 0 ? (
-              <ErgEmptyState description="Không có đơn nào khớp bộ lọc." title="Chưa có đơn" />
+              <ErgEmptyState {...emptyText(search.tab, Boolean(search.type || search.schoolId || search.due))} />
             ) : (
               <ApprovalList checked={bulk ? checked : undefined} items={items} onOpen={(id) => update({ id }, true)} onToggle={toggle} onToggleAll={toggleAll} selectedId={search.id} />
             )}

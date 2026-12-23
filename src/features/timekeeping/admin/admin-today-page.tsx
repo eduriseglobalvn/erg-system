@@ -1,11 +1,15 @@
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import Box from "@mui/material/Box";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
-import { formatTimeVi, isIsoDate, todayInput } from "@/domain/formatters/format-date";
+import { formatDateVi, formatTimeVi, isIsoDate, todayInput } from "@/domain/formatters/format-date";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
@@ -30,7 +34,8 @@ export function AdminTodayPage() {
   const navigate = useNavigate();
   const schools = useTimekeepingSchools();
   const schoolId = search.schoolId ?? "";
-  const date = search.date && isIsoDate(search.date) ? search.date : todayInput();
+  const today = todayInput();
+  const date = search.date && isIsoDate(search.date) ? search.date : today;
   const { data, isLoading, isError, refetch, dataUpdatedAt } = useAdminToday(schoolId, date);
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
   const go = (href: string) => void navigate({ href: adminPath(href) });
@@ -45,14 +50,24 @@ export function AdminTodayPage() {
         primaryAction={
           <>
             <ErgButton disabled={!data} onClick={() => data && void exportTodayPunches(data.recentPunches ?? [], date)} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất Excel</ErgButton>
-            <ErgButton onClick={() => go(APPROVALS)} variant="contained">Duyệt đơn · {data?.pendingRequests ?? 0}</ErgButton>
+            {/* Nothing waiting: the link stays, but no longer shouts as the page action. */}
+            <ErgButton onClick={() => go(APPROVALS)} variant={data?.pendingRequests ? "contained" : "outlined"}>Duyệt đơn · {data?.pendingRequests ?? 0}</ErgButton>
           </>
         }
-        title="Chấm công hôm nay"
+        title={date === today ? "Chấm công hôm nay" : `Chấm công ngày ${formatDateVi(date)}`}
       />
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         <SchoolFilter allowAll onChange={(next) => update({ schoolId: next })} schools={schools.data ?? []} value={schoolId} />
-        <ErgTextField label="Ngày" onChange={(event) => update({ date: event.target.value })} size="small" slotProps={{ inputLabel: { shrink: true } }} sx={{ width: { xs: "100%", sm: 170 } }} type="date" value={date} />
+        <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
+          <DatePicker
+            disableFuture
+            format="DD/MM/YYYY"
+            label="Ngày"
+            onChange={(value) => { if (value?.isValid()) update({ date: value.format("YYYY-MM-DD") }); }}
+            slotProps={{ textField: { size: "small", sx: { width: { xs: "100%", sm: 170 } } } }}
+            value={dayjs(date)}
+          />
+        </LocalizationProvider>
       </Box>
       {isError ? (
         <ErgErrorState action={<ErgButton onClick={() => void refetch()} variant="outlined">Tải lại</ErgButton>} description="Không tải được dữ liệu chấm công." title="Có lỗi xảy ra" />

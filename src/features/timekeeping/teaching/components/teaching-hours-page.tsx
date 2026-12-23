@@ -1,5 +1,7 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
@@ -14,11 +16,10 @@ import { monthLabel } from "../../components/my-timesheet/timesheet-summary";
 import { timekeepingTeachingApi } from "../../api/timekeeping-teaching-api";
 import { useTeachingMonthSheet, useTeachingPeriods } from "../api/teaching-hours-query";
 import { exportTeachingExcel } from "../domain/teaching-excel";
-import { monthRange, yearMonths, yearRange } from "../domain/teaching-model";
+import { monthRange, teachingTabPatch, yearMonths, yearRange } from "../domain/teaching-model";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
 import { MonthSheet } from "./month-sheet";
-import { SheetTabs } from "./sheet-tabs";
-import { RoleSwitch, TeachingToolbar } from "./teaching-toolbar";
+import { PeriodSelects, RoleSwitch, TeachingToolbar } from "./teaching-toolbar";
 import { TotalSheet } from "./total-sheet";
 import { useTeachingSearch } from "./use-teaching-search";
 
@@ -32,7 +33,7 @@ function canCloseMonth(): boolean {
 const noPrint = { "@media print": { display: "none" } } as const;
 const bar = { borderColor: "divider", fontWeight: "fontWeightMedium", px: 2 } as const;
 
-/** «Công tiết dạy» (Main board = Total, CongThang boards = month sheets): one page, one card, sheet tabs at the foot, `?sheet=total|yyyy-MM`. */
+/** «Công tiết dạy»: one page, one card, two tabs on top («Chi tiết tiết dạy» = every period, «Thống kê & xác nhận tháng» = the month sheet teachers confirm). `?sheet=total|yyyy-MM`; both tabs share one «Năm · Tháng» picker (`?month=`). */
 export function TeachingHoursPage() {
   const { search, update } = useTeachingSearch();
   const today = todayInput();
@@ -41,7 +42,9 @@ export function TeachingHoursPage() {
   const [page, setPage] = useState(0);
   const debouncedQ = useDebouncedValue(q.trim(), 300);
   const isTotal = search.sheet === "total";
-  const months = yearMonths(search.year, today);
+  // The month tab follows the year of its own month, whatever `?year=` says.
+  const year = isTotal ? search.year : Number(search.sheet.slice(0, 4));
+  const months = yearMonths(year, today);
   const range = search.month ? monthRange(search.month) : yearRange(search.year);
   const periods = useTeachingPeriods({ role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, q: debouncedQ || undefined, page }, isTotal);
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
@@ -59,10 +62,18 @@ export function TeachingHoursPage() {
     setExporting(false);
   };
   const change = (patch: Parameters<typeof update>[0]) => { setPage(0); update(patch); };
-  const title = isTotal ? (search.role === "ASSISTANT" ? "Bảng chi tiết TKB trợ giảng" : "Bảng chi tiết TKB giáo viên") : `Thống kê số tiết · ${monthLabel(search.sheet)}`;
   const description = isTotal
     ? "Mỗi dòng là 1 tiết đã dạy, tự lấy từ lịch dạy. Cột «Nội dung giảng dạy» lấy từ sổ đầu bài: bài tra KCT theo tiết thực tế GV ghi."
-    : "Số tiết mỗi tuần cộng từ bảng Total. Giáo viên xem và bấm xác nhận thay cho ký giấy.";
+    : `Thống kê số tiết ${monthLabel(search.sheet).toLowerCase()}: số tiết mỗi tuần cộng từ tab «Chi tiết tiết dạy». Giáo viên xem và bấm xác nhận thay cho ký giấy.`;
+  // Switching tabs keeps the month: the detail tab filters by it, the month tab opens it (latest month when the detail tab shows the whole year).
+  const openTab = (tab: string) => change(teachingTabPatch(tab, search.sheet, search.month, months));
+  const openMonth = (sheet: string | undefined) => change({ sheet, month: sheet, year: sheet ? Number(sheet.slice(0, 4)) : search.year });
+  const monthFilters = (
+    <>
+      <RoleSwitch onChange={(role) => change({ role })} value={search.role} />
+      <PeriodSelects month={search.sheet} months={months} onMonth={openMonth} onYear={(year) => openMonth(yearMonths(year, today).at(-1))} year={year} years={years} />
+    </>
+  );
   const count = periods.data ? `${periods.data.rows?.length ?? 0} / ${(periods.data.total ?? 0).toLocaleString("vi-VN")} tiết` : "";
 
   return (
@@ -70,19 +81,23 @@ export function TeachingHoursPage() {
       <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, minWidth: 240 }}>
           <Box component="nav" aria-label="Breadcrumb" sx={{ ...t.type.note, color: "text.secondary", ...noPrint }}>Chấm công / Công tiết dạy</Box>
-          <Box component="h1" sx={{ color: "text.primary", m: 0, typography: "h1" }}>{title}</Box>
+          <Box component="h1" sx={{ color: "text.primary", m: 0, typography: "h1" }}>Công tiết dạy</Box>
           <Box component="span" sx={{ ...t.type.small, color: "text.secondary" }}>{description}</Box>
         </Box>
         <Box sx={{ display: "flex", gap: 1.5, ...noPrint }}>
           <ErgButton onClick={() => window.print()} sx={bar} variant="outlined">{isTotal ? "In" : "In bảng ký"}</ErgButton>
           {isTotal ? (
-            <ErgButton loading={exporting} onClick={() => void runExport()} sx={{ px: "18px" }} variant="contained">Xuất Excel (Total + từng tháng)</ErgButton>
+            <ErgButton loading={exporting} onClick={() => void runExport()} sx={{ px: "18px" }} variant="contained">Xuất Excel (chi tiết + từng tháng)</ErgButton>
           ) : (
             month.data ? <MonthCloseButton canClose={canCloseMonth()} data={month.data} month={search.sheet} /> : null
           )}
         </Box>
       </Box>
       <Box component="section" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <Tabs aria-label="Bảng công tiết dạy" onChange={(_, tab: string) => openTab(tab)} sx={{ borderBottom: 1, borderColor: "divider", px: 1, ...noPrint }} value={isTotal ? "total" : "month"}>
+          <Tab label="Chi tiết tiết dạy" value="total" />
+          <Tab label="Thống kê & xác nhận tháng" value="month" />
+        </Tabs>
         {isTotal ? (
           <TeachingToolbar
             count={count}
@@ -95,7 +110,11 @@ export function TeachingHoursPage() {
             teachers={teachers}
             years={years}
           />
-        ) : month.data ? <MonthStatusStrip data={month.data} leading={<RoleSwitch onChange={(role) => change({ role })} value={search.role} />} month={search.sheet} /> : null}
+        ) : month.data ? (
+          <MonthStatusStrip data={month.data} leading={monthFilters} month={search.sheet} />
+        ) : (
+          <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1.5, ...noPrint }}>{monthFilters}</Box>
+        )}
         {active.isError ? (
           <Box sx={{ p: 2 }}><ErgErrorState action={<ErgButton onClick={() => void active.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Có lỗi xảy ra" /></Box>
         ) : isTotal && periods.data ? (
@@ -105,7 +124,6 @@ export function TeachingHoursPage() {
         ) : (
           <Box sx={{ p: 2 }}><ErgSkeleton height={360} /></Box>
         )}
-        <SheetTabs months={months} onChange={(sheet) => change({ sheet })} value={search.sheet} />
       </Box>
     </Box>
   );
