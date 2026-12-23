@@ -102,7 +102,7 @@ const PAGE_TITLES: Record<string, string> = {
 /** The same page under /admin, /teacher and /student (and /profile at the root). */
 const SHARED_PAGE_TITLES: Record<string, string> = {
   "/help": "Hướng dẫn",
-  "/profile": "Hồ sơ cá nhân",
+  "/profile": "Hồ sơ",
   "/notifications": "Thông báo",
   "/notifications/compose": "Soạn thông báo",
   "/discussion": "Thảo luận",
