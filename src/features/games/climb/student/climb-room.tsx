@@ -12,7 +12,7 @@ import { roomProblem } from "@/features/games/room-problem";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
-/** The climbing game of one student, from the waiting room to the result. Loaded only for this game: it brings Phaser. */
+/** The climbing game of one student, from the waiting room to the result. Loaded only for this game: it brings three.js. */
 export default function ClimbRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   const mailbox = useRef<ClimbMailbox>(null);
   const { state, send, retryNow } = useGameSocket(roomId, (from, message) => mailbox.current?.receive(from, message));
