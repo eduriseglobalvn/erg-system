@@ -4,7 +4,6 @@ import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import Diversity3RoundedIcon from "@mui/icons-material/Diversity3Rounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import LibraryBooksRoundedIcon from "@mui/icons-material/LibraryBooksRounded";
 import QuizRoundedIcon from "@mui/icons-material/QuizRounded";
 import Box from "@mui/material/Box";
@@ -28,7 +27,6 @@ const ENTRIES: HubEntry[] = [
   { icon: <AssignmentRoundedIcon />, label: "Danh sách hoạt động", path: teacherPath("/homework") },
   { icon: <LibraryBooksRoundedIcon />, label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
   { icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
-  { icon: <InsightsRoundedIcon />, label: "Tiến độ học tập", path: teacherPath("/homework/progress") },
   { icon: <GroupsRoundedIcon />, label: "Lớp học", path: teacherPath("/homework/class") },
   { icon: <Diversity3RoundedIcon />, label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
 ];

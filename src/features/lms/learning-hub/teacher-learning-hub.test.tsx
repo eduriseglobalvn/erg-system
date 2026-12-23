@@ -39,12 +39,13 @@ describe("TeacherLearningHub", () => {
         "/teacher/homework",
         "/teacher/homework/assign",
         "/teacher/homework/exercise-bank",
-        "/teacher/homework/progress",
         "/teacher/homework/class",
         "/teacher/homework/student-groups",
         "/teacher/reports",
       ]),
     );
+    // Progress opens from an activity, not from a tile.
+    expect(hrefs).not.toContain("/teacher/homework/progress");
     expect(container.querySelectorAll(".MuiButton-contained")).toHaveLength(0);
     expect(screen.getByText("Lớp chưa có hoạt động đang mở. Bấm “Giao bài” để bắt đầu.")).toBeInTheDocument();
   });
@@ -52,13 +53,13 @@ describe("TeacherLearningHub", () => {
   it("follows the shell model's permissions (no auth session is provided at all)", () => {
     renderHub(["lms.assignment.read", "lms.report.read"]);
     expect(screen.getByRole("link", { name: /Báo cáo/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Tiến độ học tập/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Kho luyện tập/ })).toBeNull();
   });
 
   it("navigates in-app instead of reloading", () => {
     renderHub(ALL);
-    fireEvent.click(screen.getByRole("link", { name: /Tiến độ học tập/ }));
-    expect(navigate).toHaveBeenCalledWith({ href: "/teacher/homework/progress" });
+    fireEvent.click(screen.getByRole("link", { name: /Danh sách hoạt động/ }));
+    expect(navigate).toHaveBeenCalledWith({ href: "/teacher/homework" });
   });
 
   it.each([

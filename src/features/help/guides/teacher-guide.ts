@@ -68,16 +68,16 @@ const teacherGuide: HelpGuide = {
         { text: "Ở «Đối tượng giao bài», chọn «Giao theo lớp», «Giao theo khối» hoặc «Giao theo nhóm học tập», rồi tick lớp/nhóm." },
         { text: "Đặt «Ngày bắt đầu», «Ngày kết thúc», «Số lần làm» và «Thời gian tối đa»." },
         { text: "Kiểm tra lại rồi nhấn «Giao bài».", note: "Học sinh chỉ thấy bài khi tới «Ngày bắt đầu»." },
-        { text: "Muốn chia lớp thành nhóm nhỏ: vào «Nhóm học sinh» trước khi giao." },
+        { text: "Muốn chia lớp thành nhóm nhỏ: vào «Lớp & nhóm» → «Nhóm học sinh» trước khi giao." },
       ],
     },
     {
       id: "theo-doi",
       title: "Theo dõi lớp và điểm",
       steps: [
-        { text: "«Tiến độ học tập»: xem em nào đã làm, chưa làm, nộp muộn." },
+        { text: "«Hoạt động học tập» → «Danh sách hoạt động»: bấm vào một bài để xem em nào đã làm, chưa làm, nộp muộn." },
         { text: "«Bảng điểm»: điểm từng bài của cả lớp." },
-        { text: "«Báo cáo lớp học» và «Thi đua»: tổng kết theo lớp." },
+        { text: "«Báo cáo lớp học» và «Thi đua» → «Bảng xếp hạng»: tổng kết theo lớp." },
         { text: "«Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
       ],
     },
@@ -86,7 +86,7 @@ const teacherGuide: HelpGuide = {
       title: "Cấp lại mật khẩu cho học sinh",
       intro: "Học sinh quên mật khẩu sẽ hỏi giáo viên. Học sinh không tự lấy lại mật khẩu được.",
       steps: [
-        { text: "Vào «Hoạt động học tập» → «Lớp học» và chọn lớp." },
+        { text: "Vào «Lớp & nhóm» → «Lớp học» và chọn lớp." },
         { text: "Tìm tên học sinh, nhấn «Cấp lại mật khẩu»." },
         { text: "Hộp «Cấp lại mật khẩu học sinh?» hiện ra. Xác nhận. Mật khẩu trở về mặc định «erg2026»." },
         { text: "Nhấn «Sao chép» rồi đưa mật khẩu mới cho đúng em đó.", warning: "Không gửi mật khẩu vào nhóm chat chung của lớp." },
