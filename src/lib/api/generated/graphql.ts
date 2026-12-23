@@ -23,6 +23,12 @@ export type AttendanceWorkspaceInput = {
   readonly to?: string | null | undefined;
 };
 
+export type ChatCreateGroupInput = {
+  readonly memberIds: ReadonlyArray<string | number>;
+  readonly tenantId?: string | null | undefined;
+  readonly title: string;
+};
+
 /** context: JSON object with device information */
 export type ChatCreateSupportInput = {
   readonly attachmentIds?: ReadonlyArray<string> | null | undefined;
@@ -41,6 +47,12 @@ export type ChatMarkReadInput = {
 export type ChatOpenDirectInput = {
   readonly tenantId?: string | null | undefined;
   readonly userId: string | number;
+};
+
+export type ChatReactInput = {
+  readonly emoji?: string | null | undefined;
+  readonly messageId: string | number;
+  readonly tenantId?: string | null | undefined;
 };
 
 export type ChatReportInput = {
@@ -64,15 +76,17 @@ export type ChatSendInput = {
   readonly tenantId?: string | null | undefined;
 };
 
-export type ChatSetHeartInput = {
-  readonly messageId: string | number;
-  readonly on: boolean;
-  readonly tenantId?: string | null | undefined;
-};
-
 export type ChatSetPresenceHiddenInput = {
   readonly hidden: boolean;
   readonly tenantId?: string | null | undefined;
+};
+
+export type ChatUpdateGroupInput = {
+  readonly addUserIds?: ReadonlyArray<string | number> | null | undefined;
+  readonly conversationId: string | number;
+  readonly removeUserIds?: ReadonlyArray<string | number> | null | undefined;
+  readonly tenantId?: string | null | undefined;
+  readonly title?: string | null | undefined;
 };
 
 export type ChatUpdateSupportInput = {
@@ -529,11 +543,11 @@ export type ClassLogRemindLessonReportMutationVariables = Exact<{
 
 export type ClassLogRemindLessonReportMutation = { readonly remindLessonReport: number };
 
-export type ElearningChatMessageFieldsFragment = { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> };
+export type ElearningChatMessageFieldsFragment = { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> };
 
-export type ElearningChatConversationFieldsFragment = { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null };
+export type ElearningChatConversationFieldsFragment = { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null };
 
-export type ElearningChatReportFieldsFragment = { readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } };
+export type ElearningChatReportFieldsFragment = { readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } };
 
 export type ElearningChatConversationsQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -542,7 +556,7 @@ export type ElearningChatConversationsQueryVariables = Exact<{
 }>;
 
 
-export type ElearningChatConversationsQuery = { readonly elearning: { readonly chatConversations: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null }> } };
+export type ElearningChatConversationsQuery = { readonly elearning: { readonly chatConversations: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null }> } };
 
 export type ElearningChatMessagesQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -552,7 +566,7 @@ export type ElearningChatMessagesQueryVariables = Exact<{
 }>;
 
 
-export type ElearningChatMessagesQuery = { readonly elearning: { readonly chatMessages: ReadonlyArray<{ readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> }> } };
+export type ElearningChatMessagesQuery = { readonly elearning: { readonly chatMessages: ReadonlyArray<{ readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> }> } };
 
 export type ElearningChatContactsQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -576,7 +590,7 @@ export type ElearningChatSupportQueueQueryVariables = Exact<{
 }>;
 
 
-export type ElearningChatSupportQueueQuery = { readonly elearning: { readonly chatSupportQueue: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null }> } };
+export type ElearningChatSupportQueueQuery = { readonly elearning: { readonly chatSupportQueue: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null }> } };
 
 export type ElearningChatReportsQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -584,7 +598,7 @@ export type ElearningChatReportsQueryVariables = Exact<{
 }>;
 
 
-export type ElearningChatReportsQuery = { readonly elearning: { readonly chatReports: ReadonlyArray<{ readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } }> } };
+export type ElearningChatReportsQuery = { readonly elearning: { readonly chatReports: ReadonlyArray<{ readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } }> } };
 
 export type ElearningChatReportDetailQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -592,7 +606,7 @@ export type ElearningChatReportDetailQueryVariables = Exact<{
 }>;
 
 
-export type ElearningChatReportDetailQuery = { readonly elearning: { readonly chatReport: { readonly report: { readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } }, readonly context: ReadonlyArray<{ readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> }> } } };
+export type ElearningChatReportDetailQuery = { readonly elearning: { readonly chatReport: { readonly report: { readonly id: string, readonly reason: string, readonly reporterId: string, readonly createdAt: string, readonly resolvedBy: string | null, readonly resolvedAt: string | null, readonly conversationId: string, readonly message: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } }, readonly context: ReadonlyArray<{ readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> }> } } };
 
 export type ElearningChatSupportContextQueryVariables = Exact<{
   tenantId?: string | null | undefined;
@@ -621,21 +635,21 @@ export type ElearningChatOpenDirectMutationVariables = Exact<{
 }>;
 
 
-export type ElearningChatOpenDirectMutation = { readonly chatOpenDirect: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null } };
+export type ElearningChatOpenDirectMutation = { readonly chatOpenDirect: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null } };
 
 export type ElearningChatCreateSupportMutationVariables = Exact<{
   input: ChatCreateSupportInput;
 }>;
 
 
-export type ElearningChatCreateSupportMutation = { readonly chatCreateSupport: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null } };
+export type ElearningChatCreateSupportMutation = { readonly chatCreateSupport: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null } };
 
 export type ElearningChatSendMutationVariables = Exact<{
   input: ChatSendInput;
 }>;
 
 
-export type ElearningChatSendMutation = { readonly chatSend: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } };
+export type ElearningChatSendMutation = { readonly chatSend: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } };
 
 export type ElearningChatMarkReadMutationVariables = Exact<{
   input: ChatMarkReadInput;
@@ -644,12 +658,26 @@ export type ElearningChatMarkReadMutationVariables = Exact<{
 
 export type ElearningChatMarkReadMutation = { readonly chatMarkRead: boolean };
 
-export type ElearningChatSetHeartMutationVariables = Exact<{
-  input: ChatSetHeartInput;
+export type ElearningChatReactMutationVariables = Exact<{
+  input: ChatReactInput;
 }>;
 
 
-export type ElearningChatSetHeartMutation = { readonly chatSetHeart: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } };
+export type ElearningChatReactMutation = { readonly chatReact: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } };
+
+export type ElearningChatCreateGroupMutationVariables = Exact<{
+  input: ChatCreateGroupInput;
+}>;
+
+
+export type ElearningChatCreateGroupMutation = { readonly chatCreateGroup: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null } };
+
+export type ElearningChatUpdateGroupMutationVariables = Exact<{
+  input: ChatUpdateGroupInput;
+}>;
+
+
+export type ElearningChatUpdateGroupMutation = { readonly chatUpdateGroup: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null } | null };
 
 export type ElearningChatReportMessageMutationVariables = Exact<{
   input: ChatReportInput;
@@ -663,7 +691,7 @@ export type ElearningChatUpdateSupportMutationVariables = Exact<{
 }>;
 
 
-export type ElearningChatUpdateSupportMutation = { readonly chatUpdateSupport: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly heartCount: number, readonly heartedByMe: boolean, readonly createdAt: string, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }> } | null } };
+export type ElearningChatUpdateSupportMutation = { readonly chatUpdateSupport: { readonly id: string, readonly kind: string, readonly title: string, readonly unreadCount: number, readonly supportStatus: string | null, readonly assigneeUserId: string | null, readonly readOnly: boolean, readonly lastMessageAt: string, readonly ownerUserId: string | null, readonly participants: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly role: string, readonly lastReadMessageId: string | null }>, readonly lastMessage: { readonly id: string, readonly conversationId: string, readonly senderId: string, readonly body: string, readonly attachmentIds: ReadonlyArray<string>, readonly link: string | null, readonly createdAt: string, readonly myReaction: string | null, readonly attachments: ReadonlyArray<{ readonly id: string, readonly url: string | null, readonly width: number | null, readonly height: number | null }>, readonly reactions: ReadonlyArray<{ readonly emoji: string, readonly count: number }> } | null } };
 
 export type ElearningChatResolveReportMutationVariables = Exact<{
   input: ChatResolveReportInput;

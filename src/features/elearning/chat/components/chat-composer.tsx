@@ -1,10 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
+import SentimentSatisfiedAltRoundedIcon from "@mui/icons-material/SentimentSatisfiedAltRounded";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import InputBase from "@mui/material/InputBase";
+import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 
 import type { GraphQlPortal } from "@/lib/graphql-client";
@@ -15,6 +17,8 @@ import { chatKeys, sendMessage, type ChatMessage } from "../api/chat-api";
 import { patchQuery, refreshQuery } from "../realtime/refresh-query";
 import { ChatDraftChips } from "./chat-draft-chips";
 import { MAX_BODY, useChatDraft } from "./use-chat-draft";
+
+const EMOJI = ["😀", "😂", "🥰", "😎", "🤔", "😢", "😡", "😴", "👍", "👏", "🙏", "💪", "❤️", "🔥", "🎉", "✅", "⭐", "📚", "✏️", "💯"];
 
 /** Remount it per conversation (`key`) so a draft never follows the user into another thread. */
 export function ChatComposer({ conversationId, portal, readOnly, onSent, onTyping }: {
@@ -38,6 +42,7 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
     },
   );
   const { body, images } = draft;
+  const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null);
 
   const blocked = readOnly || draft.pending || draft.tooLong || (!body && images.length === 0);
   const submit = () => {
@@ -48,7 +53,7 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
   };
 
   return (
-    <Box component="form" onSubmit={(event) => { event.preventDefault(); submit(); }} sx={{ borderTop: 1, borderColor: "divider", px: 1.5, py: 1.25 }}>
+    <Box component="form" onSubmit={(event) => { event.preventDefault(); submit(); }} sx={{ px: 1.5, py: 1.25 }}>
       {readOnly ? <Typography color="text.secondary" sx={{ pb: 1 }} variant="body2">Bạn không còn nhắn được trong cuộc trò chuyện này.</Typography> : null}
       {draft.errorText ? <Typography color="error" role="alert" sx={{ pb: 1 }} variant="body2">{draft.errorText}</Typography> : null}
       {images.length ? (
@@ -57,7 +62,7 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
         </Box>
       ) : null}
       <Box sx={{ alignItems: "flex-end", display: "flex", gap: 0.75 }}>
-        <IconButton aria-label="Gửi ảnh" component="label" disabled={readOnly || draft.pending || draft.imagesFull}>
+        <IconButton aria-label="Gửi ảnh" component="label" sx={{ color: "primary.main" }} disabled={readOnly || draft.pending || draft.imagesFull}>
           <ImageOutlinedIcon />
           <input
             accept={QUIZ_IMAGE_TYPES.join(",")}
@@ -84,9 +89,20 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
           placeholder="Aa"
           // Not `disabled` while sending: that would drop focus.
           readOnly={draft.pending}
-          sx={{ bgcolor: t.color.surfaceMuted, borderRadius: `${t.radius.card}px`, minHeight: 40, px: 2 }}
+          sx={{ bgcolor: t.color.surfaceMuted, borderRadius: `${t.radius.shell}px`, minHeight: 40, px: 2 }}
           value={draft.text}
         />
+        <IconButton aria-label="Chèn biểu tượng cảm xúc" sx={{ color: "primary.main" }} disabled={readOnly} onClick={(event) => setEmojiAnchor(event.currentTarget)}><SentimentSatisfiedAltRoundedIcon /></IconButton>
+        <Popover
+          anchorEl={emojiAnchor} anchorOrigin={{ horizontal: "right", vertical: "top" }} onClose={() => setEmojiAnchor(null)} open={Boolean(emojiAnchor)}
+          transformOrigin={{ horizontal: "right", vertical: "bottom" }}
+        >
+          <Box sx={{ display: "grid", gap: 0.25, gridTemplateColumns: "repeat(5, 1fr)", p: 1 }}>
+            {EMOJI.map((emoji) => (
+              <IconButton aria-label={`Chèn ${emoji}`} key={emoji} onClick={() => { draft.setText(draft.text + emoji); onTyping?.(); }} sx={{ color: "text.primary", typography: "h6" }}>{emoji}</IconButton>
+            ))}
+          </Box>
+        </Popover>
         <IconButton aria-label="Gửi" color="primary" disabled={blocked} type="submit"><SendRoundedIcon /></IconButton>
       </Box>
       {body ? <Typography color={draft.tooLong ? "error" : "text.secondary"} component="p" sx={{ textAlign: "right" }} variant="caption">{`${body.length}/${MAX_BODY}`}</Typography> : null}

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createFakeRealtime } from "@/test/fake-realtime";
@@ -33,10 +33,12 @@ afterEach(cleanup);
 
 it("teacherMessagesFiltersByClass", async () => {
   render(<QueryClientProvider client={new QueryClient()}><TeacherMessagesPage /></QueryClientProvider>);
-  expect(await screen.findByRole("button", { name: /Đức Huy/ })).toBeInTheDocument();
+  // The people in «Đang hoạt động» are buttons too: look in the conversation list only.
+  const list = within(await screen.findByRole("region", { name: "Cuộc trò chuyện" }));
+  expect(await list.findByRole("button", { name: /Đức Huy/ })).toBeInTheDocument();
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Lớp" }));
   fireEvent.click(await screen.findByRole("option", { name: "9A2" }));
-  expect(screen.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Đức Huy/ })).toBeNull();
-  expect(screen.getByRole("button", { name: /Lỗi in điểm/ })).toBeInTheDocument();
+  expect(list.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
+  expect(list.queryByRole("button", { name: /Đức Huy/ })).toBeNull();
+  expect(list.getByRole("button", { name: /Lỗi in điểm/ })).toBeInTheDocument();
 });

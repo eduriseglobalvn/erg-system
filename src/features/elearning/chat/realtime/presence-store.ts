@@ -10,9 +10,17 @@ export const presenceStore = new Store<{ online: Record<string, Presence> }>({ o
 const OFFLINE: Presence = { online: false };
 const toPresence = (online: boolean, lastSeenAt?: string | null): Presence => (lastSeenAt ? { online, lastSeenAt } : { online });
 
-/** A snapshot lists only who is online (no `online` field), so it replaces everything known before. */
-export function applySnapshot(online: { userId: string; lastSeenAt?: string | null }[]) {
-  const next = Object.fromEntries(online.map((p) => [p.userId, toPresence(true, p.lastSeenAt)]));
+type Seen = { userId: string; lastSeenAt?: string | null };
+
+/**
+ * A snapshot lists who is online (no `online` field) and, from newer backends, when the offline people were last
+ * seen; it replaces everything known before.
+ */
+export function applySnapshot(online: Seen[], lastSeen: Seen[] = []) {
+  const next = Object.fromEntries([
+    ...lastSeen.map((p) => [p.userId, toPresence(false, p.lastSeenAt)] as const),
+    ...online.map((p) => [p.userId, toPresence(true, p.lastSeenAt)] as const),
+  ]);
   presenceStore.setState(() => ({ online: next }));
 }
 
