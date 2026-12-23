@@ -208,13 +208,11 @@ export function CurriculumLessonRow({
           spacing={0.75}
           sx={{
             alignItems: "center",
-            opacity: { xs: 1, sm: 0.65 },
-            transition: "opacity 140ms ease",
           }}
         >
           {/* Quick Add Exercise to Lesson */}
           {actions.onAddExercise ? (
-            <Tooltip title="Gắn bài tập từ Quiz bank cho bài học này">
+            <Tooltip title="Gắn bài tập cho bài học này">
               <Button
                 size="small"
                 variant="outlined"
@@ -322,7 +320,7 @@ export function CurriculumLessonRow({
                 width: 24,
                 height: 24,
                 borderRadius: "6px",
-                color: "#94A3B8",
+                color: "#64748B",
                 p: 0,
                 "&:hover": { color: "#DC2626", bgcolor: "#FEF2F2" },
               }}

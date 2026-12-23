@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   accessResult,
   describeDevice,
+  describePortal,
+  describeReason,
   describeSecurityEvent,
   formatIpAddress,
 } from "@/features/employee-management/lib/access-log-display";
@@ -12,6 +14,17 @@ describe("access log display mapping", () => {
     expect(describeSecurityEvent({ eventType: "X", riskCode: "RAPID_SESSION_REPLACEMENT", sourceType: "SECURITY_EVENT" })).toMatch(/liên tục/);
     expect(describeSecurityEvent({ eventType: "NEW_UNKNOWN", sourceType: "SESSION" })).toBe("Hoạt động phiên đăng nhập");
     expect(describeSecurityEvent({ eventType: "NEW_UNKNOWN", sourceType: undefined })).toBe("Hoạt động khác");
+  });
+
+  test("dotted and lower-case codes map to the same sentence; machine reasons never leak", () => {
+    expect(describeSecurityEvent({ eventType: "auth.login.success", sourceType: "USER_ACTIVITY" })).toBe("Đăng nhập thành công");
+    expect(describeSecurityEvent({ eventType: "NEW_DEVICE_SIGN_IN", sourceType: "SECURITY_EVENT" })).toBe("Đăng nhập trên thiết bị mới");
+    expect(describeReason("login_success")).toBe("");
+    expect(describeReason("device_limit")).toBe("Vượt số thiết bị cho phép");
+    expect(describeReason("status_changed_inactive")).toBe("Do đổi trạng thái tài khoản");
+    expect(describeReason("Sai mật khẩu 5 lần")).toBe("Sai mật khẩu 5 lần");
+    expect(describePortal("ADMIN")).toBe("Cổng quản trị");
+    expect(describePortal("whatever")).toBe("");
   });
 
   test("classifies results", () => {

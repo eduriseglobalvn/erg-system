@@ -58,6 +58,7 @@ import { questionBankWorkspaceQueryOptions } from "@/features/question-bank/api/
 import { fallbackQuizBankItems } from "@/features/lcms/admin-operations/api/learning-resource-authoring-defaults";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
+import { useSubjectSearchParam } from "@/features/lcms/admin-operations/components/use-subject-search-param";
 import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -131,7 +132,7 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query);
-  const [selectedSubjectId, setSelectedSubjectId] = useState("");
+  const [selectedSubjectId, setSelectedSubjectId] = useSubjectSearchParam();
   const [selectedNodeId, setSelectedNodeId] = useState("");
   const [screenOverride, setScreenOverride] = useState<LearningResourceAuthoringScreen | null>(null);
   const [dialogState, setDialogState] = useState<TaxonomyDialogState>(null);
@@ -211,12 +212,12 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
   const selectedPath = selectedSubject && selectedNode ? findPath(selectedSubject.tree, selectedNode.id) : [];
   useEffect(() => {
     paceStateUpdate(() => {
-    if (selectedSubjectId && !subjects.some((subject) => subject.id === selectedSubjectId)) {
+    if (!loading && selectedSubjectId && !subjects.some((subject) => subject.id === selectedSubjectId)) {
       setSelectedSubjectId("");
       setSelectedNodeId("");
     }
     });
-  }, [paceStateUpdate, selectedSubject, selectedSubjectId, subjects]);
+  }, [loading, paceStateUpdate, selectedSubject, selectedSubjectId, setSelectedSubjectId, subjects]);
   const filteredSubjects = useMemo(() => {
     const keyword = debouncedQuery.trim().toLowerCase();
     if (!keyword) return subjects;
@@ -252,7 +253,7 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
   const selectStructureSubject = useCallback((subjectId: string) => {
     setSelectedSubjectId(subjectId);
     setSelectedNodeId("");
-  }, []);
+  }, [setSelectedSubjectId]);
   const editSelectedSubject = useCallback(() => {
     if (selectedSubjectTarget) setEditTarget(selectedSubjectTarget);
   }, [selectedSubjectTarget]);

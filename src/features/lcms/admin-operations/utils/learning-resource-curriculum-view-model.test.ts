@@ -219,7 +219,7 @@ test("groups topic content into lecture document and quiz-bank exercise lanes", 
   expect(model.selectedKind).toBe("topic");
   expect(model.contentGroups.lecture.map((item) => item.title)).toEqual(["Google Slides - File management"]);
   expect(model.contentGroups.resource.map((item) => item.title)).toEqual(["Teacher handout"]);
-  expect(model.contentGroups.exercise.map((item) => item.sourceLabel)).toEqual(["Quiz bank"]);
+  expect(model.contentGroups.exercise.map((item) => item.sourceLabel)).toEqual(["Bài tập"]);
   expect(model.contentGroups.exercise[0].questionCount).toBe(12);
 });
 

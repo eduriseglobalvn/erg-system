@@ -1,3 +1,4 @@
+import { viCopy } from "@/features/question-bank/components/question-bank-copy";
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 
 export type ContentDialogNodeKind = "group" | "lesson" | "folder";
@@ -17,6 +18,8 @@ export type ExerciseLibraryItem = {
   difficulty: "Cơ bản" | "Vận dụng" | "Nâng cao";
   questionCount: number;
   durationMinutes: number;
+  /** Thời lượng như Ngân hàng bài tập ghi ("Không giới hạn", "15 phút"). */
+  durationLabel?: string;
   sourceQuizId?: string;
   sourceLabel?: string;
   quizKind?: "train" | "test";
@@ -113,9 +116,10 @@ export function mapQuizBankItemsToExercises(items: QuizBankItem[]): ExerciseLibr
     questionCount: item.questionCount,
     durationMinutes: parseDurationMinutes(item.durationLabel),
     sourceQuizId: item.id,
-    sourceLabel: "Quiz bank",
+    durationLabel: item.durationLabel,
+    sourceLabel: "Bài tập",
     quizKind: item.kind,
-    scopeLabel: item.scopeLabel,
+    scopeLabel: viCopy.scopeLabel(item.scope),
   }));
 }
 

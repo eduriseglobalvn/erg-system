@@ -182,6 +182,7 @@ export default function AdminErgPortalShell() {
       hideHeaderIdentity
       menuGroups={menuGroups}
       mobileDock={mobileDock}
+      searchSheet={mobileDock.renderSheet}
       portalInfo={portalInfo}
     >
       <AdminShellContext.Provider value={model}>

@@ -3,9 +3,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import SchoolClassTeachersScreen from "@/features/lcms/school-management/screens/school-class-teachers-screen";
 
-const hook = vi.hoisted(() => ({ clear: { isPending: false, mutateAsync: vi.fn() }, selectSchool: vi.fn() }));
+const hook = vi.hoisted(() => ({ clear: { isPending: false, mutateAsync: vi.fn() }, search: "", selectSchool: vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: ({ select }: { select: (location: { searchStr: string }) => unknown }) => select({ searchStr: hook.search }),
+}));
 vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({
-  useSchoolManagementContext: () => ({ schools: [], selectSchool: hook.selectSchool, selectedSchool: { classes: [], id: "s1" } }),
+  useSchoolManagementContext: () => ({
+    schools: [{ id: "s1", name: "THCS A" }],
+    selectSchool: hook.selectSchool,
+    selectedSchool: { classes: [{ id: "c10", name: "6/10" }, { id: "c2", name: "6/2" }, { id: "c1", name: "6/1" }], id: "s1", name: "THCS A" },
+  }),
 }));
 vi.mock("@/features/lcms/school-management/components/school-page-shell", () => ({
   SchoolPageShell: ({ action, children }: { action: React.ReactNode; children: React.ReactNode }) => <div>{action}{children}</div>,
@@ -17,7 +24,7 @@ vi.mock("@/features/lcms/school-management/hooks/use-school-class-teachers", () 
   useSchoolClassTeachers: () => ({
     clear: hook.clear,
     query: { isPending: false, data: {
-      assignments: [],
+      assignments: [{ classId: "c1", teacherUserId: "u-an", teacherName: "Thầy An" }],
       candidates: [{ id: "u-lan", fullName: "Cô Lan" }, { id: "u-an", fullName: "Thầy An" }],
       teacherSchools: [
         { teacherUserId: "u-lan", schoolId: "s2", schoolName: "THCS B", classNames: ["9A1", "9A2"] },
@@ -28,7 +35,14 @@ vi.mock("@/features/lcms/school-management/hooks/use-school-class-teachers", () 
   }),
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); hook.search = ""; });
+
+it("opens narrowed to the linked school and names its classes without a teacher", () => {
+  hook.search = "?schoolId=s1";
+  render(<SchoolClassTeachersScreen />);
+  expect(screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td")?.textContent)).toEqual(["Cô Lan", "Thầy An"]);
+  expect(screen.getByRole("alert").textContent).toContain("2 lớp của THCS A chưa có giáo viên phụ trách: 6/2, 6/10.");
+});
 
 it("lists every teacher by school and takes one off a school", async () => {
   render(<SchoolClassTeachersScreen />);

@@ -112,6 +112,27 @@ it("closes the open sheet when the viewport leaves phone width", () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("opens the search sheet with Ctrl+K on a desktop, and only when the shell gives one", () => {
+  mockViewport(1440);
+  const { unmount } = render(
+    <ErgPortalLayout menuGroups={[]} portalInfo={{ name: "Giáo viên" }}>
+      <div>Nội dung</div>
+    </ErgPortalLayout>,
+  );
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  unmount();
+
+  render(
+    <ErgPortalLayout menuGroups={[]} mobileDock={dock} portalInfo={{ name: "Admin" }} searchSheet={dock.renderSheet}>
+      <div>Nội dung</div>
+    </ErgPortalLayout>,
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+  expect(screen.getByRole("dialog", { name: "Tất cả chức năng" })).toBeInTheDocument();
+});
+
 it("hides the header bell on a phone only when the dock carries the inbox tab", () => {
   mockViewport(375);
   const dockWithInbox = { ...dock, items: [...dock.items, { id: "inbox", label: "Hộp thư", path: "/admin/notifications", icon: HomeIcon }] };
