@@ -14,17 +14,20 @@ import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
-import { useAdminTimesheet, useTimekeepingSchools } from "../api/timekeeping-admin-query";
+import { useAdminTimesheet, useAdminTimesheetAll, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { dayMonth, monthLabel, shiftPeriod } from "../components/my-timesheet/timesheet-summary";
 import { periodOf } from "../components/punch/punch-format";
-import { exportTimesheet } from "./export-timesheet";
+import { exportTimesheet, exportTimesheetAll } from "./export-timesheet";
 import { PeriodLockAction } from "./period-lock-action";
 import { PeriodStageStepper } from "./period-stage-stepper";
 import { SchoolFilter } from "./school-filter";
 import { SymbolLegend } from "./symbol-legend";
+import { TimesheetAllView } from "./timesheet-all-view";
 import { TimesheetGrid } from "./timesheet-grid";
 import { useAdminSearch } from "./use-admin-search";
 
+/** `?schoolId=all`: the read-only sheet merged over every school the caller may read. */
+const ALL_SCHOOLS = "all";
 const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** Teams arrive as raw department ids (no names yet): long ids are shortened so the filter stays readable. */
@@ -36,14 +39,18 @@ function periodRange(period: string) {
   return `${dayMonth(`${period}-01`)} – ${dayMonth(`${period}-${String(new Date(year, month, 0).getDate()).padStart(2, "0")}`)}`;
 }
 
-/** A02: monthly sheet of a school with stage stepper, lock/reopen and payroll export. School and month live in `?schoolId=&period=`. */
+/**
+ * A02: monthly sheet of a school with stage stepper, lock/reopen and payroll export. School and month live in
+ * `?schoolId=&period=`; «Tất cả cơ sở» swaps the grid for the merged read-only view (no lock, no cell action).
+ */
 export function AdminTimesheetPage() {
   const { search, update } = useAdminSearch("/employees/timesheet");
   const navigate = useNavigate();
   const schools = useTimekeepingSchools();
   const currentPeriod = periodOf(new Date());
   const period = search.period && PERIOD_PATTERN.test(search.period) ? search.period : currentPeriod;
-  const schoolId = search.schoolId ?? schools.data?.[0]?.id ?? "";
+  const all = search.schoolId === ALL_SCHOOLS;
+  const schoolId = all ? "" : search.schoolId ?? schools.data?.[0]?.id ?? "";
   const [q, setQ] = useState("");
   const [team, setTeam] = useState("");
   const [teams, setTeams] = useState<string[]>([]);
@@ -53,40 +60,48 @@ export function AdminTimesheetPage() {
   const [confirmExport, setConfirmExport] = useState(false);
   const debouncedQ = useDebouncedValue(q.trim(), 300);
   const { data, isLoading, isError, refetch } = useAdminTimesheet({ schoolId, period, team: team || undefined, q: debouncedQ || undefined, page, size });
+  const merged = useAdminTimesheetAll({ period, team: team || undefined, q: debouncedQ || undefined }, all);
   const rows = data?.rows ?? [];
+  const mergedRows = merged.data?.rows ?? [];
 
   // Team options come from the rows seen so far (the API has no team list yet).
-  const seen = rows.map((row) => row.team).filter((value): value is string => Boolean(value));
+  const seen = (all ? mergedRows : rows).map((row) => row.team).filter((value): value is string => Boolean(value));
   if (seen.some((value) => !teams.includes(value))) setTeams([...new Set([...teams, ...seen])].sort());
 
   const reset = () => setPage(0);
+  const openSchool = (next: string) => { setTeams([]); setTeam(""); reset(); update({ schoolId: next }); };
   const runExport = async () => {
     setConfirmExport(false);
     setExporting(true);
     try {
-      await exportTimesheet(schoolId, period);
+      await (all ? exportTimesheetAll(period) : exportTimesheet(schoolId, period));
     } finally {
       setExporting(false);
     }
   };
   const schoolName = schools.data?.find((school) => school.id === schoolId)?.name ?? "";
-  const description = [`Kỳ ${periodRange(period)}`, `Công chuẩn ${data?.standardDays ?? "—"} ngày`, schoolName, data ? `${data.total ?? 0} nhân sự` : ""].filter(Boolean).join(" · ");
+  const manySchools = mergedRows.filter((row) => (row.schools?.length ?? 0) > 1).length;
+  const description = (all
+    ? [`Kỳ ${periodRange(period)}`, "Tất cả cơ sở", merged.data ? `${mergedRows.length} nhân sự` : "", manySchools ? `${manySchools} người làm ở nhiều cơ sở` : ""]
+    : [`Kỳ ${periodRange(period)}`, `Công chuẩn ${data?.standardDays ?? "—"} ngày`, schoolName, data ? `${data.total ?? 0} nhân sự` : ""]).filter(Boolean).join(" · ");
   const teamOptions = [{ label: "Tất cả tổ", value: "" }, ...teams.map((value) => ({ label: teamLabel(value), value }))];
 
   return (
     <Box sx={{ display: "grid", gap: 2, px: { xs: 2, sm: 3 }, py: 2 }}>
       <ErgPageHeader
         description={description}
-        primaryAction={
+        primaryAction={all ? (
+          <ErgButton disabled={!merged.data} loading={exporting} onClick={() => void runExport()} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất bảng gộp</ErgButton>
+        ) : (
           <>
             <ErgButton disabled={!schoolId} loading={exporting} onClick={() => (data?.stage === "LOCKED" ? void runExport() : setConfirmExport(true))} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất cho tính lương</ErgButton>
             {data?.stage ? <PeriodLockAction period={period} schoolId={schoolId} stage={data.stage} /> : null}
           </>
-        }
+        )}
         title={`Bảng công tháng ${period.slice(5)}/${period.slice(0, 4)}`}
       />
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-        <SchoolFilter onChange={(next) => { setTeams([]); setTeam(""); reset(); update({ schoolId: next }); }} schools={schools.data ?? []} value={schoolId} />
+        <SchoolFilter allLabel="Tất cả cơ sở" allValue={ALL_SCHOOLS} allowAll={all || (schools.data?.length ?? 0) > 1} onChange={openSchool} schools={schools.data ?? []} value={all ? ALL_SCHOOLS : schoolId} />
         <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
           <ErgIconButton label="Tháng trước" onClick={() => { reset(); update({ period: shiftPeriod(period, -1) }); }}><ChevronLeftIcon /></ErgIconButton>
           <Typography component="span" sx={{ minWidth: 112, textAlign: "center" }} variant="subtitle2">{monthLabel(period)}</Typography>
@@ -95,9 +110,19 @@ export function AdminTimesheetPage() {
         <ErgSelect label="Tổ" onChange={(event) => { setTeam(event.target.value); reset(); }} options={teamOptions} size="small" sx={{ width: { xs: "100%", sm: 160 } }} value={team} />
         <ErgSearchField onChange={(event) => { setQ(event.target.value); reset(); }} placeholder="Tìm nhân sự" slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }} sx={{ width: { xs: "100%", sm: 240 } }} value={q} />
       </Box>
-      {data?.stage ? <PeriodStageStepper issues={data.issues} reviewUntil={data.reviewUntil} stage={data.stage} /> : null}
-      <SymbolLegend />
-      {isError ? (
+      {!all && data?.stage ? <PeriodStageStepper issues={data.issues} reviewUntil={data.reviewUntil} stage={data.stage} /> : null}
+      {all ? null : <SymbolLegend />}
+      {all ? (
+        merged.isError ? (
+          <ErgErrorState action={<ErgButton onClick={() => void merged.refetch()} variant="outlined">Tải lại</ErgButton>} description="Không tải được bảng công gộp. Bạn vẫn xem được từng cơ sở ở bộ chọn Cơ sở." title="Có lỗi xảy ra" />
+        ) : !merged.data ? (
+          <ErgSkeleton height={360} />
+        ) : mergedRows.length === 0 ? (
+          <ErgEmptyState description="Thử đổi tổ hoặc từ khoá tìm kiếm." title="Không có nhân sự phù hợp" />
+        ) : (
+          <TimesheetAllView data={merged.data} onOpenSchool={openSchool} />
+        )
+      ) : isError ? (
         <ErgErrorState action={<ErgButton onClick={() => void refetch()} variant="outlined">Tải lại</ErgButton>} description="Không tải được bảng công." title="Có lỗi xảy ra" />
       ) : !schoolId || isLoading || !data ? (
         <ErgSkeleton height={360} />

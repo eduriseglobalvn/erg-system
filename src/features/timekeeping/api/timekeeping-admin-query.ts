@@ -4,13 +4,14 @@ import { getSchoolDirectory, schoolManagementQueryKeys } from "@/features/lcms/s
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
-import { timekeepingAdminApi, type AdminTimesheetParams } from "./timekeeping-admin-api";
+import { timekeepingAdminApi, type AdminTimesheetAllParams, type AdminTimesheetParams } from "./timekeeping-admin-api";
 import { timekeepingKeys } from "./timekeeping-query";
 import type { PunchReviewCommand } from "./timekeeping-types";
 
 const adminKeys = {
   today: (schoolId: string, date: string) => [...timekeepingKeys.root, "admin", "today", schoolId, date] as const,
   timesheet: (params: AdminTimesheetParams) => [...timekeepingKeys.root, "admin", "timesheet", params] as const,
+  timesheetAll: (params: AdminTimesheetAllParams) => [...timekeepingKeys.root, "admin", "timesheet", "all", params] as const,
   todayRoot: [...timekeepingKeys.root, "admin", "today"] as const,
   timesheetRoot: [...timekeepingKeys.root, "admin", "timesheet"] as const,
 };
@@ -41,6 +42,19 @@ export function useAdminTimesheet(params: AdminTimesheetParams, enabled = true) 
     queryFn: ({ signal }) => timekeepingAdminApi.timesheet(params, signal),
     enabled: enabled && Boolean(params.schoolId),
     placeholderData: keepPreviousData,
+    staleTime: QUERY_POLICIES.realtime.staleTime,
+    gcTime: QUERY_POLICIES.sensitive.gcTime,
+  });
+}
+
+/** Merged sheet of every school; `retry: false` so a backend without the endpoint answers at once with the error state. */
+export function useAdminTimesheetAll(params: AdminTimesheetAllParams, enabled = true) {
+  return useQuery({
+    queryKey: adminKeys.timesheetAll(params),
+    queryFn: ({ signal }) => timekeepingAdminApi.timesheetAll(params, signal),
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: false,
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.sensitive.gcTime,
   });
