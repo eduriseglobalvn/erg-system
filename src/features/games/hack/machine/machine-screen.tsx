@@ -1,9 +1,9 @@
 import Box from "@mui/material/Box";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type { MachineView } from "@/features/games/game-types";
 import { FirewallActions, type Act } from "@/features/games/hack/machine/firewall-actions";
-import { startFirewall, type FirewallGame } from "@/features/games/hack/machine/start-firewall";
+import { FirewallField } from "@/features/games/hack/machine/firewall-field";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
 
@@ -34,33 +34,10 @@ function useNow() {
   return now;
 }
 
-/** The student's machine: the 3D class network (Phaser) and what they can do next. */
+/** The student's machine: the class network and what they can do next. */
 export function MachineScreen({ phone, myId, machine, clockOffsetMs, getRemainingMs, locked, onAct, carry, children }: MachineScreenProps) {
-  const host = useRef<HTMLDivElement | null>(null);
-  const game = useRef<FirewallGame | null>(null);
-  const played = useRef<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const now = useNow();
-
-  useEffect(() => {
-    if (!host.current) return;
-    const started = startFirewall(host.current, { onPickTarget: setPicked });
-    game.current = started;
-    return () => {
-      started.destroy();
-      game.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    game.current?.show(machine);
-  }, [machine]);
-
-  useEffect(() => {
-    if (!carry || children || played.current === carry.key) return;
-    played.current = carry.key;
-    game.current?.carryHome(carry.from);
-  }, [carry, children]);
 
   const target = machine.targets.find((t) => t.playerId === picked) ?? machine.targets[0] ?? null;
 
@@ -75,7 +52,9 @@ export function MachineScreen({ phone, myId, machine, clockOffsetMs, getRemainin
       </Box>
       <Box sx={{ flex: 1, display: phone ? "flex" : "grid", flexDirection: "column", gridTemplateColumns: "1fr 380px", minHeight: 0 }}>
         <Box sx={{ position: "relative", alignSelf: "center", width: "100%", aspectRatio: "16 / 9", maxHeight: phone ? "45vh" : "100%" }}>
-          <Box ref={host} sx={{ position: "absolute", inset: 0, "& canvas": { display: "block" } }} />
+          <Box sx={{ position: "absolute", inset: 0 }}>
+            <FirewallField machine={machine} onPickTarget={setPicked} carry={carry} covered={Boolean(children)} />
+          </Box>
         </Box>
         <FirewallActions phone={phone} myId={myId} machine={machine} target={target} serverNow={now + clockOffsetMs} locked={locked || Boolean(children)} onPick={setPicked} onAct={onAct} />
       </Box>

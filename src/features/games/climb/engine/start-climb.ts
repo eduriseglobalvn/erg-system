@@ -1,8 +1,9 @@
+import { ART_SCALE } from "@/features/games/climb/engine/climb-knight";
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
 import type { RopeMate, RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { ClimbScene, KEYS, SEEN, type ClimbActivity, type ClimbEvents, type ClimbSetup } from "@/features/games/climb/engine/climb-scene";
 import { SKINS } from "@/features/games/climb/engine/climb-skins";
-import { Stage } from "@/features/games/climb/engine/climb-stage";
+import { Stage } from "@/features/games/stage";
 
 export type ClimbGame = {
   press: (key: keyof ClimbScene["touch"], down: boolean) => void;
@@ -20,7 +21,8 @@ export type ClimbGame = {
 
 /** The only door between the LMS and the game engine. */
 export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents, setup: ClimbSetup = {}): ClimbGame {
-  const stage = new Stage(parent, SEEN, SKINS[map].shadow, KEYS);
+  // The picture covers the window: a window of another shape than 16:9 loses a strip of scenery instead of showing empty bands.
+  const stage = new Stage(parent, { view: (aspect) => Math.min(SEEN.height, SEEN.width / aspect), sharp: 1 / ART_SCALE, background: SKINS[map].shadow, keys: KEYS });
   const scene = new ClimbScene(CLIMB_MAPS[map], events, setup);
   // A picture that does not arrive leaves the room as it is: the player reloads, the round is kept.
   void scene.open(stage).catch((error: unknown) => console.error("Climb: the pictures did not load", error));

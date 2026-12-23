@@ -1,4 +1,4 @@
-// Movement rules of the climbing game: no Phaser, no DOM, so they can be tested and reused by a server check.
+// Movement rules of the climbing game: no renderer, no DOM, so they can be tested and reused by a server check.
 // Units are game pixels (1280 x 720 view). `h` is the height above the ground and grows upwards.
 
 export type Platform = {

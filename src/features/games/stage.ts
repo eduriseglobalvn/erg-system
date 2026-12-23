@@ -1,6 +1,7 @@
 // Draws flat pictures in a 3D space with three.js: a camera in front of the game's plane, scenery behind it and dust around it.
-// Positions are those of the rules: x to the right, y down. Knows nothing about the climb.
+// Positions are those of the rules: x to the right, y down. Knows nothing about any one game.
 import {
+  BufferGeometry,
   CanvasTexture,
   Color,
   CustomBlending,
@@ -31,8 +32,8 @@ export const wrap = (value: number, low: number, high: number) => low + ((((valu
 
 /** How far the camera stands from the game's plane: the nearer, the stronger the depth. */
 const CAMERA_DISTANCE = 2400;
-/** Pixels across the picture: as many as the art has when the screen and the machine allow, never fewer than `least`. */
-const SHARP = { most: 2560, base: 1280, least: 960 } as const;
+/** Pixels across the picture, as shares of what the art has: a dull screen still gets `base`, a machine that cannot keep up never fewer than `least`. */
+const SHARP = { base: 0.5, least: 0.375 } as const;
 /** A machine that needs longer than `slow` ms a frame over `frames` frames draws `step` times the pixels across from then on. */
 const STRAIN = { frames: 90, slow: 24, step: 0.8 } as const;
 /** Soft dots are drawn from a picture of this size. */
@@ -64,7 +65,7 @@ export class View {
   readonly height: number;
   readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly tint = new Color(1, 1, 1);
-  private readonly picture: Picture | null;
+  private picture: Picture | null;
   /** Its own copy of the texture: a frame of a sheet or a repeated strip. */
   private readonly own: Texture | null;
   private loop: { start: number; end: number; rate: number; at: number } | null = null;
@@ -184,6 +185,14 @@ export class View {
     return this;
   }
 
+  /** Another picture of the same size in its place. */
+  setTexture(picture: Picture) {
+    if (picture === this.picture) return this;
+    this.picture = picture;
+    this.mesh.material.map = picture.texture;
+    return this;
+  }
+
   setFrame(index: number) {
     const { picture, own } = this;
     if (!picture?.frame || !own) return this;
@@ -238,6 +247,79 @@ export class View {
     const { material } = mesh;
     material.color.setRGB(this.tint.r * this.alpha, this.tint.g * this.alpha, this.tint.b * this.alpha);
     material.opacity = this.alpha;
+  }
+}
+
+type Vec = { x: number; y: number };
+
+/** A picture bent along a line: its top lies on the first point, its bottom on the last, its width across the line. */
+export class Ribbon {
+  readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private picture: Picture;
+  private readonly places: Float32BufferAttribute;
+  private readonly tint = new Color(1, 1, 1);
+  /** Game pixels for one pixel of the picture. */
+  private readonly scale: number;
+
+  constructor(picture: Picture, count: number, scale: number) {
+    this.picture = picture;
+    this.scale = scale;
+    const uv = new Float32Array(count * 4);
+    const index: number[] = [];
+    for (let i = 0; i < count; i += 1) {
+      // The first of each pair lies to the right of the way the line goes, and shows the right edge of the picture.
+      uv.set([1, 1 - i / (count - 1), 0, 1 - i / (count - 1)], i * 4);
+      if (i < count - 1) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    this.places = new Float32BufferAttribute(new Float32Array(count * 6), 3);
+    this.places.setUsage(DynamicDrawUsage);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", this.places);
+    geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    geometry.setIndex(index);
+    this.mesh = new Mesh(geometry, new MeshBasicMaterial({ map: picture.texture, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }));
+    // It moves every frame: working out what it covers would cost more than drawing it.
+    this.mesh.frustumCulled = false;
+  }
+
+  setDepth(depth: number) {
+    this.mesh.renderOrder = depth * 10000;
+    return this;
+  }
+
+  setTint(hex: number) {
+    this.tint.setHex(hex, LinearSRGBColorSpace);
+    this.mesh.material.color.copy(this.tint);
+    return this;
+  }
+
+  setTexture(picture: Picture) {
+    if (picture === this.picture) return this;
+    this.picture = picture;
+    this.mesh.material.map = picture.texture;
+    return this;
+  }
+
+  /** Lays the strip along `points`, as many as it was made for. */
+  follow(points: readonly Vec[]) {
+    const half = (this.picture.w * this.scale) / 2;
+    const { array } = this.places;
+    let last = points[0];
+    for (const [i, point] of points.entries()) {
+      const next = points[Math.min(i + 1, points.length - 1)];
+      const length = Math.hypot(next.x - last.x, next.y - last.y) || 1;
+      const acrossX = ((next.y - last.y) / length) * half;
+      const acrossY = (-(next.x - last.x) / length) * half;
+      array.set([point.x + acrossX, -(point.y + acrossY), 0, point.x - acrossX, -(point.y - acrossY), 0], i * 6);
+      last = point;
+    }
+    this.places.needsUpdate = true;
+  }
+
+  destroy() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
   }
 }
 
@@ -415,7 +497,7 @@ class Keys {
   private readonly known: Set<string>;
   private readonly codes: Record<string, readonly string[]>;
 
-  constructor(codes: Record<string, readonly string[]>) {
+  constructor(codes: Record<string, readonly string[]> = {}) {
     this.codes = codes;
     this.known = new Set(Object.values(codes).flat());
     window.addEventListener("keydown", this.press);
@@ -446,8 +528,19 @@ class Keys {
   private readonly clear = () => this.down.clear();
 }
 
+export type StageOptions = {
+  /** How high the part of the world on screen is, for a window that is `aspect` times as wide as high. */
+  view: (aspect: number) => number;
+  /** Pixels of the art for one game pixel: the picture is never drawn sharper than that. */
+  sharp: number;
+  /** Colour where no picture is. */
+  background: number;
+  /** Keys by action, for a game that is steered with them. */
+  keys?: Record<string, readonly string[]>;
+};
+
 export class Stage {
-  /** The part of the world on screen: a window of another shape than `seen` shows less of it. */
+  /** The part of the world on screen. */
   readonly visible = { width: 0, height: 0 };
   readonly keys: Keys;
   private readonly renderer: WebGLRenderer;
@@ -473,12 +566,14 @@ export class Stage {
   closed = false;
 
   private readonly parent: HTMLElement;
-  /** The part of the world a 16:9 window shows. */
-  private readonly seen: { width: number; height: number };
+  private readonly options: StageOptions;
+  private readonly ribbons: Ribbon[] = [];
+  private shade: View | null = null;
 
-  constructor(parent: HTMLElement, seen: { width: number; height: number }, background: number, keys: Record<string, readonly string[]>) {
+  constructor(parent: HTMLElement, options: StageOptions) {
+    const { background, keys } = options;
     this.parent = parent;
-    this.seen = seen;
+    this.options = options;
     // Blending and colours stay those of the pictures: nothing is converted on the way to the screen.
     this.renderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -586,6 +681,34 @@ export class Stage {
     return emitter;
   }
 
+  /** A picture bent along `count` points; `scale` is game pixels for one pixel of the picture. */
+  ribbon(key: string, count: number, scale: number): Ribbon {
+    const ribbon = new Ribbon(this.picture(key), count, scale);
+    this.ribbons.push(ribbon);
+    this.scene.add(ribbon.mesh);
+    return ribbon;
+  }
+
+  /** Darkens the corners in `color`, above everything of a lower `depth`, so the eye stays in the middle. */
+  vignette(color: number, depth: number) {
+    const size = 256;
+    const tone = `${(color >> 16) & 255},${(color >> 8) & 255},${color & 255}`;
+    this.paint("vignette", size, size, (context) => {
+      const gradient = context.createRadialGradient(size / 2, size / 2, size * 0.3, size / 2, size / 2, size * 0.62);
+      gradient.addColorStop(0, `rgba(${tone},0)`);
+      gradient.addColorStop(1, `rgba(${tone},0.6)`);
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, size, size);
+    });
+    this.shade = this.image(0, 0, "vignette").setDepth(depth);
+  }
+
+  /** Where a point of the window lies in the world, in pixels from the window's top left corner. */
+  toWorld(x: number, y: number) {
+    const perPixel = this.visible.width / Math.max(1, this.parent.clientWidth);
+    return { x: this.eye.x - this.visible.width / 2 + x * perPixel, y: this.eye.y - this.visible.height / 2 + y * perPixel };
+  }
+
   /** Dots the caller places itself, every frame. */
   dots(max: number, glow = false): Dots {
     const batch = new Dots(this.picture("dot").texture, max, glow);
@@ -633,7 +756,7 @@ export class Stage {
     if (strain.frames < STRAIN.frames) return;
     const slow = strain.ms / strain.frames > STRAIN.slow;
     this.strain = { frames: 0, ms: 0 };
-    if (!slow || this.renderer.getPixelRatio() * this.parent.clientWidth <= SHARP.least) return;
+    if (!slow || this.renderer.getPixelRatio() * this.parent.clientWidth <= this.visible.width * this.options.sharp * SHARP.least) return;
     this.quality *= STRAIN.step;
     this.resize();
   }
@@ -645,6 +768,7 @@ export class Stage {
   /** One frame without the clock, for the first picture. */
   draw(dt: number) {
     const { eye, camera } = this;
+    this.shade?.setPosition(eye.x, eye.y).setDisplaySize(this.visible.width * 1.2, this.visible.height * 1.2);
     for (const view of this.views) view.sync(eye.x, eye.y, dt);
     for (const emitter of this.emitters) emitter.update(dt, eye.x, eye.y);
     this.shaking.left = Math.max(0, this.shaking.left - dt);
@@ -664,6 +788,7 @@ export class Stage {
     for (const view of [...this.views]) view.destroy();
     for (const emitter of this.emitters) emitter.dots.destroy();
     for (const batch of this.batches) batch.destroy();
+    for (const ribbon of this.ribbons) ribbon.destroy();
     for (const { texture } of this.pictures.values()) texture.dispose();
     this.renderer.dispose();
     // A browser keeps only a few 3D contexts: every stage of the climb opens a new one, so this one goes now.
@@ -685,18 +810,18 @@ export class Stage {
   private readonly resize = () => {
     const width = Math.max(1, this.parent.clientWidth);
     const height = Math.max(1, this.parent.clientHeight);
-    const { seen, visible, camera } = this;
-    // The picture covers the window: a window of another shape loses a strip of scenery instead of showing empty bands.
-    visible.width = Math.min(seen.width, (seen.height * width) / height);
-    visible.height = (visible.width * height) / width;
+    const { visible, camera } = this;
+    visible.height = this.options.view(width / height);
+    visible.width = (visible.height * width) / height;
     camera.aspect = width / height;
     camera.fov = (2 * Math.atan(visible.height / 2 / CAMERA_DISTANCE) * 180) / Math.PI;
     camera.near = 100;
     camera.far = CAMERA_DISTANCE * 4;
     camera.updateProjectionMatrix();
     // As sharp as the screen, but never more pixels than the art has; fewer on a machine that cannot keep up.
-    const wanted = Math.min(Math.max(window.devicePixelRatio, SHARP.base / width), SHARP.most / width);
-    this.renderer.setPixelRatio(Math.max(wanted * this.quality, SHARP.least / width));
+    const most = (visible.width * this.options.sharp) / width;
+    const wanted = Math.min(Math.max(window.devicePixelRatio, most * SHARP.base), most);
+    this.renderer.setPixelRatio(Math.max(wanted * this.quality, most * SHARP.least));
     this.renderer.setSize(width, height, false);
   };
 }
