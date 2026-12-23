@@ -6,6 +6,7 @@ import {
   describeReason,
   describeSecurityEvent,
   formatIpAddress,
+  mergeSignInRows,
 } from "@/features/employee-management/lib/access-log-display";
 
 describe("access log display mapping", () => {
@@ -25,6 +26,14 @@ describe("access log display mapping", () => {
     expect(describeReason("Sai mật khẩu 5 lần")).toBe("Sai mật khẩu 5 lần");
     expect(describePortal("ADMIN")).toBe("Cổng quản trị");
     expect(describePortal("whatever")).toBe("");
+  });
+
+  test("a sign-in and the session it opened show as one row", () => {
+    const login = { eventType: "LOGIN_SUCCESS", occurredAt: "2026-07-15T08:05:00Z", sourceType: "LOGIN_ATTEMPT" as const, userId: "u1" };
+    const session = { eventType: "SESSION_CREATED", occurredAt: "2026-07-15T08:05:02Z", sourceType: "SESSION" as const, userId: "u1" };
+    const later = { ...session, occurredAt: "2026-07-15T09:00:00Z" };
+    const other = { ...session, userId: "u2" };
+    expect(mergeSignInRows([session, login, later, other])).toEqual([login, later, other]);
   });
 
   test("classifies results", () => {

@@ -6,7 +6,7 @@ import { AuditTrailWorkspace } from "@/features/audit/components/audit-trail-wor
 export function AuditLogPage() {
   return (
     <ErgContentBand>
-      <ErgPageHeader description="Mọi thao tác thêm, sửa, xoá, lọc theo người, thời gian, chức năng và kết quả." title="Nhật ký hệ thống" />
+      <ErgPageHeader description="Thao tác thêm, sửa, xoá và đăng nhập, lọc theo người, thời gian, chức năng và kết quả. Hoạt động của học sinh mặc định được ẩn." title="Nhật ký hệ thống" />
       <AuditTrailWorkspace />
     </ErgContentBand>
   );
