@@ -2,6 +2,7 @@ import { getApiBase } from "@/lib/platform";
 import {
   clearStoredAuthSessions,
   getStoredAccessToken,
+  isStoredAccessTokenSuperseded,
   readStoredRefreshSession,
   updateStoredAuthSessionTokens,
   type StoredAuthSession,
@@ -46,7 +47,9 @@ function isUnauthorizedSessionError(status: number, code: string, message: strin
 
 export async function getRequestAccessToken(portal: StoredAuthSession["portal"] | undefined, path: string, init?: ApiRequestOptions) {
   const token = getStoredAccessToken(portal);
-  if (token || !requiresAuth(path, init) || init?.skipAuthRefresh) {
+  // A token another tab's rotation ended would only earn a 401: rotate first, as for an expired one.
+  const usable = Boolean(token) && !isStoredAccessTokenSuperseded(portal);
+  if (usable || !requiresAuth(path, init) || init?.skipAuthRefresh) {
     return token;
   }
 
@@ -65,7 +68,7 @@ export function shouldRefreshAfterResponse(error: ApiClientError, path: string, 
   return isUnauthorizedSessionError(error.status, error.code, error.message);
 }
 
-/** `rejectedAccessToken` is the token a 401 came back for: if this tab already holds a newer one, that is used instead of rotating again. */
+/** `rejectedAccessToken` is the token a 401 came back for: if this tab already holds a newer one that no other tab's rotation has ended, that is used instead of rotating again. */
 export async function refreshStoredAuthSession(portal?: StoredAuthSession["portal"], rejectedAccessToken?: string) {
   const session = readStoredRefreshSession(portal);
   if (!session?.refreshToken) return null;
@@ -76,7 +79,7 @@ export async function refreshStoredAuthSession(portal?: StoredAuthSession["porta
 
   const request = withRefreshLock(() => {
     const current = getStoredAccessToken(portal);
-    return rejectedAccessToken && current && current !== rejectedAccessToken ? Promise.resolve(current) : refreshStoredAuthSessionOnce(portal);
+    return current && current !== rejectedAccessToken && !isStoredAccessTokenSuperseded(portal) ? Promise.resolve(current) : refreshStoredAuthSessionOnce(portal);
   });
   inFlightRefreshRequests.set(key, request);
   request.finally(() => inFlightRefreshRequests.delete(key));

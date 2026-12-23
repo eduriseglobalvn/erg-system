@@ -109,12 +109,13 @@ describe("employee management workspace", () => {
     expect(document.body.textContent).not.toMatch(/RAPID_SESSION|NEW_DEVICE|WEB_(DESKTOP|MOBILE)|WARNING|LOW|login_success/);
   });
 
-  test("access log shows localhost, hides success badges and parses user agent", () => {
+  test("access log shows localhost, a result on every row, one row per sign-in, and no machine reasons", () => {
     hooks.useEmployees.mockReturnValue(emptyPeople);
     hooks.useEmployeeSecurityFeed.mockReturnValue({
       isPending: false, isError: false,
       data: { page: 1, limit: 50, total: 2, totalPages: 1, items: [
-        { id: "e1", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_SUCCESS", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", ipAddress: "0:0:0:0:0:0:0:1", metadata: { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36" }, occurredAt: "2026-07-15T08:05:00Z" },
+        { id: "s1", sourceType: "SESSION", eventType: "SESSION_CREATED", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", ipAddress: null, metadata: {}, occurredAt: "2026-07-15T08:05:01Z" },
+        { id: "e1", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_SUCCESS", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", reason: "login_success", ipAddress: "0:0:0:0:0:0:0:1", metadata: { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36" }, occurredAt: "2026-07-15T08:05:00Z" },
         { id: "e2", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_FAILED", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "FAILED", ipAddress: null, metadata: {}, occurredAt: "2026-07-15T08:06:00Z" },
       ] },
     });
@@ -122,8 +123,19 @@ describe("employee management workspace", () => {
     expect(screen.getByText("localhost")).toBeInTheDocument();
     expect(screen.getByText("Chrome · Windows")).toBeInTheDocument();
     expect(screen.queryByText("0:0:0:0:0:0:0:1")).not.toBeInTheDocument();
-    expect(screen.queryByText("Thành công")).not.toBeInTheDocument();
+    expect(screen.getByText("Thành công")).toBeInTheDocument();
     expect(screen.getByText("Thất bại")).toBeInTheDocument();
+    expect(screen.queryByText("Mở phiên đăng nhập mới")).not.toBeInTheDocument();
+    expect(screen.queryByText("login_success")).not.toBeInTheDocument();
+  });
+
+  test("access log error offers a retry", () => {
+    const refetch = vi.fn();
+    hooks.useEmployees.mockReturnValue(emptyPeople);
+    hooks.useEmployeeSecurityFeed.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch });
+    render(<EmployeeAccessLogWorkspace tenantId="tenant-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(refetch).toHaveBeenCalled();
   });
 
   test("renders a dedicated unified employee access log with identity and warning context", () => {
