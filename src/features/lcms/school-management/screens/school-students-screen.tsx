@@ -1,6 +1,7 @@
 import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
 import Button from "@mui/material/Button";
+import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
@@ -15,7 +16,9 @@ import { ergAlpha } from "@/themes/erg-color-schemes";
 export default function SchoolStudentsScreen() {
   const { selectedSchool } = useSchoolManagementContext();
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts();
-  const [importOpen, setImportOpen] = useState(false);
+  // Links from the admin home: "?import=1" opens the import dialog at once, "?status=unplaced" presets the list filter.
+  const linked = new URLSearchParams(useLocation({ select: (location) => location.searchStr }));
+  const [importOpen, setImportOpen] = useState(linked.get("import") === "1");
   const { downloadAccounts, exporting } = useStudentAccountsDownload(selectedSchool?.id);
 
   if (!selectedSchool) return null;
@@ -65,7 +68,7 @@ export default function SchoolStudentsScreen() {
         </>
       }
     >
-      <SchoolStudentDirectoryWorkspace school={selectedSchool} />
+      <SchoolStudentDirectoryWorkspace initialStatus={linked.get("status") === "unplaced" ? "unplaced" : undefined} school={selectedSchool} />
       {importOpen ? (
         <StudentImportDialog
           onClose={() => setImportOpen(false)}

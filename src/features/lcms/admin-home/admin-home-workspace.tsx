@@ -14,7 +14,7 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import type { AdminHomeSummary, AdminHomeTask } from "./admin-home-model";
+import { wholePercent, type AdminHomeSummary, type AdminHomeTask } from "./admin-home-model";
 import { AdminHomeSchools, panelSx } from "./admin-home-schools";
 import { useAdminHomeData } from "./use-admin-home-data";
 import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
@@ -36,7 +36,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
     <Box sx={{ display: "grid", gap: 2.5, maxWidth: 1280, mx: "auto", width: "100%" }}>
       <ErgPageHeader
         description={`${WEEKDAYS[today.getDay()]}, ${formatDateVi(today)}`}
-        primaryAction={<ErgButton leadingIcon={<UploadRoundedIcon />} onClick={() => go("/schools/students")}>Nhập học sinh</ErgButton>}
+        primaryAction={<ErgButton leadingIcon={<UploadRoundedIcon />} onClick={() => go("/schools/students?import=1")}>Nhập học sinh</ErgButton>}
         secondaryActions={[
           { label: "Thêm trường", onClick: () => go("/schools/list") },
           { label: "Tạo tài khoản nhân sự", onClick: () => go("/employees") },
@@ -65,7 +65,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
 }
 
 function kpiItems(summary: AdminHomeSummary) {
-  const placedPercent = summary.studentCount ? Math.round((summary.placedStudents / summary.studentCount) * 100) : 0;
+  const placedPercent = wholePercent(summary.placedStudents, summary.studentCount);
   return [
     { label: "Trường liên kết", value: summary.schoolCount, hint: `${summary.activeSchoolCount} đang vận hành` },
     { label: "Người học", value: summary.studentCount, hint: `Trong ${summary.classCount} lớp` },
