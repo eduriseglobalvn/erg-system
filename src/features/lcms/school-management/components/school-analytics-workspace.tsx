@@ -42,10 +42,10 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
       >
         <Box>
           <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.15rem", fontWeight: 600, letterSpacing: "-0.015em" }}>
-            Báo cáo vận hành theo trường
+            {school.name}
           </Typography>
           <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", mt: 0.35 }}>
-            {school.name} · {summary.classCount} lớp · {summary.studentCount} học sinh
+            {summary.classCount} lớp · {summary.studentCount} học sinh
           </Typography>
         </Box>
         <Button

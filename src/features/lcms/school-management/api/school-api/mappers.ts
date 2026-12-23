@@ -66,7 +66,7 @@ export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
       studentCount: classroom.studentCount,
       status: classroom.status ?? "",
       version: classroom.version != null ? Number(classroom.version) : undefined,
-    })),
+    })).sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })),
     grades: workspace.grades.map((grade) => grade.gradeCode.replace(/^GRADE[-_]?/i, "")),
     subjects: workspace.subjects.map((subject) => ({
       id: subject.id,

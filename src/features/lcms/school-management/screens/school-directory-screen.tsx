@@ -151,7 +151,7 @@ export default function SchoolDirectoryScreen() {
   return (
     <SchoolPageShell
       unscoped
-      title="Danh sách trường liên kết"
+      title="Danh sách trường"
       description="Quản lý toàn bộ trường, tình trạng triển khai và độ hoàn thiện dữ liệu."
       action={
         <Button
@@ -244,23 +244,14 @@ export default function SchoolDirectoryScreen() {
             display: "flex",
             flexDirection: { sm: "row", xs: "column" },
             gap: 2,
-            justifyContent: "space-between",
+            justifyContent: "flex-end",
             p: 2.25,
           }}
         >
-          <Box>
-            <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1rem", fontWeight: 600, letterSpacing: "-0.01em" }}>
-              {schools.length} trường trong hệ thống
-            </Typography>
-            <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", fontWeight: 500, mt: 0.25 }}>
-              {activeCount} trường đang vận hành chính thức
-            </Typography>
-          </Box>
-
           <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           <SchoolStatusFilterField onChange={setStatusFilter} value={statusFilter} />
           <TextField
-            placeholder="Tìm tên, mã trường, địa phương..."
+            placeholder="Tìm tên trường, địa phương..."
             size="small"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -310,8 +301,6 @@ export default function SchoolDirectoryScreen() {
               <TableRow>
                 <TableCell sx={tableHeadCellSx}>Trường học</TableCell>
                 <TableCell sx={tableHeadCellSx}>Loại hình</TableCell>
-                <TableCell sx={tableHeadCellSx}>Địa phương</TableCell>
-                <TableCell sx={tableHeadCellSx}>Đầu mối</TableCell>
                 <TableCell align="right" sx={tableHeadCellSx}>
                   Người học
                 </TableCell>
@@ -329,7 +318,7 @@ export default function SchoolDirectoryScreen() {
               {isLoading ? (
                 Array.from({ length: 4 }, (_, index) => (
                   <TableRow key={index}>
-                    {Array.from({ length: 9 }, (__, cell) => (
+                    {Array.from({ length: 7 }, (__, cell) => (
                       <TableCell key={cell} sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.5 }}>
                         <Skeleton width={cell === 0 ? 180 : 70} />
                       </TableCell>
@@ -338,7 +327,7 @@ export default function SchoolDirectoryScreen() {
                 ))
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} sx={{ py: 6, textAlign: "center" }}>
+                  <TableCell colSpan={7} sx={{ py: 6, textAlign: "center" }}>
                     <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.875rem", fontStyle: "italic" }}>
                       Không tìm thấy trường liên kết nào phù hợp với bộ lọc.
                     </Typography>
@@ -363,7 +352,7 @@ export default function SchoolDirectoryScreen() {
                         "& td": { borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.4 },
                       }}
                     >
-                      {/* Trường học: Avatar + Name + Clean ID */}
+                      {/* Trường học: avatar, name, and the district when the school has one */}
                       <TableCell>
                         <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
                           <Avatar
@@ -390,19 +379,7 @@ export default function SchoolDirectoryScreen() {
                             >
                               {school.name}
                             </Typography>
-                            <Box
-                              component="span"
-                              sx={{
-                                color: ergEnterpriseTokens.color.textMuted,
-                                display: "inline-block",
-                                fontFamily: '"SF Mono", "JetBrains Mono", Menlo, Consolas, monospace',
-                                fontSize: "0.72rem",
-                                fontWeight: 600,
-                                mt: 0.25,
-                              }}
-                            >
-                              {school.id.length > 18 ? `${school.id.slice(0, 18)}...` : school.id}
-                            </Box>
+                            {school.district ? <Typography color="text.secondary" variant="caption">{school.district}</Typography> : null}
                           </Box>
                         </Box>
                       </TableCell>
@@ -424,25 +401,6 @@ export default function SchoolDirectoryScreen() {
                         >
                           {type.shortLabel}
                         </Box>
-                      </TableCell>
-
-                      {/* Địa phương */}
-                      <TableCell>
-                        <Typography sx={{ color: school.district ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.85rem" }}>
-                          {school.district || "Chưa cập nhật"}
-                        </Typography>
-                      </TableCell>
-
-                      {/* Đầu mối */}
-                      <TableCell>
-                        <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "0.85rem", fontWeight: 600 }}>
-                          {school.principal || "Xem trong chi tiết"}
-                        </Typography>
-                        {school.contactPhone ? (
-                          <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.75rem", mt: 0.25 }}>
-                            {school.contactPhone}
-                          </Typography>
-                        ) : null}
                       </TableCell>
 
                       {/* Người học */}
