@@ -2,6 +2,7 @@ name: Frontend performance budget
 
 on:
   pull_request:
+    branches-ignore: [dev]
     paths:
       - "src/**"
       - "public/**"

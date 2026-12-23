@@ -11,6 +11,18 @@ export function teacherTone(userId?: string | null) {
   return TONES[hash % TONES.length];
 }
 
+/**
+ * One tone per teacher of a known list, by id order (so it does not move when names or counts change).
+ * The hash alone lands several teachers on the same or a look-alike tone; past 7 teachers (the palette) the tones repeat.
+ */
+export function teacherTonesFor(ids: readonly string[]): typeof teacherTone {
+  const order = new Map([...ids].sort().map((id, index) => [id, index]));
+  return (userId) => {
+    const index = userId ? order.get(userId) : undefined;
+    return index === undefined ? teacherTone(userId) : TONES[index % TONES.length];
+  };
+}
+
 type Timed = { endTime: string; startTime: string };
 
 /**
@@ -45,4 +57,16 @@ export function overlapLanes<T extends Timed>(events: readonly T[]): { event: T;
     });
     return placed.map((item) => ({ ...item, lanes: ends.length }));
   });
+}
+
+/**
+ * overlapLanes capped at `max` lanes: a cluster needing more keeps `max - 1` lanes and folds the rest into "+N" groups
+ * (`more`, one per run of overlapping hidden events) drawn in the last lane. A group of one is just shown there.
+ */
+export function foldedLanes<T extends Timed>(events: readonly T[], max: number): { more: T[][]; shown: { event: T; lane: number; lanes: number }[] } {
+  const laid = overlapLanes(events);
+  const shown = laid.filter((item) => item.lanes <= max || item.lane < max - 1).map((item) => ({ ...item, lanes: Math.min(item.lanes, max) }));
+  const groups = overlapClusters(laid.filter((item) => item.lanes > max && item.lane >= max - 1).map((item) => item.event));
+  for (const group of groups) if (group.length === 1) shown.push({ event: group[0], lane: max - 1, lanes: max });
+  return { more: groups.filter((group) => group.length > 1), shown };
 }

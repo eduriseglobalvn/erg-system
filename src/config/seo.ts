@@ -72,10 +72,12 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/schools/assessments": "Kiểm tra & câu hỏi",
   "/admin/schools/audit-log": "Nhật ký hoạt động",
   "/admin/content": "Nội dung",
-  "/admin/content/quiz-bank": "Ngân hàng bài tập",
-  "/admin/content/quiz-editor": "Ngân hàng câu hỏi",
+  "/admin/content/structure": "Cấu trúc môn học",
+  "/admin/content/quiz-bank": "Bài tập",
+  "/admin/content/quiz-editor": "Soạn bài tập",
   "/admin/content/resources": "Tài nguyên",
   "/admin/training/lesson-reports": "Báo giảng",
+  "/admin/support": "Hỗ trợ",
   "/admin/employees": "Tài khoản nhân sự",
   "/admin/employees/access-logs": "Nhật ký truy cập",
   "/admin/employees/timekeeping": "Chấm công",
@@ -93,12 +95,14 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/customers": "Khách hàng",
   "/admin/integration": "Tích hợp",
   "/admin/integrations": "Tích hợp",
+  "/admin/integrations/learning-standards": "Chuẩn học liệu",
+  "/admin/integrations/enterprise-connectors": "Kết nối hệ thống ngoài",
 };
 
 /** The same page under /admin, /teacher and /student (and /profile at the root). */
 const SHARED_PAGE_TITLES: Record<string, string> = {
   "/help": "Hướng dẫn",
-  "/profile": "Hồ sơ cá nhân",
+  "/profile": "Hồ sơ",
   "/notifications": "Thông báo",
   "/notifications/compose": "Soạn thông báo",
   "/discussion": "Thảo luận",

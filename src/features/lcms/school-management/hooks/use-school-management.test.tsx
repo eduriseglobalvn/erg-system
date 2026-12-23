@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSchoolManagement } from "@/features/lcms/school-management/hooks/use-school-management";
 import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
 
@@ -17,7 +17,27 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
+beforeEach(() => window.sessionStorage.clear());
+
 describe("useSchoolManagement selection", () => {
+  it("opens the next school page on the school picked last when the link names none", async () => {
+    const first = renderHook(() => useSchoolManagement(null), { wrapper });
+    await waitFor(() => expect(first.result.current.selectedSchoolId).toBe("a")); // default: first school
+    act(() => first.result.current.setSelectedSchoolId("b"));
+    first.unmount();
+
+    const next = renderHook(() => useSchoolManagement(null), { wrapper });
+    expect(next.result.current.selectedSchoolId).toBe("b");
+    next.unmount();
+    expect(renderHook(() => useSchoolManagement("a"), { wrapper }).result.current.selectedSchoolId).toBe("a"); // the URL wins
+  });
+
+  it("falls back to the default when the remembered school is gone", async () => {
+    window.sessionStorage.setItem("erg.lcms.last-school:anonymous", "deleted");
+    const { result } = renderHook(() => useSchoolManagement(null), { wrapper });
+    await waitFor(() => expect(result.current.selectedSchoolId).toBe("a"));
+  });
+
   it("keeps a manual selection until the URL school actually changes", async () => {
     const { result, rerender } = renderHook(({ id }) => useSchoolManagement(id), { initialProps: { id: "a" }, wrapper });
     expect(result.current.selectedSchoolId).toBe("a");

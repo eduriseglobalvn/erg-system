@@ -44,6 +44,9 @@ function AllAttempts({ board }: { board: Board }) {
   const [studentId, setStudentId] = useState("");
   const names = new Map(board.students.map((student) => [student.id, studentName(student)]));
   const rows = board.attempts.filter((attempt) => !studentId || attempt.studentId === studentId);
+  const titleOf = (attempt: ScoreBoardAttempt) => attempt.assignmentTitle || attempt.quizTitle || "Bài tập";
+  // Work assigned by topic is titled after its topic: the column then only repeats "Bài tập", so it shows when it adds something.
+  const showTopic = board.attempts.some((attempt) => attempt.topicName && attempt.topicName !== titleOf(attempt));
   return (
     <Stack spacing={1.5} sx={{ minWidth: 0 }}>
       <TextField select size="small" label="Học sinh" value={studentId} onChange={(event) => setStudentId(event.target.value)} sx={{ maxWidth: 320 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
@@ -57,7 +60,7 @@ function AllAttempts({ board }: { board: Board }) {
               <TableCell sx={{ ...stickySx, zIndex: 3 }}>Học sinh</TableCell>
               <TableCell>Bài tập</TableCell>
               <TableCell>Loại bài</TableCell>
-              <TableCell>Chủ đề</TableCell>
+              {showTopic ? <TableCell>Chủ đề</TableCell> : null}
               <TableCell align="right">Điểm</TableCell>
               <TableCell align="right">Thời gian làm</TableCell>
               <TableCell>Nộp lúc</TableCell>
@@ -67,9 +70,9 @@ function AllAttempts({ board }: { board: Board }) {
             {rows.map((attempt) => (
               <TableRow key={attempt.id} hover>
                 <TableCell component="th" scope="row" sx={stickySx}>{names.get(attempt.studentId) ?? "Học sinh"}</TableCell>
-                <TableCell>{attempt.assignmentTitle || attempt.quizTitle || "Bài tập"}</TableCell>
+                <TableCell>{titleOf(attempt)}</TableCell>
                 <TableCell>{isTestingAttempt(attempt) ? "Kiểm tra" : "Luyện tập"}</TableCell>
-                <TableCell>{attempt.topicName || "–"}</TableCell>
+                {showTopic ? <TableCell>{attempt.topicName || "–"}</TableCell> : null}
                 <TableCell align="right">
                   {scoreText(attempt.score)}{attempt.maxScore === null || attempt.maxScore === undefined ? "" : ` / ${scoreText(attempt.maxScore)}`}
                   {awaitsGrading(attempt) ? <Typography component="div" variant="caption" sx={{ color: "text.secondary" }}>Chờ chấm</Typography> : null}

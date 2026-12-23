@@ -12,7 +12,7 @@ import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 const ignore = () => {};
 
-/** The swing game of one student, from the waiting room to the result. Loaded only for this game: it brings Phaser. */
+/** The swing game of one student, from the waiting room to the result. Loaded only for this game: it brings three.js. */
 export default function SwingRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   // Players never message each other in this game.
   const { state, send, retryNow } = useGameSocket(roomId, ignore);

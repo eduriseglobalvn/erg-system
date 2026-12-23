@@ -77,7 +77,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
 export function PetRevealDialog({ pet, onClose }: { pet: Pick<StudentPet, "species" | "name" | "stage">; onClose: () => void }) {
   const tier = tierOf(pet.species);
   return (
-    <ErgDialog open onClose={onClose} title={`Bạn nhận được ${speciesName(pet.species).toLowerCase()}!`} actions={<ErgButton onClick={onClose}>Tuyệt vời</ErgButton>}>
+    <ErgDialog open onClose={onClose} title={`Bạn nhận được ${speciesName(pet.species)}!`} actions={<ErgButton onClick={onClose}>Tuyệt vời</ErgButton>}>
       <Stack spacing={1} sx={{ alignItems: "center", textAlign: "center" }}>
         <PetFigure hatched species={pet.species} stage={pet.stage} size={140} />
         <Typography variant="h6" component="p">{petName(pet)}</Typography>

@@ -5,5 +5,5 @@ import { SchoolAnalyticsWorkspace } from "@/features/lcms/school-management/comp
 export default function SchoolReportsScreen() {
   const { selectedSchool } = useSchoolManagementContext();
   if (!selectedSchool) return null;
-  return <SchoolPageShell title="Giám sát & đánh giá đào tạo"><SchoolAnalyticsWorkspace school={selectedSchool} /></SchoolPageShell>;
+  return <SchoolPageShell title="Giám sát đào tạo"><SchoolAnalyticsWorkspace school={selectedSchool} /></SchoolPageShell>;
 }

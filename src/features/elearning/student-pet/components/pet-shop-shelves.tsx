@@ -20,7 +20,7 @@ import { itemPrice, itemRarity, RARITY_LABELS, SHOP_ITEMS, type WearSlot } from 
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
-export type ShopShelf = "wear" | "food" | "eggs" | "closet";
+export type ShopShelf = "wear" | "food" | "eggs" | "closet" | "pets" | "items";
 export type SlotFilter = "all" | WearSlot;
 type ShopItem = (typeof SHOP_ITEMS)[number];
 /** What the card's button does: buy at a price, cannot afford yet, put on, take off. */
@@ -32,11 +32,11 @@ const SHELVES: { key: ShopShelf; label: string; icon: ReactNode }[] = [
   { key: "food", label: "Thức ăn", icon: <RestaurantRoundedIcon /> },
   { key: "eggs", label: "Trứng", icon: <EggRoundedIcon /> },
   { key: "closet", label: "Tủ đồ của tôi", icon: <Inventory2RoundedIcon /> },
+  { key: "pets", label: "Bộ sưu tập PET", icon: <PetsRoundedIcon /> },
+  { key: "items", label: "Bộ sưu tập đồ", icon: <CollectionsBookmarkRoundedIcon /> },
 ];
-// shortcut: placeholders without an API yet; turn into shelves when collections and Wayground land.
+// shortcut: a placeholder without an API yet; turn into a shelf when Wayground lands.
 const SOON: { label: string; icon: ReactNode }[] = [
-  { label: "Bộ sưu tập PET", icon: <PetsRoundedIcon /> },
-  { label: "Bộ sưu tập đồ", icon: <CollectionsBookmarkRoundedIcon /> },
   { label: "Dùng ở Wayground", icon: <SportsEsportsRoundedIcon /> },
 ];
 const FILTERS: { key: SlotFilter; label: string }[] = [

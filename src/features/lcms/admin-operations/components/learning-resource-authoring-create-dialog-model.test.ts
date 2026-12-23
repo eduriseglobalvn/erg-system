@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getContextBreadcrumbText } from "./learning-resource-authoring-create-dialog-presentation";
 import {
   getCanSubmit,
   getDialogSubtitle,
@@ -33,7 +34,7 @@ describe("learning-resource-authoring-create-dialog-model", () => {
     expect(getDialogTitle("topic", null)).toBe("Tạo chủ đề");
     expect(getDialogTitle("subject", null)).toBe("Tạo môn học");
     expect(getDialogTitle(null, "lecture")).toBe("Thêm bài học");
-    expect(getDialogTitle(null, "exercise")).toBe("Gắn bài tập từ Quiz bank");
+    expect(getDialogTitle(null, "exercise")).toBe("Gắn bài tập");
     expect(getDialogTitle(null, "resource")).toBe("Gắn tài liệu");
   });
 
@@ -84,5 +85,13 @@ describe("learning-resource-authoring-create-dialog-model", () => {
         taxonomyMode: "level",
       }),
     ).toBe(false);
+  });
+});
+
+describe("getContextBreadcrumbText", () => {
+  it("does not repeat the subject when the path label starts with it", () => {
+    const draftSubject = { id: "s", label: "IC3 GS6" } as never;
+    expect(getContextBreadcrumbText({ draftSubject, contextLabel: "IC3 GS6" })).toBe("IC3 GS6");
+    expect(getContextBreadcrumbText({ draftSubject, contextLabel: "IC3 GS6 / Level 1 / Chủ đề 1" })).toBe("IC3 GS6 › Level 1 › Chủ đề 1");
   });
 });

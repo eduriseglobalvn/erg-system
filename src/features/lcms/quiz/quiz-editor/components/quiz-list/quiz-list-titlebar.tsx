@@ -1,10 +1,12 @@
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 
-import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import type { QuizPlayerTemplate } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { QuizThemeDialog } from "@/features/lcms/quiz/quiz-theme/quiz-theme-dialog";
@@ -13,12 +15,17 @@ import { PublishBlockedPopover } from "./publish-blocked-popover";
 
 type Option = { id: string; label: string };
 
-/** Môn, Level, the save chip and the screen's one contained button, with the server's refusal right under it. */
+/** "Bài tập › tên bài" with the way back, Môn, Level, the save chip and the screen's one contained button, with the server's refusal right under it. */
 export function QuizListTitlebar({
+  title, onBack,
   courseOptions, selectedCourseId, levelOptions, selectedLevelId, onChangeCourse, onChangeLevel,
   syncChip, playerTemplate, questionCount, onApplyTheme, themeDisabled, themeRequested, onThemeRequestHandled, onPublish, publishBlockedReason, publishReadinessOnly, notReady, onOpenQuestion,
   publishFailure, onDismissPublishFailure, isPublishing,
 }: {
+  /** The open exercise (its topic or own name), or "Tất cả câu hỏi". */
+  title: string;
+  /** Back to the exercise list; without it (tests, embeds) the breadcrumb is left out. */
+  onBack?: () => void;
   courseOptions: Option[];
   selectedCourseId: string;
   levelOptions: Option[];
@@ -70,11 +77,21 @@ export function QuizListTitlebar({
   return (
     <>
       <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1.5, px: 2, py: 1.5 }}>
+        {onBack ? (
+          <Box component="nav" aria-label="Đường dẫn" sx={{ alignItems: "center", display: "flex", gap: 0.5, minWidth: 0, width: "100%" }}>
+            <ErgIconButton label="Quay lại danh sách bài tập" onClick={onBack} size="small">
+              <ArrowBackRoundedIcon fontSize="small" />
+            </ErgIconButton>
+            <Button onClick={onBack} size="small" variant="text">Bài tập</Button>
+            <Typography aria-hidden color="text.secondary" component="span" variant="body2">›</Typography>
+            <Typography component="h1" noWrap sx={{ minWidth: 0 }} title={title} variant="subtitle1">{title}</Typography>
+          </Box>
+        ) : null}
         {select("Môn", selectedCourseId, courseOptions, onChangeCourse)}
         {select("Module", selectedLevelId ?? "", levelOptions, onChangeLevel)}
         {syncChip}
         <Box sx={{ display: "flex", gap: 1, ml: "auto" }}>
-          <Button disabled={themeDisabled} onClick={() => setThemeOpen(true)} variant="text">Giao diện bài</Button>
+          <Button disabled={themeDisabled} onClick={() => setThemeOpen(true)} variant="text">Giao diện bài tập</Button>
           <Tooltip title={publishBlockedReason ?? ""}>
             <span>
               <ErgButton

@@ -17,7 +17,7 @@ type Props = {
   hasMore: boolean;
   loadMore: () => void;
   onSearch: (value: string) => void;
-  /** Replaces the whole selection: «Chọn tất cả» / «Đặt lại» — empty means the default first schools (BUG-B-023). */
+  /** Replaces the whole selection: «Chọn tất cả» / «Đặt lại» — empty means the default, every loaded school (BUG-B-023). */
   onSelect: (ids: string[]) => void;
   onToggle: (id: string) => void;
   rows: readonly Row[];

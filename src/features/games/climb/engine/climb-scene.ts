@@ -8,7 +8,7 @@ import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput
 import { landingLedge, launchMeters, repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMate, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
-import { clamp, DOT, lerp, wrap, type Dots, type Emitter, type Stage, type View } from "@/features/games/climb/engine/climb-stage";
+import { clamp, DOT, lerp, wrap, type Dots, type Emitter, type Stage, type View } from "@/features/games/stage";
 
 /** The part of the world on screen: narrower than the world, so the camera follows the climber to the sides. */
 export const SEEN = { width: 1700, height: (720 * 1700) / 1280 };
@@ -169,7 +169,6 @@ export class ClimbScene {
   /** Hearts that were just taken. */
   private pops: { view: View; scale: number; y: number; age: number }[] = [];
   private heartGlows: View[] = [];
-  private vignette!: View;
   private shafts: View[] = [];
   private readonly lean = { x: 0, y: 0 };
   private still = false;
@@ -276,12 +275,12 @@ export class ClimbScene {
       // The large ones float in front of the climb, the small ones far behind it.
       this.flakes.push({ x: Math.random() * SEEN.width, y: Math.random() * SEEN.height, z: lerp(-DUST.deep, DUST.close, near), size: 0.07 + near * 0.16 + near ** 3 * 0.3, alpha: (0.45 + Math.random() * 0.45) * (1 - 0.6 * near ** 3), speed: (55 + near * 130) * this.skin.wind.down, drift: (14 + near * 40) * this.skin.wind.side });
     }
-    this.makeVignette();
+    this.makeShaft();
+    this.stage.vignette(this.skin.shadow, DEPTH.vignette);
     // Not in a cave: there the dark is the point.
     if (!this.map.crystals) {
       this.shafts = Array.from({ length: SHAFTS.count }, (_, i) => this.stage.image(0, 0, "shaft").setTint(this.skin.dust).setGlow().setZ(SHAFTS.z).setDepth(DEPTH.backdrop).setRotation(SHAFTS.slant).setScale(2.2 + (i % 2) * 1.6, 9));
     }
-    this.vignette = this.stage.image(0, 0, "vignette").setDepth(DEPTH.vignette);
 
     this.keys = this.stage.keys;
     this.listeners.onReady();
@@ -876,7 +875,6 @@ export class ClimbScene {
     this.view.y = this.viewY;
     this.view.width = this.stage.visible.width;
     this.view.height = this.stage.visible.height;
-    this.vignette.setPosition(this.viewX, this.viewY).setDisplaySize(SEEN.width * 1.2, SEEN.height * 1.2);
     this.shafts.forEach((shaft, i) => {
       // They stay on screen, sway slowly and breathe.
       const across = (i + 0.5) / SHAFTS.count - 0.5;
@@ -1310,18 +1308,7 @@ export class ClimbScene {
     });
   }
 
-  /** Darkens the corners in the colour of the map's shadows, so the eye stays on the climb. */
-  private makeVignette() {
-    const size = 256;
-    const { shadow } = this.skin;
-    const tone = `${(shadow >> 16) & 255},${(shadow >> 8) & 255},${shadow & 255}`;
-    this.stage.paint("vignette", size, size, (context) => {
-      const gradient = context.createRadialGradient(size / 2, size / 2, size * 0.3, size / 2, size / 2, size * 0.62);
-      gradient.addColorStop(0, `rgba(${tone},0)`);
-      gradient.addColorStop(1, `rgba(${tone},0.6)`);
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, size, size);
-    });
+  private makeShaft() {
     // A shaft of light: bright in the middle, soft to the sides and to both ends.
     this.stage.paint("shaft", 64, 128, (context) => {
       const across = context.createLinearGradient(0, 0, 64, 0);

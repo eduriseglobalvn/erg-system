@@ -245,7 +245,7 @@ export function SchoolSubjectAssignDialog({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2.5, pt: 1, borderTop: "1px solid", borderColor: "divider" }}>
-        <Button variant="contained" disabled={saving} onClick={onClose}>
+        <Button variant="text" disabled={saving} onClick={onClose}>
           Hủy
         </Button>
         <Button

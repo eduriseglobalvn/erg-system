@@ -3,6 +3,7 @@ import TablePagination from "@mui/material/TablePagination";
 import Typography from "@mui/material/Typography";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgContentBand, ErgPageSurface } from "@/components/erg-mui/erg-layout";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
@@ -13,7 +14,7 @@ import {
 } from "@/features/employee-management/components/access-log/access-log-filters";
 import { AccessLogTable } from "@/features/employee-management/components/access-log/access-log-table";
 import { useEmployeeSecurityFeed } from "@/features/employee-management/hooks/use-employee-management";
-import { accessResult } from "@/features/employee-management/lib/access-log-display";
+import { accessResult, mergeSignInRows } from "@/features/employee-management/lib/access-log-display";
 
 const INITIAL_FILTERS: AccessLogFilterState = { from: null, person: null, result: "", sourceType: "", to: null };
 
@@ -32,7 +33,7 @@ export function EmployeeAccessLogWorkspace({ tenantId }: { tenantId: string }) {
   // shortcut: ngày và kết quả lọc phía client trên trang đang tải (API chưa có tham số), nâng lên server khi backend hỗ trợ.
   const rows = useMemo(() => {
     const { from, result, to } = filters;
-    return (query.data?.items ?? []).filter((item) => {
+    return mergeSignInRows(query.data?.items ?? []).filter((item) => {
       if (result && accessResult(item) !== result) return false;
       const at = dayjs(item.occurredAt);
       if (from && at.isBefore(from.startOf("day"))) return false;
@@ -45,7 +46,7 @@ export function EmployeeAccessLogWorkspace({ tenantId }: { tenantId: string }) {
   return (
     <ErgContentBand>
       <ErgPageHeader
-        description="Đăng nhập, phiên làm việc, cảnh báo bảo mật và thay đổi quyền của toàn bộ nhân sự."
+        description="Đăng nhập, phiên làm việc, cảnh báo bảo mật và thay đổi quyền của mọi tài khoản, gồm cả học sinh. Chọn một người ở ô «Nhân sự» để xem riêng."
         title="Nhật ký truy cập"
       />
       <ErgPageSurface flush>
@@ -69,7 +70,11 @@ export function EmployeeAccessLogWorkspace({ tenantId }: { tenantId: string }) {
           {query.isPending ? <Box sx={{ p: 3 }}><ErgLoadingSkeleton rows={8} /></Box> : null}
           {query.isError ? (
             <Box sx={{ p: 3 }}>
-              <ErgErrorState title="Không tải được nhật ký truy cập" description="Kiểm tra quyền quản lý người dùng và kết nối tới máy chủ." />
+              <ErgErrorState
+                action={<ErgButton onClick={() => void query.refetch()} variant="outlined">Thử lại</ErgButton>}
+                description="Có thể do mất kết nối hoặc tài khoản chưa có quyền quản lý người dùng."
+                title="Không tải được nhật ký truy cập"
+              />
             </Box>
           ) : null}
           {!query.isPending && !query.isError && rows.length === 0 ? (

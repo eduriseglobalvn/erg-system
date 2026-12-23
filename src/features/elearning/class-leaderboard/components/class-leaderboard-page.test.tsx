@@ -6,6 +6,7 @@ import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-sh
 import type { LmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 import { ClassLeaderboardPage } from "./class-leaderboard-page";
 
+vi.mock("@tanstack/react-router", () => ({ useLocation: () => ({ pathname: "/admin/leaderboard", searchStr: "" }), useNavigate: () => vi.fn() }));
 const api = vi.hoisted(() => ({ classes: vi.fn(), board: vi.fn() }));
 vi.mock("@/features/elearning/class-leaderboard/api/class-leaderboard-api", async (original) => ({ ...(await original<object>()), loadLeaderboardClasses: api.classes, loadClassLeaderboard: api.board }));
 

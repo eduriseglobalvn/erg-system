@@ -105,7 +105,7 @@ export function QuestionEditorShell(props: Props) {
               selectedSlideId={slide.id}
             />
             <Box sx={{ flex: "1 1 560px", minWidth: 0, px: 4, py: 3.5 }}>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mx: "auto", maxWidth: 720 }}>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mx: "auto", maxWidth: { xs: 720, xl: 960 } }}>
                 <QuestionCard
                   key={slide.id}
                   meta={`Câu ${index + 1} · ${typeLabel}`}
@@ -115,7 +115,7 @@ export function QuestionEditorShell(props: Props) {
                   slide={slide}
                 />
                 <Typography color="text.secondary" variant="caption">
-                  Điểm, thời gian, trộn đáp án đặt ở “Cài đặt gói” trong Ngân hàng bài tập, không đặt ở từng câu.
+                  Điểm, thời gian, trộn đáp án đặt ở “Sửa thuộc tính bài tập” trong danh sách Bài tập, không đặt ở từng câu.
                 </Typography>
               </Box>
             </Box>

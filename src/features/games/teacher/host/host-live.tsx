@@ -9,7 +9,7 @@ import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { MODES, type HostRoom } from "@/features/games/teacher/host/host-room";
+import { modeName, type HostRoom } from "@/features/games/teacher/host/host-room";
 import { ClimberTable, Concerns, Leaders, MissedQuestions } from "@/features/games/teacher/host/host-live-panels";
 import { alertColor, bigText, glassButtonSx, glassIconSx, glassToggleSx } from "@/features/games/teacher/host/host-styles";
 import { GlassPanel, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
@@ -76,7 +76,7 @@ export function HostLive({ game, field, room, getRemainingMs, getCountdownMs, on
       <Box sx={{ ...gamePanelSx, position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 2, px: 2, py: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h3" component="h1" noWrap>{game.name} · {room.className} · mã {room.code}</Typography>
-          <Typography variant="body2" noWrap>{MODES[room.mode].name} · {room.quizTitle}</Typography>
+          <Typography variant="body2" noWrap>{modeName(room)} · {room.quizTitle}</Typography>
         </Box>
         <TimeControl getRemainingMs={getRemainingMs} paused={paused} onAddMinutes={onAddMinutes} />
         <ErgButton variant="outlined" disabled={phase === "COUNTDOWN"} leadingIcon={paused ? <PlayArrowIcon /> : <PauseIcon />} onClick={paused ? onResume : onPause} sx={glassButtonSx}>{paused ? "Chơi tiếp" : "Tạm dừng"}</ErgButton>

@@ -13,6 +13,34 @@ export const MODES: Record<ClimbMode, { name: string; group: string; hint: strin
 
 export const STATUS_NAMES: Record<ClimberStatus, string> = { climbing: "Đang leo", asked: "Đang trả lời", hanging: "Đang treo dây", idle: "Đứng yên", offline: "Mất kết nối" };
 
+/**
+ * The words of a game on the shared teacher screens. The climbing games leave it out; a game that counts something
+ * other than meters, or calls its groups something else, hands its own.
+ */
+export type HostCopy = {
+  /** After every score, e.g. "m". */
+  unit: string;
+  /** After "Top 5", e.g. "leo cao nhất". */
+  top: string;
+  /** Column heads of the score now and the best score. */
+  now: string;
+  best: string;
+  /** Column of `hearts`; `of` is the most there can be, left out when there is no limit. */
+  lives: { label: string; of?: number };
+  /** Status of a player who is simply playing. */
+  playing: string;
+  modes?: Partial<Record<ClimbMode, { name: string; group: string }>>;
+};
+
+export const CLIMB_COPY: HostCopy = { unit: "m", top: "leo cao nhất", now: "Đang ở", best: "Cao nhất", lives: { label: "Tim", of: 3 }, playing: STATUS_NAMES.climbing };
+
+type Worded = { mode: ClimbMode; copy?: HostCopy };
+export const hostCopy = ({ copy }: Pick<Worded, "copy">) => copy ?? CLIMB_COPY;
+/** "Đội", "Cặp" or the game's own word; empty in SOLO. */
+export const groupWord = ({ mode, copy }: Worded) => copy?.modes?.[mode]?.group ?? MODES[mode].group;
+export const modeName = ({ mode, copy }: Worded) => copy?.modes?.[mode]?.name ?? MODES[mode].name;
+export const statusName = (status: ClimberStatus, copy?: HostCopy) => (status === "climbing" ? hostCopy({ copy }).playing : STATUS_NAMES[status]);
+
 export type RoomClimber = {
   id: string;
   name: string;
@@ -45,6 +73,7 @@ export type HostRoom = {
   climbers: readonly RoomClimber[];
   /** Most missed questions, worst first. */
   worst: readonly { id: string; title: string; players: number }[];
+  copy?: HostCopy;
 };
 
 export type ClimbGroup = { no: number; score: number; members: RoomClimber[] };

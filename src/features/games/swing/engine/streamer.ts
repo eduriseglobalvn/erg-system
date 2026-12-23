@@ -1,6 +1,6 @@
 // A strip that flies after the climber: scarf, tail or feather. Every link turns towards where it wants to point,
 // the far ones later than the near ones, so the strip always lies in one soft curve.
-import type * as Phaser from "phaser";
+import type { Ribbon, Stage } from "@/features/games/stage";
 
 type Vec = { x: number; y: number };
 
@@ -37,7 +37,7 @@ export function bend(links: Vec[], rest: (t: number) => Vec, speed: Vec, air: nu
 }
 
 export class Streamer {
-  private readonly rope: Phaser.GameObjects.Rope;
+  private readonly rope: Ribbon;
   private readonly options: StreamerOptions;
   private readonly links: Vec[];
   private readonly drawn: Vec[];
@@ -45,11 +45,11 @@ export class Streamer {
   private last: Vec | null = null;
   private clock = 0;
 
-  constructor(scene: Phaser.Scene, texture: string, depth: number, options: StreamerOptions) {
+  constructor(stage: Stage, texture: string, depth: number, options: StreamerOptions) {
     this.options = options;
     this.links = Array.from({ length: NODES }, () => ({ x: 0, y: 0 }));
     this.drawn = Array.from({ length: NODES }, () => ({ x: 0, y: 0 }));
-    this.rope = scene.add.rope(0, 0, texture, undefined, this.drawn, false).setScale(SCALE).setDepth(depth);
+    this.rope = stage.ribbon(texture, NODES, SCALE).setDepth(depth);
   }
 
   /** `rest` gives the direction of a link at rest, from 0 at the root to 1 at the end. */
@@ -79,9 +79,9 @@ export class Streamer {
         at.y += Math.sin(angle) * step;
       }
       const point = drawn[fromTip ? NODES - 1 - i : i];
-      point.x = at.x / SCALE;
-      point.y = at.y / SCALE;
+      point.x = at.x;
+      point.y = at.y;
     }
-    this.rope.setDirty();
+    this.rope.follow(drawn);
   }
 }

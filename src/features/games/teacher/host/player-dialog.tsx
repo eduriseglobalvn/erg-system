@@ -3,21 +3,22 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
-import { concern, MODES, STATUS_NAMES, type ClimbMode, type RoomClimber } from "@/features/games/teacher/host/host-room";
+import { concern, groupWord, hostCopy, statusName, type ClimbMode, type HostCopy, type RoomClimber } from "@/features/games/teacher/host/host-room";
 import type { HostGame } from "@/features/games/teacher/host/host-ui";
 
 /** One student up close: progress, and the questions to go over again. */
-export function ClimberDialog({ Avatar, climber, rank, mode, onClose }: { Avatar: HostGame["Avatar"]; climber: RoomClimber; rank: number; mode: ClimbMode; onClose: () => void }) {
+export function ClimberDialog({ Avatar, climber, rank, mode, copy, onClose }: { Avatar: HostGame["Avatar"]; climber: RoomClimber; rank: number; mode: ClimbMode; copy?: HostCopy; onClose: () => void }) {
+  const { unit, now, best, lives } = hostCopy({ copy });
   const facts = [
     ["Hạng", String(rank)],
-    ["Đang ở", `${climber.height} m`],
-    ["Cao nhất", `${climber.best} m`],
-    ["Tim", `${climber.hearts}/3`],
+    [now, `${climber.height} ${unit}`],
+    [best, `${climber.best} ${unit}`],
+    [lives.label, `${climber.hearts}${lives.of ? `/${lives.of}` : ""}`],
     ["Câu đúng", `${climber.correct}/${climber.answered}`],
   ];
-  const place = mode === "SOLO" ? "" : `${MODES[mode].group} ${climber.group} · `;
+  const place = mode === "SOLO" ? "" : `${groupWord({ mode, copy })} ${climber.group} · `;
   return (
-    <ErgDialog open title={climber.name} description={`${place}${concern(climber) ?? STATUS_NAMES[climber.status]}`} onClose={onClose} actions={<ErgButton variant="outlined" onClick={onClose}>Đóng</ErgButton>}>
+    <ErgDialog open title={climber.name} description={`${place}${concern(climber) ?? statusName(climber.status, copy)}`} onClose={onClose} actions={<ErgButton variant="outlined" onClick={onClose}>Đóng</ErgButton>}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
         <Avatar size={96} red={mode !== "SOLO" && climber.group % 2 === 0} />
         <Box component="dl" sx={{ m: 0, flex: 1, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 1 }}>

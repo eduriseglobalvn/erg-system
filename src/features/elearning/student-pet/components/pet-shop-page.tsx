@@ -11,6 +11,7 @@ import { ConfirmBuyDialog, RevealDialog, WalletHistoryDialog } from "@/features/
 import { PetShopHero } from "@/features/elearning/student-pet/components/pet-shop-hero";
 import { cardGrid, ItemCard, PriceButton, ShelfTiles, SlotTabs, type CardAction, type ShopShelf, type SlotFilter } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { ItemCollection, PetCollection } from "@/features/elearning/student-pet/components/pet-collections";
 import { PetEggShelf } from "@/features/elearning/student-pet/components/pet-egg-shelf";
 import { eggArt, FOOD, petName, SHOP_ITEMS, toggleWorn } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -86,6 +87,8 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
         </Stack>
       ) : null}
 
+      {shelf === "pets" ? <PetCollection collected={pet.collected} /> : null}
+      {shelf === "items" ? <ItemCollection owned={data.owned} model={model} /> : null}
       {shelf === "eggs" ? <PetEggShelf accountId={accountId} pet={pet} wallet={data} actionOf={(offer) => cardAction(offer, data)} /> : null}
 
       {wearables && items.length === 0 ? (

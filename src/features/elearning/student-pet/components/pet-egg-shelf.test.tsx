@@ -14,7 +14,7 @@ const egg = (id: string, more: Partial<PetEgg> = {}): PetEgg => ({ id, element: 
 const base: StudentPet = {
   warmth: 12, hatchWarmth: 30, firstPick: true, paused: false, hatched: false, hatchedAt: null, species: null, name: null, growth: 0, stage: 1, stageFrom: 0, nextStageAt: 200,
   bonusPct: 0, seeds: 0, fullness: 0, sad: false, hatchStats: null, recent: [], streak: 0, streakDays: [], hungryDays: 0, leftPet: null,
-  eggElement: null, eggRarity: null, eggs: [], restingPet: null, weeklyEggElement: "lua", weeklyEggDaysLeft: 4, answerBank: 0,
+  eggElement: null, eggRarity: null, eggs: [], restingPet: null, weeklyEggElement: "lua", weeklyEggDaysLeft: 4, answerBank: 0, collected: [],
 };
 const companion: Partial<StudentPet> = { hatched: true, species: "cu", name: "Bông", fullness: 80 };
 const wallet: StudentWallet = { coins: 340, gems: 2, earnedToday: 0, dailyCap: 100, owned: [], worn: [], recent: [] };

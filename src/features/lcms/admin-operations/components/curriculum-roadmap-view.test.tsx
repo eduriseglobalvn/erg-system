@@ -161,7 +161,7 @@ describe("CurriculumRoadmapView", () => {
       />,
     );
 
-    const addExerciseBtn = screen.getByRole("button", { name: /Gắn bài tập từ Quiz bank/i });
+    const addExerciseBtn = screen.getByRole("button", { name: /Gắn bài tập cho bài học này/i });
     const addResourceBtn = screen.getByRole("button", { name: /Gắn tài liệu/i });
 
     expect(addExerciseBtn).toBeInTheDocument();
