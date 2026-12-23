@@ -45,11 +45,11 @@ function Swatch({ scheme, split }: { scheme: SwatchColors; split?: SwatchColors 
   );
 }
 
-type Tile = { key: string; label: string; hint: string; scheme: SwatchColors; split?: SwatchColors; selected: boolean; pick: () => void };
+type Tile = { key: string; label: string; hint: string; scheme: SwatchColors; split?: SwatchColors; selected: boolean; disabled?: boolean; pick: () => void };
 
-function ThemeTile({ label, hint, scheme, split, selected, pick }: Tile) {
+function ThemeTile({ label, hint, scheme, split, selected, disabled, pick }: Tile) {
   return (
-    <ButtonBase role="radio" aria-checked={selected} onClick={pick} sx={{ alignItems: "stretch", border: `2px solid ${selected ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 1, p: 1, textAlign: "left" }}>
+    <ButtonBase role="radio" aria-checked={selected} disabled={disabled} onClick={pick} sx={{ alignItems: "stretch", border: `2px solid ${selected ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 1, justifyContent: "flex-start", opacity: disabled ? 0.5 : 1, p: 1, textAlign: "left" }}>
       <Swatch scheme={scheme} split={split} />
       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
         <Typography variant="subtitle2" sx={{ flex: 1 }}>{label}</Typography>
@@ -62,16 +62,25 @@ function ThemeTile({ label, hint, scheme, split, selected, pick }: Tile) {
 
 /** "Giao diện" card on the student's account page: one tap repaints the whole portal. */
 export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChange, sx }: StudentThemeControls & { sx?: object }) {
-  // At Christmas the default look is the seasonal one, so the Noel tiles stand in for "Sáng".
+  // At Christmas the default look is the seasonal one, so the Noel tiles stand in for "Sáng"; the rest of the year they wait, locked, under the others.
   const season = useNoelPhase() !== null;
-  const noelTiles: Tile[] = season
-    ? NOEL_TILES.map(({ look, ...tile }) => ({ ...tile, key: look, selected: choice === "light" && noelLook === look, pick: () => { onChange("light"); onNoelLookChange(look); } }))
-    : [];
+  const noelTiles: Tile[] = NOEL_TILES.map(({ look, ...tile }) => ({ ...tile, key: look, disabled: !season, selected: season && choice === "light" && noelLook === look, pick: () => { onChange("light"); onNoelLookChange(look); } }));
   const tile = (id: StudentThemeChoice, rest: Pick<Tile, "label" | "hint" | "scheme" | "split">): Tile => ({ ...rest, key: id, selected: id === choice, pick: () => onChange(id) });
   const tiles = [
     ...ERG_SCHEME_IDS.filter((id) => !season || id !== "light").map((id) => tile(id, { label: ergSchemes[id].label, hint: ergSchemes[id].hint, scheme: ergSchemes[id] })),
     tile("system", { ...SYSTEM, scheme: ergSchemes.light, split: ergSchemes.warm }),
   ];
+  const systemGroup = tiles.map(({ key, ...props }) => <ThemeTile key={key} {...props} />);
+  const divider = <Box aria-hidden sx={{ borderTop: `1px solid ${t.color.border}`, gridColumn: "1 / -1" }} />;
+  const noelGroup = (
+    <>
+      <Box sx={{ alignItems: "baseline", display: "flex", gap: 1, gridColumn: "1 / -1" }}>
+        <Typography component="p" variant="subtitle2">Giao diện Noel</Typography>
+        {season ? null : <Typography color="text.secondary" component="span" variant="caption">Mở lại vào 22/12</Typography>}
+      </Box>
+      {noelTiles.map(({ key, ...props }) => <ThemeTile key={key} {...props} />)}
+    </>
+  );
   return (
     <Paper component="section" aria-labelledby="student-theme-title" sx={sx}>
       <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, color: "primary.main", display: "flex", gap: 1.25, px: 3, py: 2.25 }}>
@@ -80,14 +89,9 @@ export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChang
         <Typography color="text.secondary" component="span" sx={{ ml: "auto" }} variant="caption">Bấm là đổi ngay</Typography>
       </Box>
       <Box role="radiogroup" aria-labelledby="student-theme-title" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, px: 3, pb: 2.5, pt: 2 }}>
-        {season ? (
-          <>
-            <Typography component="p" variant="subtitle2" sx={{ gridColumn: "1 / -1" }}>Giao diện Noel</Typography>
-            {noelTiles.map(({ key, ...props }) => <ThemeTile key={key} {...props} />)}
-            <Box aria-hidden sx={{ borderTop: `1px solid ${t.color.border}`, gridColumn: "1 / -1" }} />
-          </>
-        ) : null}
-        {tiles.map(({ key, ...props }) => <ThemeTile key={key} {...props} />)}
+        {season ? noelGroup : systemGroup}
+        {divider}
+        {season ? systemGroup : noelGroup}
       </Box>
     </Paper>
   );
