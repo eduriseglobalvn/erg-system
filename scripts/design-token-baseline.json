@@ -323,6 +323,26 @@
     "hex": 29,
     "font": 0
   },
+  "src/features/games/town/engine/town-board.ts": {
+    "hex": 12,
+    "font": 0
+  },
+  "src/features/games/town/engine/town-draw.ts": {
+    "hex": 10,
+    "font": 0
+  },
+  "src/features/games/town/engine/town-scenery.ts": {
+    "hex": 40,
+    "font": 0
+  },
+  "src/features/games/town/engine/town-season.ts": {
+    "hex": 55,
+    "font": 0
+  },
+  "src/features/games/town/engine/town-stage-3d.ts": {
+    "hex": 25,
+    "font": 0
+  },
   "src/features/integrations/components/enterprise-connector-status-chip.tsx": {
     "hex": 3,
     "font": 1
