@@ -20,6 +20,11 @@ describe("where the climb goes on", () => {
     expect(firstRun(me(0), round("START", false, [true, false, true])).setup.resume?.opening).toBe(2);
   });
 
+  it("is not launched a second time after falling back to the ground", () => {
+    const fallen = { ...me(0), score: 12 };
+    expect(firstRun(fallen, round("START", false, [true, false, false])).setup.resume).not.toHaveProperty("opening");
+  });
+
   it("does not trust a map or a stage it does not know", () => {
     expect(firstMap({ options: { map: "moon" } } as unknown as GameSettings)).toBe("snow");
     expect(firstMap({ options: { map: "desert" } } as unknown as GameSettings)).toBe("desert");

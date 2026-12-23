@@ -29,6 +29,7 @@ const cardSx = { ...gamePanelSx, width: "min(720px, 100%)", p: { xs: 2, md: 3 },
 
 const RULES = [
   "Kéo chuột (hoặc đặt ngón tay) lên mỏm đá để bám, thả ra để văng người lên.",
+  "Bám chắc rồi mới với tay kia: bấm liên tục sẽ trượt tay và rơi.",
   "Trả lời đúng càng nhiều, cú nhảy đầu càng cao.",
   "Rơi mất 1 tim. Hết 3 tim thì trả lời 3 câu để leo tiếp từ chỗ cũ.",
   "Vách đá không có đỉnh: leo càng cao càng khó, ai cao nhất thắng.",
