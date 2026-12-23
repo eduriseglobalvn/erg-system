@@ -79,3 +79,32 @@ test("audit page filters and hides export without audit.export", async () => {
   renderWorkspace();
   expect(screen.getByRole("button", { name: /Xuất/ })).toBeTruthy();
 });
+
+test("labels actions, hides student activity by default and opens the detail on a row click", async () => {
+  const entry = (id: string, action: string, details: Record<string, unknown>) => ({ action, id, occurredAt: "2026-03-07T10:05:00", outcome: "SUCCESS" as const, resourceType: "GRAPHQL", details });
+  vi.mocked(listAuditEvents).mockResolvedValue({
+    hasNext: false,
+    items: [
+      entry("e1", "feedPet", { roles: ["lms.learner"] }),
+      entry("e2", "auth.login.success", { portal: "ADMIN" }),
+      entry("e3", "upsertGradebookScore", { roles: ["lms.instructor"], ip: "10.0.0.1" }),
+      entry("e4", "some.unknown.code", { roles: ["system.super_admin"] }),
+    ],
+    page: 0, size: 100, totalElements: 4, totalPages: 1,
+  });
+  renderWorkspace();
+  expect(await screen.findByText("Nhập điểm")).toBeTruthy();
+  expect(screen.getByText("Đăng nhập thành công")).toBeTruthy();
+  expect(screen.getByText("some.unknown.code")).toBeTruthy();
+  expect(screen.getByText("Giáo viên")).toBeTruthy();
+  expect(screen.getByText("Quản trị")).toBeTruthy();
+  expect(screen.queryByText("Cho PET ăn")).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "Phạm vi" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Hiện tất cả" }));
+  expect(await screen.findByText("Cho PET ăn")).toBeTruthy();
+
+  fireEvent.click(screen.getByText("Nhập điểm"));
+  expect(await screen.findByText("Mã hành động")).toBeTruthy();
+  expect(screen.getByText(/10\.0\.0\.1/)).toBeTruthy();
+});

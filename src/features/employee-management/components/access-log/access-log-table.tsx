@@ -11,19 +11,22 @@ import {
   ACCESS_RESULT_LABEL,
   accessResult,
   describeDevice,
+  describeReason,
   describeSecurityEvent,
   formatIpAddress,
 } from "@/features/employee-management/lib/access-log-display";
 import type { SecurityFeedItem } from "@/features/employee-management/types/employee-management";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 
+const RESULT_TONE = { failed: "error", revoked: "neutral", success: "success", warning: "warning" } as const;
+
 export function AccessLogTable({ rows }: { rows: SecurityFeedItem[] }) {
   return (
-    <ErgTable aria-label="Nhật ký truy cập nhân sự" sx={{ "& .MuiTableCell-head": { whiteSpace: "nowrap" } }}>
+    <ErgTable aria-label="Nhật ký truy cập" sx={{ "& .MuiTableCell-head": { whiteSpace: "nowrap" } }}>
       <TableHead>
         <TableRow>
           <TableCell>Thời gian</TableCell>
-          <TableCell>Nhân sự</TableCell>
+          <TableCell>Tài khoản</TableCell>
           <TableCell>Sự kiện</TableCell>
           <TableCell>Thiết bị</TableCell>
           <TableCell>Địa chỉ IP</TableCell>
@@ -33,6 +36,7 @@ export function AccessLogTable({ rows }: { rows: SecurityFeedItem[] }) {
       <TableBody>
         {rows.map((event) => {
           const result = accessResult(event);
+          const reason = describeReason(event.reason);
           return (
             <TableRow hover key={`${event.sourceType}:${event.id}`}>
               <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateTimeVi(event.occurredAt)}</TableCell>
@@ -49,15 +53,12 @@ export function AccessLogTable({ rows }: { rows: SecurityFeedItem[] }) {
               </TableCell>
               <TableCell>
                 <Typography variant="body2">{describeSecurityEvent(event)}</Typography>
-                {event.reason ? <Typography color="text.secondary" variant="caption">{event.reason}</Typography> : null}
+                {reason ? <Typography color="text.secondary" component="div" variant="caption">{reason}</Typography> : null}
               </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>{describeDevice(event)}</TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>{formatIpAddress(event.ipAddress)}</TableCell>
               <TableCell>
-                {/* Chỉ gắn nhãn khi có vấn đề; dòng thành công để trống cho dễ quét. */}
-                {result === "failed" || result === "warning" ? (
-                  <ErgStatusChip label={ACCESS_RESULT_LABEL[result]} tone={result === "failed" ? "error" : "warning"} />
-                ) : null}
+                {result === "unknown" ? null : <ErgStatusChip label={ACCESS_RESULT_LABEL[result]} tone={RESULT_TONE[result]} />}
               </TableCell>
             </TableRow>
           );

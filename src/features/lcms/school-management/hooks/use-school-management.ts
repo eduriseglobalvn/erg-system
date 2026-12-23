@@ -32,9 +32,23 @@ import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
 
+// The sidebar links carry no ?schoolId, so the school picked last is kept for this tab and account
+// and "Người học" → "Bảng điểm lớp" stays on the same school.
+const lastSchoolKey = () => `erg.lcms.last-school:${getCurrentAccountId("lcms")}`;
+function readLastSchool() {
+  try { return window.sessionStorage.getItem(lastSchoolKey()) ?? ""; } catch { return ""; }
+}
+function writeLastSchool(schoolId: string) {
+  if (!schoolId) return;
+  try { window.sessionStorage.setItem(lastSchoolKey(), schoolId); } catch { /* storage blocked: the school just is not remembered */ }
+}
+
 export function useSchoolManagement(initialSchoolId?: string | null) {
   const queryClient = useQueryClient();
-  const [selectedSchoolId, setSelectedSchoolId] = useState(initialSchoolId ?? "");
+  const [selectedSchoolId, setSelectedSchoolId] = useState(() => initialSchoolId || readLastSchool());
+  // Set only when the selection came from storage: that id may be stale, a URL id is the caller's choice.
+  const [rememberedSchoolId] = useState(initialSchoolId ? "" : selectedSchoolId);
+  useEffect(() => writeLastSchool(selectedSchoolId), [selectedSchoolId]);
   const tenantId = getDefaultTenantId();
   const accountId = getCurrentAccountId("lcms");
   const directoryQuery = useQuery({
@@ -54,10 +68,11 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
 
   useEffect(() => {
     if (!directorySchools.length) return;
-    if (!selectedSchoolId) {
+    // A remembered school that is no longer in the directory falls back to the default like no selection at all.
+    if (!selectedSchoolId || (selectedSchoolId === rememberedSchoolId && !directorySchools.some((school) => school.id === selectedSchoolId))) {
       setSelectedSchoolId((directorySchools.find(isWorkingSchool) ?? directorySchools[0]).id);
     }
-  }, [directorySchools, selectedSchoolId]);
+  }, [directorySchools, rememberedSchoolId, selectedSchoolId]);
 
   const operationsQuery = useQuery({
     queryKey: schoolManagementQueryKeys.operations(tenantId, accountId, selectedSchoolId),
