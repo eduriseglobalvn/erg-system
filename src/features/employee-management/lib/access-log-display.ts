@@ -1,4 +1,5 @@
 import { formatUserAgent } from "@/features/employee-management/lib/user-agent";
+import { accessDeniedWorkspaceLabel, workspaceFromAccessDeniedPortal } from "@/platform/auth/utils/access-denied";
 import type { SecurityFeedItem } from "@/features/employee-management/types/employee-management";
 
 const EVENT_SENTENCE: Record<string, string> = {
@@ -24,7 +25,25 @@ const EVENT_SENTENCE: Record<string, string> = {
   ASSIGNMENT_CREATED: "Gán quyền cho tài khoản",
   AUTHZ_CHANGED: "Thay đổi phân quyền",
   AUTHORIZATION_CHANGED: "Thay đổi phân quyền",
+  AUTHZ_VERSION_CHANGED: "Thay đổi phân quyền",
+  NEW_DEVICE_SIGN_IN: "Đăng nhập trên thiết bị mới",
+  REFRESH_TOKEN_REUSE: "Phiên đăng nhập bị dùng lại bất thường",
+  PASSWORD_CHANGE: "Đổi mật khẩu",
+  STATUS_CHANGED: "Thay đổi trạng thái tài khoản",
+  EMPLOYEE_STATUS_CHANGED: "Thay đổi trạng thái tài khoản",
+  USER_ROLES_CHANGED: "Thay đổi nhóm quyền của tài khoản",
+  USER_DELETED: "Xoá tài khoản",
+  USER_RESTORED: "Khôi phục tài khoản",
+  USER_PURGED: "Xoá vĩnh viễn tài khoản",
+  TEACHER_ACCOUNT_PROVISIONED: "Tạo tài khoản giáo viên",
+  ACCOUNT_PROFILE_UPDATED: "Cập nhật hồ sơ tài khoản",
+  EMAIL_INVITE: "Gửi thư mời kích hoạt",
+  RECOVERY_EMAIL_CHALLENGE_SENT: "Gửi mã xác minh email khôi phục",
+  RECOVERY_EMAIL_VERIFIED: "Xác minh email khôi phục",
 };
+
+/** "auth.login.success" and "login_success" both read as LOGIN_SUCCESS. */
+const eventKey = (code?: string | null) => (code ?? "").trim().toUpperCase().replace(/[.\s-]+/g, "_").replace(/^AUTH_/, "");
 
 const SOURCE_FALLBACK: Record<string, string> = {
   LOGIN_ATTEMPT: "Đăng nhập",
@@ -35,19 +54,48 @@ const SOURCE_FALLBACK: Record<string, string> = {
 
 export function describeSecurityEvent(item: Pick<SecurityFeedItem, "eventType" | "riskCode" | "sourceType">) {
   return (
-    EVENT_SENTENCE[item.riskCode ?? ""] ??
-    EVENT_SENTENCE[item.eventType] ??
+    EVENT_SENTENCE[eventKey(item.riskCode)] ??
+    EVENT_SENTENCE[eventKey(item.eventType)] ??
     SOURCE_FALLBACK[item.sourceType ?? ""] ??
     "Hoạt động khác"
   );
 }
 
-export type AccessResult = "success" | "failed" | "warning" | "unknown";
+const REASON_LABEL: Record<string, string> = {
+  CREDENTIAL_RESET: "Do đặt lại mật khẩu",
+  DEVICE_IDLE: "Thiết bị không hoạt động quá lâu",
+  DEVICE_LIMIT: "Vượt số thiết bị cho phép",
+  LOGOUT: "Người dùng đăng xuất",
+  LOGOUT_ALL: "Đăng xuất khỏi mọi thiết bị",
+  LOGOUT_OTHERS: "Đăng xuất các thiết bị khác",
+  PASSWORD_CHANGED: "Do đổi mật khẩu",
+  REFRESH_TOKEN_REUSE: "Phiên bị dùng lại bất thường",
+  SESSION_REPLACED: "Đăng nhập trên thiết bị khác",
+  USER_REVOKED: "Quản trị viên thu hồi",
+};
+
+/** Lý do dạng câu thì giữ; mã máy (login_success, status_changed_inactive…) đổi sang tiếng Việt hoặc ẩn. */
+export function describeReason(reason?: string | null) {
+  const value = reason?.trim();
+  if (!value) return "";
+  if (!/^[A-Za-z0-9_.:-]+$/.test(value)) return value;
+  const key = eventKey(value);
+  if (key.startsWith("STATUS_CHANGED")) return "Do đổi trạng thái tài khoản";
+  return REASON_LABEL[key] ?? "";
+}
+
+/** "ADMIN" -> "Cổng quản trị"; mã lạ thì bỏ trống. */
+export function describePortal(portal?: string | null) {
+  return workspaceFromAccessDeniedPortal(portal) ? accessDeniedWorkspaceLabel(portal) : "";
+}
+
+export type AccessResult = "success" | "failed" | "warning" | "revoked" | "unknown";
 
 export function accessResult(item: Pick<SecurityFeedItem, "result">): AccessResult {
   const value = (item.result ?? "").toUpperCase();
   if (value === "FAILED" || value === "FAILURE" || value === "DENIED") return "failed";
   if (value === "WARNING") return "warning";
+  if (value === "REVOKED") return "revoked";
   if (value === "SUCCESS") return "success";
   return "unknown";
 }
@@ -56,6 +104,7 @@ export const ACCESS_RESULT_LABEL: Record<AccessResult, string> = {
   failed: "Thất bại",
   warning: "Cảnh báo",
   success: "Thành công",
+  revoked: "Đã thu hồi",
   unknown: "Không rõ",
 };
 

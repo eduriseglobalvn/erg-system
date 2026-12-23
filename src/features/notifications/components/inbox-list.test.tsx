@@ -110,9 +110,8 @@ test("titled inbox: unread count on Tất cả and a mark-all-read action that c
   feed.unreadCount = 2;
   wrap(<InboxList portal="elearning" workspace="STUDENT" title="Hộp thư" onOpen={vi.fn()} />);
   expect(await screen.findByRole("tab", { name: "Tất cả 2" })).toBeInTheDocument();
-  const markAll = screen.getByRole("button", { name: "Đánh dấu tất cả đã đọc" });
-  await vi.waitFor(() => expect(markAll).toBeEnabled());
-  fireEvent.click(markAll);
-  await vi.waitFor(() => expect(markAll).toBeDisabled());
+  fireEvent.click(await screen.findByRole("button", { name: "Đánh dấu tất cả đã đọc" }));
+  // Nothing left unread: the action goes away instead of sitting there disabled.
+  await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Đánh dấu tất cả đã đọc" })).not.toBeInTheDocument());
   expect(screen.getByRole("tab", { name: "Tất cả" })).toBeInTheDocument();
 });

@@ -206,7 +206,7 @@ export function ExerciseFields({
   return (
     <div className="grid gap-4">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_220px]">
-        <Field label="Tìm trong Quiz bank">
+        <Field label="Tìm bài tập">
           <ErgSearchField value={exerciseQuery} onChange={(event) => onExerciseQueryChange(event.target.value)} placeholder="Tên quiz, chủ đề, độ khó" autoFocus />
         </Field>
         <ReadOnlyField label="Môn học" value={selectedSubject?.label ?? "Chưa chọn"} />
@@ -226,7 +226,7 @@ export function ExerciseFields({
 
       <div className="overflow-hidden rounded-lg border" style={{ borderColor: RESOURCE_BORDER }}>
         <div className="flex items-center justify-between border-b bg-[#FBFCFE] px-4 py-3" style={{ borderColor: RESOURCE_BORDER }}>
-          <div className="text-sm font-bold text-[#1C252E]">Bài tập từ Quiz bank</div>
+          <div className="text-sm font-bold text-[#1C252E]">Bài tập có sẵn</div>
           <div className="text-xs font-bold text-[#F35C6B]">{selectedExerciseIds.length} đã chọn / {exercises.length} hiển thị</div>
         </div>
         <div className="grid max-h-[320px] gap-2 overflow-y-auto p-3 [scrollbar-gutter:stable]">
@@ -241,7 +241,7 @@ export function ExerciseFields({
             ))
           ) : (
             <div className="rounded-lg border border-dashed bg-[#FBFCFE] px-4 py-8 text-center text-sm text-[#637381]" style={{ borderColor: RESOURCE_BORDER }}>
-              Không có bài tập từ Quiz bank khớp với bộ lọc hiện tại.
+              Không có bài tập khớp với bộ lọc hiện tại.
             </div>
           )}
         </div>
