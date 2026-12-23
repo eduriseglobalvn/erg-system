@@ -5,13 +5,15 @@ import { NoelScene } from "./noel-scene";
 
 describe("NoelScene", () => {
   beforeEach(() => {
-    // The advent calendar reads today's date: pin it to the 22nd, when the 24th is still closed.
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 22, 9));
+    // The calendar opens by today's date: without a fixed day these tests change their answer on the 24th.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 20, 12) });
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   });
-  afterEach(() => vi.useRealTimers());
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("opens an advent window once however often it is clicked", () => {
     render(<NoelScene phase="countdown" />);

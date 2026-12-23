@@ -27,16 +27,29 @@ OPS_ENV=$ROOT/ops/docker/$ENV_NAME
 # The image name differs per stack: the build bakes that stack's host names in, and the cleanup below keeps two per stack.
 IMAGE=$NAME:$SHA
 STEP=start
+# The pull requests in this deploy, listed by .github/workflows/deploy.yml (absent when deployed by hand). Not part of the image.
+CHANGES=
+[ ! -s "$SRC/.deploy-changes" ] || CHANGES=$'\n'$(cat "$SRC/.deploy-changes")
+rm -f "$SRC/.deploy-changes"
 
 log() { STEP=$*; echo "=== [$(date -u +%H:%M:%S)] $*"; }
-# Telegram notice with the ops stack's bot token; the token goes through curl's stdin so it never shows in `ps`.
+# Telegram and Zalo notice with the ops stack's bot token; the token goes through curl's stdin so it never shows in `ps`.
 envval() { grep -E "^$1=" "$OPS_ENV" 2>/dev/null | tail -n1 | cut -d= -f2- || true; }
 notify() {
   local token chat
   token=$(envval TELEGRAM_BOT_TOKEN); chat=$(envval TELEGRAM_CHAT_ID)
   [ -n "$token" ] && [ -n "$chat" ] || return 0
-  curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=$chat" --data-urlencode "text=[$LABEL] $1" \
+  curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=$chat" --data-urlencode "text=[THÔNG BÁO] [DEPLOY $LABEL] $1$CHANGES" \
     <<<"url = \"https://api.telegram.org/bot$token/sendMessage\"" || true
+  zalo_send "$(envval ZALO_BOT_TOKEN)" "$(envval ZALO_CHAT_ID)" "[THÔNG BÁO] [DEPLOY $LABEL] $1$CHANGES"
+}
+# Same as in the backend repo's ops/docker/deploy.sh: JSON body, escaped by hand (no jq on the host).
+zalo_send() {
+  [ -n "$1" ] && [ -n "$2" ] || return 0
+  local s=${3//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}
+  curl -fsS -m 15 -o /dev/null -K - -H 'Content-Type: application/json' \
+    --data-raw "{\"chat_id\":\"$2\",\"text\":\"$s\"}" \
+    <<<"url = \"https://bot-api.zaloplatforms.com/bot$1/sendMessage\"" || true
 }
 trap 'trap - ERR; notify "❌ Deploy frontend ${SHA:0:7} lỗi ở bước \"$STEP\" (dòng $LINENO). Bản đang chạy không bị đổi."' ERR
 
