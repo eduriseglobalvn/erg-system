@@ -32,6 +32,7 @@ const MENU_PATH_OF_PAGE: Record<string, string> = {
   "/teacher": "/teacher/home",
   "/teacher/dashboard": "/teacher/home",
   "/teacher/homework/progress": "/teacher/homework",
+  "/admin/content/quiz-editor": "/admin/content/quiz-bank",
 };
 
 export function pathMatches(

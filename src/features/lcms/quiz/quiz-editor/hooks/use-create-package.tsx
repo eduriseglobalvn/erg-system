@@ -31,7 +31,7 @@ export function useCreatePackage({ subjectId, levelId, onCreate }: {
       toast.error("Các câu đã chọn chưa có trong ngân hàng: xuất bản chủ đề của chúng trước (câu chưa có chủ đề thì xếp vào chủ đề).");
       return;
     }
-    if (missing) toast.warning(`${missing} câu chưa có trong ngân hàng (chưa xuất bản hoặc chưa có chủ đề) nên không vào gói.`);
+    if (missing) toast.warning(`${missing} câu chưa có trong ngân hàng (chưa xuất bản hoặc chưa có chủ đề) nên không vào bài tập.`);
     const first = questions[0]!;
     setState({
       questions,
