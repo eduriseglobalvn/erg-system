@@ -4,13 +4,13 @@ import Box from "@mui/material/Box";
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 
 import { myTeam } from "@/features/games/climb/student/climb-run";
-import { useRounds } from "@/features/games/climb/student/use-rounds";
+import { useRounds } from "@/features/games/use-rounds";
 import type { ClientMessage, PlayerState } from "@/features/games/game-types";
 import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, type RoomViewState } from "@/features/games/room-state";
 import { startTown } from "@/features/games/town/engine/start-town";
 import { TILES } from "@/features/games/town/engine/town-board";
-import { decide, finishRound, netWorth, rollDice, settle, takeTurn, type Pending, type Table, type TownState } from "@/features/games/town/engine/town-rules";
+import { decide, finishRound, netWorth, rollDice, settle, takeTurn, type Pending, type RoundKind, type Table, type TownState } from "@/features/games/town/engine/town-rules";
 import type { StageView, TownStage } from "@/features/games/town/engine/town-stage";
 import { ownerOf, readTownMessage, rentDue, type Plots } from "@/features/games/town/engine/town-table";
 import { TownHud, stageSx, type HudSeat } from "@/features/games/town/student/town-hud";
@@ -72,7 +72,7 @@ export function TownMatch({ ref, roomId, state, me, send }: TownMatchProps) {
   /** Money as it was before a roll, shown until the piece has arrived. */
   const [before, setBefore] = useState<TownState | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const rounds = useRounds(state, send);
+  const rounds = useRounds<RoundKind>(state, send);
   const held = state.phase !== "RUNNING" || state.connection !== "open";
 
   const team = myTeam(state.teams, meId);
@@ -210,7 +210,7 @@ export function TownMatch({ ref, roomId, state, me, send }: TownMatchProps) {
     if (asked.current === pending) return;
     asked.current = pending;
     // The hook is typed for the climb's rounds; to the server a kind is only a name from the game's definition.
-    rounds.open(pending.round as Parameters<typeof rounds.open>[0]);
+    rounds.open(pending.round);
   });
   useEffect(() => {
     if (!busy && head?.kind === "round") ask(head);
@@ -259,7 +259,7 @@ export function TownMatch({ ref, roomId, state, me, send }: TownMatchProps) {
           </>
         }
       />
-      {rounds.card && <QuestionCard {...rounds.card} kind={rounds.card.kind as keyof typeof TOWN_ROUND_COPY} copy={TOWN_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
+      {rounds.card && <QuestionCard {...rounds.card} copy={TOWN_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
     </Box>
   );
 }

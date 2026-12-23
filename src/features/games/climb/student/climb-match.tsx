@@ -3,11 +3,12 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 
+import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { readRopeMessage } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbGame } from "@/features/games/climb/engine/start-climb";
 import { ClimbPlay } from "@/features/games/climb/student/climb-play";
 import { firstMap, firstRun, ledgesOf, myTeam, stageOf, type ClimbRun } from "@/features/games/climb/student/climb-run";
-import { useRounds } from "@/features/games/climb/student/use-rounds";
+import { useRounds } from "@/features/games/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS, stageMap } from "@/features/games/climb/ui/map-names";
 import type { ClientMessage, PlayerState } from "@/features/games/game-types";
@@ -37,7 +38,7 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
   /** The last word of every mate, for a scene that is still loading. */
   const inbox = useRef(new Map<string, unknown>());
   const report = useRef({ meters: 0, hearts: 0, sent: "" });
-  const rounds = useRounds(state, send);
+  const rounds = useRounds<RoundKind>(state, send);
 
   const first = firstMap(state.settings);
   const { stage } = run;

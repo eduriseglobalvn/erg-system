@@ -13,7 +13,7 @@ import type { RopeMate } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbSetup, RopeNotice } from "@/features/games/climb/engine/climb-scene";
 import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-climb";
 import { HeartHud, type HeartNote } from "@/features/games/climb/student/heart-hud";
-import type { useRounds } from "@/features/games/climb/student/use-rounds";
+import type { useRounds } from "@/features/games/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import { CLIMB_AGAIN_COPY, CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
@@ -78,7 +78,7 @@ type ClimbPlayProps = {
   setup: ClimbSetup;
   /** Everybody else on the rope; empty in the other modes. */
   mates: readonly RopeMate[];
-  rounds: ReturnType<typeof useRounds>;
+  rounds: ReturnType<typeof useRounds<RoundKind>>;
   /** Paused by the teacher or without a connection. */
   held: boolean;
   /** Clock, rank and mates, at the top right. */
