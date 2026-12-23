@@ -48,8 +48,13 @@ export const PET_NAME_MAX = 20;
 export const STAGE_NAMES = ["Mới nở", "Nhí", "Nhỡ", "Thiếu niên", "Trưởng thành", "Hoàn chỉnh"] as const;
 export const STAGE_SHORT = ["Mới nở", "Nhí", "Nhỡ", "Th.niên", "Tr.thành", "H.chỉnh"] as const;
 /** PetEngine.STAGE_FROM and STAGE_BONUS. */
-export const STAGE_FROM = [0, 200, 600, 1400, 2800, 5000] as const;
+export const STAGE_FROM = [0, 50, 150, 400, 900, 1800] as const;
 export const STAGE_BONUS = [3, 5, 8, 10, 12, 15] as const;
+/** PetEngine: a perfect hand-in's EXP, and the EXP self-study gives in one day. */
+export const HAND_IN_EXP_MAX = 20;
+export const PRACTICE_EXP_PER_DAY = 10;
+/** Perfect hand-ins that cover {@code exp}. */
+export const handInsToNext = (exp: number) => Math.max(1, Math.ceil(exp / HAND_IN_EXP_MAX));
 /** PetEngine: below this the PET is hungry; 0% for this many days and it leaves. */
 export const HUNGRY_BELOW = 30;
 export const LEAVE_AFTER_DAYS = 3;
