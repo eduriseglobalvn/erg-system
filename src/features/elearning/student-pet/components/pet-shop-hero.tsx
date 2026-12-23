@@ -13,7 +13,8 @@ import { eggArt, petName, viNumber } from "@/features/elearning/student-pet/pet-
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
-type Props = { pet: StudentPet; wallet: StudentWallet; worn: readonly string[]; mobile: boolean; onHistory: () => void; onDoAssignments: () => void };
+/** sample: before the hatch, the PET that shows an item being tried on in place of the egg. */
+type Props = { pet: StudentPet; wallet: StudentWallet; worn: readonly string[]; sample?: { species: string; stage: number } | null; mobile: boolean; onHistory: () => void; onDoAssignments: () => void };
 
 const shop = ergPetShopTokens;
 const glassButton = {
@@ -43,7 +44,7 @@ function useCountTo(value: number) {
 }
 
 /** Night-sky header of the shop: the PET on its pedestal (wearing what is being tried on), the xu balance and today's cap. */
-export function PetShopHero({ pet, wallet, worn, mobile, onHistory, onDoAssignments }: Props) {
+export function PetShopHero({ pet, wallet, worn, sample = null, mobile, onHistory, onDoAssignments }: Props) {
   const coins = useCountTo(wallet.coins);
   const size = mobile ? 132 : 176;
   const daily = Math.min(100, Math.round((wallet.earnedToday / Math.max(1, wallet.dailyCap)) * 100));
@@ -53,7 +54,9 @@ export function PetShopHero({ pet, wallet, worn, mobile, onHistory, onDoAssignme
         <Box sx={{ position: "relative", flex: "none", width: size, height: size }}>
           <Box sx={{ position: "absolute", left: "10%", right: "10%", bottom: "2%", height: "22%", background: shop.pedestal, opacity: 0.85 }} />
           <Box sx={{ position: "relative" }}>
-            <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={size} worn={worn} egg={eggArt(pet)} />
+            {sample
+              ? <PetFigure hatched species={sample.species} stage={sample.stage} size={size} worn={worn} />
+              : <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={size} worn={worn} egg={eggArt(pet)} />}
           </Box>
         </Box>
         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
