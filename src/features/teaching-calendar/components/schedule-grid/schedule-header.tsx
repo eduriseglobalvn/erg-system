@@ -46,7 +46,7 @@ function saveText(status: DraftStatus, savedAt: string | null, onRetry: () => vo
   return savedAt ? `Tự lưu nháp · ${formatTimeVi(savedAt)}` : "Tự lưu nháp";
 }
 
-/** Dau trang «Thời khóa biểu · <trường>»: ten dot (doi ten duoc), trang thai, trang thai luu, nut xuat ban (contained duy nhat). */
+/** Dau trang «Xếp lịch · <trường>»: ten dot (doi ten duoc), trang thai, trang thai luu, nut xuat ban (contained duy nhat). */
 export function ScheduleHeader({ batchLabel, batchStatus, errorCount, onDeleteBatch, onExport, onPublish, onRename, onReusePrevious, onRetry, publishing, rowCount, savedAt, schoolName, status, templateName }: Props) {
   const blocked = errorCount > 0;
   const disabled = blocked || rowCount === 0 || batchStatus !== "DRAFT" || status !== "idle";
@@ -56,7 +56,7 @@ export function ScheduleHeader({ batchLabel, batchStatus, errorCount, onDeleteBa
       <Box>
         <Link href={adminPath("/calendar")} sx={{ fontSize: type.small.fontSize }} underline="none">← Lịch giảng dạy</Link>
         <Typography component="h1" sx={{ mt: 0.5 }} variant="h1">
-          {schoolName ? `Thời khóa biểu · ${schoolName}` : "Thời khóa biểu"}
+          {schoolName ? `Xếp lịch · ${schoolName}` : "Xếp lịch"}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mt: 0.25 }}>
           {templateName ? (

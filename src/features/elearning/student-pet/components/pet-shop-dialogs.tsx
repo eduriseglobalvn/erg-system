@@ -90,7 +90,7 @@ export function WalletHistoryDialog({ open, accountId, wallet, onClose }: { open
         <Typography variant="body2" color="text.secondary">
           Mỗi câu đúng +2 xu. Bài đạt từ 80% +5 xu, đúng hết +10 xu. Nộp trước hạn +3 xu.
           Làm lại và Tự ôn chỉ có xu khi đúng nhiều hơn lần tốt nhất từ trước đến nay, và được 90% số xu của lần đầu.
-          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, 7 ngày +1 ngọc.
+          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, cứ mỗi 7 ngày chuỗi +1 ngọc.
         </Typography>
         {history.isError ? <Typography variant="body2" color="error">Chưa tải được toàn bộ lịch sử, đang hiện các dòng gần nhất.</Typography> : null}
         {rows.length === 0 ? <Typography variant="body2">Chưa có xu nào. Xu được tính từ bài nộp kể từ 01/09/2026.</Typography> : null}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
-import { dayShading, groupByDay, hmVi, schoolCount, schoolSpans, totalSummary, weekCaptionVi, weekLabelVi, weekNotStarted, groupTeachingRows, hasTeaching, missingCells, mondayOf, monthEnded, myMonthState, periodRangeLabel, yearMonths, teachingErrorText, weekIndexOf } from "./teaching-model";
+import { dayShading, groupByDay, hmVi, schoolCount, schoolSpans, totalSummary, weekCaptionVi, weekLabelVi, weekNotStarted, groupTeachingRows, hasTeaching, missingCells, mondayOf, monthEnded, myMonthState, periodRangeLabel, yearMonths, teachingErrorText, teachingTabPatch, weekIndexOf } from "./teaching-model";
 
 describe("teaching-model", () => {
   it("merges consecutive periods of the same day", () => {
@@ -31,6 +31,14 @@ describe("teaching-model", () => {
     expect(yearMonths(2026, "2026-03-15")).toEqual(["2026-01", "2026-02", "2026-03"]);
     expect(mondayOf("2026-10-08")).toBe("2026-10-05");
     expect(mondayOf("2026-11-15")).toBe("2026-11-09");
+  });
+
+  it("carries the month across the two tabs of Công tiết dạy", () => {
+    const months = ["2026-10", "2026-11", "2026-12"];
+    expect(teachingTabPatch("month", "total", "2026-10", months)).toEqual({ sheet: "2026-10" });
+    expect(teachingTabPatch("month", "total", undefined, months)).toEqual({ sheet: "2026-12" });
+    expect(teachingTabPatch("month", "total", "2025-03", months)).toEqual({ sheet: "2026-12" });
+    expect(teachingTabPatch("total", "2026-11", undefined, months)).toEqual({ sheet: "total", month: "2026-11", year: 2026 });
   });
 
   it("labels period ranges", () => {
