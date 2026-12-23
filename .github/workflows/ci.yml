@@ -44,35 +44,46 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun audit --audit-level=high
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run verify
-      - run: bun run contract:check
-      - run: bun run test
-      - run: bun run build
-      - run: bun run budget:test
+      # A pull request into dev stops here: dev deploys nowhere, and the dev -> main pull request runs everything below.
+      - if: github.base_ref != 'dev'
+        run: bun audit --audit-level=high
+      - if: github.base_ref != 'dev'
+        run: bun run contract:check
+      - if: github.base_ref != 'dev'
+        run: bun run test
+      - if: github.base_ref != 'dev'
+        run: bun run build
+      - if: github.base_ref != 'dev'
+        run: bun run budget:test
       - name: Bundle must not contain the auth bypass fixtures
+        if: github.base_ref != 'dev'
         run: |
           if grep -rEl 'DEFAULT_BYPASS|dev-bypass|dev-admin-id|dev-student-id' dist; then
             echo "::error::Dev auth bypass fixtures leaked into the production bundle"; exit 1
           fi
       - name: Bundle must not contain the notification fixtures
+        if: github.base_ref != 'dev'
         run: |
           if grep -rl 'recipient-system-schedule-updated' dist; then
             echo "::error::Notification mock fixtures leaked into the production bundle"; exit 1
           fi
       - name: Warn when mock fixtures are in the bundle (P0-6 debt, not yet blocking)
+        if: github.base_ref != 'dev'
         run: |
           if grep -rEl 'sessionId:`mock-|source:`mock`' dist/assets; then
             echo "::warning::Mock fixtures are still bundled in production"
           fi
-      - run: bun run budget:check
+      - if: github.base_ref != 'dev'
+        run: bun run budget:check
 
   # Pixel comparison of the student portal. Strict against docs/design/student-portal/app-baseline (app screenshots
   # taken on this runner); the canvas export in baseline-by-id is compared for a report only (it never matched, see
   # docs/design/student-portal/diff-report.md). Still continue-on-error until the owner makes the app layer blocking.
   student-design:
+    if: github.base_ref != 'dev'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     continue-on-error: true
