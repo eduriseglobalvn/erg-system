@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { MODES, rankClimbers, rankGroups, type HostRoom } from "@/features/games/teacher/host/host-room";
+import { groupWord, hostCopy, rankClimbers, rankGroups, type HostRoom } from "@/features/games/teacher/host/host-room";
 import { alertColor, bigText, glassButtonSx, glassLine } from "@/features/games/teacher/host/host-styles";
 import { BigTitle, GlassPanel, GroupDot, HostStage, type HostGame } from "@/features/games/teacher/host/host-ui";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
@@ -55,14 +55,15 @@ export function HostEnded({ game, room, timeUp, onAgain, onExit }: HostEndedProp
   const { mode, climbers, worst } = room;
   const ranked = rankClimbers(climbers);
   const groups = mode === "SOLO" ? [] : rankGroups(mode, climbers).slice(0, GROUPS);
-  const word = MODES[mode].group;
+  const word = groupWord(room);
+  const { unit, top } = hostCopy(room);
 
   return (
     <HostStage backdrop={game.backdrop} label={`Kết quả ${game.name}`}>
       <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 3 }}>
         <Box sx={{ minHeight: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
           <Box sx={{ ...gamePanelSx, alignSelf: "flex-start", px: 3, py: 1 }}>
-            <BigTitle>{timeUp ? "Hết giờ!" : "Kết thúc!"} Top {Math.min(TOP, ranked.length)} leo cao nhất</BigTitle>
+            <BigTitle>{timeUp ? "Hết giờ!" : "Kết thúc!"} Top {Math.min(TOP, ranked.length)} {top}</BigTitle>
           </Box>
           <Box component="ol" sx={{ m: 0, p: 0, flex: 1, minHeight: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 1.25 }}>
             {ranked.slice(0, TOP).map((climber, index) => (
@@ -73,7 +74,7 @@ export function HostEnded({ game, room, timeUp, onAgain, onExit }: HostEndedProp
                   <Typography component="p" variant="h1" noWrap sx={{ fontSize: bigText.title }}>{climber.name}</Typography>
                   <Typography variant="body1" component="p">Đúng {climber.correct}/{climber.answered} câu{word && ` · ${word} ${climber.group}`}</Typography>
                 </Box>
-                <Typography component="p" variant="h1" sx={{ fontSize: bigText.number, whiteSpace: "nowrap" }}>{climber.best} m</Typography>
+                <Typography component="p" variant="h1" sx={{ fontSize: bigText.number, whiteSpace: "nowrap" }}>{climber.best} {unit}</Typography>
               </Box>
             ))}
           </Box>
@@ -88,7 +89,7 @@ export function HostEnded({ game, room, timeUp, onAgain, onExit }: HostEndedProp
                   <Typography variant="subtitle1" component="span">{index + 1}</Typography>
                   <GroupDot no={no} />
                   <Typography variant="body1" component="span" noWrap sx={{ flex: 1 }}>{word} {no}: {members.map(({ name }) => name).join(", ")}</Typography>
-                  <Typography variant="subtitle1" component="span">{score} m</Typography>
+                  <Typography variant="subtitle1" component="span">{score} {unit}</Typography>
                 </Box>
               ))}
             </Box>
@@ -100,7 +101,7 @@ export function HostEnded({ game, room, timeUp, onAgain, onExit }: HostEndedProp
                 <Typography variant="body1" component="span" sx={{ width: 24 }}>{index + TOP + 1}</Typography>
                 <Typography variant="body1" component="span" noWrap sx={{ flex: 1 }}>{climber.name}</Typography>
                 <Typography variant="body1" component="span" sx={{ opacity: 0.8 }}>{climber.correct}/{climber.answered} câu</Typography>
-                <Typography variant="subtitle1" component="span" sx={{ width: 60, textAlign: "right" }}>{climber.best} m</Typography>
+                <Typography variant="subtitle1" component="span" sx={{ width: 60, textAlign: "right" }}>{climber.best} {unit}</Typography>
               </Box>
             ))}
           </Box>
