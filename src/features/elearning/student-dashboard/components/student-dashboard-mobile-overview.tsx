@@ -5,7 +5,6 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
 
 import { useNoelPhase } from "@/themes/use-noel-phase";
 import { NoelGreeting, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
@@ -19,6 +18,7 @@ import type {
 import { resolveOverviewHero } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 import { opensLabel, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { useServerNow } from "@/lib/server-clock";
 
 const panelSx = {
   bgcolor: "background.paper",
@@ -90,7 +90,7 @@ export function StudentDashboardMobileOverview({
   onPageChange: (page: StudentPageKey) => void;
 }) {
   const hero = resolveOverviewHero(priorityAssignment, copy);
-  const [now] = useState(() => Date.now());
+  const now = useServerNow();
   // The priority task is the first row; the contained button below opens it.
   const upcoming = openAssignments.slice(0, 3);
   // Nothing assigned yet is not the same as "all handed in".
@@ -156,7 +156,7 @@ function PanelNote({ description, title }: { description: string; title: string 
 
 function UpcomingRow({ assignment, divider, onOpenAssignment }: { assignment: StudentDashboardAssignment; divider: boolean; onOpenAssignment: (assignmentId: string) => void }) {
   const overdue = assignment.status === "overdue";
-  const opens = opensLabel(assignment);
+  const opens = opensLabel(assignment, useServerNow());
   return (
     <ButtonBase
       disabled={!assignment.quizId || Boolean(opens)}

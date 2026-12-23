@@ -14,6 +14,7 @@ import {
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { useServerNow } from "@/lib/server-clock";
 
 const WEB_COLUMNS = "minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.2fr) 84px 120px";
 const CHIP_TONE: Record<"warn" | "muted" | "error", PillTone> = { error: "error", muted: "muted", warn: "warn" };
@@ -26,7 +27,7 @@ function metaLine(a: StudentDashboardAssignment, mobile: boolean): string {
 }
 
 function RowAction({ a, contained, onOpen }: { a: StudentDashboardAssignment; contained: boolean; onOpen: (id: string) => void }) {
-  const opens = opensLabel(a);
+  const opens = opensLabel(a, useServerNow());
   return (
     <Button disabled={!a.quizId || Boolean(opens)} onClick={() => onOpen(a.id)} size="small" sx={rowButtonSx} variant={contained ? "contained" : "outlined"}>
       {opens || actionLabel(a)}
