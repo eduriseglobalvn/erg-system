@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { ROUND } from "@/features/games/climb/engine/climb-rounds";
-import { useRounds } from "@/features/games/climb/student/use-rounds";
+import { useRounds } from "@/features/games/use-rounds";
 import type { ClientMessage, PlayerState } from "@/features/games/game-types";
 import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, type RoomViewState } from "@/features/games/room-state";
@@ -38,7 +38,7 @@ export function SwingMatch({ roomId, state, me, send }: SwingMatchProps) {
   const [phase, setPhase] = useState<Phase>("question");
   const [quickIn, setQuickIn] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const rounds = useRounds(state, send);
+  const rounds = useRounds<SwingRound>(state, send);
   const report = useRef({ meters: 0, hearts: ROUND.hearts as number, phase: "question" as Phase, sent: "" });
   const held = state.phase !== "RUNNING" || state.connection !== "open";
 
@@ -117,7 +117,7 @@ export function SwingMatch({ roomId, state, me, send }: SwingMatchProps) {
           </>
         }
       />
-      {rounds.card && <QuestionCard {...rounds.card} kind={rounds.card.kind as SwingRound} copy={SWING_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
+      {rounds.card && <QuestionCard {...rounds.card} copy={SWING_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
     </Box>
   );
 }
