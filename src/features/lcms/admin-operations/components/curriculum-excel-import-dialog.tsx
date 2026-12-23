@@ -172,7 +172,7 @@ export function CurriculumExcelImportDialog({
       </DialogContent>
 
       <DialogActions sx={{ px: 2.5, py: 1.5 }}>
-        <Button variant="contained" onClick={onClose} sx={{ textTransform: "none" }}>
+        <Button variant="text" onClick={onClose} sx={{ textTransform: "none" }}>
           Hủy bỏ
         </Button>
         <Button

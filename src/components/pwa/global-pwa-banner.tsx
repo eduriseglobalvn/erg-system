@@ -3,11 +3,14 @@ import SystemUpdateAltRoundedIcon from "@mui/icons-material/SystemUpdateAltRound
 import Box from "@mui/material/Box";
 import Snackbar from "@mui/material/Snackbar";
 import Typography from "@mui/material/Typography";
+import { ThemeProvider } from "@mui/material/styles";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { OutboxQuarantineNotice } from "@/components/pwa/outbox-quarantine-notice";
 import { useServiceWorkerUpdate } from "@/hooks/use-service-worker-update";
+import { createErgTheme } from "@/themes/erg-enterprise-theme";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { useActiveErgScheme } from "@/themes/student-theme-store";
 
 export const PWA_LAUNCH_FILE_EVENT = "erg:pwa:launch-file";
 
@@ -16,6 +19,7 @@ const { color, radius, shadow } = ergEnterpriseTokens;
 export function GlobalPwaBanner() {
   const { applyUpdate, updateAvailable } = useServiceWorkerUpdate();
   const [updating, setUpdating] = useState(false);
+  const theme = createErgTheme(useActiveErgScheme());
   // Render-time reset: a banner that came back after a failed attempt must not stay stuck on "updating".
   const [seenAvailable, setSeenAvailable] = useState(updateAvailable);
   if (seenAvailable !== updateAvailable) {
@@ -48,7 +52,8 @@ export function GlobalPwaBanner() {
   };
 
   return (
-    <>
+    // Mounted beside the router, outside ErgMuiProvider: without this the banner falls back to MUI's default theme (uppercase button).
+    <ThemeProvider theme={theme}>
     <OutboxQuarantineNotice />
     <Snackbar
       open={updateAvailable}
@@ -106,6 +111,6 @@ export function GlobalPwaBanner() {
         </ErgButton>
       </Box>
     </Snackbar>
-    </>
+    </ThemeProvider>
   );
 }
