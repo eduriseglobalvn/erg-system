@@ -37,7 +37,7 @@ export function ScheduleGrid({ active, holidays, onActivate, onKeyDown, onMove, 
   return (
     <DndContext onDragEnd={onDragEnd} sensors={sensors}>
       <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
-        <Box aria-colcount={8} aria-label="Thời khóa biểu" aria-rowcount={slots.length + 1} onKeyDown={onKeyDown} role="grid" sx={{ overflowX: "auto" }}>
+        <Box aria-colcount={8} aria-label="Thời khoá biểu" aria-rowcount={slots.length + 1} onKeyDown={onKeyDown} role="grid" sx={{ overflowX: "auto" }}>
           <Box role="row" sx={{ bgcolor: color.surfaceMuted, borderBottom: 1, borderColor: "divider", color: color.textSecondary, display: "grid", gridTemplateColumns: COLUMNS, height: 46, minWidth: 720, ...type.smallStrong }}>
             <Box role="columnheader" sx={{ px: 1, py: "13px" }}>Buổi</Box>
             <Box role="columnheader" sx={{ px: 1, py: "13px" }}>Tiết</Box>

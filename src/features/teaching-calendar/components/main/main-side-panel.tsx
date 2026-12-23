@@ -77,14 +77,14 @@ function Square({ checked, tint }: { checked: boolean; tint: string }) {
   );
 }
 
-function Checklist({ onToggle, options, search, selected, title, periodsLink }: { onToggle: (id: string) => void; options: readonly Option[]; periodsLink?: boolean; search?: boolean; selected: readonly string[]; title: string }) {
+function Checklist({ maxHeight = 200, onToggle, options, search, selected, title, periodsLink }: { maxHeight?: number; onToggle: (id: string) => void; options: readonly Option[]; periodsLink?: boolean; search?: boolean; selected: readonly string[]; title: string }) {
   const [query, setQuery] = useState("");
   const visible = options.filter((option) => option.label.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi")));
   return (
     <Box aria-label={title} component="section">
       <Box component="h2" sx={{ typography: "subtitle2", fontSize: "0.8125rem", m: "0 0 6px" }}>{title}</Box>
       {search ? <ErgSearchField onChange={(event) => setQuery(event.target.value)} placeholder={`Tìm ${title.toLocaleLowerCase("vi")}…`} value={query} /> : null}
-      <Box sx={{ maxHeight: 200, overflowY: "auto" }}>
+      <Box sx={{ maxHeight, overflowY: "auto" }}>
         {visible.map((option) => {
           const checked = !selected.length || selected.includes(option.id);
           return (
@@ -107,7 +107,7 @@ const swatch = { display: "inline-block", height: 10, mr: 0.75, verticalAlign: "
 function Legend() {
   const t = scheduleTokens;
   return (
-    <Box aria-label="Chú thích" component="ul" sx={{ ...small, color: color.textMuted, display: "flex", flexDirection: "column", gap: "4px", listStyle: "none", m: 0, mt: "auto", p: 0 }}>
+    <Box aria-label="Chú thích" component="ul" sx={{ ...small, color: color.textMuted, display: "flex", flexDirection: "column", gap: "4px", listStyle: "none", m: 0, p: 0 }}>
       <li><Box component="span" sx={{ ...swatch, bgcolor: t.published.bg, borderLeft: `3px solid ${t.draft.edge}` }} />Đã áp dụng</li>
       <li><Box component="span" sx={{ ...swatch, border: `1px dashed ${t.draft.edge}`, boxSizing: "border-box" }} />Nháp (giáo viên chưa thấy)</li>
       <li><Box component="span" sx={{ ...swatch, border: `2px solid ${t.clash.edge}`, boxSizing: "border-box" }} />Trùng lịch</li>
@@ -122,7 +122,8 @@ export function MainSidePanel({ anchor, children, onPickDay, onToggleSchool, onT
     <Box component="aside" sx={{ display: "flex", flex: "0 0 232px", flexDirection: "column", fontSize: "0.8125rem", gap: 2, width: 232 }}>
       <MiniMonth anchor={anchor} onPickDay={onPickDay} />
       <Checklist onToggle={onToggleSchool} options={schools} periodsLink search={schools.length > 8} selected={schoolIds} title="Trường" />
-      <Checklist onToggle={onToggleTeacher} options={teachers} selected={teacherIds} title="Giáo viên" />
+      {/* 16 rows before scrolling: the usual staff fits without a tiny scroll box. */}
+      <Checklist maxHeight={480} onToggle={onToggleTeacher} options={teachers} selected={teacherIds} title="Giáo viên" />
       {children}
       <Legend />
     </Box>

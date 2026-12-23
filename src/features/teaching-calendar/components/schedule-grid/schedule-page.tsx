@@ -37,7 +37,7 @@ import { useSchedulePage } from "./use-schedule-page";
 const NEEDS_SUBJECT = "Chọn Môn · Chương trình trước khi xếp tiết.";
 const rowText = (row: GridRow) => [row.className, row.roomName ?? row.newRoomName ?? "", row.teacherName ?? ""].join(" / ");
 
-/** Trang «Thời khóa biểu» (6.2): thay dialog 1384px. Moi thay doi la nhap, tu luu sau 1,5 s; xuat bi khoa khi con ERROR. */
+/** Trang «Xếp lịch» (6.2): thay dialog 1384px. Moi thay doi la nhap, tu luu sau 1,5 s; xuat bi khoa khi con ERROR. */
 export function SchedulePage() {
   const page = useSchedulePage();
   const { batchStatus, catalog, cells, changeSchool, draft, holidays, school, schools, states, taken, template, templates, weekStart } = page;
@@ -172,12 +172,15 @@ export function SchedulePage() {
           />
         </Box>
         <Stack spacing={1.5}>
-          <ConflictPanel
-            conflicts={draft.conflicts} onFix={(conflict) => setRows((current) => applyConflictFix(current, conflict))}
-            onGoTo={focusConflict}
-            onRemove={(conflict) => { const row = conflictRow(rows, conflict); if (row) clearCell(cellKey(row.weekday, row.periodNo)); }}
-            unknownNames={[...unknown.values()]}
-          />
+          {/* Nothing entered yet: "Không có xung đột · Sẵn sàng áp dụng" would be a false green light. */}
+          {rows.length || draft.conflicts.length || unknown.size ? (
+            <ConflictPanel
+              conflicts={draft.conflicts} onFix={(conflict) => setRows((current) => applyConflictFix(current, conflict))}
+              onGoTo={focusConflict}
+              onRemove={(conflict) => { const row = conflictRow(rows, conflict); if (row) clearCell(cellKey(row.weekday, row.periodNo)); }}
+              unknownNames={[...unknown.values()]}
+            />
+          ) : null}
           <AccessPanel changes={draft.accessChanges} schoolName={school?.schoolName ?? ""} />
         </Stack>
       </Box>

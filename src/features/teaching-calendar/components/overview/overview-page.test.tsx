@@ -59,7 +59,7 @@ it("draws schools as rows and Thứ 2…Thứ 7 as columns with merged time rang
   expect(screen.getByText("13:30–14:15")).toBeInTheDocument();
   expect(screen.getByText("Thứ 7")).toBeInTheDocument();
   expect(screen.getByText("Bấm vào khung giờ để xem chi tiết")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("T.Tuấn"));
+  fireEvent.click(screen.getByText("9A4 · T.Tuấn"));
   const dialog = await screen.findByRole("dialog", { name: "Chi tiết khung giờ" });
   expect(within(dialog).getByText("Không có")).toBeInTheDocument();
   expect(within(dialog).getByText("Đã áp dụng · Đợt HK1·2")).toBeInTheDocument();

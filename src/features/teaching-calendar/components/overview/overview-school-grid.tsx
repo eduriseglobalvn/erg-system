@@ -84,7 +84,7 @@ export function OverviewSchoolGrid({ eventsById, grid, onOpen }: Props) {
                           sx={{ ...chipBg[chip.kind], border: 0, borderRadius: "8px", boxShadow: [`inset 3px 0 0 ${edge}`, chip.kind === "travel" ? `inset 0 0 0 1px ${tone.clash.edge}` : "", picked?.chip === chip ? `0 0 0 2px ${ink.primary}` : ""].filter(Boolean).join(", "), color: "inherit", cursor: "pointer", display: "flex", flexDirection: "column", font: "inherit", gap: "1px", px: 1, py: "4px", textAlign: "left" }}
                         >
                           <Box component="span" sx={{ ...type(11), color: ink.textMuted, fontVariantNumeric: "tabular-nums" }}>{chip.startTime}–{chip.endTime}</Box>
-                          <Box component="span" sx={{ ...type(12, 600), color: bad ? tone.clash.text : ink.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{chipWho(cell)}</Box>
+                          <Box component="span" sx={{ ...type(12, 600), color: bad ? tone.clash.text : ink.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[cell.className, chipWho(cell)].filter(Boolean).join(" · ")}</Box>
                         </Box>
                       );
                     })}
