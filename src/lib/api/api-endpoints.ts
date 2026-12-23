@@ -373,6 +373,7 @@ export const API_ENDPOINTS = {
     admin: {
       today: "/api/v1/timekeeping/admin/today" satisfies ContractPath,
       timesheet: "/api/v1/timekeeping/admin/timesheet" satisfies ContractPath,
+      timesheetAll: "/api/v1/timekeeping/admin/timesheet/all" satisfies ContractPath,
       remind: "/api/v1/timekeeping/admin/remind" satisfies ContractPath,
       periodLock: (period: string) => path(`${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/lock`),
       periodReopen: (period: string) => path(`${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/reopen`),
