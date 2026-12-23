@@ -203,7 +203,7 @@ export function RoadmapStage({
                 onClick={() => actions.onOpenTeachingPlan(stage.level)}
                 sx={{ textTransform: "none", px: 1.25, py: 0.35, whiteSpace: "nowrap" }}
               >
-                KCT
+                Khung chương trình
               </Button>
             </Tooltip>
 
@@ -290,18 +290,15 @@ export function RoadmapStage({
               Tạo chủ đề đầu tiên để phân bổ bài học trong module {stage.level.title}.
             </Typography>
             <Button
-              variant="contained"
+              variant="outlined"
               size="small"
               startIcon={<Add />}
               onClick={() => actions.onCreateTopic(stage.level)}
               sx={{
-                bgcolor: "#0071E3",
                 fontSize: 12,
                 fontWeight: 600,
                 textTransform: "none",
                 mt: 0.5,
-                boxShadow: "none",
-                "&:hover": { bgcolor: "#0058B0" },
               }}
             >
               Thêm chủ đề đầu tiên

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EmployeeItem } from "@/lib/api/models/employee-management";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 
-import { buildAdminHomeSummary } from "./admin-home-model";
+import { buildAdminHomeSummary, wholePercent } from "./admin-home-model";
 
 const school = (patch: Partial<PartnerSchool>): PartnerSchool => ({
   id: "s", code: "", name: "Trường", address: "", district: "", principal: "", contactPhone: "", contactEmail: "",
@@ -40,8 +40,16 @@ describe("buildAdminHomeSummary", () => {
     expect(summary).toMatchObject({ schoolCount: 2, activeSchoolCount: 1, studentCount: 3, classCount: 1, placedStudents: 1, staffCount: 14, staffNeverSignedIn: 1 });
     expect(summary.schools[0].placedRate).toBeCloseTo(1 / 3);
     expect(summary.schools[1].placedRate).toBeNull();
-    expect(summary.tasks.map((task) => task.id)).toEqual(["empty-vd", "unplaced", "no-teacher", "staff-idle"]);
-    expect(summary.tasks[1].title).toBe("2 học sinh chưa được xếp môn");
+    expect(summary.tasks.map((task) => task.id)).toEqual(["unplaced-tcd", "no-teacher-tcd", "empty-vd", "staff-idle"]);
+    expect(summary.tasks[0].title).toBe("2 học sinh chưa được xếp môn");
+    // each task opens its own school, already filtered
+    expect(summary.tasks.map((task) => task.path)).toEqual(["/schools/students?schoolId=tcd&status=unplaced", "/schools/class-teachers?schoolId=tcd", "/schools/students?schoolId=vd&import=1", "/employees"]);
+  });
+
+  it("rounds a share down so it reads 100% only when nothing is missing", () => {
+    expect(wholePercent(2512, 2514)).toBe(99);
+    expect(wholePercent(395, 395)).toBe(100);
+    expect(wholePercent(0, 0)).toBe(0);
   });
 
   it("has no tasks when everything is in place", () => {

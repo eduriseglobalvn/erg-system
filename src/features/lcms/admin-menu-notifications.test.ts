@@ -6,8 +6,8 @@ import { flattenMenuItems, withNotificationBadge } from "@/features/lcms/admin-m
 
 const notificationsItem = (groups = ADMIN_MENU_GROUPS) => flattenMenuItems(groups).find((item) => item.id === "admin-notifications");
 
-it("lists Thông báo as a top-level admin item pointing at the inbox", () => {
-  expect(ADMIN_MENU_GROUPS[0]?.items.map((item) => item.label)).toContain("Thông báo");
+it("lists Hộp thư as a top-level admin item pointing at the inbox", () => {
+  expect(ADMIN_MENU_GROUPS[0]?.items.map((item) => item.label)).toContain("Hộp thư");
   expect(notificationsItem()).toMatchObject({ path: "/admin/notifications" });
 });
 

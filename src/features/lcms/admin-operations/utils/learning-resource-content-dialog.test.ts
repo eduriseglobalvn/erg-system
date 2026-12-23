@@ -118,7 +118,7 @@ test("maps and filters quiz bank items as attachable exercises", () => {
 
   expect(exercises[0]).toMatchObject({
     id: "quiz-1",
-    sourceLabel: "Quiz bank",
+    sourceLabel: "Bài tập",
     questionCount: 2,
     durationMinutes: 12,
   });

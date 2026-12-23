@@ -33,10 +33,10 @@ import { tableHeadCellSx } from "@/features/lcms/school-management/components/st
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
-export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSchool }) {
+export function SchoolStudentDirectoryWorkspace({ initialStatus = "all", school }: { initialStatus?: "all" | NonNullable<SchoolStudentFilters["status"]>; school: PartnerSchool }) {
   const [selectedGrade, setSelectedGrade] = useState("all");
   const [selectedClass, setSelectedClass] = useState("all");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState<string>(initialStatus);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [selectedStudent, setSelectedStudent] = useState<SchoolStudent | null>(null);
@@ -211,6 +211,7 @@ export function SchoolStudentDirectoryWorkspace({ school }: { school: PartnerSch
                 <MenuItem value="at-risk">Cần hỗ trợ</MenuItem>
                 <MenuItem value="inactive">Ngừng học</MenuItem>
                 <MenuItem value="pending">Chờ PĐT duyệt</MenuItem>
+                <MenuItem value="unplaced">Chưa xếp môn</MenuItem>
               </TextField>
             </Box>
           </Box>
