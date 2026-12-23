@@ -67,8 +67,12 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     gcTime: QUERY_POLICIES.realtime.gcTime,
   });
 
+  // The selected school shows its loaded detail, but keeps the directory's class counts: only the directory knows how many
+  // classes of the current year have a timetable, and its two numbers belong together ("9/9").
   const schools = useMemo(() => directorySchools.map((school) => (
-    school.id === selectedSchoolId && operationsQuery.data ? operationsQuery.data : school
+    school.id === selectedSchoolId && operationsQuery.data
+      ? { ...operationsQuery.data, classCount: school.classCount, scheduledClassCount: school.scheduledClassCount }
+      : school
   )), [directorySchools, operationsQuery.data, selectedSchoolId]);
   const selectedSchool = operationsQuery.data
     ?? schools.find((school) => school.id === selectedSchoolId)
