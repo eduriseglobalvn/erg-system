@@ -135,13 +135,20 @@ export function GameCountdown({ look, state }: { look: GameLook; state: RoomView
   );
 }
 
-/** One thing to say over the game or its backdrop, with at most one button. */
-export function GameNotice({ look, backdrop, title, text, action }: { look: GameLook; backdrop: boolean; title: string; text: string; action?: { label: string; onClick: () => void } }) {
+export type NoticeAction = { label: string; onClick: () => void };
+
+/** One thing to say over the game or its backdrop, with a button and at most one quieter button beside it. */
+export function GameNotice({ look, backdrop, title, text, action, secondaryAction }: { look: GameLook; backdrop: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) {
   const card = (
     <Box role="status" sx={{ ...cardSx, width: "auto", minWidth: "min(380px, 100%)", textAlign: "center", alignItems: "center", px: { xs: 3, md: 6 } }}>
       <Typography variant="h2" component="h1">{title}</Typography>
       <Typography variant="body1" sx={{ opacity: 0.9 }}>{text}</Typography>
-      {action && <ErgButton onClick={action.onClick} sx={{ mt: 0.5 }}>{action.label}</ErgButton>}
+      {action && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1.5, mt: 0.5 }}>
+          <ErgButton onClick={action.onClick}>{action.label}</ErgButton>
+          {secondaryAction && <ErgButton variant="outlined" onClick={secondaryAction.onClick} sx={glassButtonSx}>{secondaryAction.label}</ErgButton>}
+        </Box>
+      )}
     </Box>
   );
   if (backdrop) return <Backdrop look={look} label={title}>{card}</Backdrop>;

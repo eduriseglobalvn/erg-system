@@ -6,6 +6,7 @@ import type { HackGuessData, HackResultData, HackTargetChoice, LeaderboardData, 
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
 import { startHackStage, type HackStage, type StageTone } from "@/features/games/hack/stage/hack-stage";
 import { HackScreen, formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
+import { GAME_EXIT_HEIGHT, GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { useNow } from "@/features/games/use-now";
 
 const c = hk.color;
@@ -53,12 +54,12 @@ function useCountUp(value: number) {
   return shown;
 }
 
-/** Top bar: coins, rank, own password, shared clock. */
+/** Top bar: coins, rank, own password, shared clock; its right end and its height leave room for the exit button. */
 function GameBar({ phone, me, getRemainingMs }: { phone: boolean; me: PlayerState; getRemainingMs: (nowMs: number) => number }) {
   const remaining = getRemainingMs(useNow(1000));
   const coins = useCountUp(me.coins);
   return (
-    <Box sx={{ position: "relative", display: "flex", alignItems: "center", flexWrap: "wrap", gap: phone ? "10px" : "22px", padding: phone ? "8px 12px" : "10px 24px", bgcolor: c.panel, borderBottom: `1px solid ${c.border}`, fontSize: phone ? hk.fs[13] : hk.fs[16] }}>
+    <Box sx={{ position: "relative", display: "flex", alignItems: "center", flexWrap: "wrap", gap: phone ? "10px" : "22px", padding: phone ? "8px 12px" : "10px 24px", paddingRight: GAME_EXIT_ROOM, minHeight: `${GAME_EXIT_HEIGHT}px`, boxSizing: "border-box", bgcolor: c.panel, borderBottom: `1px solid ${c.border}`, fontSize: phone ? hk.fs[13] : hk.fs[16] }}>
       {phone ? null : <Box component="span" sx={{ color: c.green, fontWeight: hk.font.weightBold }}>{HACK_GAME_DISPLAY_NAME.toUpperCase()}</Box>}
       <span>Xu <Box component="span" aria-live="polite" sx={{ color: c.yellow, fontWeight: hk.font.weightBold, fontSize: phone ? hk.fs[16] : hk.fs[22] }}>{formatNumber(coins)}</Box></span>
       <span>Hạng <Box component="span" sx={{ color: c.white, fontWeight: hk.font.weightBold }}>{me.rank}/{me.playerCount}</Box></span>

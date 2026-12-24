@@ -9,6 +9,7 @@ import { firstMap } from "@/features/games/climb/student/climb-run";
 import { ClimbCountdown, ClimbLobby, ClimbNotice, ClimbResult } from "@/features/games/climb/student/climb-screens";
 import type { RoomSummary } from "@/features/games/game-types";
 import { roomProblem } from "@/features/games/room-problem";
+import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
@@ -18,6 +19,7 @@ export default function ClimbRoom({ roomId, room }: { roomId: string; room: Room
   const { state, send, retryNow } = useGameSocket(roomId, (from, message) => mailbox.current?.receive(from, message));
   const navigate = useNavigate();
   const leave = () => void navigate({ href: studentPath("/games") });
+  const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
   const map = firstMap(state.settings);
 
@@ -30,7 +32,7 @@ export default function ClimbRoom({ roomId, room }: { roomId: string; room: Room
   const problem = roomProblem(state);
   const lost = connection === "reconnecting" || connection === "failed" || problem !== null;
   let screen;
-  if (phase === "CANCELLED") screen = <ClimbNotice map={map} title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={{ label: "Về trang trò chơi", onClick: leave }} />;
+  if (phase === "CANCELLED") screen = <ClimbNotice map={map} title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={toGames} />;
   else if (ended) screen = <ClimbResult ended={ended} map={map} onLeave={leave} />;
   else if (playing) {
     screen = (
@@ -45,13 +47,16 @@ export default function ClimbRoom({ roomId, room }: { roomId: string; room: Room
   else if (!lost) screen = <ClimbNotice map={map} title="Leo núi" text="Đang vào phòng…" />;
 
   return (
-    <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
-      {screen}
-      {lost && !ended && phase !== "CANCELLED" && (
-        problem
-          ? <ClimbNotice title={problem.title} text={problem.text} action={{ label: "Thử lại", onClick: retryNow }} />
-          : <ClimbNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ leo tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} />
-      )}
-    </Box>
+    <>
+      <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
+        {screen}
+        {lost && !ended && phase !== "CANCELLED" && (
+          problem
+            ? <ClimbNotice title={problem.title} text={problem.text} action={{ label: "Thử lại", onClick: retryNow }} secondaryAction={toGames} />
+            : <ClimbNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ leo tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} secondaryAction={toGames} />
+        )}
+      </Box>
+      <GameExit state={state} onLeave={leave} />
+    </>
   );
 }
