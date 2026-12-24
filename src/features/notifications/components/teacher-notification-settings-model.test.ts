@@ -52,6 +52,8 @@ describe("teacher notification settings", () => {
     expect(applyTeacherNotificationChanges(stored, { discussion: false })).toEqual([
       { eventType: "DISCUSSION_REPLY", pushEnabled: false, inboxEnabled: false, emailEnabled: true },
       stored[1],
+      // the topic also covers mentions, which had no stored row yet
+      { eventType: "DISCUSSION_MENTION", pushEnabled: false, inboxEnabled: true, emailEnabled: false },
     ]);
   });
 });

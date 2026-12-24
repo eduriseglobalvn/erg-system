@@ -19,7 +19,7 @@ export const TEACHER_NOTIFICATION_TOPICS: ReadonlyArray<{
   { key: "late", label: "Nộp bài trễ hạn", description: "Chỉ các lượt nộp sau hạn.", eventTypes: ["ATTEMPT_SUBMITTED_LATE"] },
   { key: "overdue", label: "Hết hạn còn học sinh chưa nộp", description: "Một lần cho mỗi bài khi đã qua hạn.", eventTypes: ["ASSIGNMENT_DEADLINE_PASSED"] },
   { key: "support", label: "Học sinh cần hỗ trợ (điểm thấp)", description: "Khi học sinh làm bài đạt điểm thấp.", eventTypes: ["SUPPORT_NEEDED_LOW_SCORE"] },
-  { key: "discussion", label: "Thảo luận / câu hỏi của học sinh", description: "Trả lời mới trong thảo luận lớp.", eventTypes: ["DISCUSSION_REPLY"] },
+  { key: "discussion", label: "Thảo luận / câu hỏi của học sinh", description: "Trả lời mới trong thảo luận lớp và khi học sinh nhắc đến bạn (@).", eventTypes: ["DISCUSSION_REPLY", "DISCUSSION_MENTION"] },
 ];
 
 export const TEACHER_NOTIFICATION_PRESETS: ReadonlyArray<{ key: TeacherNotificationPreset; label: string; topics: readonly TeacherNotificationTopic[] }> = [

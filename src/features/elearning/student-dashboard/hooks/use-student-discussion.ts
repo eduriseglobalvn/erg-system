@@ -121,7 +121,7 @@ export function useStudentDiscussion({
     setDiscussionNotifications((currentNotifications) => [notification, ...currentNotifications].slice(0, 8));
   }
 
-  function createDiscussionPost(content: string, attachments: StudentDiscussionImageAttachment[], subject?: string) {
+  function createDiscussionPost(content: string, attachments: StudentDiscussionImageAttachment[], subject?: string, mentionUserIds: string[] = []) {
     const now = createTimestamp();
     const safeContent = maskProfanity(content);
     const postId = `discussion-post-${now}`;
@@ -149,6 +149,7 @@ export function useStudentDiscussion({
         attachmentIds: attachments.map((attachment) => attachment.id),
         content,
         idempotencyKey: postId,
+        mentionUserIds,
         subject,
         tenantId,
         title: content.slice(0, 120) || copy.discussionTitle,
@@ -170,6 +171,7 @@ export function useStudentDiscussion({
     parentCommentId: string | undefined,
     content: string,
     attachments: StudentDiscussionImageAttachment[],
+    mentionUserIds: string[] = [],
   ) {
     const safeContent = maskProfanity(content);
     const targetPost = discussionPosts.find((post) => post.id === postId);
@@ -198,6 +200,7 @@ export function useStudentDiscussion({
         attachmentIds: attachments.map((attachment) => attachment.id),
         content,
         idempotencyKey: `reply-${postId}-${createTimestamp()}`,
+        mentionUserIds,
         parentCommentId,
         postId,
         tenantId,

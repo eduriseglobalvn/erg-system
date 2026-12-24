@@ -5,6 +5,8 @@ import Typography from "@mui/material/Typography";
 import type { StudentDiscussionComment, StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { DELETED_COMMENT_LABEL } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import { getReactionTotal, orderThreadReplies } from "@/features/elearning/student-dashboard/utils/discussion-thread-list";
+import { MentionText } from "@/features/elearning/student-dashboard/components/discussion-mention";
+import type { MentionPerson } from "@/features/elearning/student-dashboard/utils/discussion-mention";
 import { HeartButton, TeacherBadge, teacherNameSx, threadIconSx, ThreadAvatar } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -17,6 +19,8 @@ export type ReplyActions = {
   onLoadMore?: (parentId?: string) => void;
   onHeart: (commentId: string, reaction: StudentDiscussionReactionKey) => void;
   onReplyTo: (target: { id: string; name: string }) => void;
+  /** People whose "@name" is highlighted in the text. */
+  people?: readonly MentionPerson[];
 };
 
 function LoadMoreButton({ busy, label, onClick }: { busy: boolean; label: string; onClick: () => void }) {
@@ -44,7 +48,8 @@ function ReplyNode({ actions, comment, nestedUnder, teacherPick }: {
       >
         <Box sx={{ display: "flex", gap: 1.5 }}>
           <ThreadAvatar initials={comment.authorInitials} size={nestedUnder ? 28 : 32} tone={teacherPick ? "teacher" : "neutral"} />
-          <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.75, minWidth: 0 }}>
+          <Box sx={{ alignItems: "flex-start", display: "flex", flex: 1, flexDirection: "column", gap: 0.5, minWidth: 0 }}>
+            <Box sx={teacherPick ? { minWidth: 0 } : { bgcolor: color.surfaceMuted, borderRadius: `${ergEnterpriseTokens.radius.card}px`, maxWidth: "100%", minWidth: 0, px: 1.5, py: 1 }}>
             <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
               <Typography variant="subtitle2" sx={comment.authorIsTeacher ? teacherNameSx : undefined}>{comment.authorName}</Typography>
               {comment.authorIsTeacher ? <TeacherBadge /> : null}
@@ -55,19 +60,22 @@ function ReplyNode({ actions, comment, nestedUnder, teacherPick }: {
                   <Box component="span" sx={{ display: { md: "none" } }}>Giáo viên</Box>
                 </Box>
               ) : null}
-              <Typography variant="caption" sx={{ color: color.textMuted }}>· {comment.createdAtLabel}</Typography>
             </Box>
             {comment.deleted ? (
               <Typography variant="body2" sx={{ color: color.textMuted, fontStyle: "italic" }}>{DELETED_COMMENT_LABEL}</Typography>
             ) : (
-              <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>{comment.content}</Typography>
+              <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}><MentionText people={actions.people ?? []} text={comment.content} /></Typography>
             )}
-            {comment.deleted ? null : <Box sx={{ alignItems: "center", display: "flex", gap: 1.75 }}>
+            </Box>
+            <Box sx={{ alignItems: "center", display: "flex", gap: 1.75, pl: teacherPick ? 0 : 1.5 }}>
+              <Typography variant="caption" sx={{ color: color.textMuted }}>{comment.createdAtLabel}</Typography>
+              {comment.deleted ? null : <>
               <HeartButton active={comment.viewerReaction !== null} count={getReactionTotal(comment.reactions)} label="Thích bình luận" onClick={() => actions.onHeart(comment.id, comment.viewerReaction ?? "love")} />
               <Button size="small" variant="text" onClick={() => actions.onReplyTo({ id: root.id, name: comment.authorName })} sx={{ color: color.textMuted, minHeight: 0, minWidth: 0, p: 0, typography: "caption", fontWeight: "fontWeightMedium" }}>
                 Trả lời
               </Button>
-            </Box>}
+              </>}
+            </Box>
           </Box>
         </Box>
       </Box>
@@ -86,7 +94,7 @@ export function ThreadReplies({ actions, post }: { actions: ReplyActions; post: 
   const replies = orderThreadReplies(post);
   if (!replies.length && !post.hasMoreComments) return null;
   return (
-    <Box sx={{ borderLeft: `2px solid ${color.divider}`, display: "flex", flexDirection: "column", gap: 2, ml: { xs: 1.5, md: 6.5 }, pl: { xs: 1, md: 2 } }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       {post.hasMoreComments && actions.onLoadMore ? <LoadMoreButton busy={actions.loadingMoreId === ""} label="Xem thêm bình luận" onClick={() => actions.onLoadMore?.()} /> : null}
       {replies.map((comment) => <ReplyNode key={comment.id} actions={actions} comment={comment} teacherPick={comment.id === post.acceptedReplyId} />)}
     </Box>

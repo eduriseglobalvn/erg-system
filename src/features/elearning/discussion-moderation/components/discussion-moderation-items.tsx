@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import MoreHorizIcon from "@mui/icons-material/MoreHorizRounded";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -12,11 +12,12 @@ import { toast } from "sonner";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { loadModerationComments, setDiscussionReactionAsTeacher } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
-import { HeartButton, TeacherBadge, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { MentionField, MentionText } from "@/features/elearning/student-dashboard/components/discussion-mention";
+import { mentionedIds, type MentionPerson } from "@/features/elearning/student-dashboard/utils/discussion-mention";
+import { HeartButton, PostTypeBadge, TeacherBadge, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { DELETED_COMMENT_LABEL, mergeCommentPage } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import type {
@@ -29,13 +30,17 @@ import type {
 export type ModerationAction = { kind: "hide" | "show" | "delete"; targetType: ModerationTargetType; targetId: string };
 type OnAction = (action: ModerationAction) => void;
 /** Sends a teacher reply to the post (no parentId) or under a comment; resolves when saved (the feed then reloads). */
-export type OnReply = (postId: string, parentId: string | undefined, content: string) => Promise<unknown>;
+export type OnReply = (postId: string, parentId: string | undefined, content: string, mentionUserIds: string[]) => Promise<unknown>;
+
+/** Students of the open class: suggested after "@" and highlighted in the text. */
+const PeopleContext = createContext<readonly MentionPerson[]>([]);
 
 /** "Trả lời" opens a small box; a reply to a nested reply is posted under its root comment by the server. */
 function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: { label?: string; onReply: OnReply; parentId?: string; postId: string }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const people = useContext(PeopleContext);
   if (!open) {
     return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, px: 0.5, typography: "caption" }}>{label}</Button>;
   }
@@ -44,7 +49,7 @@ function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: {
     if (!content || sending) return;
     setSending(true);
     try {
-      await onReply(postId, parentId, content);
+      await onReply(postId, parentId, content, mentionedIds(content, people));
       setText("");
       setOpen(false);
     } catch {
@@ -55,7 +60,7 @@ function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: {
   }
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1 }}>
-      <ErgTextField autoFocus compact multiline maxRows={6} onChange={(event) => setText(event.target.value)} placeholder="Viết câu trả lời..." slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={text} />
+      <MentionField autoFocus fullWidth multiline maxRows={6} onChange={setText} people={people} placeholder="Viết câu trả lời... gõ @ để nhắc học viên" size="small" slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={text} />
       <ErgButton disabled={!text.trim()} loading={sending} onClick={() => void send()} size="small" variant="outlined">Gửi</ErgButton>
       <Button disabled={sending} size="small" variant="text" onClick={() => setOpen(false)}>Huỷ</Button>
     </Stack>
@@ -125,6 +130,7 @@ function Entry({ item, menu, nested, children }: {
   nested?: boolean;
   children?: ReactNode;
 }) {
+  const people = useContext(PeopleContext);
   return (
     <Box sx={{ pl: nested ? { xs: 3, sm: 5 } : 0 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", opacity: item.hidden ? 0.55 : 1 }}>
@@ -134,7 +140,7 @@ function Entry({ item, menu, nested, children }: {
           {item.deleted ? (
             <Typography variant="body2" sx={{ color: "text.secondary", fontStyle: "italic" }}>{DELETED_COMMENT_LABEL}</Typography>
           ) : (
-            <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}>{item.content}</Typography>
+            <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}><MentionText people={people} text={item.content ?? ""} /></Typography>
           )}
         </Box>
         {item.deleted ? null : menu}
@@ -151,7 +157,7 @@ function LoadMoreButton({ busy, label, onClick }: { busy: boolean; label: string
 type ReplyPage = { hasMore: boolean; items: Array<ModerationComment | ModerationReply> };
 
 /** One question thread with its two comment levels; hidden items stay visible here, dimmed and flagged "Đã ẩn". Older pages load on demand. */
-export function ModerationPostCard({ portal, post, onAction, onReply }: { portal: GraphQlPortal; post: ModerationPost; onAction: OnAction; onReply: OnReply }) {
+export function ModerationPostCard({ people = [], portal, post, onAction, onReply }: { people?: readonly MentionPerson[]; portal: GraphQlPortal; post: ModerationPost; onAction: OnAction; onReply: OnReply }) {
   const [comments, setComments] = useState<readonly ModerationComment[]>(post.comments);
   const [hasMoreComments, setHasMoreComments] = useState(post.hasMoreComments);
   const [replyPages, setReplyPages] = useState<Record<string, ReplyPage>>({});
@@ -187,13 +193,15 @@ export function ModerationPostCard({ portal, post, onAction, onReply }: { portal
   }
 
   return (
+    <PeopleContext.Provider value={people}>
     <Card variant="outlined" sx={{ borderRadius: `${ergEnterpriseTokens.radius.card}px`, p: { xs: 2, md: 3 } }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", opacity: post.hidden ? 0.55 : 1 }}>
         <Avatar>{post.authorInitials || "HV"}</Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <AuthorLine name={post.authorName} createdAt={post.createdAt} hidden={post.hidden} teacher={post.authorIsTeacher} variant="subtitle2" />
           {post.title && post.title !== post.content ? <Typography variant="subtitle1" sx={{ mt: 1 }}>{post.title}</Typography> : null}
-          <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: "pre-line", wordBreak: "break-word" }}>{post.content}</Typography>
+          <Box sx={{ mt: 0.75 }}><PostTypeBadge teacher={post.authorIsTeacher} /></Box>
+          <Typography variant="body2" sx={{ mt: 0.75, whiteSpace: "pre-line", wordBreak: "break-word" }}><MentionText people={people} text={post.content ?? ""} /></Typography>
         </Box>
         <ItemMenu hidden={post.hidden} onAction={onAction} targetId={post.id} targetType="POST" />
       </Stack>
@@ -227,5 +235,6 @@ export function ModerationPostCard({ portal, post, onAction, onReply }: { portal
         </Stack>
       ) : null}
     </Card>
+    </PeopleContext.Provider>
   );
 }
