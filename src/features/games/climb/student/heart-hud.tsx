@@ -27,7 +27,7 @@ export function HeartHud({ hearts, shield, note }: { hearts: number; shield: boo
               src={heartUrl}
               alt=""
               data-filled={filled || undefined}
-              sx={(theme) => ({ width: 26, filter: index < hearts ? "none" : "grayscale(1) brightness(.55)", ...(filled && { animation: `${pulse} ${theme.transitions.duration.complex}ms ease-out`, ...still }) })}
+              sx={(theme) => ({ width: 26, transition: "filter .35s ease-out, transform .35s ease-out", transform: index < hearts ? "none" : "scale(.82)", filter: index < hearts ? "none" : "grayscale(1) brightness(.55)", ...(filled && { animation: `${pulse} ${theme.transitions.duration.complex}ms ease-out`, ...still }) })}
             />
           );
         })}

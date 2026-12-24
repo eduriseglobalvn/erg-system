@@ -21,7 +21,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const message = (id: string, extra: Partial<ChatMessage> = {}) =>
-  ({ id, conversationId: "c1", heartCount: 0, heartedByMe: false, link: null, ...extra }) as ChatMessage;
+  ({ id, conversationId: "c1", reactions: [], myReaction: null, link: null, ...extra }) as ChatMessage;
 
 const mount = (id: string | null = "c1") => renderWithClient((current: string | null) => useChatConversation(current), id);
 const messages = (client: ReturnType<typeof mount>["client"]) => client.getQueryData<ChatMessage[]>(chatKeys.messages("c1"));
@@ -70,13 +70,15 @@ describe("useChatConversation", () => {
     stop();
   });
 
-  it("reaction updates the count, and heartedByMe only for my own heart", () => {
+  it("reaction updates the counts, and myReaction only for my own", () => {
     const { client } = mount();
     client.setQueryData(chatKeys.messages("c1"), [message("m1")]);
-    fake.frame("chat:c1", "reaction", { messageId: "m1", heartCount: 1, userId: "other", on: true });
-    expect(messages(client)?.[0]).toMatchObject({ heartCount: 1, heartedByMe: false });
-    fake.frame("chat:c1", "reaction", { messageId: "m1", heartCount: 2, userId: "me", on: true });
-    expect(messages(client)?.[0]).toMatchObject({ heartCount: 2, heartedByMe: true });
+    fake.frame("chat:c1", "reaction", { messageId: "m1", userId: "other", on: true, emoji: "😂", reactions: [{ emoji: "😂", count: 1 }] });
+    expect(messages(client)?.[0]).toMatchObject({ reactions: [{ emoji: "😂", count: 1 }], myReaction: null });
+    fake.frame("chat:c1", "reaction", { messageId: "m1", userId: "me", on: true, emoji: "👍", reactions: [{ emoji: "😂", count: 1 }, { emoji: "👍", count: 1 }] });
+    expect(messages(client)?.[0]).toMatchObject({ myReaction: "👍" });
+    fake.frame("chat:c1", "reaction", { messageId: "m1", userId: "me", on: false, emoji: "", reactions: [{ emoji: "😂", count: 1 }] });
+    expect(messages(client)?.[0]).toMatchObject({ reactions: [{ emoji: "😂", count: 1 }], myReaction: null });
   });
 
   it("read moves that participant's marker in the conversation lists", () => {

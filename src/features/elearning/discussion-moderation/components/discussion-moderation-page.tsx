@@ -5,6 +5,7 @@ import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -22,7 +23,7 @@ import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-sh
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 import {
   createDiscussionAsTeacher,
   deleteDiscussionItem,
@@ -49,6 +50,7 @@ const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
 /** "Thảo luận" for Teacher (classes they teach) and Admin (every class of the tenant): question threads, replies, hide, show again, delete. */
 export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const shell = useContext(LmsTeacherShellContext);
   // Starts on the class picked in the teacher top bar; a new class there restarts the pick.
   const shellClassId = shell?.selectedClass?.id ?? "";
@@ -117,14 +119,21 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
       <ErgPageHeader
         title="Thảo luận"
-        description="Mỗi câu hỏi là một chủ đề; mở chủ đề để xem và trả lời. Nội dung đã ẩn (kể cả bị ẩn tự động vì từ ngữ không phù hợp) chỉ giáo viên và quản trị thấy."
+        description={(
+          <>
+            Mỗi câu hỏi là một chủ đề; mở chủ đề để xem và trả lời. Nội dung đã ẩn (kể cả bị ẩn tự động vì từ ngữ không phù hợp) chỉ giáo viên và quản trị thấy.
+            {/* Admin moderates in two places; say where the other one is. */}
+            {portal === "lcms" ? <> Tin nhắn bị báo cáo nằm ở <Link component="button" onClick={() => void navigate({ href: adminPath("/support") })} type="button" underline="hover">Hỗ trợ › Tin bị báo cáo</Link>.</> : null}
+          </>
+        )}
         primaryAction={classId ? <ErgButton onClick={() => setCreating(true)} startIcon={<AddIcon />}>Tạo câu hỏi</ErgButton> : undefined}
       />
       {classOptions?.length ? (
         <ErgSelect
           label="Lớp"
           onChange={(event) => setPicked({ shellClassId, classId: String(event.target.value) })}
-          options={classOptions.map((item) => ({ label: item.name || item.id, value: item.id }))}
+          // Admin lists every school at once: the school name tells two "4/1" apart.
+          options={classOptions.map((item) => ({ label: [item.name || item.id, item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
           size="small"
           sx={{ maxWidth: 360, mb: 2 }}
           value={classId}

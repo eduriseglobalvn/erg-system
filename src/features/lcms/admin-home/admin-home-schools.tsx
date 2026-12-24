@@ -6,6 +6,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 
+import { ActivitySparkline } from "@/features/lms/home-activity/home-activity-sparkline";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { AdminHomeSchoolRow } from "./admin-home-model";
@@ -23,12 +24,14 @@ const STATUS = {
   archived: { label: "Đã lưu trữ", tint: t.statusTint.neutral },
 } as const;
 
-// Name | status | learners | classes | placed share, one grid so header and rows line up.
+// Name | status | learners | classes | 7-day hand-ins (placed share without activity data), one grid so header and rows line up.
 const columns = { xs: "minmax(0,1fr) auto", md: "minmax(0,1.6fr) 140px 88px 64px minmax(120px,1fr) 20px" };
 const desktopOnly = { display: { xs: "none", md: "block" } } as const;
 
-export function AdminHomeSchools({ loading, rows, onOpen, onOpenAll }: {
+export function AdminHomeSchools({ loading, rows, sparks, onOpen, onOpenAll }: {
   loading: boolean;
+  /** Hand-ins of the last 7 days per school id; when given, the last column shows them instead of the placed share. */
+  sparks?: ReadonlyMap<string, readonly number[]>;
   rows: AdminHomeSchoolRow[];
   onOpen: (schoolId: string) => void;
   onOpenAll: () => void;
@@ -40,18 +43,20 @@ export function AdminHomeSchools({ loading, rows, onOpen, onOpenAll }: {
         <Button onClick={onOpenAll} size="small" variant="text">Xem tất cả</Button>
       </Box>
       <Box sx={{ bgcolor: t.color.surfaceMuted, borderBlock: `1px solid ${t.color.divider}`, color: "text.secondary", display: { xs: "none", md: "grid" }, gap: 2, gridTemplateColumns: columns, px: 2.5, py: 1, typography: "caption" }}>
-        <span>Trường</span><span>Trạng thái</span><Box component="span" sx={{ textAlign: "right" }}>Người học</Box><Box component="span" sx={{ textAlign: "right" }}>Lớp</Box><span>Đã xếp môn</span><span />
+        <span>Trường</span><span>Trạng thái</span><Box component="span" sx={{ textAlign: "right" }}>Người học</Box><Box component="span" sx={{ textAlign: "right" }}>Lớp</Box><span>{sparks ? "Bài nộp 7 ngày" : "Đã xếp môn"}</span><span />
       </Box>
       {loading
         ? Array.from({ length: 2 }).map((_, index) => <Skeleton height={44} key={index} sx={{ mx: 2.5, my: 1.25 }} variant="rounded" />)
         : rows.length === 0
           ? <Typography color="text.secondary" sx={{ px: 2.5, py: 4 }}>Chưa có trường nào. Thêm trường trong Quản lý trường học.</Typography>
-          : rows.map((row, index) => <SchoolRow divider={index > 0} key={row.id} onOpen={onOpen} row={row} />)}
+          : rows.map((row, index) => <SchoolRow divider={index > 0} key={row.id} onOpen={onOpen} row={row} spark={sparks ? sparks.get(row.id) ?? NO_HAND_INS : undefined} />)}
     </Box>
   );
 }
 
-function SchoolRow({ divider, row, onOpen }: { divider: boolean; row: AdminHomeSchoolRow; onOpen: (schoolId: string) => void }) {
+const NO_HAND_INS = [0, 0, 0, 0, 0, 0, 0];
+
+function SchoolRow({ divider, row, spark, onOpen }: { divider: boolean; row: AdminHomeSchoolRow; spark?: readonly number[]; onOpen: (schoolId: string) => void }) {
   const status = STATUS[row.status] ?? STATUS.paused;
   const percent = row.placedRate === null ? null : Math.floor(row.placedRate * 100);
   return (
@@ -90,7 +95,14 @@ function SchoolRow({ divider, row, onOpen }: { divider: boolean; row: AdminHomeS
       <Typography sx={{ ...desktopOnly, fontVariantNumeric: "tabular-nums", textAlign: "right" }} variant="body2">{row.studentCount}</Typography>
       <Typography sx={{ ...desktopOnly, fontVariantNumeric: "tabular-nums", textAlign: "right" }} variant="body2">{row.classCount}</Typography>
       <Box sx={{ ...desktopOnly, alignItems: "center", gap: 1.25 }}>
-        {percent === null ? (
+        {spark ? (
+          <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}><ActivitySparkline height={24} values={spark} /></Box>
+            <Typography aria-label={`${spark.reduce((sum, count) => sum + count, 0)} bài nộp trong 7 ngày`} sx={{ fontVariantNumeric: "tabular-nums", minWidth: 36, textAlign: "right" }} variant="caption">
+              {spark.reduce((sum, count) => sum + count, 0).toLocaleString("vi-VN")}
+            </Typography>
+          </Box>
+        ) : percent === null ? (
           <Typography color="text.disabled" variant="body2">—</Typography>
         ) : (
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>

@@ -24,7 +24,7 @@ vi.mock("../api/chat-api", async (actual) => ({
 }));
 
 const message = (id: string, senderId: string, body: string) =>
-  ({ id, senderId, body, conversationId: "c1", attachments: [], attachmentIds: [], link: null, heartCount: 0, heartedByMe: false, createdAt: "2026-12-22T13:12:00Z" }) as ChatMessage;
+  ({ id, senderId, body, conversationId: "c1", attachments: [], attachmentIds: [], link: null, reactions: [], myReaction: null, createdAt: "2026-12-22T13:12:00Z" }) as ChatMessage;
 
 const conversation = (extra: Partial<ChatConversation> = {}) => ({
   id: "c1", kind: "DIRECT", title: "Trần Bảo Ngọc", unreadCount: 0, readOnly: false, supportStatus: null, assigneeUserId: null,

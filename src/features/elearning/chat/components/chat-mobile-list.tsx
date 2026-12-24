@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import BugReportOutlinedIcon from "@mui/icons-material/BugReportOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
@@ -24,10 +25,11 @@ function OnlinePerson({ contact }: { contact: ChatContact }) {
 }
 
 /** Phone list screen (artifact «Mobile: Hộp thư › Tin nhắn»); `children` is the conversation list or its loading state. */
-export function ChatMobileList({ children, contacts, onCompose, onReport, onShowNotices }: {
+export function ChatMobileList({ children, contacts, onCompose, onGroup, onReport, onShowNotices }: {
   children: ReactNode;
   contacts: readonly ChatContact[];
   onCompose: () => void;
+  onGroup: () => void;
   onReport: () => void;
   onShowNotices: () => void;
 }) {
@@ -36,6 +38,7 @@ export function ChatMobileList({ children, contacts, onCompose, onReport, onShow
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Typography component="h1" sx={{ flex: 1 }} variant="h1">Hộp thư</Typography>
         <Button aria-label="Báo lỗi cho IT" onClick={onReport} size="small" startIcon={<BugReportOutlinedIcon />} variant="outlined">Báo lỗi</Button>
+        <Button aria-label="Tạo nhóm" onClick={onGroup} size="small" startIcon={<GroupAddOutlinedIcon />} variant="outlined">Nhóm</Button>
         <Button onClick={onCompose} size="small" startIcon={<EditOutlinedIcon />} variant="contained">Tin nhắn mới</Button>
       </Box>
       <InboxSegment onChange={(value) => { if (value === "notes") onShowNotices(); }} value="messages" />

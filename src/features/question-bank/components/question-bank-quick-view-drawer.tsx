@@ -51,7 +51,7 @@ export function QuickViewDrawer({
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
-            width: { xs: "100%", md: 480 },
+            width: { xs: "100%", md: 480, xl: 640 },
           },
         },
       }}

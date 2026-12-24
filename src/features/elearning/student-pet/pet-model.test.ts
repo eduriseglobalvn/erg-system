@@ -27,6 +27,8 @@ describe("pet model", () => {
 
   it("picks sad before hungry before asleep", () => {
     expect(petMood({ sad: true, fullness: 10 }, at(12))).toBe("sad");
+    expect(petMood({ sad: true, fullness: 0, hungryDays: 3 }, at(12))).toBe("asleep");
+    expect(petMood({ sad: false, fullness: 0, hungryDays: 2 }, at(12))).toBe("hungry");
     expect(petMood({ sad: false, fullness: 29 }, at(23))).toBe("hungry");
     expect(petMood({ sad: false, fullness: 80 }, at(21, 30))).toBe("sleepy");
     expect(petMood({ sad: false, fullness: 80 }, at(5, 59))).toBe("sleepy");
@@ -49,7 +51,7 @@ describe("pet model", () => {
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("kylan", e))).toEqual(["happy", "sad", "fast", "remind", "combo"]);
     // A retired or unknown species reacts like a common one.
     expect(eventMotion("pig", "combo")).toBe("happy");
-    expect((["happy", "hungry", "sleepy", "sad"] as const).map(moodMotion)).toEqual(["idle", "idle", "sleep", "sad"]);
+    expect((["happy", "hungry", "sleepy", "sad", "asleep"] as const).map(moodMotion)).toEqual(["idle", "idle", "sleep", "sad", "sleep"]);
   });
 
   it("has art for the egg and for every species, stage and motion", () => {

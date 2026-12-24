@@ -188,8 +188,8 @@ export function buildTopicBoard(board: Pick<ClassScoreBoard, "attempts"> & { top
   return { columns: [...columns.values()], cellOf: (studentId: string, key: string) => cells.get(`${studentId}|${key}`) };
 }
 
-/** A score as the sheet shows it: whole when it is whole, else one decimal with a comma. */
+/** A score as every board shows it: whole when it is whole, else one decimal with a comma; no thousands dot ("1000", as in the topic sheet). */
 export function scoreText(value?: number | null) {
   if (value === null || value === undefined) return "–";
-  return (Math.round(value * 10) / 10).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+  return (Math.round(value * 10) / 10).toLocaleString("vi-VN", { maximumFractionDigits: 1, useGrouping: false });
 }

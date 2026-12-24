@@ -1,6 +1,6 @@
 query ElearningDiscussionModerationClasses {
   elearning {
-    discussionModerationClasses { id name }
+    discussionModerationClasses { id name schoolName }
   }
 }
 

@@ -4,7 +4,8 @@ import { getPasswordScore, getProfileInitials, validatePasswordChange } from "@/
 import { EMPTY_PASSWORD_FORM, profileFormFromAccount, type PasswordFormState, type ProfileFormState, type ProfileNotice, type ProfileTab } from "@/features/profile/types/profile-types";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
 import { authApi } from "@/platform/auth/api/auth-api";
-import { getCurrentAccount, saveCurrentAccount } from "@/platform/auth/api/auth-storage";
+import { getAuthScope, getCurrentAccount, saveCurrentAccount } from "@/platform/auth/api/auth-storage";
+import { hasAdminLikeClaims } from "@/platform/auth/permissions/admin-like";
 import type { TeacherAccount } from "@/platform/auth/types/auth-types";
 
 export function useProfilePageController() {
@@ -29,7 +30,8 @@ export function useProfilePageController() {
     let cancelled = false;
     void authApi.profile().then((profile) => {
       if (cancelled) return;
-      const nextAccount: TeacherAccount = { ...profile };
+      // The profile response carries no permissions and always says "teacher"; an admin is known by the session's permissions.
+      const nextAccount: TeacherAccount = { ...profile, role: hasAdminLikeClaims(getAuthScope().permissions) ? "admin" : profile.role };
       setAccount(nextAccount); setForm(profileFormFromAccount(nextAccount)); saveCurrentAccount(nextAccount);
     }).catch(() => {
       if (cancelled) return;

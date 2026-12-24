@@ -102,6 +102,11 @@ export function LiveView({ roomCode, teacherLabel, phase, getRemainingMs, getCou
             <span><Box component="span" sx={{ color: c.cyan }}>■ sao (thuộc bài)</Box>{"  "}<Box component="span" sx={{ color: c.yellow }}>■ xu (may mắn)</Box></span>
           </Box>
           <Box sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            {leaderboard?.teams?.map((team, index) => (
+              <Box key={team.no} sx={{ display: "flex", justifyContent: "space-between", border: `1px solid ${index === 0 ? c.cyan : c.border}`, borderRadius: `${hk.radius.panel}px`, padding: "8px 14px", fontSize: hk.fs[16], fontWeight: hk.font.weightBold }}>
+                <span>ĐỘI {team.no}</span><Box component="span" sx={{ color: c.yellow }}>{formatNumber(team.total)}</Box>
+              </Box>
+            ))}
             {top.length === 0 ? <Box sx={{ color: c.dim, fontSize: hk.fs[14] }}>Chưa có ai ghi điểm.</Box> : null}
             {top.map((entry) => <BarRow key={entry.playerId} rank={entry.rank} name={toHandle(entry.displayName)} stars={entry.stars} coins={entry.coins} total={entry.total} max={max} first={entry.rank === 1} />)}
           </Box>

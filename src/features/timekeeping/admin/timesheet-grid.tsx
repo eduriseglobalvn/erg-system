@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import ButtonBase from "@mui/material/ButtonBase";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
@@ -14,12 +15,13 @@ const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const NAME_WIDTH = 200;
 const DAY_WIDTH = 36;
 const TOTAL_WIDTH = 64;
-const TOTALS: Array<{ id: keyof TimesheetRow; header: string }> = [
+const TOTALS: Array<{ id: keyof TimesheetRow; header: string; hint?: string }> = [
   { id: "work", header: "Công" },
   { id: "late", header: "Muộn" },
   { id: "leave", header: "Phép" },
   { id: "kpKc", header: "KP/KC" },
-  { id: "periods", header: "Tiết dạy" },
+  // The sheet is one school: a teacher of several schools has more periods in «Công tiết dạy» than here.
+  { id: "periods", header: "Tiết dạy", hint: "Số tiết dạy tại cơ sở đang chọn trong kỳ. Tổng ở mọi cơ sở xem tại Công tiết dạy." },
   { id: "deductMinutes", header: "Phút trừ" },
 ];
 
@@ -41,10 +43,16 @@ export function offColumns(period: string, rows: readonly TimesheetRow[]): Set<n
 const stickyName = { bgcolor: "background.paper", borderRight: `1px solid ${t.color.border}`, left: 0, maxWidth: NAME_WIDTH, minWidth: NAME_WIDTH, position: "sticky", width: NAME_WIDTH } as const;
 const compact = { p: "6px 0", textAlign: "center" } as const;
 
-type TimesheetGridProps = { period: string; rows: readonly TimesheetRow[]; footer?: ReactNode };
+type TimesheetGridProps = {
+  period: string;
+  rows: readonly TimesheetRow[];
+  footer?: ReactNode;
+  /** Makes each filled day cell a button (the page opens that day). */
+  onOpenDay?: (date: string) => void;
+};
 
 /** A02 grid: name pinned left, fixed-width day columns, symbol + tone per cell (tone is never the only signal), totals on the right. */
-export function TimesheetGrid({ footer, period, rows }: TimesheetGridProps) {
+export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGridProps) {
   const [year, month] = period.split("-").map(Number);
   const length = new Date(year, month, 0).getDate();
   const off = offColumns(period, rows);
@@ -72,6 +80,7 @@ export function TimesheetGrid({ footer, period, rows }: TimesheetGridProps) {
                   <TableCell
                     key={header.id}
                     sx={day ? { ...compact, bgcolor: off.has(day) ? t.color.divider : undefined, width: DAY_WIDTH } : header.column.id === "name" ? { ...stickyName, zIndex: 4 } : { ...compact, width: TOTAL_WIDTH }}
+                    title={TOTALS.find((total) => total.id === header.column.id)?.hint}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                     {day ? <><br />{WEEKDAY[new Date(year, month - 1, day).getDay()]}</> : null}
@@ -91,7 +100,13 @@ export function TimesheetGrid({ footer, period, rows }: TimesheetGridProps) {
                 const tint = meta ? t.statusTint[meta.tone] : null;
                 return (
                   <TableCell key={cell.id} sx={{ ...compact, bgcolor: tint ? tint.bg : off.has(day) ? t.color.surfaceSubtle : undefined, color: tint?.color }}>
-                    {meta ? <span aria-label={`Ngày ${day}: ${meta.label}`} role="img" title={meta.label}>{codeOf(row.original, day)}</span> : null}
+                    {!meta ? null : onOpenDay ? (
+                      <ButtonBase aria-label={`Ngày ${day}: ${meta.label}, mở chấm công ngày này`} onClick={() => onOpenDay(`${period}-${String(day).padStart(2, "0")}`)} sx={{ color: "inherit", font: "inherit", height: "100%", width: "100%" }} title={meta.label}>
+                        {codeOf(row.original, day)}
+                      </ButtonBase>
+                    ) : (
+                      <span aria-label={`Ngày ${day}: ${meta.label}`} role="img" title={meta.label}>{codeOf(row.original, day)}</span>
+                    )}
                   </TableCell>
                 );
               })}

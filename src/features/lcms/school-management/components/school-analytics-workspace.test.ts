@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { scoreText } from "@/features/lms/api/lms-class-score-board-api";
 import { buildSchoolSummaryCsv, summarizeSchool } from "@/features/lcms/school-management/components/school-analytics-workspace";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 
@@ -29,6 +30,12 @@ const school: PartnerSchool = {
 
 test("summarizes only backend-provided school operations data", () => {
   expect(summarizeSchool(school)).toEqual({ atRiskCount: 1, averageScore: 70, classCount: 1, scoredStudentCount: 2, studentCount: 2, subjectCount: 1 });
+});
+
+test("shows the school average as a whole number on the 0–1000 scale, like the class score board", () => {
+  expect(scoreText(summarizeSchool({ ...school, averageScore: 836.4 }).averageScore)).toBe("836");
+  expect(scoreText(summarizeSchool({ ...school, averageScore: 1000 }).averageScore)).toBe("1000");
+  expect(summarizeSchool({ ...school, averageScore: null }).averageScore).toBeNull();
 });
 
 test("exports an aggregate summary without personal student rows", () => {

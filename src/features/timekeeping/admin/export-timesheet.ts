@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 
 import { timekeepingAdminApi } from "../api/timekeeping-admin-api";
-import type { RecentPunch, Timesheet } from "../api/timekeeping-types";
+import type { RecentPunch, Timesheet, TimesheetAll } from "../api/timekeeping-types";
 import { PUNCH_STATUS, punchTimeText, verifyText } from "./punch-status";
 
 type Cell = string | number;
@@ -34,6 +34,22 @@ export function timesheetToRows(t: Timesheet): Cell[][] {
       row.periods ?? 0,
       row.deductMinutes ?? 0,
     ];
+  });
+  return [header, ...rows];
+}
+
+/** Merged sheet: a «Tổng» row per person, then one row per school for people of several schools. */
+export function timesheetAllToRows(sheet: TimesheetAll): Cell[][] {
+  const schoolName = new Map((sheet.schools ?? []).map((school) => [school.schoolId, school.name ?? ""]));
+  const header: Cell[] = ["Nhân sự", "Mã NV", "Tổ", "Cơ sở", "Công", "Muộn", "Phép", "KP/KC", "Tiết dạy", "Trợ giảng", "Phút trừ"];
+  const numbers = (row: NonNullable<TimesheetAll["rows"]>[number] | NonNullable<NonNullable<TimesheetAll["rows"]>[number]["schools"]>[number]): Cell[] =>
+    [row.work ?? 0, row.late ?? 0, row.leave ?? 0, row.kpKc ?? 0, row.periods ?? 0, row.assistantPeriods ?? 0, row.deductMinutes ?? 0];
+  const rows = (sheet.rows ?? []).flatMap((row): Cell[][] => {
+    const person = [safeText(row.name), safeText(row.employeeCode), safeText(row.team)];
+    const parts = row.schools ?? [];
+    const nameOf = (id?: string) => safeText(schoolName.get(id) || id);
+    if (parts.length <= 1) return [[...person, nameOf(parts[0]?.schoolId), ...numbers(row)]];
+    return [[...person, "Tổng", ...numbers(row)], ...parts.map((part) => [...person, nameOf(part.schoolId), ...numbers(part)])];
   });
   return [header, ...rows];
 }
@@ -71,6 +87,15 @@ export async function exportTimesheet(schoolId: string, period: string) {
     }
     if (rows.length < (first.total ?? 0)) toast.warning(`Chỉ xuất được ${rows.length}/${first.total} nhân sự do vượt giới hạn trang, hãy kiểm tra file trước khi dùng tính lương.`);
     await save(timesheetToRows({ ...first, rows }), "Bảng công", `bang-cong-${period}.xlsx`);
+  } catch {
+    toast.error("Không xuất được file Excel, thử lại.");
+  }
+}
+
+/** The merged sheet of every school the caller may read (ignores the search and team filters); for viewing, not payroll. */
+export async function exportTimesheetAll(period: string) {
+  try {
+    await save(timesheetAllToRows(await timekeepingAdminApi.timesheetAll({ period })), "Bảng công gộp", `bang-cong-gop-${period}.xlsx`);
   } catch {
     toast.error("Không xuất được file Excel, thử lại.");
   }

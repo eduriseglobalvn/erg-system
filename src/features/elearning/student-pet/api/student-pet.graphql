@@ -16,7 +16,7 @@ fragment StudentPetFields on StudentPet {
   fullness
   sad
   hatchStats { onTime averageScore early }
-  recent { id kind assignmentTitle warmthDelta growthDelta seedsDelta bonusPct at streak }
+  recent { id kind assignmentId assignmentTitle warmthDelta growthDelta seedsDelta bonusPct at streak }
   streak
   streakDays
   hungryDays
@@ -28,6 +28,7 @@ fragment StudentPetFields on StudentPet {
   weeklyEggElement
   weeklyEggDaysLeft
   answerBank
+  collected
 }
 
 fragment PetEggFields on PetEgg {

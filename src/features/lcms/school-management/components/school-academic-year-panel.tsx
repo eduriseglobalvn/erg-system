@@ -10,6 +10,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/vi";
 import { useState } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { formatDateVi } from "@/domain/formatters/format-date";
@@ -57,6 +58,8 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
   const saved: Dates = { endsOn: current?.endsOn ?? "", startsOn: current?.startsOn ?? "" };
   const [dates, setDates] = useState<Dates>(saved);
   const [next, setNext] = useState<(Dates & { startYear: number }) | null>(null);
+  const [closing, setClosing] = useState(false);
+  const openNext = () => setNext({ endsOn: "", startYear: current ? current.startYear + 1 : new Date().getFullYear(), startsOn: "" });
   const changed = dates.startsOn !== saved.startsOn || dates.endsOn !== saved.endsOn;
   const others = years.filter((year) => year.id !== current?.id);
 
@@ -75,12 +78,7 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
             <Typography variant="subtitle1">{current ? `Năm học ${current.displayName}` : "Chưa có năm học hiện hành"}</Typography>
             {current ? <Chip color="success" label="Hiện hành" size="small" /> : null}
           </Box>
-          <Box sx={{ display: "flex", gap: 1 }}>
-            {current ? <Button color="warning" disabled={isSaving} onClick={() => void closeYear(current.id, current.version)} variant="text">Khóa năm học</Button> : null}
-            <Button disabled={isSaving} onClick={() => setNext({ endsOn: "", startYear: current ? current.startYear + 1 : new Date().getFullYear(), startsOn: "" })} variant="outlined">
-              {current ? "Sang năm học mới" : "Tạo năm học"}
-            </Button>
-          </Box>
+          {current ? null : <Button disabled={isSaving} onClick={openNext} variant="outlined">Tạo năm học</Button>}
         </Box>
         {current ? (
           <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr auto" } }}>
@@ -102,7 +100,28 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
             ))}
           </Box>
         ) : null}
+        {/* Rare and hard to undo: kept apart from the date fields, in the danger colour, each behind a confirmation. */}
+        {current ? (
+          <Box aria-label="Thao tác cuối năm" component="section" sx={{ borderTop: "1px solid", borderColor: "divider", display: "grid", gap: 1, pt: 2 }}>
+            <Typography variant="subtitle2">Thao tác cuối năm</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ dùng khi kết thúc năm học {current.displayName}. Lớp và học sinh vẫn giữ nguyên.</Typography>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Button color="error" disabled={isSaving} onClick={() => setClosing(true)} variant="outlined">Khóa năm học</Button>
+              <Button color="error" disabled={isSaving} onClick={openNext} variant="outlined">Sang năm học mới</Button>
+            </Box>
+          </Box>
+        ) : null}
       </Paper>
+      <ErgConfirmDialog
+        confirmLabel="Khóa năm học"
+        description={current ? `Năm học ${current.displayName} sẽ không còn là năm hiện hành; trường không có năm học hiện hành cho tới khi tạo hoặc kích hoạt năm khác.` : undefined}
+        destructive
+        loading={isSaving}
+        onCancel={() => setClosing(false)}
+        onConfirm={() => { if (current) void closeYear(current.id, current.version).then(() => setClosing(false)); }}
+        open={closing && Boolean(current)}
+        title="Khóa năm học?"
+      />
       {next ? (
         <ErgDialog
           actions={<>

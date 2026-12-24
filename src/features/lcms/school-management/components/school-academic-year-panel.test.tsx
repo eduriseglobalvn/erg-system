@@ -57,3 +57,12 @@ it("moves to the next year with its own dates and refuses an end before the star
   fireEvent.click(save);
   await waitFor(() => expect(context.createYear).toHaveBeenCalledWith({ activate: true, endsOn: "2028-05-31", startYear: 2027, startsOn: "2027-09-05" }));
 });
+
+it("locks the year only after a confirmation", async () => {
+  context.closeYear.mockResolvedValue(undefined);
+  render(<SchoolAcademicYearPanel />);
+  fireEvent.click(screen.getByRole("button", { name: "Khóa năm học" }));
+  expect(context.closeYear).not.toHaveBeenCalled();
+  fireEvent.click(screen.getAllByRole("button", { name: "Khóa năm học" }).at(-1)!);
+  await waitFor(() => expect(context.closeYear).toHaveBeenCalledWith("y1", 3));
+});

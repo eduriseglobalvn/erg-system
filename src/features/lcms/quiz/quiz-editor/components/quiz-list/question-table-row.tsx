@@ -127,7 +127,7 @@ export function QuestionTableRow({ row, readiness, showTopic, onOpen, selected, 
         </Box>
       </TableCell>
       {packages === undefined ? null : (
-        <TableCell sx={{ color: packages ? "text.primary" : "text.secondary", whiteSpace: "nowrap" }}>{packages ? `${packages} gói` : "—"}</TableCell>
+        <TableCell sx={{ color: packages ? "text.primary" : "text.secondary", whiteSpace: "nowrap" }}>{packages ? `${packages} bài tập` : "—"}</TableCell>
       )}
       <TableCell sx={{ width: 72 }}>
         {row.onServer ? (

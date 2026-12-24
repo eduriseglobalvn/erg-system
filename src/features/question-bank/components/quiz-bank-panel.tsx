@@ -54,7 +54,7 @@ export function QuizBankPanel({
   isLoading,
   kindCounts,
   onCreateQuiz,
-  onCreateOffCurriculum,
+  onOpenQuestions,
   onDeleteQuiz,
   onKindChange,
   onExportPortable,
@@ -79,8 +79,8 @@ export function QuizBankPanel({
   /** Matches per kind after search, before the kind filter. */
   kindCounts: Record<QuizKindFilter, number>;
   onCreateQuiz: () => void;
-  /** Admin content only: opens the "Bài tập ngoài KCT" create dialog. */
-  onCreateOffCurriculum?: () => void;
+  /** Admin content only: every question of the module, in the editor. */
+  onOpenQuestions?: () => void;
   onDeleteQuiz: (quiz: QuizBankItem) => void;
   onExportPortable: (quiz: QuizBankItem) => void;
   onKindChange: (value: QuizKindFilter) => void;
@@ -111,8 +111,8 @@ export function QuizBankPanel({
         meta={[activeSubject.label, activeLevel.label, isLoading ? "" : copy.quizBankMeta(kindCounts.all)].filter(Boolean).join(" · ")}
         actions={
           <>
-            {onCreateOffCurriculum ? (
-              <ErgButton variant="outlined" onClick={onCreateOffCurriculum}>{copy.offCurriculum.create}</ErgButton>
+            {onOpenQuestions ? (
+              <ErgButton variant="text" onClick={onOpenQuestions}>{copy.createExercise.allQuestions}</ErgButton>
             ) : null}
             <ErgButton startIcon={<AddRoundedIcon />} onClick={onCreateQuiz}>
               {copy.createQuizFromBank}

@@ -73,8 +73,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/schools/audit-log": "Nhật ký hoạt động",
   "/admin/content": "Nội dung",
   "/admin/content/structure": "Cấu trúc môn học",
-  "/admin/content/quiz-bank": "Ngân hàng bài tập",
-  "/admin/content/quiz-editor": "Ngân hàng câu hỏi",
+  "/admin/content/quiz-bank": "Bài tập",
+  "/admin/content/quiz-editor": "Soạn bài tập",
   "/admin/content/resources": "Tài nguyên",
   "/admin/training/lesson-reports": "Báo giảng",
   "/admin/support": "Hỗ trợ",
@@ -102,7 +102,7 @@ const PAGE_TITLES: Record<string, string> = {
 /** The same page under /admin, /teacher and /student (and /profile at the root). */
 const SHARED_PAGE_TITLES: Record<string, string> = {
   "/help": "Hướng dẫn",
-  "/profile": "Hồ sơ cá nhân",
+  "/profile": "Hồ sơ",
   "/notifications": "Thông báo",
   "/notifications/compose": "Soạn thông báo",
   "/discussion": "Thảo luận",

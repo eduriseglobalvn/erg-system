@@ -115,7 +115,7 @@ describe("QuestionTable", () => {
     renderTable({ usage });
     expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toContain("Đã dùng");
     const [first, second] = bodyRows();
-    expect(within(first!).getByText("2 gói")).toBeInTheDocument();
+    expect(within(first!).getByText("2 bài tập")).toBeInTheDocument();
     expect(within(second!).getByText("—")).toBeInTheDocument();
   });
 
@@ -127,7 +127,7 @@ describe("QuestionTable", () => {
     expect(screen.getByText("Đã chọn 1 câu")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Chuyển chủ đề" }));
     expect(onMove).toHaveBeenCalledWith(["s1"]);
-    fireEvent.click(screen.getByRole("button", { name: "Tạo gói bài tập" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tạo bài tập từ câu đã chọn" }));
     expect(onCreatePackage.mock.calls[0]![0]).toEqual([topicRows[0]]);
     fireEvent.click(screen.getByRole("button", { name: "Bỏ chọn" }));
     expect(screen.queryByText(/Đã chọn/)).toBeNull();
@@ -162,7 +162,7 @@ describe("QuestionTable", () => {
     const rows: QuestionListRow[] = [{ slide: ready, number: 1, groupId: null, topic: topic("t1", "Phân số"), onServer: true }];
     renderTable({ rows, topicLabel: null, onMove: vi.fn(), onCreatePackage: vi.fn() });
     fireEvent.click(screen.getByRole("checkbox", { name: "Chọn câu 1" }));
-    expect(screen.getByRole("button", { name: "Tạo gói bài tập" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tạo bài tập từ câu đã chọn" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Chuyển chủ đề" })).toBeNull();
   });
 
