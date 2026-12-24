@@ -19,6 +19,7 @@ import type {
   RoomStatus,
   RoundData,
   ServerMessage,
+  TownAnswered,
 } from "@/features/games/game-types";
 
 export type ConnectionStatus = "idle" | "connecting" | "open" | "reconnecting" | "failed";
@@ -60,6 +61,9 @@ export type RoomViewState = {
   round: RoundData | null;
   /** Host only. */
   players: PlayerProgress[];
+  /** Phố Tri Thức: the table as it came and when (this computer's clock), and the word on my last answer. */
+  town: { view: unknown; at: number } | null;
+  townAnswered: TownAnswered | null;
   /** Server time at which the shared game clock stood at zero; pauses move it on. */
   clockZero: number;
   ended: RoomEndedData | null;
@@ -97,6 +101,8 @@ export const initialRoomViewState: RoomViewState = {
   teams: [],
   round: null,
   players: [],
+  town: null,
+  townAnswered: null,
   clockZero: 0,
   ended: null,
   error: null,
@@ -145,6 +151,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         teams: data.teams ?? state.teams,
         round: data.round ?? null,
         players: data.players ?? state.players,
+        town: data.town ? { view: data.town, at: nowMs } : state.town,
         clockZero: data.clockZero ?? state.clockZero,
         stats: data.ended?.stats ?? state.stats,
         error: null, // in the room again: an older refusal no longer holds
@@ -197,6 +204,10 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
     case "hacked":
       return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
+    case "town":
+      return { ...next, town: { view: message.data, at: nowMs } };
+    case "town.answered":
+      return { ...next, townAnswered: message.data };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":

@@ -1,57 +1,89 @@
-// Who owns what at one table, and the messages the players of a table pass each other. No React, no three.js.
-import { TILES, TILE_COUNT, type GroupId } from "@/features/games/town/engine/town-board";
+// One table of Phố Tri Thức as the server keeps it. The server decides everything (turns, dice, who owns what);
+// this file only reads what it sent and does the few sums the screen needs.
+import { TILES } from "@/features/games/town/engine/town-board";
 
-/** Square to the server-clock time it was bought at. */
-export type Plots = Readonly<Record<number, number>>;
-/** A player of the table as the others know them. */
-export type Seat = { id: string; plots: Plots; online: boolean };
+export type Phase = "ROLL" | "ROLLED" | "FLY" | "QUESTION" | "RESULT" | "AUCTION";
+/** Why the table is asked a question: what the answer of the player whose turn it is decides. */
+export type Purpose = "BUY" | "RENT" | "UPGRADE" | "FEE" | "DUEL" | "BONUS";
+export type BellKind = "GOLD" | "MARKET" | "ORAL";
 
-export const RENT_RATE = 0.25;
-export const GROUP_BONUS = 2;
+export type Seat = { id: string; name: string; pos: number; cash: number; worth: number; energy: number; shield: boolean; pet: string | null; petStage: number; online: boolean };
+export type Plot = { owner: string; level: number; rent: number };
+export type Ask = { purpose: Purpose; tile: number; startsAt: number; deadline: number; rival: string | null; answered: string[]; question: unknown; marks: Record<string, boolean> | null };
+export type Auction = { tile: number; bid: number; bidder: string | null; deadline: number };
+/** Something that happened, told once; `seq` grows by one per event of a table. */
+export type TownEvent = { seq: number; type: string } & Record<string, unknown>;
 
-const groupTiles = (group: GroupId) => TILES.flatMap((tile, index) => (tile.group === group ? [index] : []));
+export type TableView = {
+  no: number;
+  turnNo: number;
+  /** Whose turn it is. */
+  active: string;
+  phase: Phase;
+  /** The game clock when this was sent; deadlines are on the same clock, which stands still while the room is paused. */
+  clock: number;
+  deadline: number;
+  dice: readonly [number, number];
+  rerolled: boolean;
+  seats: Seat[];
+  plots: Record<number, Plot>;
+  ask: Ask | null;
+  auction: Auction | null;
+  bell: { kind: BellKind; until: number } | null;
+  events: TownEvent[];
+};
 
-/** Rent of a square for an owner with these plots: a quarter of the price, doubled once the whole subject is theirs. */
-export function rentOf(tile: number, ownerPlots: Plots): number {
-  const { price, group } = TILES[tile];
-  if (!price || !group) return 0;
-  const whole = groupTiles(group).every((index) => index in ownerPlots);
-  return Math.round(price * RENT_RATE) * (whole ? GROUP_BONUS : 1);
-}
+export const MAX_ENERGY = 3;
+export const SHIELD_COST = 2;
+export const MAX_LEVEL = 3;
+export const MIN_RAISE = 10;
 
-/** Two players may buy a square in the same second: the earlier claim holds, then the lower id. */
-export function ownerOf(tile: number, seats: readonly Seat[]): Seat | null {
-  let owner: Seat | null = null;
-  for (const seat of seats) {
-    if (!(tile in seat.plots)) continue;
-    if (!owner || seat.plots[tile] < owner.plots[tile] || (seat.plots[tile] === owner.plots[tile] && seat.id < owner.id)) owner = seat;
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+const num = (value: unknown, otherwise = 0) => (typeof value === "number" && Number.isFinite(value) ? value : otherwise);
+const str = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
+
+/** The table out of a server message, or null when it is not one (an older server, a broken frame). */
+export function readTable(raw: unknown): TableView | null {
+  if (!isObject(raw) || !Array.isArray(raw.seats) || typeof raw.phase !== "string" || typeof raw.active !== "string") return null;
+  const seats = raw.seats.filter(isObject).map((seat): Seat => ({
+    id: String(seat.id), name: str(seat.name) ?? "Bạn cùng bàn", pos: num(seat.pos) % TILES.length, cash: num(seat.cash), worth: num(seat.worth),
+    energy: num(seat.energy), shield: seat.shield === true, pet: str(seat.pet), petStage: num(seat.petStage), online: seat.online !== false,
+  }));
+  const plots: Record<number, Plot> = {};
+  for (const [tile, plot] of Object.entries(isObject(raw.plots) ? raw.plots : {})) {
+    if (isObject(plot) && TILES[Number(tile)]) plots[Number(tile)] = { owner: String(plot.owner), level: num(plot.level, 1), rent: num(plot.rent) };
   }
-  return owner;
+  const ask = isObject(raw.ask) ? raw.ask : null;
+  const auction = isObject(raw.auction) ? raw.auction : null;
+  const bell = isObject(raw.bell) ? raw.bell : null;
+  const dice = Array.isArray(raw.dice) ? raw.dice : [];
+  return {
+    no: num(raw.no), turnNo: num(raw.turnNo), active: raw.active, phase: raw.phase as Phase, clock: num(raw.clock), deadline: num(raw.deadline),
+    dice: [num(dice[0], 1), num(dice[1], 1)], rerolled: raw.rerolled === true, seats, plots,
+    ask: ask && {
+      purpose: (str(ask.purpose) ?? "BONUS") as Purpose, tile: num(ask.tile), startsAt: num(ask.startsAt), deadline: num(ask.deadline), rival: str(ask.rival),
+      answered: Array.isArray(ask.answered) ? ask.answered.map(String) : [], question: ask.question ?? null,
+      marks: isObject(ask.marks) ? Object.fromEntries(Object.entries(ask.marks).map(([id, right]) => [id, right === true])) : null,
+    },
+    auction: auction && { tile: num(auction.tile), bid: num(auction.bid), bidder: str(auction.bidder), deadline: num(auction.deadline) },
+    bell: bell && str(bell.kind) ? { kind: bell.kind as BellKind, until: num(bell.until) } : null,
+    events: Array.isArray(raw.events) ? raw.events.filter((event): event is TownEvent => isObject(event) && typeof event.seq === "number" && typeof event.type === "string") : [],
+  };
 }
 
-export type TownMessage =
-  | { kind: "state"; pos: number; cash: number; plots: Plots }
-  | { kind: "rent"; to: string; tile: number; amount: number };
+/** The game clock now, from a table received `at` (this computer's clock); it stands still while the room does. */
+export const tableClock = (table: Pick<TableView, "clock">, at: number, nowMs: number, running: boolean) => table.clock + (running ? Math.max(0, nowMs - at) : 0);
 
-const isTile = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < TILE_COUNT;
-const isMoney = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value < 1e7;
+/** What one more level of a plot costs; half of that while the market bell rings. */
+export const upgradeCost = (tile: number, bell: BellKind | null | undefined) => Math.floor((TILES[tile].price ?? 0) / (bell === "MARKET" ? 4 : 2));
 
-/** A message of a mate, or null: it comes from another student's browser, so nothing in it is taken on trust. */
-export function readTownMessage(raw: unknown): TownMessage | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const { kind, pos, cash, plots, to, tile, amount } = raw as Record<string, unknown>;
-  if (kind === "rent") return typeof to === "string" && isTile(tile) && isMoney(amount) ? { kind, to, tile, amount: Math.floor(amount) } : null;
-  if (kind !== "state" || !isTile(pos) || !isMoney(cash) || typeof plots !== "object" || plots === null) return null;
-  const known: Record<number, number> = {};
-  for (const [key, at] of Object.entries(plots)) {
-    const index = Number(key);
-    if (isTile(index) && TILES[index].kind === "plot" && typeof at === "number" && Number.isFinite(at)) known[index] = at;
-  }
-  return { kind, pos, cash: Math.floor(cash), plots: known };
-}
+/** The least a player may bid now. */
+export const leastBid = ({ bid, bidder }: Pick<Auction, "bid" | "bidder">) => (bidder === null ? bid : bid + MIN_RAISE);
 
-/** What a rent message really brings me: nothing unless the square is mine, and never more than it can charge. */
-export function rentDue(message: Extract<TownMessage, { kind: "rent" }>, me: Seat): number {
-  if (message.to !== me.id || !(message.tile in me.plots)) return 0;
-  return Math.min(message.amount, rentOf(message.tile, me.plots));
+/** Squares of one player that can still grow, cheapest first. */
+export function upgradable(table: Pick<TableView, "plots">, id: string): number[] {
+  return Object.entries(table.plots)
+    .filter(([tile, plot]) => plot.owner === id && plot.level < MAX_LEVEL && TILES[Number(tile)].kind === "plot")
+    .map(([tile]) => Number(tile))
+    .sort((a, b) => (TILES[a].price ?? 0) - (TILES[b].price ?? 0));
 }

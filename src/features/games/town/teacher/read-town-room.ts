@@ -13,13 +13,13 @@ export const TOWN_HOST_COPY: HostCopy = {
   best: "Điểm xếp hạng",
   lives: { label: "Ô đất" },
   playing: "Đang chơi",
-  modes: { SOLO: { name: TOWN_MODES.SOLO.name, group: "" }, TEAM: { name: TOWN_MODES.TEAM.name, group: "Bàn" } },
+  modes: { TEAM: { name: TOWN_MODES.TEAM.name, group: "Bàn" } },
 };
 
 export function readTownRoom(state: RoomViewState, summary: RoomSummary | undefined): HostRoom {
   const { map: _map, ...room } = readClimbRoom(state, summary);
-  // A room has no pairs in this game; a setting this build does not know plays alone.
-  return { ...room, mode: room.mode === "TEAM" ? "TEAM" : "SOLO", copy: TOWN_HOST_COPY };
+  // The game is only played at tables, whatever an older room says.
+  return { ...room, mode: "TEAM", copy: TOWN_HOST_COPY };
 }
 
 /** Top of the money chart: a tenth of headroom over the richest, rounded up to 500 xu, never under 1000. */

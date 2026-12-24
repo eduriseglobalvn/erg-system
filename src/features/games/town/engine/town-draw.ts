@@ -1,5 +1,5 @@
 // The flat picture of the board, drawn once on a canvas: the 3D stage wears it as a texture, the 2D stage shows it as it is.
-import { GROUPS, INK, SIDE, TILES, tileCell, type Tile } from "@/features/games/town/engine/town-board";
+import { DISTRICTS, GROUPS, INK, SIDE, TILES, tileCell, type Tile } from "@/features/games/town/engine/town-board";
 
 const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 
@@ -49,10 +49,14 @@ function drawTile(context: CanvasRenderingContext2D, tile: Tile, x: number, y: n
     return;
   }
   context.font = `${cell * 0.4}px ${FONT}`;
-  context.fillText(tile.icon ?? "", middle, top + size * 0.4);
+  context.fillText(tile.icon ?? "", middle, top + size * (tile.price ? 0.33 : 0.4));
   context.fillStyle = INK;
   context.font = `800 ${cell * 0.145}px ${FONT}`;
-  context.fillText(tile.fee ? `${tile.name} −${tile.fee}` : tile.name, middle, top + size * 0.8);
+  context.fillText(tile.fee ? `${tile.name} −${tile.fee}` : tile.name, middle, top + size * (tile.price ? 0.68 : 0.8));
+  if (!tile.price) return;
+  context.font = `700 ${cell * 0.14}px ${FONT}`;
+  context.fillStyle = "#8a5a00";
+  context.fillText(`${tile.price} xu`, middle, top + size * 0.87);
 }
 
 /** Paints the whole board on a square canvas of `size` pixels. */
@@ -73,7 +77,7 @@ export function drawBoard(context: CanvasRenderingContext2D, size: number, grass
   context.lineWidth = cell * 0.05;
   context.setLineDash([cell * 0.18, cell * 0.12]);
   context.beginPath();
-  context.ellipse(size / 2, size / 2, cell * 2.05, cell * 2.05, 0, 0, Math.PI * 2);
+  context.ellipse(size / 2, size / 2, cell * 2.7, cell * 2.7, 0, 0, Math.PI * 2);
   context.stroke();
   context.setLineDash([]);
 
@@ -81,7 +85,16 @@ export function drawBoard(context: CanvasRenderingContext2D, size: number, grass
   context.textBaseline = "middle";
   context.fillStyle = "rgba(255,255,255,.92)";
   context.font = `800 ${cell * 0.4}px ${FONT}`;
-  context.fillText("PHỐ TRI THỨC", size / 2, size - cell * 1.5);
+  context.fillText("PHỐ TRI THỨC", size / 2, size - cell * 2.05);
+  // Each side of the yard is a district of the school, named along its row of squares.
+  context.font = `800 ${cell * 0.2}px ${FONT}`;
+  DISTRICTS.forEach((name, side) => {
+    context.save();
+    context.translate(size / 2, size / 2);
+    context.rotate((side * Math.PI) / 2);
+    context.fillText(name.toUpperCase(), 0, size / 2 - cell * 1.33);
+    context.restore();
+  });
 
   TILES.forEach((tile, index) => {
     const { col, row } = tileCell(index);

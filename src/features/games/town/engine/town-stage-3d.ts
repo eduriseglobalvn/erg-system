@@ -1,26 +1,33 @@
 // The board in 3D: low-poly pieces built in code, lit without shadows, and drawn only while something moves.
 // Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
 import {
-  BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
+  AnimationMixer, Box3, BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
   IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
-  SRGBColorSpace, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
+  Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
 
 import { INK, SEAT_COLORS, SIDE, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
 import { drawBoard, drawDie } from "@/features/games/town/engine/town-draw";
-import { RIM, house, lambert, part, tint, town, tree } from "@/features/games/town/engine/town-scenery";
+import { RIM, building, lambert, part, tint, town, tree } from "@/features/games/town/engine/town-scenery";
 import { LOOKS, type TownSeason } from "@/features/games/town/engine/town-season";
-import { seatOffset, stepsBetween, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
+import { seatOffset, stepsBetween, type StagePet, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
 
-const BOARD_PIXELS = 1400;
+const BOARD_PIXELS = 1800;
 const HALF = SIDE / 2;
 const STEP_MS = 170;
 const HURRY_STEP_MS = 80;
 const HOP = 0.32;
-const ROLL_MS = 1000;
+// The server gives a walk 600 ms for the dice and 190 ms a step before it shows the question.
+const ROLL_MS = 600;
 const POP_MS = 320;
 const MAX_PIXEL_RATIO = 1.5;
 const FOV = 34;
+/** Where the camera looks when nothing walks, and how near it comes to a walking piece (1 is the whole board). */
+const HOME = new Vector3(0, 0, 0.25);
+const NEAR = 0.72;
+/** Species and stages with a 3D model in public/pets3d/<species>/s<stage>/idle.glb; every other PET stands as its 2D art. */
+const PET_MODELS: Record<string, readonly number[]> = { gautrucdo: [4] };
+const petFile = (folder: "pets" | "pets3d", { species, stage }: StagePet, file: string) => `${import.meta.env.BASE_URL}${folder}/${species}/s${stage}/${file}`;
 const AXIS_X = new Vector3(1, 0, 0);
 const AXIS_Y = new Vector3(0, 1, 0);
 const AXIS_Z = new Vector3(0, 0, 1);
@@ -119,8 +126,8 @@ function school() {
   // Flag pole in the yard.
   group.add(part(new CylinderGeometry(0.015, 0.015, 1.3, 5), lambert("#c9ced6"), 1.7, 0.65, 0.9), part(new BoxGeometry(0.34, 0.2, 0.015), roofRed, 1.88, 1.18, 0.9));
   // Small and well inside the yard: from the camera its roof must not hide the squares behind it.
-  group.position.set(0, 0, -0.35);
-  group.scale.setScalar(0.78);
+  group.position.set(0, 0, -0.5);
+  group.scale.setScalar(1.05);
   return group;
 }
 
@@ -138,17 +145,18 @@ function faceUp(value: number): Quaternion {
 
 function free(object: Object3D) {
   object.traverse((child) => {
-    if (!(child instanceof Mesh)) return;
     if (child instanceof InstancedMesh) child.dispose();
-    child.geometry.dispose();
-    for (const material of [child.material].flat() as (Material & { map?: CanvasTexture | null })[]) {
-      material.map?.dispose();
+    if (!(child instanceof Mesh || child instanceof Sprite)) return;
+    // Every sprite draws with the one square three.js keeps for them all.
+    if (child instanceof Mesh) child.geometry.dispose();
+    for (const material of [child.material].flat() as Material[]) {
+      for (const value of Object.values(material)) if (value instanceof Texture) value.dispose();
       material.dispose();
     }
   });
 }
 
-type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean };
+type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean; follow: boolean; pet: string; mixer: AnimationMixer | null };
 
 /** Throws when the browser has no WebGL; `onLost` is called when the graphics context goes away later. */
 export function startTown3d(parent: HTMLElement, onLost: () => void, season: TownSeason = "garden"): TownStage {
@@ -181,7 +189,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture }), 0, 0.002);
   top.rotation.x = -Math.PI / 2;
   scene.add(town(-0.3, season), part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), lambert("#c9965f"), 0, -0.15), top, school());
-  for (const [x, z, size] of [[-2.05, -1.05, 0.85], [2.05, -1.0, 0.85], [-2.1, 0.45, 0.9], [2.1, 0.7, 0.95], [-1.55, 1.5, 0.8]]) scene.add(tree(x, z, size, look));
+  for (const [x, z, size] of [[-2.9, -1.6, 1.05], [2.9, -1.5, 1.05], [-3.0, 0.5, 1.1], [3.0, 0.9, 1.15], [-2.3, 2.2, 1.0], [2.2, 2.4, 0.95], [-1.9, -2.7, 0.9], [1.9, -2.8, 0.9]]) scene.add(tree(x, z, size, look));
 
   // Two dice with pips painted once.
   const faces = DIE_FACES.map((value) => {
@@ -197,7 +205,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   });
   const dice = [-0.34, 0.34].map((x, index) => {
     const die = new Mesh(new BoxGeometry(0.42, 0.42, 0.42), faces);
-    die.position.set(x, 0.21, 1.25 + index * 0.18);
+    die.position.set(x, 0.21, 1.9 + index * 0.18);
     die.rotation.y = 0.4 - index * 0.9;
     scene.add(die);
     return die;
@@ -207,20 +215,42 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   let dead = false;
   let frame = 0;
   const moves = new Set<(now: number) => boolean>();
-  let waiting: (() => void)[] = [];
   const tick = (now: number) => {
     frame = 0;
     for (const move of [...moves]) if (move(now)) moves.delete(move);
     renderer.render(scene, camera);
     if (moves.size > 0) draw();
-    else {
-      const done = waiting;
-      waiting = [];
-      for (const resolve of done) resolve();
-    }
   };
   const draw = () => {
     if (!frame && !dead) frame = requestAnimationFrame(tick);
+  };
+
+  // The camera stands over the whole board and comes nearer to the piece whose turn it is while it walks.
+  const aim = HOME.clone();
+  const want = HOME.clone();
+  let [far, zoom, wantZoom] = [10, 1, 1];
+  const pose = () => {
+    camera.position.set(aim.x, far * zoom * 0.84, aim.z + far * zoom * 0.54);
+    camera.lookAt(aim.x, 0, aim.z);
+  };
+  const glide = () => {
+    aim.lerp(want, 0.09);
+    zoom += (wantZoom - zoom) * 0.09;
+    const there = aim.distanceTo(want) < 0.01 && Math.abs(wantZoom - zoom) < 0.004;
+    if (there) {
+      zoom = wantZoom;
+      aim.copy(want);
+    }
+    pose();
+    return there;
+  };
+  /** Follows a place on the board, or goes back over the whole board. */
+  const lookAt = (spot: Vector3 | null) => {
+    if (quick) return;
+    if (spot) want.set(spot.x * 0.62, 0, spot.z * 0.62 + 0.4);
+    else want.copy(HOME);
+    wantZoom = spot ? NEAR : 1;
+    moves.add(glide);
   };
 
   const fit = () => {
@@ -229,9 +259,9 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     camera.aspect = width / height;
     // As close as shows the whole board with its rim: the height decides on a wide screen, the width on a narrow one.
     const reach = (HALF + RIM) / Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(reach * 0.93, (reach / camera.aspect) * 1.08);
-    camera.position.set(0, distance * 0.84, 0.55 + distance * 0.54);
-    camera.lookAt(0, 0, 0.55);
+    const distance = Math.max(reach * 1.04, (reach / camera.aspect) * 1.08);
+    far = distance;
+    pose();
     camera.updateProjectionMatrix();
     draw();
   };
@@ -246,7 +276,62 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
 
   // ---- pieces and houses ---------------------------------------------------------------------------------------
   const pieces = new Map<string, Piece>();
-  const houses = new Map<number, { seat: number; group: Group }>();
+  const houses = new Map<number, { seat: number; level: number; group: Group }>();
+  const textures = new TextureLoader();
+
+  /** The body of a piece: the player's PET on a disc of the seat's colour, or a school thing when there is no PET. */
+  const dress = (piece: Piece, id: string, pet: StagePet | null) => {
+    const color = SEAT_COLORS[piece.seat % SEAT_COLORS.length];
+    const clear = () => {
+      free(piece.body);
+      piece.body.clear();
+      piece.mixer = null;
+    };
+    const thing = () => {
+      clear();
+      piece.body.add(...SHAPES[piece.seat % SHAPES.length](color));
+      piece.body.scale.setScalar(1.4);
+      draw();
+    };
+    piece.pet = pet ? `${pet.species}/${pet.stage}` : "";
+    piece.away = false;
+    if (!pet) return thing();
+    const wearing = piece.pet;
+    const mine = () => !dead && pieces.get(id) === piece && piece.pet === wearing;
+    clear();
+    piece.body.scale.setScalar(1);
+    const map = textures.load(petFile("pets", pet, "idle.webp"), draw, undefined, () => {
+      if (mine()) thing();
+    });
+    map.colorSpace = SRGBColorSpace;
+    const art = new Sprite(new SpriteMaterial({ map }));
+    art.scale.setScalar(0.9);
+    art.position.y = 0.5;
+    piece.body.add(part(new CylinderGeometry(0.24, 0.27, 0.05, 16), lambert(color), 0, 0.025), art);
+    if (!PET_MODELS[pet.species]?.includes(pet.stage)) return undefined;
+    // The loader is fetched only for a PET that has a model; when anything fails the 2D art stays.
+    void Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/libs/meshopt_decoder.module.js")])
+      .then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(petFile("pets3d", pet, "idle.glb")))
+      .then((gltf) => {
+        if (!mine()) return free(gltf.scene);
+        const box = new Box3().setFromObject(gltf.scene);
+        const scale = 0.78 / Math.max(0.001, box.max.y - box.min.y);
+        gltf.scene.scale.setScalar(scale);
+        gltf.scene.position.set(-((box.min.x + box.max.x) / 2) * scale, 0.05 - box.min.y * scale, -((box.min.z + box.max.z) / 2) * scale);
+        piece.body.remove(art);
+        free(art);
+        piece.body.add(gltf.scene);
+        if (gltf.animations[0]) {
+          // Its own motion plays while the piece walks: the board draws only then.
+          piece.mixer = new AnimationMixer(gltf.scene);
+          piece.mixer.clipAction(gltf.animations[0]).play();
+          piece.mixer.update(0);
+        }
+        return draw();
+      })
+      .catch(() => undefined);
+    return undefined;
+  };
 
   const walk = (piece: Piece) => {
     if (piece.walking) return;
@@ -258,8 +343,12 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       if (target === undefined) {
         piece.walking = false;
         piece.body.position.y = 0;
+        if (piece.follow) lookAt(null);
+        piece.follow = false;
         return true;
       }
+      piece.mixer?.update(0.016);
+      if (piece.follow) lookAt(piece.root.position);
       start ||= now;
       const to = seatSpot(target, piece.seat);
       const step = quick ? 1 : piece.path.length > 8 ? HURRY_STEP_MS : STEP_MS;
@@ -275,6 +364,18 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     });
   };
 
+  /** A player who is away stands as a ghost. */
+  const fade = (piece: Piece, token: StageToken) => {
+    piece.away = token.away;
+    piece.body.traverse((child) => {
+      if (!(child instanceof Mesh || child instanceof Sprite)) return;
+      for (const material of [child.material].flat() as Material[]) {
+        if (child instanceof Mesh) material.transparent = token.away;
+        material.opacity = token.away ? 0.35 : 1;
+      }
+    });
+  };
+
   const pop = (group: Group) => {
     let start = 0;
     group.scale.setScalar(0.01);
@@ -287,7 +388,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     });
   };
 
-  const setView = ({ tokens, owners }: StageView) => {
+  const setView = ({ tokens, plots, active }: StageView) => {
     if (dead) return;
     const present = new Set(tokens.map(({ id }) => id));
     for (const [id, piece] of pieces) {
@@ -300,10 +401,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       const pos = ((token.pos % TILE_COUNT) + TILE_COUNT) % TILE_COUNT;
       let piece = pieces.get(token.id);
       if (!piece) {
-        const color = SEAT_COLORS[token.seat % SEAT_COLORS.length];
         const body = new Group();
-        body.add(...SHAPES[token.seat % SHAPES.length](color));
-        body.scale.setScalar(1.4);
         const root = new Group();
         const shadow = part(new CircleGeometry(0.17, 16), new MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.2, depthWrite: false }), 0, 0.006);
         shadow.rotation.x = -Math.PI / 2;
@@ -315,37 +413,31 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
         }
         root.position.copy(seatSpot(pos, token.seat));
         scene.add(root);
-        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false };
+        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false, follow: false, pet: "?", mixer: null };
         pieces.set(token.id, piece);
       }
+      if (piece.pet !== (token.pet ? `${token.pet.species}/${token.pet.stage}` : "")) dress(piece, token.id, token.pet);
       if (piece.pos !== pos) {
         piece.path.push(...stepsBetween(piece.pos, pos, TILE_COUNT));
         piece.pos = pos;
+        piece.follow = token.id === active;
         walk(piece);
       }
-      if (piece.away !== token.away) {
-        piece.away = token.away;
-        piece.body.traverse((child) => {
-          if (!(child instanceof Mesh)) return;
-          const material = child.material as MeshLambertMaterial;
-          material.transparent = token.away;
-          material.opacity = token.away ? 0.35 : 1;
-        });
-      }
+      if (piece.away !== token.away) fade(piece, token);
     }
     for (const [tile, built] of houses) {
-      if (owners[tile] === built.seat) continue;
+      if (plots[tile]?.seat === built.seat && plots[tile].level === built.level) continue;
       scene.remove(built.group);
       free(built.group);
       houses.delete(tile);
     }
-    for (const [key, seat] of Object.entries(owners)) {
+    for (const [key, { seat, level }] of Object.entries(plots)) {
       const tile = Number(key);
       if (houses.has(tile)) continue;
-      const group = house(SEAT_COLORS[seat % SEAT_COLORS.length]);
+      const group = building(SEAT_COLORS[seat % SEAT_COLORS.length], level);
       group.position.copy(houseSpot(tile));
       scene.add(group);
-      houses.set(tile, { seat, group });
+      houses.set(tile, { seat, level, group });
       pop(group);
     }
     draw();
@@ -379,17 +471,11 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     kind: "3d",
     setView,
     roll,
-    settled: () =>
-      new Promise((resolve) => {
-        if (dead || (moves.size === 0 && !frame)) resolve();
-        else waiting.push(resolve);
-      }),
     destroy: () => {
       dead = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
       moves.clear();
-      for (const resolve of waiting) resolve();
       free(scene);
       renderer.dispose();
       renderer.forceContextLoss();

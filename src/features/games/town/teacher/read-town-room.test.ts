@@ -18,10 +18,10 @@ describe("readTownRoom", () => {
     expect(room.copy?.unit).toBe("xu");
   });
 
-  it("plays alone when the room has a mode this game does not know", () => {
-    const room = readTownRoom({ ...initialRoomViewState, phase: "LOBBY", settings: { mode: "ROPE", groupSize: 2, minutes: 10, options: {} } }, undefined);
-    expect(room.mode).toBe("SOLO");
-    expect(groupWord(room)).toBe("");
+  it("is played at tables, whatever mode an older room has", () => {
+    const room = readTownRoom({ ...initialRoomViewState, phase: "LOBBY", settings: { mode: "SOLO", groupSize: 0, minutes: 10, options: {} } }, undefined);
+    expect(room.mode).toBe("TEAM");
+    expect(groupWord(room)).toBe("Bàn");
   });
 
   it("keeps the climbing games' own words when a game hands none", () => {
