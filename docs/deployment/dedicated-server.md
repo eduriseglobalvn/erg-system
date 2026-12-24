@@ -12,7 +12,7 @@ docker compose --env-file .env.docker up -d
 docker compose --env-file .env.docker ps
 ```
 
-The image build runs `bun install --frozen-lockfile` and `bun run build`. The runtime container is read-only, drops Linux capabilities, uses `no-new-privileges`, and exposes `/healthz` for health checks. Only the named `erg-fe-release-store` volume is writable. At container start, the release promoter copies hashed assets first, atomically switches `index.html`, and switches `sw.js` last. It intentionally retains older hashed chunks for open browser/PWA sessions.
+The image build runs `bun install --frozen-lockfile` and `bun run build:vercel` (bundle only, about 1.4 GB of memory; type checking stays in CI because `tsc -b` on Bun takes about 10 GB). The runtime container is read-only, drops Linux capabilities, uses `no-new-privileges`, and exposes `/healthz` for health checks. Only the named `erg-fe-release-store` volume is writable. At container start, the release promoter copies hashed assets first, atomically switches `index.html`, and switches `sw.js` last. It intentionally retains older hashed chunks for open browser/PWA sessions.
 
 Do not replace that named volume during an ordinary release or rollback. Its
 retention and the cache rules in `docs/deployment/web-pwa-release-runbook.md`

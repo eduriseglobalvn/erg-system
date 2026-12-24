@@ -30,7 +30,9 @@ ARG VITE_FIREBASE_APP_ID=
 ENV VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}
 ARG VITE_FIREBASE_VAPID_KEY=
 ENV VITE_FIREBASE_VAPID_KEY=${VITE_FIREBASE_VAPID_KEY}
-RUN bun run build
+# Bundle only (no `tsc -b`): CI type-checks before a deploy starts. This image has no Node, so tsc would run
+# on Bun and take ~10 GB, which made the production server kill the backend for memory (24/12/2026).
+RUN bun run build:vercel
 
 FROM nginx:1.27-alpine AS runtime
 
