@@ -10,7 +10,7 @@ const crmGuide: HelpGuide = {
       title: "Bắt đầu",
       steps: [
         { text: "Mở trang đăng nhập ERG. Nhập tài khoản và «Mật khẩu», rồi nhấn «Đăng nhập»." },
-        { text: "Quên mật khẩu: nhấn «Quên mật khẩu?». Bạn cần liên hệ quản trị viên ERG để được cấp lại.", note: "Nhập sai mật khẩu 5 lần liền thì tài khoản bị tạm khoá 15 phút." },
+        { text: "Quên mật khẩu: nhấn «Quên mật khẩu?». Bạn cần liên hệ quản trị viên ERG để được cấp lại.", note: "Nhập sai liên tục quá nhiều lần trong vài phút thì tài khoản bị tạm khoá khoảng 5 phút." },
         { text: "Menu bên trái có: «Tổng quan CRM», «Trường đã tư vấn», «Opportunity», «P&L chốt trường», «Lịch follow-up», «Bàn giao triển khai»." },
         { text: "Nếu thấy «CRM chưa có dữ liệu», tức là chưa có trường nào được tạo trong CRM." },
       ],

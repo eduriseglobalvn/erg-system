@@ -106,7 +106,7 @@ export function OverdueBoard({ items, now, mobile, onAsk, onOpen }: { items: Stu
         </Box>
       )}
       <Typography color="textSecondary" variant={mobile ? "body2" : "caption"}>
-        {mobile ? "Quá hạn không làm mất chuỗi ngày: chỉ cần mỗi ngày nộp ít nhất 1 bài bất kỳ." : "Quá hạn không làm mất chuỗi ngày: chuỗi chỉ cần mỗi ngày nộp ít nhất 1 bài bất kỳ."}
+        Chuỗi ngày bị đứt khi có ngày em còn bài đến hạn mà không nộp. Ngày không có bài đến hạn thì chuỗi vẫn giữ.
       </Typography>
     </>
   );

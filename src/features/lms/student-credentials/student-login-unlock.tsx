@@ -9,7 +9,7 @@ import { getStudentLoginLock, unlockStudentLogin } from "@/features/lms/api/lms-
 
 type Props = { classId: string; portal: "lms" | "lcms"; studentId: string };
 
-/** Shows the 15-minute lockout after 5 wrong passwords and lets the class teacher lift it early. */
+/** Shows the short lockout after a burst of wrong passwords (login spam) and lets the class teacher lift it early. */
 export function StudentLoginUnlock({ classId, portal, studentId }: Props) {
   const queryClient = useQueryClient();
   const queryKey = ["lms", "student-login-lock", classId, studentId];
