@@ -2,12 +2,13 @@
 // Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
 import {
   AnimationMixer, Box3, BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
-  IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
-  Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
+  IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
+  Points, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
 
 import { INK, SEAT_COLORS, SIDE, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
 import { drawBoard, drawDie } from "@/features/games/town/engine/town-draw";
+import { BUILDING_SIZES, fitted, glitter, loadGlb, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
 import { RIM, building, lambert, part, tint, town, tree } from "@/features/games/town/engine/town-scenery";
 import { LOOKS, type TownSeason } from "@/features/games/town/engine/town-season";
 import { seatOffset, stepsBetween, type StagePet, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
@@ -146,11 +147,13 @@ function faceUp(value: number): Quaternion {
 function free(object: Object3D) {
   object.traverse((child) => {
     if (child instanceof InstancedMesh) child.dispose();
-    if (!(child instanceof Mesh || child instanceof Sprite)) return;
+    if (!(child instanceof Mesh || child instanceof Sprite || child instanceof Points)) return;
+    // A copy of a model shares its shape and pictures with the model: only its materials are its own.
+    const own = !child.userData.shared;
     // Every sprite draws with the one square three.js keeps for them all.
-    if (child instanceof Mesh) child.geometry.dispose();
+    if (own && !(child instanceof Sprite)) child.geometry.dispose();
     for (const material of [child.material].flat() as Material[]) {
-      for (const value of Object.values(material)) if (value instanceof Texture) value.dispose();
+      for (const value of Object.values(material)) if (own && value instanceof Texture) value.dispose();
       material.dispose();
     }
   });
@@ -188,8 +191,11 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture }), 0, 0.002);
   top.rotation.x = -Math.PI / 2;
-  scene.add(town(-0.3, season), part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), lambert("#c9965f"), 0, -0.15), top, school());
-  for (const [x, z, size] of [[-2.9, -1.6, 1.05], [2.9, -1.5, 1.05], [-3.0, 0.5, 1.1], [3.0, 0.9, 1.15], [-2.3, 2.2, 1.0], [2.2, 2.4, 0.95], [-1.9, -2.7, 0.9], [1.9, -2.8, 0.9]]) scene.add(tree(x, z, size, look));
+  const dull = shine(renderer, scene);
+  const table = part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), new MeshStandardMaterial({ color: "#c9965f", roughness: 0.32, metalness: 0.15 }), 0, -0.15);
+  let centre: Object3D = school();
+  scene.add(town(-0.3, season), table, top, centre, glitter(RIM));
+  for (const [x, z, size] of [[-2.9, -1.6, 1.05], [2.9, -1.5, 1.05], [-3.0, 0.5, 1.1], [3.0, 0.9, 1.15], [-2.3, 2.2, 1.0], [2.2, 2.4, 0.95], [-2.9, -2.9, 0.9], [2.9, -2.9, 0.9]]) scene.add(tree(x, z, size, look));
 
   // Two dice with pips painted once.
   const faces = DIE_FACES.map((value) => {
@@ -201,7 +207,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     drawDie(context, value, 3, 3, 90);
     const map = new CanvasTexture(face);
     map.colorSpace = SRGBColorSpace;
-    return new MeshLambertMaterial({ map });
+    return new MeshStandardMaterial({ map, roughness: 0.25 });
   });
   const dice = [-0.34, 0.34].map((x, index) => {
     const die = new Mesh(new BoxGeometry(0.42, 0.42, 0.42), faces);
@@ -279,6 +285,42 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   const houses = new Map<number, { seat: number; level: number; group: Group }>();
   const textures = new TextureLoader();
 
+  // The ready-made models take the place of the shapes built in code as they arrive; when one fails, the shape stays.
+  const models: (Object3D | undefined)[] = [undefined, undefined, undefined];
+  let shown: StageView | null = null;
+  void townModel("centre")
+    .then((model) => {
+      if (dead) return free(model);
+      scene.remove(centre);
+      free(centre);
+      // The model's front door looks along +x; here it must look at the players.
+      model.rotation.y = -Math.PI / 2;
+      centre = fitted(model, 4.4, 2.6);
+      centre.position.set(0, 0, -0.55);
+      scene.add(centre);
+      return draw();
+    })
+    .catch(() => undefined);
+  models.forEach((_, index) => {
+    void townModel(`level${index + 1}`)
+      .then((model) => {
+        if (dead) return free(model);
+        // Like the school, the buildings come with their front along +x.
+        model.rotation.y = -Math.PI / 2;
+        models[index] = model;
+        // Buildings already standing at this level are put up again from the model.
+        for (const [tile, built] of houses) {
+          if (Math.min(built.level, models.length) - 1 !== index) continue;
+          scene.remove(built.group);
+          free(built.group);
+          houses.delete(tile);
+        }
+        if (shown) setView(shown);
+        return undefined;
+      })
+      .catch(() => undefined);
+  });
+
   /** The body of a piece: the player's PET on a disc of the seat's colour, or a school thing when there is no PET. */
   const dress = (piece: Piece, id: string, pet: StagePet | null) => {
     const color = SEAT_COLORS[piece.seat % SEAT_COLORS.length];
@@ -310,8 +352,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     piece.body.add(part(new CylinderGeometry(0.24, 0.27, 0.05, 16), lambert(color), 0, 0.025), art);
     if (!PET_MODELS[pet.species]?.includes(pet.stage)) return undefined;
     // The loader is fetched only for a PET that has a model; when anything fails the 2D art stays.
-    void Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/libs/meshopt_decoder.module.js")])
-      .then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(petFile("pets3d", pet, "idle.glb")))
+    void loadGlb(petFile("pets3d", pet, "idle.glb"))
       .then((gltf) => {
         if (!mine()) return free(gltf.scene);
         const box = new Box3().setFromObject(gltf.scene);
@@ -388,8 +429,10 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     });
   };
 
-  const setView = ({ tokens, plots, active }: StageView) => {
+  const setView = (view: StageView) => {
     if (dead) return;
+    shown = view;
+    const { tokens, plots, active } = view;
     const present = new Set(tokens.map(({ id }) => id));
     for (const [id, piece] of pieces) {
       if (present.has(id)) continue;
@@ -434,7 +477,9 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     for (const [key, { seat, level }] of Object.entries(plots)) {
       const tile = Number(key);
       if (houses.has(tile)) continue;
-      const group = building(SEAT_COLORS[seat % SEAT_COLORS.length], level);
+      const color = SEAT_COLORS[seat % SEAT_COLORS.length];
+      const model = models[Math.min(level, models.length) - 1];
+      const group = model ? fitted(tinted(model, tint(color, 0.1)), ...BUILDING_SIZES[Math.min(level, models.length) - 1]) : building(color, level);
       group.position.copy(houseSpot(tile));
       scene.add(group);
       houses.set(tile, { seat, level, group });
@@ -477,6 +522,8 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       observer.disconnect();
       moves.clear();
       free(scene);
+      for (const model of models) if (model) free(model);
+      dull();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

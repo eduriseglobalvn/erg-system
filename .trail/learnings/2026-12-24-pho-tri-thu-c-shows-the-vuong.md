@@ -17,7 +17,10 @@ touches:
   - src/features/games/town/engine/start-town.ts
   - src/features/games/town/engine/town-board.ts
   - src/features/games/town/engine/town-draw.ts
+  - src/features/games/town/engine/town-stage-3d.ts
 ---
+
+The school and the three building levels of the 3D board are ready-made GLB models in public/games/town (made with Tripo, 0.67 MB in all, meshopt), loaded by townModel() in town-models.ts. They arrive with the front along +x, so town-stage-3d.ts turns them -90 degrees about y. A building on a plot is a tinted() clone that shares the model's geometry and textures, so free() disposes only its materials (userData.shared); disposing more would blank every other building. The coded shapes (school(), building()) stay because they show until the file arrives and when it fails. Gloss comes from one PMREM RoomEnvironment made at start (shine()), not from post-processing or shadows, because the board must keep drawing on demand on 4 GB school computers.
 
 ## Decided
 - The project owner rejected the first version on 24 Dec 2026 (everybody rolled at once, "no turns, boring"). The game is turn-based at tables of 3-4 and the client decides nothing: it reads the `town` message (the table) and sends wishes (`town.roll`, `town.go`, `town.answer`, `town.bid`, `town.upgrade`, `town.fly`, `town.shield`, `town.pet`).
