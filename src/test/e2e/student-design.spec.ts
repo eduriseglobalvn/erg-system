@@ -176,11 +176,18 @@ mobileTest("H12m", "Hop thu chat", async (page) => {
   await page.getByRole("button", { name: THREAD_ROW }).click();
   await expect(page.getByText("Phương trình bậc nhất · Câu 7")).toBeVisible();
 });
+// The feed shows each thread as a post; long threads keep their comments behind "N bình luận".
+const openThreadComments = async (page: Page) => {
+  const post = page.getByRole("article").filter({ hasText: "Ôn tập chương 2" });
+  const pick = page.getByText("Giáo viên chọn là lời giải hay");
+  await expect(post).toBeVisible();
+  if (!(await pick.isVisible())) await post.getByRole("button", { name: /bình luận$/ }).click();
+  await expect(pick).toBeVisible();
+};
 test("H13 Thao luan (web)", async ({ page }) => {
   await openStudent(page, web("H13"));
   await page.getByRole("button", { name: "Thảo luận" }).first().click();
-  await page.getByRole("button", { name: /Ôn tập chương 2/ }).click();
-  await expect(page.getByText("Giáo viên chọn là lời giải hay")).toBeVisible();
+  await openThreadComments(page);
   await compare(page, "H13");
 });
 // The phone reaches the discussion from the overview card (the dock has no discussion tab).
@@ -188,8 +195,7 @@ const openDiscussion = async (page: Page) => { await dock(page, "Tổng quan"); 
 mobileTest("H13m", "Thao luan", openDiscussion);
 mobileTest("H13m2", "Thao luan chu de", async (page) => {
   await openDiscussion(page);
-  await page.getByRole("button", { name: /Ôn tập chương 2/ }).click();
-  await expect(page.getByText("Chủ đề")).toBeVisible();
+  await openThreadComments(page);
 });
 
 // Rank pages on the phone: dock "Rank" -> "Đổi khung".
