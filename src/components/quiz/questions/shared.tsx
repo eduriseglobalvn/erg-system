@@ -136,8 +136,10 @@ export function InlineChoiceSelect({
   const { t } = useI18n();
   const selectedValue = value.inlineSelections?.[blank.id] ?? "";
   const isAnswered = Boolean(selectedValue);
-  const isCorrect = reviewMode && isAnswered && selectedValue === correctValue;
-  const isWrong = reviewMode && isAnswered && selectedValue !== correctValue;
+  // No answer key (a test still held): the pick stays plain instead of reading as wrong.
+  const review = reviewMode && Boolean(correctValue);
+  const isCorrect = review && isAnswered && selectedValue === correctValue;
+  const isWrong = review && isAnswered && selectedValue !== correctValue;
   const state = isCorrect ? "correct" : isWrong ? "wrong" : isAnswered ? "filled" : "empty";
 
   return (
@@ -223,6 +225,8 @@ export function InlineChoiceSegment({
 }) {
   const { t } = useI18n();
   const selectedValue = value.inlineSelections?.[blank.id] ?? "";
+  // No answer key (a test still held): the pick stays plain instead of reading as wrong.
+  const review = reviewMode && Boolean(correctValue);
 
   return (
     <Box
@@ -232,8 +236,8 @@ export function InlineChoiceSegment({
     >
       {segmentOrder(blank.options).map((option, index) => {
         const checked = selectedValue === option;
-        const isRight = reviewMode && option === correctValue;
-        const isWrongPick = reviewMode && checked && option !== correctValue;
+        const isRight = review && option === correctValue;
+        const isWrongPick = review && checked && option !== correctValue;
         // While answering, "yes" (or the first option) reads green and "no" (or the second) red, like the design's Đúng / Sai.
         const pickedColor = option === "no" || (option !== "yes" && index > 0) ? "error.main" : "success.main";
         return (
@@ -250,8 +254,9 @@ export function InlineChoiceSegment({
               border: "1.5px solid",
               borderColor: isWrongPick ? "error.main" : isRight ? "success.main" : "transparent",
               borderRadius: `${tokens.radius.sm}px`,
-              boxShadow: checked && !reviewMode ? tokens.shadow.xs : "none",
-              color: reviewMode ? (isWrongPick ? "error.dark" : isRight ? "success.dark" : "text.secondary") : checked ? pickedColor : "text.secondary",
+              boxShadow: checked && !review ? tokens.shadow.xs : "none",
+              // Read back without a key, the pick is plain text: the green/red of answering would read as a verdict.
+              color: review ? (isWrongPick ? "error.dark" : isRight ? "success.dark" : "text.secondary") : checked ? (reviewMode ? "text.primary" : pickedColor) : "text.secondary",
               flex: 1,
               height: 36,
               minWidth: 0,

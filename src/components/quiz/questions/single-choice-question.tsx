@@ -5,6 +5,7 @@ import { qp } from "@/components/quiz/player-fluid-size";
 import { ChoiceOption, choiceReviewTag } from "@/components/quiz/questions/choice-option";
 import { flushAnswerRegionSx, QuestionContentImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
+import { hasAnswerKey } from "@/domain/quiz/quiz";
 import type { Question } from "@/domain/quiz/types";
 
 export function SingleChoiceQuestion({
@@ -16,6 +17,8 @@ export function SingleChoiceQuestion({
 }: QuestionComponentProps) {
   const selectedId = value.choiceId;
   const choices = question.choices ?? [];
+  // No answer key (a test still held): the pick stays plain instead of reading as wrong.
+  const keyed = hasAnswerKey(question);
 
   return (
     <QuestionChoiceLayout question={question}>
@@ -33,7 +36,7 @@ export function SingleChoiceQuestion({
               onClick={() => {
                 onChange({ choiceId: choice.id });
               }}
-              reviewTag={choiceReviewTag(reviewMode, selected, choice.correct)}
+              reviewTag={choiceReviewTag(reviewMode && keyed, selected, choice.correct)}
               selected={selected}
               shortcutKey={index < 9 ? String(index + 1) : undefined}
             >

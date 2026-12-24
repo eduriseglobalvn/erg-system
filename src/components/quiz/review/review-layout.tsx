@@ -27,7 +27,8 @@ export type ReviewLayoutProps = {
   meta?: string;
   onSelect: (index: number) => void;
   onBack: () => void;
-  startLocalRetry: (indices: number[]) => void;
+  /** Unset: no "Luyện lại" (a handed-in test is one attempt, even once its answer key is shown). */
+  startLocalRetry?: (indices: number[]) => void;
   /** Phone: open on the `current` question's detail instead of the grid (a question tapped on the result screen). */
   detailFirst?: boolean;
 };
@@ -62,7 +63,7 @@ export function ReviewLayout({ attempt, questions, flagged, current, elapsedSeco
   );
   const panel = <QuestionListPanel mode="review" cells={buildReviewCells(results, flagged, index)} surface={surface} onSelect={select} />;
   // The local retry grades with the answer key; a keyless package (server-graded review) has none.
-  const retryButton = retry.length > 0 && canGradeLocally(questions) ? (
+  const retryButton = retry.length > 0 && startLocalRetry && canGradeLocally(questions) ? (
     <ErgButton fullWidth startIcon={phone ? undefined : <ReplayRounded />} sx={{ mt: phone ? 0 : "auto" }} variant="contained" onClick={() => startLocalRetry(retry)}>
       {`Luyện lại ${retry.length} câu`}
     </ErgButton>

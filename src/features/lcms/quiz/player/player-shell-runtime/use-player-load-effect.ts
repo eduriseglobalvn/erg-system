@@ -11,6 +11,7 @@ import {
   localQuizAttemptStore,
   prepareQuizPackageForAttempt,
   type useQuizPackageQuery,
+  withSubmittedAnswerKey,
 } from "@/features/lcms/quiz/quiz-runtime";
 import { canGradeLocally, getAllQuestions } from "@/domain/quiz/quiz";
 import type { QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
@@ -134,8 +135,9 @@ export function usePlayerLoadEffect({
         const submission = (!reusableSession || (keyless && reusableSession.status === "submitted")) && reviewAssignmentId
           ? await getLatestSubmittedAttempt(reviewAssignmentId, runtimePortal).catch(() => null)
           : null;
+        // In memory only, like the review session: the key of a finished test never reaches the cached package.
         const reviewPackage = submission
-          ? prepareQuizPackageForAttempt(quizPackage, submission.attemptId)
+          ? withSubmittedAnswerKey(prepareQuizPackageForAttempt(quizPackage, submission.attemptId), submission)
           : null;
         const serverAttempt = submission && reviewPackage ? buildAttemptFromLatestSubmitted(reviewPackage, submission) : null;
         const session = submission && reviewPackage && serverAttempt
