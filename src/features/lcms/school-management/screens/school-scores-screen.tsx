@@ -12,7 +12,8 @@ export default function SchoolScoresScreen() {
   const { selectedSchool } = useSchoolManagementContext();
   const [classId, setClassId] = useState("");
   if (!selectedSchool) return null;
-  const selected = selectedSchool.classes.some((item) => item.id === classId) ? classId : "";
+  // The first class opens by default, so the page is never an empty prompt; also after the school changes.
+  const selected = selectedSchool.classes.some((item) => item.id === classId) ? classId : selectedSchool.classes[0]?.id ?? "";
   return (
     <SchoolPageShell title="Bảng điểm lớp" description="Điểm các bài học sinh đã nộp, theo chủ đề hoặc từng lượt làm.">
       <Stack spacing={2}>

@@ -1,10 +1,11 @@
 fragment ElearningChatMessageFields on ChatMessage {
-  id conversationId senderId body attachmentIds attachments { id url width height } link heartCount heartedByMe createdAt
+  id conversationId senderId body attachmentIds attachments { id url width height } link createdAt
+  reactions { emoji count } myReaction
 }
 
 fragment ElearningChatConversationFields on ChatConversation {
   id kind title participants { userId displayName role lastReadMessageId } lastMessage { ...ElearningChatMessageFields }
-  unreadCount supportStatus assigneeUserId readOnly lastMessageAt
+  unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId
 }
 
 fragment ElearningChatReportFields on ChatReport {
@@ -67,8 +68,16 @@ mutation ElearningChatMarkRead($input: ChatMarkReadInput!) {
   chatMarkRead(input: $input)
 }
 
-mutation ElearningChatSetHeart($input: ChatSetHeartInput!) {
-  chatSetHeart(input: $input) { ...ElearningChatMessageFields }
+mutation ElearningChatReact($input: ChatReactInput!) {
+  chatReact(input: $input) { ...ElearningChatMessageFields }
+}
+
+mutation ElearningChatCreateGroup($input: ChatCreateGroupInput!) {
+  chatCreateGroup(input: $input) { ...ElearningChatConversationFields }
+}
+
+mutation ElearningChatUpdateGroup($input: ChatUpdateGroupInput!) {
+  chatUpdateGroup(input: $input) { ...ElearningChatConversationFields }
 }
 
 mutation ElearningChatReportMessage($input: ChatReportInput!) {

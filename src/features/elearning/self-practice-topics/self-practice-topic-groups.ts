@@ -35,3 +35,9 @@ export function groupSelfPracticeTopics(topics: readonly SelfPracticeTopic[]): S
 export function visibleCount(topics: readonly SelfPracticeTopic[]) {
   return topics.filter((topic) => topic.visible).length;
 }
+
+/** Topics whose name contains the search text; an empty search keeps them all. */
+export function filterSelfPracticeTopics(topics: readonly SelfPracticeTopic[], search: string) {
+  const needle = search.trim().toLocaleLowerCase("vi");
+  return needle ? topics.filter((topic) => (topic.topicName ?? "").toLocaleLowerCase("vi").includes(needle)) : topics;
+}

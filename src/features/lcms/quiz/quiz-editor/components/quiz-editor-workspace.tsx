@@ -42,6 +42,7 @@ export function QuizEditorWorkspace({
   themePanelRequested,
   onThemePanelHandled,
   onCreateQuizFromBank,
+  onBack,
 }: {
   activeLeaf: DashboardLeaf;
   quizId?: string | null;
@@ -53,6 +54,8 @@ export function QuizEditorWorkspace({
   onThemePanelHandled?: () => void;
   /** "Tạo gói bài tập" from the checked questions. */
   onCreateQuizFromBank?: (questions: QuestionBankQuestion[], options?: CreateQuizFromBankOptions) => void;
+  /** Back to the "Bài tập" list this editor was opened from. */
+  onBack?: () => void;
 }) {
   void activeLeaf;
   const { t } = useI18n();
@@ -169,12 +172,19 @@ export function QuizEditorWorkspace({
   // A new question is always Một đáp án; its type changes in the editor.
   const addBlankQuestion = (afterSlideId?: string | null) => addQuestion("multiple-choice", afterSlideId);
   const trackAdded = useDiscardUntouchedQuestion({ groups, selectedSlideId: selectedSlide?.id ?? null, editorOpen: questionEditorOpen, removeSlides: editorState.removeSlides });
+  const title = list.topicLabel ?? "Tất cả câu hỏi";
+  // "Tất cả" lists every topic's questions, but only the open exercise can be published.
+  const viewAllReason = !standalone && scope.selectedTopicId === "all" && list.rows.length > 0 && !questionManagerSlides.length
+    ? "Chọn một chủ đề ở bên trái để xuất bản bài tập của chủ đề đó."
+    : null;
   const syncChip = <QuizEditorSyncChip onRetry={() => void sync.flushNow()} persistent={sync.persistent} status={sync.status} />;
 
   return (
     <Box sx={{ display: "flex", flex: 1, flexDirection: "column", height: "100%", maxHeight: "100%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
-      <Box component="h1" sx={visuallyHidden}>{list.topicLabel ?? "Ngân hàng câu hỏi"}</Box>
+      {onBack ? null : <Box component="h1" sx={visuallyHidden}>{title}</Box>}
       <QuizListTitlebar
+        title={title}
+        onBack={onBack}
         courseOptions={scope.courseOptions}
         selectedCourseId={scope.selectedCourse.id}
         levelOptions={scope.levelOptions}
@@ -189,7 +199,7 @@ export function QuizEditorWorkspace({
         themeRequested={themePanelRequested}
         onThemeRequestHandled={onThemePanelHandled}
         onPublish={() => void handlePublish()}
-        publishBlockedReason={sync.ready ? publishBlockedReason : loadFailed ? "Chưa mở được bản nháp" : "Đang mở bản nháp"}
+        publishBlockedReason={sync.ready ? (viewAllReason ?? publishBlockedReason) : loadFailed ? "Chưa mở được bản nháp" : "Đang mở bản nháp"}
         publishReadinessOnly={sync.ready && publishReadinessOnly}
         notReady={notReady}
         onOpenQuestion={openQuestion}

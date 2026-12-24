@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 import { clearTeacherSessionSnapshot, TEACHER_LOCAL_SESSION_KEY } from "@/platform/auth/api/auth-token-storage";
-import { refreshStoredAuthSession, withRefreshLock } from "./refresh";
+import { getRequestAccessToken, refreshStoredAuthSession, withRefreshLock } from "./refresh";
 
 afterEach(() => {
   clearTeacherSessionSnapshot();
@@ -58,5 +58,49 @@ test("a late 401 for a token this tab already replaced reuses the newer token in
   vi.stubGlobal("fetch", fetchMock);
 
   await expect(refreshStoredAuthSession("lcms", "older")).resolves.toBe("newer");
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+/** This tab holds `accessToken` from its own rotation ("refresh-1"); the remembered copy shared by all tabs holds `sharedRefreshToken`. */
+function storeTabSession(accessToken: string, sharedRefreshToken: string) {
+  const session = { accountId: "author-1", loggedInAt: new Date().toISOString(), portal: "lcms", portals: ["lcms"], rememberMe: true };
+  window.sessionStorage.setItem("erg-learning.session.temp.lcms", JSON.stringify({ ...session, accessToken, refreshToken: "refresh-1" }));
+  window.localStorage.setItem(TEACHER_LOCAL_SESSION_KEY, JSON.stringify({ ...session, refreshToken: sharedRefreshToken }));
+}
+
+function refreshedWith(fetchMock: ReturnType<typeof vi.fn>) {
+  return fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)).refreshToken);
+}
+
+test("#410: a tab whose token another tab's rotation ended rotates before the request instead of sending the dead token", async () => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  storeTabSession("mine", "refresh-from-other-tab");
+  const fetchMock = vi.fn(async () => refreshResponse());
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(getRequestAccessToken("lcms", "/api/v1/rbac/catalog")).resolves.toBe("fresh");
+  expect(refreshedWith(fetchMock)).toEqual(["refresh-from-other-tab"]);
+  // Now this tab's token is the session's current one again: the next request does not rotate.
+  await expect(getRequestAccessToken("lcms", "/api/v1/admin/users")).resolves.toBe("fresh");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("#410: a late 401 does not retry with a newer token of this tab that another tab's rotation has ended", async () => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  storeTabSession("newer-but-dead", "refresh-from-other-tab");
+  const fetchMock = vi.fn(async () => refreshResponse());
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(refreshStoredAuthSession("lcms", "older")).resolves.toBe("fresh");
+  expect(refreshedWith(fetchMock)).toEqual(["refresh-from-other-tab"]);
+});
+
+test("a tab alone with its sign-in keeps its token: nothing rotates before the request", async () => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  storeTabSession("mine", "refresh-1");
+  const fetchMock = vi.fn(async () => refreshResponse());
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(getRequestAccessToken("lcms", "/api/v1/rbac/catalog")).resolves.toBe("mine");
   expect(fetchMock).not.toHaveBeenCalled();
 });

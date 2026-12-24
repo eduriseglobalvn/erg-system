@@ -64,6 +64,8 @@ interface ErgPortalLayoutProps {
   portalInfo?: PortalInfo;
   notificationCount?: number;
   mobileDock?: PortalMobileDock;
+  /** From tablet up, Ctrl/⌘+K and the "Tìm kiếm" boxes open this sheet; without it they do nothing. */
+  searchSheet?: PortalMobileDock["renderSheet"];
 }
 
 export default function ErgPortalLayout({
@@ -76,6 +78,7 @@ export default function ErgPortalLayout({
   portalInfo,
   notificationCount,
   mobileDock,
+  searchSheet,
 }: ErgPortalLayoutProps) {
   const navigate = useNavigate();
   const isCompact = useMediaQuery("(max-width:1279px)");
@@ -84,6 +87,19 @@ export default function ErgPortalLayout({
   const [allOpen, setAllOpen] = useState(false);
   // Leaving phone width closes the sheet (adjusting state while rendering, not in an effect).
   if (!isPhone && allOpen) setAllOpen(false);
+  const hasSearch = Boolean(searchSheet) && !dock;
+  const [searchOpen, setSearchOpen] = useState(false);
+  if (!hasSearch && searchOpen) setSearchOpen(false);
+  useEffect(() => {
+    if (!hasSearch) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hasSearch]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
@@ -225,6 +241,7 @@ export default function ErgPortalLayout({
           {dock.renderSheet({ open: allOpen, onClose: () => setAllOpen(false), onNavigate: (path) => void navigate({ href: path }) })}
         </>
       ) : null}
+      {hasSearch ? searchSheet!({ open: searchOpen, onClose: () => setSearchOpen(false), onNavigate: (path) => void navigate({ href: path }) }) : null}
     </Box>
   );
 }

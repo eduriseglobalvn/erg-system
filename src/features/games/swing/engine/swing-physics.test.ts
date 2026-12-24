@@ -71,6 +71,16 @@ describe("stepClimber", () => {
     expect(isHolding(run(falling, 0.1, { left: true, right: false }))).toBe(true);
   });
 
+  it("clicking left and right in turn climbs at a steady pace, but not when spammed", () => {
+    const climbed = (cycle: number) => {
+      let climber = start();
+      for (let t = 0; t < 5; t += STEP) climber = stepClimber(climber, { left: t % cycle < cycle / 2, right: t % cycle >= cycle / 2, jump: false, aim: { x: 500, h: climber.h + 400 } }, rock);
+      return climber.h - start().h;
+    };
+    expect(climbed(0.8)).toBeGreaterThan(800);
+    for (const spam of [0.1, 0.15, 0.2, 0.3, 0.4]) expect(climbed(spam), `a click every ${spam / 2} s`).toBeLessThan(climbed(0.8) / 2);
+  });
+
   it("slides down on wet moss", () => {
     const slid = run(start(), 1, {}, moss);
     expect(slid.left.h).toBeLessThan(1000 - 100);

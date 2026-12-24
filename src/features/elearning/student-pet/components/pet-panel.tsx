@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
@@ -10,9 +10,10 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PetEvent, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { Bar, PetGrowth, Row } from "@/features/elearning/student-pet/components/pet-growth";
 import {
-  eggArt, eggTier, LEAVE_AFTER_DAYS, MOOD_LABELS, petLine, petMood, petName, signed, speciesName,
-  STAGE_FROM, STAGE_NAMES, STAGE_SHORT, stageProgress, stageSpan, streakWeek, TIER_LABELS, viNumber,
+  eggArt, eggTier, HAND_IN_EXP_MAX, MOOD_LABELS, petLine, petMood, petName, PRACTICE_EXP_PER_DAY, signed, SLEEP_AFTER_DAYS, speciesName,
+  STAGE_FROM, STAGE_NAMES, STAGE_SHORT, streakWeek, TIER_LABELS, viNumber, WAKE_FULLNESS,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
@@ -29,20 +30,10 @@ type Props = {
   onClose: () => void;
   onDoAssignments: () => void;
   onShowCollection: () => void;
+  /** The PET wanders by itself; null before stage 2, when it cannot yet. */
+  roaming: boolean | null;
+  onToggleRoam: () => void;
 };
-
-const Bar = ({ value, label, color = "primary.main" }: { value: number; label: string; color?: string }) => (
-  <Box role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} sx={{ height: 8, bgcolor: "divider", borderRadius: tokens.radius.chip, overflow: "hidden" }}>
-    <Box sx={{ width: `${Math.max(0, Math.min(100, value))}%`, height: "100%", bgcolor: color, borderRadius: tokens.radius.chip }} />
-  </Box>
-);
-
-const Row = ({ left, right, strong = false }: { left: ReactNode; right: ReactNode; strong?: boolean }) => (
-  <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", typography: "body2" }}>
-    <Box component="span" sx={{ color: "text.secondary", minWidth: 0 }}>{left}</Box>
-    <Box component="span" sx={{ flex: "none", fontWeight: strong ? tokens.type.label.fontWeight : undefined }}>{right}</Box>
-  </Stack>
-);
 
 const Caption = ({ children }: { children: string }) => <Typography sx={{ ...tokens.type.label, color: "text.secondary", textTransform: "uppercase" }}>{children}</Typography>;
 
@@ -51,33 +42,37 @@ function eventText(e: PetEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
   if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25%"];
   if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, "Chuỗi"];
+  if (e.kind === "GIFT") return [`${day} · Quà mừng bạn quay lại`, "+1 trứng"];
   if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "Trứng mới"];
   if (e.kind === "PRACFIX") return [`${day} · Bù trứng Tự ôn`, signed(e.warmthDelta, " câu đúng")];
-  if (e.kind === "PRACTICE") return [`${day} · Tự ôn`, `${signed(e.warmthDelta)} câu đúng`];
+  if (e.kind === "PRACTICE") return [`${day} · Tự ôn`, e.growthDelta !== 0 ? signed(e.growthDelta, " EXP") : `${signed(e.warmthDelta)} câu đúng`];
   const what = `${day} · ${e.assignmentTitle ?? "Bài tập"}${e.kind === "MISSED" ? " · bỏ bài" : ""}`;
   if (e.warmthDelta !== 0) return [what, `${signed(e.warmthDelta)} câu đúng`];
   if (e.growthDelta !== 0) return [what, signed(e.growthDelta, " EXP")];
   return [what, e.kind === "MISSED" ? "Không trừ" : "0 câu đúng"];
 }
 
-/** Board 05: one card a day while fullness sits at 0%, before the PET leaves on day 3. */
+/** One card a day while fullness sits at 0%; from day 3 the PET sleeps until the next hand-in (owner 24/12/2026: it no longer leaves). */
 function HungerWarning({ pet, onDoAssignments }: { pet: StudentPet; onDoAssignments: () => void }) {
   const name = petName(pet);
-  const left = LEAVE_AFTER_DAYS - pet.hungryDays;
+  const asleep = pet.hungryDays >= SLEEP_AFTER_DAYS;
+  const today = formatDateVi(new Date()).slice(0, 5);
   return (
     <Stack spacing={1} role="alert" sx={{ p: 1.5, borderRadius: `${tokens.radius.card}px`, bgcolor: tokens.statusTint.warning.bg, color: tokens.statusTint.warning.color }}>
-      <Typography sx={tokens.type.label}>{name} đói {pet.hungryDays} ngày rồi, còn {left} ngày</Typography>
+      <Typography sx={tokens.type.label}>{asleep ? `${name} đang ngủ đông` : `${name} đói ${pet.hungryDays} ngày rồi, còn ${SLEEP_AFTER_DAYS - pet.hungryDays} ngày nữa là ngủ đông`}</Typography>
       <Typography variant="body2">
-        {pet.seeds > 0
-          ? `No bụng 0%. Cho ${name} ăn 1 hạt ngay hôm nay ${formatDateVi(new Date()).slice(0, 5)}.`
-          : `No bụng 0%, bạn hết hạt. Nộp 1 bài đúng hạn để có hạt rồi cho ${name} ăn trong hôm nay ${formatDateVi(new Date()).slice(0, 5)}.`}
+        {asleep
+          ? `${name} không mất đi đâu cả. Nộp 1 bài là ${name} thức dậy, no bụng về ${WAKE_FULLNESS}%. Trong lúc ngủ không có thưởng XP.`
+          : pet.seeds > 0
+            ? `No bụng 0%. Cho ${name} ăn 1 hạt ngay hôm nay ${today}.`
+            : `No bụng 0%, bạn hết hạt. Nộp 1 bài đúng hạn để có hạt rồi cho ${name} ăn trong hôm nay ${today}.`}
       </Typography>
       <Stack direction="row" spacing={0.5}>
-        {Array.from({ length: LEAVE_AFTER_DAYS }, (_, i) => (
+        {Array.from({ length: SLEEP_AFTER_DAYS }, (_, i) => (
           <Box key={i} sx={{ flex: 1, height: 6, borderRadius: tokens.radius.chip, bgcolor: i < pet.hungryDays ? tokens.statusTint.warning.dot : "divider" }} />
         ))}
       </Stack>
-      {pet.seeds > 0 ? null : <Button variant="outlined" color="inherit" size="small" onClick={onDoAssignments} sx={{ alignSelf: "flex-start" }}>Làm bài ngay</Button>}
+      {pet.seeds > 0 && !asleep ? null : <Button variant="outlined" color="inherit" size="small" onClick={onDoAssignments} sx={{ alignSelf: "flex-start" }}>Làm bài ngay</Button>}
     </Stack>
   );
 }
@@ -100,37 +95,37 @@ function EggBody({ pet }: { pet: StudentPet }) {
       <Stack spacing={0.75}>
         <Caption>Câu làm đúng làm trứng ấm lên</Caption>
         <Row left="Mỗi câu đúng trong bài tập (lần nộp đầu)" right="+1" />
-        <Row left="Mỗi câu đúng khi tự ôn (lần làm đầu)" right="+1" />
+        <Row left="Mỗi câu đúng khi tự ôn (làm lại trong tuần chỉ tính phần hơn)" right="+1" />
         <Row left="Bỏ bài hoặc làm sai: không trừ" right="0" />
       </Stack>
     </>
   );
 }
 
-function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onFeed">) {
-  const span = stageSpan(pet);
+function CareBody({ pet, feeding, wallet, onFeed, onShowCollection }: Pick<Props, "pet" | "feeding" | "wallet" | "onFeed" | "onShowCollection">) {
   const name = petName(pet);
-  const incubating = pet.eggs.find((egg) => egg.incubating);
+  // A full egg waiting to be opened comes before the one being filled.
+  const incubating = pet.eggs.find((egg) => egg.warmth >= egg.need) ?? pet.eggs.find((egg) => egg.incubating);
   return (
     <>
       {incubating ? (
         <Stack spacing={0.75}>
-          <Row left={`Đang ấp trứng ${TIER_LABELS[eggTier(incubating.rarity)]}`} right={incubating.warmth >= incubating.need ? "Đủ câu, mở ở Cửa hàng" : `${incubating.warmth} / ${incubating.need} câu đúng`} strong />
+          <Row left={`Trứng ${TIER_LABELS[eggTier(incubating.rarity)]}`} right={incubating.warmth >= incubating.need ? (pet.restingPet ? "Đủ câu, chờ ô nuôi trống" : "Đủ câu, mở ở Cửa hàng") : `${incubating.warmth} / ${incubating.need} câu đúng`} strong />
           <Bar value={(incubating.warmth / incubating.need) * 100} label="Độ ấm của trứng đang ấp" />
         </Stack>
       ) : null}
       <Stack spacing={0.75}>
-        <Row left={span ? `Lớn lên thành ${STAGE_NAMES[pet.stage]}` : "Đã lớn tối đa"} right={span ? `${viNumber(span.done)} / ${viNumber(span.total)} EXP` : `${viNumber(pet.growth)} EXP`} strong />
-        <Bar value={stageProgress(pet)} label="Tiến độ lớn lên" />
-        <Stack direction="row" spacing={0.5}>
+        <PetGrowth pet={pet} worn={wallet?.worn} />
+        <ButtonBase aria-label="Xem hình 6 cấp lớn lên" onClick={onShowCollection} sx={{ display: "flex", gap: 0.5, borderRadius: `${tokens.radius.control}px` }}>
           {STAGE_SHORT.map((label, i) => (
             <Stack key={label} sx={{ flex: 1, alignItems: "center", py: 0.5, borderRadius: `${tokens.radius.control}px`, bgcolor: i + 1 === pet.stage ? tokens.color.primarySofter : "transparent", color: i + 1 <= pet.stage ? "text.primary" : "text.secondary" }}>
               <Typography sx={tokens.type.smallStrong}>{label}</Typography>
               <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{viNumber(STAGE_FROM[i])}</Typography>
             </Stack>
           ))}
-        </Stack>
-        <Row left="Mỗi bài nộp (lần đầu): điểm hệ 10 × 2" right="tối đa +20" />
+        </ButtonBase>
+        <Row left="Mỗi bài nộp (lần đầu): điểm hệ 10 × 2" right={`tối đa +${HAND_IN_EXP_MAX}`} />
+        <Row left="Tự ôn: mỗi câu đúng +1" right={`tối đa +${PRACTICE_EXP_PER_DAY} mỗi ngày`} />
         <Row left="Cho ăn không cộng EXP" right="0" />
       </Stack>
       <Stack spacing={0.75}>
@@ -138,7 +133,7 @@ function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onF
         <Bar value={pet.fullness} label="No bụng" color={pet.fullness < 30 ? tokens.statusTint.warning.dot : "primary.main"} />
         <Row left="Mỗi ngày còn bài chưa nộp" right="−20%" />
         <Row left="Cho ăn 1 hạt" right="+25%" />
-        <Row left={`Đói 0% suốt 3 ngày: ${name} rời đi, bạn nhận trứng mới`} right="mất PET" />
+        <Row left={`Đói 0% suốt ${SLEEP_AFTER_DAYS} ngày: ${name} ngủ đông, nộp 1 bài là thức`} right="không mất PET" />
       </Stack>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
         <Typography variant="body2" sx={{ flex: 1 }}>Bạn có <b>{pet.seeds} hạt</b>. Mỗi bài nộp đúng hạn tặng 1 đến 3 hạt.</Typography>
@@ -149,7 +144,7 @@ function CareBody({ pet, feeding, onFeed }: Pick<Props, "pet" | "feeding" | "onF
 }
 
 /** Egg panel before the hatch (board 01), care panel after it (board 02). */
-export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onHideToday, onClose, onDoAssignments, onShowCollection }: Props) {
+export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onHideToday, onClose, onDoAssignments, onShowCollection, roaming, onToggleRoam }: Props) {
   const mood = petMood(pet);
   const recent = pet.recent.slice(0, 3);
   return (
@@ -185,7 +180,7 @@ export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onH
         </Stack>
       </Stack>
 
-      {pet.hatched ? <CareBody pet={pet} feeding={feeding} onFeed={onFeed} /> : <EggBody pet={pet} />}
+      {pet.hatched ? <CareBody pet={pet} feeding={feeding} wallet={wallet} onFeed={onFeed} onShowCollection={onShowCollection} /> : <EggBody pet={pet} />}
 
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
         <Typography variant="body2" sx={{ flex: 1 }}>
@@ -194,14 +189,20 @@ export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onH
         <Button variant="outlined" size="small" onClick={onShowShop}>Cửa hàng</Button>
       </Stack>
 
-      {!pet.hatched && recent.length ? (
+      {recent.length ? (
         <Stack spacing={0.75}>
           <Caption>Gần đây</Caption>
           {recent.map((e) => { const [l, r] = eventText(e); return <Row key={e.id} left={l} right={r} strong />; })}
         </Stack>
       ) : null}
 
-      {pet.hatched ? null : (
+      {roaming === null ? (pet.hatched ? <Typography variant="body2" color="text.secondary">Lên cấp 2, PET sẽ tự chạy nhảy quanh màn hình.</Typography> : null) : (
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+          <Typography variant="body2" sx={{ flex: 1 }}>{roaming ? "PET đang tự đi dạo quanh màn hình." : "PET đang đứng yên một chỗ."}</Typography>
+          <Button variant="text" size="small" aria-pressed={roaming} onClick={onToggleRoam}>{roaming ? "Cho đứng yên" : "Cho đi dạo"}</Button>
+        </Stack>
+      )}
+      {pet.hatched ? <Button variant="outlined" onClick={onShowCollection}>Xem 6 cấp lớn lên và các loài</Button> : (
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={onShowCollection}>Xem các PET</Button>
           <ErgButton sx={{ flex: 1 }} onClick={onDoAssignments}>Làm bài để ấp trứng</ErgButton>

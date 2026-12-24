@@ -87,6 +87,9 @@ function Labeled({ children, label }: { children: ReactNode; label: string }) {
   );
 }
 
+/** A disabled first option shown while nothing is picked (`displayEmpty`), so an empty select says what to do. */
+const hint = (label: string) => ({ disabled: true, label, value: "" });
+
 /** Thanh thong tin 1 hang (board AdminCreate): grid 1.4fr 1.4fr 1fr 1fr 1.2fr, gap 12, p 12/16, the vien 14. */
 export function ScheduleInfoBar({ meta, onChange, onSchoolChange, programs, schools, templates }: Props) {
   const weeks = weeksBetween(meta.applyFrom, meta.repeatUntil);
@@ -97,9 +100,9 @@ export function ScheduleInfoBar({ meta, onChange, onSchoolChange, programs, scho
       <Labeled label="Trường">
         <ErgSelect
           onChange={(event) => onSchoolChange(event.target.value)}
-          options={schools.map((school) => ({ label: school.label, value: school.id }))}
+          options={[hint("Chọn trường"), ...schools.map((school) => ({ label: school.label, value: school.id }))]}
           size="small"
-          slotProps={{ select: { SelectDisplayProps: { "aria-label": "Trường" } as never } }}
+          slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Trường" } as never } }}
           sx={controlSx}
           value={meta.schoolId}
         />
@@ -111,9 +114,9 @@ export function ScheduleInfoBar({ meta, onChange, onSchoolChange, programs, scho
             const [subjectId, levelId] = event.target.value.split("|");
             onChange({ levelId, subjectId });
           }}
-          options={programs.map((item) => ({ label: item.label, value: `${item.subjectId}|${item.levelId}` }))}
+          options={[hint(programs.length ? "Chọn môn · chương trình" : "Chưa có chương trình"), ...programs.map((item) => ({ label: item.label, value: `${item.subjectId}|${item.levelId}` }))]}
           size="small"
-          slotProps={{ select: { SelectDisplayProps: { "aria-label": "Môn · Chương trình" } as never } }}
+          slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Môn · Chương trình" } as never } }}
           sx={controlSx}
           value={program}
         />

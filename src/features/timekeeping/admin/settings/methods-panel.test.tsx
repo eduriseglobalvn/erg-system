@@ -11,6 +11,8 @@ describe("MethodsPanel", () => {
     }
     expect(screen.getByText(/60 ngày rồi tự xoá · cần nhân sự đồng ý/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/QR|Làm thêm|\bOT\b/);
+    // The two fixed rows carry a label where the others carry a switch.
+    expect(screen.getAllByText("Luôn bật")).toHaveLength(2);
   });
 
   it("maps the switches and the condition choice to the two policy flags", () => {

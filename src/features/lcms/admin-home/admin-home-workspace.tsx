@@ -7,14 +7,19 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { useNavigate } from "@tanstack/react-router";
+import { useMemo } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { formatDateVi } from "@/domain/formatters/format-date";
+import { useHomeActivity, useHomeActivityRealtime } from "@/features/lms/home-activity/home-activity-api";
+import { activityKpis } from "@/features/lms/home-activity/home-activity-model";
+import { ActivityKpiStrip, activityStripItems } from "@/features/lms/home-activity/home-activity-panels";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import type { AdminHomeSummary, AdminHomeTask } from "./admin-home-model";
+import { wholePercent, type AdminHomeSummary, type AdminHomeTask } from "./admin-home-model";
+import { AdminHomeActivity } from "./admin-home-activity";
 import { AdminHomeSchools, panelSx } from "./admin-home-schools";
 import { useAdminHomeData } from "./use-admin-home-data";
 import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
@@ -31,12 +36,31 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
   const go = (path: string) => void navigate({ href: adminPath(path) });
   const today = new Date();
   const noelNow = useNoelPhase();
+  // One read for the whole page; null = the backend has no activity data, the page then looks as before.
+  const live = useHomeActivityRealtime(true);
+  const activity = useHomeActivity(null, live);
+  const activityItems = useMemo(() => {
+    if (!activity.data) return null;
+    const placed = kpiItems(summary)[3];
+    const kpis = activityKpis(activity.data);
+    const extra = { label: placed.label, value: String(placed.value), hint: placed.hint };
+    return {
+      strip: activityStripItems(kpis, extra),
+      // The Noel cards have their own ink: plain text hints, no coloured trend line.
+      noel: [...kpis.map((kpi) => ({ label: kpi.label, value: kpi.value, hint: kpi.trend ? `${kpi.trend.text} ${kpi.trendLabel}` : "" })), extra],
+    };
+  }, [activity.data, summary]);
+  const sparks = useMemo(
+    () => (activity.data ? new Map(activity.data.schools.map((school) => [school.schoolId, school.submissions])) : undefined),
+    [activity.data],
+  );
+  const kpiLoading = loading || activity.isPending;
 
   return (
     <Box sx={{ display: "grid", gap: 2.5, maxWidth: 1280, mx: "auto", width: "100%" }}>
       <ErgPageHeader
         description={`${WEEKDAYS[today.getDay()]}, ${formatDateVi(today)}`}
-        primaryAction={<ErgButton leadingIcon={<UploadRoundedIcon />} onClick={() => go("/schools/students")}>Nhập học sinh</ErgButton>}
+        primaryAction={<ErgButton leadingIcon={<UploadRoundedIcon />} onClick={() => go("/schools/students?import=1")}>Nhập học sinh</ErgButton>}
         secondaryActions={[
           { label: "Thêm trường", onClick: () => go("/schools/list") },
           { label: "Tạo tài khoản nhân sự", onClick: () => go("/employees") },
@@ -49,13 +73,24 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
         </Alert>
       ) : null}
       {noelNow ? <NoelScene phase={noelNow} /> : null}
-      {noelNow ? <NoelKpiStrip items={kpiItems(summary)} loading={loading} /> : <KpiStrip loading={loading} summary={summary} />}
+      {noelNow ? <NoelKpiStrip items={activityItems?.noel ?? kpiItems(summary)} loading={kpiLoading} />
+        : activityItems ? <ActivityKpiStrip items={activityItems.strip} loading={loading} />
+          : <KpiStrip loading={kpiLoading} summary={summary} />}
+      {activityItems && !loading ? (
+        <Typography color="text.secondary" sx={{ mt: -1.5 }} variant="caption">
+          {[`${summary.schoolCount} trường liên kết`, `${summary.studentCount.toLocaleString("vi-VN")} người học trong ${summary.classCount} lớp`, summary.staffCount === null ? "" : `${summary.staffCount} nhân sự`].filter(Boolean).join(" · ")}
+        </Typography>
+      ) : null}
+      {activity.isPending || activity.data ? (
+        <AdminHomeActivity all={activity.data} live={live} loading={activity.isPending} schools={summary.schools} />
+      ) : null}
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools
           loading={loading}
           onOpen={(id) => void navigate({ href: `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(id)}` })}
           onOpenAll={() => go("/schools/list")}
           rows={summary.schools}
+          sparks={sparks}
         />
         {/* Phones put the queue first (design N4); desktop keeps it in the side column. */}
         <TaskQueue loading={loading || detailsLoading} onOpen={go} tasks={summary.tasks} />
@@ -65,7 +100,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
 }
 
 function kpiItems(summary: AdminHomeSummary) {
-  const placedPercent = summary.studentCount ? Math.round((summary.placedStudents / summary.studentCount) * 100) : 0;
+  const placedPercent = wholePercent(summary.placedStudents, summary.studentCount);
   return [
     { label: "Trường liên kết", value: summary.schoolCount, hint: `${summary.activeSchoolCount} đang vận hành` },
     { label: "Người học", value: summary.studentCount, hint: `Trong ${summary.classCount} lớp` },

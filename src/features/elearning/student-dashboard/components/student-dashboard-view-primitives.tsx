@@ -31,6 +31,7 @@ import { opensLabel } from "@/features/elearning/student-dashboard/utils/assignm
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
+import { useServerNow } from "@/lib/server-clock";
 
 export function PageHeader({ description, icon, title }: { description: string; icon: ReactNode; title: string }) {
   return (
@@ -88,7 +89,7 @@ const STATUS_TONE = { submitted: "success", overdue: "error", in_progress: "info
 /** One assignment card. Only the single most urgent row passes `primary` (contained); every other action is outlined. */
 export function AssignmentListItem({ assignment, copy, primary = false, onOpenAssignment }: { assignment: StudentDashboardAssignment; copy: DashboardCopy; primary?: boolean; onOpenAssignment: (assignmentId: string) => void }) {
   const isCompleted = assignment.status === "submitted";
-  const opens = opensLabel(assignment);
+  const opens = opensLabel(assignment, useServerNow());
   const due = assignment.dueAt ? formatDateTimeVi(assignment.dueAt) : "";
   const hasScore = assignment.score !== null && assignment.maxScore !== null;
   return (

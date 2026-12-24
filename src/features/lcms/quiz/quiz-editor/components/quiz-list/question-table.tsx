@@ -113,7 +113,7 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
         <Button onClick={() => onMove?.(picked.map((row) => row.slide.id))} size="small" variant="outlined">Chuyển chủ đề</Button>
       ) : null}
       {onCreatePackage ? (
-        <Button onClick={() => onCreatePackage(picked, () => setChecked(new Set()))} size="small" variant="outlined">Tạo gói bài tập</Button>
+        <Button onClick={() => onCreatePackage(picked, () => setChecked(new Set()))} size="small" variant="outlined">Tạo bài tập từ câu đã chọn</Button>
       ) : null}
       {canDelete ? (
         <Button color="error" onClick={() => setConfirmDelete(true)} size="small" variant="outlined">Xoá</Button>

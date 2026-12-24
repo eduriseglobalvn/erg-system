@@ -18,6 +18,7 @@ import { ErgDataTableShell } from "@/components/erg-mui/erg-table";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassroomSnapshot, AssignmentRun } from "@/domain/school/classroom-types";
+import { serverNow } from "@/lib/server-clock";
 
 interface HomeworkPanelProps {
   selectedClass?: ClassroomSnapshot;
@@ -38,7 +39,7 @@ export function getRunStatus(run: AssignmentRun): RunStatus {
 }
 
 /** Scheduled for later: students cannot start it yet (the server refuses before startAt). */
-export const opensLater = (run: Pick<AssignmentRun, "startAt">, now = Date.now()) => {
+export const opensLater = (run: Pick<AssignmentRun, "startAt">, now = serverNow()) => {
   const at = run.startAt ? Date.parse(run.startAt) : Number.NaN;
   return !Number.isNaN(at) && at > now;
 };

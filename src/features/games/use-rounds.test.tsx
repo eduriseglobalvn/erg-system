@@ -2,10 +2,11 @@ import { render } from "@testing-library/react";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useRounds } from "@/features/games/climb/student/use-rounds";
+import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { useRounds } from "@/features/games/use-rounds";
 import { initialRoomViewState, type RoomViewState } from "@/features/games/room-state";
 
-type Rounds = ReturnType<typeof useRounds>;
+type Rounds = ReturnType<typeof useRounds<RoundKind>>;
 
 // As in the match: the hook lives in the parent, the child pays out and asks again from an effect of its own.
 function Child({ rounds }: { rounds: Rounds }) {
@@ -18,7 +19,7 @@ function Child({ rounds }: { rounds: Rounds }) {
 
 let hook: Rounds;
 function Parent({ state, send }: { state: RoomViewState; send: () => boolean }) {
-  const rounds = useRounds(state, send);
+  const rounds = useRounds<RoundKind>(state, send);
   useEffect(() => {
     hook = rounds;
   });

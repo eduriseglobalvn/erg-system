@@ -5,7 +5,6 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 import { StudentNoelTicket, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { nameInitials } from "@/domain/formatters/format-initials";
@@ -18,11 +17,12 @@ import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/s
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import { PageHeader, SectionCard, MetricCard, AssignmentListItem, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
+import { useServerNow } from "@/lib/server-clock";
 
 /** Desktop overview (mockup hoc-sinh-tong-quan): to-do first, border-only cards, one contained button (the most urgent row). */
 export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, profile, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsHasMore: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; priorityAssignment?: StudentDashboardAssignment; profile: StudentDashboardProfile; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
   const todo = [...openAssignments].sort((a, b) => Number(b.status === "overdue") - Number(a.status === "overdue")).slice(0, 4);
-  const [now] = useState(() => Date.now());
+  const now = useServerNow();
   // The server's average covers every assignment; the loaded page is only the fallback.
   const loadedStats = submittedStats(completedAssignments);
   const average = (loadedStats.count > 0 ? serverAverageTen(profile)?.averageTen : undefined) ?? loadedStats.averageTen;

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Question } from "@/domain/quiz/types";
@@ -41,5 +42,21 @@ describe("a game question in the homework player", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }));
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(onNext).toHaveBeenCalledTimes(3);
+  });
+
+  it("at game pace sends a one-tap answer at once and leaves a wrong one by itself", () => {
+    vi.useFakeTimers();
+    const onSubmit = vi.fn();
+    const onNext = vi.fn();
+    const props = { kind: "START" as const, copy, total: 1, question, locked: false, onSubmit, onNext, quick: true };
+    const { rerender } = render(<QuestionCard {...props} marks={[]} outcome={null} />);
+    fireEvent.keyDown(window, { key: "2" });
+    expect(onSubmit).toHaveBeenCalledWith({ choiceId: "f" });
+
+    rerender(<QuestionCard {...props} marks={[false]} outcome={{ correct: false, known: true, solution: "" }} />);
+    expect(onNext).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(onNext).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });

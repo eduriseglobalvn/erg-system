@@ -1,4 +1,4 @@
-import { getRoleMeta } from "@/platform/auth/permissions/role-display-catalog";
+import { getRoleMeta, ROLE_DISPLAY_CATALOG } from "@/platform/auth/permissions/role-display-catalog";
 import type { EmployeeStatus } from "@/features/employee-management/types/employee-management";
 
 type StatusTone = "success" | "warning" | "error" | "info" | "neutral";
@@ -37,6 +37,17 @@ const EXTRA_ROLE_LABEL: Record<string, string> = { user: "Người dùng" };
 
 export function employeeRoleLabel(roleCode: string) {
   return EXTRA_ROLE_LABEL[roleCode.toLowerCase()] ?? getRoleMeta(roleCode).label;
+}
+
+const ROLE_RANK = Object.keys(ROLE_DISPLAY_CATALOG);
+
+/** Vai trò cao nhất trước (thứ tự của catalog: Quản trị, Giám đốc, …); vai trò ngoài catalog xếp sau, giữ thứ tự cũ. */
+export function sortRolesByRank(roles: readonly string[]) {
+  const rank = (role: string) => {
+    const index = ROLE_RANK.indexOf(role.trim().toLowerCase());
+    return index < 0 ? ROLE_RANK.length : index;
+  };
+  return [...roles].sort((a, b) => rank(a) - rank(b));
 }
 
 const SCOPE_TYPE_LABEL: Record<string, string> = {

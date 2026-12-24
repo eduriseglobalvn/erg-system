@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createCliff } from "@/features/games/swing/engine/swing-map";
+import { SwingRun } from "@/features/games/swing/engine/swing-run";
 import { firstSwing, progressToSend, seedFromRoom, toProgress } from "./room-seed";
 
 describe("seedFromRoom", () => {
@@ -59,6 +61,16 @@ describe("firstSwing", () => {
   it("brings back an open hearts question with no hearts left", () => {
     const open = { no: 2, kind: "HEARTS", total: 3, marks: [], open: true };
     expect(firstSwing({ value: 30, lives: 0 }, open)).toEqual({ meters: 30, hearts: 0, round: "HEARTS" });
+  });
+
+  it("leaving during the opening questions does not skip them", () => {
+    const open = { no: 1, kind: "START", total: 3, marks: [true], open: true };
+    // The first hold hangs above the sea, so a height is reported while the questions are still open.
+    const value = Math.floor(new SwingRun(createCliff(1)).meters);
+    expect(value).toBeGreaterThan(0);
+    const back = new SwingRun(createCliff(1), firstSwing({ value, lives: 3 }, open));
+    expect(back.phase).toBe("question");
+    expect(back.round).toBe("START");
   });
 
   it("ignores a round that is already closed", () => {

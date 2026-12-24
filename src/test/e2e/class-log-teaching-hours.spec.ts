@@ -206,8 +206,10 @@ test("HR: chot thang 10 khi du giao vien xac nhan (1440)", async ({ page }) => {
     await route.fulfill({ json: sheet() });
   });
   await page.goto(`${portalHost("lcms")}/admin/employees/teaching-hours`, { timeout: 20_000, waitUntil: "domcontentloaded" });
-  // Cong tiet day mo o tab Total; bang thang 10 la tab cuoi can bam (query bi bo khi cong admin chuyen host).
-  await page.getByRole("tab", { name: "Tháng 10" }).click({ timeout: 30_000 });
+  // Cong tiet day mo o tab chi tiet; sang tab thong ke roi chon thang 10 (query bi bo khi cong admin chuyen host).
+  await page.getByRole("tab", { name: "Thống kê & xác nhận tháng" }).click({ timeout: 30_000 });
+  await page.getByRole("combobox", { name: "Tháng" }).click();
+  await page.getByRole("option", { name: "10", exact: true }).click();
 
   await expect(page.getByText("GV đã xác nhận đủ · sẵn sàng chốt")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Chốt tháng 10", exact: true }).click();

@@ -26,7 +26,7 @@ export function eventText(e: WalletEvent): [string, string] {
   return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}`, delta || "0 xu"];
 }
 
-export function ConfirmBuyDialog({ itemKey, pet, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {
+export function ConfirmBuyDialog({ itemKey, pet, model, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; model: { species: string; stage: number }; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {
   const key = itemKey ?? "";
   const price = priceOf(key);
   const food = key === FOOD.key;
@@ -35,14 +35,16 @@ export function ConfirmBuyDialog({ itemKey, pet, wallet, pending, onBuy, onClose
     <ErgDialog open={itemKey !== null} onClose={onClose} maxWidth="xs" fullWidth title={food ? "Mua thức ăn?" : `Mua ${itemName(key)}?`}
       description={food
         ? `${itemPrice(price)}: cộng ${FOOD.fullness}% no bụng cho ${petName(pet)} (đang ${pet.fullness}%). Không cộng EXP.`
-        : `${itemPrice(price)}. Mua xong còn ${after}. Đồ đã mua giữ mãi, mặc hay cởi lúc nào cũng được.`}
+        : `${itemPrice(price)}. Mua xong còn ${after}. Đồ đã mua giữ mãi, mặc hay cởi lúc nào cũng được.${pet.hatched ? "" : " Trứng nở xong PET của bạn mới mặc được."}`}
       actions={<>
         <Button variant="text" onClick={onClose}>Huỷ</Button>
         <ErgButton loading={pending} onClick={onBuy}>{food ? "Mua và cho ăn" : "Mua"}</ErgButton>
       </>}
     >
       <Stack sx={{ alignItems: "center" }}>
-        <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={120} worn={food ? wallet.worn : [key]} motion={food ? "eat" : undefined} />
+        {food
+          ? <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={120} worn={wallet.worn} motion="eat" />
+          : <PetFigure hatched species={model.species} stage={model.stage} size={120} worn={[key]} />}
       </Stack>
     </ErgDialog>
   );
@@ -88,7 +90,7 @@ export function WalletHistoryDialog({ open, accountId, wallet, onClose }: { open
         <Typography variant="body2" color="text.secondary">
           Mỗi câu đúng +2 xu. Bài đạt từ 80% +5 xu, đúng hết +10 xu. Nộp trước hạn +3 xu.
           Làm lại và Tự ôn chỉ có xu khi đúng nhiều hơn lần tốt nhất từ trước đến nay, và được 90% số xu của lần đầu.
-          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, 7 ngày +1 ngọc.
+          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, cứ mỗi 7 ngày chuỗi +1 ngọc.
         </Typography>
         {history.isError ? <Typography variant="body2" color="error">Chưa tải được toàn bộ lịch sử, đang hiện các dòng gần nhất.</Typography> : null}
         {rows.length === 0 ? <Typography variant="body2">Chưa có xu nào. Xu được tính từ bài nộp kể từ 01/09/2026.</Typography> : null}

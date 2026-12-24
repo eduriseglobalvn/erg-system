@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -62,6 +63,27 @@ describe("dedicated-server Docker delivery contract", () => {
     expect(read("deploy/docker/compose.server.yml")).toContain("ERG_PROMOTE_ONLY_EMPTY");
     expect(promotion.indexOf("ERG_PROMOTE_ONLY_EMPTY")).toBeGreaterThan(-1);
     expect(promotion.indexOf("ERG_PROMOTE_ONLY_EMPTY")).toBeLessThan(promotion.indexOf('"$SOURCE_ROOT/assets/."'));
+  });
+
+  // Outside Git Bash, `bash` on Windows is WSL.
+  it.skipIf(process.platform === "win32" && !process.env.MSYSTEM)("groups the deploy notice by kind of change, with safe HTML", () => {
+    const changes = [
+      '• PR #9: [UI][LMS] Bảng <b> & "lọc"',
+      "• PR #8: fix(pet): eggs queue",
+      "• PR #7: [Feature][Game] Leo núi",
+      "• Đổi tên nút",
+      "… và 3 PR nữa",
+    ].join("\n");
+    const script = `${/^pretty_changes\(\)[^]*?^\}/m.exec(read("deploy/docker/deploy.sh"))?.[0]}\npretty_changes o/r <<'EOF'\n${changes}\nEOF\n`;
+    const link = (n: number) => `(<a href="https://github.com/o/r/pull/${n}">#${n}</a>)`;
+    expect(execFileSync("bash", ["-s"], { input: script, encoding: "utf8" }).trim()).toBe(
+      [
+        `<b>✨ Tính năng mới</b>\n• <b>Game</b>: Leo núi ${link(7)}`,
+        `<b>🐛 Sửa lỗi</b>\n• <b>Pet</b>: Eggs queue ${link(8)}`,
+        `<b>🎨 Giao diện</b>\n• <b>LMS</b>: Bảng &lt;b&gt; &amp; "lọc" ${link(9)}`,
+        "<b>🔧 Thay đổi khác</b>\n• Đổi tên nút\n… và 3 PR nữa",
+      ].join("\n\n"),
+    );
   });
 
   it("keeps update pointers fresh while caching only hashed Vite assets as immutable", () => {

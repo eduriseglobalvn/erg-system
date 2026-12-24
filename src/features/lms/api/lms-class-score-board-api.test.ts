@@ -73,6 +73,7 @@ test("a package re-assigned to the class is a separate column per assignment", (
 
 test("scores read like the sheet: whole numbers stay whole, others keep one decimal with a comma", () => {
   expect(scoreText(68)).toBe("68");
+  expect(scoreText(1000)).toBe("1000");
   expect(scoreText(923.07)).toBe("923,1");
   expect(scoreText(null)).toBe("–");
 });

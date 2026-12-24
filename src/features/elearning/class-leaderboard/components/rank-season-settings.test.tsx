@@ -26,8 +26,9 @@ describe("RankSeasonSettings (BUG-100)", () => {
     expect(await screen.findByText("15/01/2027 · HK2")).toBeTruthy();
     expect(screen.getByText("Tuần lễ chăm chỉ · ×1,5")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Tên sự kiện"), { target: { value: "Thi đua cuối kỳ" } });
-    fireEvent.change(screen.getByLabelText("Bắt đầu"), { target: { value: "2027-01-01T08:00" } });
-    fireEvent.change(screen.getByLabelText("Kết thúc"), { target: { value: "2027-01-08T08:00" } });
+    // The pickers show dd/MM/yyyy HH:mm; their hidden input takes the whole value at once.
+    fireEvent.change(document.querySelector("input[name=startsAt]") as HTMLInputElement, { target: { value: "01/01/2027 08:00" } });
+    fireEvent.change(document.querySelector("input[name=endsAt]") as HTMLInputElement, { target: { value: "08/01/2027 08:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu sự kiện" }));
     await waitFor(() => expect(api.saveEvent).toHaveBeenCalledWith("lcms", {
       title: "Thi đua cuối kỳ", note: null, startsAt: "2027-01-01T08:00:00+07:00", endsAt: "2027-01-08T08:00:00+07:00", multiplier: 1.5,

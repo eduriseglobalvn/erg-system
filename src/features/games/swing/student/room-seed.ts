@@ -35,6 +35,8 @@ export function firstSwing(me: Pick<PlayerState, "value" | "lives"> | null, roun
     const kind = round.kind as SwingRound;
     return { meters: Math.max(0, me?.value ?? 0), hearts: kind === "HEARTS" ? 0 : me?.lives || ROUND.hearts, round: kind };
   }
+  // The first hold is already some meters up: a height alone does not mean the opening questions are done.
+  if (round?.open && round.kind === "START") return undefined;
   if (!me?.value || me.value <= 0) return undefined;
   return { meters: me.value, hearts: me.lives || ROUND.hearts };
 }

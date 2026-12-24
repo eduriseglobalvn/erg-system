@@ -1509,7 +1509,7 @@ exports[`route tree characterization (must not change during refactors) > resolv
   "/admin/notifications/compose/unknown-segment -> /_authed/_adminShell/admin/notifications/compose/$campaignId",
   "/admin/notifications/sent/unknown-segment -> /_authed/_adminShell/admin/notifications/sent/$campaignId",
   "/admin/notifications/unknown-segment -> /_authed/_adminShell/admin/notifications/$notificationId",
-  "/admin/profile -> /_authed/admin/profile",
+  "/admin/profile -> /_authed/_adminShell/admin/profile",
   "/admin/question-types -> /_authed/admin/question-types",
   "/admin/questions -> /admin/questions",
   "/admin/quiz-bank -> /admin/quiz-bank",

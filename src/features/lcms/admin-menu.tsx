@@ -3,7 +3,6 @@ import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
 import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
-import ExtensionRoundedIcon from "@mui/icons-material/ExtensionRounded";
 import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
@@ -13,7 +12,6 @@ import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import SupportAgentRoundedIcon from "@mui/icons-material/SupportAgentRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
-import { ADMIN_ENTERPRISE_CONNECTORS_PATH, ADMIN_LEARNING_STANDARDS_PATH } from "@/app/portal-route-registry";
 
 const defaultDescription =
   "Không gian Admin được tổ chức theo các nhóm vận hành, nội dung và phân quyền.";
@@ -33,8 +31,6 @@ const schoolManagementMenuItem = item({
     { label: "Người học theo khối/lớp", path: "/schools/students" },
     { label: "Giám sát đào tạo", path: "/schools/reports" },
     { label: "Bảng điểm lớp", path: "/schools/scores" },
-    { label: "Kiểm tra & câu hỏi", path: "/schools/assessments" },
-    { label: "Nhật ký hoạt động", path: "/schools/audit-log" },
   ],
 });
 
@@ -74,7 +70,8 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       }),
       item({
         id: "admin-notifications",
-        label: "Thông báo",
+        // Same name as the page title, the phone dock and the teacher menu.
+        label: "Hộp thư",
         icon: <NotificationsRoundedIcon />,
         path: "/notifications",
         description: "Hộp thư thông báo; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
@@ -133,13 +130,6 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         description: "Xem bài viết và bình luận của học viên theo lớp; ẩn hoặc xoá nội dung không phù hợp.",
       }),
       item({
-        id: "admin-support",
-        label: "Hỗ trợ",
-        icon: <SupportAgentRoundedIcon />,
-        path: "/support",
-        description: "Xử lý báo lỗi gửi cho IT và tin nhắn bị báo cáo.",
-      }),
-      item({
         id: "admin-leaderboard",
         label: "Thi đua",
         icon: <LeaderboardRoundedIcon />,
@@ -156,7 +146,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
     ],
   },
   {
-    label: "",
+    label: "Vận hành",
     items: [
       item({
         label: "Nhân sự",
@@ -191,7 +181,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
     ],
   },
   {
-    label: "",
+    label: "Hệ thống",
     items: [
       item({
         label: "Quyền & nhật ký",
@@ -202,12 +192,11 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         ],
       }),
       item({
-        label: "Tích hợp",
-        icon: <ExtensionRoundedIcon sx={{ fontSize: 24 }} />,
-        children: [
-          { label: "Chuẩn học liệu", path: ADMIN_LEARNING_STANDARDS_PATH, description: "Gói SCORM, LTI 1.3 và xAPI; trạng thái do máy chủ xác nhận." },
-          { label: "Kết nối hệ thống ngoài", path: ADMIN_ENTERPRISE_CONNECTORS_PATH, description: "Kết nối SIS, HRIS, SCIM: chạy thử, đồng bộ và thu hồi tài khoản." },
-        ],
+        id: "admin-support",
+        label: "Hỗ trợ",
+        icon: <SupportAgentRoundedIcon />,
+        path: "/support",
+        description: "Xử lý báo lỗi gửi cho IT và tin nhắn bị báo cáo.",
       }),
     ],
   },
@@ -230,7 +219,7 @@ export function withTimekeepingMenuState(groups: MenuGroup[], canAccess: (path: 
   return groups.map((group) => ({ ...group, items: group.items.flatMap(refine) }));
 }
 
-/** Shows the unread inbox count on the top-level "Thông báo" item. */
+/** Shows the unread inbox count on the top-level "Hộp thư" item. */
 export function withNotificationBadge(groups: MenuGroup[], unread = 0): MenuGroup[] {
   if (unread <= 0) return groups;
   const badge = unread > 99 ? "99+" : String(unread);
@@ -238,6 +227,7 @@ export function withNotificationBadge(groups: MenuGroup[], unread = 0): MenuGrou
 }
 
 // Báo cáo (7 màn), Tổng đài, Zalo và API key bị ẩn: backend chưa có API đọc/ghi tương ứng (KE_HOACH 7.6). Chỉ thêm lại khi có endpoint thật.
+// Ẩn tiếp (#391, route và màn vẫn còn): Tích hợp (chưa có gói/connector nào), "Kiểm tra & câu hỏi" của trường (chờ API khảo thí), "Nhật ký hoạt động" của trường (trùng "Nhật ký hệ thống").
 export const LCMS_MENU_GROUPS = ADMIN_BASE_MENU_GROUPS;
 
 export function getMenuItemDescription(menuItem: MenuItem) {

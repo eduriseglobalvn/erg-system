@@ -1,4 +1,3 @@
-import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
 import AccountTreeRoundedIcon from "@mui/icons-material/AccountTreeRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import QuizRoundedIcon from "@mui/icons-material/QuizRounded";
@@ -10,20 +9,21 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useNavigate } from "@tanstack/react-router";
 
-import { ADMIN_CONTENT_SECTIONS, type AdminContentSectionKey } from "../admin-content-route";
+import { RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { ADMIN_CONTENT_MENU_SECTIONS } from "../admin-content-route";
 
-const ICONS: Record<AdminContentSectionKey, typeof FolderRoundedIcon> = {
+type SectionKey = (typeof ADMIN_CONTENT_MENU_SECTIONS)[number]["key"];
+
+const ICONS: Record<SectionKey, typeof FolderRoundedIcon> = {
   structure: AccountTreeRoundedIcon,
   resources: FolderRoundedIcon,
   "quiz-bank": QuizRoundedIcon,
-  "quiz-editor": ArticleRoundedIcon,
 };
 
-const DESCRIPTIONS: Record<AdminContentSectionKey, string> = {
-  structure: "Quản lý môn học, module, chủ đề, phân phối chương trình và vị trí nội dung hiển thị trên LMS.",
-  resources: "Taxonomy, tài liệu, metadata và trạng thái xuất bản dùng chung cho các lớp học.",
-  "quiz-bank": "Quản lý các gói bài tập để giáo viên giao và theo dõi trong Teacher Workspace.",
-  "quiz-editor": "Soạn, nhập và quản lý câu hỏi theo chủ đề; bốc ngẫu nhiên và tạo gói bài tập.",
+const DESCRIPTIONS: Record<SectionKey, string> = {
+  structure: "Môn học, module, chủ đề, bài học và khung chương trình của từng module.",
+  resources: "Tài liệu và bài giảng dùng chung cho các lớp học.",
+  "quiz-bank": "Bài luyện tập và kiểm tra để giáo viên giao cho lớp: danh sách, thuộc tính và câu hỏi của từng bài.",
 };
 
 export function AdminContentOverview() {
@@ -36,12 +36,12 @@ export function AdminContentOverview() {
           Nội dung
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.75, maxWidth: 720 }}>
-          Một nơi cho toàn bộ học liệu và công cụ authoring của ERG. Quyền truy cập vẫn được kiểm tra ở backend.
+          Chương trình học, tài liệu và bài tập dùng chung cho mọi trường.
         </Typography>
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
-        {ADMIN_CONTENT_SECTIONS.map((section) => {
+        {ADMIN_CONTENT_MENU_SECTIONS.filter((section) => RESOURCES_ENABLED || section.key !== "resources").map((section) => {
           const Icon = ICONS[section.key];
           return (
             <Card key={section.key} variant="outlined" sx={{ borderRadius: 2, height: "100%" }}>

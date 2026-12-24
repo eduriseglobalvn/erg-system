@@ -2,8 +2,12 @@ import type { MenuItem } from "@/components/portal/ErgPortalLayout";
 import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
 import { flattenMenuItems, getMenuItemDescription } from "@/features/lcms/admin-menu";
 import { ADMIN_MENU_GROUPS } from "@/features/lcms/admin-content/admin-content-menu";
+import { adminContentPathForSection } from "@/features/lcms/admin-content/admin-content-route";
 
-export const FLAT_MENU_ITEMS = flattenMenuItems(ADMIN_MENU_GROUPS);
+/** The question editor is a step inside "Bài tập": not in the sidebar, but the shell still resolves its leaf from here. */
+const QUIZ_EDITOR_ITEM: MenuItem = { id: "quiz-editor", label: "Bài tập", path: adminContentPathForSection("quiz-editor"), variant: "quiz-editor" };
+
+export const FLAT_MENU_ITEMS = [...flattenMenuItems(ADMIN_MENU_GROUPS), QUIZ_EDITOR_ITEM];
 
 export function createClientIdempotencyKey(prefix: string) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

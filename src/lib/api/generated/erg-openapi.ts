@@ -3790,6 +3790,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/home/activity": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["homeActivity"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/quizzes/{quizId}": {
         readonly parameters: {
             readonly query?: never;
@@ -4966,6 +4982,22 @@ export interface paths {
             readonly cookie?: never;
         };
         readonly get: operations["timesheet"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/timesheet/all": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["timesheetAll"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -7148,6 +7180,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseHomeActivityResponse: {
+            readonly data?: components["schemas"]["HomeActivityResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseImportedAttemptResponse: {
             readonly data?: components["schemas"]["ImportedAttemptResponse"];
             readonly errors?: unknown;
@@ -8740,6 +8783,17 @@ export interface components {
         };
         readonly ApiResponseTimesheet: {
             readonly data?: components["schemas"]["Timesheet"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseTimesheetAll: {
+            readonly data?: components["schemas"]["TimesheetAll"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -11021,6 +11075,37 @@ export interface components {
             /** @enum {string} */
             readonly kind?: "STATE" | "COMPANY" | "COMPENSATORY";
             readonly name?: string;
+        };
+        readonly HomeActivityDay: {
+            /** Format: int32 */
+            readonly activeStudents?: number;
+            readonly date?: string;
+            /** Format: int32 */
+            readonly practice?: number;
+            /** Format: int32 */
+            readonly scoredCount?: number;
+            /** Format: double */
+            readonly scoreSum?: number;
+            /** Format: int32 */
+            readonly test?: number;
+        };
+        readonly HomeActivityHour: {
+            /** Format: double */
+            readonly average?: number;
+            /** Format: int32 */
+            readonly hour?: number;
+            /** Format: int32 */
+            readonly today?: number;
+        };
+        readonly HomeActivityResponse: {
+            readonly days?: readonly components["schemas"]["HomeActivityDay"][];
+            readonly hours?: readonly components["schemas"]["HomeActivityHour"][];
+            readonly schools?: readonly components["schemas"]["HomeActivitySchool"][];
+            readonly today?: string;
+        };
+        readonly HomeActivitySchool: {
+            readonly schoolId?: string;
+            readonly submissions?: readonly number[];
         };
         readonly ImportedAttemptResponse: {
             readonly assignmentId?: string;
@@ -13330,6 +13415,29 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
         };
+        readonly TimesheetAll: {
+            readonly period?: string;
+            readonly rows?: readonly components["schemas"]["TimesheetAllRow"][];
+            readonly schools?: readonly components["schemas"]["TimesheetSchool"][];
+        };
+        readonly TimesheetAllRow: {
+            /** Format: int32 */
+            readonly assistantPeriods?: number;
+            /** Format: int32 */
+            readonly deductMinutes?: number;
+            readonly employeeCode?: string;
+            readonly kpKc?: number;
+            /** Format: int32 */
+            readonly late?: number;
+            readonly leave?: number;
+            readonly name?: string;
+            /** Format: int32 */
+            readonly periods?: number;
+            readonly schools?: readonly components["schemas"]["TimesheetSchoolPart"][];
+            readonly team?: string;
+            readonly userId?: string;
+            readonly work?: number;
+        };
         readonly TimesheetIssues: {
             /** Format: int64 */
             readonly missingDays?: number;
@@ -13350,6 +13458,32 @@ export interface components {
             readonly periods?: number;
             readonly team?: string;
             readonly userId?: string;
+            readonly work?: number;
+        };
+        readonly TimesheetSchool: {
+            readonly name?: string;
+            /** Format: int32 */
+            readonly people?: number;
+            /** Format: date */
+            readonly reviewUntil?: string;
+            readonly schoolId?: string;
+            /** @enum {string} */
+            readonly stage?: "COLLECT" | "REVIEW" | "LOCKED";
+            /** Format: int32 */
+            readonly standardDays?: number;
+        };
+        readonly TimesheetSchoolPart: {
+            /** Format: int32 */
+            readonly assistantPeriods?: number;
+            /** Format: int32 */
+            readonly deductMinutes?: number;
+            readonly kpKc?: number;
+            /** Format: int32 */
+            readonly late?: number;
+            readonly leave?: number;
+            /** Format: int32 */
+            readonly periods?: number;
+            readonly schoolId?: string;
             readonly work?: number;
         };
         readonly TodayDashboard: {
@@ -20588,6 +20722,29 @@ export interface operations {
             };
         };
     };
+    readonly homeActivity: {
+        readonly parameters: {
+            readonly query?: {
+                readonly days?: number;
+                readonly schoolId?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseHomeActivityResponse"];
+                };
+            };
+        };
+    };
     readonly quiz: {
         readonly parameters: {
             readonly query?: never;
@@ -22685,6 +22842,30 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseTimesheet"];
+                };
+            };
+        };
+    };
+    readonly timesheetAll: {
+        readonly parameters: {
+            readonly query: {
+                readonly period: string;
+                readonly q?: string;
+                readonly team?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseTimesheetAll"];
                 };
             };
         };

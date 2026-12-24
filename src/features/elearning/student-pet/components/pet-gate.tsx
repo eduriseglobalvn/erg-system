@@ -4,18 +4,21 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Drawer from "@mui/material/Drawer";
 import Popover from "@mui/material/Popover";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { formatDateVi, inputDateToVi, todayInput } from "@/domain/formatters/format-date";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, eggArt, hideToday, isHiddenToday, leftSeen, markLeftSeen, petMood, takeReminder, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, setRoamOn, takeReminder, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
+import { usePetRoam } from "@/features/elearning/student-pet/use-pet-roam";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { accountId: string; mobile: boolean; floating: boolean; assignments: { status: string; dueAt?: string | null }[]; onDoAssignments: () => void; onOpenShop: () => void };
@@ -34,8 +37,9 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
   const [chooseDismissed, setChooseDismissed] = useState(false);
   const [collection, setCollection] = useState(false);
   const [leftClosed, setLeftClosed] = useState(false);
+  const [giftClosed, setGiftClosed] = useState(false);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
-  const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
+  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
   const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
@@ -68,10 +72,20 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
     const timer = window.setTimeout(() => setReminding(false), REMIND_MS);
     return () => window.clearTimeout(timer);
   }, [reminding]);
+  // From stage 2 a happy PET wanders by itself; not while its panel is open, it reminds or eats, or motion is reduced.
+  const box = useRef<HTMLDivElement | null>(null);
+  const [roaming, setRoaming] = useState(() => roamOn(accountId));
+  const stillMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const canRoam = Boolean(data?.hatched && data.species && data.stage >= ROAM_FROM_STAGE);
+  const [roam, clearRoam] = usePetRoam(canRoam && roaming && floating && !anchor && !reminding && !eating && !stillMotion && Boolean(data) && petMood(data!) === "happy", box, mobile ? 96 : 24);
   if (hidden || !data || data.paused) return null;
   const close = () => setAnchor(null);
   const doAssignments = () => { close(); setCollection(false); onDoAssignments(); };
   const left = data.leftPet && !leftClosed && !leftSeen(accountId, data.leftPet.at) ? data.leftPet : null;
+  // The comeback gift (a hand-in after 7 days away): told once, by its time.
+  const giftAt = data.recent.find((e) => e.kind === "GIFT")?.at;
+  const gift = giftAt && !giftClosed && !giftSeen(accountId, giftAt) ? giftAt : null;
+  const closeGift = () => { if (giftAt) markGiftSeen(accountId, giftAt); setGiftClosed(true); };
   const closeLeft = () => { if (data.leftPet) markLeftSeen(accountId, data.leftPet.at); setLeftClosed(true); };
   const panel = (
     <PetPanel
@@ -85,6 +99,8 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
       onHideToday={() => { hideToday(accountId); close(); setHidden(true); }}
       onDoAssignments={doAssignments}
       onShowCollection={() => { close(); setCollection(true); }}
+      roaming={canRoam ? roaming : null}
+      onToggleRoam={() => { setRoamOn(accountId, !roaming); setRoaming(!roaming); clearRoam(); }}
     />
   );
   const hungry = data.hatched && data.fullness < HUNGRY_BELOW;
@@ -93,7 +109,10 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
     <>
       {/* Off on the shop page: its hero already shows the PET, and on a phone the button covered a shelf card. */}
       {floating ? <Box
+        ref={box}
         {...handlers}
+        // A drag starts from where the PET roamed to.
+        onPointerDown={(e) => { if (roam) { const r = e.currentTarget.getBoundingClientRect(); place({ x: r.left, y: r.top }); clearRoam(); } handlers.onPointerDown(e); }}
         sx={{
           position: "fixed",
           zIndex: (theme) => theme.zIndex.speedDial,
@@ -103,7 +122,7 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
           gap: 0.5,
           width: SIZE,
           touchAction: "none",
-          ...(position ? { left: position.x, top: position.y } : { right: { xs: 16, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
+          ...(roam ? { left: roam.spot.x, top: roam.spot.y, transition: roam.ms ? `left ${roam.ms}ms ${tokens.motion.easing.standard}, top ${roam.ms}ms ${tokens.motion.easing.standard}` : "none" } : position ? { left: position.x, top: position.y } : { right: { xs: 16, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
         }}
       >
         {reminding && tierOf(data.species) === "S" ? (
@@ -130,11 +149,14 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
             boxShadow: tokens.shadow.float,
             cursor: "grab",
             "@keyframes petBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },
-            animation: "petBob 2.4s ease-in-out infinite",
+            "@keyframes petHop": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-10px)" } },
+            animation: roam?.moving ? "petHop .42s ease-in-out infinite" : "petBob 2.4s ease-in-out infinite",
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}
         >
-          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : reminding ? "remind" : undefined} worn={wallet.data?.worn} egg={eggArt(data)} />
+          <Box sx={{ display: "flex", transform: roam?.facing === -1 ? "scaleX(-1)" : undefined }}>
+            <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : reminding ? "remind" : roam?.moving ? "fast" : undefined} worn={wallet.data?.worn} egg={eggArt(data)} />
+          </Box>
         </ButtonBase>
         <Box
           component="span"
@@ -170,7 +192,7 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
           {panel}
         </Popover>
       )}
-      <PetCollectionDialog open={collection} warmth={warmthText(data)} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
+      <PetCollectionDialog key={data.species ?? "egg"} open={collection} warmth={warmthText(data)} mine={data.hatched && data.species ? { species: data.species, stage: data.stage, name: petName(data) } : null} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && data.hatched && !data.species ? (
         <PetChooseDialog
@@ -180,6 +202,12 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
           onClose={() => setChooseDismissed(true)}
           onChoose={(species, name) => choose.mutate({ species, name })}
         />
+      ) : null}
+      {gift && !left ? (
+        <ErgDialog open onClose={closeGift} maxWidth="xs" fullWidth title="Mừng bạn quay lại!" description="Bạn được tặng 1 trứng ngẫu nhiên vì đã nộp bài trở lại sau nhiều ngày nghỉ. Trứng nằm ở Cửa hàng, kệ Trứng."
+          actions={<ErgButton onClick={() => { closeGift(); close(); onOpenShop(); }}>Xem trứng</ErgButton>}>
+          <Box sx={{ display: "flex", justifyContent: "center" }}><PetFigure hatched={false} species={null} stage={1} size={96} /></Box>
+        </ErgDialog>
       ) : null}
       {revealed ? <PetRevealDialog pet={revealed} onClose={() => setRevealed(null)} /> : null}
     </>

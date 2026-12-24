@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { MachineView, PlayerState, ServerMessage } from "@/features/games/game-types";
+import type { PlayerState, ServerMessage } from "@/features/games/game-types";
 import { applyServerMessage, initialRoomViewState, remainingMs, selectHackScreen, selectHostScreen, type RoomViewState } from "@/features/games/room-state";
 
 const me: PlayerState = { playerId: "p1", displayName: "Minh Anh", stars: 100, coins: 0, streak: 1, rank: 1, playerCount: 2, answeredCount: 1, correctCount: 1 };
-const machine: MachineView = { banked: 0, unsaved: 100, doors: ["LOCKED", "EMPTY", "EMPTY"], holes: [], thefts: [], shieldUntil: 0, targets: [], mates: [], finale: { opensAt: 0, locks: 0, broken: 0 }, maxHoles: 3, canDecode: true, canStore: true };
 const question = { id: "q1", kind: "single_choice", title: "?", points: 1, feedback: { correct: "", incorrect: "", partial: "" }, choices: [] } as never;
 
 function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewState) {
@@ -12,27 +11,42 @@ function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewSt
 }
 
 describe("room state machine", () => {
-  it("walks lobby -> countdown -> machine -> question -> result -> machine", () => {
-    let state = run([{ type: "room.state", seq: 1, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me } }]);
+  it("walks lobby -> countdown -> question -> boxes -> hack -> next question", () => {
+    let state = run([{ type: "room.state", seq: 1, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me, passwords: ["Robot"] } }]);
     expect(selectHackScreen(state)).toBe("LOBBY");
+    expect(state.passwords).toEqual(["Robot"]);
     state = run([{ type: "room.countdown", seq: 2, data: { startsAt: 4_000, serverNow: 1_000 } }], state);
     expect(selectHackScreen(state)).toBe("COUNTDOWN");
-    state = run([{ type: "room.state", seq: 3, data: { phase: "RUNNING", serverNow: 1_000, screen: "PLAYING", me, machine } }], { ...state, connection: "open" });
-    expect(selectHackScreen(state)).toBe("MACHINE");
-    state = run([{ type: "question", seq: 4, data: { index: 0, total: 20, question, action: { kind: "DECODE", target: "" } } }], state);
+    state = run([{ type: "room.state", seq: 3, data: { phase: "RUNNING", serverNow: 1_000, screen: "QUESTION", me, question: { index: 0, total: 20, question } } }], { ...state, connection: "open" });
     expect(selectHackScreen(state)).toBe("QUESTION");
-    state = run([{ type: "answer.result", seq: 5, data: { questionId: "q1", correct: false, gained: 0, outcome: "MISSED", action: "DECODE", me, requeueAfter: 3 } }], state);
+    // A wrong answer shows its result until the student moves on.
+    state = run([{ type: "answer.result", seq: 4, data: { questionId: "q1", correct: false, me, requeueAfter: 3 } }], state);
     expect(selectHackScreen(state)).toBe("QUESTION");
-    expect(state).toMatchObject({ screen: "EXPLAIN", answerResult: { outcome: "MISSED" } });
-    expect(state.marks[0]).toBe("wrong");
-    // A right answer shows its result too, until the student moves on.
-    state = run([{ type: "question", seq: 6, data: { index: 1, total: 20, question } }], state);
+    expect(state).toMatchObject({ screen: "EXPLAIN", marks: { 0: "wrong" } });
+    state = run([{ type: "question", seq: 5, data: { index: 1, total: 20, question } }], state);
     expect(state.answerResult).toBeNull();
-    state = run([{ type: "answer.result", seq: 7, data: { questionId: "q1", correct: true, gained: 100, outcome: "LOCKED", action: "DECODE", me } }], state);
-    expect(state.screen).toBe("EXPLAIN");
-    // room.state without a machine (a host refresh) keeps the last one.
-    state = run([{ type: "room.state", seq: 8, data: { phase: "RUNNING", serverNow: 1_000, screen: "PLAYING", me } }], state);
-    expect(state.machine).toEqual(machine);
+    // A right answer goes on to the boxes.
+    state = run([{ type: "answer.result", seq: 6, data: { questionId: "q1", correct: true, me } }, { type: "loot.offer", seq: 7, data: { slots: 3 } }], state);
+    expect(selectHackScreen(state)).toBe("LOOT");
+    const slots = [{ kind: "HACK_COMMAND" as const, coins: 0 }, { kind: "EMPTY" as const, coins: 0 }, { kind: "SCRAP" as const, coins: 50 }];
+    state = run([{ type: "loot.result", seq: 8, data: { pickedSlot: 0, slots, me, hackGuess: { targetId: "p2", targetName: "Bình", coins: 400, options: ["Robot", "Cá Heo", "La Bàn"] } } }], state);
+    expect(selectHackScreen(state)).toBe("HACK_GUESS");
+    state = run([{ type: "hack.result", seq: 10, data: { correct: true, amount: 100, targetId: "p2", targetName: "Bình", me: { ...me, coins: 100 } } }], state);
+    expect(selectHackScreen(state)).toBe("LOOT_RESULT");
+    expect(state).toMatchObject({ me: { coins: 100 }, hackResult: { amount: 100 } });
+    // A box without a hack command shows what it held; the victim of a hack is told who took what.
+    state = run([{ type: "loot.result", seq: 11, data: { pickedSlot: 2, slots, me } }, { type: "hacked", seq: 12, data: { by: "Bình", amount: 25, me: { ...me, coins: 75 } } }], state);
+    expect(selectHackScreen(state)).toBe("LOOT_RESULT");
+    expect(state).toMatchObject({ hackResult: null, hacked: { by: "Bình", amount: 25 }, me: { coins: 75 } });
+    state = run([{ type: "question", seq: 13, data: { index: 2, total: 20, question } }], state);
+    expect(state.lootResult).toBeNull();
+    // With several victims the player first chooses whom to hack.
+    const hackTargets = [{ playerId: "p2", displayName: "Bình", coins: 400 }, { playerId: "p3", displayName: "Chi", coins: 300 }];
+    state = run([{ type: "loot.result", seq: 14, data: { pickedSlot: 0, slots, me, hackTargets } }], state);
+    expect(selectHackScreen(state)).toBe("HACK_TARGET");
+    state = run([{ type: "hack.aimed", seq: 15, data: { targetId: "p3", targetName: "Chi", coins: 300, options: ["Robot", "Cá Heo", "La Bàn"] } }], state);
+    expect(selectHackScreen(state)).toBe("HACK_GUESS");
+    expect(state).toMatchObject({ hackTargets: null, hackGuess: { targetName: "Chi" } });
   });
 
   it("shows the right answer only when the server sends the key", () => {

@@ -10,7 +10,8 @@ import { ProfileSidebar, profilePanelId, profileTabId } from "@/features/profile
 import { useProfilePageController } from "@/features/profile/hooks/use-profile-page-controller";
 import { adminPath, studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 
-export function ProfilePage() {
+/** `embedded`: rendered inside a workspace shell, which already gives the page its <main>, padding and way home. */
+export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const location = useLocation();
   const workspaceHomePath = location.pathname.startsWith("/admin")
     ? adminPath("/")
@@ -42,12 +43,14 @@ export function ProfilePage() {
   } = controller;
 
   return (
-    <Box component="main" sx={{ bgcolor: "background.default", color: "text.primary", minHeight: "100vh", px: { xs: 2, md: 4 }, py: { xs: 2.5, md: 4 } }}>
+    <Box component={embedded ? "div" : "main"} sx={embedded ? undefined : { bgcolor: "background.default", color: "text.primary", minHeight: "100vh", px: { xs: 2, md: 4 }, py: { xs: 2.5, md: 4 } }}>
       <Box sx={{ marginInline: "auto", maxWidth: "72rem", width: "100%" }}>
-        <Button component={Link} startIcon={<ArrowLeft fontSize="small" />} sx={{ ml: -1, mb: 1 }} to={workspaceHomePath} variant="text">
-          Về trang chủ
-        </Button>
-        <ErgPageHeader description="Quản lý thông tin cá nhân và cách bạn đăng nhập vào ERG." title="Hồ sơ và bảo mật" />
+        {embedded ? null : (
+          <Button component={Link} startIcon={<ArrowLeft fontSize="small" />} sx={{ ml: -1, mb: 1 }} to={workspaceHomePath} variant="text">
+            Về trang chủ
+          </Button>
+        )}
+        <ErgPageHeader description="Quản lý thông tin cá nhân và cách bạn đăng nhập vào ERG." title="Hồ sơ" />
 
         <Box sx={{ alignItems: "start", display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "300px minmax(0, 1fr)" } }}>
           <ProfileSidebar {...controller} />

@@ -16,7 +16,7 @@ query ElearningStudentClassLeaderboard($input: StudentClassLeaderboardInput) {
 
 query ElearningLeaderboardClasses {
   elearning {
-    leaderboardClasses { id name leaderboardEnabled grade academicYear }
+    leaderboardClasses { id name leaderboardEnabled grade academicYear schoolName }
   }
 }
 

@@ -7,11 +7,11 @@ import Typography from "@mui/material/Typography";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
-import { PET_SPECIES, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { HAND_IN_EXP_MAX, PET_SPECIES, PRACTICE_EXP_PER_DAY, speciesName, STAGE_BONUS, STAGE_FROM, STAGE_NAMES, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-/** warmth: "12/30 câu đúng" */
-type Props = { open: boolean; warmth: string; onClose: () => void; onDoAssignments: () => void };
+/** warmth: "12/30 câu đúng". mine: the hatched PET, whose species opens first with its stage marked. */
+type Props = { open: boolean; warmth: string; mine?: { species: string; stage: number; name: string } | null; onClose: () => void; onDoAssignments: () => void };
 
 const STEPS = [
   "Mỗi câu làm đúng làm trứng ấm thêm. Trứng đầu tiên cần 30 câu đúng là nở",
@@ -24,19 +24,19 @@ const grid = (columns: Record<string, string>) => ({ display: "grid", gridTempla
 const card = { alignItems: "center", textAlign: "center", p: 1, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: `${tokens.radius.card}px` } as const;
 
 /** Board 06, opened from "Xem các PET" on the egg panel: pick a species on top, see its 6 stages below. */
-export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: Props) {
-  const [species, setSpecies] = useState<string>(PET_SPECIES[0].key);
+export function PetCollectionDialog({ open, warmth, mine, onClose, onDoAssignments }: Props) {
+  const [species, setSpecies] = useState<string>(mine?.species ?? PET_SPECIES[0].key);
   return (
     <ErgDialog
       open={open}
       onClose={onClose}
       maxWidth="lg"
-      title="Trứng của bạn sẽ nở ra PET nào?"
+      title={mine ? `${mine.name} sẽ lớn lên thế nào?` : "Trứng của bạn sẽ nở ra PET nào?"}
       description="Thú đầu tiên bạn chọn trong 4 thú Sử thi, các trứng sau nở ra thú theo hệ và độ hiếm của trứng."
       actions={(
         <>
           <Button variant="text" onClick={onClose}>Đóng</Button>
-          <ErgButton onClick={onDoAssignments}>Làm bài để ấp tiếp · {warmth}</ErgButton>
+          <ErgButton onClick={onDoAssignments}>{mine ? "Làm bài để PET lớn" : `Làm bài để ấp tiếp · ${warmth}`}</ErgButton>
         </>
       )}
     >
@@ -52,8 +52,8 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
 
         <Stack spacing={1}>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
-            <Typography variant="subtitle2" component="h3">{PET_SPECIES.length} loài có thể chọn</Typography>
-            <Typography variant="body2" color="text.secondary">Bấm vào một loài để xem nó lớn lên thế nào. Loài nào cũng lớn nhanh như nhau, chỉ khác dáng.</Typography>
+            <Typography variant="subtitle2" component="h3">{PET_SPECIES.length} loài PET</Typography>
+            <Typography variant="body2" color="text.secondary">Bấm vào một loài để xem nó lớn lên thế nào. Thú đầu tiên chọn trong 4 thú Sử thi, các loài khác nở từ trứng ở Cửa hàng.</Typography>
           </Stack>
           <PetSpeciesPicker value={species} onChange={setSpecies} stage={1} size={64} />
         </Stack>
@@ -66,11 +66,12 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
           <Box aria-live="polite" sx={grid({ xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(6, minmax(0, 1fr))" })}>
             {STAGE_NAMES.map((name, i) => {
               const legend = i === STAGE_NAMES.length - 1;
+              const here = mine?.species === species && mine.stage === i + 1;
               return (
-                <Stack key={name} spacing={0.375} sx={{ ...card, ...(legend ? { bgcolor: "text.primary", borderColor: "text.primary", color: "background.paper" } : null) }}>
+                <Stack key={name} spacing={0.375} aria-current={here ? "step" : undefined} sx={{ ...card, ...(legend ? { bgcolor: "text.primary", borderColor: "text.primary", color: "background.paper" } : null), ...(here ? { outline: "2px solid", outlineColor: "primary.main" } : null) }}>
                   <PetFigure hatched species={species} stage={i + 1} size={76} />
                   <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>{i + 1} · {name}</Typography>
-                  <Typography sx={{ ...tokens.type.small, color: legend ? "grey.300" : "text.secondary" }}>{i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} EXP`}</Typography>
+                  <Typography sx={{ ...tokens.type.small, color: legend ? "grey.300" : "text.secondary" }}>{here ? "PET của bạn đang ở đây" : i === 0 ? "Ngay khi nở" : `${viNumber(STAGE_FROM[i])} EXP`}</Typography>
                   <Box
                     component="span"
                     sx={{
@@ -89,7 +90,7 @@ export function PetCollectionDialog({ open, warmth, onClose, onDoAssignments }: 
             })}
           </Box>
           <Typography variant="body2" color="text.secondary">
-            <b>EXP</b>: mỗi bài nộp cộng điểm hệ 10 × 2 (tối đa 20, tính lần nộp đầu). Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn. Khi admin tạm đóng PET (mùa thi), PET ẩn đi, trứng không nở, PET không đói; mở lại không bị trừ gì.
+            <b>EXP</b>: mỗi bài nộp cộng điểm hệ 10 × 2 (tối đa {HAND_IN_EXP_MAX}, tính lần nộp đầu); tự ôn mỗi câu đúng +1, tối đa {PRACTICE_EXP_PER_DAY} mỗi ngày. Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn. Khi admin tạm đóng PET (mùa thi), PET ẩn đi, trứng không nở, PET không đói; mở lại không bị trừ gì.
           </Typography>
         </Stack>
       </Stack>

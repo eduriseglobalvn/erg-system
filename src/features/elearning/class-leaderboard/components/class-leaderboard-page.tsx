@@ -16,6 +16,7 @@ import Tabs from "@mui/material/Tabs";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
@@ -58,7 +59,18 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const scopeKey = `${schoolId}|${shellClassId}`;
   const [picked, setPicked] = useState({ scopeKey, classId: "" });
   const pickedClassId = picked.scopeKey === scopeKey ? picked.classId : "";
-  const [view, setView] = useState<"xp" | "rank" | "settings">("xp");
+  // The tab lives in `?view=` so a reload or a shared link opens the same one.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const asked = new URLSearchParams(location.searchStr).get("view");
+  const view: "xp" | "rank" | "settings" = asked === "rank" || (asked === "settings" && portal === "lcms") ? asked : "xp";
+  const setView = (next: "xp" | "rank" | "settings") => {
+    const search = new URLSearchParams(location.searchStr);
+    if (next === "xp") search.delete("view");
+    else search.set("view", next);
+    const query = search.toString();
+    void navigate({ href: `${location.pathname}${query ? `?${query}` : ""}`, replace: true });
+  };
   const [grade, setGrade] = useState("");
   // Teachers only: the student-portal preview reads the class through the teacher (lms) queries.
   const canPreview = useIsStudentPreview() && portal === "lms";
@@ -94,7 +106,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const totalXp = entries.reduce((sum, entry) => sum + entry.xp, 0);
   const withXp = entries.filter((entry) => entry.xp > 0).length;
   const onStreak = entries.filter((entry) => entry.streakDays > 0).length;
-  const hasPodium = entries.some((entry) => entry.rank != null && entry.rank <= 3);
+  // A podium for one or two ranked students is mostly empty steps: they stay in the table instead.
+  const hasPodium = entries.filter((entry) => entry.rank != null && entry.rank <= 3).length >= 3;
   const className = classes?.find((item) => item.id === classId)?.name;
 
   return (
@@ -114,7 +127,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
       {classes?.length ? (
         <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, mb: 2, p: 2 }}>
           <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { md: "center" } }}>
-            {grades.length > 1 ? (
+            {view !== "settings" && grades.length > 1 ? (
               <ErgSelect
                 label="Khối"
                 onChange={(event) => setGrade(String(event.target.value))}
@@ -124,31 +137,42 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
                 value={grades.includes(grade) ? grade : ""}
               />
             ) : null}
-            <ErgSelect
-              label="Lớp"
-              onChange={(event) => setPicked({ scopeKey, classId: String(event.target.value) })}
-              options={classes.map((item) => ({ label: item.name || item.id, value: item.id }))}
-              size="small"
-              sx={{ maxWidth: 320, width: "100%" }}
-              value={classId}
-            />
+            {/* Mùa & sự kiện is tenant-wide: no class filter beside it. */}
+            {view === "settings" ? null : (
+              <ErgSelect
+                label="Lớp"
+                onChange={(event) => setPicked({ scopeKey, classId: String(event.target.value) })}
+                // Without a shell (admin) every school is listed at once: the school name tells two "4/1" apart.
+                options={classes.map((item) => ({ label: [item.name || item.id, shell ? null : item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
+                size="small"
+                sx={{ maxWidth: 320, width: "100%" }}
+                value={classId}
+              />
+            )}
             <Tabs aria-label="Bảng" value={view} onChange={(_, value: "xp" | "rank" | "settings") => setView(value)} sx={ergSegmentedTabsSx}>
               <Tab value="xp" label="XP thi đua" />
               <Tab value="rank" label="Bậc xếp hạng" />
               {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
             </Tabs>
             {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP cả ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
-            <FormControlLabel
-              control={(
-                <Switch
-                  checked={toggle.isPending ? Boolean(toggle.variables) : enabled}
-                  disabled={toggle.isPending}
-                  onChange={(event) => toggle.mutate(event.target.checked)}
-                />
-              )}
-              label="Hiện xếp hạng cho học sinh"
-              sx={{ ml: { md: "auto" }, mr: 0 }}
-            />
+            {view === "settings" ? null : (
+              <FormControlLabel
+                control={(
+                  <Switch
+                    checked={toggle.isPending ? Boolean(toggle.variables) : enabled}
+                    disabled={toggle.isPending}
+                    onChange={(event) => toggle.mutate(event.target.checked)}
+                  />
+                )}
+                label={(
+                  <>
+                    Hiện xếp hạng cho học sinh
+                    <Typography component="span" variant="caption" sx={{ color: "text.secondary", display: "block" }}>Chỉ áp dụng cho lớp đang chọn</Typography>
+                  </>
+                )}
+                sx={{ ml: { md: "auto" }, mr: 0 }}
+              />
+            )}
             {canPreview && classId ? <Button variant="outlined" href={studentPreviewHref(classId)}>Xem như học sinh</Button> : null}
           </Stack>
         </Box>

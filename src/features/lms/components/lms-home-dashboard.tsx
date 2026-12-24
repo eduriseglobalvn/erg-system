@@ -13,6 +13,7 @@ import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
 import { ErgMetricStrip, type ErgMetricItem } from "@/components/erg-mui/erg-metric-card";
 import type { AssignmentRun, ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { TodayLessonsPanel } from "@/features/lms/components/lms-home-today-lessons";
+import { TeacherActivityCharts } from "@/features/lms/home-activity/home-activity-panels";
 import { knownStudentCount } from "@/features/lms/components/lms-teacher-shell-utils";
 import { LmsHomeMobile } from "@/features/lms/components/lms-home-mobile";
 import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
@@ -134,6 +135,8 @@ export function LmsHomeDashboard({
       <TodayLessonsPanel noSchool={!selectedSchoolName} onOpenSchedule={onOpenSchedule} />
 
       {noelNow ? <NoelKpiStrip items={metricItems} /> : <ErgMetricStrip items={metricItems} />}
+
+      <TeacherActivityCharts />
 
       <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, minWidth: 0 }}>
         <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", px: 2.5, py: 1.5 }}>

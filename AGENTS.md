@@ -108,7 +108,7 @@ erg-system/
 | `scripts/check-legacy-ui.mjs` | Script kiểm tra và cảnh báo nếu có code mới vi phạm quy chuẩn thiết kế MUI Enterprise. |
 | `scripts/check-bundle-budget.mjs` | Giám sát kích thước file bundle sau khi build để đảm bảo tải nhanh trên mạng 3G. |
 | `scripts/check-cross-repo-governance.mjs` | Kiểm soát ranh giới trách nhiệm giữa các repository vệ tinh của ERG. |
-| `scripts/check-frontend-repository-drift.mjs` | Kiểm tra sự sai lệch cấu trúc frontend so với các quy chuẩn chuẩn hóa. |
+| `scripts/check-frontend-repository-drift.mjs` | Kiểm tra repo web công khai `erg` không chứa code LMS/LCMS/CRM/Elearning. |
 | `scripts/build-portable-exam.mjs` | Script tự động build và đóng gói gói đề thi phòng thi ngoại tuyến. |
 | `scripts/desktop-release.mjs` | Quy trình chuẩn bị cấu hình, tạo SHA-256 và sinh manifest phát hành bản desktop Tauri. |
 

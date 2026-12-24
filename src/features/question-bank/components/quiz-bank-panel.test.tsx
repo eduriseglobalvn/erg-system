@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 import { enCopy } from "./question-bank-copy";
-import { QuizBankPanel } from "./quiz-bank-panel";
+import { QuizBankPanel, updatedLabel } from "./quiz-bank-panel";
 
 const quiz = (id: string, status: QuizBankItem["status"]): QuizBankItem => ({
   id, status, scope: { type: "global" }, title: `Quiz ${id}`, kind: "train", subjectId: "s", subjectLabel: "IC3",
@@ -47,4 +47,10 @@ it("flags a quiz with no questions instead of showing it as ready", () => {
   renderPanel([{ ...quiz("c", "ready"), questionCount: 0 }]);
   expect(screen.getByText(enCopy.quizNoQuestions)).toBeTruthy();
   expect(screen.queryByText(enCopy.quizStatus.ready)).toBeNull();
+});
+
+it("shows the updated day as the mapper wrote it, never month/day swapped", () => {
+  expect(updatedLabel({ ...quiz("a", "ready"), updatedAt: "05/12/2026" })).toBe("05/12/2026");
+  expect(updatedLabel({ ...quiz("a", "ready"), updatedAt: "25/12/2026" })).toBe("25/12/2026");
+  expect(updatedLabel({ ...quiz("a", "ready"), updatedAt: "Mới cập nhật" })).toBe("");
 });

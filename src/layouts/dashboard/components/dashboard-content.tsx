@@ -71,6 +71,7 @@ function DashboardContentInner({
   quizEditorQuizId,
   quizEditorThemeRequested,
   onQuizEditorThemeHandled,
+  onLeaveQuizEditor,
   selectedClassId,
   selectedSchoolId,
   onQuestionImportsHandled,
@@ -89,6 +90,8 @@ function DashboardContentInner({
   quizEditorQuizId?: string | null;
   quizEditorThemeRequested?: boolean;
   onQuizEditorThemeHandled?: () => void;
+  /** The quiz editor is opened from the exercise list: this goes back to it. */
+  onLeaveQuizEditor?: () => void;
   selectedClassId: string;
   selectedSchoolId: string;
   onQuestionImportsHandled: () => void;
@@ -121,6 +124,7 @@ function DashboardContentInner({
           activeLeaf={activeLeaf}
           quizId={quizEditorQuizId}
           onQuizCreated={onOpenQuiz}
+          onBack={onLeaveQuizEditor}
           onCreateQuizFromBank={onCreateQuizFromBank}
           pendingImportedQuestions={pendingQuestionImports}
           onImportedQuestionsHandled={onQuestionImportsHandled}

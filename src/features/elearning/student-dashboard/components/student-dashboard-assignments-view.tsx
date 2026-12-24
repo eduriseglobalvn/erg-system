@@ -18,6 +18,7 @@ import type { DashboardCopy } from "@/features/elearning/student-dashboard/types
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { useServerNow } from "@/lib/server-clock";
 
 export type AssignmentFilter = "todo" | "submitted" | "overdue";
 
@@ -75,7 +76,7 @@ export function AssignmentsView({ assignments, copy, hasMore = false, initialFil
   const [subject, setSubject] = useState(ALL_SUBJECTS);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [now] = useState(() => Date.now());
+  const now = useServerNow();
   const lists = useMemo(() => ({ todo: filterAssignments(assignments, "todo"), submitted: filterAssignments(assignments, "submitted"), overdue: filterAssignments(assignments, "overdue") }), [assignments]);
   const subjects = useMemo(() => [...new Set(assignments.map((a) => a.subjectLabel).filter((s): s is string => Boolean(s)))], [assignments]);
   const activeSubject = subjects.includes(subject) ? subject : ALL_SUBJECTS;

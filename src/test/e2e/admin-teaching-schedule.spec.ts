@@ -53,7 +53,7 @@ for (const viewport of [{ height: 900, width: 1440 }, { height: 844, width: 390 
     });
     await page.goto("/admin/calendar/schedule?schoolId=s1&week=2026-11-09", { timeout: 20_000, waitUntil: "domcontentloaded" });
 
-    await expect(page.getByRole("grid", { name: "Thời khóa biểu" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("grid", { name: "Thời khoá biểu" })).toBeVisible({ timeout: 30_000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
     // Chua chon mon thi khong xep duoc tiet.

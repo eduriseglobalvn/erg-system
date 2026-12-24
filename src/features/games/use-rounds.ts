@@ -1,19 +1,19 @@
-// Questions of the climb from the game server: the engine asks for a round, the server picks, grades and counts.
+// Questions of a game from the game server: the engine asks for a round, the server picks, grades and counts.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { AnswerPayload } from "@/domain/quiz/types";
-import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import type { ClientMessage, RoundData } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 
 /** `after`: the number of the last round before the one that was asked for. */
-type Wanted = { kind: RoundKind; after: number; again: boolean };
+type Wanted<K> = { kind: K; after: number; again: boolean };
 
 /** Is this the round the engine waits for? */
-const answersTo = (wanted: Wanted | null, round: RoundData | null): round is RoundData => wanted !== null && round !== null && round.no > wanted.after;
+const answersTo = (wanted: Wanted<string> | null, round: RoundData | null): round is RoundData => wanted !== null && round !== null && round.no > wanted.after;
 
-export function useRounds(state: RoomViewState, send: (message: ClientMessage) => boolean) {
-  const [wanted, setWanted] = useState<Wanted | null>(null);
+/** `K`: the kinds of round the game asks for. */
+export function useRounds<K extends string>(state: RoomViewState, send: (message: ClientMessage) => boolean) {
+  const [wanted, setWanted] = useState<Wanted<K> | null>(null);
   const [sent, setSent] = useState<{ key: string; error: RoomViewState["error"] } | null>(null);
   const shownAt = useRef(0);
   const { round, question, answerResult, error } = state;
@@ -26,7 +26,7 @@ export function useRounds(state: RoomViewState, send: (message: ClientMessage) =
     latest.current = round;
   });
   /** The engine is on hold until the round is paid out. After a reload the round may be open already. */
-  const open = useCallback((kind: RoundKind, again = false) => {
+  const open = useCallback((kind: K, again = false) => {
     const last = latest.current;
     setWanted({ kind, after: last ? (last.open ? last.no - 1 : last.no) : 0, again });
   }, []);
