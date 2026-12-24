@@ -26,34 +26,88 @@ function ReasonChip({ reason }: { reason: RankLpChange["reasons"][number] }) {
 
 // The XP table as the backend computes it (erg-spring RankEngine.Rules.V2, TIER_PCT, DIVISION_XP).
 const tierList = (value: (tier: TierKey) => string) => TIER_KEYS.filter((tier) => tier !== "ct").map((tier) => `${TIER_NAMES[tier]} ${value(tier)}`).join(" · ");
-const LP_RULES = [
-  ["Mỗi Module", "tối đa 1.500 XP, chia cho các chủ đề theo số câu: chủ đề nhiều câu được nhiều XP hơn"],
-  ["Làm đúng", "XP = % câu đúng × XP của chủ đề. Không còn hệ số theo bậc"],
-  ["Lần nộp đầu", "bài được giao có thưởng làm nhanh và nộp đúng hạn"],
-  ["Làm lại", "chỉ cộng phần chênh lệch so với điểm cao nhất của bài"],
-  ["Đạt từ 90%", "bài được giao được cộng full XP chủ đề thêm một lần, mỗi bài chỉ một lần"],
-  ["Tự ôn", "XP = % câu đúng × XP của chủ đề, không có thưởng 90%. Tính lại từ thứ Hai hằng tuần; phần chưa cộng vì chạm 1.000 XP/ngày thì hôm sau làm lại vẫn được cộng"],
-  ["Bị trừ", "bỏ bài, nộp trễ hoặc nộp vội (dưới 3 giây mỗi câu và dưới 5 điểm)"],
-  ["XP mỗi cấp", `${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP`],
+// Written for a primary-school reader: one question per block, short lines, one worked example with round numbers.
+const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: string }[] = [
+  {
+    title: "XP đến từ đâu?",
+    lines: [
+      "Mỗi Module có 1.500 XP, chia cho các chủ đề. Chủ đề nhiều câu thì có nhiều XP hơn.",
+      "Làm đúng bao nhiêu phần thì nhận bấy nhiêu phần XP của chủ đề.",
+    ],
+    example: "Chủ đề có 200 XP, bạn làm đúng 8 trên 10 câu (80%) thì nhận 160 XP.",
+  },
+  {
+    title: "Làm lại có được thêm XP không?",
+    lines: [
+      "Có, khi lần này cao hơn lần tốt nhất của bạn. Bạn được cộng đúng phần hơn đó.",
+      "Bài thầy cô giao: đúng từ 90% trở lên được thưởng thêm trọn XP của chủ đề, mỗi bài một lần.",
+      "Lần nộp đầu của bài thầy cô giao còn có thưởng làm nhanh và nộp đúng hạn.",
+    ],
+    example: "Lần trước bạn được 160 XP. Lần này đúng 9 trên 10 câu (180 XP) thì được cộng thêm 20 XP, và vì đạt 90% nên được thưởng thêm 200 XP.",
+  },
+  {
+    title: "Tự ôn được tính thế nào?",
+    lines: [
+      "Cũng theo số câu đúng như trên, nhưng không có thưởng 90%.",
+      "Mỗi ngày Tự ôn cộng nhiều nhất 1.000 XP. Phần chưa kịp cộng, hôm sau làm lại vẫn được cộng.",
+      "Thứ Hai hằng tuần tính lại từ đầu: chủ đề đã ôn tuần trước lại có XP để nhận.",
+    ],
+  },
+  {
+    title: "Khi nào bị trừ XP?",
+    lines: [
+      "Bỏ bài thầy cô giao, không nộp.",
+      "Nộp trễ hạn.",
+      "Nộp vội: làm chưa tới 3 giây mỗi câu và được dưới 5 điểm.",
+    ],
+  },
+  {
+    title: "Lên cấp và lên bậc",
+    lines: [
+      "Ai cũng bắt đầu từ Gỗ 4 với 0 XP. Mỗi bậc có 4 cấp, từ cấp 4 lên cấp 1. Đủ XP của cấp thì lên cấp.",
+      `XP cần cho mỗi cấp: ${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP.`,
+      "Từ Gỗ đến Vàng: ở cấp 1 đủ XP là lên bậc mới ngay.",
+      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng. Thắng 2 trong 3 bài (mỗi bài từ 8 điểm) thì lên bậc, thua thì về nửa thanh XP.",
+      "XP xuống dưới 0 thì xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới, bạn có khiên 3 bài không bị rớt bậc.",
+    ],
+  },
+];
+const XP_RARE = [
+  "Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên.",
+  "Trận của chuỗi thăng hạng gồm lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất trong tuần (từ 8 điểm là thắng).",
+  "Bài cần giáo viên chấm được tính XP khi có điểm.",
+  "Thách đấu là các bạn Cao thủ trong top 10 XP của khối, Đại cao thủ là hạng 11–50.",
+  "Trong sự kiện, XP cộng được nhân theo hệ số của sự kiện.",
+  "Mùa kéo dài cả năm học, trừ khi admin đặt ngày reset; mỗi lần reset XP còn lại bị trừ và ghi vào Lịch sử XP.",
+  "Khi admin reset rank, mỗi bạn đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 thắng giữ bậc, 2–3 thắng tụt 1 bậc, 0–1 thắng tụt 2 bậc; đổi bậc thì về cấp 4, 0 XP.",
+  "Khi luật đổi, phần XP thay đổi hiện thành một dòng \"Điều chỉnh do đổi luật\".",
+  "Khi admin tạm đóng Xếp hạng (mùa thi), không bài nào được cộng hay trừ XP, kể cả bỏ bài và nộp trễ; mở lại không truy thu.",
 ] as const;
+const ruleListSx = { color: "text.secondary", display: "grid", gap: 0.5, m: 0, pl: 2.5, typography: "body2" } as const;
 
 export function RankRulesCard() {
   return (
     <Box sx={cardSx}>
-      <Typography variant="h6" sx={{ mb: 1.5 }}>Cách tính XP</Typography>
-      <Box component="table" sx={{ borderCollapse: "collapse", width: "100%", "& td": { borderTop: 1, borderColor: t.color.divider, py: 1, verticalAlign: "top" } }}>
-        <tbody>
-          {LP_RULES.map(([name, when]) => (
-            <tr key={name}>
-              <Box component="td" sx={{ pr: 1.5, typography: "subtitle2", whiteSpace: "nowrap" }}>{name}</Box>
-              <Box component="td" sx={{ ...t.type.small, color: "text.secondary", pr: 1.5 }}>{when}</Box>
-            </tr>
-          ))}
-        </tbody>
+      <Typography variant="h6">Cách tính XP</Typography>
+      <Typography sx={{ color: "text.secondary", mb: 2, mt: 0.5 }} variant="body2">Làm bài đúng càng nhiều thì càng được nhiều XP. Đủ XP thì lên cấp, lên bậc.</Typography>
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
+        {XP_GUIDE.map((group) => (
+          <Box component="section" key={group.title} sx={{ "&:last-of-type": { gridColumn: "1 / -1" } }}>
+            <Typography component="h3" sx={{ mb: 0.75 }} variant="subtitle2">{group.title}</Typography>
+            <Box component="ul" sx={ruleListSx}>{group.lines.map((line) => <li key={line}>{line}</li>)}</Box>
+            {group.example ? (
+              <Typography sx={{ bgcolor: t.statusTint.info.bg, borderRadius: `${t.radius.control}px`, color: "text.primary", mt: 1, px: 1.5, py: 1 }} variant="body2">
+                <Box component="span" sx={{ color: t.statusTint.info.color, fontWeight: "fontWeightBold" }}>Ví dụ: </Box>{group.example}
+              </Typography>
+            ) : null}
+          </Box>
+        ))}
       </Box>
-      <Typography sx={{ ...t.type.small, color: "text.secondary", mt: 1.5 }}>
-        Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên. Trận chuỗi thăng hạng gồm lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất trong tuần (từ 8 điểm là thắng). Bài cần giáo viên chấm được tính XP khi có điểm. Từng phép tính nằm ở Lịch sử XP; thấy chưa đúng thì báo thầy cô. Ai cũng bắt đầu từ Gỗ 4, 0 XP. Đủ XP của cấp thì lên cấp; từ Gỗ đến Vàng, cấp 1 đủ XP là lên bậc mới ngay. Từ Bạch kim, cấp 1 đủ XP thì vào chuỗi thăng hạng: thắng 2 trong 3 bài (mỗi bài từ 8 điểm) để lên bậc mới, thua thì về nửa thanh XP. Dưới 0 XP xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới có khiên 3 bài không bị rớt bậc. Khi admin reset rank, mỗi bạn đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 thắng giữ bậc, 2–3 thắng tụt 1 bậc, 0–1 thắng tụt 2 bậc; đổi bậc thì về cấp 4, 0 XP. Trong sự kiện, XP cộng được nhân theo hệ số của sự kiện. Mùa kéo dài cả năm học, trừ khi admin đặt ngày reset; mỗi lần reset XP còn lại bị trừ và ghi vào Lịch sử XP. Thách đấu là các bạn Cao thủ trong top 10 XP của khối, Đại cao thủ là hạng 11–50. Khi luật đổi, phần XP thay đổi hiện thành một dòng "Điều chỉnh do đổi luật". Khi admin tạm đóng Xếp hạng (mùa thi), không bài nào được cộng hay trừ XP, kể cả bỏ bài và nộp trễ; mở lại không truy thu.
-      </Typography>
+      <Typography sx={{ color: "text.secondary", mt: 2 }} variant="body2">Mỗi lần cộng, trừ đều có phép tính ở Lịch sử XP. Thấy chưa đúng thì báo thầy cô.</Typography>
+      <Box component="details" sx={{ borderTop: 1, borderColor: t.color.divider, mt: 2, pt: 1.5 }}>
+        <Box component="summary" sx={{ cursor: "pointer", typography: "subtitle2" }}>Các trường hợp ít gặp</Box>
+        <Box component="ul" sx={{ ...ruleListSx, mt: 1 }}>{XP_RARE.map((line) => <li key={line}>{line}</li>)}</Box>
+      </Box>
     </Box>
   );
 }
