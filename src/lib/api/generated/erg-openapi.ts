@@ -414,6 +414,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/admin/users/{userId}/unlock-login": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["unlockLogin"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/admin/users/security-feed": {
         readonly parameters: {
             readonly query?: never;
@@ -10748,6 +10764,8 @@ export interface components {
         };
         readonly EmployeeDetailResponse: {
             readonly account?: components["schemas"]["UserDetailResponse"];
+            /** Format: date-time */
+            readonly loginLockedUntil?: string;
             readonly profile?: components["schemas"]["EmployeeProfileResponse"];
         };
         readonly EmployeeListItemResponse: {
@@ -14416,6 +14434,28 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseUserResponse"];
+                };
+            };
+        };
+    };
+    readonly unlockLogin: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly userId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseEmployeeDetailResponse"];
                 };
             };
         };

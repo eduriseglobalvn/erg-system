@@ -22,6 +22,16 @@ export function employeeStatusView(status: string) {
   return STATUS_VIEW[status as EmployeeStatus] ?? STATUS_VIEW.UNKNOWN;
 }
 
+// Mirrors the backend's sign-in check.
+export function signInAfterUnlock(user: { status: string; provider?: string; lifecycle?: unknown }): "ready" | "blocked" | "unknown" {
+  const { status, provider, lifecycle } = user;
+  if (status === "ACTIVE") return "ready";
+  if (["INACTIVE", "BLOCKED", "BANNED"].includes(status)) return "blocked";
+  if (status === "PENDING" && provider === "local") return "blocked"; // e-mail not verified
+  const oneTimePassword = (lifecycle as { mustChangePassword?: unknown } | null | undefined)?.mustChangePassword === true;
+  return status === "INVITED" && oneTimePassword ? "ready" : "unknown";
+}
+
 // Mã "user" chưa có trong catalog vai trò nên getRoleMeta trả "User"; bảng nhân sự cần tiếng Việt.
 const EXTRA_ROLE_LABEL: Record<string, string> = { user: "Người dùng" };
 

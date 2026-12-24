@@ -4,6 +4,7 @@ import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
@@ -18,11 +19,14 @@ import { EmployeeActionBar } from "@/features/employee-management/components/emp
 import { EmployeeDetailTabs } from "@/features/employee-management/components/employee-detail/detail-tabs";
 import { EmployeeEditDialog } from "@/features/employee-management/components/employee-detail/edit-dialog";
 import { EmployeeInfoTab } from "@/features/employee-management/components/employee-detail/info-tab";
+import { LoginLockAlert } from "@/features/employee-management/components/employee-detail/login-lock-alert";
 import { EmployeeProfileHeader } from "@/features/employee-management/components/employee-detail/profile-header";
 import { EmployeeRolesTab } from "@/features/employee-management/components/employee-detail/roles-tab";
 import { EmployeeSessionsTab } from "@/features/employee-management/components/employee-detail/sessions-tab";
 import { PurgeEmployeeDialog } from "@/features/employee-management/components/employee-list/purge-employee-dialog";
+import { employeeStatusView, signInAfterUnlock } from "@/features/employee-management/lib/employee-display";
 import { isPlatformAdmin } from "@/features/rbac/lib/can";
+import type { EmployeeDetail } from "@/features/employee-management/types/employee-management";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -140,6 +144,24 @@ export function EmployeeDetailDrawer({
     setSessionToRevoke(undefined);
   };
 
+  const unlockLogin = async () => {
+    if (!userId) return;
+    let user: EmployeeDetail["account"]["user"];
+    try {
+      user = (await commands.unlockLogin.mutateAsync({ userId })).account.user;
+    } catch {
+      return; // global handler already toasted
+    }
+    const signIn = signInAfterUnlock(user);
+    if (signIn === "blocked") {
+      toast.warning(`Đã gỡ khoá do nhập sai mật khẩu, nhưng nhân sự vẫn chưa đăng nhập được vì tài khoản đang ở trạng thái «${employeeStatusView(user.status).label}».`);
+    } else if (signIn === "ready") {
+      toast.success("Đã mở khoá đăng nhập. Nhân sự đăng nhập lại được ngay bằng mật khẩu hiện tại.");
+    } else {
+      toast.success("Đã gỡ khoá do nhập sai mật khẩu.");
+    }
+  };
+
   return (
     <>
       <Drawer
@@ -229,6 +251,14 @@ export function EmployeeDetailDrawer({
             <>
               {/* Profile Card Header */}
               <EmployeeProfileHeader account={account} profile={profile} />
+
+              {employee.loginLockedUntil ? (
+                <LoginLockAlert
+                  lockedUntil={employee.loginLockedUntil}
+                  onUnlock={() => void unlockLogin()}
+                  unlocking={commands.unlockLogin.isPending}
+                />
+              ) : null}
 
               {/* Action Buttons Bar */}
               <EmployeeActionBar

@@ -10,8 +10,16 @@ describe("access log display mapping", () => {
   test("turns event enums into Vietnamese sentences", () => {
     expect(describeSecurityEvent({ eventType: "LOGIN_SUCCESS", sourceType: "LOGIN_ATTEMPT" })).toBe("Đăng nhập thành công");
     expect(describeSecurityEvent({ eventType: "X", riskCode: "RAPID_SESSION_REPLACEMENT", sourceType: "SECURITY_EVENT" })).toMatch(/liên tục/);
+    expect(describeSecurityEvent({ eventType: "EMPLOYEE_LOGIN_UNLOCKED", sourceType: "SECURITY_EVENT" })).toBe("Mở khoá đăng nhập cho nhân sự");
     expect(describeSecurityEvent({ eventType: "NEW_UNKNOWN", sourceType: "SESSION" })).toBe("Hoạt động phiên đăng nhập");
     expect(describeSecurityEvent({ eventType: "NEW_UNKNOWN", sourceType: undefined })).toBe("Hoạt động khác");
+  });
+
+  test.each([
+    ["TEACHER_CREDENTIAL_RESET", "Cấp lại mật khẩu cho nhân sự"],
+    ["TEACHER_INVITE_RESENT", "Gửi lại lời mời cho nhân sự"],
+  ])("names %s in Vietnamese", (eventType, label) => {
+    expect(describeSecurityEvent({ eventType, sourceType: "SECURITY_EVENT" })).toBe(label);
   });
 
   test("classifies results", () => {

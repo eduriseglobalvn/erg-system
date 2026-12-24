@@ -16,12 +16,15 @@ import { ergAlpha } from "@/themes/erg-color-schemes";
 
 const EVENT_TITLES: Record<string, string> = {
   CREDENTIAL_RESET: "Đặt lại thông tin xác thực",
+  EMPLOYEE_LOGIN_UNLOCKED: "Mở khoá đăng nhập cho nhân sự",
   LOGIN_FAILED: "Đăng nhập thất bại",
   LOGIN_SUCCESS: "Đăng nhập thành công",
   PASSWORD_CHANGE: "Đổi mật khẩu",
   SESSION_CREATED: "Khởi tạo phiên làm việc",
   SESSION_REVOKED: "Thu hồi phiên làm việc",
   STATUS_CHANGED: "Thay đổi trạng thái tài khoản",
+  TEACHER_CREDENTIAL_RESET: "Cấp lại mật khẩu cho nhân sự",
+  TEACHER_INVITE_RESENT: "Gửi lại lời mời cho nhân sự",
 };
 
 export function EmployeeSecurityTimeline({ tenantId, userId }: { tenantId: string; userId: string }) {

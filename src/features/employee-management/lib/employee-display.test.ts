@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { employeeRoleLabel, employeeStatusView, scopeLabel, summarize } from "@/features/employee-management/lib/employee-display";
+import { employeeRoleLabel, employeeStatusView, scopeLabel, signInAfterUnlock, summarize } from "@/features/employee-management/lib/employee-display";
 
 describe("employee display mapping", () => {
   test("the plain user role reads in Vietnamese", () => {
@@ -16,6 +16,24 @@ describe("employee display mapping", () => {
       expect(employeeStatusView(status).label).not.toMatch(/^[A-Z_]+$/);
     }
     expect(employeeStatusView("ACTIVE")).toEqual({ label: "Đang hoạt động", tone: "success" });
+  });
+
+  test.each([
+    [{ status: "ACTIVE" }, "ready"],
+    [{ status: "INACTIVE" }, "blocked"],
+    [{ status: "BLOCKED" }, "blocked"],
+    [{ status: "BANNED" }, "blocked"],
+    [{ status: "PENDING", provider: "local" }, "blocked"],
+    [{ status: "PENDING", provider: "google" }, "unknown"],
+    [{ status: "PENDING" }, "unknown"],
+    [{ status: "INVITED", lifecycle: { mustChangePassword: true } }, "ready"],
+    [{ status: "INVITED", lifecycle: { mustChangePassword: false } }, "unknown"],
+    [{ status: "INVITED", lifecycle: {} }, "unknown"],
+    [{ status: "INVITED" }, "unknown"],
+    [{ status: "INVITED", lifecycle: null }, "unknown"],
+    [{ status: "UNKNOWN" }, "unknown"],
+  ])("sign-in after unlock for %j is %s", (user, expected) => {
+    expect(signInAfterUnlock(user)).toBe(expected);
   });
 
   test("resolves school scopes to names and hides raw ids", () => {
