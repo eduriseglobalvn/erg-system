@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
+import { CHAT_MESSAGING_ENABLED } from "../chat-flags";
 import { chatKeys, loadUnreadCount, studentChatPortal } from "../api/chat-api";
 import { useInboxRealtime } from "../realtime/use-inbox-realtime";
 import { writeConversationParam } from "./conversation-param";
@@ -25,6 +26,6 @@ export function useStudentChat(enabled: boolean, online: boolean, activePage: st
   return {
     page: enabled && activePage === "messages" ? <Suspense fallback={<ContentPendingSkeleton />}><ChatWorkspace onShowNotices={() => setPage("announcements")} role="STUDENT" /></Suspense> : null,
     unreadCount: enabled ? unread ?? 0 : undefined,
-    discussion: enabled ? { classId, onOpened: openConversation } : undefined,
+    discussion: enabled && CHAT_MESSAGING_ENABLED ? { classId, onOpened: openConversation } : undefined,
   };
 }

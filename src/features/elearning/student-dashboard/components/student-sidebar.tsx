@@ -1,3 +1,4 @@
+import { CHAT_ENTRY_LABEL } from "@/features/elearning/chat/chat-flags";
 import type { ReactNode } from "react";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
@@ -108,7 +109,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
     // Rank is personal (XP from every hand-in), so it stays in the menu even when the class board is off.
     { key: "ranking", label: "Rank", badge: data.rank ? `#${data.rank}` : undefined },
     { key: "discussion", label: "Thảo luận" },
-    ...(messageUnreadCount === undefined ? [] : [{ key: "messages" as const, label: "Tin nhắn", badge: messageUnreadCount > 0 ? (messageUnreadCount > 9 ? "9+" : String(messageUnreadCount)) : undefined }]),
+    ...(messageUnreadCount === undefined ? [] : [{ key: "messages" as const, label: CHAT_ENTRY_LABEL, badge: messageUnreadCount > 0 ? (messageUnreadCount > 9 ? "9+" : String(messageUnreadCount)) : undefined }]),
     { key: "announcements", label: "Hộp thư", badge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : undefined, badgeTone: "error" },
   ];
   const noelTime = useNoelSidebar();

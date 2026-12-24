@@ -4,12 +4,13 @@ import Box from "@mui/material/Box";
 
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 
+import { CHAT_MESSAGING_ENABLED } from "../chat-flags";
 import { chatKeys, loadContacts } from "../api/chat-api";
 import { ChatWorkspace } from "./chat-workspace";
 
 /** Teacher «Tin nhắn»: the shared workspace with a class filter. */
 export function TeacherMessagesPage() {
-  const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts("lms", signal) }).data ?? [];
+  const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts("lms", signal), enabled: CHAT_MESSAGING_ENABLED }).data ?? [];
   const [classId, setClassId] = useState("ALL");
   const classes = [...new Map(contacts.map((c) => [c.academicClassId, c.classLabel || c.academicClassId]))];
   return (

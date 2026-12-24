@@ -11,6 +11,7 @@ import { ChatComposer } from "./chat-composer";
 import { ChatWorkspace } from "./chat-workspace";
 
 const holder = vi.hoisted(() => ({ fake: null as unknown }));
+vi.mock("../chat-flags", () => ({ CHAT_ENTRY_LABEL: "Tin nhắn", CHAT_MESSAGING_ENABLED: true }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/lib/realtime/realtime-client", () => ({ realtimeClient: () => (holder.fake as { client: unknown }).client }));
 vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actual<object>()), getAuthScope: () => ({ accountId: "me" }) }));
@@ -68,7 +69,7 @@ describe("chat", () => {
   it("opens the conversation named in the URL and shows «Đã xem» under my last message", async () => {
     window.history.replaceState(null, "", "/student?tab=messages&conversation=c1");
     vi.mocked(loadConversations).mockResolvedValue([conversation({
-      participants: [{ userId: "u2", displayName: "Trần Bảo Ngọc", role: "STUDENT", lastReadMessageId: "m2" }],
+      participants: [{ userId: "u2", displayName: "Trần Bảo Ngọc", role: "STUDENT", lastReadMessageId: "m2", classLabel: null, schoolName: null }],
     })]);
     vi.mocked(loadMessages).mockResolvedValue([message("m2", "me", "Để mình xem")]);
     renderWithClient(<ChatWorkspace role="STUDENT" />);
