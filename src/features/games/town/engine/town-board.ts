@@ -42,7 +42,7 @@ export const TILES: readonly Tile[] = [
   plot("Vườn Sinh học", 3, 200),
   plot("Phòng Lịch sử", 4, 220),
   plot("Phòng Địa lí", 4, 220),
-  { kind: "fee", name: "Quên thẻ thư viện", icon: "📚", fee: 90 },
+  { kind: "fee", name: "Quên thẻ", icon: "📚", fee: 90 },
   plot("Bảo tàng trường", 4, 240),
   { kind: "express", name: "Xe buýt nhanh", icon: "🚀" },
   plot("Phòng Máy tính", 5, 260),
