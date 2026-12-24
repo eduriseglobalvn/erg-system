@@ -17,11 +17,11 @@ export type DueTone = "warn" | "muted" | "error";
 export type ScoreBand = "ok" | "primary" | "error";
 
 const GROUP_LABEL: Record<BoardGroupKey, { label: string; hint: string }> = {
-  new: { hint: "giao trong 3 ngày gần nhất", label: "MỚI GIAO" },
-  redo: { hint: "", label: "ĐÃ NỘP · LÀM LẠI ĐƯỢC" },
-  rest: { hint: "theo hạn nộp gần nhất", label: "CÒN LẠI" },
-  soon: { hint: "hạn trong 48 giờ hoặc đã quá hạn", label: "SẮP / ĐÃ HẾT HẠN" },
-  test: { hint: "luôn lên đầu, chỉ làm 1 lần", label: "BÀI KIỂM TRA" },
+  new: { hint: "giao trong 3 ngày gần nhất", label: "Mới giao" },
+  redo: { hint: "làm lại để nâng điểm", label: "Đã nộp" },
+  rest: { hint: "", label: "Còn thời gian" },
+  soon: { hint: "hạn trong 48 giờ hoặc đã quá hạn", label: "Sắp hết hạn" },
+  test: { hint: "chỉ làm 1 lần", label: "Bài kiểm tra" },
 };
 const NEW_WINDOW_MS = 3 * 24 * 3_600_000;
 const SOON_WINDOW_MS = 48 * 3_600_000;

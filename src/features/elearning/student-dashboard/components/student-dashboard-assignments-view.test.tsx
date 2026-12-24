@@ -37,12 +37,14 @@ describe("AssignmentsView", () => {
     expect(filterAssignments(more, "submitted").map((a) => a.id)).toEqual(["4", "5", "6", "7"]);
   });
 
-  it("todo: resume card owns the single contained button, rows stay outlined", () => {
+  it("todo: resume card owns the single contained button and its work is not repeated as a row", () => {
     const { container } = render(<AssignmentsView assignments={items} copy={viCopy} onOpenAssignment={vi.fn()} />);
     expect(container.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Làm tiếp" }).map((b) => b.classList.contains("MuiButton-contained"))).toEqual([true, false]);
+    expect(screen.getAllByRole("button", { name: "Làm tiếp" }).map((b) => b.classList.contains("MuiButton-contained"))).toEqual([true]);
     expect(screen.getByText(/ĐANG LÀM DỞ|Đang làm dở/i)).toBeTruthy();
-    expect(screen.getByText("Hạn nộp")).toBeTruthy();
+    expect([...container.querySelectorAll("[data-design=todo-row]")].map((row) => row.textContent?.slice(0, 5))).toEqual(["Bài 1", "Bài 4"]);
+    // the tab badge counts work still owed, not the handed-in practice kept for redoing
+    expect(screen.getByRole("tab", { name: /Cần làm/ }).textContent).toContain("2");
     expect(screen.getByText(/làm xong nhận tới \+90 XP/)).toBeTruthy();
   });
 
@@ -130,7 +132,7 @@ describe("AssignmentsView", () => {
   it("mobile hides the resumed work from the list and uses the short copy", () => {
     render(<AssignmentsView assignments={items} copy={viCopy} mobile onOpenAssignment={vi.fn()} />);
     expect(screen.queryByText("Hạn nộp")).toBeNull();
-    expect(screen.getByText(/CÒN LẠI|SẮP \/ ĐÃ HẾT HẠN/)).toBeTruthy();
+    expect(screen.getByText("Sắp hết hạn")).toBeTruthy();
     expect(screen.queryByText("HÔM NAY")).toBeNull();
   });
 
