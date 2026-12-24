@@ -16,10 +16,9 @@ import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
-import { useInboxRealtime } from "../realtime/use-inbox-realtime";
 import { AdminReportDetail } from "./admin-report-detail";
 import { AdminSupportDetail } from "./admin-support-detail";
-import { requester, ROLE_LABEL } from "./admin-support-requester";
+import { requester, requesterNote } from "./admin-support-requester";
 import { ChatAvatar } from "./chat-avatar";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 
@@ -29,7 +28,6 @@ const ALL = "ALL";
 
 /** Admin/IT «Hỗ trợ»: the bug report queue and the reported messages. */
 export function AdminSupportPage() {
-  useInboxRealtime(true); // staff count as online while they are here
   const [tab, setTab] = useState<"tickets" | "reports">("tickets");
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
@@ -91,7 +89,7 @@ function TicketsTab() {
           return {
             id: c.id,
             avatar: <ChatAvatar name={c.title} role={from?.role} size={48} userId={from?.userId ?? ""} />,
-            meta: ROLE_LABEL[from?.role ?? ""],
+            meta: requesterNote(c),
             title: c.title,
             text: c.lastMessage?.body || "Đã gửi một ảnh",
             time: c.lastMessageAt,
@@ -165,7 +163,8 @@ function MasterDetail({ items, detail, selectedId, loading, error, empty, hint, 
           <ListItemButton key={item.id} onClick={item.open} selected={item.id === selectedId} sx={{ alignItems: "flex-start", borderRadius: `${t.radius.control}px`, gap: 1.5, px: 1, py: 1 }}>
             {item.avatar}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap variant="subtitle2">{item.title}{item.meta ? ` · ${item.meta}` : ""}</Typography>
+              <Typography noWrap variant="subtitle2">{item.title}</Typography>
+              {item.meta ? <Typography color="text.secondary" component="p" noWrap variant="caption">{item.meta}</Typography> : null}
               <Box sx={{ alignItems: "baseline", color: "text.secondary", display: "flex", gap: 0.5 }}>
                 <Typography noWrap sx={{ minWidth: 0 }} variant="body2">{item.text}</Typography>
                 <Typography sx={{ flexShrink: 0 }} variant="caption">{`· ${formatListTimeVi(item.time)}`}</Typography>

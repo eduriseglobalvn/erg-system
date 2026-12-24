@@ -1,3 +1,4 @@
+import { CHAT_ENTRY_LABEL } from "@/features/elearning/chat/chat-flags";
 import type { ReactNode } from "react";
 
 import type { StudentAssignmentStatus } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -19,7 +20,7 @@ export const STUDENT_PAGE_TITLES: Record<StudentPageKey, string> = {
   scores: "Điểm số",
   ranking: "Rank",
   discussion: "Thảo luận",
-  messages: "Tin nhắn",
+  messages: CHAT_ENTRY_LABEL,
   announcements: "Hộp thư",
   account: "Tài khoản",
   shop: "Cửa hàng",

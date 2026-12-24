@@ -4,7 +4,7 @@ fragment ElearningChatMessageFields on ChatMessage {
 }
 
 fragment ElearningChatConversationFields on ChatConversation {
-  id kind title participants { userId displayName role lastReadMessageId } lastMessage { ...ElearningChatMessageFields }
+  id kind title participants { userId displayName role lastReadMessageId classLabel schoolName } lastMessage { ...ElearningChatMessageFields }
   unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId
 }
 

@@ -26,6 +26,7 @@ vi.mock("@/features/notifications/api/notification-api", async (importOriginal) 
   fetchNotificationFeed: mocks.fetchNotificationFeed,
   resolveNotificationQueryScope: () => ({ accountId: "acc-1", tenantId: "t-1" }),
 }));
+vi.mock("@/features/elearning/chat/chat-flags", () => ({ CHAT_ENTRY_LABEL: "Tin nhắn", CHAT_MESSAGING_ENABLED: true }));
 vi.mock("@/features/elearning/chat/api/chat-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/elearning/chat/api/chat-api")>()),
   loadUnreadCount: async () => 3,

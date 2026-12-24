@@ -25,27 +25,33 @@ function OnlinePerson({ contact }: { contact: ChatContact }) {
 }
 
 /** Phone list screen (artifact «Mobile: Hộp thư › Tin nhắn»); `children` is the conversation list or its loading state. */
-export function ChatMobileList({ children, contacts, onCompose, onGroup, onReport, onShowNotices }: {
+export function ChatMobileList({ children, contacts, onCompose, onGroup, onReport, onShowNotices, supportOnly = false }: {
   children: ReactNode;
   contacts: readonly ChatContact[];
   onCompose: () => void;
   onGroup: () => void;
   onReport: () => void;
   onShowNotices: () => void;
+  /** Only the chat with IT: no groups, new messages or online row. */
+  supportOnly?: boolean;
 }) {
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Typography component="h1" sx={{ flex: 1 }} variant="h1">Hộp thư</Typography>
-        <Button aria-label="Báo lỗi cho IT" onClick={onReport} size="small" startIcon={<BugReportOutlinedIcon />} variant="outlined">Báo lỗi</Button>
+        <Button aria-label="Báo lỗi cho IT" onClick={onReport} size="small" startIcon={<BugReportOutlinedIcon />} variant={supportOnly ? "contained" : "outlined"}>{supportOnly ? "Nhắn cho IT" : "Báo lỗi"}</Button>
+        {supportOnly ? null : <>
         <Button aria-label="Tạo nhóm" onClick={onGroup} size="small" startIcon={<GroupAddOutlinedIcon />} variant="outlined">Nhóm</Button>
         <Button onClick={onCompose} size="small" startIcon={<EditOutlinedIcon />} variant="contained">Tin nhắn mới</Button>
+        </>}
       </Box>
       <InboxSegment onChange={(value) => { if (value === "notes") onShowNotices(); }} value="messages" />
       <IosPushBanner />
-      <Box aria-label="Đang hoạt động" role="group" sx={{ display: "flex", gap: 1, overflowX: "auto", py: 0.5 }}>
-        {uniqueContacts(contacts).map((contact) => <OnlinePerson contact={contact} key={contact.userId} />)}
-      </Box>
+      {supportOnly ? null : (
+        <Box aria-label="Đang hoạt động" role="group" sx={{ display: "flex", gap: 1, overflowX: "auto", py: 0.5 }}>
+          {uniqueContacts(contacts).map((contact) => <OnlinePerson contact={contact} key={contact.userId} />)}
+        </Box>
+      )}
       {children}
     </Box>
   );
