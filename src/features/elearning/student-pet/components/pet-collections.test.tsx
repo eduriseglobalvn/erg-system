@@ -9,7 +9,7 @@ describe("collections", () => {
     expect(screen.getByText("Đã có 2 / 18")).toBeInTheDocument();
     expect(screen.getByText("Sư tử")).toBeInTheDocument();
     expect(screen.getByText("Cú mèo nâu")).toBeInTheDocument();
-    expect(screen.queryByText("Thanh long")).not.toBeInTheDocument();
+    expect(screen.queryByText("Thanh Long Thần")).not.toBeInTheDocument();
     expect(screen.getAllByText("???")).toHaveLength(16);
     expect(screen.getAllByText("Trứng ngẫu nhiên, 2%")).toHaveLength(6);
     expect(screen.getAllByText("Thú đầu tiên hoặc Trứng Sử thi")).toHaveLength(3);

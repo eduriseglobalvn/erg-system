@@ -19,12 +19,12 @@ export const PET_SPECIES = [
   { key: "ronglua", name: "Rồng lửa", tier: "A" },
   { key: "daibang", name: "Đại bàng vàng", tier: "A" },
   { key: "sutu", name: "Sư tử", tier: "A" },
-  { key: "phuonghoang", name: "Phượng hoàng lửa", tier: "S" },
-  { key: "thanhlong", name: "Thanh long", tier: "S" },
-  { key: "cuuvi", name: "Cửu vĩ hồ", tier: "S" },
-  { key: "kylan", name: "Kỳ lân", tier: "S" },
-  { key: "bachho", name: "Bạch hổ thần", tier: "S" },
-  { key: "langbang", name: "Lang băng", tier: "S" },
+  { key: "phuonghoang", name: "Hỏa Phượng Hoàng", tier: "S" },
+  { key: "thanhlong", name: "Thanh Long Thần", tier: "S" },
+  { key: "cuuvi", name: "Cửu Vĩ Thiên Hồ", tier: "S" },
+  { key: "kylan", name: "Kim Kỳ Lân", tier: "S" },
+  { key: "bachho", name: "Bạch Hổ Lôi Thần", tier: "S" },
+  { key: "langbang", name: "Băng Lang Vương", tier: "S" },
 ] as const satisfies ReadonlyArray<{ key: string; name: string; tier: PetTier }>;
 
 
