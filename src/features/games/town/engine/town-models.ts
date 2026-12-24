@@ -8,6 +8,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 import { SIDE } from "@/features/games/town/engine/town-board";
 
+/** How far the squares and the yard stand above the table they lie on. */
+export const SLAB = 0.1;
 /** Width and height a bought square's building may take, by level: a stall, a classroom, a tower. */
 export const BUILDING_SIZES: readonly (readonly [number, number])[] = [[0.62, 0.6], [0.66, 0.82], [0.66, 1.2]];
 const LIGHT_COLORS = ["#ffd95a", "#ff8fa3", "#7fd6ff", "#b6f08a"];
@@ -75,7 +77,7 @@ export function glitter(rim: number) {
   }
 
   const edge = half + rim - 0.1;
-  const perSide = 12;
+  const perSide = 16;
   const spots: number[] = [];
   const colors: number[] = [];
   const bulbs = new InstancedMesh(new IcosahedronGeometry(0.06, 1), new MeshBasicMaterial(), perSide * 4);
@@ -103,5 +105,6 @@ export function glitter(rim: number) {
   dots.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
   const glow = new Points(dots, new PointsMaterial({ map: new CanvasTexture(halo), size: 0.85, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
   group.add(bulbs, glow);
+  group.position.y = -SLAB;
   return group;
 }

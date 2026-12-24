@@ -70,7 +70,11 @@ function scatter(seed: number) {
 type Spot = { x: number; y: number; z: number; size: number; color?: string };
 
 /** Many copies of one shape in a single draw call. */
-function copies(geometry: BufferGeometry, color: string, spots: readonly Spot[]) {
+/** In front of the board as the camera sees it, over the gate's corner: whatever stands there would hide squares. */
+const inFront = ({ x, z }: { x: number; z: number }) => x > EDGE - 0.4 || z > EDGE - 0.4;
+
+function copies(geometry: BufferGeometry, color: string, all: readonly Spot[]) {
+  const spots = all.filter((spot) => !inFront(spot));
   const mesh = new InstancedMesh(geometry, lambert(color), spots.length);
   const place = new Matrix4();
   spots.forEach(({ x, y, z, size, color: own }, index) => {
@@ -237,6 +241,14 @@ export function town(level: number, season: TownSeason) {
   if (season === "garden") group.add(garden(ground));
   if (season === "noel") group.add(noel(ground));
   if (season === "tet") group.add(tet(ground));
+  // The same for the single pieces: a house, a lamp post, the season's big tree.
+  const clear = (parent: Group) => {
+    for (const child of [...parent.children]) {
+      if (child instanceof Group && child.position.lengthSq() === 0) clear(child);
+      else if (!(child instanceof InstancedMesh) && inFront(child.position)) parent.remove(child);
+    }
+  };
+  clear(group);
   group.scale.setScalar(GROWN);
   return group;
 }

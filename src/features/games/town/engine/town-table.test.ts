@@ -44,11 +44,11 @@ describe("readTable", () => {
 
 describe("the board", () => {
   it("has the squares of the server's board, each on its own cell of the ring", () => {
-    expect(TILE_COUNT).toBe(32);
-    expect(TILES.filter(({ kind }) => kind === "plot")).toHaveLength(18);
-    expect([0, 8, 16, 24].map((corner) => TILES[corner].kind)).toEqual(["gate", "canteen", "express", "recess"]);
-    expect([4, 12, 20, 28].every((stop) => TILES[stop].kind === "bus")).toBe(true);
-    expect(new Set(TILES.map((_, index) => Object.values(tileCell(index)).join())).size).toBe(32);
+    expect(TILE_COUNT).toBe(40);
+    expect(TILES.filter(({ kind }) => kind === "plot")).toHaveLength(24);
+    expect([0, 10, 20, 30].map((corner) => TILES[corner].kind)).toEqual(["gate", "canteen", "express", "recess"]);
+    expect([4, 14, 24, 34].every((stop) => TILES[stop].kind === "bus")).toBe(true);
+    expect(new Set(TILES.map((_, index) => Object.values(tileCell(index)).join())).size).toBe(40);
   });
 });
 

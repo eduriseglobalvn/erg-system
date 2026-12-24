@@ -2,18 +2,18 @@
 // Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
 import {
   AnimationMixer, Box3, BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
-  IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
+  IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
   Points, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
 
 import { INK, SEAT_COLORS, SIDE, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
 import { drawBoard, drawDie } from "@/features/games/town/engine/town-draw";
-import { BUILDING_SIZES, fitted, glitter, loadGlb, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
-import { RIM, building, lambert, part, tint, town, tree } from "@/features/games/town/engine/town-scenery";
+import { BUILDING_SIZES, SLAB, fitted, glitter, loadGlb, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
+import { RIM, building, lambert, part, tint, town } from "@/features/games/town/engine/town-scenery";
 import { LOOKS, type TownSeason } from "@/features/games/town/engine/town-season";
 import { seatOffset, stepsBetween, type StagePet, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
 
-const BOARD_PIXELS = 1800;
+const BOARD_PIXELS = 2048;
 const HALF = SIDE / 2;
 const STEP_MS = 170;
 const HURRY_STEP_MS = 80;
@@ -24,13 +24,13 @@ const POP_MS = 320;
 const MAX_PIXEL_RATIO = 1.5;
 const FOV = 34;
 /** Where the camera looks when nothing walks, and how near it comes to a walking piece (1 is the whole board). */
-const HOME = new Vector3(0.75, 0, 0.75);
+const HOME = new Vector3(1.3, 0, 1.3);
 const NEAR = 0.55;
 /** The camera stands over a corner and looks down the diagonal, low enough to see the pieces from the side. */
 const PITCH = (38 * Math.PI) / 180;
 const [RISE, RUN] = [Math.sin(PITCH), Math.cos(PITCH) * Math.SQRT1_2];
 /** Pieces stand larger than a square needs, so the PETs are easy to see. */
-const PIECE_SCALE = 1.35;
+const PIECE_SCALE = 1.6;
 /** Species and stages with a 3D model in public/pets3d/<species>/s<stage>/idle.glb; every other PET stands as its 2D art. */
 const PET_MODELS: Record<string, readonly number[]> = { gautrucdo: [4] };
 const petFile = (folder: "pets" | "pets3d", { species, stage }: StagePet, file: string) => `${import.meta.env.BASE_URL}${folder}/${species}/s${stage}/${file}`;
@@ -52,7 +52,8 @@ function houseSpot(tile: number) {
   const spot = tileSpot(tile);
   const side = Math.floor(tile / (SIDE - 1));
   const out = [new Vector3(0, 0, 1), new Vector3(-1, 0, 0), new Vector3(0, 0, -1), new Vector3(1, 0, 0)][side];
-  return spot.addScaledVector(out, side === 0 || side === 3 ? -0.95 : 0.5 + RIM / 2);
+  if (side === 0 || side === 3) return spot.addScaledVector(out, -0.95);
+  return spot.addScaledVector(out, 0.5 + RIM / 2).setY(-SLAB);
 }
 
 // ---- pieces: school things, one shape per seat ----------------------------------------------------------------
@@ -190,17 +191,20 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   // The table, the board with its painted top, and the school in the yard.
   const picture = document.createElement("canvas");
   picture.width = picture.height = BOARD_PIXELS;
-  drawBoard(picture.getContext("2d")!, BOARD_PIXELS, look.yard);
+  drawBoard(picture.getContext("2d")!, BOARD_PIXELS, look.yard, true);
   const texture = new CanvasTexture(picture);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture }), 0, 0.002);
+  const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture, alphaTest: 0.5 }), 0, 0.002);
   top.rotation.x = -Math.PI / 2;
   const dull = shine(renderer, scene);
-  const table = part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), new MeshStandardMaterial({ color: "#c9965f", roughness: 0.32, metalness: 0.15 }), 0, -0.15);
+  // A dark glossy table; every square and the yard is a slab of its own on it, wearing its part of the picture.
+  const table = part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), new MeshStandardMaterial({ color: "#27305e", roughness: 0.28, metalness: 0.2 }), 0, -0.15 - SLAB);
+  const slabs = new InstancedMesh(new BoxGeometry(0.93, SLAB, 0.93), lambert("#dfe5f3"), TILE_COUNT);
+  for (let tile = 0; tile < TILE_COUNT; tile += 1) slabs.setMatrixAt(tile, new Matrix4().setPosition(tileSpot(tile).setY(-SLAB / 2)));
+  const yard = part(new BoxGeometry(SIDE - 2.14, SLAB, SIDE - 2.14), lambert(look.yard[1]), 0, -SLAB / 2);
   let centre: Object3D = school();
-  scene.add(town(-0.3, season), table, top, centre, glitter(RIM));
-  for (const [x, z, size] of [[-2.9, -1.6, 1.05], [2.9, -1.5, 1.05], [-3.0, 0.5, 1.1], [3.0, 0.9, 1.15], [-2.3, 2.2, 1.0], [2.2, 2.4, 0.95], [-2.9, -2.9, 0.9], [2.9, -2.9, 0.9]]) scene.add(tree(x, z, size, look));
+  scene.add(town(-0.3 - SLAB, season), table, slabs, yard, top, centre, glitter(RIM));
 
   // Two dice with pips painted once.
   const faces = DIE_FACES.map((value) => {
@@ -216,7 +220,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   });
   const dice = [-0.34, 0.34].map((x, index) => {
     const die = new Mesh(new BoxGeometry(0.42, 0.42, 0.42), faces);
-    die.position.set(x, 0.21, 1.9 + index * 0.18);
+    die.position.set(x + 2.6, 0.21, 2.6 + index * 0.18);
     die.rotation.y = 0.4 - index * 0.9;
     scene.add(die);
     return die;
@@ -270,7 +274,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     camera.aspect = width / height;
     // As close as shows the whole board, a diamond from here: the height decides on a wide screen, the width on a narrow one.
     const reach = ((HALF + RIM) * Math.SQRT2) / Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(reach * RISE * 1.12, (reach / camera.aspect) * 1.06);
+    const distance = Math.max(reach * RISE * 1.22, (reach / camera.aspect) * 1.06);
     far = distance;
     pose();
     camera.updateProjectionMatrix();
@@ -300,8 +304,8 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       free(centre);
       // The model's front door looks along +x; here it must look at the players.
       model.rotation.y = -Math.PI / 2;
-      centre = fitted(model, 4.4, 2.6);
-      centre.position.set(0, 0, -0.55);
+      centre = fitted(model, 5, 2.7);
+      centre.position.set(-0.4, 0, -0.4);
       scene.add(centre);
       return draw();
     })

@@ -59,11 +59,17 @@ function drawTile(context: CanvasRenderingContext2D, tile: Tile, x: number, y: n
   context.fillText(`${tile.price} xu`, middle, top + size * 0.87);
 }
 
-/** Paints the whole board on a square canvas of `size` pixels. */
-export function drawBoard(context: CanvasRenderingContext2D, size: number, grass: readonly [string, string] = ["#9bd98c", "#6fbf73"]) {
+/**
+ * Paints the whole board on a square canvas of `size` pixels. `raised` is for the 3D board, seen from over the gate's
+ * corner: nothing is painted between the squares, so each stands as its own slab, and the squares of the left and right
+ * columns are turned a quarter so that every word reads from that corner.
+ */
+export function drawBoard(context: CanvasRenderingContext2D, size: number, grass: readonly [string, string] = ["#9bd98c", "#6fbf73"], raised = false) {
   const cell = size / SIDE;
-  context.fillStyle = "#f3e6c8";
-  context.fillRect(0, 0, size, size);
+  if (!raised) {
+    context.fillStyle = "#f3e6c8";
+    context.fillRect(0, 0, size, size);
+  }
 
   // The school yard in the middle: grass, and a path from the gate corner.
   const yard = context.createLinearGradient(0, cell, 0, size - cell);
@@ -92,13 +98,21 @@ export function drawBoard(context: CanvasRenderingContext2D, size: number, grass
     context.save();
     context.translate(size / 2, size / 2);
     context.rotate((side * Math.PI) / 2);
-    context.fillText(name.toUpperCase(), 0, size / 2 - cell * 1.33);
+    context.translate(0, size / 2 - cell * 1.33);
+    if (raised) context.rotate(-(side * Math.PI) / 2 - (side % 2 ? Math.PI / 2 : 0));
+    context.fillText(name.toUpperCase(), 0, 0);
     context.restore();
   });
 
   TILES.forEach((tile, index) => {
     const { col, row } = tileCell(index);
-    drawTile(context, tile, col * cell, row * cell, cell);
+    const upright = !raised || Math.floor(index / (SIDE - 1)) % 2 === 0;
+    if (upright) return drawTile(context, tile, col * cell, row * cell, cell);
+    context.save();
+    context.translate((col + 0.5) * cell, (row + 0.5) * cell);
+    context.rotate(-Math.PI / 2);
+    drawTile(context, tile, -cell / 2, -cell / 2, cell);
+    context.restore();
   });
 }
 

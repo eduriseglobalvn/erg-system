@@ -324,7 +324,7 @@
     "font": 0
   },
   "src/features/games/town/engine/town-board.ts": {
-    "hex": 14,
+    "hex": 16,
     "font": 0
   },
   "src/features/games/town/engine/town-draw.ts": {
@@ -344,7 +344,7 @@
     "font": 0
   },
   "src/features/games/town/engine/town-stage-3d.ts": {
-    "hex": 25,
+    "hex": 26,
     "font": 0
   },
   "src/features/integrations/components/enterprise-connector-status-chip.tsx": {
