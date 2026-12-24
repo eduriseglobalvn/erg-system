@@ -73,6 +73,8 @@ export type EmployeeSession = {
 export type EmployeeDetail = {
   account: { user: EmployeeItem & Record<string, unknown>; sessions: EmployeeSession[] };
   profile?: EmployeeProfile | null;
+  /** Temporary lock after repeated wrong passwords; separate from account status. */
+  loginLockedUntil?: string | null;
 };
 
 export type UpdateEmployeeRequest = {

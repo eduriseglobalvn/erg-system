@@ -35,8 +35,9 @@ export const employeeManagementQueryKeys = {
     [...employeeManagementQueryKeys.root(tenantId), "security-events", userId, page, limit] as const,
   sessions: (tenantId: string, userId: string) =>
     [...employeeManagementQueryKeys.root(tenantId), "sessions", userId] as const,
+  securityFeeds: (tenantId: string) => [...employeeManagementQueryKeys.root(tenantId), "security-feed"] as const,
   securityFeed: (tenantId: string, filters: SecurityFeedFilters) =>
-    [...employeeManagementQueryKeys.root(tenantId), "security-feed", filters] as const,
+    [...employeeManagementQueryKeys.securityFeeds(tenantId), filters] as const,
 };
 
 export async function listEmployees(filters: EmployeeListFilters, signal?: AbortSignal): Promise<EmployeeList> {
@@ -72,6 +73,10 @@ export function updateEmployee(userId: string, payload: UpdateEmployeeRequest) {
 
 export function updateEmployeeStatus(userId: string, status: EmployeeStatusInput) {
   return client().request<unknown>(API_ENDPOINTS.adminUsers.status(userId), { method: "PUT", body: JSON.stringify({ status }) });
+}
+
+export function unlockEmployeeLogin(userId: string) {
+  return client().request<EmployeeDetail>(API_ENDPOINTS.adminUsers.unlockLogin(userId), { method: "POST" });
 }
 
 /** Delete and anonymise now, no restore. Backend admits only Quản trị (platform-wide). */
