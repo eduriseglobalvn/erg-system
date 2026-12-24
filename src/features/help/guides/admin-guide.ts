@@ -13,7 +13,7 @@ const adminGuide: HelpGuide = {
         { text: "Chỉ tick «Ghi nhớ đăng nhập» trên máy của riêng bạn.", warning: "Máy dùng chung thì không tick, và nhớ đăng xuất khi xong việc." },
         {
           text: "Quên mật khẩu: nhấn «Quên mật khẩu?» và làm theo hướng dẫn trên màn hình. Thường bạn cần liên hệ quản trị viên ERG để được cấp lại.",
-          note: "Nhập sai mật khẩu 5 lần liền thì tài khoản bị tạm khoá 15 phút.",
+          note: "Nhập sai liên tục quá nhiều lần trong vài phút thì tài khoản bị tạm khoá khoảng 5 phút.",
         },
         { text: "Sau khi vào, menu nằm bên trái, chia nhóm «Giảng dạy», «Vận hành», «Hệ thống». Trên điện thoại, các mục chính nằm ở thanh dưới cùng; nhấn «Tất cả» để mở mọi chức năng." },
         { text: "Tìm nhanh một chức năng: nhấn ô «Tìm kiếm...» cuối menu (hoặc Ctrl + K) rồi gõ tên, ví dụ “duyệt đơn”." },

@@ -115,9 +115,11 @@ function TextBlankQuestion({
   const idBase = useId();
   const blanks = question.textBlanks ?? [];
   const review = (blankId: string, answer: string) => {
-    const correctValue = result?.correctTextResponses?.[blankId] ?? blanks.find((blank) => blank.id === blankId)?.correctAnswers[0] ?? "";
-    const right = normalizeText(answer) === normalizeText(correctValue);
-    return { correctValue, state: (!reviewMode ? "idle" : right ? "correct" : "wrong") as ReviewState };
+    const accepted = blanks.find((blank) => blank.id === blankId)?.correctAnswers ?? [];
+    const correctValue = result?.correctTextResponses?.[blankId] || accepted[0] || "";
+    const right = [correctValue, ...accepted].some((item) => normalizeText(item) === normalizeText(answer));
+    // No answer key (a test still held): the blank stays plain instead of reading as wrong.
+    return { correctValue, state: (!reviewMode || !correctValue ? "idle" : right ? "correct" : "wrong") as ReviewState };
   };
   const setText = (blankId: string, text: string) => onChange({ textResponses: { ...(value.textResponses ?? {}), [blankId]: text } });
 
@@ -186,7 +188,7 @@ function TextBlankQuestion({
                 endAdornment={blank.suffix ? <Box component="span" sx={{ ...adornmentSx, ml: 1 }}>{blank.suffix}</Box> : undefined}
                 sx={{ typography: "h3", ...fieldSx(state), fontWeight: "fontWeightBold", height: 56 }}
               />
-              {reviewMode ? <CorrectAnswer value={correctValue} /> : null}
+              {reviewMode && correctValue ? <CorrectAnswer value={correctValue} /> : null}
             </Box>
           );
         })}

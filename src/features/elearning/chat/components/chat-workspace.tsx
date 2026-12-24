@@ -21,6 +21,7 @@ import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
+import { CHAT_ENTRY_LABEL, CHAT_MESSAGING_ENABLED } from "../chat-flags";
 import { chatKeys, loadContacts, loadConversations, loadSupportStaff, studentChatPortal } from "../api/chat-api";
 import { BugReportDialog } from "./bug-report-dialog";
 import { ChatConversationList, counterpart, isGroupChat } from "./chat-conversation-list";
@@ -47,6 +48,8 @@ type Props = {
 
 export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const mobile = useIsMobile();
+  // Only the chat with IT: no people, groups or rooms.
+  const supportOnly = !CHAT_MESSAGING_ENABLED;
   const [reporting, setReporting] = useState(false);
   const portal: GraphQlPortal = role === "STUDENT" ? studentChatPortal() : "lms";
   const me = getAuthScope().accountId ?? "";
@@ -59,12 +62,12 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const [membersOpen, setMembersOpen] = useState(false);
   // shortcut: first page only; page with `cursor` when someone outgrows it.
   const conversations = useQuery({ queryKey: chatKeys.conversations(), queryFn: ({ signal }) => loadConversations(portal, {}, signal) });
-  const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(portal, signal) }).data ?? [];
+  const contacts = useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(portal, signal), enabled: !supportOnly }).data ?? [];
   // The «IT hỗ trợ» group; someone who also teaches stays under «Giáo viên» as well. An older backend refuses the list.
-  const staff = useQuery({ queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff(portal, signal), retry: false }).data ?? [];
+  const staff = useQuery({ queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff(portal, signal), enabled: !supportOnly, retry: false }).data ?? [];
   const selected = conversations.data?.find((c) => c.id === selectedId);
   const classContacts = classId ? contacts.filter((c) => c.academicClassId === classId) : contacts;
-  const listed = (conversations.data ?? []).filter((c) =>
+  const listed = (conversations.data ?? []).filter((c) => !supportOnly || c.kind === "SUPPORT").filter((c) =>
     !classId || c.kind !== "DIRECT" || classContacts.some((person) => person.userId === counterpart(c, me).userId));
 
   const select = (id: string | null) => {
@@ -103,18 +106,20 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const listHeader = (
     <Box sx={{ p: 1.5, pb: 1.25 }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-        <Typography component="h1" sx={{ flex: 1 }} variant="h5">Đoạn chat</Typography>
+        <Typography component="h1" sx={{ flex: 1 }} variant="h5">{supportOnly ? CHAT_ENTRY_LABEL : "Đoạn chat"}</Typography>
         <Tooltip title="Báo lỗi cho IT"><IconButton aria-label="Báo lỗi cho IT" onClick={() => setReporting(true)} sx={roundSx}><BugReportOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        {supportOnly ? null : <>
         <Tooltip title="Tạo nhóm"><IconButton aria-label="Tạo nhóm" onClick={() => setGrouping("create")} sx={roundSx}><GroupAddOutlinedIcon fontSize="small" /></IconButton></Tooltip>
         <Tooltip title="Tin nhắn mới"><IconButton aria-label="Tin nhắn mới" onClick={() => setComposing(true)} sx={roundSx}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        </>}
       </Box>
-      {filter ? <Box sx={{ pt: 1.25 }}>{filter}</Box> : null}
+      {filter && !supportOnly ? <Box sx={{ pt: 1.25 }}>{filter}</Box> : null}
     </Box>
   );
-  const list = (wide: boolean) => <ChatConversationList conversations={listed} header={wide ? listHeader : undefined} me={me} onOpenPerson={openPerson} onSelect={select} people={rail} role={role} selectedId={selectedId} />;
+  const list = (wide: boolean) => <ChatConversationList conversations={listed} header={wide ? listHeader : undefined} hideFilters={supportOnly} me={me} onOpenPerson={openPerson} onSelect={select} people={rail} role={role} selectedId={selectedId} />;
   const thread = selected ? {
     classLabel: contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel,
-    conversation: selected, me, onBack: () => select(null), onToggleInfo: () => (hasPanel ? setInfoOpen((open) => !open) : setMembersOpen(true)), portal, role,
+    conversation: selected, me, onBack: () => select(null), onToggleInfo: supportOnly ? undefined : () => (hasPanel ? setInfoOpen((open) => !open) : setMembersOpen(true)), portal, role,
   } : null;
   const dialogs = (
     <>
@@ -128,7 +133,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   if (mobile && role === "STUDENT") {
     return (
       <>
-        <ChatMobileList contacts={contacts} onGroup={() => setGrouping("create")} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
+        <ChatMobileList contacts={contacts} supportOnly={supportOnly} onGroup={() => setGrouping("create")} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
           {loadError}
           {conversations.isLoading ? <ContentPendingSkeleton /> : (
             <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list(false)}</Box>
@@ -146,7 +151,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
       {conversations.isLoading ? <ContentPendingSkeleton /> : (
         <Box sx={{
           display: "grid", gap: 1.5,
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen && !supportOnly ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
           gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: "calc(100vh - 168px)" }, minHeight: 420,
         }}>
           {/* Phones show one pane at a time. */}
@@ -159,12 +164,13 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
             ) : (
               <Box sx={{ alignItems: "center", background: chatSoftGradient, color: "text.secondary", display: "flex", flexDirection: "column", gap: 1, justifyContent: "center", p: 2, textAlign: "center" }}>
                 <Box sx={{ alignItems: "center", background: chatBrandGradient, borderRadius: "50%", color: "common.white", display: "flex", height: 72, justifyContent: "center", mb: 1, width: 72 }}><ForumOutlinedIcon fontSize="large" /></Box>
-                <Typography color="text.primary" variant="subtitle1">Chọn một đoạn chat</Typography>
-                <Typography variant="body2">Bấm vào một người ở danh sách bên trái hoặc ở cột Đang hoạt động để nhắn tin.</Typography>
+                <Typography color="text.primary" variant="subtitle1">{supportOnly ? "Cần IT hỗ trợ?" : "Chọn một đoạn chat"}</Typography>
+                <Typography variant="body2">{supportOnly ? "Mô tả lỗi hoặc điều cần giúp, bộ phận IT của ERG sẽ trả lời ở đây." : "Bấm vào một người ở danh sách bên trái hoặc ở cột Đang hoạt động để nhắn tin."}</Typography>
+                {supportOnly ? <Button onClick={() => setReporting(true)} startIcon={<BugReportOutlinedIcon />} variant="contained">Nhắn cho IT</Button> : null}
               </Box>
             )}
           </Box>
-          <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
+          <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen && !supportOnly ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             <ChatOnlinePanel
               contacts={rail} onOpen={openPerson} studentLabel={role === "TEACHER" ? "Học sinh" : "Bạn cùng lớp"}
               profile={groupInfo ?? (selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null)}

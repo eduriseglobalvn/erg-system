@@ -50,7 +50,8 @@ describe("RankPage (H15)", () => {
     const steps = [...within(screen.getByRole("region", { name: "11 bậc trong mùa" })).getAllByRole("listitem")].map((li) => li.querySelector("img")?.getAttribute("src"));
     expect(steps).toEqual(["go", "sat", "dong", "bac", "vang", "bk", "lb", "kc", "ct", "dct", "td"].map((k) => `/rank-frames/crest-${k}.webp`));
     fireEvent.click(screen.getByRole("tab", { name: "Cách tính XP" }));
-    expect(screen.getByText("tối đa 1.500 XP, chia cho các chủ đề theo số câu: chủ đề nhiều câu được nhiều XP hơn")).toBeTruthy();
+    expect(screen.getByText("Mỗi Module có 1.500 XP, chia cho các chủ đề. Chủ đề nhiều câu thì có nhiều XP hơn.")).toBeTruthy();
+    expect(screen.getByText(/bạn làm đúng 8 trên 10 câu \(80%\) thì nhận 160 XP/)).toBeTruthy();
     expect(screen.queryByText("Nhân theo bậc")).toBeNull();
   });
 

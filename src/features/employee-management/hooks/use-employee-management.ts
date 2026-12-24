@@ -9,6 +9,7 @@ import {
   purgeEmployee,
   resetEmployeeCredential,
   revokeEmployeeSession,
+  unlockEmployeeLogin,
   updateEmployee,
   updateEmployeeStatus,
 } from "@/features/employee-management/api/employee-management-api";
@@ -30,7 +31,17 @@ export function useEmployees(tenantId: string, filters: EmployeeListFilters) {
 }
 
 export function useEmployeeDetail(tenantId: string, userId?: string) {
-  return useQuery({ queryKey: employeeManagementQueryKeys.detail(tenantId, userId ?? ""), queryFn: ({ signal }) => getEmployee(userId ?? "", signal), enabled: Boolean(userId), staleTime: QUERY_POLICIES.transactional.staleTime });
+  return useQuery({ queryKey: employeeManagementQueryKeys.detail(tenantId, userId ?? ""), queryFn: ({ signal }) => getEmployee(userId ?? "", signal), enabled: Boolean(userId),
+    // Reopening the drawer must show a lock set since the last look; the cached copy shows meanwhile.
+    staleTime: 0,
+    // Ask the server again when a login lock expires; hiding it by the PC clock could hide a lock that is still active.
+    refetchInterval: ({ state }) => {
+      // After a failed refetch, data still holds the old lock: stop instead of asking every 10 s.
+      const until = state.status === "error" ? null : state.data?.loginLockedUntil;
+      return until ? Math.max(Date.parse(until) - Date.now() + 1_000, 10_000) : false;
+    },
+    refetchIntervalInBackground: true,
+  });
 }
 
 export function useEmployeeSecurityEvents(tenantId: string, userId?: string, page = 1, limit = 20) {
@@ -100,6 +111,13 @@ export function useEmployeeCommands(tenantId: string) {
     roles: useMutation({ mutationFn: ({ userId, roles }: { userId: string; roles: string[] }) => assignEmployeeRoles(userId, roles), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
     resetCredential: useMutation({ mutationFn: ({ userId, delivery }: { userId: string; delivery: "EMAIL_INVITE" | "ONE_TIME_PASSWORD" }) => resetEmployeeCredential(userId, delivery), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
     revokeSession: useMutation({ mutationFn: ({ userId, sessionId }: { userId: string; sessionId: string }) => revokeEmployeeSession(userId, sessionId), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.revokeSession(tenantId, userId)) }),
+    unlockLogin: useMutation({ mutationFn: ({ userId }: { userId: string }) => unlockEmployeeLogin(userId), onSuccess: async (employee, { userId }) => {
+      const detailKey = employeeManagementQueryKeys.detail(tenantId, userId);
+      // A detail request already on its way could still carry the old lock.
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      queryClient.setQueryData(detailKey, employee);
+      return invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.unlockLogin(tenantId));
+    } }),
     purge: useMutation({ mutationFn: ({ userId }: { userId: string }) => purgeEmployee(userId), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
   };
 }
@@ -110,6 +128,7 @@ export const employeeMutationInvalidationKeys = {
     employeeManagementQueryKeys.lists(tenantId),
     employeeManagementQueryKeys.detail(tenantId, userId),
   ] as const,
+  unlockLogin: (tenantId: string) => [employeeManagementQueryKeys.securityFeeds(tenantId)] as const,
   revokeSession: (tenantId: string, userId: string) => [
     employeeManagementQueryKeys.sessions(tenantId, userId),
     employeeManagementQueryKeys.detail(tenantId, userId),

@@ -26,6 +26,12 @@ describe("discussion thread list", () => {
     expect(selectDiscussionThreads([open, solved, pinned], "latest", null).map((item) => item.id)).toEqual(["p1", "p3", "p2"]);
   });
 
+  it("orders by the day a thread was posted, not by its latest reply", () => {
+    const oldButActive = post("p2", { comments: [{ ...comment("c9"), createdAtMs: 99 }] });
+    expect(selectDiscussionThreads([oldButActive, open], "latest", null).map((item) => item.id)).toEqual(["p3", "p2"]);
+    expect(selectDiscussionThreads([post("p6", { authorIsTeacher: true }), open], "teacher", null).map((item) => item.id)).toEqual(["p6"]);
+  });
+
   it("filters unanswered, mine and subject, and searches titles", () => {
     const all = [pinned, solved, open];
     expect(selectDiscussionThreads(all, "unanswered", null).map((item) => item.id)).toEqual(["p1", "p3"]);

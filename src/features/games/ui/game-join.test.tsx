@@ -4,6 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { GameJoin } from "@/features/games/ui/game-join";
 
 describe("GameJoin", () => {
+  it("has the way back to the student home at the top, before the card", () => {
+    render(<GameJoin homeHref="/student" openRoom={null} onSubmit={vi.fn()} />);
+    const back = screen.getByRole("link", { name: "Về trang chủ" });
+    expect(back.getAttribute("href")).toBe("/student");
+    expect(back.compareDocumentPosition(screen.getByRole("heading", { name: "Trò chơi trên lớp" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("offers the room the teacher has open, without a code", () => {
     const onEnter = vi.fn();
     render(<GameJoin homeHref="/student" openRoom={{ game: "Leo núi", quizTitle: "Công dân số", onEnter }} onSubmit={vi.fn()} />);

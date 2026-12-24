@@ -54,6 +54,20 @@ describe("ReviewQuestionView", () => {
     expect(screen.queryByRole("heading", { name: "Lời giải" })).toBeNull();
   });
 
+  // #457: a test still held has no answer key; the pick must not read as wrong (it used to be tagged red).
+  it("keeps a keyless choice question plain: the pick only, no right/wrong tag", () => {
+    const question = { ...questions[36], answerKeyStripped: true, choices: questions[36].choices?.map((choice) => ({ ...choice, correct: false })) };
+    render(
+      <ReviewQuestionView
+        question={question} record={attempt.answers[question.id]} result={results[36]}
+        index={36} total={questions.length} onPrev={vi.fn()} onNext={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("group", { name: "Các đáp án" }).querySelector('[aria-pressed="true"]')).toBeTruthy();
+    expect(screen.queryByText("Bạn chọn")).toBeNull();
+    expect(screen.queryByText(/Đáp án đúng/)).toBeNull();
+  });
+
   it("disables Câu sau on the last question", () => {
     renderAt(89);
     expect((screen.getByRole("button", { name: "Câu sau" }) as HTMLButtonElement).disabled).toBe(true);

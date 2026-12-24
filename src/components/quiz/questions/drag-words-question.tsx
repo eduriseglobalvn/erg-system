@@ -73,8 +73,10 @@ export function DragWordsQuestion({
             const selectedWord = wordBank.find((word) => word.id === selectedWordId);
             const correctWordId = result?.correctDragWordPlacements?.[slot.id] ?? slot.correctWordId;
             const correctWord = wordBank.find((word) => word.id === correctWordId);
-            const isCorrect = reviewMode && selectedWordId === correctWordId;
-            const state = reviewMode ? (isCorrect ? "correct" : "wrong") : selectedWord ? "filled" : "empty";
+            // No answer key (a test still held): the slot stays plain instead of reading as wrong.
+            const review = reviewMode && Boolean(correctWordId);
+            const isCorrect = review && selectedWordId === correctWordId;
+            const state = review ? (isCorrect ? "correct" : "wrong") : selectedWord ? "filled" : "empty";
 
             return (
               <span key={slot.id}>
@@ -90,7 +92,7 @@ export function DragWordsQuestion({
                   {selectedWord?.label ?? " "}
                 </ButtonBase>
                 {slot.suffix ? <> {slot.suffix}</> : null}
-                {reviewMode && !isCorrect ? (
+                {review && !isCorrect ? (
                   <Box component="span" sx={{ typography: "subtitle2", color: "success.dark", fontWeight: "fontWeightBold", ml: 0.5 }}>({correctWord?.label})</Box>
                 ) : null}
               </span>

@@ -20,7 +20,7 @@ export async function resetStudentCredential(input: {
   return validateResponse(response, isCredentialReset, "lms.student.credential-reset");
 }
 
-/** Temporary lockout after 5 wrong passwords; `lockedUntil` is absent when not locked. */
+/** Temporary lockout after a burst of wrong passwords; `lockedUntil` is absent when not locked. */
 /** `disabled`: the teacher turned the account off; unlocking turns it back on. */
 export type StudentLoginLock = { studentId: string; locked: boolean; lockedUntil?: string | null; disabled?: boolean };
 

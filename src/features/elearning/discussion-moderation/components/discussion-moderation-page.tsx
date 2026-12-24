@@ -38,6 +38,7 @@ import { ModerationPostCard, type ModerationAction } from "@/features/elearning/
 import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
 import { TeacherQuestionThreads } from "@/features/elearning/discussion-moderation/components/teacher-question-threads";
 import { chatKeys, loadConversations } from "@/features/elearning/chat/api/chat-api";
+import { useMentionPeople } from "@/features/elearning/student-dashboard/hooks/use-mention-people";
 import { BugReportDialog } from "@/features/elearning/chat/components/bug-report-dialog";
 import { ChatConversationList } from "@/features/elearning/chat/components/chat-conversation-list";
 
@@ -56,17 +57,23 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   const shellClassId = shell?.selectedClass?.id ?? "";
   // The backend lists every class for wildcard roles; in the teacher workspace keep only the classes of the top bar.
   const shellClassIds = shell?.selectedClassOptions.length ? new Set(shell.selectedClassOptions.map((item) => item.id)) : null;
-  const [picked, setPicked] = useState({ shellClassId, classId: "" });
+  // A mention notice links here with `?classId=<id>&post=<id>`: start on that class with the thread open.
+  const [linked] = useState(() => {
+    const search = new URLSearchParams(window.location.search);
+    return { classId: search.get("classId") ?? "", postId: search.get("post") ?? "" };
+  });
+  const [picked, setPicked] = useState({ shellClassId, classId: linked.classId });
   const pickedClassId = picked.shellClassId === shellClassId ? picked.classId : "";
   const [pendingDelete, setPendingDelete] = useState<ModerationAction | null>(null);
-  const [opened, setOpened] = useState<{ classId: string; postId: string } | null>(null);
+  const [opened, setOpened] = useState<{ classId: string; postId: string } | null>(linked.classId && linked.postId ? linked : null);
   const [creating, setCreating] = useState(false);
 
   const classes = useQuery({
     queryKey: discussionModerationKeys.classes(portal),
     queryFn: ({ signal }) => loadModerationClasses(portal, signal),
   });
-  const classOptions = shellClassIds ? classes.data?.filter((item) => shellClassIds.has(item.id)) : classes.data;
+  // The class a notice links to stays reachable even when the top bar is on another school.
+  const classOptions = shellClassIds ? classes.data?.filter((item) => shellClassIds.has(item.id) || item.id === linked.classId) : classes.data;
   const preferredClassId = pickedClassId || shellClassId;
   const classId = (classOptions?.some((item) => item.id === preferredClassId) ? preferredClassId : classOptions?.[0]?.id) || "";
   const className = classOptions?.find((item) => item.id === classId)?.name || classId;
@@ -89,8 +96,8 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   });
 
   const reply = useMutation({
-    mutationFn: ({ content, parentId, postId }: { content: string; parentId: string | undefined; postId: string }) =>
-      replyDiscussionAsTeacher(portal, postId, parentId, content),
+    mutationFn: ({ content, mentionUserIds, parentId, postId }: { content: string; mentionUserIds: string[]; parentId: string | undefined; postId: string }) =>
+      replyDiscussionAsTeacher(portal, postId, parentId, content, mentionUserIds),
     onSuccess: async () => {
       toast.success("Đã gửi câu trả lời.");
       await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
@@ -98,7 +105,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   });
 
   const create = useMutation({
-    mutationFn: ({ content, title }: { content: string; title: string }) => createDiscussionAsTeacher(portal, classId, title, content),
+    mutationFn: ({ content, mentionUserIds, title }: { content: string; mentionUserIds: string[]; title: string }) => createDiscussionAsTeacher(portal, classId, title, content, mentionUserIds),
     onSuccess: async () => {
       toast.success("Đã đăng câu hỏi cho lớp.");
       await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
@@ -110,6 +117,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     else moderate.mutate(action);
   }
 
+  const people = useMentionPeople(portal, Boolean(classId), classId);
   const posts = feed.data?.items ?? [];
   const loading = classes.isPending || (Boolean(classId) && feed.isPending);
   // A thread deleted or gone from the feed falls back to the list.
@@ -149,7 +157,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
       ) : openPost ? (
         <Stack spacing={1.5}>
           <Button onClick={() => setOpened(null)} startIcon={<ArrowBackIcon />} sx={{ alignSelf: "flex-start" }} variant="text">Tất cả câu hỏi</Button>
-          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content) => reply.mutateAsync({ content, parentId, postId })} />
+          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content, mentionUserIds) => reply.mutateAsync({ content, mentionUserIds, parentId, postId })} people={people} />
         </Stack>
       ) : posts.length ? (
         <Stack spacing={1}>
@@ -161,8 +169,9 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
       <DiscussionCreateDialog
         className={className}
         onClose={() => setCreating(false)}
-        onSubmit={(title, content) => create.mutateAsync({ content, title })}
+        onSubmit={(title, content, mentionUserIds) => create.mutateAsync({ content, mentionUserIds, title })}
         open={creating}
+        people={people}
       />
       <ErgConfirmDialog
         confirmLabel="Xoá"

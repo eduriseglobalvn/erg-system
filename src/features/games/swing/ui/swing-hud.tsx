@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { ROUND } from "@/features/games/climb/engine/climb-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import type { Phase } from "@/features/games/swing/engine/swing-run";
+import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 
 export const inkSx = { color: "common.white", textShadow: "0 1px 6px rgba(0,0,0,.65)" } as const;
 // Above the TanStack devtools button.
@@ -33,7 +34,7 @@ export function SwingHud({ height, best, life, phase, note, ready, onJump, corne
   const fine = { "@media (pointer: coarse)": { display: "none" } } as const;
   return (
     <>
-      <Box sx={{ ...inkSx, position: "absolute", inset: "0 0 auto 0", p: { xs: 1.75, md: 3 }, display: "flex", justifyContent: "space-between", alignItems: "flex-start", pointerEvents: "none" }}>
+      <Box sx={{ ...inkSx, position: "absolute", inset: "0 0 auto 0", p: { xs: 1.75, md: 3 }, pr: GAME_EXIT_ROOM, display: "flex", justifyContent: "space-between", alignItems: "flex-start", pointerEvents: "none" }}>
         <Box sx={{ ...gamePanelSx, px: 2, py: 1, minWidth: 168 }}>
           <Typography variant="h2" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
           <Typography variant="body2" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>Cao nhất: {best} m</Typography>

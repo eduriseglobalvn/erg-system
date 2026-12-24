@@ -64,13 +64,20 @@ export function TownCountdown({ state }: { state: RoomViewState }) {
   );
 }
 
-/** One thing to say over the board or the backdrop, with at most one button. */
-export function TownNotice({ backdrop, title, text, action }: { backdrop?: boolean; title: string; text: string; action?: { label: string; onClick: () => void } }) {
+type NoticeAction = { label: string; onClick: () => void };
+
+/** One thing to say over the board or the backdrop, with a button and at most one quieter button beside it. */
+export function TownNotice({ backdrop, title, text, action, secondaryAction }: { backdrop?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) {
   const card = (
     <Box role="status" sx={{ ...cardSx, width: "auto", textAlign: "center", alignItems: "center", px: 5 }}>
       <Typography variant="h3" component="h1">{title}</Typography>
       <Typography variant="body1">{text}</Typography>
-      {action && <ErgButton onClick={action.onClick}>{action.label}</ErgButton>}
+      {action && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1.5 }}>
+          <ErgButton onClick={action.onClick}>{action.label}</ErgButton>
+          {secondaryAction && <ErgButton variant="outlined" onClick={secondaryAction.onClick} sx={glassButtonSx}>{secondaryAction.label}</ErgButton>}
+        </Box>
+      )}
     </Box>
   );
   return backdrop ? <Backdrop label={title}>{card}</Backdrop> : <Box sx={{ position: "absolute", inset: 0, zIndex: 100002, display: "grid", placeItems: "center", p: 2, bgcolor: "rgba(12,20,44,.6)", color: "common.white" }}>{card}</Box>;

@@ -85,7 +85,9 @@ export function DragDropQuestion({
           {items.map((item) => {
             const selectedTargetId = placements[item.id] ?? "";
             const correctTargetId = result?.correctDragDropPlacements?.[item.id] ?? item.correctTargetId;
-            const isCorrect = reviewMode && selectedTargetId === correctTargetId;
+            // No answer key (a test still held): the card stays plain instead of reading as wrong.
+            const review = reviewMode && Boolean(correctTargetId);
+            const isCorrect = review && selectedTargetId === correctTargetId;
 
             return (
               <Box
@@ -93,7 +95,7 @@ export function DragDropQuestion({
                 sx={{
                   ...cardSx,
                   alignItems: "center",
-                  borderColor: reviewMode ? (isCorrect ? "success.main" : "error.main") : tokens.color.border,
+                  borderColor: review ? (isCorrect ? "success.main" : "error.main") : tokens.color.border,
                   display: "flex",
                   flexWrap: "wrap",
                   gap: 1,
@@ -105,7 +107,7 @@ export function DragDropQuestion({
                   {targets.map((target) => {
                     const on = selectedTargetId === target.id;
                     // Review colours the chips like choice options: the right group green, a wrong pick red.
-                    const tone = !reviewMode ? null : target.id === correctTargetId ? "success" : on ? "error" : null;
+                    const tone = !review ? null : target.id === correctTargetId ? "success" : on ? "error" : null;
                     return (
                       <ButtonBase
                         key={target.id}

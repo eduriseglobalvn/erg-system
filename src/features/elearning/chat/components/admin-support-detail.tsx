@@ -17,7 +17,7 @@ import { refreshQuery } from "../realtime/refresh-query";
 import { useChatConversation } from "../realtime/use-chat-conversation";
 import { useMarkRead } from "../realtime/use-mark-read";
 import { AdminSupportMessage } from "./admin-support-message";
-import { requester, ROLE_LABEL } from "./admin-support-requester";
+import { requester, requesterNote } from "./admin-support-requester";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
@@ -64,9 +64,10 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
     <Box component="section" aria-label="Chi tiết báo lỗi" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
       <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1.5, px: 2, py: 1.5 }}>
         <ChatAvatar name={ticket.title} role={from?.role} userId={from?.userId ?? ""} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ flex: "1 1 180px", minWidth: 0 }}>
           <Typography component="h2" noWrap variant="subtitle1">{ticket.title}</Typography>
-          <Typography color="text.secondary" component="p" noWrap variant="caption">{[ROLE_LABEL[from?.role ?? ""], presenceLabel(presence)].filter(Boolean).join(" · ")}</Typography>
+          <Typography color="text.secondary" component="p" noWrap variant="caption">{requesterNote(ticket)}</Typography>
+          <Typography color="text.secondary" component="p" noWrap variant="caption">{["Chat hỗ trợ IT", presenceLabel(presence)].filter(Boolean).join(" · ")}</Typography>
         </Box>
         {status ? <ErgStatusChip label={status.label} tone={status.tone} /> : null}
         <ErgSelect

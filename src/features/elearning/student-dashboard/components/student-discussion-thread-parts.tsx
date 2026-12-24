@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import ChatBubbleIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
-import CheckCircleIcon from "@mui/icons-material/CheckCircleRounded";
 import FavoriteIcon from "@mui/icons-material/FavoriteRounded";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorderRounded";
+import HelpIcon from "@mui/icons-material/HelpOutlineRounded";
+import SchoolIcon from "@mui/icons-material/SchoolRounded";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -31,6 +31,17 @@ export function TeacherBadge() {
   );
 }
 
+/** Says who asked: a question the teacher put to the class, or one a student asked. */
+export function PostTypeBadge({ teacher }: { teacher: boolean }) {
+  const tint = teacher ? statusTint.success : statusTint.neutral;
+  return (
+    <Typography component="span" sx={{ alignItems: "center", bgcolor: tint.bg, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: tint.color, display: "inline-flex", gap: 0.5, px: 1, py: 0.25, typography: "caption", fontWeight: "fontWeightBold", whiteSpace: "nowrap" }}>
+      {teacher ? <SchoolIcon sx={threadIconSx} /> : <HelpIcon sx={threadIconSx} />}
+      {teacher ? "Câu hỏi của giáo viên" : "Câu hỏi của học sinh"}
+    </Typography>
+  );
+}
+
 /** Teacher names read in the primary colour. */
 export const teacherNameSx = { color: color.primary } as const;
 
@@ -44,20 +55,6 @@ function Stat({ children, icon, tone }: { children: ReactNode; icon: ReactNode; 
     <Box component="span" sx={{ alignItems: "center", color: tone ?? color.textMuted, display: "inline-flex", gap: 0.5, typography: "caption", fontWeight: "fontWeightMedium" }}>
       {icon}
       {children}
-    </Box>
-  );
-}
-
-/** Row stats under a thread title: replies, hearts, and the solved marker. */
-export function ThreadStats({ hearts, replies, solved }: { hearts: number; replies: number; solved: boolean }) {
-  return (
-    <Box sx={{ alignItems: "center", display: "flex", gap: 1.75 }}>
-      <Stat icon={<ChatBubbleIcon sx={threadIconSx} />}>{replies}</Stat>
-      <Stat icon={<FavoriteBorderIcon sx={threadIconSx} />}>{hearts}</Stat>
-      {solved ? <Stat icon={<CheckCircleIcon sx={threadIconSx} />} tone={color.success}>
-        <Box component="span" sx={{ display: { xs: "none", md: "inline" } }}>Đã có lời giải</Box>
-        <Box component="span" sx={{ display: { md: "none" } }}>Có lời giải</Box>
-      </Stat> : null}
     </Box>
   );
 }

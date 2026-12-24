@@ -10,7 +10,7 @@ import { artUrl } from "@/features/games/climb/engine/climb-skins";
 import { Knight } from "@/features/games/climb/teacher/knight";
 import type { RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
-import { GameCountdown, GameLobby, GameNotice, GameResult, type GameLook } from "@/features/games/ui/game-screens";
+import { GameCountdown, GameLobby, GameNotice, GameResult, type GameLook, type NoticeAction } from "@/features/games/ui/game-screens";
 
 const RULES = [
   { icon: <KeyboardIcon />, text: "← → để chạy, Space để nhảy, bấm thêm lần nữa để nhảy hai lần. Trên điện thoại dùng các nút trên màn hình." },
@@ -22,10 +22,8 @@ const HERO = <Knight size={112} pose="jump" />;
 
 const look = (map?: MapId): GameLook => ({ name: "Leo núi", logo: logoUrl, backdrop: map ? `url(${artUrl(map, "backdrop")}) 50% 70% / cover` : "none", rules: RULES, hero: HERO });
 
-type Action = { label: string; onClick: () => void };
-
 export const ClimbLobby = ({ state, room, map, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; map: MapId; onLeave: () => void }) => <GameLobby look={look(map)} state={state} room={room} onLeave={onLeave} />;
 export const ClimbCountdown = ({ state, map }: { state: RoomViewState; map: MapId }) => <GameCountdown look={look(map)} state={state} />;
 /** Over the map's backdrop when `map` is given, otherwise over the running game. */
-export const ClimbNotice = ({ map, title, text, action }: { map?: MapId; title: string; text: string; action?: Action }) => <GameNotice look={look(map)} backdrop={Boolean(map)} title={title} text={text} action={action} />;
+export const ClimbNotice = ({ map, title, text, action, secondaryAction }: { map?: MapId; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={look(map)} backdrop={Boolean(map)} title={title} text={text} action={action} secondaryAction={secondaryAction} />;
 export const ClimbResult = ({ ended, map, onLeave }: { ended: RoomEndedData; map: MapId; onLeave: () => void }) => <GameResult look={look(map)} ended={ended} onLeave={onLeave} />;

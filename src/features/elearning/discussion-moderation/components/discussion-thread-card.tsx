@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ModerationPost } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
+import { PostTypeBadge } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { AuthorLine } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
 
 const { color, radius, size } = ergEnterpriseTokens;
@@ -34,7 +35,8 @@ export function DiscussionThreadCard({ onOpen, post }: { onOpen: () => void; pos
         "&:hover": { bgcolor: "action.hover" },
       }}
     >
-      <Typography noWrap variant="subtitle1">{threadTitle(post)}</Typography>
+      <PostTypeBadge teacher={post.authorIsTeacher} />
+      <Typography noWrap variant="subtitle1" sx={{ mt: 0.5 }}>{threadTitle(post)}</Typography>
       <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", mt: 0.5, rowGap: 0.5 }}>
         <Box sx={{ minWidth: 0 }}>
           <AuthorLine name={post.authorName} createdAt={null} hidden={post.hidden} teacher={post.authorIsTeacher} variant="caption" />

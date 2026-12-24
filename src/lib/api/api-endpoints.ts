@@ -36,6 +36,7 @@ export const API_ENDPOINTS = {
     sessions: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/sessions`),
     revokeSession: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/sessions/revoke`),
     status: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/status`),
+    unlockLogin: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/unlock-login`),
   },
   auth: {
     csrf: path("/api/v1/auth/csrf"),

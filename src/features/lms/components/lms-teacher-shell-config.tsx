@@ -1,3 +1,4 @@
+import { CHAT_ENTRY_LABEL } from "@/features/elearning/chat/chat-flags";
 import { type ElementType } from "react";
 import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
@@ -48,7 +49,7 @@ export const lmsNavItems: NavItem[] = [
   { id: "schedule", label: "Lịch dạy", path: teacherPath("/calendar"), icon: CalendarMonthRoundedIcon },
   { id: "classLog", label: "Sổ đầu bài", path: teacherPath("/class-log"), icon: MenuBookRoundedIcon },
   { id: "discussion", label: "Thảo luận", path: teacherPath("/discussion"), icon: ForumRoundedIcon },
-  { id: "messages", label: "Tin nhắn", path: teacherPath("/messages"), icon: ChatRoundedIcon },
+  { id: "messages", label: CHAT_ENTRY_LABEL, path: teacherPath("/messages"), icon: ChatRoundedIcon },
   { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), icon: FolderRoundedIcon },
   { id: "reports", label: "Báo cáo", path: teacherPath("/reports"), icon: FileText },
   { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard"), icon: LeaderboardRoundedIcon },
@@ -124,7 +125,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
     items: [
       // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
       { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
-      { id: "messages", label: "Tin nhắn", icon: <ChatRoundedIcon />, path: teacherPath("/messages") },
+      { id: "messages", label: CHAT_ENTRY_LABEL, icon: <ChatRoundedIcon />, path: teacherPath("/messages") },
       { id: "discussion", label: "Thảo luận", icon: <ForumRoundedIcon />, path: teacherPath("/discussion") },
     ],
   },
@@ -171,7 +172,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Giảng dạy", icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
   { group: "Giảng dạy", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
   { group: "Giảng dạy", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
-  { group: "Giảng dạy", icon: <ChatRoundedIcon />, label: "Tin nhắn", path: teacherPath("/messages") },
+  { group: "Giảng dạy", icon: <ChatRoundedIcon />, label: CHAT_ENTRY_LABEL, path: teacherPath("/messages") },
   { group: "Giảng dạy", icon: <CampaignRoundedIcon />, label: "Gửi thông báo", path: teacherPath("/notifications/compose") },
   { group: "Giảng dạy", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
   { group: "Giảng dạy", icon: <BoltRoundedIcon />, label: "Chi tiết XP", path: teacherPath("/xp-detail") },
@@ -208,7 +209,7 @@ const MOBILE_TITLES: Array<[string, string]> = [
   ["/homework/assign", "Giao bài"],
   ["/homework/exercise-bank", "Kho luyện tập"],
   ["/games", "Trò chơi"],
-  ["/messages", "Tin nhắn"],
+  ["/messages", CHAT_ENTRY_LABEL],
   ["/homework/progress", "Tiến độ học tập"],
   ["/homework/student-groups", "Nhóm học sinh"],
   ["/homework/class", "Lớp học"],
