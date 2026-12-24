@@ -7,6 +7,7 @@ import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
 import type { RoomSummary } from "@/features/games/game-types";
 import { SwingMatch } from "@/features/games/swing/student/swing-match";
 import { SwingCountdown, SwingLobby, SwingNotice, SwingResult } from "@/features/games/swing/student/swing-screens";
+import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
@@ -18,6 +19,7 @@ export default function SwingRoom({ roomId, room }: { roomId: string; room: Room
   const { state, send, retryNow } = useGameSocket(roomId, ignore);
   const navigate = useNavigate();
   const leave = () => void navigate({ href: studentPath("/games") });
+  const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
 
   useEffect(() => preloadDragQuestionKinds(), []);
@@ -28,7 +30,7 @@ export default function SwingRoom({ roomId, room }: { roomId: string; room: Room
   const playing = (phase === "RUNNING" || phase === "PAUSED") && me !== null;
   const lost = connection === "reconnecting" || connection === "failed";
   let screen;
-  if (phase === "CANCELLED") screen = <SwingNotice backdrop title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={{ label: "Về trang trò chơi", onClick: leave }} />;
+  if (phase === "CANCELLED") screen = <SwingNotice backdrop title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={toGames} />;
   else if (ended) screen = <SwingResult ended={ended} onLeave={leave} />;
   else if (playing) {
     screen = (
@@ -43,13 +45,16 @@ export default function SwingRoom({ roomId, room }: { roomId: string; room: Room
   else if (!lost) screen = <SwingNotice backdrop title="Vượt vách" text="Đang vào phòng…" />;
 
   return (
-    <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
-      {screen}
-      {lost && !ended && phase !== "CANCELLED" && (
-        connection === "failed"
-          ? <SwingNotice title="Không vào được phòng" text="Phòng đã đóng, hoặc tài khoản này đang mở ở máy khác." action={{ label: "Thử lại", onClick: retryNow }} />
-          : <SwingNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ leo tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} />
-      )}
-    </Box>
+    <>
+      <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
+        {screen}
+        {lost && !ended && phase !== "CANCELLED" && (
+          connection === "failed"
+            ? <SwingNotice title="Không vào được phòng" text="Phòng đã đóng, hoặc tài khoản này đang mở ở máy khác." action={{ label: "Thử lại", onClick: retryNow }} secondaryAction={toGames} />
+            : <SwingNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ leo tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} secondaryAction={toGames} />
+        )}
+      </Box>
+      <GameExit state={state} onLeave={leave} />
+    </>
   );
 }

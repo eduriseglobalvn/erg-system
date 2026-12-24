@@ -1,5 +1,4 @@
 import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
@@ -8,8 +7,6 @@ import { NoelScriptFont } from "@/components/seasonal/noel-script-font";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { givenName } from "@/domain/formatters/format-initials";
-import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
-import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { journeyAt, journeyCaption, noelJourney } from "@/features/elearning/student-dashboard/utils/noel-journey";
 import { useNoelProgress } from "@/features/elearning/student-dashboard/hooks/use-noel-progress";
@@ -127,40 +124,6 @@ export function StudentNoelTrain({ accountId, completed, more, open, mobile = fa
       </Box>
       {mobile && stopButtons.length ? <Box sx={s.row}>{stopButtons}</Box> : null}
       {mobile ? words : null}
-    </Box>
-  );
-}
-
-/** The three overview figures printed as a train ticket. */
-export function StudentNoelTicket({ average, className, done, todo, onPageChange }: {
-  average: string | number;
-  className: string;
-  done: string | number;
-  todo: string | number;
-  onPageChange: (page: StudentPageKey, filter?: AssignmentFilter) => void;
-}) {
-  const stubs = [
-    { label: "Cần làm", note: "bài đang chờ", onClick: () => onPageChange("assignments", "todo"), value: todo },
-    { label: "Đã nộp", note: "bài đã xong", onClick: () => onPageChange("assignments", "submitted"), value: done },
-    { label: "Điểm trung bình", note: "thang 10", onClick: () => onPageChange("scores"), value: average },
-  ];
-  return (
-    <Box sx={s.ticket}>
-      <Box sx={s.ticketName}>
-        <Box>
-          <Typography color="text.primary" variant="subtitle2">Vé tới Ga Noel</Typography>
-          <Typography component="p" variant="caption">{className}</Typography>
-        </Box>
-      </Box>
-      {stubs.map((stub) => (
-        <ButtonBase key={stub.label} onClick={stub.onClick} sx={s.stub}>
-          <Box component="span" sx={s.number}>{stub.value}</Box>
-          <Box component="span">
-            <Typography component="span" sx={{ display: "block" }} variant="subtitle2">{stub.label}</Typography>
-            <Typography color="text.secondary" component="span" variant="caption">{stub.note}</Typography>
-          </Box>
-        </ButtonBase>
-      ))}
     </Box>
   );
 }

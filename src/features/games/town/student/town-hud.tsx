@@ -10,6 +10,7 @@ import { glassButtonSx, glassLine } from "@/features/games/teacher/host/host-sty
 import { GROUPS, LAWN, SEAT_COLORS, TILES } from "@/features/games/town/engine/town-board";
 import { rentOf } from "@/features/games/town/engine/town-table";
 import { TOWN_NAME } from "@/features/games/town/ui/town-copy";
+import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 
 // Above the TanStack devtools button, as the other games.
 export const stageSx = { position: "fixed", inset: 0, zIndex: 100001, overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", background: LAWN } as const;
@@ -66,7 +67,7 @@ export function TownHud({ cash, worth, plots, seats, table, note, offer, canRoll
         <Typography variant="h4" component="p" aria-label={`Tiền mặt ${cash} xu`} sx={{ fontVariantNumeric: "tabular-nums" }}>{money(cash)}</Typography>
         <Typography variant="caption" component="p">Tài sản {money(worth)} · {plots} ô đất</Typography>
       </Box>
-      <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
+      <Box sx={{ ...gamePanelSx, position: "absolute", right: GAME_EXIT_ROOM, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
 
       <Box component="section" aria-label="Người chơi cùng bàn" sx={{ ...gamePanelSx, position: "absolute", left: 16, bottom: 16, px: 1.5, py: 1, width: 230 }}>
         <Typography variant="subtitle2" component="h2" sx={{ borderBottom: glassLine, pb: 0.5, mb: 0.5 }}>{table === null ? "Chơi đơn" : `Bàn ${table}`}</Typography>

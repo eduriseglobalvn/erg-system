@@ -11212,6 +11212,9 @@ export interface components {
             readonly roomId?: string;
         };
         readonly LatestSubmittedAttemptResponse: {
+            readonly answerKey?: {
+                readonly [key: string]: unknown;
+            };
             readonly answers?: {
                 readonly [key: string]: unknown;
             };

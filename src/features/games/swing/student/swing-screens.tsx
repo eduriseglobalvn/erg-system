@@ -10,7 +10,7 @@ import type { RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 import duskUrl from "@/features/games/swing/assets/dusk.webp";
 import { Monkey } from "@/features/games/swing/teacher/monkey";
-import { GameCountdown, GameLobby, GameNotice, GameResult, type GameLook } from "@/features/games/ui/game-screens";
+import { GameCountdown, GameLobby, GameNotice, GameResult, type GameLook, type NoticeAction } from "@/features/games/ui/game-screens";
 
 const LOOK: GameLook = {
   name: "Vượt vách",
@@ -28,10 +28,8 @@ const LOOK: GameLook = {
   overlayZ: 100002,
 };
 
-type Action = { label: string; onClick: () => void };
-
 export const SwingLobby = ({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} />;
 export const SwingCountdown = ({ state }: { state: RoomViewState }) => <GameCountdown look={LOOK} state={state} />;
 /** Over the dusk backdrop when `backdrop` is set, otherwise over the cliff. */
-export const SwingNotice = ({ backdrop = false, title, text, action }: { backdrop?: boolean; title: string; text: string; action?: Action }) => <GameNotice look={LOOK} backdrop={backdrop} title={title} text={text} action={action} />;
+export const SwingNotice = ({ backdrop = false, title, text, action, secondaryAction }: { backdrop?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={LOOK} backdrop={backdrop} title={title} text={text} action={action} secondaryAction={secondaryAction} />;
 export const SwingResult = ({ ended, onLeave }: { ended: RoomEndedData; onLeave: () => void }) => <GameResult look={LOOK} ended={ended} onLeave={onLeave} />;

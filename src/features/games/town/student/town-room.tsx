@@ -9,6 +9,7 @@ import { roomProblem } from "@/features/games/room-problem";
 import { TownMatch, type TownMailbox } from "@/features/games/town/student/town-match";
 import { TownCountdown, TownLobby, TownNotice, TownResult } from "@/features/games/town/student/town-screens";
 import { TOWN_NAME } from "@/features/games/town/ui/town-copy";
+import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
@@ -18,6 +19,7 @@ export default function TownRoom({ roomId, room }: { roomId: string; room: RoomS
   const { state, send, retryNow } = useGameSocket(roomId, (from, message) => mailbox.current?.receive(from, message));
   const navigate = useNavigate();
   const leave = () => void navigate({ href: studentPath("/games") });
+  const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
 
   useEffect(() => preloadDragQuestionKinds(), []);
@@ -29,7 +31,7 @@ export default function TownRoom({ roomId, room }: { roomId: string; room: RoomS
   const problem = roomProblem(state);
   const lost = connection === "reconnecting" || connection === "failed" || problem !== null;
   let screen;
-  if (phase === "CANCELLED") screen = <TownNotice backdrop title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={{ label: "Về trang trò chơi", onClick: leave }} />;
+  if (phase === "CANCELLED") screen = <TownNotice backdrop title="Phòng đã hủy" text="Thầy cô đã đóng phòng này. Chờ mã phòng mới nhé." action={toGames} />;
   else if (ended) screen = <TownResult ended={ended} onLeave={leave} />;
   else if (playing) {
     screen = (
@@ -44,13 +46,16 @@ export default function TownRoom({ roomId, room }: { roomId: string; room: RoomS
   else if (!lost) screen = <TownNotice backdrop title={TOWN_NAME} text="Đang vào phòng…" />;
 
   return (
-    <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
-      {screen}
-      {lost && !ended && phase !== "CANCELLED" && (
-        problem
-          ? <TownNotice title={problem.title} text={problem.text} action={{ label: "Thử lại", onClick: retryNow }} />
-          : <TownNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ chơi tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} />
-      )}
-    </Box>
+    <>
+      <Box sx={{ position: "fixed", inset: 0, overflow: "hidden", bgcolor: "grey.900" }}>
+        {screen}
+        {lost && !ended && phase !== "CANCELLED" && (
+          problem
+            ? <TownNotice title={problem.title} text={problem.text} action={{ label: "Thử lại", onClick: retryNow }} secondaryAction={toGames} />
+            : <TownNotice title="Mất kết nối" text="Đang nối lại, bạn sẽ chơi tiếp từ chỗ cũ." action={{ label: "Thử lại ngay", onClick: retryNow }} secondaryAction={toGames} />
+        )}
+      </Box>
+      <GameExit state={state} onLeave={leave} />
+    </>
   );
 }

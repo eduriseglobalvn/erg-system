@@ -38,7 +38,7 @@ export type LocalQuizAttemptSession = {
   attemptsExhausted?: boolean;
 };
 
-/** GET /lms/assignments/{id}/attempts/latest-submitted. Carries no answer key. */
+/** GET /lms/assignments/{id}/attempts/latest-submitted. */
 export type LatestSubmittedAttempt = {
   attemptId: string;
   assignmentId: string;
@@ -64,6 +64,11 @@ export type LatestSubmittedAttempt = {
   }>;
   /** The assignment has no attempt left, so "Làm lại" is not offered. */
   attemptsExhausted?: boolean;
+  /**
+   * Answer key by question id, each entry shaped like the package's `answerKey`. Filled only for a test whose class
+   * window has ended; `{}` while it is still held, for practice, and for a test with no end time.
+   */
+  answerKey?: Record<string, unknown>;
 };
 
 export type StartAttemptInput = {

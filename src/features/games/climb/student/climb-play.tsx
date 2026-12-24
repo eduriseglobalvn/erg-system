@@ -19,6 +19,7 @@ import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import { CLIMB_AGAIN_COPY, CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
 import { keyframes } from "@mui/material/styles";
 import { alertColor } from "@/features/games/teacher/host/host-styles";
+import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { QuestionCard } from "@/features/games/ui/question-card";
 
 const LAUNCH_NOTE_MS = 2600;
@@ -178,7 +179,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
         </Box>
         <HeartHud hearts={life.hearts} shield={life.shield} note={heartNote} />
       </Box>
-      <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
+      <Box sx={{ ...gamePanelSx, position: "absolute", right: GAME_EXIT_ROOM, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
 
       <Box sx={{ position: "absolute", left: 20, bottom: 20, display: "none", gap: 2, "@media (pointer: coarse)": { display: "flex" } }}>
         <HoldButton label="Sang trái" input="left" onHold={hold}><ArrowBackIcon fontSize="large" /></HoldButton>

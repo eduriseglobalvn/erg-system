@@ -12,7 +12,7 @@ const teacherGuide: HelpGuide = {
         { text: "Mở trang đăng nhập ERG. Nhập tài khoản và «Mật khẩu», rồi nhấn «Đăng nhập»." },
         {
           text: "Quên mật khẩu: nhấn «Quên mật khẩu?». Bạn cần liên hệ quản trị viên ERG để được cấp lại.",
-          note: "Nhập sai mật khẩu 5 lần liền thì tài khoản bị tạm khoá 15 phút.",
+          note: "Nhập sai liên tục quá nhiều lần trong vài phút thì tài khoản bị tạm khoá khoảng 5 phút.",
         },
         { text: "Trên máy tính, menu nằm bên trái. Trên điện thoại, dùng thanh dưới cùng: «Hôm nay», «Lịch», «Học tập», «Hộp thư», «Chấm công»." },
         { text: "Các mục khác trên điện thoại (Điểm danh, Sổ đầu bài, Bảng điểm…) nằm trong mục xem thêm." },

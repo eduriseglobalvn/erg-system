@@ -7,6 +7,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { filterAssignments } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import { SubmittedBoard } from "@/features/elearning/student-dashboard/components/student-assignment-submitted";
+import { StudentScoreTrend } from "@/features/elearning/student-dashboard/components/student-score-trend";
 import type { StudentDashboardAssignment, StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { submittedStats } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
@@ -42,6 +43,7 @@ export function ScoresView({ assignments, failed, hasMore, loading, loadingMore,
         <Typography component="h1" sx={mobile ? undefined : t.type.pageTitle} variant="h1">Điểm số</Typography>
         {pending || (failed && !submitted.length) ? null : <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>{lead}</Typography>}
       </Box>
+      <StudentScoreTrend items={submitted} mobile={mobile} partial={hasMore} />
       {submitted.length ? (
         <SubmittedBoard average={average} items={submitted} mobile={mobile} onOpen={onOpenAssignment} />
       ) : pending ? (

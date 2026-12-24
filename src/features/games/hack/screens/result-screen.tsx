@@ -139,7 +139,7 @@ export function ResultScreen({ phone, ended, room, onLeave }: ResultScreenProps)
           <RankRows entries={ended.final} meId={me?.playerId} rows={PHONE_ROWS} phone />
         </Panel>
         {me ? <WeakPanel me={me} phone onLeave={onLeave} /> : null}
-        {me && me.weakQuestions.length > 0 ? null : <HackButton outline onClick={onLeave} fullWidth minHeight={48} fontSize={hk.fs[14]}>THOÁT</HackButton>}
+        <HackButton outline onClick={onLeave} fullWidth minHeight={48} fontSize={hk.fs[14]}>THOÁT</HackButton>
       </HackScreen>
     );
   }

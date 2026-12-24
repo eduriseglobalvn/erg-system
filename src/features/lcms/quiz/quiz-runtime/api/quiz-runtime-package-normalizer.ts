@@ -64,6 +64,29 @@ export function stripQuizAnswerKey(quiz: Quiz): Quiz {
   return { ...quiz, sections: quiz.sections.map((section) => ({ ...section, questions: section.questions.map(strip) })) };
 }
 
+/**
+ * Undoes stripQuizAnswerKey for the review of a finished test: the server hands the key back with the submitted
+ * attempt (#457). `answerKey` is keyed by question id like the package's own; a question without an entry stays stripped.
+ */
+export function restoreQuizAnswerKey(quiz: Quiz, answerKey: Record<string, unknown>): Quiz {
+  const restore = (question: Question, index: number): Question => {
+    const key = answerKey[question.id];
+    if (!question.answerKeyStripped || !isRecord(key)) return question;
+    // The strip left explicit empties (correct: false, "", [], 0) that the normaliser prefers over the key: drop them first.
+    const unkeyed = {
+      ...question,
+      choices: question.choices?.map(({ correct: _correct, ...choice }) => choice),
+      inlineBlanks: question.inlineBlanks?.map(({ correctOptionId: _correctOptionId, ...blank }) => blank),
+      textBlanks: question.textBlanks?.map(({ correctAnswers: _correctAnswers, ...blank }) => blank),
+      numericAnswer: { unit: question.numericAnswer?.unit },
+      wordSlots: question.wordSlots?.map(({ correctWordId: _correctWordId, ...slot }) => slot),
+      dragDropItems: question.dragDropItems?.map(({ correctTargetId: _correctTargetId, ...item }) => item),
+    };
+    return normalizeBackendQuestion(unkeyed, index, { [question.id]: key }, "client-first") ?? question;
+  };
+  return { ...quiz, sections: quiz.sections.map((section) => ({ ...section, questions: section.questions.map(restore) })) };
+}
+
 /** The essay marking guide is for teachers only (spec §7); no learner package keeps it, whatever the mode. */
 function withoutEssayGuide(quiz: Quiz): Quiz {
   const drop = (question: Question): Question => (question.essayRubric ? { ...question, essayRubric: undefined } : question);

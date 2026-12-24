@@ -11,6 +11,7 @@ import { CountdownScreen, ReconnectScreen, TimeUpScreen, WaitingScreen } from "@
 import { LobbyScreen } from "@/features/games/hack/screens/lobby-screen";
 import { ResultScreen } from "@/features/games/hack/screens/result-screen";
 import { PlayScreen } from "@/features/games/hack/screens/play-screen";
+import { GAME_EXIT_ROOM, GameExit } from "@/features/games/ui/game-exit";
 import { QuestionCard, type RoundCopy } from "@/features/games/ui/question-card";
 import { useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
 import { hk } from "@/features/games/hack/hack-tokens";
@@ -23,6 +24,8 @@ import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 const SUBMIT_GAP_MS = 1000;
 const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để xâm nhập", hint: "Đúng thì được xâm nhập 1 trong 3 máy" } };
+/** The exit button as a terminal key instead of navy glass. */
+const EXIT_SX = { borderRadius: `${hk.radius.panel}px`, border: `1px solid ${hk.color.dim}`, background: hk.color.panel, boxShadow: "none", color: hk.color.text };
 
 type HackRoomViewProps = {
   state: RoomViewState;
@@ -42,7 +45,7 @@ export function HackRoom({ roomId }: { roomId: string }) {
 function PausedBanner({ phone, clock }: { phone: boolean; clock: string }) {
   const c = hk.color;
   return (
-    <Box role="status" sx={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", bgcolor: c.amberPanel, borderBottom: `2px solid ${c.yellow}`, color: c.amberSoft, padding: phone ? "8px 14px" : "10px 24px", fontSize: phone ? hk.fs[12] : hk.fs[14], fontWeight: hk.font.weightBold }}>
+    <Box role="status" sx={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", bgcolor: c.amberPanel, borderBottom: `2px solid ${c.yellow}`, color: c.amberSoft, padding: phone ? "8px 14px" : "10px 24px", paddingRight: GAME_EXIT_ROOM, fontSize: phone ? hk.fs[12] : hk.fs[14], fontWeight: hk.font.weightBold }}>
       <span><Box component="span" sx={{ color: c.yellow }}>[!!]</Box> {phone ? "CÔ GIÁO TẠM DỪNG" : "CÔ GIÁO TẠM DỪNG · đồng hồ đứng yên, chờ cô cho chạy tiếp"}</span>
       <Box component="span" sx={{ color: c.yellow }}>{clock}</Box>
     </Box>
@@ -52,18 +55,20 @@ function PausedBanner({ phone, clock }: { phone: boolean; clock: string }) {
 /** The state machine as a pure view of `state`; the dev preview feeds it fixed states instead of a socket. */
 export function HackRoomView(props: HackRoomViewProps) {
   const phone = useHackPhone();
+  const navigate = useNavigate();
+  const leave = useCallback(() => { void navigate({ href: studentPath("/games") }); }, [navigate]);
   const paused = props.state.phase === "PAUSED" && selectHackScreen(props.state) !== "RESULT";
   return (
     <>
-      <HackRoomScreen {...props} />
+      <HackRoomScreen {...props} leave={leave} />
       {paused ? <PausedBanner phone={phone} clock={formatClock(props.state.pausedRemainingMs ?? 0)} /> : null}
+      <GameExit state={props.state} onLeave={leave} sx={EXIT_SX} />
     </>
   );
 }
 
-function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
+function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProps & { leave: () => void }) {
   const phone = useHackPhone();
-  const navigate = useNavigate();
   const shownAt = useRef(0);
   const questionId = state.question?.question.id;
 
@@ -75,7 +80,6 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
     if (state.error) toast.error(state.error.message);
   }, [state.error]);
 
-  const leave = useCallback(() => { void navigate({ href: studentPath("/games") }); }, [navigate]);
   const getRemainingMs = useCallback((nowMs: number) => remainingMs(state, nowMs), [state]);
   const next = useCallback(() => { send({ type: "next", data: {} }); }, [send]);
   const pick = useCallback((slot: number) => { send({ type: "loot.pick", data: { slot } }); }, [send]);
@@ -97,7 +101,7 @@ function HackRoomScreen({ state, room, send, retryNow }: HackRoomViewProps) {
   const screen = selectHackScreen(state);
   const { me } = state;
   const problem = roomProblem(state);
-  if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<ErgButton onClick={retryNow}>Thử lại</ErgButton>} /></Box>;
+  if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}><ErgButton onClick={retryNow}>Thử lại</ErgButton><ErgButton variant="outlined" onClick={leave}>Về trang trò chơi</ErgButton></Box>} /></Box>;
 
   switch (screen) {
     case "LOBBY":

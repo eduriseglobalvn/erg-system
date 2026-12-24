@@ -24,7 +24,7 @@ export function PlayerShellRuntime(props: PlayerShellProps) {
   const { activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, loadState, quizPackageQuery } = rt;
 
   if (loadState.status === "loading") {
-    return <PlayerLoadingView />;
+    return <PlayerLoadingView onBack={props.onExit} />;
   }
 
   if (loadState.status === "error" || !activeQuiz || !activeAttempt || !activePackage || !activeSession || !activeQuestion) {
@@ -32,6 +32,7 @@ export function PlayerShellRuntime(props: PlayerShellProps) {
       <PlayerErrorView
         message={loadState.status === "error" ? loadState.message : "Không thể mở bài làm."}
         onRetry={() => void quizPackageQuery.refetch()}
+        onBack={props.onExit}
       />
     );
   }

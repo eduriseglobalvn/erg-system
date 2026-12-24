@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { gradedCellStates } from "@/components/quiz/review/review-model";
 import { createQuizPackage } from "@/domain/quiz/assessment-engine";
-import { getAllQuestions } from "@/domain/quiz/quiz";
+import { canGradeLocally, getAllQuestions } from "@/domain/quiz/quiz";
 import type { Question, Quiz } from "@/domain/quiz/types";
 import type { LatestSubmittedAttempt } from "@/domain/quiz/quiz-runtime-types";
 import {
@@ -13,7 +13,9 @@ import {
   hasServerResults,
   isServerAttemptSnapshot,
   normalizeSubmitResponse,
+  withSubmittedAnswerKey,
 } from "./quiz-runtime-submit-model";
+import { stripQuizAnswerKey } from "./quiz-runtime-package-normalizer";
 
 const feedback = { correct: "", incorrect: "", partial: "" };
 const questions: Question[] = [
@@ -130,5 +132,43 @@ describe("hasServerResults (BUG-074)", () => {
     const attempt = buildAttemptFromLatestSubmitted(keyless, full);
     expect(hasServerResults(keyless, full)).toBe(true);
     expect([...gradedCellStates(getAllQuestions(keyless.quiz), attempt, true).values()]).toEqual(["correct", "correct"]);
+  });
+});
+
+// #457: reopening a finished test must show which answers were right, not only the score.
+describe("withSubmittedAnswerKey", () => {
+  const keyless = createQuizPackage(stripQuizAnswerKey(quiz));
+  const outcome = (correct: boolean, points: number) => ({ correct, partiallyRight: false, awardedPoints: correct ? points : 0, maxPoints: points, needsManualGrade: false });
+  const submission = (overrides: Partial<LatestSubmittedAttempt> = {}): LatestSubmittedAttempt => ({
+    attemptId: "att", assignmentId: "as", quizId: "q", status: "graded", packageHash: keyless.contentHash,
+    score: 4, maxScore: 10, percent: 40, passed: false, answers,
+    results: { a: outcome(true, 4), b: outcome(false, 6) },
+    answerKey: { a: { correctChoiceIds: ["1"] }, b: { value: 2 } },
+    ...overrides,
+  });
+
+  it("gives the review questions their correct answers, and the numeric result its reference value", () => {
+    const review = withSubmittedAnswerKey(keyless, submission());
+    const [single, numeric] = getAllQuestions(review.quiz);
+    expect(single.choices?.map((choice) => choice.correct)).toEqual([true, false]);
+    expect(numeric.numericAnswer?.correctValue).toBe(2);
+    expect(canGradeLocally(getAllQuestions(review.quiz))).toBe(true);
+    // The cached package stays keyless.
+    expect(canGradeLocally(getAllQuestions(keyless.quiz))).toBe(false);
+
+    const attempt = buildAttemptFromLatestSubmitted(review, submission());
+    expect(attempt.answers.b.result).toMatchObject({ correct: false, awardedPoints: 0, correctNumericValue: "2" });
+    expect(attempt.answers.a.result).toMatchObject({ correct: true, awardedPoints: 4 });
+  });
+
+  it.each([
+    ["the attempt was taken on another package version", { packageHash: "other" }],
+    ["the server sent no key (still held, practice, no end time)", { answerKey: {} }],
+    ["the response predates the key", { answerKey: undefined }],
+    ["a per-question result is missing", { results: { a: outcome(true, 4) } }],
+  ] as const)("keeps the package keyless when %s", (_case, overrides) => {
+    const kept = withSubmittedAnswerKey(keyless, submission(overrides));
+    expect(kept).toBe(keyless);
+    expect(buildAttemptFromLatestSubmitted(kept, submission(overrides)).answers.b.result.correctNumericValue).toBeUndefined();
   });
 });

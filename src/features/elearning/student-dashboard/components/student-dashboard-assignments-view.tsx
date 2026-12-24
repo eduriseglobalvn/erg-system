@@ -37,6 +37,9 @@ export function filterAssignments(assignments: StudentDashboardAssignment[], fil
   return [...assignments.filter((a) => a.status === "not_started" || a.status === "in_progress"), ...assignments.filter(isRedoablePractice)];
 }
 
+/** Work still owed. The "Cần làm" badges count this, not the handed-in practice kept in the list for redoing. */
+export const owedCount = (assignments: StudentDashboardAssignment[]) => assignments.filter((a) => a.status === "not_started" || a.status === "in_progress").length;
+
 function isRedoablePractice(a: StudentDashboardAssignment) {
   return a.status === "submitted" && a.kind !== "TEST" && !a.closed;
 }
@@ -101,7 +104,7 @@ export function AssignmentsView({ assignments, copy, hasMore = false, initialFil
       <Box sx={{ alignItems: "center", display: "flex", gap: 2, justifyContent: "space-between" }}>
         <Tabs aria-label="Lọc bài tập" sx={{ ...ergSegmentedTabsSx, flexShrink: 0, width: mobile ? "100%" : filter === "submitted" ? 520 : 480 }} value={filter} variant="fullWidth" onChange={(_, value: AssignmentFilter) => setFilter(value)}>
           {TABS.map((tab) => (
-            <Tab key={tab.key} icon={<ErgTabCount count={lists[tab.key].length} tone={tab.key === "overdue" ? "error" : "info"} />} iconPosition="end" label={tab.label} value={tab.key} />
+            <Tab key={tab.key} icon={<ErgTabCount count={tab.key === "todo" ? owedCount(assignments) : lists[tab.key].length} tone={tab.key === "overdue" ? "error" : "info"} />} iconPosition="end" label={tab.label} value={tab.key} />
           ))}
         </Tabs>
         {!mobile && filter !== "submitted" && subjects.length > 1 ? (
