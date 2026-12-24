@@ -310,9 +310,9 @@ export function StudentDashboardWorkspaceRuntime() {
         <Suspense fallback={<ContentPendingSkeleton />}>
           <DiscussionView
             copy={copy}
-            chat={chat.discussion}
+            chat={chat.discussion} mentionPeople={chat.mentionPeople}
             posts={discussion.discussionPosts}
-            studentClass={dashboardProfile.className}
+            studentClass={sidebarData.className || dashboardProfile.className}
             viewerName={account?.name || dashboardProfile.name}
             onLoadMore={discussion.loadMoreDiscussionComments}
             onToggleFollow={discussion.toggleDiscussionFollow}

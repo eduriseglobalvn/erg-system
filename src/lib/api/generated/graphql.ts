@@ -118,6 +118,8 @@ export type CreateStudentDiscussionInput = {
   readonly attachmentIds?: ReadonlyArray<string> | null | undefined;
   readonly content: string;
   readonly idempotencyKey: string;
+  /** People named with @ in the text; each gets a notice that opens the post */
+  readonly mentionUserIds?: ReadonlyArray<string> | null | undefined;
   readonly subject?: string | null | undefined;
   readonly tenantId?: string | null | undefined;
   readonly title: string;
@@ -127,6 +129,7 @@ export type CreateTeacherDiscussionInput = {
   readonly classId: string;
   readonly content: string;
   readonly idempotencyKey: string;
+  readonly mentionUserIds?: ReadonlyArray<string> | null | undefined;
   readonly subject?: string | null | undefined;
   readonly tenantId?: string | null | undefined;
   readonly title: string;
@@ -209,6 +212,7 @@ export type ReplyStudentDiscussionInput = {
   readonly attachmentIds?: ReadonlyArray<string> | null | undefined;
   readonly content: string;
   readonly idempotencyKey: string;
+  readonly mentionUserIds?: ReadonlyArray<string> | null | undefined;
   readonly parentCommentId?: string | null | undefined;
   readonly postId: string;
   readonly tenantId?: string | null | undefined;

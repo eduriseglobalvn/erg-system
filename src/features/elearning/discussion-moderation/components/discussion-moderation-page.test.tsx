@@ -12,7 +12,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useLocation: () => ({ pathname: "/teacher/discussion", searchStr: "?view=support" }),
   useNavigate: () => vi.fn(),
 }));
-const chat = vi.hoisted(() => ({ loadConversations: vi.fn() }));
+const chat = vi.hoisted(() => ({ loadContacts: vi.fn(), loadConversations: vi.fn() }));
 vi.mock("@/features/elearning/chat/api/chat-api", async (original) => ({ ...(await original<object>()), ...chat }));
 
 const api = vi.hoisted(() => ({ classes: vi.fn(), create: vi.fn(), feed: vi.fn(), react: vi.fn(), reply: vi.fn() }));
@@ -30,6 +30,11 @@ beforeEach(() => {
   api.feed.mockResolvedValue({ items: [] });
   api.reply.mockResolvedValue({});
   api.create.mockResolvedValue({ id: "new" });
+  chat.loadContacts.mockResolvedValue([
+    { academicClassId: "a1", classLabel: "6A5", displayName: "Gia Bảo", role: "STUDENT", userId: "u-bao" },
+    { academicClassId: "b1", classLabel: "7A1", displayName: "Gia Bảo Khác Lớp", role: "STUDENT", userId: "u-other" },
+  ]);
+  window.history.replaceState(null, "", "/teacher/discussion");
 });
 
 describe("DiscussionModerationPage class scope (BUG-UI-004)", () => {
@@ -105,7 +110,7 @@ describe("DiscussionModerationPage threads, replies and deleted comments (BUG-05
     fireEvent.click(replyButtons[replyButtons.length - 1]);
     fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "  Em xem lại bước 2 nhé " } });
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
-    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", "c1", "Em xem lại bước 2 nhé"));
+    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", "c1", "Em xem lại bước 2 nhé", []));
   });
 
   it("answers the question itself without a parent comment", async () => {
@@ -113,7 +118,7 @@ describe("DiscussionModerationPage threads, replies and deleted comments (BUG-05
     fireEvent.click(await screen.findByRole("button", { name: "Trả lời câu hỏi" }));
     fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "Cô giải thích nhé" } });
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
-    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", undefined, "Cô giải thích nhé"));
+    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", undefined, "Cô giải thích nhé", []));
   });
 
   it("lets the teacher heart the question and its comments from the phone layout", async () => {
@@ -133,6 +138,24 @@ describe("DiscussionModerationPage threads, replies and deleted comments (BUG-05
     fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: "Ôn tập chương 2" } });
     fireEvent.change(screen.getByLabelText("Nội dung"), { target: { value: "Các em hỏi ở đây nhé" } });
     fireEvent.click(screen.getByRole("button", { name: "Đăng câu hỏi" }));
-    await waitFor(() => expect(api.create).toHaveBeenCalledWith("lms", "a1", "Ôn tập chương 2", "Các em hỏi ở đây nhé"));
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith("lms", "a1", "Ôn tập chương 2", "Các em hỏi ở đây nhé", []));
+  });
+
+  it("opens the thread a mention notice links to, and sends who the teacher tagged with @", async () => {
+    window.history.replaceState(null, "", "/teacher/discussion?classId=a1&post=p1");
+    renderWithQuery(<DiscussionModerationPage portal="lms" />);
+    // the thread is open without a click, and says who asked
+    expect(await screen.findByText("Nội dung c1")).toBeTruthy();
+    expect(screen.getByText("Câu hỏi của học sinh")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Trả lời câu hỏi" }));
+    const box = screen.getByLabelText("Câu trả lời của giáo viên");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "Em xem nhé @Gia" } });
+    // only the student of the open class is suggested
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(1);
+    fireEvent.mouseDown(options[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
+    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", undefined, "Em xem nhé @Gia Bảo", ["u-bao"]));
   });
 });
