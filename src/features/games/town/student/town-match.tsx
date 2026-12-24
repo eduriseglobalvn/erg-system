@@ -23,6 +23,7 @@ import { getAuthScope } from "@/platform/auth/api/auth-storage";
 /** The clock turns yellow for the last seconds. */
 const HURRY_MS = 30_000;
 const NOTES = 2;
+const RESULT_SHOWN_MS = 3000;
 const PET_ART = /^[a-z0-9]{1,24}$/;
 
 function Clock({ state }: { state: RoomViewState }) {
@@ -153,6 +154,12 @@ export function TownMatch({ state, me, send }: TownMatchProps) {
   const close = useCallback(() => setClosed(askedKey), [askedKey]);
   const right = outcome?.correct;
   const marks = useMemo(() => (right === undefined ? [] : [right]), [right]);
+  // Once the answer is marked the card goes away by itself, so the player sees the board while the others answer.
+  useEffect(() => {
+    if (right === undefined) return undefined;
+    const timer = window.setTimeout(close, RESULT_SHOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [right, close]);
 
   const nameOf = (id: string) => (id === meId ? "Bạn" : (table?.seats.find((seat) => seat.id === id)?.name ?? "Bạn cùng bàn"));
   const notes = table ? table.events.map((event) => describeEvent(event, nameOf)).filter((note) => note !== null).slice(-NOTES) : [];
