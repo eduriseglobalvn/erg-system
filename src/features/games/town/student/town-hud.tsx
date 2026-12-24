@@ -27,7 +27,7 @@ const smallButton = { ...glassButtonSx, minWidth: 0, px: 1.25 } as const;
 function Energy({ value }: { value: number }) {
   return (
     <Box component="span" role="img" aria-label={`${value} năng lượng`} sx={{ display: "inline-flex", verticalAlign: "middle" }}>
-      {Array.from({ length: MAX_ENERGY }, (_, index) => <BoltIcon key={index} fontSize="small" sx={{ color: index < value ? "warning.light" : "rgba(255,255,255,.25)" }} />)}
+      {Array.from({ length: MAX_ENERGY }, (_, index) => <BoltIcon key={index} fontSize="small" sx={{ opacity: index < value ? 1 : 0.25 }} />)}
     </Box>
   );
 }
