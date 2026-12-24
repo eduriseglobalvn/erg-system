@@ -179,10 +179,12 @@ mobileTest("H12m", "Hop thu chat", async (page) => {
 // The feed shows each thread as a post; long threads keep their comments behind "N bình luận".
 const openThreadComments = async (page: Page) => {
   const post = page.getByRole("article").filter({ hasText: "Ôn tập chương 2" });
-  const pick = page.getByText("Giáo viên chọn là lời giải hay");
+  // The teacher's answer: its "lời giải hay" label is shortened on the phone, the text is not.
+  const pick = page.getByText(/^Đặt t = x \+ 2/);
   await expect(post).toBeVisible();
   if (!(await pick.isVisible())) await post.getByRole("button", { name: /bình luận$/ }).click();
   await expect(pick).toBeVisible();
+  await pick.scrollIntoViewIfNeeded();
 };
 test("H13 Thao luan (web)", async ({ page }) => {
   await openStudent(page, web("H13"));
