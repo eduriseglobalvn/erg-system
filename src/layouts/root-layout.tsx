@@ -57,8 +57,9 @@ export function RootLayout() {
 
   useEffect(() => {
     function redirectToLogin() {
-      logoutAccount();
+      // Student first: logoutAccount announces the sign-out, and listeners must not still find the student.
       logoutStudentSession();
+      logoutAccount();
 
       if (window.location.pathname === "/login") return;
 

@@ -1,32 +1,41 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import Box from "@mui/material/Box";
+import { ThemeProvider, type Theme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 
+import type { NewYearPhase } from "@/components/seasonal/new-year/types";
 import { NoelAuthBackdrop } from "@/components/seasonal/noel-auth-backdrop";
+import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { ERG_ASSETS } from "@/config/seo";
-import { useNoelPhase } from "@/themes/use-noel-phase";
+import { activeNewYearPhase, softImport } from "@/domain/seasonal/new-year-season";
+import { activePreview } from "@/domain/seasonal/season-preview";
+import { createErgTheme } from "@/themes/erg-enterprise-theme";
+import { useNewYearPhase } from "@/themes/use-new-year-phase";
+import { subscribeSeasonClock, useNoelPhase } from "@/themes/use-noel-phase";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import "@/themes/erg-auth-backdrop.css";
 
-/** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. */
+// Decoration only: the form is usable while it loads, and without it.
+const NewYearLogin = lazy<ComponentType<{ phase: NewYearPhase; signIn: boolean }>>(() => {
+  // The theme's scene is asked for beside the slot, not after it.
+  void softImport(() => import("@/components/seasonal/new-year/pack")).then((pack) => pack.loadPart("login"), () => undefined);
+  return softImport(() => import("@/components/seasonal/new-year/shared/login-slot")).catch(() => ({ default: () => null }));
+});
+
+// A preview's day, else the date: 2 and 3 are their own themes, every other day the boats (newYearTheme stays out of the shell).
+const wallDay = () => activeNewYearPhase() && (activePreview?.date ?? new Date().getDate());
+
+/** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
 export function AuthPageBackdrop({ children, signIn = false }: { children: ReactNode; signIn?: boolean }) {
-  if (useNoelPhase()) return <NoelAuthBackdrop signIn={signIn}>{children}</NoelAuthBackdrop>;
+  const phase = useNewYearPhase();
+  const day = useSyncExternalStore(subscribeSeasonClock, wallDay);
+  const time = useNoelTime();
+  const noel = useNoelPhase() !== null;
   return (
-    <Box
-      component="main"
-      sx={{
-        backgroundColor: t.color.surfaceSubtle,
-        backgroundImage: "url('https://media.erg.edu.vn/logo/bg.jpg')",
-        backgroundPosition: "center",
-        backgroundSize: "cover",
-        display: "grid",
-        minHeight: "100svh",
-        overflowX: "hidden",
-        px: 2,
-        py: 3,
-      }}
-    >
-      {children}
-    </Box>
+    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : null} newYear={day ? day + time : null} noel={noel} signIn={signIn}>
+      {/* Always here, so the form is not remounted when the season starts or ends on an open screen. */}
+      <ThemeProvider theme={(outer: Theme) => (phase ? createErgTheme("new-year") : outer)}>{children}</ThemeProvider>
+    </NoelAuthBackdrop>
   );
 }
 

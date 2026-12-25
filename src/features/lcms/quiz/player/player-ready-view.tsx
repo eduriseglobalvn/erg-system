@@ -121,7 +121,7 @@ export function PlayerReadyView({
   const rankResult = rankTarget ? <QuizRankResult target={rankTarget} startedAt={readySession.serverStartedAt ?? readySession.startedAt} /> : isSelfPracticeRun(rt, portableOffline) ? <QuizSelfPracticeXpNote /> : null;
   const footerMessage = buildFooterMessage({ reviewingAttempt, submitFailed, allQuestionsAnswered, isTrainingMode });
 
-  const decor = usePlayerSeason(season, { answered: answeredCount, total: questions.length, handedIn: attemptCompleted });
+  const decor = usePlayerSeason(season, { answered: answeredCount, total: questions.length, handedIn: attemptCompleted, playing: started && !attemptCompleted, phone: isMobile });
   const questionBody = (
     <PlayerQuestionBody
       online={network.online} question={readyQuestion} value={draftAnswer} onChange={draftChange}

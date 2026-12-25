@@ -1,12 +1,13 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 
 import { ErgButton, ErgErrorState, ErgPageHeader } from "@/components/erg-mui";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import { useCampaign } from "../api/campaign-query";
 import { fromCampaign } from "../model/campaign-form-schema";
+import { greetingDraft } from "../model/campaign-greetings";
 import { type ComposePortalKind, notificationsHomePath } from "../model/campaign-paths";
 import { CampaignComposeForm } from "./campaign-compose-form";
 
@@ -18,12 +19,13 @@ const EDITABLE = new Set(["DRAFT", "SCHEDULED"]);
 export function CampaignComposeScreen({ campaignId, portalKind }: Props) {
   const navigate = useNavigate();
   const campaign = useCampaign(campaignId);
+  const { greeting } = useSearch({ strict: false }) as { greeting?: unknown };
   const back = (
     <ErgButton onClick={() => void navigate({ href: notificationsHomePath(portalKind) })} variant="text">Về trang Thông báo</ErgButton>
   );
 
   let body;
-  if (!campaignId) body = <CampaignComposeForm portalKind={portalKind} />;
+  if (!campaignId) body = <CampaignComposeForm initial={greetingDraft(greeting, portalKind, new Date())} key={String(greeting)} portalKind={portalKind} />;
   else if (campaign.error) body = <ErgErrorState action={back} description={campaign.error instanceof Error ? campaign.error.message : ""} title="Không tải được thông báo" />;
   else if (!campaign.data) body = <ContentPendingSkeleton />;
   else if (!EDITABLE.has(campaign.data.status ?? "")) {

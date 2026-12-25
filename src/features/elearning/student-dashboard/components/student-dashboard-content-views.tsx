@@ -7,13 +7,15 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { useNoelPhase } from "@/themes/use-noel-phase";
+import { useNewYearPhase } from "@/themes/use-new-year-phase";
+import { StudentNewYearGoalSlot, StudentNewYearSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import { StudentNoelTicket, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile, StudentTeacherAnnouncement } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
-import { score10, submittedStats, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { score10, submittedStats, todoHeadline, seasonHomework } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
@@ -29,16 +31,19 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMo
   const recentScores = completedAssignments.filter((a) => score10(a)).sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "")).slice(0, 3);
   const subtitle = [profile.className, todoHeadline([], now)].filter(Boolean).join(" · ");
   const noelNow = useNoelPhase() !== null;
+  const newYear = useNewYearPhase() !== null;
   const show = (value: string | number) => (assignmentsFailed ? "—" : value);
+  const homework = seasonHomework({ assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, openAssignments, profile });
   return (
     <Stack spacing={2.5}>
-      <Box>
+      <Box className="ny-onground">
         <Typography component="h1" variant="h1" sx={t.type.pageTitle}>Việc cần làm hôm nay</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>{subtitle}</Typography>
       </Box>
+      {newYear ? <StudentNewYearSlot {...homework} /> : null}
       {noelNow ? (
         <>
-          <StudentNoelTrain accountId={profile.id} completed={completedAssignments} more={assignmentsHasMore} name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} />
+          <StudentNoelTrain {...homework} />
           <StudentNoelTicket average={show(average || "—")} className={profile.className} done={show(completedAssignments.length)} todo={show(openAssignments.length)} onPageChange={onPageChange} />
         </>
       ) : (
@@ -70,6 +75,7 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMo
               ))}
             </Stack>
           </SectionCard>
+          <StudentNewYearGoalSlot accountId={profile.id} />
           {announcement ? (
             <SectionCard action={<Button variant="text" onClick={() => onPageChange("announcements")} size="small">Xem thêm</Button>} title={copy.announcementTitle}>
               <AnnouncementCard announcement={announcement} selected={false} />

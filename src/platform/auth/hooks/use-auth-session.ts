@@ -1,3 +1,4 @@
+import { oweGreeting } from "@/domain/seasonal/new-year-season";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
@@ -305,6 +306,7 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
       remember,
       portal,
     );
+    oweGreeting();
 
     setAccount(nextAccount);
     setProfileForm(createProfileForm(nextAccount));

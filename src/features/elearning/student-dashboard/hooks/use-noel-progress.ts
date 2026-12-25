@@ -1,22 +1,12 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { swapSeen } from "@/features/elearning/student-dashboard/utils/swap-seen";
 import { prefersReducedMotion } from "@/lib/platform";
 import { ROLL_MS } from "@/themes/erg-seasonal-noel-train";
 
 const KEY = "erg.noel-done.";
 const WAIT_MS = 500;
 const FINALE_MS = 4000;
-
-/** Returns the count seen last time (null on a first visit or without storage) and remembers the new one. */
-function swapSeen(accountId: string, done: number): number | null {
-  try {
-    const seen = sessionStorage.getItem(KEY + accountId);
-    sessionStorage.setItem(KEY + accountId, String(done));
-    return seen === null ? null : Number(seen);
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Coming back with more work handed in: the train waits at the old count, then rolls on as the new lamps light.
@@ -29,7 +19,7 @@ export function useNoelProgress(accountId: string, done: number, complete: boole
 
   useLayoutEffect(() => {
     if (!ready) return;
-    const seen = swapSeen(accountId, done);
+    const seen = swapSeen(KEY + accountId, done);
     if (seen !== null && done > seen && !prefersReducedMotion()) setFrom(seen);
   }, [accountId, done, ready]);
 

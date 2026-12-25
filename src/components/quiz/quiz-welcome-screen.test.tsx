@@ -26,6 +26,12 @@ function setup(props: Partial<Parameters<typeof QuizWelcomeScreen>[0]> = {}) {
 }
 
 describe("QuizWelcomeScreen", () => {
+  it("drops the default circles under the Tet banner only", () => {
+    const tet = { theme: "new-year" as const, name: "An", time: "day" as const, station: null };
+    expect(setup().container.querySelector("circle")).toBeTruthy();
+    expect(setup({ season: tet }).container.querySelector('svg[viewBox="0 0 260 200"]')).toBeNull();
+  });
+
   it("shows the quiz name and exactly one contained start button", () => {
     const { container, onStart } = setup();
     expect(screen.getByRole("heading", { name: "Kiểm tra giữa kỳ" })).toBeTruthy();

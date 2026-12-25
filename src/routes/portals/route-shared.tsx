@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { createRoute, createRootRouteWithContext, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { createRoute, createRootRouteWithContext, Outlet, redirect, retainSearchParams, useLocation } from "@tanstack/react-router";
 
 import { shouldRedirectLocalPortal } from "@/config/portal-urls";
 import { RootLayout } from "@/layouts/root-layout";
@@ -48,7 +48,11 @@ export const NotFoundPage = lazy(() =>
   })),
 );
 
-export const rootRoute = createRootRouteWithContext<AppRouterContext>()({ component: RootLayout });
+export const rootRoute = createRootRouteWithContext<AppRouterContext>()({
+  component: RootLayout,
+  // Season preview params follow every in-app navigation; keep in step with current() in domain/seasonal/season-preview-url.
+  search: { middlewares: [retainSearchParams<Record<string, unknown>>(["event", "preview", "day", "time"])] },
+});
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {

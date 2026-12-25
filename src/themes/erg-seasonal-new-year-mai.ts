@@ -1,0 +1,248 @@
+/* Tết, day 2 "Cành mai nở": every colour and size of the theme (approved demo docs/design/tet-tay/mai.*). */
+import type { ChromeLook, ChromeSx, ThemeSwatch } from "@/components/seasonal/new-year/types";
+import type { NoelTime } from "@/domain/seasonal/noel-season";
+
+export const MAI_ASSETS = `${import.meta.env.BASE_URL}seasonal/new-year/mai/`;
+export const maiUrl = (name: string) => `${MAI_ASSETS}${name}.webp`;
+const url = (name: string) => `url(${maiUrl(name)})`;
+export const MAI_FONT = "ny-title-mai";
+export const maiFontFace = { "@font-face": { fontDisplay: "swap", fontFamily: MAI_FONT, fontWeight: 700, src: `url(${MAI_ASSETS}title.woff2) format("woff2")` } } as const;
+
+export const maiArt = {
+  red: "#A8322A", redDeep: "#7E211D", redHi: "#C24A36", redEve: "#6E201B", cream: "#FFF3E0", paper: "#FFFDF9", sheet: "#FDF7EE", tan: "#FBE3D0",
+  gold: "#FFE594", brown: "#4A2C20", muted: "#7A5A49", line: "#EADBC8", chip: "#F6E3DA",
+  wine: "#5A3631", wineDeep: "#4A2A26", wineText: "#FFF0DC", wineMuted: "#E8CDB6", wineLine: "#7C5046",
+} as const;
+const C = maiArt;
+
+const still = "@media (prefers-reduced-motion: reduce)";
+export { still as maiStill };
+
+/* ---------- icons: one drawing, the states only swap three colours ---------- */
+const lic = (line: string, tang: string, wash: string) => ({ "--lic-line": line, "--lic-tang": tang, "--lic-wash": wash });
+const licDay = lic(C.brown, "#B9780A", "rgba(244,184,46,.34)");
+const licOn = lic(C.cream, "#FFD452", "rgba(255,212,82,.26)");
+const licNight = lic(C.wineText, "#FFCF4A", "rgba(255,207,74,.22)");
+export const maiIconSx = {
+  overflow: "visible",
+  "& path": { stroke: "none" },
+  "& .ln": { fill: "var(--lic-line, currentColor)" },
+  "& .a, & .t": { fill: "var(--lic-tang, currentColor)" },
+  "& .w": { fill: "var(--lic-wash, transparent)" },
+} as const;
+
+/* ---------- the flower atlas: 5 columns by 3 rows ---------- */
+export const MAI_CELL = { bud: 8, bigBud: 9, leaf: 10, petal: 12 } as const;
+/** A square cell of sprites.webp; position and size are the caller's. */
+export const maiSprite = (cell: number) => ({
+  aspectRatio: "1", backgroundImage: url("sprites"), backgroundPosition: `${(cell % 5) * 25}% ${Math.floor(cell / 5) * 50}%`, backgroundSize: "500% 300%", display: "block", pointerEvents: "none", position: "absolute",
+}) as const;
+
+/* ---------- menus ---------- */
+const hover = (styles: object) => ({ "@media (hover: hover)": { "&:hover": styles } });
+const DAY = { side: C.sheet, text: C.brown, muted: C.muted, line: C.line } as const;
+const NIGHT = { side: C.wine, text: C.wineText, muted: C.wineMuted, line: C.wineLine } as const;
+const flowerMark = { ...maiSprite(0), content: '""', height: 32, marginTop: "-16px", right: 4, top: "50%", width: 32 };
+
+function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
+  const eve = time === "evening";
+  const tone = eve ? NIGHT : DAY;
+  const active = {
+    background: C.red, color: C.cream, position: "relative", ...licOn,
+    boxShadow: eve ? "inset 0 0 0 1px rgba(255,221,122,.7),0 4px 14px rgba(20,4,2,.45)" : "0 4px 12px rgba(126,33,29,.35)",
+    "& .MuiTypography-root": { color: C.cream },
+    ...hover({ background: C.red }),
+  };
+  const glow = eve ? `radial-gradient(110% 46% at 30% 92%,rgba(255,178,84,${staff ? ".09" : ".2"}),transparent 70%)` : "radial-gradient(120% 50% at 80% 40%,rgba(255,255,255,.55),transparent 70%)";
+  return {
+    background: `${glow},${tone.side}`, borderColor: tone.line, color: tone.text, ...(eve ? licNight : licDay),
+    ...(eve && staff ? { boxShadow: "inset 0 0 0 1px rgba(255,214,140,.18),0 10px 28px rgba(60,20,10,.28)" } : null),
+    "& .MuiTypography-root": { color: tone.text },
+    "& .MuiListItemButton-root:not([aria-current])": { color: tone.text, "& .MuiTypography-root": { color: "inherit" }, ...hover({ backgroundColor: eve ? "rgba(255,221,150,.12)" : C.chip, color: tone.text }) },
+    "& [aria-current='page']": active,
+    "& hr": { borderColor: tone.line },
+    // Rows stay above the old trunk that climbs the left edge.
+    "& .MuiListItemButton-root, & .erg-nav-bottom, & .noel-account": { position: "relative", zIndex: 3 },
+    ...(staff
+      ? {
+          "& [aria-current='page']:not([aria-label])::after": flowerMark,
+          "& nav > div > div.MuiTypography-root": { backgroundImage: url("side-spray"), backgroundPosition: "0 -7px", backgroundRepeat: "no-repeat", backgroundSize: "232px auto", color: tone.muted },
+          "& .erg-brand-tile": { background: C.sheet, color: C.red },
+          // The brand header sits on the red lacquer drawn by Top.
+          "& [aria-label^='Không gian làm việc'] .MuiTypography-root, & [aria-label^='Không gian làm việc'] > .MuiSvgIcon-root": { color: C.cream },
+          "& [aria-label^='Không gian làm việc']": { position: "relative", zIndex: 3 },
+          "& .erg-nav-badge": { backgroundColor: eve ? C.chip : C.red, color: eve ? C.redDeep : C.cream },
+          "& .erg-nav-bottom [aria-label='Tìm kiếm']": eve
+            ? { backgroundColor: "rgba(32,10,8,.34)", borderColor: "#94665A", color: tone.text, "& .MuiTypography-root": { borderColor: "#94665A" } }
+            : { backgroundColor: C.paper, borderColor: tone.line },
+          "& .erg-nav-bottom > div.MuiBox-root": { backgroundColor: eve ? "rgba(255,230,190,.07)" : C.paper, "& .MuiTypography-root + .MuiTypography-root": { color: tone.muted } },
+          "& .erg-nav-bottom .MuiIconButton-root": { color: tone.text },
+          "& .erg-nav-bottom .MuiAvatar-root": { backgroundColor: C.chip, color: C.redDeep },
+        }
+      : {
+          "& nav > .MuiTypography-root, & > div .MuiTypography-root.MuiTypography-caption": { color: tone.muted },
+          "& nav > .MuiTypography-root": { backgroundImage: url("side-spray"), backgroundPosition: "-8px -7px", backgroundRepeat: "no-repeat", backgroundSize: "200px auto", color: tone.muted },
+          // The cap covers the first block: the workspace switcher when there is one, else the brand.
+          "& .mai-head + div, & .noel-switcher": { position: "relative", zIndex: 3 },
+          "& .mai-head + div .MuiTypography-root, & .mai-head + div .MuiIconButton-root, & .noel-switcher .MuiTypography-root, & .noel-switcher .MuiSvgIcon-root": { color: C.cream },
+          // With a switcher the header is two blocks tall: only the old trunk at the edge climbs past it.
+          "& .noel-switcher ~ .mai-trunk": { clipPath: "polygon(0 0, 26px 0, 26px 104px, 100% 104px, 100% 100%, 0 100%)" },
+          // No switcher: the bell sits on the red cap (and a switcher hands it back to the paper).
+          "& > .mai-head + div .MuiIconButton-root": { color: C.cream, ...licOn },
+          "& > .noel-switcher ~ .mai-head + div .MuiIconButton-root": { color: tone.text, ...(eve ? licNight : licDay) },
+          "& .noel-switcher button": { borderColor: "rgba(255,243,224,.45)" },
+          "& .noel-switcher ~ .mai-head + div .MuiTypography-root, & .noel-switcher ~ .mai-head + div .MuiIconButton-root": { color: tone.text },
+          "& [data-design='sidebar-profile']": { backgroundColor: eve ? C.wineDeep : C.paper, borderColor: tone.line, position: "relative", zIndex: 3, "& .MuiTypography-root": { color: tone.text } },
+          "& .noel-account": { borderColor: tone.line, "& .MuiTypography-root": { color: tone.muted }, "& .MuiIconButton-root": { color: tone.text } },
+          "& > div .MuiIconButton-root": { color: tone.text },
+          "& [aria-current='page']::after": flowerMark,
+        }),
+  };
+}
+
+const tiles = (time: NoelTime): ChromeLook["tileSx"] => ({
+  icon: time === "evening" ? { bgcolor: C.wine, color: C.wineText, ...licNight } : { bgcolor: C.chip, color: C.redDeep, ...licDay },
+  badge: { bgcolor: C.red, color: C.cream },
+});
+const activeDock = (ring: boolean) => ({ bgcolor: C.red, color: C.cream, ...licOn, ...(ring ? { boxShadow: "inset 0 0 0 1px rgba(255,221,122,.7)" } : null), "& .MuiTypography-root": { color: C.cream }, ...hover({ bgcolor: C.redDeep }) });
+const avatar = { "& .erg-dock-avatar": { bgcolor: C.chip, color: C.redDeep } };
+
+export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
+  sidebarSx: side(time, true),
+  dockSx:
+    time === "evening"
+      ? { bgcolor: C.wine, borderColor: C.wineLine, boxShadow: "0 10px 28px rgba(60,20,10,.35)", ...licNight, "& > button": { color: C.wineText }, "& > button[data-selected]": activeDock(true), ...avatar }
+      : { ...licDay, "& > button[data-selected]": activeDock(false), ...avatar },
+  tileSx: tiles(time),
+});
+
+/** The student dock stays white in the evening, as approved. It is wrapped by a box, hence "nav". */
+export const maiStudentLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
+  sidebarSx: side(time, false),
+  dockSx: { ...licDay, "& nav > button[data-selected]": activeDock(false), ...avatar },
+  tileSx: tiles(time),
+});
+
+const swatch = (page: string, surface: string, border: string, text: string, textMuted: string): ThemeSwatch => ({
+  color: { surfaceSubtle: page, surface, border, primary: C.red, text, textMuted, success: "#2F7D46", danger: "#D92D20" },
+});
+export const maiSwatches: Record<NoelTime, ThemeSwatch> = {
+  day: swatch(C.sheet, "#FFFFFF", C.line, C.brown, C.muted),
+  evening: swatch(C.wineDeep, C.wine, C.wineLine, C.wineText, C.wineMuted),
+};
+
+/** Art of the sidebar. The trunk picture is cut in two so it reaches both ends of any height. */
+export const maiSidebar = {
+  head: { borderTopLeftRadius: "inherit", borderTopRightRadius: "inherit", background: `radial-gradient(70% 130% at 85% 0,${C.redHi},transparent 70%),linear-gradient(150deg,${C.red},${C.redDeep})`, height: 74, left: 0, pointerEvents: "none", position: "absolute", right: 0 },
+  /* no `top`: it stays where the brand block is, under a workspace switcher too; the margin eats the card padding */
+  headStudent: { marginTop: "-14px" },
+  trunk: { inset: 0, overflow: "hidden", pointerEvents: "none", position: "absolute", zIndex: 2 },
+  /* `top` > 0 where the header text ends lower than the demo brand (student) */
+  top: (width: number, top: number) => ({ height: "55%", left: 0, objectFit: "cover", objectPosition: "0 0", position: "absolute", top, width }),
+  /* The menu scrolls right down to here: only the old trunk at the edge stays, no petals over the rows.
+     The student keeps pot and petals where the spacer under the menu has room for them. */
+  foot: (width: number, student: boolean) => ({
+    bottom: 0, height: "45%", left: 0, objectFit: "cover", objectPosition: "0 100%", position: "absolute", width,
+    ...(student ? { "@media (max-height:820px)": { clipPath: "inset(0 calc(100% - 22px) 115px 0)" } } : { clipPath: "inset(0 calc(100% - 22px) 0 0)" }),
+  }),
+} as const;
+
+/* ---------- banners ---------- */
+const phoneUp = "@media (max-width:1199.95px)";
+const art = (ratio: string, width: number, copy: number, free: number) => ({
+  aspectRatio: ratio, pointerEvents: "none", position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)", width: `min(${width}px, calc((100% - ${copy}px) / ${free}))`,
+}) as const;
+/* Desktop student art: its width, never past the banner; margins and padding in % follow the banner's width. */
+const artWidth = "min(100%, 1136px, (100% - 330px) / 0.6)";
+const ofArt = (px: number) => `calc(${artWidth} * ${(px / 1136).toFixed(4)})`;
+const lacquer = (name: string, eve: boolean) => ({ backgroundColor: eve ? C.redEve : C.red, backgroundImage: url(name), backgroundPosition: "right center", backgroundSize: "cover" }) as const;
+
+export const maiStudent = (eve: boolean, phone: boolean) => ({
+  root: { ...lacquer(`student-bg-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`, eve), borderRadius: "14px", color: C.cream, flexShrink: 0, minHeight: phone ? 0 : 262, position: "relative" },
+  // The branch comes over from the sidebar and rises out of the frame: nothing here is clipped.
+  art: { aspectRatio: phone ? "343 / 251" : "1136 / 262", pointerEvents: "none", position: "absolute", right: 0, top: 0, width: phone ? "100%" : `calc(${artWidth})` },
+  picture: phone
+    ? { height: `${(275 / 251) * 100}%`, left: `${(-16 / 343) * 100}%`, maxWidth: "none", position: "absolute", top: `${(-24 / 251) * 100}%`, width: `${(367 / 343) * 100}%` }
+    : { height: `${(338 / 262) * 100}%`, left: `${(420 / 1136) * 100}%`, maxWidth: "none", position: "absolute", top: `${(-76 / 262) * 100}%`, width: `${(732 / 1136) * 100}%` },
+  reach: { height: 0, left: "-28px", marginTop: ofArt(-76), paddingBottom: ofArt(338), pointerEvents: "none", position: "absolute", right: ofArt(716), top: 0 },
+  reachImage: { height: "100%", left: 0, position: "absolute", top: 0, width: "100%" },
+  glow: eve ? { filter: "drop-shadow(0 0 14px rgba(255,190,84,.7))" } : {},
+  copy: (phone
+    ? { display: "flex", flexDirection: "column", p: "0 14px 12px", position: "relative" }
+    : { maxWidth: 420, minWidth: 330, p: "22px 16px 16px 28px", position: "relative", width: "37%" }) as ChromeSx,
+  spacer: { pt: "33%" },
+  greeting: { color: C.gold, fontSize: phone ? 26 : 38, ...(phone ? { "& .tg": { display: "block" }, m: "0 0 2px" } : { [phoneUp]: { fontSize: 33 } }) },
+  title: { fontSize: phone ? 18 : 24, fontWeight: 700, lineHeight: 1.3, m: 0, mt: phone ? 0 : 1, overflowWrap: "anywhere" },
+  line: { fontSize: 14, lineHeight: 1.5, m: 0 },
+  detail: { color: C.tan, fontSize: phone ? 12 : 13, lineHeight: 1.5, m: 0, mt: phone ? "4px" : 1, overflowWrap: "anywhere" },
+} as const);
+
+export const maiStaff = (eve: boolean, phone: boolean) => ({
+  root: { ...lacquer(`staff-bg-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`, eve), borderRadius: "14px", color: C.cream, flexShrink: 0, height: phone ? 132 : 184, overflow: "hidden", position: "relative" },
+  art: phone ? { aspectRatio: "343 / 132", height: "100%", pointerEvents: "none", position: "absolute", right: 0, top: 0 } : art("1108 / 184", 1108, 370, 0.45),
+  copy: (phone
+    ? { p: "6px 0 0 14px", position: "relative", width: "66%" }
+    : { p: "5px 0 0 28px", position: "relative", width: "46%", minWidth: 370, "@media (min-width:1101px)": { pt: "22px" } }) as ChromeSx,
+  greeting: { color: C.gold, fontSize: phone ? 25 : 38, lineHeight: 1.26, ...(phone ? null : { "@media (min-width:1101px)": { whiteSpace: "nowrap" }, "@media (min-width:1200px)": { fontSize: 34 }, [phoneUp]: { fontSize: 33 } }) },
+  sub: { fontSize: 14, m: 0 },
+  wish: { bgcolor: "rgba(80,10,8,.25)", border: "1px solid #FFE9C8", borderRadius: "10px", color: C.cream, fontWeight: 700, minHeight: 44, mt: phone ? "4px" : "10px", px: 2.25, "&:hover": { bgcolor: "rgba(80,10,8,.45)", borderColor: C.gold }, "&.Mui-focusVisible": { outline: "3px solid #FFDD7A", outlineOffset: "2px" } },
+} as const);
+
+export const maiHalo = "radial-gradient(closest-side,rgba(70,6,8,.72) 32%,transparent)";
+
+/* ---------- sign-in scene ---------- */
+const tall = "@media (min-height:880px)";
+export const maiLogin = (eve: boolean, phone: boolean) => ({
+  root: { ...lacquer(`login-bg-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`, eve), backgroundPosition: "center", inset: 0, overflow: "hidden", position: "absolute" },
+  full: { inset: 0, position: "absolute" },
+  left: { bottom: 0, left: 0, position: "absolute", top: 0, width: "min(max(100%, 130vh), 176vh)" },
+  right: { bottom: 0, position: "absolute", right: 0, top: 0, width: "min(max(100%, 130vh), 176vh)" },
+  // The form sits low enough for one line; only a tall window has room for the large two-line greeting.
+  hello: { color: C.cream, left: 0, position: "absolute", px: 2, right: 0, textAlign: "center", top: phone ? 6 : 10, zIndex: 1, ...(phone ? null : { [tall]: { top: 30 } }) },
+  greeting: { color: C.gold, fontSize: phone ? 25 : 40, lineHeight: phone ? 1.15 : 1.3, m: "0 auto", maxWidth: phone ? 300 : "none", ...(phone ? null : { [tall]: { fontSize: 56, maxWidth: 600 } }) },
+  sub: { fontSize: 16, m: 0, mt: "4px" },
+} as const);
+
+/* ---------- signing in: petals sweep across ---------- */
+export const maiLeave = {
+  root: { inset: 0, overflow: "hidden", pointerEvents: "none", position: "fixed" },
+  words: { alignContent: "center", color: C.gold, display: "grid", height: "100%", justifyItems: "center", px: 2, textAlign: "center" },
+  greeting: { bgcolor: C.red, borderRadius: "14px", fontSize: 34, px: 3, py: 1 },
+} as const;
+
+/* ---------- popup: one five-petal blossom ---------- */
+export const maiPopup = (eve: boolean, wide: boolean) => {
+  const card = eve ? "radial-gradient(60% 90% at 24% 46%,rgba(255,178,84,.34),transparent 70%),linear-gradient(130deg,#6A2F30,#431C1F)" : `radial-gradient(70% 90% at 100% 0,#C04634,transparent 70%),linear-gradient(130deg,#AC352C,#781F1B)`;
+  const flower = wide ? "390px" : "min(320px, 88vw, calc(100vh - 236px))";
+  return ({
+    "& .tet-scrim": { bgcolor: "rgba(40,16,12,.62)" },
+    "& [data-tet-card]": { width: wide ? 680 : 340 },
+    "& .mt-card": { alignItems: "center", color: C.cream, display: "flex", flexDirection: wide ? "row" : "column", position: "relative", ...(wide ? { background: card, borderRadius: "20px", boxShadow: eve ? "inset 0 0 0 1px rgba(255,214,140,.28),0 22px 50px rgba(20,4,2,.55)" : "0 22px 50px rgba(30,4,2,.4)", minHeight: 400 } : null) },
+    "& .mt-flower": { flex: "none", height: flower, m: wide ? "0 -20px 0 -26px" : "0 0 -52px", pointerEvents: "none", position: "relative", width: flower, zIndex: 2 },
+    "& .mt-flower > img": { height: "92%", left: "4%", position: "absolute", top: "3%", width: "92%" },
+    "& .mt-flower > .mt-back": { height: "116%", left: "-8%", top: "-8%", width: "116%" },
+    "& .mt-flower > .mt-bud": { height: "62%", left: "25%", opacity: 0, objectFit: "contain", top: "18%", width: "50%" },
+    ...(eve ? { "& .mt-petal": { filter: "drop-shadow(0 0 14px rgba(255,190,84,.55))" } } : null),
+    "& .mt-tag": wide
+      ? { flex: 1, minWidth: 0, p: "24px 34px 24px 24px" }
+      : { background: card, borderRadius: "20px", boxShadow: "0 22px 50px rgba(30,4,2,.4)", p: "60px 20px 18px", position: "relative", textAlign: "center", width: "100%", zIndex: 1 },
+    "& h2": { color: C.gold, fontSize: wide ? 30 : 21, fontWeight: 700, lineHeight: 1.28, m: 0, overflowWrap: "anywhere" },
+    "& p": { fontSize: 15, lineHeight: 1.5, m: wide ? "10px 0 22px" : "8px auto 14px", maxWidth: 300 },
+    "& .tet-close .MuiTouchRipple-root": { display: "none" },
+    "& .tet-close": { bgcolor: C.cream, borderRadius: "10px", color: C.redDeep, fontWeight: 700, px: 3.5, "&:hover": { bgcolor: C.paper }, "&.Mui-focusVisible": { outline: `3px solid ${C.gold}`, outlineOffset: "2px" } },
+  }) as ChromeSx;
+};
+
+/* ---------- homework player ---------- */
+export const maiQuiz = {
+  band: (eve: boolean) => ({ ...lacquer(`staff-bg-${eve ? "eve" : "day"}`, eve), borderRadius: "14px", color: C.cream, flexShrink: 0, overflow: "hidden", position: "relative", width: "100%" }),
+  say: { color: C.gold, fontWeight: 700, left: 0, lineHeight: 1.35, m: 0, position: "absolute", zIndex: 1, "& b": { color: C.gold } },
+  sayWelcome: (phone: boolean) => ({ fontSize: phone ? 18 : 24, maxWidth: "48%", pl: phone ? 2 : 4, top: "34%" }),
+  sayArrival: (phone: boolean) => ({ fontSize: phone ? 13 : 16, left: phone ? 12 : 18, maxWidth: phone ? 96 : "30%", top: phone ? 10 : 14 }),
+  sayList: (phone: boolean) => ({ fontSize: phone ? 13 : 17, left: phone ? 12 : 22, color: "inherit", top: "50%", transform: "translateY(-50%)", whiteSpace: "nowrap", "& b": { color: C.gold, fontSize: phone ? 22 : 28 } }),
+  eight: (phone: boolean, width: string) => ({ aspectRatio: "9 / 1", bottom: phone ? "6%" : "12%", position: "absolute", right: "1%", width }),
+  rail: (phone: boolean) => ({ alignItems: "center", bgcolor: C.red, borderRadius: phone ? 0 : "10px", display: "flex", gap: 1.5, height: phone ? 44 : 40, m: phone ? 0 : "8px auto 0", maxWidth: 720, px: phone ? 1.25 : 2, width: "100%" }),
+  track: { alignSelf: "stretch", backgroundImage: url("rail"), backgroundPosition: "center", backgroundRepeat: "no-repeat", backgroundSize: "100% 100%", flex: 1, minWidth: 0, position: "relative" },
+  count: { color: C.gold, flex: "none", fontSize: 14, "@media (max-width:767.95px)": { fontSize: 19 }, fontVariantNumeric: "tabular-nums", fontWeight: 700 },
+  ground: { backgroundImage: url("corner"), backgroundPosition: "right bottom", backgroundRepeat: "no-repeat", backgroundSize: "auto 100%", flexShrink: 0, height: 64, pointerEvents: "none" },
+} as const;

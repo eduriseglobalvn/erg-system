@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FinalResultScreen } from "@/components/quiz/final-result-screen";
 
 import { QuizSeasonArt } from "./quiz-season-art";
 
@@ -44,5 +46,49 @@ describe("the train picture on a phone", () => {
     expect(world.width).toBe("100%");
     expect(world.marginLeft).toMatch(/^(0|0px)?$/);
     expect(world.marginTop).toMatch(/^(0|0px)?$/);
+  });
+});
+
+// The themes own their art; here only the routing, the rail's meaning and the fallbacks.
+vi.mock("@/components/seasonal/new-year/thuyen/quiz", async () => {
+  const { QuizRailFrame } = await import("@/components/seasonal/new-year/shared/quiz-rail");
+  return {
+    default: {
+      Arrival: () => <p data-testid="ny-arrival" />,
+      Welcome: ({ season }: { season: { name: string } }) => <p>Cố lên, {season.name}!</p>,
+      Rail: ({ answered, total }: { answered: number; total: number }) => <QuizRailFrame answered={answered} total={total}>{`${answered}/${total}`}</QuizRailFrame>,
+    },
+  };
+});
+
+describe("New Year homework", () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 30, 9) }));
+  afterEach(() => vi.useRealTimers());
+  const newYear = { theme: "new-year" as const, name: "An", time: "day" as const, station: null };
+  const settle = () => act(() => vi.dynamicImportSettled());
+
+  it("draws today's theme", async () => {
+    render(<QuizSeasonArt part="welcome" season={newYear} />);
+    await settle();
+    expect(screen.getByText("Cố lên, An!")).toBeTruthy();
+  });
+
+  it("reads as a progress bar, and leaves the plain line when it cannot be drawn", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { rerender } = render(<QuizSeasonArt answered={2} fallback={<span>plain line</span>} part="rail" theme="new-year" total={5} />);
+    await settle();
+    const bar = screen.getByRole("progressbar", { name: "Số câu đã làm" });
+    expect([bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")]).toEqual(["2", "5"]);
+    const unreadable = { valueOf: () => { throw new Error("cannot draw"); } } as never;
+    rerender(<QuizSeasonArt answered={2} fallback={<span>plain line</span>} part="rail" theme="new-year" total={unreadable} />);
+    expect(screen.getByText("plain line")).toBeTruthy();
+  });
+
+  it("is not shown with a locked result", async () => {
+    const attempt = { totalScore: null, maxScore: 10, resultsAvailableAt: null } as never;
+    render(<FinalResultScreen attempt={attempt} banner={<QuizSeasonArt part="arrival" season={newYear} />} onBackToList={() => {}} onRetry={() => {}} onReview={() => {}} onReviewQuestion={() => {}} questions={[]} resultDisplay={{} as never} />);
+    await settle();
+    expect(screen.getByTestId("result-locked")).toBeTruthy();
+    expect(screen.queryByTestId("ny-arrival")).toBeNull();
   });
 });

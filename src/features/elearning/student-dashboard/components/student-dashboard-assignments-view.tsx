@@ -14,6 +14,7 @@ import { ErgTabCount, ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg
 import { OverdueBoard } from "@/features/elearning/student-dashboard/components/student-assignment-overdue";
 import { SubmittedBoard } from "@/features/elearning/student-dashboard/components/student-assignment-submitted";
 import { TodoBoard } from "@/features/elearning/student-dashboard/components/student-assignment-todo";
+import { StudentNewYearListSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
@@ -59,9 +60,11 @@ function SearchBox({ placeholder, value, onChange, mobile, hint }: { placeholder
 }
 
 /** Bài tập (canvas H10/H09/H11 web, H02c/H02b/H02d mobile): status tabs, subject chips, one board per tab. */
-export function AssignmentsView({ assignments, copy, hasMore = false, initialFilter = "todo", loadingMore = false, mobile = false, onAskTeacher, onLoadMore, onOpenAssignment }: {
+export function AssignmentsView({ assignments, copy, failed = false, hasMore = false, initialFilter = "todo", loadingMore = false, mobile = false, onAskTeacher, onLoadMore, onOpenAssignment }: {
   assignments: StudentDashboardAssignment[];
   copy: DashboardCopy;
+  /** The list could not be loaded or refreshed. */
+  failed?: boolean;
   /** The backend holds more assignments than this list (it sends 50 at a time, oldest due first). */
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -97,6 +100,7 @@ export function AssignmentsView({ assignments, copy, hasMore = false, initialFil
         ) : search}
       </Box>
       {mobile && searchOpen ? search : null}
+      {failed ? null : <StudentNewYearListSlot done={lists.submitted.length} more={hasMore} phone={mobile} total={assignments.length} />}
       <Box sx={{ alignItems: "center", display: "flex", gap: 2, justifyContent: "space-between" }}>
         <Tabs aria-label="Lọc bài tập" sx={{ ...ergSegmentedTabsSx, flexShrink: 0, width: mobile ? "100%" : filter === "submitted" ? 520 : 480 }} value={filter} variant="fullWidth" onChange={(_, value: AssignmentFilter) => setFilter(value)}>
           {TABS.map((tab) => (

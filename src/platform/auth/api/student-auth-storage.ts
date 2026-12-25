@@ -1,3 +1,4 @@
+import { oweGreeting } from "@/domain/seasonal/new-year-season";
 import {
   AUTH_SESSION_FALLBACK_MAX_AGE_MS,
   persistStudentSession,
@@ -76,6 +77,7 @@ export async function loginStudentWithApi(input: StudentLoginInput) {
   if (isBffAuthEnabled()) {
     const returnTo = `${window.location.pathname}${window.location.search}`;
     const query = new URLSearchParams({ portal: "elearning", returnTo });
+    oweGreeting();
     window.location.assign(`${getApiBase()}${API_ENDPOINTS.auth.login}?${query.toString()}`);
     return new Promise<StudentSession>(() => undefined);
   }
@@ -123,6 +125,7 @@ export async function loginStudentWithApi(input: StudentLoginInput) {
     viewerKind: "student",
   };
 
+  oweGreeting();
   if (!canUseStorage()) return session;
 
   persistStudentSession(session);

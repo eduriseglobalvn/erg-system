@@ -18,6 +18,7 @@ import type { AdminHomeSummary, AdminHomeTask } from "./admin-home-model";
 import { AdminHomeSchools, panelSx } from "./admin-home-schools";
 import { useAdminHomeData } from "./use-admin-home-data";
 import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
+import { NewYearStaffSlot } from "@/features/seasonal/components/new-year-staff-slot";
 import { NoelScene } from "@/components/seasonal/noel-scene";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 
@@ -48,7 +49,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           Không tải được danh sách trường.
         </Alert>
       ) : null}
-      {noelNow ? <NoelScene phase={noelNow} /> : null}
+      {noelNow ? <NoelScene phase={noelNow} /> : <NewYearStaffSlot portal="lcms" />}
       {noelNow ? <NoelKpiStrip items={kpiItems(summary)} loading={loading} /> : <KpiStrip loading={loading} summary={summary} />}
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools
