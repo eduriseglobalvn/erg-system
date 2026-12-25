@@ -37,10 +37,12 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const [leftClosed, setLeftClosed] = useState(false);
   const [giftClosed, setGiftClosed] = useState(false);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
-  // As large as the screen allows: over a quarter of its short side.
-  const size = usePetSize(0.28, 150, 280);
-  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, size, size + CHIP);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
+  // As large as the screen allows: over a quarter of its short side. An egg only waits, so it stays small.
+  const petSize = usePetSize(0.28, 150, 280);
+  const eggSize = usePetSize(0.11, 88, 104);
+  const size = pet.data?.hatched ? petSize : eggSize;
+  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, size, size + CHIP);
   const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
   const [eating, setEating] = useState(false);
