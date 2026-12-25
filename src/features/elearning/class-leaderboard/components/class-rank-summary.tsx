@@ -129,7 +129,7 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
                     <TableCell sx={{ whiteSpace: "nowrap" }}>
                       {row.inSeries ? (
                         <Box sx={{ display: "grid", gap: 0.5, justifyItems: "start" }}>
-                          {`Chuỗi thăng hạng ${row.seriesWins}–${row.seriesLosses}, còn ${3 - row.seriesWins - row.seriesLosses} bài`}
+                          {`Chuỗi thăng hạng ${row.seriesWins}–${row.seriesLosses}, còn ${row.seriesGames - row.seriesWins - row.seriesLosses} bài`}
                           <Box sx={{ display: "flex", gap: 0.5 }}>
                             {(["CANCEL", "WIN"] as const).map((action) => (
                               <Button key={action} variant="outlined" size="small" color={action === "CANCEL" ? "error" : "primary"} onClick={() => setControl({ action, studentId: row.studentId, name: row.name ?? "", wins: row.seriesWins, losses: row.seriesLosses })}>{action === "CANCEL" ? "Huỷ chuỗi" : "Tính một trận thắng"}</Button>

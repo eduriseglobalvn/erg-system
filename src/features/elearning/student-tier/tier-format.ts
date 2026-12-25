@@ -46,6 +46,21 @@ export function rankStatusLabel(rank: RankStatus): string {
   return rankLpLabel(asTier(rank.tierKey) ?? "go", rank.division ?? 4, rank.lp);
 }
 
+type SeriesStatus = Omit<RankStatus, "seriesGamesLeft"> & { seriesGames: number };
+
+/** Where a promotion series stands: the tier it leads to, wins still needed and losses that end it. More than half of its 3 or 5 games must be won. */
+export function seriesProgress(rank: SeriesStatus) {
+  const next = nextRankStep(asTier(rank.tierKey) ?? "go", rank.division);
+  const needed = Math.floor(rank.seriesGames / 2) + 1;
+  return { target: next ? tierLabel(next.tier, next.division) : "", games: rank.seriesGames, needed, winsToGo: needed - rank.seriesWins, lossesToDrop: rank.seriesGames - needed + 1 - rank.seriesLosses };
+}
+
+/** "Đã thắng 1, thua 0. Thắng thêm 1 bài là lên Lục bảo 4. Thua thêm 2 bài là rớt chuỗi, …" */
+export function seriesNeedText(rank: SeriesStatus): string {
+  const s = seriesProgress(rank);
+  return `Đã thắng ${rank.seriesWins}, thua ${rank.seriesLosses}. Thắng thêm ${s.winsToGo} bài là lên ${s.target}. Thua thêm ${s.lossesToDrop} bài là rớt chuỗi, XP về nửa thanh.`;
+}
+
 /** Share of the tier's XP per division (200 for Gỗ … 3000 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
 export function lpProgress(lp: number, tier: TierKey = "go"): number {
   const cap = divisionXp(tier);
