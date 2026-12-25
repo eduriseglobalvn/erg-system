@@ -26,6 +26,8 @@ const ARC = 3.2;
 const IDLE_FRAME_MS = 30;
 const WATCH_MS = 3000;
 const SLOW_FPS = 18;
+/** A question card opening stops the page for up to a second, also on a fast computer: one hiccup counts for this much. */
+const HICCUP_MS = 250;
 
 type Side = -1 | 1;
 const SIDES: readonly Side[] = [-1, 1];
@@ -303,7 +305,7 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { keep =
       renderer.render(scene, camera);
       drawnAt = now;
       if (watch.last > 0) {
-        watch.ms += now - watch.last;
+        watch.ms += Math.min(now - watch.last, HICCUP_MS);
         watch.frames += 1;
       }
       watch.last = now;
