@@ -137,7 +137,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   return (
     <Stack spacing={2.5}>
       <Stack spacing={1}>
-        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp. Mỗi câu đúng +1°, chỉ tính câu đúng của lần nộp đầu mỗi bài, làm lại không tính."} />
+        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp. Mỗi bài +1° ở lần nộp đầu, làm lại không tính. Giữ chuỗi thêm 1° mỗi ngày."} />
         {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank}° (tối đa 100°). Mua trứng là được cộng ngay.</Typography> : null}
         <Box sx={cardGrid}>
           {pet.hatched ? null : <Place active art={<EggFigure egg={eggArt(pet)} size={72} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth}° / ${pet.hatchWarmth}°`}><Warmth warmth={pet.warmth} need={pet.hatchWarmth} /></Place>}
@@ -215,7 +215,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
       </ErgDialog>
 
       <ErgDialog open={bought !== null} onClose={() => setBought(null)} maxWidth="xs" fullWidth title={bought ? `Bạn nhận được trứng ${TIER_LABELS[eggTier(bought.rarity)]}!` : ""}
-        description={bought ? `Trứng hệ ${elementLabel(bought.element)}. Loài bên trong vẫn là bí mật. Mỗi câu đúng +1°, đủ ${bought.need}° là nở.` : undefined}
+        description={bought ? `Trứng hệ ${elementLabel(bought.element)}. Loài bên trong vẫn là bí mật. Mỗi bài +1°, đủ ${bought.need}° là nở.` : undefined}
         actions={<>
           {bought && pet.hatched && !bought.incubating && bought.warmth < bought.need ? <Button variant="outlined" disabled={incubate.isPending} onClick={() => incubate.mutate(bought.id)}>Ấp quả này trước</Button> : null}
           <ErgButton onClick={() => setBought(null)}>Đã hiểu</ErgButton>

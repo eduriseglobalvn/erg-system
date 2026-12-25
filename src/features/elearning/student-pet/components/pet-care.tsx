@@ -31,7 +31,7 @@ const Caption = ({ children }: { children: string }) => <Typography sx={{ ...tok
 function eventText(e: PetEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
   if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25%"];
-  if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, "Chuỗi"];
+  if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, e.warmthDelta !== 0 ? signed(e.warmthDelta, "°") : "Chuỗi"];
   if (e.kind === "GIFT") return [`${day} · Quà mừng bạn quay lại`, "+1 trứng"];
   if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "Trứng mới"];
   if (e.kind === "PRACFIX") return [`${day} · Bù trứng Tự ôn`, signed(e.warmthDelta, "°")];
@@ -83,9 +83,10 @@ function EggBody({ pet }: { pet: StudentPet }) {
         </Stack>
       </Stack>
       <Stack spacing={0.75}>
-        <Caption>Câu làm đúng làm trứng ấm lên</Caption>
-        <Row left="Mỗi câu đúng trong bài tập (lần nộp đầu)" right="+1°" />
-        <Row left="Mỗi câu đúng khi tự ôn (làm lại trong tuần chỉ tính phần hơn)" right="+1°" />
+        <Caption>Làm bài làm trứng ấm lên</Caption>
+        <Row left="Mỗi bài tập, lần nộp đầu, đúng ít nhất 1 câu" right="+1°" />
+        <Row left="Mỗi phần tự ôn, lần đầu trong tuần (tối đa 3° mỗi ngày)" right="+1°" />
+        <Row left="Mỗi ngày giữ được chuỗi nộp bài" right="+1°" />
         <Row left="Bỏ bài hoặc làm sai: không trừ" right="0" />
       </Stack>
     </>
@@ -124,7 +125,7 @@ export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollectio
           <Caption>Ấp trứng</Caption>
           <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{pet.hatchWarmth}°</Box></Typography>
           <Bar value={(pet.warmth / pet.hatchWarmth) * 100} label="Độ ấm của trứng" />
-          <Typography variant="body2" color="text.secondary">Mỗi câu đúng làm trứng ấm thêm 1°. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
+          <Typography variant="body2" color="text.secondary">Mỗi bài làm trứng ấm thêm 1°, giữ chuỗi thêm 1° mỗi ngày. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
           <EggBody pet={pet} />
           <ErgButton onClick={onDoAssignments}>Làm bài để ấp trứng</ErgButton>
         </Stack>

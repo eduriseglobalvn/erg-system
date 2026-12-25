@@ -10,7 +10,7 @@ const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
 
 describe("pet model", () => {
   it("shows an egg's warmth as correct answers", () => {
-    expect(warmthText({ warmth: 12, hatchWarmth: 60 })).toBe("12°/60°");
+    expect(warmthText({ warmth: 12, hatchWarmth: 30 })).toBe("12°/30°");
     expect(Object.values(EGG_ODDS).reduce((sum, odds) => sum + odds, 0)).toBe(100);
     // An EGG_LEGEND event: Legendary x multiplier, taken from Common, still 100 in all.
     expect(eggOdds()).toEqual(EGG_ODDS);
