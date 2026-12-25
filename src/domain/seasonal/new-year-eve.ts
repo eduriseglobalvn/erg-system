@@ -21,6 +21,12 @@ export function eveAt(now: number): (Eve & { state: "before" | "after" }) | null
   return eve ? { ...eve, state: now < eve.at ? "before" : "after" } : null;
 }
 
+/** For previews on an ordinary day: the New Year coming up (in January, the one just welcomed). */
+export function previewEve() {
+  const today = new Date();
+  return eveAt(solar(today.getFullYear() + (today.getMonth() === 11 ? 1 : 0)).at)!;
+}
+
 const key = (id: string) => `erg-eve-${id}`;
 const accounts = (id: string) => JSON.parse(localStorage.getItem(key(id)) ?? "[]") as string[];
 

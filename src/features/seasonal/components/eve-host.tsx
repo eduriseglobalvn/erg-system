@@ -7,8 +7,9 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { loadEveArt } from "@/components/seasonal/new-year/eve/art";
 import { isPhone } from "@/components/seasonal/new-year/eve/stage";
 import { blocked, EVE_LIVE } from "@/components/seasonal/new-year/shared/blocked";
-import { eveAt, markEveSeen } from "@/domain/seasonal/new-year-eve";
+import { eveAt, markEveSeen, previewEve, type Eve } from "@/domain/seasonal/new-year-eve";
 import { greetingShown, softImport } from "@/domain/seasonal/new-year-season";
+import { activePreview } from "@/domain/seasonal/season-preview";
 import { noteServerDate, serverNow } from "@/lib/server-clock";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
@@ -19,6 +20,8 @@ import { subscribeSeasonClock } from "@/themes/use-noel-phase";
 import type EveShow from "./eve-show";
 
 const MINUTE = 60_000;
+/** preview=fireworks plays once per page load. */
+let previewed = false;
 
 type Live = ComponentProps<typeof EveShow> & { Show: typeof EveShow };
 
@@ -37,6 +40,7 @@ function watch(open: (live: Live | null) => void) {
   // Everyone fetches at their own minute between 23:45 and 23:58.
   const jitter = Math.random() * 13 * MINUTE;
   let off = false;
+  let previewAt = 0;
 
   const load = () => {
     if (loading) return;
@@ -62,8 +66,23 @@ function watch(open: (live: Live | null) => void) {
     timer = setTimeout(look, ms);
   };
 
+  function show(eve: Eve, zero: number, clock: () => number) {
+    markEveSeen(eve.id, watcher());
+    greetingShown();
+    window.dispatchEvent(new Event(EVE_LIVE));
+    open({ Show: Show!, eve, zero, now: clock, onDone: () => (greetingShown(), open(null)) });
+  }
+
   function look() {
     clearTimeout(timer);
+    if (activePreview?.live && !previewed) {
+      load();
+      previewAt ||= Date.now() + 3000;
+      if (Date.now() < previewAt) return later(previewAt - Date.now());
+      if (document.hidden || !Show || blocked()) return later(1000);
+      previewed = true;
+      return show(previewEve(), Date.now() + 10_000, Date.now);
+    }
     const now = serverNow();
     const eve = eveAt(now);
     // Ten minutes past still counts until the server has answered: a fast device clock says "after" too early.
@@ -77,10 +96,7 @@ function watch(open: (live: Live | null) => void) {
     if (now >= eve.at) return;
     if (document.hidden || !Show || blocked()) return later(1000);
     opened = eve.id;
-    markEveSeen(eve.id, watcher());
-    greetingShown();
-    window.dispatchEvent(new Event(EVE_LIVE));
-    open({ Show, eve, zero: eve.at, now: serverNow, onDone: () => (greetingShown(), open(null)) });
+    show(eve, eve.at, serverNow);
   }
 
   // Every minute, and when the tab or the device comes back.

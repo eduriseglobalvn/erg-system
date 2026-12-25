@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { setSeasonPreview, type SeasonPreview } from "@/domain/seasonal/season-preview";
 import { noteServerDate } from "@/lib/server-clock";
 
 import EveHost from "./eve-host";
@@ -52,6 +53,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.body.innerHTML = "";
+  setSeasonPreview(null, (url) => url);
   document.documentElement.removeAttribute("data-erg-quiz-active");
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -165,4 +167,19 @@ it("tries the art again if it failed", async () => {
   await open(20);
   await wait(11_000);
   expect(scene()).not.toBeNull();
+});
+
+it("opens by itself three seconds into a preview=fireworks page, once per page load", async () => {
+  setSeasonPreview({ event: "tet", phase: "countdown", date: 31, live: true } as SeasonPreview, (url) => url);
+  vi.setSystemTime(Date.UTC(2026, 11, 26, 3));
+  const view = render(<EveHost />);
+  await wait(2000);
+  expect(scene()).toBeNull();
+  await wait(1000);
+  expect(scene()!.textContent).toContain("10");
+  expect(localStorage.length).toBe(0);
+  view.unmount();
+  render(<EveHost />);
+  await wait(10_000);
+  expect(scene()).toBeNull();
 });

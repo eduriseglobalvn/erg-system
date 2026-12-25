@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { EVE_LIVE } from "@/components/seasonal/new-year/shared/blocked";
 import { greetingOwed, greetingShown, oweGreeting } from "@/domain/seasonal/new-year-season";
+import { setSeasonPreview, type SeasonPreview } from "@/domain/seasonal/season-preview";
 
 import { NewYearGreetingGate } from "./new-year-greeting-gate";
 
@@ -56,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   greetingShown();
+  setSeasonPreview(null, (url) => url);
   document.body.innerHTML = "";
   document.documentElement.removeAttribute("data-erg-quiz-active");
   vi.useRealTimers();
@@ -167,4 +169,22 @@ it("falls back to the card when the show cannot be fetched", async () => {
   await answer(() => fireEvent.click(button("Xem pháo hoa")));
   expect(greeting()).not.toBeNull();
   vi.doUnmock("./eve-show");
+});
+
+it("asks once per page load under preview=greeting, storing nothing", async () => {
+  vi.setSystemTime(new Date(2026, 11, 26, 9));
+  setSeasonPreview({ event: "tet", phase: "day", date: 1, time: null } as SeasonPreview, (url) => url);
+  localStorage.setItem("erg-eve-2027-01-01", '["hs1"]');
+  await open();
+  expect(ask()).not.toBeNull();
+  cleanup();
+  // not answered yet: the other surface asks
+  await open();
+  await answer(() => fireEvent.click(button("Không, xem lời chúc")));
+  expect(greeting()).not.toBeNull();
+  cleanup();
+  await open();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sessionStorage.length).toBe(0);
+  expect(localStorage.length).toBe(1);
 });

@@ -17,6 +17,8 @@ it.each([
   ["?event=tet&time=noon", { event: "tet", phase: "day", date: 1, time: null }],
   ["?event=noel&day=2", { event: "noel", phase: "day", date: 0, time: null }],
   ["?event=off", { event: "off", phase: "day", date: 0, time: null }],
+  ["?event=tet&preview=fireworks", { event: "tet", phase: "countdown", date: 31, time: null, live: true }],
+  ["?event=noel&preview=fireworks", { event: "noel", phase: "day", date: 0, time: null }],
   ["?event=easter", null],
   ["?preview=countdown&day=1", null],
   ["?tet=day&noel=day&tetngay=2", null],

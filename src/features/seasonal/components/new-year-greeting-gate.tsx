@@ -12,8 +12,9 @@ import { useNewYearDate } from "@/components/seasonal/use-new-year-date";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { givenName } from "@/domain/formatters/format-initials";
 import { newYearTarget } from "@/domain/seasonal/new-year-date";
-import { eveAt, eveSeen, markEveSeen } from "@/domain/seasonal/new-year-eve";
+import { eveAt, eveSeen, markEveSeen, previewEve } from "@/domain/seasonal/new-year-eve";
 import { greetingOwed, greetingShown, softImport } from "@/domain/seasonal/new-year-season";
+import { activePreview } from "@/domain/seasonal/season-preview";
 import { serverNow } from "@/lib/server-clock";
 
 import type EveShow from "./eve-show";
@@ -22,6 +23,9 @@ type Props = { accountId: string | undefined; role: GreetingRole; name?: string 
 
 /** Ten seconds of countdown, and half a second for the sky to darken. */
 const LEAD_MS = 10_500;
+
+/** A preview stores nothing, so this is what keeps it to one question per page load. */
+let previewAnswered = false;
 
 /** Stands in for a chunk that did not arrive: on to the greeting card. */
 function Failed({ onFail }: { onFail: () => void }) {
@@ -45,6 +49,7 @@ function Popup({ role, name }: Omit<Props, "accountId">) {
 
 /** The fireworks to ask about: midnight has passed, the days are not over, this account has not watched. */
 function missedEve(accountId: string) {
+  if (activePreview?.event === "tet" && activePreview.phase === "day") return previewAnswered ? null : previewEve();
   const eve = eveAt(serverNow());
   return eve?.state === "after" && !eveSeen(eve.id, accountId) ? eve : null;
 }
@@ -67,6 +72,7 @@ function Gate({ accountId, ...props }: Props) {
   if (step === "card") return <Popup {...props} />;
   if (!step || !eve) return null;
   const answer = (next: "show" | "card") => {
+    previewAnswered = Boolean(activePreview);
     markEveSeen(eve.id, accountId!);
     setZero(Date.now() + LEAD_MS);
     setStep(next);
