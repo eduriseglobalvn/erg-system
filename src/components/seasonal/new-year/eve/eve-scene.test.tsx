@@ -42,14 +42,18 @@ it("is a dialog that counts down, then greets", async () => {
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Tiếp tục" }));
 });
 
-it("closes on Escape only once and gives the focus back", () => {
+it("closes on Escape only once and gives the focus back", async () => {
   const field = document.body.appendChild(document.createElement("input"));
   field.focus();
   const onDone = vi.fn();
   const view = open(onDone);
   expect(document.activeElement).toBe(screen.getByRole("dialog"));
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  // the page underneath is usable while the scene is still fading
+  expect(document.activeElement).toBe(field);
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(fireEvent.keyDown(field, { key: "Tab" })).toBe(true);
+  await step(500);
   expect(onDone).toHaveBeenCalledOnce();
   view.unmount();
   expect(document.activeElement).toBe(field);
@@ -94,4 +98,35 @@ it("still runs when the art cannot be fetched", async () => {
   await step(1000);
   expect(painter.setArt).not.toHaveBeenCalled();
   expect(painter.render).toHaveBeenCalled();
+});
+
+it("fades for half a second before it is done, once however often it is asked", async () => {
+  const onDone = vi.fn();
+  open(onDone);
+  const skip = screen.getByRole("button", { name: "Bỏ qua" });
+  fireEvent.click(skip);
+  fireEvent.click(skip);
+  const scene = document.querySelector("[data-eve-scene]")!;
+  expect(scene.classList.contains("closing")).toBe(true);
+  expect(scene.getAttribute("aria-modal")).toBeNull();
+  await step(400);
+  expect(onDone).not.toHaveBeenCalled();
+  await step(100);
+  expect(onDone).toHaveBeenCalledOnce();
+});
+
+it("is done at once under reduced motion", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  const onDone = vi.fn();
+  open(onDone);
+  fireEvent.click(screen.getByRole("button", { name: "Bỏ qua" }));
+  expect(onDone).toHaveBeenCalledOnce();
+  vi.unstubAllGlobals();
+});
+
+it("tells a screen reader the seconds really left", async () => {
+  clock = ZERO - 4_000;
+  open();
+  await step(1000);
+  expect(document.querySelector(".eve-live")?.textContent).toBe("Giao thừa còn 4 giây");
 });

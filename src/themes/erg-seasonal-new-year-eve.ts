@@ -73,6 +73,9 @@ export const eveSx = {
 
   "&.still *": { animation: "none !important", transition: "none !important" },
   "&.still": { animation: "none" },
+  // The entry animation holds opacity, so it has to go for the transition to run.
+  "&.closing": { animation: "none", opacity: 0, pointerEvents: "none", transition: "opacity .5s" },
+  "&.closing *": { pointerEvents: "none" },
   "@keyframes ny-eve-in": { from: { opacity: 0 } },
   "@keyframes ny-eve-sway": { from: { transform: "rotate(-5deg)" }, to: { transform: "rotate(5deg)" } },
 } as const;

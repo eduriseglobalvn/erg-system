@@ -14,13 +14,17 @@ import { eveSx, eveTitleSx } from "@/themes/erg-seasonal-new-year-eve";
 
 import { Title } from "../thuyen/art";
 import { EVE_FONT } from "./art";
+import { COUNT } from "./show";
 import { useEveShow } from "./use-eve-show";
+
+/** Length of the fade out; keep in step with `.closing` in the theme file. */
+const FADE_MS = 500;
 
 type Props = {
   /** Midnight, in ms on the clock of `now`. */
   zero: number;
   eve: Eve;
-  /** "Tiếp tục", "Bỏ qua" or Escape, once. The host then unmounts the scene. */
+  /** "Tiếp tục", "Bỏ qua" or Escape, once, after the fade out. The host then unmounts the scene. */
   onDone: () => void;
   /** The host's clock (the server's). */
   now?: () => number;
@@ -31,14 +35,22 @@ export function EveScene({ zero, eve, onDone, now = Date.now }: Props) {
   const drawing = useRef<HTMLDivElement>(null);
   const greet = useRef<HTMLDivElement>(null);
   const done = useRef(false);
+  const fading = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [closing, setClosing] = useState(false);
   const [still] = useState(prefersReducedMotion);
+  // What was left when the scene opened: someone may join at 4.
+  const [left] = useState(() => Math.min(COUNT, Math.ceil((zero - now()) / 1000)));
+  useEffect(() => () => clearTimeout(fading.current), []);
 
   const finish = () => {
     if (done.current) return;
     done.current = true;
-    onDone();
+    if (still) return onDone();
+    release.current();
+    setClosing(true);
+    fading.current = setTimeout(onDone, FADE_MS);
   };
-  const { count, settled, stage, soundOn, toggleSound } = useEveShow({ root, drawing, zero, now, words: eve.words, still, onEscape: finish });
+  const { count, settled, stage, soundOn, toggleSound, release } = useEveShow({ root, drawing, zero, now, words: eve.words, still, onEscape: finish });
 
   useEffect(() => {
     if (!settled) return;
@@ -52,9 +64,10 @@ export function EveScene({ zero, eve, onDone, now = Date.now }: Props) {
 
   return createPortal(
     <Box
+      aria-hidden={closing || undefined}
       aria-label="Pháo hoa giao thừa"
-      aria-modal
-      className={still ? "still" : undefined}
+      aria-modal={closing ? undefined : true}
+      className={still ? "still" : closing ? "closing" : undefined}
       data-eve-scene
       ref={root}
       role="dialog"
@@ -87,7 +100,7 @@ export function EveScene({ zero, eve, onDone, now = Date.now }: Props) {
         </Button>
       </div>
       <div aria-live="polite" className="eve-live">
-        {stage ? (count ? "Giao thừa còn 10 giây" : `${eve.title}!`) : ""}
+        {stage ? (count ? `Giao thừa còn ${left} giây` : `${eve.title}!`) : ""}
       </div>
     </Box>,
     document.body,

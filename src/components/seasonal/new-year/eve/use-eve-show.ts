@@ -21,6 +21,7 @@ type View = { count: number; settled: boolean; stage: Stage | null };
 
 export function useEveShow({ root, drawing, zero, now, words, still, onEscape }: Args) {
   const sound = useRef<Sound | null>(null);
+  const release = useRef(() => {});
   const latest = useRef({ now, onEscape });
   const [soundOn, setSoundOn] = useState(false);
   const [view, setView] = useState<View>({ count: COUNT, settled: false, stage: null });
@@ -103,6 +104,18 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
       }
     };
 
+    // Hands keys and focus back to the page, once: at unmount, or earlier while the scene fades out.
+    let held = true;
+    release.current = () => {
+      if (!held) return;
+      held = false;
+      document.removeEventListener("keydown", onKey, true);
+      sound.current?.close();
+      sound.current = null;
+      if (before instanceof HTMLElement && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
+      else (document.activeElement as HTMLElement | null)?.blur?.();
+    };
+
     redraw();
     // until the art is here (or if it never is) the show runs over a bare night sky
     loadEveArt(isPhone(window.innerWidth, window.innerHeight)).then(
@@ -120,14 +133,10 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
       live = false;
       stop();
       clearTimeout(resizing);
-      document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("visibilitychange", redraw);
       window.removeEventListener("resize", onResize);
-      sound.current?.close();
-      sound.current = null;
+      release.current();
       painter.dispose();
-      if (before instanceof HTMLElement && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
-      else (document.activeElement as HTMLElement | null)?.blur?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one show per midnight
   }, [zero]);
@@ -140,5 +149,5 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
     setSoundOn(Boolean(sound.current));
   };
 
-  return { ...view, soundOn, toggleSound };
+  return { ...view, soundOn, toggleSound, release };
 }
