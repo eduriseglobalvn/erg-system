@@ -11,7 +11,7 @@ import { NewYearGreetingGate } from "./new-year-greeting-gate";
 const loadArt = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
 vi.mock("@/components/seasonal/new-year/eve/art", () => ({ loadEveArt: loadArt }));
 vi.mock("@/components/seasonal/new-year/shared/motion", async (original) => ({ ...(await original<object>()), loadDecoded: () => Promise.resolve() }));
-const scene = vi.hoisted(() => ({ left: () => 0 }));
+const scene = vi.hoisted(() => ({ left: (): number => 0 }));
 vi.mock("./eve-show", () => ({
   default: function Scene({ zero, now = Date.now, onDone, onShown }: { zero: number; now?: () => number; onDone: () => void; onShown?: () => void }) {
     useEffect(() => onShown?.(), [onShown]);
@@ -234,4 +234,22 @@ it("counts as watched only once the show is on the screen", async () => {
   await replay();
   expect(localStorage.getItem("erg-eve-2027-01-01")).toBe('["hs1"]');
   await answer(() => button("Tiếp tục").click());
+});
+
+it("asks once per page load under preview=greeting, storing nothing", async () => {
+  vi.setSystemTime(new Date(2026, 11, 26, 9));
+  setSeasonPreview({ event: "tet", phase: "day", date: 1, time: null } as SeasonPreview, (url) => url);
+  localStorage.setItem("erg-eve-2027-01-01", '["hs1"]');
+  await open();
+  expect(ask()).not.toBeNull();
+  cleanup();
+  // not answered yet: the other surface asks
+  await open();
+  await answer(() => fireEvent.click(button("Không, xem lời chúc")));
+  expect(greeting()).not.toBeNull();
+  cleanup();
+  await open();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sessionStorage.length).toBe(0);
+  expect(localStorage.length).toBe(1);
 });
