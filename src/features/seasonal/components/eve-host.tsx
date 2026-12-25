@@ -37,22 +37,44 @@ function watch(open: (live: Live | null) => void) {
   let Show: typeof EveShow | undefined;
   let loading = false;
   let opened = "";
-  // Everyone fetches at their own minute between 23:45 and 23:58.
-  const jitter = Math.random() * 13 * MINUTE;
+  // Everyone asks the time at their own minute of 23:00-23:10, and fetches the art at their own of 23:45-23:58.
+  const askJitter = Math.random() * 10 * MINUTE;
+  const artJitter = Math.random() * 13 * MINUTE;
+  const openedAt = Date.now();
+  let asked = "";
+  let asking = false;
+  let retryAt = 0;
   let off = false;
   let previewAt = 0;
+
+  /* By the device clock, early enough that a slow one is still ahead of midnight. */
+  const askTime = () => {
+    const device = Date.now();
+    // Forty minutes on top of eveAt's twenty: the last hour before midnight.
+    const eve = eveAt(device + 40 * MINUTE);
+    if (!eve || eve.id === asked || asking || device < retryAt || device >= eve.at + 10 * MINUTE) return;
+    const hour = eve.at - 60 * MINUTE;
+    if (openedAt <= hour && device < hour + askJitter) return;
+    asking = true;
+    // A HEAD that no cache answers carries the server's time.
+    fetch("/robots.txt", { cache: "no-store", method: "HEAD" }).then(
+      (response) => {
+        asking = false;
+        asked = eve.id;
+        noteServerDate(response.headers.get("Date"));
+        if (!off) look();
+      },
+      () => {
+        asking = false;
+        // Under a minute, so the next minute tick is past it.
+        retryAt = Date.now() + 0.8 * MINUTE;
+      },
+    );
+  };
 
   const load = () => {
     if (loading) return;
     loading = true;
-    // The device clock may be minutes off; a HEAD that no cache answers carries the server's time.
-    fetch("/robots.txt", { cache: "no-store", method: "HEAD" }).then(
-      (response) => {
-        noteServerDate(response.headers.get("Date"));
-        if (!off) look();
-      },
-      () => undefined,
-    );
     Promise.all([softImport(() => import("./eve-show")), loadEveArt(isPhone(window.innerWidth, window.innerHeight))]).then(
       ([module]) => {
         Show = module.default;
@@ -83,17 +105,16 @@ function watch(open: (live: Live | null) => void) {
       previewed = true;
       return show(previewEve(), Date.now() + 10_000, Date.now);
     }
+    askTime();
     const now = serverNow();
     const eve = eveAt(now);
-    // Ten minutes past still counts until the server has answered: a fast device clock says "after" too early.
-    if (!eve || eve.id === opened || now >= eve.at + 10 * MINUTE) return;
-    const fetchAt = eve.at - 15 * MINUTE + jitter;
+    // Past midnight is too late: the home page asks instead.
+    if (!eve || eve.id === opened || now >= eve.at) return;
+    const fetchAt = eve.at - 15 * MINUTE + artJitter;
     if (now < fetchAt) return later(fetchAt - now);
     load();
     const wait = eve.at - 10_000 - now;
     if (wait > 0) return later(wait);
-    // Too late: the home page asks instead.
-    if (now >= eve.at) return;
     if (document.hidden || !Show || blocked()) return later(1000);
     opened = eve.id;
     show(eve, eve.at, serverNow);

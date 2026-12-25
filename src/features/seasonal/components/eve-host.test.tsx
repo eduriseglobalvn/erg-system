@@ -68,16 +68,18 @@ it("loads nothing on an ordinary day", async () => {
   expect(loadArt).not.toHaveBeenCalled();
 });
 
-it("notices the window on a page left open, and fetches ahead at its random minute", async () => {
-  await open(3600);
-  await wait(44 * 60_000);
+it("notices the window on a page left open: asks the time in the last hour, fetches the art at its own minute", async () => {
+  await open(3700);
   expect(fetchDate).not.toHaveBeenCalled();
-  await wait(2 * 60_000);
+  await wait(3 * 60_000);
   expect(fetchDate).toHaveBeenCalledExactlyOnceWith("/robots.txt", { cache: "no-store", method: "HEAD" });
+  expect(loadArt).not.toHaveBeenCalled();
+  await wait(45 * 60_000);
   expect(loadArt).toHaveBeenCalledOnce();
   expect(scene()).toBeNull();
   await wait(14 * 60_000);
   expect(scene()).not.toBeNull();
+  expect(fetchDate).toHaveBeenCalledOnce();
 });
 
 it("opens ten seconds before midnight, marks it seen, and spends the greeting on closing", async () => {
@@ -182,4 +184,30 @@ it("opens by itself three seconds into a preview=fireworks page, once per page l
   render(<EveHost />);
   await wait(10_000);
   expect(scene()).toBeNull();
+});
+
+it.each([
+  ["5 min slow, open since 22:30", 5, 90 * 60],
+  ["5 min slow, opened at 23:53", 5, 7 * 60],
+  ["30 min slow, open since 22:30", 30, 90 * 60],
+  ["5 min fast, open since 22:30", -5, 90 * 60],
+])("opens at the true 23:59:50 on a device %s, whatever minute was drawn", async (_, slow, before) => {
+  vi.mocked(Math.random).mockReturnValue(0.999);
+  server(slow * 60_000);
+  await open(before);
+  // the server is 10 s from midnight when the device is this far from its own
+  await wait((before - slow * 60 - 10) * 1000 - 1000);
+  expect(scene()).toBeNull();
+  await wait(1000);
+  expect(scene()?.textContent).toContain("10");
+});
+
+it("asks a failed server again a minute later, not every second", async () => {
+  fetchDate.mockRejectedValue(new Error("offline"));
+  await open(5 * 60);
+  await wait(30_000);
+  expect(fetchDate).toHaveBeenCalledOnce();
+  await wait(2 * 60_000);
+  expect(fetchDate.mock.calls.length).toBeGreaterThanOrEqual(2);
+  expect(fetchDate.mock.calls.length).toBeLessThanOrEqual(3);
 });
