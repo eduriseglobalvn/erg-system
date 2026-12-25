@@ -10,6 +10,7 @@ import {
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
+  type SkinnedMesh,
   type Texture,
   TextureLoader,
   WebGLRenderer,
@@ -240,8 +241,13 @@ export async function bakePetSheet(species: string, level: number, box: PetFrame
   if (!gl || box.w > MAX || box.h > MAX) return null;
   const model = await loadModel(species);
   const root = clone(model.gltf.scene);
+  // The body alone: a legendary's halo and ground ring are made to be seen from the front and fill a small sprite with a blob.
+  const body: Mesh[] = [];
   root.traverse((object) => {
-    if ((object as Mesh).isMesh) object.visible = petMeshShown(materialName(object), { worn: [], level });
+    if (!(object as Mesh).isMesh) return;
+    const name = materialName(object);
+    object.visible = !name.startsWith("fx_") && petMeshShown(name, { worn: [], level });
+    if (name === "pet") body.push(object as Mesh);
   });
   // Turned about its own middle.
   const pivot = new Group();
@@ -263,6 +269,7 @@ export async function bakePetSheet(species: string, level: number, box: PetFrame
   const ctx = sheet.getContext("2d");
   if (!ctx) return null;
   const mixer = new AnimationMixer(root);
+  const reach = new Box3();
   gl.renderer.setViewport(0, 0, box.w, box.h);
   gl.renderer.setScissor(0, 0, box.w, box.h);
   shots.forEach(({ clip: name, at }, index) => {
@@ -272,6 +279,16 @@ export async function bakePetSheet(species: string, level: number, box: PetFrame
       mixer.clipAction(clip).play();
       mixer.setTime(at * clip.duration);
     }
+    // A clip that lifts the PET off the ground (a jump) is followed up: the game moves the sprite itself, and the head stays in the frame.
+    scene.updateMatrixWorld(true);
+    let low = Infinity;
+    for (const mesh of body) {
+      if ((mesh as SkinnedMesh).isSkinnedMesh) (mesh as SkinnedMesh).computeBoundingBox();
+      else mesh.geometry.computeBoundingBox();
+      const bounds = (mesh as SkinnedMesh).isSkinnedMesh ? (mesh as SkinnedMesh).boundingBox : mesh.geometry.boundingBox;
+      if (bounds) low = Math.min(low, reach.copy(bounds).applyMatrix4(mesh.matrixWorld).min.y);
+    }
+    camera.position.y = Number.isFinite(low) ? Math.max(0, low - model.feet) : 0;
     gl.renderer.render(scene, camera);
     ctx.drawImage(gl.renderer.domElement, 0, MAX - box.h, box.w, box.h, (index % columns) * box.w, Math.floor(index / columns) * box.h, box.w, box.h);
   });
