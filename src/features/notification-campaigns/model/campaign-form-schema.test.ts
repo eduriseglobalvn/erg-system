@@ -111,3 +111,13 @@ test("fromCampaign restores the scope, ids and schedule", () => {
   expect(fromCampaign({ audience: { wholeTenant: true } }).audience.scope).toBe("TENANT");
   expect(fromCampaign({ audience: { gradeIds: ["7"] } }).audience).toMatchObject({ scope: "GRADE", gradeIds: ["7"] });
 });
+
+test("an expiry must be in the future and after the scheduled send; it and showBanner go to the server", () => {
+  expect(validateCampaignForm(valid({ expiresAt: "2026-11-07T09:00" }), now).expiresAt).toBe("Thời điểm hết hạn phải ở tương lai");
+  expect(validateCampaignForm(valid({ sendMode: "schedule", scheduledAt: "2026-11-08T07:00", expiresAt: "2026-11-08T06:00" }), now).expiresAt)
+    .toBe("Thời điểm hết hạn phải sau thời điểm gửi");
+  expect(validateCampaignForm(valid({ expiresAt: "2026-11-09T07:00" }), now).expiresAt).toBeUndefined();
+  expect(toDraftRequest(valid({ expiresAt: "2026-11-09T07:00", showBanner: false })))
+    .toMatchObject({ expiresAt: localInputToIso("2026-11-09T07:00"), showBanner: false });
+  expect(toDraftRequest(valid()).expiresAt).toBeUndefined();
+});

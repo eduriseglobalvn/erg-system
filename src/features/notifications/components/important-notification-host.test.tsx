@@ -114,3 +114,15 @@ test("waits while a quiz is open", async () => {
   document.documentElement.removeAttribute(QUIZ_ACTIVE_ATTRIBUTE);
   expect(await screen.findByRole("alert", { name: "Tin imp" })).toBeInTheDocument();
 });
+
+test("a message sent as inbox-only or already expired raises no banner; one that needs an ack still does", async () => {
+  state.items = [
+    note("quiet", { showBanner: false }),
+    note("old", { expiresAt: "2020-01-01T00:00:00+07:00" }),
+    note("ack", { showBanner: false, requireReadAck: true }),
+  ];
+  renderHost();
+  expect(await screen.findByText("Tin ack")).toBeInTheDocument();
+  expect(screen.queryByText("Tin quiet")).toBeNull();
+  expect(screen.queryByText("Tin old")).toBeNull();
+});

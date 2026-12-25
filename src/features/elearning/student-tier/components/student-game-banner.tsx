@@ -20,7 +20,7 @@ export type GameNotice = {
   badge: [string, string]; fact?: string; until?: string; untilLabel?: string; cta: "work" | "rank" | "shop"; species?: string;
 };
 /** An event as the server sends it; `kind` tells an XP event from the three egg events. */
-type GameEvent = MyRank["events"][number] & { kind?: string | null; species?: string | null };
+type GameEvent = MyRank["events"][number];
 
 const EVENT_POLL_MS = 5 * 60_000;
 const KEPT = 60;

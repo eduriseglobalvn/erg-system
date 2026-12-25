@@ -124,6 +124,11 @@ export const eggArt = (pet: Pick<StudentPet, "eggElement" | "eggRarity">) => (pe
 /** PetEngine: correct answers to hatch by rarity, and the random egg's odds in percent (public). */
 export const EGG_NEED: Record<PetTier, number> = { C: 30, B: 45, A: 60, S: 100 };
 export const EGG_ODDS: Record<PetTier, number> = { C: 60, B: 28, A: 10, S: 2 };
+/** PetEngine.odds: an EGG_LEGEND event multiplies the Legendary share and takes the extra from Common. */
+export const eggOdds = (legend = 1): Record<PetTier, number> => {
+  const s = Math.round(EGG_ODDS.S * legend * 100) / 100;
+  return { ...EGG_ODDS, S: s, C: Math.round((EGG_ODDS.C - (s - EGG_ODDS.S)) * 100) / 100 };
+};
 export const EGG_SLOTS = 3;
 export const PET_PLACES = 2;
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */

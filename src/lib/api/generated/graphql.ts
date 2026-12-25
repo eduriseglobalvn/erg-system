@@ -194,12 +194,24 @@ export type MarkStudentAnnouncementReadInput = {
 export type RankEventInput = {
   readonly endsAt: string;
   readonly id?: string | number | null | undefined;
+  /** Default XP; omitted on an edit keeps the stored kind */
+  readonly kind?: RankEventKind | null | undefined;
+  /** 1 to 3, default 1 */
   readonly multiplier?: number | null | undefined;
   readonly note?: string | null | undefined;
+  /** A PET species key; required with EGG_SPECIES, refused with any other kind */
+  readonly species?: string | null | undefined;
   readonly startsAt: string;
   readonly tenantId?: string | null | undefined;
   readonly title: string;
 };
+
+/** XP: rank XP gains. EGG_LEGEND: the S chance of a random egg (2% x multiplier, taken from C). EGG_SPEED: the warmth of each correct answer. EGG_SPECIES: the weight of species when an egg that can hold it hatches. An EGG_* event never changes XP */
+export type RankEventKind =
+  | 'EGG_LEGEND'
+  | 'EGG_SPECIES'
+  | 'EGG_SPEED'
+  | 'XP';
 
 export type RankResetInput = {
   readonly announcement?: string | null | undefined;
@@ -747,7 +759,7 @@ export type ElearningStudentRankHistoryQuery = { readonly elearning: { readonly 
 export type ElearningRankSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ElearningRankSettingsQuery = { readonly elearning: { readonly rankSettings: { readonly rankPaused: boolean, readonly petPaused: boolean, readonly resets: ReadonlyArray<{ readonly startsOn: string, readonly name: string | null, readonly announcement: string | null }>, readonly events: ReadonlyArray<{ readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number }> } } };
+export type ElearningRankSettingsQuery = { readonly elearning: { readonly rankSettings: { readonly rankPaused: boolean, readonly petPaused: boolean, readonly resets: ReadonlyArray<{ readonly startsOn: string, readonly name: string | null, readonly announcement: string | null }>, readonly events: ReadonlyArray<{ readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number, readonly kind: RankEventKind, readonly species: string | null }> } } };
 
 export type ElearningSaveRankResetMutationVariables = Exact<{
   input: RankResetInput;
@@ -768,7 +780,7 @@ export type ElearningSaveRankEventMutationVariables = Exact<{
 }>;
 
 
-export type ElearningSaveRankEventMutation = { readonly saveRankEvent: { readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number } };
+export type ElearningSaveRankEventMutation = { readonly saveRankEvent: { readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number, readonly kind: RankEventKind, readonly species: string | null } };
 
 export type ElearningDeleteRankEventMutationVariables = Exact<{
   id: string | number;
@@ -1114,7 +1126,7 @@ export type ElearningMyRankQueryVariables = Exact<{
 }>;
 
 
-export type ElearningMyRankQuery = { readonly elearning: { readonly myRank: { readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly inSeries: boolean, readonly seriesWins: number, readonly seriesLosses: number, readonly seriesGamesLeft: number, readonly challenger: boolean, readonly grandmaster: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly shieldRemaining: number, readonly placementRemaining: number, readonly placementWins: number, readonly paused: boolean, readonly nextReset: { readonly startsOn: string, readonly name: string | null, readonly announcement: string | null } | null, readonly events: ReadonlyArray<{ readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number }>, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly recentChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly pendingMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null } } };
+export type ElearningMyRankQuery = { readonly elearning: { readonly myRank: { readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly inSeries: boolean, readonly seriesWins: number, readonly seriesLosses: number, readonly seriesGamesLeft: number, readonly challenger: boolean, readonly grandmaster: boolean, readonly gradeRank: number | null, readonly gradeSize: number, readonly shieldRemaining: number, readonly placementRemaining: number, readonly placementWins: number, readonly paused: boolean, readonly nextReset: { readonly startsOn: string, readonly name: string | null, readonly announcement: string | null } | null, readonly events: ReadonlyArray<{ readonly id: string, readonly title: string, readonly note: string | null, readonly startsAt: string, readonly endsAt: string, readonly multiplier: number, readonly kind: RankEventKind, readonly species: string | null }>, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly recentChanges: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly pendingMove: { readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string } | null } } };
 
 export type ElearningMyRankHistoryQueryVariables = Exact<{
   tenantId?: string | null | undefined;

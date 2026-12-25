@@ -16,7 +16,7 @@ import "dayjs/locale/vi";
 import { toast } from "sonner";
 
 import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
-import { ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi, inputDateToVi } from "@/domain/formatters/format-date";
 import {
   classLeaderboardKeys,
@@ -27,10 +27,23 @@ import {
   saveRankReset,
   setRankPause,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { PET_SPECIES, speciesName } from "@/features/elearning/student-pet/pet-model";
+import type { RankEventKind } from "@/lib/api/generated/graphql";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const cardSx = { bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, display: "grid", gap: 1.5, p: 2 } as const;
+
+/** What each event kind multiplies; the server caps every multiplier at 3. */
+export const EVENT_KINDS: Record<RankEventKind, { label: string; factor: string; hint: string }> = {
+  XP: { label: "Nhân XP xếp hạng", factor: "Hệ số XP", hint: "XP cộng được nhân theo hệ số. Hệ số 1 là sự kiện chỉ để thông báo." },
+  EGG_LEGEND: { label: "Trứng: tăng tỷ lệ Huyền thoại", factor: "Hệ số tỷ lệ Huyền thoại", hint: "Trứng ngẫu nhiên mua trong sự kiện: tỷ lệ Huyền thoại 2% nhân hệ số (×2 là 4%), phần tăng lấy từ nhóm Thường. Trứng mua trước đó không đổi." },
+  EGG_SPEED: { label: "Trứng: ấp nhanh", factor: "Hệ số câu đúng", hint: "Mỗi câu đúng làm trong sự kiện tính thành hệ số câu cho trứng đang ấp (×2 là ấp nhanh gấp đôi). EXP của PET không đổi." },
+  EGG_SPECIES: { label: "Trứng: tuần lễ một loài", factor: "Hệ số ưu tiên loài", hint: "Trứng nở trong sự kiện dễ ra loài được chọn hơn theo hệ số, trong đúng nhóm độ hiếm của loài đó." },
+};
+const KIND_OPTIONS = (Object.keys(EVENT_KINDS) as RankEventKind[]).map((value) => ({ value, label: EVENT_KINDS[value].label }));
+const SPECIES_OPTIONS = PET_SPECIES.map((s) => ({ value: s.key, label: s.name }));
+const NEW_EVENT = { title: "", note: "", startsAt: "", endsAt: "", multiplier: "1.5", kind: "XP" as RankEventKind, species: "" };
 
 /** `datetime-local` value (local wall clock) → ISO offset string in Vietnam time, as the server expects. */
 export function localToVnIso(value: string) {
@@ -40,13 +53,13 @@ export function localToVnIso(value: string) {
 /** dd/MM/yyyy, 24 h: native date inputs follow the browser locale and showed mm/dd/yyyy. */
 const pickerValue = (value: string) => (value ? dayjs(value) : null);
 
-/** Admin "Mùa & sự kiện": rank-reset dates (start of a new season with 5 placement games) and XP events. */
+/** Admin "Mùa & sự kiện": rank-reset dates (start of a new season with 5 placement games), XP events and PET egg events. */
 export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: classLeaderboardKeys.settings(portal), queryFn: ({ signal }) => loadRankSettings(portal, signal) });
   const refresh = () => queryClient.invalidateQueries({ queryKey: classLeaderboardKeys.settings(portal) });
   const [reset, setReset] = useState({ startsOn: "", name: "", announcement: "" });
-  const [event, setEvent] = useState({ title: "", note: "", startsAt: "", endsAt: "", multiplier: "1.5" });
+  const [event, setEvent] = useState(NEW_EVENT);
 
   const addReset = useMutation({
     mutationFn: () => saveRankReset(portal, { startsOn: reset.startsOn, name: reset.name || null, announcement: reset.announcement || null }),
@@ -60,8 +73,10 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
       startsAt: localToVnIso(event.startsAt),
       endsAt: localToVnIso(event.endsAt),
       multiplier: Number(event.multiplier) || 1,
+      kind: event.kind,
+      species: event.kind === "EGG_SPECIES" ? event.species : null,
     }),
-    onSuccess: async () => { toast.success("Đã lưu sự kiện."); setEvent({ title: "", note: "", startsAt: "", endsAt: "", multiplier: "1.5" }); await refresh(); },
+    onSuccess: async () => { toast.success("Đã lưu sự kiện."); setEvent(NEW_EVENT); await refresh(); },
   });
   const removeEvent = useMutation({ mutationFn: (id: string) => deleteRankEvent(portal, id), onSuccess: refresh });
   const pause = useMutation({
@@ -114,27 +129,30 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
       <Box sx={cardSx}>
         <Typography variant="subtitle1">Sự kiện</Typography>
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          Trong thời gian sự kiện, XP cộng được nhân theo hệ số (1–3). Hệ số 1 là sự kiện chỉ để thông báo.
+          Sự kiện nhân XP xếp hạng hoặc tác động lên trứng PET, hệ số 1–3. Học sinh và giáo viên thấy banner khi sự kiện sắp và đang diễn ra.
         </Typography>
         {data?.events.length ? data.events.map((item) => (
           <Stack key={item.id} direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="body2">{`${item.title} · ×${item.multiplier.toLocaleString("vi-VN")}`}</Typography>
+              <Typography variant="body2">{`${item.title} · ${EVENT_KINDS[item.kind].label}${item.species ? ` (${speciesName(item.species)})` : ""} · ×${item.multiplier.toLocaleString("vi-VN")}`}</Typography>
               <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>{`${formatDateTimeVi(item.startsAt)} → ${formatDateTimeVi(item.endsAt)}`}</Typography>
               {item.note ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{item.note}</Typography> : null}
             </Box>
             <Button variant="text" color="error" size="small" disabled={removeEvent.isPending} onClick={() => removeEvent.mutate(item.id)}>Xoá</Button>
           </Stack>
         )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa có sự kiện nào.</Typography>}
+        <ErgSelect label="Loại sự kiện" name="kind" options={KIND_OPTIONS} size="small" value={event.kind} onChange={(e) => setEvent({ ...event, kind: e.target.value as RankEventKind })} />
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>{EVENT_KINDS[event.kind].hint}</Typography>
+        {event.kind === "EGG_SPECIES" ? <ErgSelect label="Loài được ưu tiên" name="species" options={SPECIES_OPTIONS} size="small" value={event.species} onChange={(e) => setEvent({ ...event, species: e.target.value })} /> : null}
         <ErgTextField label="Tên sự kiện" size="small" value={event.title} onChange={(e) => setEvent({ ...event, title: e.target.value })} />
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
           <DateTimePicker ampm={false} format="DD/MM/YYYY HH:mm" label="Bắt đầu" onChange={(next) => setEvent({ ...event, startsAt: next?.isValid() ? next.format("YYYY-MM-DDTHH:mm") : "" })} slotProps={{ textField: { fullWidth: true, name: "startsAt", size: "small" } }} value={pickerValue(event.startsAt)} />
           <DateTimePicker ampm={false} format="DD/MM/YYYY HH:mm" label="Kết thúc" onChange={(next) => setEvent({ ...event, endsAt: next?.isValid() ? next.format("YYYY-MM-DDTHH:mm") : "" })} slotProps={{ textField: { fullWidth: true, name: "endsAt", size: "small" } }} value={pickerValue(event.endsAt)} />
         </Stack>
-        <ErgTextField label="Hệ số XP" type="number" size="small" value={event.multiplier} onChange={(e) => setEvent({ ...event, multiplier: e.target.value })} slotProps={{ htmlInput: { min: 1, max: 3, step: 0.1 } }} />
+        <ErgTextField label={EVENT_KINDS[event.kind].factor} type="number" size="small" value={event.multiplier} onChange={(e) => setEvent({ ...event, multiplier: e.target.value })} slotProps={{ htmlInput: { min: 1, max: 3, step: 0.1 } }} />
         <ErgTextField label="Ghi chú cho học sinh" size="small" multiline minRows={2} value={event.note} onChange={(e) => setEvent({ ...event, note: e.target.value })} />
         <Box>
-          <Button variant="outlined" disabled={!event.title || !event.startsAt || !event.endsAt || addEvent.isPending} onClick={() => addEvent.mutate()}>Lưu sự kiện</Button>
+          <Button variant="outlined" disabled={!event.title || !event.startsAt || !event.endsAt || (event.kind === "EGG_SPECIES" && !event.species) || addEvent.isPending} onClick={() => addEvent.mutate()}>Lưu sự kiện</Button>
         </Box>
       </Box>
     </Box>
