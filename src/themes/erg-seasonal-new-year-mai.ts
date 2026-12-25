@@ -197,10 +197,10 @@ export const maiLogin = (eve: boolean, phone: boolean) => ({
   full: { inset: 0, position: "absolute" },
   left: { bottom: 0, left: 0, position: "absolute", top: 0, width: "min(max(100%, 130vh), 176vh)" },
   right: { bottom: 0, position: "absolute", right: 0, top: 0, width: "min(max(100%, 130vh), 176vh)" },
-  // The form sits low enough for one line; only a tall window has room for the large two-line greeting.
-  hello: { color: C.cream, left: 0, position: "absolute", px: 2, right: 0, textAlign: "center", top: phone ? 6 : 10, zIndex: 1, ...(phone ? null : { [tall]: { top: 30 } }) },
-  greeting: { color: C.gold, fontSize: phone ? 25 : 40, lineHeight: phone ? 1.15 : 1.3, m: "0 auto", maxWidth: phone ? 300 : "none", ...(phone ? null : { [tall]: { fontSize: 56, maxWidth: 600 } }) },
-  sub: { fontSize: 16, m: 0, mt: "4px" },
+  // Both lines must end above the 92px the wall leaves over the card; only a tall window has room for the large greeting.
+  hello: { color: C.cream, left: 0, position: "absolute", px: 2, right: 0, textAlign: "center", top: phone ? 6 : 4, zIndex: 1, ...(phone ? null : { [tall]: { top: 30 } }) },
+  greeting: { color: C.gold, fontSize: phone ? 25 : 34, lineHeight: phone ? 1.15 : 1.3, m: "0 auto", maxWidth: phone ? 300 : "none", ...(phone ? null : { [tall]: { fontSize: 56, maxWidth: 600 } }) },
+  sub: { fontSize: 16, lineHeight: 1.3, m: 0, [tall]: { mt: "4px" } },
 } as const);
 
 /* ---------- signing in: petals sweep across ---------- */
