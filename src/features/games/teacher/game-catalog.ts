@@ -49,7 +49,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
     name: HACK_GAME_DISPLAY_NAME,
     logo: hackLogo,
     stage: `linear-gradient(${hk.color.panel}, ${hk.color.bg})`,
-    blurb: "Giải mã lấy xu, hack máy bạn, vá lỗ hổng của chính mình.",
+    blurb: "Trả lời đúng để mở ô bí mật, gom điểm vào két sắt và đoán mật mã để đột nhập két của bạn khác.",
     facts: [["Độ khó làm quen", "Dễ"], ["Kỹ năng / may rủi", "50 / 50"], ["Thời lượng hợp lý", "8-10 phút"], ["Người chơi", "2-60"]],
     note: "Bước sau: chọn lớp, thời lượng và luật riêng của trò.",
   },

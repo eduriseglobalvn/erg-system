@@ -6,7 +6,7 @@ export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
 export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
-export type LootKind = "EMPTY" | "SCRAP" | "SMALL_WALLET" | "DOUBLE" | "TRIPLE" | "HACK_COMMAND";
+export type LootKind = "EMPTY" | "BIT" | "BYTE" | "SCRAP" | "SMALL_WALLET" | "DOUBLE" | "TRIPLE" | "HACK_COMMAND";
 
 export type RoomRules = {
   allowHack: boolean;
@@ -223,6 +223,7 @@ export type ServerMessage =
   | { type: "hack.aimed"; seq: number; data: HackGuessData }
   | { type: "hack.result"; seq: number; data: HackResultData }
   | { type: "hacked"; seq: number; data: { by: string; amount: number; me: PlayerState } }
+  | { type: "hack.warned"; seq: number; data: { by: string } }
   | { type: "leaderboard"; seq: number; data: LeaderboardData }
   | { type: "feed"; seq: number; data: { items: FeedItem[] } }
   | { type: "class.stats"; seq: number; data: ClassStats }

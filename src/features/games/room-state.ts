@@ -47,7 +47,7 @@ export type RoomViewState = {
   hackGuess: HackGuessData | null;
   hackResult: HackResultData | null;
   passwords: string[];
-  /** Somebody just took coins from this player; `seq` tells one notice from the next. */
+  /** Somebody just took coins from this player, or tried and guessed wrong (`amount` 0); `seq` tells one notice from the next. */
   hacked: { by: string; amount: number; seq: number } | null;
   lobby: LobbyData | null;
   leaderboard: LeaderboardData | null;
@@ -197,6 +197,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
     case "hacked":
       return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
+    case "hack.warned":
+      return { ...next, hacked: { by: message.data.by, amount: 0, seq: message.seq } };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":
