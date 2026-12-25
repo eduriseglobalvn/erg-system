@@ -1,9 +1,28 @@
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 
 import { QuestionBodyWithImage } from "@/components/quiz/questions/shared";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+
+type RowMark = "right" | "wrong" | "blank";
+
+const markSx = { alignItems: "center", display: "inline-flex", gap: 0.25 } as const;
+
+/** Review mark under a statement, in words and an icon (colour alone does not say it); a missed row also names the right column. */
+function RowReviewMark({ mark, correctLabel }: { mark: RowMark; correctLabel?: string }) {
+  const icon = { "aria-hidden": true, sx: { fontSize: tokens.size.iconSm } } as const;
+  return (
+    <Box sx={{ typography: "caption", columnGap: 1, display: "flex", flexWrap: "wrap", fontWeight: "fontWeightBold", mt: 0.5 }}>
+      {mark === "right" ? <Box component="span" sx={{ ...markSx, color: "success.dark" }}><CheckRoundedIcon {...icon} />Bạn chọn đúng</Box> : null}
+      {mark === "wrong" ? <Box component="span" sx={{ ...markSx, color: "error.dark" }}><CloseRoundedIcon {...icon} />Bạn chọn sai</Box> : null}
+      {mark === "blank" ? <Box component="span" sx={{ color: "text.secondary" }}>Chưa chọn</Box> : null}
+      {mark !== "right" && correctLabel ? <Box component="span" sx={{ color: "success.dark" }}>{`Đáp án đúng: ${correctLabel}`}</Box> : null}
+    </Box>
+  );
+}
 
 /**
  * Statement rows x answer columns, one pick per row. Each row is its own grid with the same tracks (no subgrid or
@@ -37,7 +56,9 @@ export function JudgementQuestion({
         </Box>
         {rows.map((row, index) => {
           const picked = responses[row.id];
-          const correctId = result?.correctJudgementResponses?.[row.id] ?? row.correctColumnId;
+          const correctId = result?.correctJudgementResponses?.[row.id] || row.correctColumnId;
+          // No answer key for the row (a test still held): it stays plain, neither right nor wrong.
+          const mark: RowMark | null = !reviewMode || !correctId ? null : !picked ? "blank" : picked === correctId ? "right" : "wrong";
           return (
             <Box
               key={row.id}
@@ -45,18 +66,21 @@ export function JudgementQuestion({
               aria-label={row.label}
               sx={{ display: "grid", gridTemplateColumns: tracks, gap: 1, alignItems: "center", px: 2, py: 1.25, borderTop: index === 0 ? 0 : `1px solid ${tokens.color.divider}` }}
             >
-              <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, typography: "body2", overflowWrap: "anywhere" }}>{row.label}</Box>
+              <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, typography: "body2", overflowWrap: "anywhere" }}>
+                {row.label}
+                {mark ? <RowReviewMark mark={mark} correctLabel={columns.find((column) => column.id === correctId)?.label} /> : null}
+              </Box>
               {columns.map((column) => {
                 const active = picked === column.id;
                 // Review colours like choice options: the right column green, a wrong pick red.
-                const tone = !reviewMode ? null : column.id === correctId ? "success.main" : active ? "error.main" : null;
+                const tone = !mark ? null : column.id === correctId ? "success" : active ? "error" : null;
                 return (
                   <ButtonBase
                     key={column.id}
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    aria-label={`${row.label}: ${column.label}`}
+                    aria-label={`${row.label}: ${column.label}${tone === "success" ? ", đáp án đúng" : tone === "error" ? ", bạn chọn sai" : ""}`}
                     disabled={submitted}
                     onClick={() => onChange({ judgementResponses: { ...responses, [row.id]: column.id } })}
                     sx={(theme) => {
@@ -64,8 +88,9 @@ export function JudgementQuestion({
                       return {
                         typography: "subtitle2",
                         alignItems: "center",
+                        bgcolor: tone ? tokens.statusTint[tone].bg : "transparent",
                         border: "1.5px solid",
-                        borderColor: tone ?? (active ? accent : tokens.color.border),
+                        borderColor: tone ? `${tone}.main` : active ? accent : tokens.color.border,
                         borderRadius: `${tokens.radius.control}px`,
                         color: active ? "text.primary" : "text.secondary",
                         display: "flex",

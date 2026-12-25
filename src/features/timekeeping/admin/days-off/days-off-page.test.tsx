@@ -8,7 +8,7 @@ import type { DaysOffState } from "./use-days-off";
 const h = vi.hoisted(() => ({ state: {} as DaysOffState }));
 vi.mock("./use-days-off", () => ({ useDaysOff: () => h.state }));
 vi.mock("@/lib/graphql-client", () => ({ getDefaultTenantId: () => "t1" }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({ useCanGoBack: () => false, useNavigate: () => vi.fn(), useRouter: () => ({ history: { back: vi.fn() } }) }));
 vi.mock("../../api/timekeeping-config-query", () => ({
   useSaturdayModes: () => ({ data: [], isError: false }),
   useSetSaturdayMode: () => ({ mutate: vi.fn(), isPending: false }),

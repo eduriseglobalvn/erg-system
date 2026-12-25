@@ -28,19 +28,23 @@ export const ADMIN_CONTENT_SECTIONS = [
   },
   {
     key: "quiz-bank",
-    label: "Ngân hàng bài tập",
+    label: "Bài tập",
     canonicalPath: `${ADMIN_CONTENT_ROUTE_PREFIX}/quiz-bank`,
     legacyPath: "/quiz-bank",
     variant: "quiz-bank",
   },
   {
     key: "quiz-editor",
-    label: "Ngân hàng câu hỏi",
+    // The question editor is a step inside "Bài tập" (list → detail → questions): it has a route but no menu entry.
+    label: "Bài tập",
     canonicalPath: `${ADMIN_CONTENT_ROUTE_PREFIX}/quiz-editor`,
     legacyPath: "/quiz-editor",
     variant: "quiz-editor",
   },
 ] as const;
+
+/** What the menu and the content hub list. */
+export const ADMIN_CONTENT_MENU_SECTIONS = ADMIN_CONTENT_SECTIONS.filter((section) => section.key !== "quiz-editor");
 
 export type AdminContentSection = (typeof ADMIN_CONTENT_SECTIONS)[number];
 export type AdminContentSectionKey = AdminContentSection["key"];

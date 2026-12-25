@@ -1,7 +1,7 @@
 import type { StudentDiscussionComment, StudentDiscussionFeedPost } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
-import { discussionReactionKeys, getPostCommentCount, getFeedPostActivityMs } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
+import { discussionReactionKeys, getPostCommentCount } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 
-export type DiscussionListFilter = "latest" | "unanswered" | "mine";
+export type DiscussionListFilter = "latest" | "teacher" | "unanswered" | "mine";
 
 export function getPostTitle(post: StudentDiscussionFeedPost) {
   return post.title?.trim() || post.content.split(/\r?\n/u)[0].slice(0, 120);
@@ -15,14 +15,14 @@ export function getDiscussionSubjects(posts: StudentDiscussionFeedPost[]) {
   return [...new Set(posts.map((post) => post.subject).filter((subject): subject is string => Boolean(subject)))];
 }
 
-/** Pinned threads first, then the most recent activity; `subject` null means every subject. */
+/** Pinned threads first, then the newest post first; `subject` null means every subject. */
 export function selectDiscussionThreads(posts: StudentDiscussionFeedPost[], filter: DiscussionListFilter, subject: string | null, query = "") {
   const needle = query.trim().toLowerCase();
   return posts
     .filter((post) => (needle ? `${getPostTitle(post)} ${post.content}`.toLowerCase().includes(needle) : true))
     .filter((post) => (subject ? post.subject === subject : true))
-    .filter((post) => (filter === "unanswered" ? isUnanswered(post) : filter === "mine" ? Boolean(post.mine) : true))
-    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || getFeedPostActivityMs(b) - getFeedPostActivityMs(a));
+    .filter((post) => (filter === "unanswered" ? isUnanswered(post) : filter === "mine" ? Boolean(post.mine) : filter === "teacher" ? Boolean(post.authorIsTeacher) : true))
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.createdAtMs - a.createdAtMs);
 }
 
 /** The teacher-chosen reply goes first; the rest keep their order. */

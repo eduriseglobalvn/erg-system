@@ -61,10 +61,20 @@ it("pre-ticks the classes the picked teacher already has, grouped by grade", asy
   expect([ticked("6A"), ticked("6B"), ticked("7A")]).toEqual([true, false, false]);
 });
 
-it("lists the schools each teacher is in charge of, before and after picking one", async () => {
+it("opened inside a school, lists only that school's teachers and their classes there", async () => {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <SchoolClassTeachersDialog classes={classes} onClose={onClose} schoolId="s1" />
+    </QueryClientProvider>,
+  );
+  const list = await screen.findByRole("list", { name: "Giáo viên phụ trách của trường" });
+  expect(list.textContent).toBe("Cô Lan: 6AThầy Minh: 7A");
+});
+
+it("lists the schools each teacher is in charge of, before and after picking one", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <SchoolClassTeachersDialog classes={classes} onClose={onClose} schoolId="s1" schoolPicker={<span />} />
     </QueryClientProvider>,
   );
   const list = await screen.findByRole("list", { name: "Trường mỗi giáo viên phụ trách" });

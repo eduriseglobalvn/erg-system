@@ -1,8 +1,9 @@
 import { createAttemptSession, gradeAttemptLocally } from "@/domain/quiz/assessment-engine";
-import { canGradeLocally, getAllQuestions, normalizeAnswerForSubmission } from "@/domain/quiz/quiz";
+import { canGradeLocally, getAllQuestions, hasAnswerKey, normalizeAnswerForSubmission, scoreQuestion } from "@/domain/quiz/quiz";
 import type { Attempt, Quiz, QuizPackage } from "@/domain/quiz/types";
 import type { FinalSubmitPayload, LatestSubmittedAttempt, RuntimeServerAttemptSnapshot, SubmitAttemptInput } from "@/features/lcms/quiz/quiz-runtime/types/quiz-runtime-types";
 import { isRecord } from "@/domain/quiz/quiz-value-normalizers";
+import { restoreQuizAnswerKey } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-package-normalizer";
 
 export type BackendSubmitAttemptResponse =
   | Attempt
@@ -66,8 +67,21 @@ export function hasServerResults(quizPackage: QuizPackage, submission: LatestSub
 }
 
 /**
+ * A finished test (class window over) comes back with its answer key: put it into the review package so every
+ * question can show what was right (#457). Only for the package the attempt was taken on, and only with a result
+ * for every question: a key makes the review trust each result, and a missing one would read as wrong (BUG-074).
+ */
+export function withSubmittedAnswerKey(quizPackage: QuizPackage, submission: LatestSubmittedAttempt): QuizPackage {
+  const answerKey = submission.answerKey ?? {};
+  if (Object.keys(answerKey).length === 0 || submission.packageHash !== quizPackage.contentHash || !hasServerResults(quizPackage, submission)) {
+    return quizPackage;
+  }
+  return { ...quizPackage, quiz: restoreQuizAnswerKey(quizPackage.quiz, answerKey) };
+}
+
+/**
  * The attempt the server already graded, rebuilt for the result/review screens. Per-question results are the
- * server's (the package has no answer key, so nothing is re-graded); an answer the student never gave stays empty.
+ * server's (nothing is re-graded, with or without an answer key); an answer the student never gave stays empty.
  */
 export function buildAttemptFromLatestSubmitted(quizPackage: QuizPackage, submission: LatestSubmittedAttempt): Attempt {
   const questions = getAllQuestions(quizPackage.quiz);
@@ -87,6 +101,8 @@ export function buildAttemptFromLatestSubmitted(quizPackage: QuizPackage, submis
             maxPoints: result?.maxPoints ?? question.points,
             message: "",
             ...(result?.needsManualGrade ? { pendingReview: true } : {}),
+            // The numeric field reads its reference answer from the result only; with the key restored it is known.
+            ...(question.kind === "numeric" && hasAnswerKey(question) ? { correctNumericValue: scoreQuestion(question, {}).correctNumericValue } : {}),
           },
         },
       ];

@@ -14,6 +14,7 @@ export {
   startAttempt,
   syncAttempt,
   submitFinalAttempt,
+  withSubmittedAnswerKey,
 } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-api";
 export {
   QUIZ_RUNTIME_PACKAGE_GC_TIME_MS,

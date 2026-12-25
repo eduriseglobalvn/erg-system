@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 import { moodMotion, PET_SPECIES, type PetMood, type PetMotion, SHOP_ITEMS, speciesName, STAGE_NAMES, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
 
@@ -12,6 +13,10 @@ const CENTER = { egg: "translate(-4%, -10%)", pet: "translate(-5%, -12%)" };
 // Every species stands on the same ground point of the frame; scaling the wear art around it keeps glasses on the eyes
 // (checked on composites of 6 species at stage 6; around the frame's centre they ride up to the forehead).
 const WEAR_ORIGIN = "50% 88%";
+// The art frames every stage to its own height, so on screen all six came out the same size (#312). Shrink the young
+// ones around the ground point; the last two stages glow.
+// shortcut: same art scaled, not new shapes per stage; drop this when stage art is rendered with one fixed camera.
+export const STAGE_SCALE = [0.7, 0.76, 0.82, 0.88, 0.94, 1];
 // Drawn bottom to top.
 const LAYERS = ["body", "neck", "face", "hat"];
 const layer = { display: "block", width: "100%", height: "100%", objectFit: "contain" } as const;
@@ -40,7 +45,20 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
   const file = `s${step}/${motion ?? moodMotion(mood)}.webp`;
   const items = SHOP_ITEMS.filter((i) => worn.includes(i.key)).sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot));
   return (
-    <Box sx={{ position: "relative", width: size, height: size, flex: "none", transform: CENTER.pet, filter: mood === "sad" ? "saturate(.45)" : undefined }}>
+    <Box
+      sx={(theme) => ({
+        position: "relative",
+        width: size,
+        height: size,
+        flex: "none",
+        transformOrigin: WEAR_ORIGIN,
+        transform: `${CENTER.pet} scale(${STAGE_SCALE[step - 1]})`,
+        filter: mood === "sad" ? "saturate(.45)" : undefined,
+        "&::before": step >= 5
+          ? { content: '""', position: "absolute", inset: step === 6 ? "-6%" : "4%", borderRadius: "50%", background: `radial-gradient(circle, ${alpha(theme.palette.warning.light, step === 6 ? 0.55 : 0.35)} 0%, transparent 68%)` }
+          : undefined,
+      })}
+    >
       <Box
         component="img"
         src={`${BASE}/${key}/${file}`}
@@ -48,7 +66,7 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
         draggable={false}
         loading="lazy"
         decoding="async"
-        sx={layer}
+        sx={{ ...layer, position: "relative" }}
       />
       {items.map((item) => (
         <Box

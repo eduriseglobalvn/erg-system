@@ -1,3 +1,4 @@
+import { viCopy } from "@/features/question-bank/components/question-bank-copy";
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 import type { AttachedResourceItem, LocalContentItem, StudioNode, StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
 import type { CurriculumContentItem, CurriculumContentKind } from "@/features/lcms/admin-operations/utils/curriculum-view-model/types";
@@ -63,17 +64,18 @@ function localContentToItem(item: LocalContentItem, quiz?: QuizBankItem): Curric
     kind: "exercise",
     title: item.title,
     description: item.description || quiz?.topicLabels.join(", "),
-    sourceLabel: "Quiz bank",
+    sourceLabel: "Bài tập",
     typeLabel: quiz?.kind === "test" ? "Bài kiểm tra" : "Bài tập",
     status: item.status ?? quiz?.status,
     href: item.resourceUrl,
     target: { type: "local-content", id: item.id },
     meta: compactMeta([
-      quiz?.scopeLabel,
+      quiz ? viCopy.scopeLabel(quiz.scope) : undefined,
       `${item.questionCount ?? quiz?.questionCount ?? 0} câu`,
-      item.durationMinutes ? `${item.durationMinutes} phút` : quiz?.durationLabel,
+      // The bank's own label first: the stored minutes default to 15 for a quiz with no time limit.
+      quiz?.durationLabel || (item.durationMinutes ? `${item.durationMinutes} phút` : undefined),
     ]),
-    actionLabel: "Xem quiz",
+    actionLabel: "Xem bài tập",
     questionCount: item.questionCount ?? quiz?.questionCount,
     durationMinutes: item.durationMinutes,
     fileType: "QUIZ",
@@ -83,7 +85,7 @@ function localContentToItem(item: LocalContentItem, quiz?: QuizBankItem): Curric
 function attachedResourceToItem(resource: AttachedResourceItem): CurriculumContentItem {
   const kind = classifyAttachedResource(resource);
   const fileType = resource.fileTypeBadge || resource.selectedFileType || (kind === "resource" ? "FILE" : "PPTX");
-  const sourceLabel = kind === "exercise" ? "Quiz bank" : resolveResourceSourceLabel(resource, kind);
+  const sourceLabel = kind === "exercise" ? "Bài tập" : resolveResourceSourceLabel(resource, kind);
 
   return {
     id: `resource-${resource.id}`,

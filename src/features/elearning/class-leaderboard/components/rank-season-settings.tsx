@@ -1,11 +1,18 @@
 import { useState } from "react";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 import { toast } from "sonner";
 
 import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
@@ -30,6 +37,9 @@ export function localToVnIso(value: string) {
   return value ? `${value}:00+07:00` : "";
 }
 
+/** dd/MM/yyyy, 24 h: native date inputs follow the browser locale and showed mm/dd/yyyy. */
+const pickerValue = (value: string) => (value ? dayjs(value) : null);
+
 /** Admin "Mùa & sự kiện": rank-reset dates (start of a new season with 5 placement games) and XP events. */
 export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
   const queryClient = useQueryClient();
@@ -40,7 +50,7 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
 
   const addReset = useMutation({
     mutationFn: () => saveRankReset(portal, { startsOn: reset.startsOn, name: reset.name || null, announcement: reset.announcement || null }),
-    onSuccess: async () => { toast.success("Đã đặt ngày reset rank."); setReset({ startsOn: "", name: "", announcement: "" }); await refresh(); },
+    onSuccess: async () => { toast.success("Đã đặt ngày đặt lại bậc."); setReset({ startsOn: "", name: "", announcement: "" }); await refresh(); },
   });
   const removeReset = useMutation({ mutationFn: (startsOn: string) => deleteRankReset(portal, startsOn), onSuccess: refresh });
   const addEvent = useMutation({
@@ -63,7 +73,9 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
   const data = settings.data;
 
   return (
+    <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" } }}>
+      <Alert severity="info" sx={{ gridColumn: "1 / -1" }}>Các cài đặt ở tab này áp dụng cho toàn hệ thống (mọi trường, mọi lớp), không theo lớp đang xem.</Alert>
       <Box sx={{ ...cardSx, gridColumn: "1 / -1" }}>
         <Typography variant="subtitle1">Tạm đóng (mùa thi)</Typography>
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
@@ -79,9 +91,9 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
         />
       </Box>
       <Box sx={cardSx}>
-        <Typography variant="subtitle1">Reset rank (mùa mới)</Typography>
+        <Typography variant="subtitle1">Đặt lại bậc xếp hạng (mùa mới)</Typography>
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          Từ ngày reset, mỗi học sinh đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 giữ nguyên, 2–3 tụt 1 bậc, 0–1 tụt 2 bậc.
+          Từ ngày đặt lại, mỗi học sinh đấu 5 bài xếp hạng (đạt từ 80% câu đúng là thắng): 5 thắng lên 1 bậc, 4 giữ nguyên, 2–3 tụt 1 bậc, 0–1 tụt 2 bậc.
         </Typography>
         {data?.resets.length ? data.resets.map((item) => (
           <Stack key={item.startsOn} direction="row" spacing={1} sx={{ alignItems: "center" }}>
@@ -91,12 +103,12 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
             </Box>
             <Button variant="text" color="error" size="small" disabled={removeReset.isPending} onClick={() => removeReset.mutate(item.startsOn)}>Xoá</Button>
           </Stack>
-        )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa đặt ngày reset nào.</Typography>}
-        <ErgTextField label="Ngày reset" type="date" size="small" value={reset.startsOn} onChange={(e) => setReset({ ...reset, startsOn: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+        )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa đặt ngày nào.</Typography>}
+        <DatePicker format="DD/MM/YYYY" label="Ngày đặt lại" onChange={(next) => setReset({ ...reset, startsOn: next?.isValid() ? next.format("YYYY-MM-DD") : "" })} slotProps={{ textField: { fullWidth: true, name: "startsOn", size: "small" } }} value={pickerValue(reset.startsOn)} />
         <ErgTextField label="Tên mùa (tuỳ chọn)" size="small" value={reset.name} onChange={(e) => setReset({ ...reset, name: e.target.value })} />
         <ErgTextField label="Thông báo cho học sinh" size="small" multiline minRows={2} value={reset.announcement} onChange={(e) => setReset({ ...reset, announcement: e.target.value })} />
         <Box>
-          <Button variant="outlined" disabled={!reset.startsOn || addReset.isPending} onClick={() => addReset.mutate()}>Đặt ngày reset</Button>
+          <Button variant="outlined" disabled={!reset.startsOn || addReset.isPending} onClick={() => addReset.mutate()}>Lưu ngày đặt lại</Button>
         </Box>
       </Box>
       <Box sx={cardSx}>
@@ -116,8 +128,8 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
         )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa có sự kiện nào.</Typography>}
         <ErgTextField label="Tên sự kiện" size="small" value={event.title} onChange={(e) => setEvent({ ...event, title: e.target.value })} />
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-          <ErgTextField label="Bắt đầu" type="datetime-local" size="small" fullWidth value={event.startsAt} onChange={(e) => setEvent({ ...event, startsAt: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-          <ErgTextField label="Kết thúc" type="datetime-local" size="small" fullWidth value={event.endsAt} onChange={(e) => setEvent({ ...event, endsAt: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateTimePicker ampm={false} format="DD/MM/YYYY HH:mm" label="Bắt đầu" onChange={(next) => setEvent({ ...event, startsAt: next?.isValid() ? next.format("YYYY-MM-DDTHH:mm") : "" })} slotProps={{ textField: { fullWidth: true, name: "startsAt", size: "small" } }} value={pickerValue(event.startsAt)} />
+          <DateTimePicker ampm={false} format="DD/MM/YYYY HH:mm" label="Kết thúc" onChange={(next) => setEvent({ ...event, endsAt: next?.isValid() ? next.format("YYYY-MM-DDTHH:mm") : "" })} slotProps={{ textField: { fullWidth: true, name: "endsAt", size: "small" } }} value={pickerValue(event.endsAt)} />
         </Stack>
         <ErgTextField label="Hệ số XP" type="number" size="small" value={event.multiplier} onChange={(e) => setEvent({ ...event, multiplier: e.target.value })} slotProps={{ htmlInput: { min: 1, max: 3, step: 0.1 } }} />
         <ErgTextField label="Ghi chú cho học sinh" size="small" multiline minRows={2} value={event.note} onChange={(e) => setEvent({ ...event, note: e.target.value })} />
@@ -126,5 +138,6 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
         </Box>
       </Box>
     </Box>
+    </LocalizationProvider>
   );
 }

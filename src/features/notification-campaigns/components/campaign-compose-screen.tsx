@@ -1,5 +1,6 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 
 import { ErgButton, ErgErrorState, ErgPageHeader } from "@/components/erg-mui";
@@ -8,7 +9,7 @@ import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { useCampaign } from "../api/campaign-query";
 import { fromCampaign } from "../model/campaign-form-schema";
 import { greetingDraft } from "../model/campaign-greetings";
-import { type ComposePortalKind, notificationsHomePath } from "../model/campaign-paths";
+import { type ComposePortalKind, notificationsHomePath, notificationsInboxPath } from "../model/campaign-paths";
 import { CampaignComposeForm } from "./campaign-compose-form";
 
 type Props = { campaignId?: string; portalKind: ComposePortalKind };
@@ -21,7 +22,7 @@ export function CampaignComposeScreen({ campaignId, portalKind }: Props) {
   const campaign = useCampaign(campaignId);
   const { greeting } = useSearch({ strict: false }) as { greeting?: unknown };
   const back = (
-    <ErgButton onClick={() => void navigate({ href: notificationsHomePath(portalKind) })} variant="text">Về trang Thông báo</ErgButton>
+    <ErgButton onClick={() => void navigate({ href: notificationsHomePath(portalKind) })} variant="text">Về Hộp thư</ErgButton>
   );
 
   let body;
@@ -41,6 +42,7 @@ export function CampaignComposeScreen({ campaignId, portalKind }: Props) {
     <Box sx={portalKind === "teacher"
       ? { boxSizing: "border-box", maxWidth: 824, pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 }, width: "100%" }
       : { maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 }, py: 3, width: "100%" }}>
+      <Link component="button" onClick={() => void navigate({ href: notificationsInboxPath(portalKind) })} sx={{ mb: 1, typography: "body2" }} type="button" underline="none">← Hộp thư</Link>
       <ErgPageHeader title={campaignId ? "Sửa thông báo" : "Soạn thông báo"} />
       {body}
     </Box>

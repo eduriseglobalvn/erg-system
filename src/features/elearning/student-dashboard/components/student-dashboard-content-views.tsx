@@ -2,38 +2,66 @@ import Bell from "@mui/icons-material/NotificationsNoneRounded";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 import { useNewYearPhase } from "@/themes/use-new-year-phase";
 import { StudentNewYearGoalSlot, StudentNewYearSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
-import { StudentNoelTicket, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
+import { StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile, StudentTeacherAnnouncement } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
-import { score10, submittedStats, todoHeadline, seasonHomework } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { countedScore10, countedTen, groupTodo, opensLabel, pickResume, scoreBand, shortDateTime, submittedStats, todoHeadline, seasonHomework } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
-import { PageHeader, SectionCard, MetricCard, AssignmentListItem, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
+import { boardCardSx } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
+import { FocusCard, TodoRow } from "@/features/elearning/student-dashboard/components/student-assignment-todo";
+import { PageHeader, SectionCard, AnnouncementCard, EmptyPanel, SkeletonRow } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
+import { useServerNow } from "@/lib/server-clock";
 
-/** Desktop overview (mockup hoc-sinh-tong-quan): to-do first, border-only cards, one contained button (the most urgent row). */
-export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, profile, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsHasMore: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; priorityAssignment?: StudentDashboardAssignment; profile: StudentDashboardProfile; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
-  const todo = [...openAssignments].sort((a, b) => Number(b.status === "overdue") - Number(a.status === "overdue")).slice(0, 4);
-  const [now] = useState(() => Date.now());
+const BAND_COLOR = { error: "error.main", ok: "success.main", primary: "primary.main" } as const;
+const clamp2Sx = { display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 } as const;
+
+/** Three figures in one card; each opens the page that explains it. */
+function OverviewStats({ items }: { items: { label: string; value: string | number; onClick: () => void }[] }) {
+  return (
+    <Box sx={{ ...boardCardSx, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+      {items.map((item) => (
+        <ButtonBase key={item.label} onClick={item.onClick} sx={{ display: "block", px: 2, py: 1.75, textAlign: "left", "& + &": { borderLeft: 1, borderColor: "divider" }, "&:hover, &.Mui-focusVisible": { bgcolor: t.color.surfaceMuted } }}>
+          <Typography component="span" sx={{ display: "block", fontVariantNumeric: "tabular-nums" }} variant="h3">{item.value}</Typography>
+          <Typography color="textSecondary" component="span" variant="caption">{item.label}</Typography>
+        </ButtonBase>
+      ))}
+    </Box>
+  );
+}
+
+/**
+ * Desktop overview: the one thing to do next as a card with the page's only contained button,
+ * then the rest of the work in the same rows as Bài tập; figures, new scores and class news on the side.
+ */
+export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, overdueAssignments, profile, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsHasMore: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; priorityAssignment?: StudentDashboardAssignment; profile: StudentDashboardProfile; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
+  const now = useServerNow();
+  // Overdue work has its own tab and its own actions (nộp muộn / hỏi thầy cô); here it is one line.
+  const owed = openAssignments.filter((a) => a.status !== "overdue");
+  const ordered = groupTodo(owed, now).flatMap((group) => group.items);
+  const focus = pickResume(owed) ?? ordered.find((a) => a.quizId && !opensLabel(a, now));
+  const rest = ordered.filter((a) => a.id !== focus?.id);
   // The server's average covers every assignment; the loaded page is only the fallback.
   const loadedStats = submittedStats(completedAssignments);
   const average = (loadedStats.count > 0 ? serverAverageTen(profile)?.averageTen : undefined) ?? loadedStats.averageTen;
-  const recentScores = completedAssignments.filter((a) => score10(a)).sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "")).slice(0, 3);
-  const subtitle = [profile.className, todoHeadline([], now)].filter(Boolean).join(" · ");
+  const recentScores = completedAssignments.filter((a) => countedTen(a) !== null).sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "")).slice(0, 4);
+  const subtitle = [profile.className, todoHeadline(owed, now)].filter(Boolean).join(" · ");
   const noelNow = useNoelPhase() !== null;
   const newYear = useNewYearPhase() !== null;
   const show = (value: string | number) => (assignmentsFailed ? "—" : value);
   const homework = seasonHomework({ assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, openAssignments, profile });
+  const ready = !assignmentsLoading && !assignmentsFailed;
   return (
     <Stack spacing={2.5}>
       <Box className="ny-onground">
@@ -41,36 +69,51 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMo
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>{subtitle}</Typography>
       </Box>
       {newYear ? <StudentNewYearSlot {...homework} /> : null}
-      {noelNow ? (
-        <>
-          <StudentNoelTrain {...homework} />
-          <StudentNoelTicket average={show(average || "—")} className={profile.className} done={show(completedAssignments.length)} todo={show(openAssignments.length)} onPageChange={onPageChange} />
-        </>
-      ) : (
-        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
-          <MetricCard label="Cần làm" onClick={() => onPageChange("assignments", "todo")} value={show(openAssignments.length)} />
-          <MetricCard label="Đã nộp" onClick={() => onPageChange("assignments", "submitted")} value={show(completedAssignments.length)} />
-          <MetricCard label="Điểm trung bình (thang 10)" onClick={() => onPageChange("scores")} value={show(average || "—")} />
-        </Box>
-      )}
+      {noelNow ? <StudentNoelTrain {...homework} /> : null}
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "1.7fr 1fr" }, alignItems: "start" }}>
-        <SectionCard action={<Button variant="text" onClick={() => onPageChange("assignments")} size="small">Tất cả bài tập</Button>} title="Bài sắp hết hạn">
-          <Stack spacing={1.25}>
-            {assignmentsLoading ? Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} />) : todo.map((assignment, index) => <AssignmentListItem key={assignment.id} assignment={assignment} copy={copy} primary={index === 0} onOpenAssignment={onOpenAssignment} />)}
-            {assignmentsFailed ? <EmptyPanel description="Tải lại trang sau ít phút. Nếu vẫn lỗi thì báo giáo viên." title="Chưa tải được bài tập" /> : null}
-            {!assignmentsLoading && !assignmentsFailed && openAssignments.length === 0 ? (completedAssignments.length > 0
-              ? <EmptyPanel description={copy.todayDoneDescription} title={copy.heroAllDone} />
-              : <EmptyPanel description={copy.todayEmptyDescription} title={copy.heroEmpty} />) : null}
-          </Stack>
-        </SectionCard>
+        <Stack spacing={2}>
+          {assignmentsLoading ? Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} />) : null}
+          {assignmentsFailed ? <EmptyPanel description="Tải lại trang sau ít phút. Nếu vẫn lỗi thì báo giáo viên." title="Chưa tải được bài tập" /> : null}
+          {ready && focus ? <FocusCard a={focus} mobile={false} now={now} onOpen={onOpenAssignment} /> : null}
+          {ready && (rest.length > 0 || overdueAssignments.length > 0) ? (
+            <Box sx={boardCardSx}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ pl: 2.5, pr: 1.5, py: 1 }}>
+                <Typography component="h2" variant="subtitle1">{rest.length > 0 ? `Bài còn lại (${rest.length})` : "Bài quá hạn"}</Typography>
+                <Button variant="text" onClick={() => onPageChange("assignments", "todo")} size="small">Tất cả bài tập</Button>
+              </Stack>
+              <Box sx={{ borderTop: 1, borderColor: "divider" }}>
+                {rest.slice(0, 4).map((a) => <TodoRow key={a.id} a={a} compact contained={false} now={now} onOpen={onOpenAssignment} />)}
+              </Box>
+              {overdueAssignments.length > 0 ? (
+                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ borderTop: rest.length > 0 ? 1 : 0, borderColor: "divider", pl: 2.5, pr: 1.5, py: 1 }}>
+                  <Typography color="error" variant="body2">{`${overdueAssignments.length} bài đã quá hạn`}</Typography>
+                  <Button color="error" variant="text" onClick={() => onPageChange("assignments", "overdue")} size="small">Xem bài quá hạn</Button>
+                </Stack>
+              ) : null}
+            </Box>
+          ) : null}
+          {ready && openAssignments.length === 0 ? (completedAssignments.length > 0
+            ? <EmptyPanel description={copy.todayDoneDescription} title={copy.heroAllDone} />
+            : <EmptyPanel description={copy.todayEmptyDescription} title={copy.heroEmpty} />) : null}
+        </Stack>
         <Stack spacing={2.5}>
+          <OverviewStats items={[
+            { label: "Cần làm", onClick: () => onPageChange("assignments", "todo"), value: show(owed.length) },
+            { label: "Đã nộp", onClick: () => onPageChange("assignments", "submitted"), value: show(completedAssignments.length) },
+            { label: "Điểm trung bình", onClick: () => onPageChange("scores"), value: show(average || "—") },
+          ]} />
           <SectionCard action={<Button variant="text" onClick={() => onPageChange("scores")} size="small">Xem điểm số</Button>} title="Điểm mới">
-            <Stack spacing={1}>
+            <Stack spacing={1.25}>
               {recentScores.length === 0 ? <EmptyPanel description="Nộp bài xong, điểm sẽ hiện ở đây." title="Chưa có điểm" /> : null}
               {recentScores.map((a) => (
                 <Stack key={a.id} direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
-                  <Typography variant="body2" noWrap sx={{ minWidth: 0 }}>{a.title}</Typography>
-                  <Typography variant="subtitle2" sx={{ flexShrink: 0 }}>{score10(a)}/10</Typography>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" noWrap>{a.title}</Typography>
+                    <Typography color="text.secondary" variant="caption">{shortDateTime(a.submittedAt)}</Typography>
+                  </Box>
+                  <Typography sx={{ color: BAND_COLOR[scoreBand(countedTen(a) ?? 0, 10)], flexShrink: 0, fontVariantNumeric: "tabular-nums" }} variant="subtitle1">
+                    {countedScore10(a)}<Typography color="text.secondary" component="span" variant="caption">/10</Typography>
+                  </Typography>
                 </Stack>
               ))}
             </Stack>
@@ -82,19 +125,19 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMo
             </SectionCard>
           ) : null}
           <SectionCard action={<Button variant="text" onClick={() => onPageChange("discussion")} size="small">Mở diễn đàn</Button>} title={copy.discussionTitle}>
-            <Stack spacing={1}>
+            <Stack spacing={1.5}>
               {discussionPreview.length === 0 ? <EmptyPanel description={copy.discussionEmptyDescription} title={copy.discussionEmptyTitle} /> : null}
               {discussionPreview.map((post) => (
-                <Box key={post.id} sx={{ bgcolor: t.color.surfaceMuted, border: `1px solid ${t.color.divider}`, borderRadius: `${t.radius.control}px`, p: 1.4 }}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Avatar sx={{ bgcolor: "primary.main", height: 28, width: 28, typography: "caption" }}>{nameInitials(post.authorName)}</Avatar>
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography noWrap variant="subtitle2">{post.authorName}</Typography>
-                      <Typography noWrap variant="caption" color="text.secondary">{copy.discussionRepliesLabel(post.commentCount)}</Typography>
-                    </Box>
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.55 }}>{post.content}</Typography>
-                </Box>
+                <Stack key={post.id} direction="row" spacing={1.25} alignItems="flex-start">
+                  <Avatar sx={{ bgcolor: "primary.main", height: 28, width: 28, typography: "caption" }}>{nameInitials(post.authorName)}</Avatar>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography noWrap variant="subtitle2">
+                      {post.authorName}
+                      <Typography color="text.secondary" component="span" variant="caption">{` · ${copy.discussionRepliesLabel(post.commentCount)}`}</Typography>
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={clamp2Sx}>{post.content}</Typography>
+                  </Box>
+                </Stack>
               ))}
             </Stack>
           </SectionCard>

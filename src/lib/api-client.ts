@@ -42,6 +42,7 @@ import {
   type ApiRequestOptions,
 } from "@/lib/api-client/response";
 import { DEFAULT_API_TIMEOUT_MS, fetchApi } from "@/lib/api-client/transport";
+import { noteServerDate } from "@/lib/server-clock";
 
 // Public surface of the API client; the pieces live in ./api-client/*.
 export {
@@ -204,6 +205,8 @@ async function executeApiRequest<T>(
     await waitForRetry(waitSeconds * 1000, init?.signal);
     response = await fetchApi(url, headers, init);
   }
+  // POST answers are never cached, so their Date is the server's clock now.
+  if (init?.method?.toUpperCase() === "POST") noteServerDate(response.headers.get("date"));
   if (response.status === 304) {
     return undefined as T;
   }

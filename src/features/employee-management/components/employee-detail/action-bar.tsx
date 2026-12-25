@@ -1,10 +1,14 @@
 import BlockRoundedIcon from "@mui/icons-material/BlockRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import DeleteForeverRoundedIcon from "@mui/icons-material/DeleteForeverRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import LockResetRoundedIcon from "@mui/icons-material/LockResetRounded";
+import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import { useState } from "react";
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
 import type { EmployeeAccount } from "@/features/employee-management/components/employee-detail/types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -24,8 +28,9 @@ export function EmployeeActionBar({
   onResetCredential: () => void;
   onToggleStatus: () => void;
 }) {
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2.5 }}>
+    <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mb: 2.5 }}>
       <Button
         size="small"
         variant="outlined"
@@ -64,7 +69,7 @@ export function EmployeeActionBar({
           },
         }}
       >
-        {account?.status === "ACTIVE" ? "Deactive" : "Active"}
+        {account?.status === "ACTIVE" ? "Khoá tài khoản" : "Mở khoá tài khoản"}
       </Button>
       <Button
         size="small"
@@ -84,19 +89,25 @@ export function EmployeeActionBar({
           },
         }}
       >
-        Reset credential
+        Đặt lại mật khẩu
       </Button>
+      {/* Xoá vĩnh viễn nằm trong menu, tách khỏi các nút dùng hằng ngày. */}
       {onPurge ? (
-        <Button
-          color="error"
-          onClick={() => onPurge()}
-          size="small"
-          startIcon={<DeleteForeverRoundedIcon fontSize="small" />}
-          sx={{ borderRadius: `${ergEnterpriseTokens.radius.md}px`, textTransform: "none" }}
-          variant="outlined"
-        >
-          Xoá vĩnh viễn tài khoản
-        </Button>
+        <>
+          <IconButton
+            aria-label="Thao tác khác"
+            onClick={(event) => setMenuAnchor(event.currentTarget)}
+            size="small"
+            sx={{ ml: "auto" }}
+          >
+            <MoreVertRoundedIcon fontSize="small" />
+          </IconButton>
+          <Menu anchorEl={menuAnchor} onClose={() => setMenuAnchor(null)} open={Boolean(menuAnchor)}>
+            <MenuItem onClick={() => { setMenuAnchor(null); onPurge(); }} sx={{ color: "error.main" }}>
+              Xoá vĩnh viễn tài khoản
+            </MenuItem>
+          </Menu>
+        </>
       ) : null}
     </Box>
   );

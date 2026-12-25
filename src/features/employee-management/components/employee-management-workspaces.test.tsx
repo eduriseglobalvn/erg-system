@@ -14,6 +14,9 @@ const hooks = vi.hoisted(() => ({
 
 vi.mock("@/features/employee-management/hooks/use-employee-management", () => hooks);
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
 const access = vi.hoisted(() => ({ platformAdmin: false }));
 vi.mock("@/features/rbac/lib/can", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/rbac/lib/can")>()),
@@ -89,25 +92,48 @@ describe("employee management workspace", () => {
     await waitFor(() => expect(roles).toHaveBeenCalledWith({ userId: "user-1", roles: ["lms_teacher", "pdt_operator"] }));
   });
 
-  test("renders security warning with platform and risk code", () => {
+  test("security timeline reads in Vietnamese without raw codes", () => {
     hooks.useEmployeeSecurityEvents.mockReturnValue({
       isPending: false,
       isError: false,
-      data: { items: [{ id: "event-1", eventType: "RAPID_SESSION_REPLACEMENT", severity: "HIGH", platform: "WEB_DESKTOP", result: "WARNING", riskCode: "RAPID_SESSION_REPLACEMENT", metadata: {}, occurredAt: "2026-07-15T08:05:00Z" }] },
+      data: { items: [
+        { id: "event-1", sourceType: "SECURITY_EVENT", eventType: "RAPID_SESSION_REPLACEMENT", severity: "HIGH", platform: "WEB_DESKTOP", portal: "ADMIN", result: "WARNING", riskCode: "RAPID_SESSION_REPLACEMENT", metadata: {}, occurredAt: "2026-07-15T08:05:00Z" },
+        { id: "event-2", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_SUCCESS", severity: "INFO", platform: "WEB_MOBILE", result: "SUCCESS", reason: "login_success", metadata: {}, occurredAt: "2026-07-15T08:04:00Z" },
+        { id: "event-3", sourceType: "SECURITY_EVENT", eventType: "NEW_DEVICE_SIGN_IN", severity: "LOW", platform: "WEB_MOBILE", metadata: {}, occurredAt: "2026-07-15T08:03:00Z" },
+      ] },
     });
     render(<EmployeeSecurityTimeline tenantId="tenant-1" userId="user-1" />);
 
-    expect(screen.getByText("RAPID_SESSION_REPLACEMENT")).toBeInTheDocument();
-    expect(screen.getByText(/WEB_DESKTOP/)).toBeInTheDocument();
-    expect(screen.getByText("WARNING")).toBeInTheDocument();
+    expect(screen.getByText("Đổi phiên đăng nhập liên tục trong thời gian ngắn")).toBeInTheDocument();
+    expect(screen.getByText("Đăng nhập trên thiết bị mới")).toBeInTheDocument();
+    expect(screen.getByText("Cổng quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Cảnh báo")).toBeInTheDocument();
+    expect(screen.getByText("Thành công")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/RAPID_SESSION|NEW_DEVICE|WEB_(DESKTOP|MOBILE)|WARNING|LOW|login_success/);
   });
 
-  test("access log shows localhost, hides success badges and parses user agent", () => {
+  test.each([
+    ["EMPLOYEE_LOGIN_UNLOCKED", "Mở khoá đăng nhập cho nhân sự"],
+    ["TEACHER_CREDENTIAL_RESET", "Đặt lại mật khẩu cho nhân sự"],
+    ["TEACHER_INVITE_RESENT", "Gửi lại lời mời cho nhân sự"],
+  ])("drawer timeline names %s in Vietnamese", (eventType, label) => {
+    hooks.useEmployeeSecurityEvents.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: { items: [{ id: "event-1", eventType, severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", riskCode: null, metadata: {}, occurredAt: "2026-07-15T08:05:00Z" }] },
+    });
+    render(<EmployeeSecurityTimeline tenantId="tenant-1" userId="user-1" />);
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  test("access log shows localhost, a result on every row, one row per sign-in, and no machine reasons", () => {
     hooks.useEmployees.mockReturnValue(emptyPeople);
     hooks.useEmployeeSecurityFeed.mockReturnValue({
       isPending: false, isError: false,
       data: { page: 1, limit: 50, total: 2, totalPages: 1, items: [
-        { id: "e1", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_SUCCESS", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", ipAddress: "0:0:0:0:0:0:0:1", metadata: { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36" }, occurredAt: "2026-07-15T08:05:00Z" },
+        { id: "s1", sourceType: "SESSION", eventType: "SESSION_CREATED", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", ipAddress: null, metadata: {}, occurredAt: "2026-07-15T08:05:01Z" },
+        { id: "e1", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_SUCCESS", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "SUCCESS", reason: "login_success", ipAddress: "0:0:0:0:0:0:0:1", metadata: { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36" }, occurredAt: "2026-07-15T08:05:00Z" },
         { id: "e2", sourceType: "LOGIN_ATTEMPT", eventType: "LOGIN_FAILED", tenantId: "t", userId: "u1", userName: "An", severity: "INFO", platform: "WEB_DESKTOP", result: "FAILED", ipAddress: null, metadata: {}, occurredAt: "2026-07-15T08:06:00Z" },
       ] },
     });
@@ -115,8 +141,19 @@ describe("employee management workspace", () => {
     expect(screen.getByText("localhost")).toBeInTheDocument();
     expect(screen.getByText("Chrome · Windows")).toBeInTheDocument();
     expect(screen.queryByText("0:0:0:0:0:0:0:1")).not.toBeInTheDocument();
-    expect(screen.queryByText("Thành công")).not.toBeInTheDocument();
+    expect(screen.getByText("Thành công")).toBeInTheDocument();
     expect(screen.getByText("Thất bại")).toBeInTheDocument();
+    expect(screen.queryByText("Mở phiên đăng nhập mới")).not.toBeInTheDocument();
+    expect(screen.queryByText("login_success")).not.toBeInTheDocument();
+  });
+
+  test("access log error offers a retry", () => {
+    const refetch = vi.fn();
+    hooks.useEmployees.mockReturnValue(emptyPeople);
+    hooks.useEmployeeSecurityFeed.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch });
+    render(<EmployeeAccessLogWorkspace tenantId="tenant-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(refetch).toHaveBeenCalled();
   });
 
   test("renders a dedicated unified employee access log with identity and warning context", () => {
@@ -191,7 +228,7 @@ describe("employee management workspace", () => {
 
   const commandsWith = (over: Record<string, unknown>) => {
     const c = () => ({ mutateAsync: vi.fn(), isPending: false });
-    hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: c(), status: c(), roles: c(), resetCredential: c(), revokeSession: c(), purge: c(), ...over });
+    hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: c(), status: c(), roles: c(), resetCredential: c(), revokeSession: c(), purge: c(), unlockLogin: c(), ...over });
   };
 
   test("row status toggle only fires after confirming", async () => {
@@ -221,6 +258,29 @@ describe("employee management workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thao tác cho Teacher One" }));
     expect(screen.getByText("Gán nhóm quyền")).toBeInTheDocument();
     expect(screen.queryByText("Xoá vĩnh viễn tài khoản")).not.toBeInTheDocument();
+  });
+
+  test("the open profile is kept in the URL and permanent delete sits behind the profile menu", () => {
+    access.platformAdmin = true;
+    oneTeacher();
+    hooks.useEmployeeDetail.mockReturnValue({
+      isPending: false, isError: false,
+      data: {
+        account: { user: { id: "user-1", fullName: "Teacher One", email: "teacher@erg.edu.vn", phone: "0909", status: "INACTIVE", roles: ["lms_teacher"] }, sessions: [] },
+        profile: { id: "profile-1", userId: "user-1", tenantId: "tenant-1", employeeCode: "GV-001", emergencyContact: {} },
+      },
+    });
+    render(<EmployeeListWorkspace tenantId="tenant-1" />);
+    fireEvent.click(screen.getByText("Teacher One"));
+    expect(new URLSearchParams(window.location.search).get("employeeId")).toBe("user-1");
+    expect(screen.getByRole("button", { name: "Mở khoá tài khoản" })).toBeInTheDocument();
+    expect(screen.queryByText("Xoá vĩnh viễn tài khoản")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
+    expect(screen.getByText("Xoá vĩnh viễn tài khoản")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Đóng hồ sơ nhân sự" }));
+    expect(window.location.search).toBe("");
+    access.platformAdmin = false;
   });
 
   test("permanent delete unlocks only after typing the person's e-mail or name", async () => {
@@ -259,11 +319,98 @@ describe("employee management workspace", () => {
       },
     });
     render(<EmployeeDetailDrawer tenantId="tenant-1" userId="user-1" onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
-    expect(screen.getByText("Reset credential an toàn")).toBeInTheDocument();
+    expect(screen.getByText("Đang hoạt động")).toBeInTheDocument();
+    expect(screen.queryByText("ACTIVE")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Đặt lại mật khẩu" }));
+    expect(screen.getByRole("heading", { name: "Đặt lại mật khẩu" })).toBeInTheDocument();
     expect(reset).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
     await waitFor(() => expect(reset).toHaveBeenCalledWith({ delivery: "ONE_TIME_PASSWORD", userId: "user-1" }));
     expect(revoke).not.toHaveBeenCalled();
+  });
+
+  // Built from local parts so the expected HH:mm holds in any test time zone.
+  const lockedUntil = new Date(2026, 11, 23, 14, 5).toISOString();
+  const lockWarning = "Đang bị khoá đến 14:05 do nhập sai mật khẩu nhiều lần.";
+  const unlockName = { name: "Mở khoá đăng nhập" };
+  const openDrawer = (lock: { loginLockedUntil?: string | null }) => {
+    hooks.useEmployeeDetail.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        account: { user: { id: "user-1", fullName: "Teacher One", email: "teacher@erg.edu.vn", status: "ACTIVE", roles: ["lms_teacher"] }, sessions: [] },
+        ...lock,
+      },
+    });
+    render(<EmployeeDetailDrawer tenantId="tenant-1" userId="user-1" onClose={vi.fn()} />);
+  };
+
+  test("detail drawer shows the temporary login lock and its unlock button", () => {
+    commandsWith({});
+    openDrawer({ loginLockedUntil: lockedUntil });
+    expect(screen.getByText(lockWarning)).toBeInTheDocument();
+    expect(screen.getByRole("button", unlockName)).toBeEnabled();
+  });
+
+  test.each([{ loginLockedUntil: null }, {}])("detail drawer shows no login lock for %o", (lock) => {
+    commandsWith({});
+    openDrawer(lock);
+    expect(screen.queryByText(/do nhập sai mật khẩu/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", unlockName)).not.toBeInTheDocument();
+  });
+
+  const unlockedDetail = (status: string) => ({
+    account: { user: { id: "user-1", fullName: "Teacher One", email: "teacher@erg.edu.vn", status, roles: ["lms_teacher"] }, sessions: [] },
+    loginLockedUntil: null,
+  });
+
+  test("detail drawer unlocks the login and confirms it", async () => {
+    toast.success.mockClear();
+    const unlock = vi.fn().mockResolvedValue(unlockedDetail("ACTIVE"));
+    commandsWith({ unlockLogin: { mutateAsync: unlock, isPending: false } });
+    openDrawer({ loginLockedUntil: lockedUntil });
+    fireEvent.click(screen.getByRole("button", unlockName));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đã mở khoá đăng nhập. Nhân sự đăng nhập lại được ngay bằng mật khẩu hiện tại."));
+    expect(unlock).toHaveBeenCalledWith({ userId: "user-1" });
+  });
+
+  test("detail drawer warns that a disabled account still cannot sign in", async () => {
+    toast.success.mockClear();
+    toast.warning.mockClear();
+    // The drawer still shows ACTIVE: the status in the unlock response is the fresher one.
+    commandsWith({ unlockLogin: { mutateAsync: vi.fn().mockResolvedValue(unlockedDetail("INACTIVE")), isPending: false } });
+    openDrawer({ loginLockedUntil: lockedUntil });
+    fireEvent.click(screen.getByRole("button", unlockName));
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith("Đã gỡ khoá do nhập sai mật khẩu, nhưng nhân sự vẫn chưa đăng nhập được vì tài khoản đang ở trạng thái «Đã khoá»."));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  test("detail drawer promises nothing when it cannot tell whether sign-in will work", async () => {
+    toast.success.mockClear();
+    toast.warning.mockClear();
+    commandsWith({ unlockLogin: { mutateAsync: vi.fn().mockResolvedValue(unlockedDetail("INVITED")), isPending: false } });
+    openDrawer({ loginLockedUntil: lockedUntil });
+    fireEvent.click(screen.getByRole("button", unlockName));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đã gỡ khoá do nhập sai mật khẩu."));
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
+  test("detail drawer keeps the lock visible when unlocking fails", async () => {
+    toast.success.mockClear();
+    const unlock = vi.fn().mockRejectedValue(new Error("boom"));
+    commandsWith({ unlockLogin: { mutateAsync: unlock, isPending: false } });
+    openDrawer({ loginLockedUntil: lockedUntil });
+    fireEvent.click(screen.getByRole("button", unlockName));
+    await waitFor(() => expect(unlock).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByText(lockWarning)).toBeInTheDocument();
+    expect(screen.getByRole("button", unlockName)).toBeInTheDocument();
+  });
+
+  test("detail drawer disables the unlock button while unlocking", () => {
+    commandsWith({ unlockLogin: { mutateAsync: vi.fn(), isPending: true } });
+    openDrawer({ loginLockedUntil: lockedUntil });
+    expect(screen.getByRole("button", { name: /Mở khoá đăng nhập/ })).toBeDisabled();
   });
 });

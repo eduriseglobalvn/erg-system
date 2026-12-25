@@ -47,6 +47,6 @@ describe("StudentDashboardWorkspace split policy", () => {
     expect(lineCount(primitives)).toBeLessThanOrEqual(420);
     expect(topMenu).toContain("export function TopMenuShell");
     expect(contentViews).toContain("export function OverviewView");
-    expect(primitives).toContain("export function AssignmentListItem");
+    expect(primitives).toContain("export function SectionCard");
   });
 });

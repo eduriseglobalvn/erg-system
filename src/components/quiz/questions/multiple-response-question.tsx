@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { ChoiceOption, choiceReviewTag } from "@/components/quiz/questions/choice-option";
 import { choiceGridSx, QuestionChoiceLayout } from "@/components/quiz/questions/single-choice-question";
 import type { QuestionComponentProps } from "@/components/quiz/questions/types";
+import { hasAnswerKey } from "@/domain/quiz/quiz";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 export function MultipleResponseQuestion({
@@ -15,6 +16,8 @@ export function MultipleResponseQuestion({
 }: QuestionComponentProps) {
   const selectedIds = new Set(value.choiceIds ?? []);
   const choices = question.choices ?? [];
+  // No answer key (a test still held): the picks stay plain instead of reading as wrong.
+  const keyed = hasAnswerKey(question);
 
   return (
     <QuestionChoiceLayout question={question}>
@@ -41,7 +44,7 @@ export function MultipleResponseQuestion({
                   else next.add(choice.id);
                   onChange({ choiceIds: [...next] });
                 }}
-                reviewTag={choiceReviewTag(reviewMode, selected, choice.correct, true)}
+                reviewTag={choiceReviewTag(reviewMode && keyed, selected, choice.correct, true)}
                 selected={selected}
                 shortcutKey={index < 9 ? String(index + 1) : undefined}
               >

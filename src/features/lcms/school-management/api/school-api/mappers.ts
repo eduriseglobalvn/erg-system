@@ -61,11 +61,12 @@ export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
       id: classroom.id,
       name: classroom.name,
       grade: classroom.grade ?? "",
-      homeroomTeacher: classroom.homeroomTeacher ?? "Chưa phân công",
+      // Names of the teachers in charge ("Giáo viên phụ trách"), empty when the class has none; each screen words its own fallback.
+      homeroomTeacher: classroom.homeroomTeacher ?? "",
       studentCount: classroom.studentCount,
       status: classroom.status ?? "",
       version: classroom.version != null ? Number(classroom.version) : undefined,
-    })),
+    })).sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })),
     grades: workspace.grades.map((grade) => grade.gradeCode.replace(/^GRADE[-_]?/i, "")),
     subjects: workspace.subjects.map((subject) => ({
       id: subject.id,

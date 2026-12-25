@@ -3,6 +3,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Box from "@mui/material/Box";
 import InputAdornment from "@mui/material/InputAdornment";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
@@ -89,6 +90,8 @@ export function AdminAllFunctionsSheet({
   workspaces?: ErgWorkspaceOption[];
 }) {
   const [search, setSearch] = useState("");
+  // Phone: full-screen sheet from the dock. Wider screens: a dialog opened by Ctrl/⌘+K, typing starts at once.
+  const isPhone = useMediaQuery("(max-width:899px)");
   const sections = useMemo(() => toSections(filterAdminMenuGroups(menuGroups, canAccess)), [canAccess, menuGroups]);
   const visible = useMemo(() => searchSections(sections, search.trim().toLocaleLowerCase("vi-VN")), [sections, search]);
 
@@ -104,10 +107,10 @@ export function AdminAllFunctionsSheet({
 
   return (
     <ErgDialog
-      fullScreen
+      fullScreen={isPhone}
       onClose={close}
       open={open}
-      sx={{ "& .MuiDialog-paper": { borderRadius: `${radius.shell}px ${radius.shell}px 0 0` } }}
+      sx={isPhone ? { "& .MuiDialog-paper": { borderRadius: `${radius.shell}px ${radius.shell}px 0 0` } } : undefined}
       title="Tất cả chức năng"
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75 }}>
@@ -115,6 +118,7 @@ export function AdminAllFunctionsSheet({
           <ErgSheetIdentity badges={["Admin LMS"]} email={account.email} initials={initials(account.name)} name={account.name} primaryAvatar />
         ) : null}
         <ErgTextField
+          autoFocus={!isPhone}
           compact
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Tìm chức năng, ví dụ “duyệt đơn”"

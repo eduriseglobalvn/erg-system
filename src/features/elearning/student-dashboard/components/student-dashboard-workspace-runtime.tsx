@@ -50,7 +50,7 @@ import {
 import { AnnouncementToast } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 import { AccountView } from "@/features/elearning/student-dashboard/components/student-account-view";
 import { AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
-import { AssignmentsView, filterAssignments, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
+import { AssignmentsView, filterAssignments, owedCount, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import {
   StudentQuizAssignmentMissing,
   StudentQuizNotReady,
@@ -310,9 +310,9 @@ export function StudentDashboardWorkspaceRuntime() {
         <Suspense fallback={<ContentPendingSkeleton />}>
           <DiscussionView
             copy={copy}
-            chat={chat.discussion}
+            chat={chat.discussion} mentionPeople={chat.mentionPeople}
             posts={discussion.discussionPosts}
-            studentClass={dashboardProfile.className}
+            studentClass={sidebarData.className || dashboardProfile.className}
             viewerName={account?.name || dashboardProfile.name}
             onLoadMore={discussion.loadMoreDiscussionComments}
             onToggleFollow={discussion.toggleDiscussionFollow}
@@ -375,7 +375,7 @@ export function StudentDashboardWorkspaceRuntime() {
         dashboardProfile={dashboardProfile}
         sidebarData={sidebarData}
         shopCoins={shopCoins}
-        todoCount={filterAssignments(assignments, "todo").length}
+        todoCount={owedCount(assignments)}
         notificationAnchor={notificationAnchor}
         notifications={discussion.discussionNotifications}
         unreadAnnouncementCount={unreadInboxCount} messageUnreadCount={chat.unreadCount}

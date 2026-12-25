@@ -19,6 +19,7 @@ import type { DashboardCopy } from "@/features/elearning/student-dashboard/types
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { useServerNow } from "@/lib/server-clock";
 
 export type AssignmentFilter = "todo" | "submitted" | "overdue";
 
@@ -36,6 +37,9 @@ export function filterAssignments(assignments: StudentDashboardAssignment[], fil
   // Submitted practice can be redone freely (best score counts), so it stays in "Cần làm" after the unstarted work.
   return [...assignments.filter((a) => a.status === "not_started" || a.status === "in_progress"), ...assignments.filter(isRedoablePractice)];
 }
+
+/** Work still owed. The "Cần làm" badges count this, not the handed-in practice kept in the list for redoing. */
+export const owedCount = (assignments: StudentDashboardAssignment[]) => assignments.filter((a) => a.status === "not_started" || a.status === "in_progress").length;
 
 function isRedoablePractice(a: StudentDashboardAssignment) {
   return a.status === "submitted" && a.kind !== "TEST" && !a.closed;
@@ -78,7 +82,7 @@ export function AssignmentsView({ assignments, copy, failed = false, hasMore = f
   const [subject, setSubject] = useState(ALL_SUBJECTS);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [now] = useState(() => Date.now());
+  const now = useServerNow();
   const lists = useMemo(() => ({ todo: filterAssignments(assignments, "todo"), submitted: filterAssignments(assignments, "submitted"), overdue: filterAssignments(assignments, "overdue") }), [assignments]);
   const subjects = useMemo(() => [...new Set(assignments.map((a) => a.subjectLabel).filter((s): s is string => Boolean(s)))], [assignments]);
   const activeSubject = subjects.includes(subject) ? subject : ALL_SUBJECTS;
@@ -104,7 +108,7 @@ export function AssignmentsView({ assignments, copy, failed = false, hasMore = f
       <Box sx={{ alignItems: "center", display: "flex", gap: 2, justifyContent: "space-between" }}>
         <Tabs aria-label="Lọc bài tập" sx={{ ...ergSegmentedTabsSx, flexShrink: 0, width: mobile ? "100%" : filter === "submitted" ? 520 : 480 }} value={filter} variant="fullWidth" onChange={(_, value: AssignmentFilter) => setFilter(value)}>
           {TABS.map((tab) => (
-            <Tab key={tab.key} icon={<ErgTabCount count={lists[tab.key].length} tone={tab.key === "overdue" ? "error" : "info"} />} iconPosition="end" label={tab.label} value={tab.key} />
+            <Tab key={tab.key} icon={<ErgTabCount count={tab.key === "todo" ? owedCount(assignments) : lists[tab.key].length} tone={tab.key === "overdue" ? "error" : "info"} />} iconPosition="end" label={tab.label} value={tab.key} />
           ))}
         </Tabs>
         {!mobile && filter !== "submitted" && subjects.length > 1 ? (

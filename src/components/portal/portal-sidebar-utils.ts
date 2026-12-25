@@ -7,6 +7,9 @@ export function normalizedLabel(label: string) {
     .toLowerCase();
 }
 
+/** Hint beside the search box: ⌘K on Apple devices, Ctrl K elsewhere. */
+export const SEARCH_SHORTCUT_LABEL = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+
 export function isReportMenu(label: string) {
   return normalizedLabel(label).includes("bao cao");
 }
@@ -29,6 +32,7 @@ const MENU_PATH_OF_PAGE: Record<string, string> = {
   "/teacher": "/teacher/home",
   "/teacher/dashboard": "/teacher/home",
   "/teacher/homework/progress": "/teacher/homework",
+  "/admin/content/quiz-editor": "/admin/content/quiz-bank",
 };
 
 export function pathMatches(

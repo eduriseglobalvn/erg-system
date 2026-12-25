@@ -65,7 +65,7 @@ export async function createQuizFromBankQuestions(
       idempotencyKey: dependencies.createIdempotencyKey("quiz-editor-create"),
     })
     .catch((error: unknown) => {
-      dependencies.toastError(error instanceof Error ? error.message : "Không tạo được gói bài từ các câu đã chọn.");
+      dependencies.toastError(error instanceof Error ? error.message : "Không tạo được bài tập từ các câu đã chọn.");
       return null;
     });
 
@@ -80,14 +80,14 @@ export async function createQuizFromBankQuestions(
       tree: draft.tree,
     })
     .catch((error: unknown) => {
-      dependencies.toastError(error instanceof Error ? error.message : "Không tạo được gói bài từ các câu đã chọn.");
+      dependencies.toastError(error instanceof Error ? error.message : "Không tạo được bài tập từ các câu đã chọn.");
       return null;
     });
 
   if (!saved) return;
 
   dependencies.navigate(`${adminPath("/content/quiz-editor")}?quizId=${encodeURIComponent(created.quizId)}`);
-  dependencies.toastSuccess("Đã tạo gói bài từ các câu đã chọn.");
+  dependencies.toastSuccess("Đã tạo bài tập từ các câu đã chọn.");
 }
 
 export type { CreateQuizFromBankOptions };

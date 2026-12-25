@@ -15,6 +15,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
+import { scoreText } from "@/features/lms/api/lms-class-score-board-api";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -42,10 +43,10 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
       >
         <Box>
           <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.15rem", fontWeight: 600, letterSpacing: "-0.015em" }}>
-            Báo cáo vận hành theo trường
+            {school.name}
           </Typography>
           <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", mt: 0.35 }}>
-            {school.name} · {summary.classCount} lớp · {summary.studentCount} học sinh
+            {summary.classCount} lớp · {summary.studentCount} học sinh
           </Typography>
         </Box>
         <Button
@@ -79,7 +80,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
       </Paper>
 
       {/* 4 Apple KPI Cards */}
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", xl: "repeat(4, 1fr)" } }}>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", xl: `repeat(${summary.averageScore === null ? 3 : 4}, 1fr)` } }}>
         <AnalyticsMetricCard
           detail="Đang theo học tại trường"
           icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
@@ -104,14 +105,17 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
           label="Môn học"
           value={summary.subjectCount}
         />
-        <AnalyticsMetricCard
-          detail={summary.averageScore === null ? "Chưa có bài được chấm" : `${summary.scoredStudentCount} học sinh có điểm`}
-          icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
-          iconColor="#B45309"
-          label="Điểm trung bình"
-          value={summary.averageScore === null ? "-" : `${summary.averageScore}%`}
-        />
+        {/* No card without a number. The average is on the 0–1000 scale of the class score board, not a percent (owner rule 24/12/2026). */}
+        {summary.averageScore === null ? null : (
+          <AnalyticsMetricCard
+            detail={`${summary.scoredStudentCount} học sinh có điểm · thang 1000`}
+            icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
+            iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
+            iconColor="#B45309"
+            label="Điểm trung bình"
+            value={scoreText(summary.averageScore)}
+          />
+        )}
       </Box>
 
       {/* Alert Banner */}
@@ -161,7 +165,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
             Phân bổ lớp học
           </Typography>
           <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.78rem", mt: 0.25 }}>
-            Sĩ số và giáo viên chủ nhiệm của từng lớp theo dữ liệu hệ thống
+            Sĩ số và giáo viên phụ trách của từng lớp theo dữ liệu hệ thống
           </Typography>
         </Box>
         <TableContainer>
@@ -171,7 +175,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
                 <TableCell sx={headerCellSx}>Lớp</TableCell>
                 <TableCell sx={headerCellSx}>Khối</TableCell>
                 <TableCell align="right" sx={headerCellSx}>Số học sinh</TableCell>
-                <TableCell sx={headerCellSx}>Giáo viên chủ nhiệm</TableCell>
+                <TableCell sx={headerCellSx}>Giáo viên phụ trách</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -222,7 +226,7 @@ export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) 
                     </Box>
                   </TableCell>
                   <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", color: classroom.homeroomTeacher ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", fontWeight: classroom.homeroomTeacher ? 600 : 400, fontStyle: classroom.homeroomTeacher ? "normal" : "italic", py: 1.4 }}>
-                    {classroom.homeroomTeacher || "Chưa gán"}
+                    {classroom.homeroomTeacher || "Chưa phân công"}
                   </TableCell>
                 </TableRow>
               ))}

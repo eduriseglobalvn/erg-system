@@ -1,9 +1,8 @@
 // A roped mate on this screen: glides to where the mate last said to be, with the rope in between.
-import type * as Phaser from "phaser";
-
 import { addKnight, poseKnight } from "@/features/games/climb/engine/climb-knight";
 import type { MateState } from "@/features/games/climb/engine/climb-rope";
 import type { ArtBox } from "@/features/games/climb/engine/climb-skins";
+import type { Stage, View } from "@/features/games/stage";
 
 /** Where the rope is tied, above the feet. */
 const WAIST = 42;
@@ -20,19 +19,21 @@ export class ClimbMate {
   x: number;
   h: number;
   private told: MateState;
-  private readonly sprite: Phaser.GameObjects.Sprite;
-  private readonly rope: Phaser.GameObjects.Graphics;
+  private readonly sprite: View;
+  /** The rope in short straight pieces: a dark rim under each lighter strand. */
+  private readonly rope: { rim: View; strand: View }[];
   private readonly art: ArtBox;
 
-  constructor(scene: Phaser.Scene, id: string, look: number, art: ArtBox, depth: number, start: MateState, away: boolean) {
+  constructor(stage: Stage, id: string, look: number, art: ArtBox, depth: number, start: MateState, away: boolean) {
     this.id = id;
     this.away = away;
     this.art = art;
     this.told = start;
     this.x = start.x;
     this.h = start.h;
-    this.rope = scene.add.graphics().setDepth(depth);
-    this.sprite = addKnight(scene, look, depth);
+    const rims = Array.from({ length: ROPE_STEPS }, () => stage.rectangle(0, 0, 1, 9, 0x4a2d14).setDepth(depth));
+    this.rope = rims.map((rim) => ({ rim, strand: stage.rectangle(0, 0, 1, 5, 0xd9a45b).setDepth(depth) }));
+    this.sprite = addKnight(stage, look, depth);
   }
 
   /** Somebody who lost the connection is carried along. */
@@ -47,7 +48,10 @@ export class ClimbMate {
 
   remove() {
     this.sprite.destroy();
-    this.rope.destroy();
+    for (const { rim, strand } of this.rope) {
+      rim.destroy();
+      strand.destroy();
+    }
   }
 
   /** `carrier` is where the one who carries this mate is drawn. */
@@ -68,19 +72,18 @@ export class ClimbMate {
   }
 
   private drawRope(own: Place, taut: boolean) {
-    const { rope } = this;
-    rope.clear();
-    if (this.state.mode === "carried") return;
+    const shown = this.state.mode !== "carried";
     const from = { x: own.x, y: -own.h - WAIST };
     const to = { x: this.x, y: -this.h - WAIST };
     const sag = taut ? 0 : Math.max(30, 190 - Math.hypot(to.x - from.x, to.y - from.y) * 0.2);
-    for (const [width, color] of [[9, 0x4a2d14], [5, taut ? 0xffb067 : 0xd9a45b]] as const) {
-      rope.lineStyle(width, color, 1).beginPath().moveTo(from.x, from.y);
-      for (let i = 1; i <= ROPE_STEPS; i += 1) {
-        const t = i / ROPE_STEPS;
-        rope.lineTo(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + 4 * sag * t * (1 - t));
-      }
-      rope.strokePath();
-    }
+    const at = (t: number) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + 4 * sag * t * (1 - t) });
+    this.rope.forEach(({ rim, strand }, i) => {
+      const [a, b] = [at(i / ROPE_STEPS), at((i + 1) / ROPE_STEPS)];
+      // A little longer than the piece, so the bends stay closed.
+      const length = Math.hypot(b.x - a.x, b.y - a.y) + 3;
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      for (const piece of [rim, strand]) piece.setVisible(shown).setPosition((a.x + b.x) / 2, (a.y + b.y) / 2).setRotation(angle).setScale(length, 1);
+      strand.setTint(taut ? 0xffb067 : 0xd9a45b);
+    });
   }
 }

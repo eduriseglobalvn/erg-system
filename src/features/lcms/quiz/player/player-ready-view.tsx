@@ -17,6 +17,7 @@ import { buildPlayerStyles } from "@/components/quiz/player-shell-runtime/player
 import { TimeUpOverlay } from "@/components/quiz/time-up-overlay";
 import { gradedCellStates } from "@/components/quiz/review/review-model";
 import { canGradeLocally, isAnswerComplete } from "@/domain/quiz/quiz";
+import { QuizPetResult } from "@/features/elearning/student-pet/components/pet-growth";
 import { QuizPet } from "@/features/elearning/student-pet/components/quiz-pet";
 import type { AnswerPayload, QuizResultDisplay } from "@/domain/quiz/types";
 import type { PlayerShellProps } from "./player-shell-props";
@@ -118,7 +119,14 @@ export function PlayerReadyView({
 
   const rankTarget = quizRankTarget(rt, portableOffline);
   const saveIndicator = <><QuizRankChip target={rankTarget} questionCount={questions.length} /><PlayerSaveIndicator online={network.online} sync={draftSync} /></>;
-  const rankResult = rankTarget ? <QuizRankResult target={rankTarget} startedAt={readySession.serverStartedAt ?? readySession.startedAt} /> : isSelfPracticeRun(rt, portableOffline) ? <QuizSelfPracticeXpNote /> : null;
+  const selfPractice = isSelfPracticeRun(rt, portableOffline);
+  const startedAt = readySession.serverStartedAt ?? readySession.startedAt;
+  const rankResult = rankTarget || selfPractice ? (
+    <>
+      {rankTarget ? <QuizRankResult target={rankTarget} startedAt={startedAt} /> : <QuizSelfPracticeXpNote />}
+      <QuizPetResult accountId={rt.attemptScope.accountId ?? ""} assignmentId={rankTarget?.assignmentId ?? null} startedAt={startedAt} />
+    </>
+  ) : null;
   const footerMessage = buildFooterMessage({ reviewingAttempt, submitFailed, allQuestionsAnswered, isTrainingMode });
 
   const decor = usePlayerSeason(season, { answered: answeredCount, total: questions.length, handedIn: attemptCompleted, playing: started && !attemptCompleted, phone: isMobile });

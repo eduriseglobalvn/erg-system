@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createFakeRealtime } from "@/test/fake-realtime";
@@ -8,6 +8,7 @@ import { loadContacts, loadConversations, type ChatContact, type ChatConversatio
 import { TeacherMessagesPage } from "./teacher-messages-page";
 
 const holder = vi.hoisted(() => ({ fake: null as unknown }));
+vi.mock("../chat-flags", () => ({ CHAT_ENTRY_LABEL: "Tin nhắn", CHAT_MESSAGING_ENABLED: true }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/lib/realtime/realtime-client", () => ({ realtimeClient: () => (holder.fake as { client: unknown }).client }));
 vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actual<object>()), getAuthScope: () => ({ accountId: "me" }) }));
@@ -33,10 +34,12 @@ afterEach(cleanup);
 
 it("teacherMessagesFiltersByClass", async () => {
   render(<QueryClientProvider client={new QueryClient()}><TeacherMessagesPage /></QueryClientProvider>);
-  expect(await screen.findByRole("button", { name: /Đức Huy/ })).toBeInTheDocument();
+  // The people in «Đang hoạt động» are buttons too: look in the conversation list only.
+  const list = within(await screen.findByRole("region", { name: "Cuộc trò chuyện" }));
+  expect(await list.findByRole("button", { name: /Đức Huy/ })).toBeInTheDocument();
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Lớp" }));
   fireEvent.click(await screen.findByRole("option", { name: "9A2" }));
-  expect(screen.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Đức Huy/ })).toBeNull();
-  expect(screen.getByRole("button", { name: /Lỗi in điểm/ })).toBeInTheDocument();
+  expect(list.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
+  expect(list.queryByRole("button", { name: /Đức Huy/ })).toBeNull();
+  expect(list.getByRole("button", { name: /Lỗi in điểm/ })).toBeInTheDocument();
 });

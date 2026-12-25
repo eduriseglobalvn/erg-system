@@ -141,9 +141,23 @@ export function markRead(portal: GraphQlPortal, conversationId: string, messageI
     { operationName: "ElearningChatMarkRead", variables: { input: { ...tenant(), conversationId, messageId } } }, ["chatMarkRead"], isBoolean);
 }
 
-export async function setHeart(portal: GraphQlPortal, messageId: string, on: boolean) {
+/** One reaction per user and message; an empty `emoji` removes it. */
+export async function reactToMessage(portal: GraphQlPortal, messageId: string, emoji: string) {
   return toMessage(await request(portal,
-    { operationName: "ElearningChatSetHeart", variables: { input: { ...tenant(), messageId, on } } }, ["chatSetHeart"], isObject));
+    { operationName: "ElearningChatReact", variables: { input: { ...tenant(), messageId, emoji } } }, ["chatReact"], isObject));
+}
+
+/** A group of me and at least two of my contacts; I own it. */
+export async function createGroup(portal: GraphQlPortal, title: string, memberIds: string[]) {
+  return toConversation(await request(portal,
+    { operationName: "ElearningChatCreateGroup", variables: { input: { ...tenant(), title, memberIds } } }, ["chatCreateGroup"], isObject));
+}
+
+/** The owner renames, adds and removes; removing myself leaves the group (the result is then null). */
+export async function updateGroup(portal: GraphQlPortal, input: { conversationId: string; title?: string; addUserIds?: string[]; removeUserIds?: string[] }) {
+  const updated = await request<Gql.ElearningChatConversationFieldsFragment | null>(portal,
+    { operationName: "ElearningChatUpdateGroup", variables: { input: { ...tenant(), ...input } } }, ["chatUpdateGroup"], (value) => value === null || isObject(value));
+  return updated ? toConversation(updated) : null;
 }
 
 export function reportMessage(portal: GraphQlPortal, messageId: string, reason: string) {

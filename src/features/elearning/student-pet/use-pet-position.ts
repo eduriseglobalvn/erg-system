@@ -50,5 +50,8 @@ export function usePetPosition(storageKey: string, width: number, height: number
     return was;
   };
 
-  return { position, handlers, consumeDrag };
+  /** Puts the PET at a point without saving it (where it roamed to, before a drag starts from there). */
+  const place = (p: Point) => setSaved(fit(p));
+
+  return { position, handlers, consumeDrag, place };
 }

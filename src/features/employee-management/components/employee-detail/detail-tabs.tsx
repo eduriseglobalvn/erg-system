@@ -35,9 +35,9 @@ export function EmployeeDetailTabs({ onChange, tab }: { onChange: (tab: number) 
         }}
       >
         <Tab label="Thông tin" />
-        <Tab label="Quyền & scope" />
-        <Tab label="Sessions" />
-        <Tab label="Security log" />
+        <Tab label="Quyền hạn" />
+        <Tab label="Phiên đăng nhập" />
+        <Tab label="Nhật ký bảo mật" />
       </Tabs>
     </Box>
   );

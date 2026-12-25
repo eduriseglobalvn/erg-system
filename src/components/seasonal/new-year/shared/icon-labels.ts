@@ -7,7 +7,7 @@ const LABELS = {
   content: "Nội dung|Tài nguyên",
   note: "Báo giảng|Đơn từ|Duyệt đơn",
   chat: "Thảo luận",
-  support: "Hỗ trợ|Hỗ trợ giáo viên|Giáo viên phụ trách",
+  support: "Hỗ trợ|Hỗ trợ IT|Hỗ trợ giáo viên|Giáo viên phụ trách",
   rank: "Thi đua|Rank",
   practice: "Tự ôn",
   staff: "Nhân sự|Người học theo khối/lớp|Tài khoản nhân sự",

@@ -13,10 +13,13 @@ import type { RopeMate } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbSetup, RopeNotice } from "@/features/games/climb/engine/climb-scene";
 import { startClimb, type ClimbGame } from "@/features/games/climb/engine/start-climb";
 import { HeartHud, type HeartNote } from "@/features/games/climb/student/heart-hud";
-import type { useRounds } from "@/features/games/climb/student/use-rounds";
+import type { useRounds } from "@/features/games/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import { CLIMB_AGAIN_COPY, CLIMB_ROUND_COPY } from "@/features/games/climb/ui/round-copy";
+import { keyframes } from "@mui/material/styles";
+import { alertColor } from "@/features/games/teacher/host/host-styles";
+import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { QuestionCard } from "@/features/games/ui/question-card";
 
 const LAUNCH_NOTE_MS = 2600;
@@ -32,6 +35,8 @@ function roundNote(kind: RoundKind, right: number, meters: number | null) {
   return `${score} · độ cao ${Math.floor(meters)} m${shield}`;
 }
 
+/** A note slides down from the top edge. */
+const drop = keyframes`from { opacity: 0; transform: translateY(-12px); }`;
 const ROPE_NOTES: Record<RopeNotice, string> = {
   waitStart: "Chờ bạn trả lời xong để cùng bắn lên",
   waitTop: "Tới đỉnh rồi, chờ bạn lên cùng",
@@ -74,7 +79,7 @@ type ClimbPlayProps = {
   setup: ClimbSetup;
   /** Everybody else on the rope; empty in the other modes. */
   mates: readonly RopeMate[];
-  rounds: ReturnType<typeof useRounds>;
+  rounds: ReturnType<typeof useRounds<RoundKind>>;
   /** Paused by the teacher or without a connection. */
   held: boolean;
   /** Clock, rank and mates, at the top right. */
@@ -165,13 +170,16 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
     <Box sx={{ position: "absolute", inset: 0, overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
       <Box ref={stageRef} sx={{ position: "absolute", inset: 0 }} />
 
-      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1 }}>
+      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1, minWidth: 168 }}>
         <Typography variant="caption" component="p">Màn {stage + 1} · {MAP_NAMES[map]}</Typography>
         <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{height} m</Typography>
         <Typography variant="caption" component="p">Đỉnh màn này {(stage + 1) * STAGE_METERS} m</Typography>
+        <Box aria-hidden sx={{ my: 0.5, height: 6, borderRadius: "3px", bgcolor: "rgba(255,255,255,.22)", overflow: "hidden" }}>
+          <Box sx={{ width: `${Math.min(100, Math.max(0, ((height - stage * STAGE_METERS) / STAGE_METERS) * 100))}%`, height: "100%", bgcolor: alertColor, transition: "width .3s ease-out" }} />
+        </Box>
         <HeartHud hearts={life.hearts} shield={life.shield} note={heartNote} />
       </Box>
-      <Box sx={{ ...gamePanelSx, position: "absolute", right: 16, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
+      <Box sx={{ ...gamePanelSx, position: "absolute", right: GAME_EXIT_ROOM, top: 16, px: 2, py: 1, textAlign: "right" }}>{corner}</Box>
 
       <Box sx={{ position: "absolute", left: 20, bottom: 20, display: "none", gap: 2, "@media (pointer: coarse)": { display: "flex" } }}>
         <HoldButton label="Sang trái" input="left" onHold={hold}><ArrowBackIcon fontSize="large" /></HoldButton>
@@ -191,7 +199,7 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
       )}
 
       {note && (
-        <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", px: 2.5, py: 0.75, whiteSpace: "nowrap" }}>{note}</Typography>
+        <Typography key={note.replace(/\d+/g, "")} role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, translate: "-50% 0", px: 2.5, py: 0.75, whiteSpace: "nowrap", animation: `${drop} 260ms ease-out`, "@media (prefers-reduced-motion: reduce)": { animation: "none" } }}>{note}</Typography>
       )}
       {rounds.card && <QuestionCard {...rounds.card} copy={rounds.card.again ? CLIMB_AGAIN_COPY : CLIMB_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
       {!game && <Typography role="status" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "common.white" }}>Đang tải map…</Typography>}

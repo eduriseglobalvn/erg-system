@@ -36,6 +36,7 @@ export const API_ENDPOINTS = {
     sessions: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/sessions`),
     revokeSession: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/sessions/revoke`),
     status: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/status`),
+    unlockLogin: (userId: string) => path(`${adminUsersRoot}/${encodeApiPathSegment(userId)}/unlock-login`),
   },
   auth: {
     csrf: path("/api/v1/auth/csrf"),
@@ -213,6 +214,9 @@ export const API_ENDPOINTS = {
     studentGroups: "/api/v1/lms/student-groups" satisfies ContractPath,
     studentGroup: (groupId: string) => path(`/api/v1/lms/student-groups/${encodeApiPathSegment(groupId)}`),
     educationUnits: "/api/v1/lms/education-units" satisfies ContractPath,
+    /** Admin and teacher home charts; the backend clips the result to the classes the caller manages. */
+    homeActivity: (schoolId?: string | null) =>
+      (schoolId ? `/api/v1/lms/home/activity?schoolId=${encodeURIComponent(schoolId)}` : "/api/v1/lms/home/activity") as ContractPath,
   },
   learningOutcomes: {
     attainments: "/api/v1/learning-outcomes/attainments" satisfies ContractPath,
@@ -370,6 +374,7 @@ export const API_ENDPOINTS = {
     admin: {
       today: "/api/v1/timekeeping/admin/today" satisfies ContractPath,
       timesheet: "/api/v1/timekeeping/admin/timesheet" satisfies ContractPath,
+      timesheetAll: "/api/v1/timekeeping/admin/timesheet/all" satisfies ContractPath,
       remind: "/api/v1/timekeeping/admin/remind" satisfies ContractPath,
       periodLock: (period: string) => path(`${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/lock`),
       periodReopen: (period: string) => path(`${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/reopen`),

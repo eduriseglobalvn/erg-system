@@ -16,9 +16,10 @@ import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
-import { useInboxRealtime } from "../realtime/use-inbox-realtime";
 import { AdminReportDetail } from "./admin-report-detail";
 import { AdminSupportDetail } from "./admin-support-detail";
+import { requester, requesterNote } from "./admin-support-requester";
+import { ChatAvatar } from "./chat-avatar";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 
 // shortcut: nothing pushes new tickets or reports to staff; poll until a support topic exists.
@@ -27,7 +28,6 @@ const ALL = "ALL";
 
 /** Admin/IT «Hỗ trợ»: the bug report queue and the reported messages. */
 export function AdminSupportPage() {
-  useInboxRealtime(true); // staff count as online while they are here
   const [tab, setTab] = useState<"tickets" | "reports">("tickets");
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
@@ -85,8 +85,11 @@ function TicketsTab() {
         hint="Chọn một báo lỗi."
         items={tickets.map((c) => {
           const state = SUPPORT_TICKET_STATUS[c.supportStatus ?? ""];
+          const from = requester(c);
           return {
             id: c.id,
+            avatar: <ChatAvatar name={c.title} role={from?.role} size={48} userId={from?.userId ?? ""} />,
+            meta: requesterNote(c),
             title: c.title,
             text: c.lastMessage?.body || "Đã gửi một ảnh",
             time: c.lastMessageAt,
@@ -127,7 +130,10 @@ function ReportsTab() {
   );
 }
 
-type Item = { id: string; title: string; text: string; time: string; chip?: ReactNode; open: () => void };
+// Same two cards as the chat workspace.
+const paneSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` };
+
+type Item = { id: string; title: string; text: string; time: string; chip?: ReactNode; avatar?: ReactNode; meta?: string; open: () => void };
 
 function MasterDetail({ items, detail, selectedId, loading, error, empty, hint, onBack, onRetry }: {
   items: Item[];
@@ -147,24 +153,28 @@ function MasterDetail({ items, detail, selectedId, loading, error, empty, hint, 
   if (!items.length && !detail) return <ErgEmptyState title={empty} />;
   return (
     <Box sx={{
-      bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, display: "grid",
-      gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)" }, gridTemplateRows: "minmax(0, 1fr)",
-      height: { xs: "75vh", md: "calc(100vh - 250px)" }, minHeight: 480, overflow: "hidden",
+      display: "grid", gap: 1.5,
+      gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "360px minmax(0, 1fr)" }, gridTemplateRows: "minmax(0, 1fr)",
+      height: { xs: "75vh", md: "calc(100vh - 250px)" }, minHeight: 480,
     }}>
       {/* Phones show one pane at a time. */}
-      <Box sx={{ borderColor: "divider", borderRight: { md: 1 }, display: { xs: detail ? "none" : "block", md: "block" }, minHeight: 0, overflowY: "auto", p: 0.75 }}>
+      <Box sx={{ ...paneSx, display: { xs: detail ? "none" : "block", md: "block" }, minHeight: 0, overflowY: "auto", p: 0.75 }}>
         {items.map((item) => (
-          <ListItemButton key={item.id} onClick={item.open} selected={item.id === selectedId} sx={{ alignItems: "flex-start", borderRadius: `${t.radius.control}px`, gap: 1 }}>
+          <ListItemButton key={item.id} onClick={item.open} selected={item.id === selectedId} sx={{ alignItems: "flex-start", borderRadius: `${t.radius.control}px`, gap: 1.5, px: 1, py: 1 }}>
+            {item.avatar}
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap variant="subtitle2">{item.title}</Typography>
-              <Typography color="text.secondary" noWrap variant="body2">{item.text}</Typography>
+              {item.meta ? <Typography color="text.secondary" component="p" noWrap variant="caption">{item.meta}</Typography> : null}
+              <Box sx={{ alignItems: "baseline", color: "text.secondary", display: "flex", gap: 0.5 }}>
+                <Typography noWrap sx={{ minWidth: 0 }} variant="body2">{item.text}</Typography>
+                <Typography sx={{ flexShrink: 0 }} variant="caption">{`· ${formatListTimeVi(item.time)}`}</Typography>
+              </Box>
               {item.chip}
             </Box>
-            <Typography color="text.secondary" variant="caption">{formatListTimeVi(item.time)}</Typography>
           </ListItemButton>
         ))}
       </Box>
-      <Box sx={{ display: { xs: detail ? "flex" : "none", md: "flex" }, flexDirection: "column", minHeight: 0, minWidth: 0 }}>
+      <Box sx={{ ...paneSx, display: { xs: detail ? "flex" : "none", md: "flex" }, flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
         {detail ? (
           <>
             <Button onClick={onBack} sx={{ alignSelf: "flex-start", display: { md: "none" } }} variant="text">Quay lại danh sách</Button>

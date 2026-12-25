@@ -59,6 +59,12 @@ describe("ReviewLayout", () => {
     expect(retry.className).toContain("MuiButton-contained");
   });
 
+  // #457: a handed-in test shows its answer key once the class window ends, but stays one attempt.
+  it("offers no Luyện lại when no local retry is given", () => {
+    render(<ReviewLayout attempt={attempt} questions={questions} flagged={new Set()} current={0} elapsedSeconds={null} surface="web" onBack={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Luyện lại/ })).toBeNull();
+  });
+
   it("selecting a cell moves to that question; back returns to the result", () => {
     const { onSelect, onBack } = setup("web");
     fireEvent.click(screen.getByRole("button", { name: "Câu 12, sai" }));

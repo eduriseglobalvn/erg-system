@@ -21,7 +21,7 @@ vi.mock("../api/chat-api", async (actual) => ({
 
 const ticket = {
   id: "s1", kind: "SUPPORT", title: "Bảo Ngọc", unreadCount: 0, readOnly: false, supportStatus: "OPEN", assigneeUserId: null,
-  lastMessage: null, lastMessageAt: "2026-12-22T13:12:00Z", participants: [{ userId: "u1", displayName: "Bảo Ngọc", role: "STUDENT" }],
+  lastMessage: null, lastMessageAt: "2026-12-22T13:12:00Z", participants: [{ userId: "u1", displayName: "Bảo Ngọc", role: "STUDENT", classLabel: "Lớp 9A2", schoolName: "THCS Thử" }],
 } as unknown as ChatConversation;
 const message = (id: string, senderId: string, body: string) =>
   ({ id, conversationId: "c1", senderId, body, attachments: [], createdAt: "2026-12-22T13:12:00Z" }) as unknown as ChatMessage;
@@ -53,6 +53,7 @@ const pick = async (label: string, option: string) => {
 it("filtersByStatus", async () => {
   renderPage();
   await screen.findByRole("button", { name: /Bảo Ngọc/ });
+  expect(screen.getByText("Học sinh · Lớp 9A2 · THCS Thử")).toBeInTheDocument();
   await pick("Trạng thái", "Đang xử lý");
   await waitFor(() => expect(loadSupportQueue).toHaveBeenLastCalledWith("lcms", { status: "IN_PROGRESS" }, expect.anything()));
 });

@@ -5,6 +5,7 @@ import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -22,7 +23,7 @@ import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-sh
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 import {
   createDiscussionAsTeacher,
   deleteDiscussionItem,
@@ -37,6 +38,7 @@ import { ModerationPostCard, type ModerationAction } from "@/features/elearning/
 import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
 import { TeacherQuestionThreads } from "@/features/elearning/discussion-moderation/components/teacher-question-threads";
 import { chatKeys, loadConversations } from "@/features/elearning/chat/api/chat-api";
+import { useMentionPeople } from "@/features/elearning/student-dashboard/hooks/use-mention-people";
 import { BugReportDialog } from "@/features/elearning/chat/components/bug-report-dialog";
 import { ChatConversationList } from "@/features/elearning/chat/components/chat-conversation-list";
 
@@ -49,22 +51,29 @@ const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
 /** "Thảo luận" for Teacher (classes they teach) and Admin (every class of the tenant): question threads, replies, hide, show again, delete. */
 export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const shell = useContext(LmsTeacherShellContext);
   // Starts on the class picked in the teacher top bar; a new class there restarts the pick.
   const shellClassId = shell?.selectedClass?.id ?? "";
   // The backend lists every class for wildcard roles; in the teacher workspace keep only the classes of the top bar.
   const shellClassIds = shell?.selectedClassOptions.length ? new Set(shell.selectedClassOptions.map((item) => item.id)) : null;
-  const [picked, setPicked] = useState({ shellClassId, classId: "" });
+  // A mention notice links here with `?classId=<id>&post=<id>`: start on that class with the thread open.
+  const [linked] = useState(() => {
+    const search = new URLSearchParams(window.location.search);
+    return { classId: search.get("classId") ?? "", postId: search.get("post") ?? "" };
+  });
+  const [picked, setPicked] = useState({ shellClassId, classId: linked.classId });
   const pickedClassId = picked.shellClassId === shellClassId ? picked.classId : "";
   const [pendingDelete, setPendingDelete] = useState<ModerationAction | null>(null);
-  const [opened, setOpened] = useState<{ classId: string; postId: string } | null>(null);
+  const [opened, setOpened] = useState<{ classId: string; postId: string } | null>(linked.classId && linked.postId ? linked : null);
   const [creating, setCreating] = useState(false);
 
   const classes = useQuery({
     queryKey: discussionModerationKeys.classes(portal),
     queryFn: ({ signal }) => loadModerationClasses(portal, signal),
   });
-  const classOptions = shellClassIds ? classes.data?.filter((item) => shellClassIds.has(item.id)) : classes.data;
+  // The class a notice links to stays reachable even when the top bar is on another school.
+  const classOptions = shellClassIds ? classes.data?.filter((item) => shellClassIds.has(item.id) || item.id === linked.classId) : classes.data;
   const preferredClassId = pickedClassId || shellClassId;
   const classId = (classOptions?.some((item) => item.id === preferredClassId) ? preferredClassId : classOptions?.[0]?.id) || "";
   const className = classOptions?.find((item) => item.id === classId)?.name || classId;
@@ -87,8 +96,8 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   });
 
   const reply = useMutation({
-    mutationFn: ({ content, parentId, postId }: { content: string; parentId: string | undefined; postId: string }) =>
-      replyDiscussionAsTeacher(portal, postId, parentId, content),
+    mutationFn: ({ content, mentionUserIds, parentId, postId }: { content: string; mentionUserIds: string[]; parentId: string | undefined; postId: string }) =>
+      replyDiscussionAsTeacher(portal, postId, parentId, content, mentionUserIds),
     onSuccess: async () => {
       toast.success("Đã gửi câu trả lời.");
       await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
@@ -96,7 +105,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   });
 
   const create = useMutation({
-    mutationFn: ({ content, title }: { content: string; title: string }) => createDiscussionAsTeacher(portal, classId, title, content),
+    mutationFn: ({ content, mentionUserIds, title }: { content: string; mentionUserIds: string[]; title: string }) => createDiscussionAsTeacher(portal, classId, title, content, mentionUserIds),
     onSuccess: async () => {
       toast.success("Đã đăng câu hỏi cho lớp.");
       await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
@@ -108,6 +117,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     else moderate.mutate(action);
   }
 
+  const people = useMentionPeople(portal, Boolean(classId), classId);
   const posts = feed.data?.items ?? [];
   const loading = classes.isPending || (Boolean(classId) && feed.isPending);
   // A thread deleted or gone from the feed falls back to the list.
@@ -117,14 +127,21 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
       <ErgPageHeader
         title="Thảo luận"
-        description="Mỗi câu hỏi là một chủ đề; mở chủ đề để xem và trả lời. Nội dung đã ẩn (kể cả bị ẩn tự động vì từ ngữ không phù hợp) chỉ giáo viên và quản trị thấy."
+        description={(
+          <>
+            Mỗi câu hỏi là một chủ đề; mở chủ đề để xem và trả lời. Nội dung đã ẩn (kể cả bị ẩn tự động vì từ ngữ không phù hợp) chỉ giáo viên và quản trị thấy.
+            {/* Admin moderates in two places; say where the other one is. */}
+            {portal === "lcms" ? <> Tin nhắn bị báo cáo nằm ở <Link component="button" onClick={() => void navigate({ href: adminPath("/support") })} type="button" underline="hover">Hỗ trợ › Tin bị báo cáo</Link>.</> : null}
+          </>
+        )}
         primaryAction={classId ? <ErgButton onClick={() => setCreating(true)} startIcon={<AddIcon />}>Tạo câu hỏi</ErgButton> : undefined}
       />
       {classOptions?.length ? (
         <ErgSelect
           label="Lớp"
           onChange={(event) => setPicked({ shellClassId, classId: String(event.target.value) })}
-          options={classOptions.map((item) => ({ label: item.name || item.id, value: item.id }))}
+          // Admin lists every school at once: the school name tells two "4/1" apart.
+          options={classOptions.map((item) => ({ label: [item.name || item.id, item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
           size="small"
           sx={{ maxWidth: 360, mb: 2 }}
           value={classId}
@@ -140,7 +157,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
       ) : openPost ? (
         <Stack spacing={1.5}>
           <Button onClick={() => setOpened(null)} startIcon={<ArrowBackIcon />} sx={{ alignSelf: "flex-start" }} variant="text">Tất cả câu hỏi</Button>
-          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content) => reply.mutateAsync({ content, parentId, postId })} />
+          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content, mentionUserIds) => reply.mutateAsync({ content, mentionUserIds, parentId, postId })} people={people} />
         </Stack>
       ) : posts.length ? (
         <Stack spacing={1}>
@@ -152,8 +169,9 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
       <DiscussionCreateDialog
         className={className}
         onClose={() => setCreating(false)}
-        onSubmit={(title, content) => create.mutateAsync({ content, title })}
+        onSubmit={(title, content, mentionUserIds) => create.mutateAsync({ content, mentionUserIds, title })}
         open={creating}
+        people={people}
       />
       <ErgConfirmDialog
         confirmLabel="Xoá"

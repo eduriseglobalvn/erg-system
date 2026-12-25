@@ -34,7 +34,13 @@ export function SchoolClassTeachersDialog({ classes, initialTeacherId, onClose, 
   /** "THCS A (6A, 7A) · THCS B (9A1)": every school this teacher is in charge of. */
   const schoolsOf = (teacherId: string) => teacherSchools.filter((item) => item.teacherUserId === teacherId)
     .map((item) => `${item.schoolName} (${item.classNames.join(", ")})`).join(" · ");
-  const teachersInCharge = (query.data?.candidates ?? []).filter((candidate) => teacherSchools.some((item) => item.teacherUserId === candidate.id));
+  // Before a teacher is picked: with the school picker (teacher list page) every teacher and their schools;
+  // opened inside one school, only that school's teachers and their classes there.
+  const inCharge = schoolPicker
+    ? (query.data?.candidates ?? []).filter((candidate) => teacherSchools.some((item) => item.teacherUserId === candidate.id)).map((candidate) => ({ id: candidate.id, name: candidate.fullName, text: schoolsOf(candidate.id) }))
+    : [...new Map(assignments.map((item) => [item.teacherUserId, item.teacherName]))].map(([id, name]) => ({
+      id, name, text: classes.filter((classroom) => assignments.some((item) => item.teacherUserId === id && item.classId === classroom.id)).map((classroom) => classroom.name).join(", "),
+    }));
   const grades = [...new Set(classes.map((classroom) => classroom.grade))];
 
   function pickTeacher(next: Candidate | null) {
@@ -104,10 +110,10 @@ export function SchoolClassTeachersDialog({ classes, initialTeacherId, onClose, 
         )) : (
           <Box>
             <Typography color="text.secondary" variant="body2">Chọn giáo viên để gán lớp.</Typography>
-            {teachersInCharge.length ? (
-              <Box aria-label="Trường mỗi giáo viên phụ trách" component="ul" sx={{ m: 0, mt: 1.5, pl: 2.5 }}>
-                {teachersInCharge.map((candidate) => (
-                  <Typography component="li" key={candidate.id} variant="body2"><strong>{candidate.fullName}</strong>: {schoolsOf(candidate.id)}</Typography>
+            {inCharge.length ? (
+              <Box aria-label={schoolPicker ? "Trường mỗi giáo viên phụ trách" : "Giáo viên phụ trách của trường"} component="ul" sx={{ m: 0, mt: 1.5, pl: 2.5 }}>
+                {inCharge.map((item) => (
+                  <Typography component="li" key={item.id} variant="body2"><strong>{item.name}</strong>: {item.text}</Typography>
                 ))}
               </Box>
             ) : null}

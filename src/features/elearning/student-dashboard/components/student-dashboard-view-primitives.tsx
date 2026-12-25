@@ -2,16 +2,13 @@ import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
-import CardActionArea from "@mui/material/CardActionArea";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type {
   StudentAssignmentStatus,
-  StudentDashboardAssignment,
   StudentTeacherAnnouncement,
 } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
@@ -25,9 +22,6 @@ import {
   primaryButtonSx,
   Stack,
 } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
-import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { formatDateTimeVi } from "@/domain/formatters/format-date";
-import { opensLabel } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
@@ -59,61 +53,6 @@ export function SectionCard({ action, children, title }: { action?: ReactNode; c
       </Stack>
       <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>{children}</CardContent>
     </Card>
-  );
-}
-
-/** The one metric card for desktop and mobile: sentence-case label, border only, token colours. */
-export function MetricCard({ icon, label, onClick, tone = "primary", value }: { icon?: ReactNode; label: string; onClick?: () => void; tone?: "primary" | "error" | "success" | "info"; value: string | number }) {
-  const pad = { xs: 1.5, md: 2.2 };
-  const content = (
-    <CardContent sx={{ p: pad, "&:last-child": { pb: pad } }}>
-      <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>{label}</Typography>
-          <Typography variant="h5" sx={{ mt: 0.5, color: "text.primary" }}>{value}</Typography>
-        </Box>
-        {icon ? <Box sx={{ bgcolor: (theme) => alpha(theme.palette[tone].main, 0.1), borderRadius: 2, color: `${tone}.main`, display: "grid", flexShrink: 0, height: 40, placeItems: "center", width: 40 }}>{icon}</Box> : null}
-      </Stack>
-    </CardContent>
-  );
-  return (
-    <Card sx={{ ...elevatedCardSx, boxShadow: "none", minWidth: 0 }}>
-      {onClick ? <CardActionArea onClick={onClick}>{content}</CardActionArea> : content}
-    </Card>
-  );
-}
-
-const STATUS_TONE = { submitted: "success", overdue: "error", in_progress: "info", not_started: "neutral" } as const;
-
-/** One assignment card. Only the single most urgent row passes `primary` (contained); every other action is outlined. */
-export function AssignmentListItem({ assignment, copy, primary = false, onOpenAssignment }: { assignment: StudentDashboardAssignment; copy: DashboardCopy; primary?: boolean; onOpenAssignment: (assignmentId: string) => void }) {
-  const isCompleted = assignment.status === "submitted";
-  const opens = opensLabel(assignment);
-  const due = assignment.dueAt ? formatDateTimeVi(assignment.dueAt) : "";
-  const hasScore = assignment.score !== null && assignment.maxScore !== null;
-  return (
-    <Paper variant="outlined" sx={{ borderRadius: `${ergEnterpriseTokens.radius.md}px`, boxShadow: "none", p: 2 }}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems={{ xs: "stretch", md: "center" }} justifyContent="space-between">
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
-            <ErgStatusChip label={assignment.statusLabel} tone={STATUS_TONE[assignment.status]} />
-            {assignment.subjectLabel ? <Typography variant="caption" color="text.secondary">{assignment.subjectLabel}</Typography> : null}
-          </Stack>
-          <Typography variant="subtitle1">{assignment.title}</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            {hasScore ? `Điểm: ${assignment.score}/${assignment.maxScore}` : due ? `Hạn nộp: ${due}` : assignment.dueLabel}
-          </Typography>
-        </Box>
-        <Button
-          variant={primary ? "contained" : "outlined"}
-          disabled={!assignment.quizId || Boolean(opens)}
-          onClick={() => { if (assignment.quizId) onOpenAssignment(assignment.id); }}
-          sx={{ flexShrink: 0, minHeight: 44, minWidth: { md: 120 } }}
-        >
-          {opens || (isCompleted ? "Làm lại" : copy.assignmentAction(assignment.status))}
-        </Button>
-      </Stack>
-    </Paper>
   );
 }
 

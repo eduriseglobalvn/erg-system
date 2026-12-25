@@ -1,4 +1,5 @@
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
@@ -8,6 +9,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
@@ -29,11 +31,18 @@ export default function SchoolClassTeachersScreen() {
   const [editing, setEditing] = useState<{ teacherId?: string } | null>(null);
   const [removing, setRemoving] = useState<TeacherSchool | null>(null);
   const [search, setSearch] = useState("");
-  const [schoolFilter, setSchoolFilter] = useState("");
+  // "?schoolId=…" (trang chủ "lớp chưa phân công giáo viên") opens the list already narrowed to that school.
+  const linkedSchoolId = useLocation({ select: (location) => new URLSearchParams(location.searchStr).get("schoolId") ?? "" });
+  const [schoolFilter, setSchoolFilter] = useState(linkedSchoolId);
   const names = new Map((query.data?.candidates ?? []).map((candidate) => [candidate.id, candidate.fullName]));
   const nameOf = (teacherId: string) => names.get(teacherId) ?? "Giáo viên không còn hoạt động";
   const allRows = query.data?.teacherSchools ?? [];
-  const rowSchools = [...new Map(allRows.map((row) => [row.schoolId, row.schoolName])).entries()].sort((a, b) => a[1].localeCompare(b[1], "vi"));
+  // The filtered school stays in the list even with no teacher yet, which is exactly when the link above is followed.
+  const rowSchools = [...new Map([...schools.filter((school) => school.id === schoolFilter).map((school) => [school.id, school.name] as const), ...allRows.map((row) => [row.schoolId, row.schoolName] as const)]).entries()].sort((a, b) => a[1].localeCompare(b[1], "vi"));
+  // Assignments are read through the selected school, so the gap list shows only while the filter is on that school.
+  const withoutTeacher = selectedSchool && selectedSchool.id === schoolFilter && query.data
+    ? selectedSchool.classes.filter((classroom) => !query.data.assignments.some((item) => item.classId === classroom.id)).map((classroom) => classroom.name).sort((a, b) => a.localeCompare(b, "vi", { numeric: true }))
+    : [];
   const needle = search.trim().toLocaleLowerCase("vi-VN");
   const rows = allRows.filter((row) => (!schoolFilter || row.schoolId === schoolFilter) && (!needle || nameOf(row.teacherUserId).toLocaleLowerCase("vi-VN").includes(needle))).sort((a, b) => nameOf(a.teacherUserId).localeCompare(nameOf(b.teacherUserId), "vi") || a.schoolName.localeCompare(b.schoolName, "vi"));
 
@@ -60,12 +69,17 @@ export default function SchoolClassTeachersScreen() {
       title="Giáo viên phụ trách"
       unscoped
     >
+      {withoutTeacher.length ? (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {withoutTeacher.length} lớp của {selectedSchool?.name} chưa có giáo viên phụ trách: {withoutTeacher.join(", ")}. Bấm «Gán giáo viên» để phân công.
+        </Alert>
+      ) : null}
       <ErgDataTableShell
         scrollLabel="Danh sách giáo viên phụ trách"
         toolbar={(
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, p: 2 }}>
-            <ErgTextField label="Tìm giáo viên" onChange={(event) => setSearch(event.target.value)} size="small" sx={{ minWidth: 220 }} value={search} />
-            <ErgTextField label="Trường" onChange={(event) => setSchoolFilter(event.target.value)} select size="small" sx={{ minWidth: 220 }} value={schoolFilter}>
+            <ErgTextField label="Tìm giáo viên" onChange={(event) => setSearch(event.target.value)} size="small" sx={{ maxWidth: 320, minWidth: 220 }} value={search} />
+            <ErgTextField label="Trường" onChange={(event) => { setSchoolFilter(event.target.value); if (event.target.value) selectSchool(event.target.value); }} select size="small" sx={{ maxWidth: 320, minWidth: 220 }} value={schoolFilter}>
               <MenuItem value="">Tất cả trường</MenuItem>
               {rowSchools.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
             </ErgTextField>

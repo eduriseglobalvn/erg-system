@@ -12,11 +12,14 @@ import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import { chatKeys, loadMessages, loadSupportContext, updateSupport, type ChatConversation, type ChatSupportStaff } from "../api/chat-api";
+import { usePresence } from "../realtime/presence-store";
 import { refreshQuery } from "../realtime/refresh-query";
 import { useChatConversation } from "../realtime/use-chat-conversation";
 import { useMarkRead } from "../realtime/use-mark-read";
 import { AdminSupportMessage } from "./admin-support-message";
+import { requester, requesterNote } from "./admin-support-requester";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
+import { ChatAvatar, presenceLabel } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
 import { useScrollToNewest } from "./use-scroll-to-newest";
 
@@ -50,6 +53,8 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
     },
   });
   const status = SUPPORT_TICKET_STATUS[ticket.supportStatus ?? ""];
+  const from = requester(ticket);
+  const presence = usePresence(from?.userId ?? "");
   const assignee = ticket.assigneeUserId ?? UNASSIGNED;
   const handlers = [{ label: "Chưa giao", value: UNASSIGNED }, ...staff.map((s) => ({ label: s.displayName, value: s.userId }))];
   // Until the staff list arrives the current handler still needs an option.
@@ -58,7 +63,12 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
   return (
     <Box component="section" aria-label="Chi tiết báo lỗi" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
       <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1.5, px: 2, py: 1.5 }}>
-        <Typography component="h2" sx={{ flex: 1, minWidth: 0 }} noWrap variant="h6">{ticket.title}</Typography>
+        <ChatAvatar name={ticket.title} role={from?.role} userId={from?.userId ?? ""} />
+        <Box sx={{ flex: "1 1 180px", minWidth: 0 }}>
+          <Typography component="h2" noWrap variant="subtitle1">{ticket.title}</Typography>
+          <Typography color="text.secondary" component="p" noWrap variant="caption">{requesterNote(ticket)}</Typography>
+          <Typography color="text.secondary" component="p" noWrap variant="caption">{["Chat hỗ trợ IT", presenceLabel(presence)].filter(Boolean).join(" · ")}</Typography>
+        </Box>
         {status ? <ErgStatusChip label={status.label} tone={status.tone} /> : null}
         <ErgSelect
           disabled={update.isPending}

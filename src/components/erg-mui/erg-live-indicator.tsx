@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import Tooltip from "@mui/material/Tooltip";
 import { keyframes } from "@mui/material/styles";
 
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -30,6 +31,7 @@ export function useLiveRefresh(keys: readonly QueryKey[], everyMs = 30_000) {
 export function ErgLiveIndicator({ at }: { at: Date }) {
   const time = at.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   return (
+    <Tooltip title={`Số liệu tự cập nhật khi bạn đang mở trang. Lần gần nhất: ${time}.`}>
     <Box
       aria-label={`Trực tiếp, cập nhật lúc ${time}`}
       role="status"
@@ -39,5 +41,6 @@ export function ErgLiveIndicator({ at }: { at: Date }) {
       <Box component="span" sx={{ fontWeight: "fontWeightBold" }}>Trực tiếp</Box>
       <Box component="span" sx={{ color: "text.secondary" }}>{`· ${time}`}</Box>
     </Box>
+    </Tooltip>
   );
 }

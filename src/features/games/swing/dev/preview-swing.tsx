@@ -1,5 +1,5 @@
 // DEV ONLY: /student/games/swing plays the trial climb without a room or backend.
-// Reached through a dynamic import behind import.meta.env.DEV, so Phaser and the art are not in production builds.
+// Reached through a dynamic import behind import.meta.env.DEV, so three.js and the art are not in production builds.
 import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 

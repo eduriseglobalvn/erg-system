@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeQuizPackage, stripQuizAnswerKey } from "./quiz-runtime-package-normalizer";
+import { normalizeQuizPackage, restoreQuizAnswerKey, stripQuizAnswerKey } from "./quiz-runtime-package-normalizer";
 import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type { BackendQuizPackage } from "./quiz-runtime-package-api";
 import { canGradeLocally, getAllQuestions } from "@/domain/quiz/quiz";
@@ -93,6 +93,50 @@ describe("answer key stripping (4.4 #18)", () => {
       expect(canGradeLocally(getAllQuestions(stripped))).toBe(false);
     }
     expect(canGradeLocally(getAllQuestions(normalizeQuizPackage({ ...backend("testing", "client-first"), quiz: numericOnly }).quiz))).toBe(true);
+  });
+});
+
+// #457: a finished test gets its key back with the submitted attempt, in the backend's key shape.
+describe("restoreQuizAnswerKey", () => {
+  const stripped = () => {
+    const original = quiz("testing");
+    original.sections[0].questions.push({
+      id: "8", kind: "judgement_matrix", title: "", points: 1, feedback,
+      judgementColumns: [{ id: "c1", label: "Đúng" }, { id: "c2", label: "Sai" }], judgementRows: [{ id: "r1", label: "" }],
+    });
+    return normalizeQuizPackage({ ...backend("testing", "server-authoritative"), quiz: original }).quiz;
+  };
+  const answerKey = {
+    1: { correctChoiceIds: ["a"] },
+    2: { blanks: [{ id: "t", answers: ["secret"] }] },
+    3: { value: 42, tolerance: 1 },
+    4: { blanks: [{ id: "i", answers: ["x"] }] },
+    5: { blanks: [{ id: "sl", answers: ["w"] }] },
+    6: { targets: [{ itemId: "d", targetId: "t1" }] },
+    7: { regions: [{ id: "h", shape: "rect", x: 1, y: 1, width: 2, height: 2, correct: true }] },
+    8: { judgements: [{ itemId: "r1", targetId: "c2" }] },
+  };
+
+  it("puts the key back over the empties the strip left, for every kind", () => {
+    const restored = restoreQuizAnswerKey(stripped(), answerKey);
+    const [single, text, numeric, inline, words, dnd, hotspot, judgement] = restored.sections[0].questions;
+    expect(single.choices).toEqual([{ id: "a", label: "A", correct: true }, { id: "b", label: "B", correct: false }]);
+    expect(text.textBlanks?.[0].correctAnswers).toEqual(["secret"]);
+    expect(numeric.numericAnswer).toEqual({ correctValue: 42, tolerance: 1, unit: "kg" });
+    expect(inline.inlineBlanks?.[0]).toMatchObject({ options: ["x", "y"], correctOptionId: "x" });
+    expect(words.wordSlots?.[0].correctWordId).toBe("w");
+    expect(dnd.dragDropItems?.[0].correctTargetId).toBe("t1");
+    expect(hotspot.hotspotAreas).toHaveLength(1);
+    expect(judgement.judgementRows).toEqual([{ id: "r1", label: "", correctColumnId: "c2" }]);
+    expect(canGradeLocally(getAllQuestions(restored))).toBe(true);
+  });
+
+  it("leaves a question without a key entry stripped, and does not mutate its input", () => {
+    const input = stripped();
+    const [single, text] = restoreQuizAnswerKey(input, { 1: answerKey[1] }).sections[0].questions;
+    expect(single.answerKeyStripped).toBeUndefined();
+    expect(text).toBe(input.sections[0].questions[1]);
+    expect(input.sections[0].questions[0].choices?.map((c) => c.correct)).toEqual([false, false]);
   });
 });
 

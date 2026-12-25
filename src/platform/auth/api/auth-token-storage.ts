@@ -133,6 +133,17 @@ export function getStoredAccessToken(portal?: StoredAuthSession["portal"]) {
   return readStoredAuthSession(portal)?.accessToken;
 }
 
+/**
+ * True when another tab has rotated the remembered sign-in since this tab got its access token. The server keeps one
+ * access token per session, so that rotation ended this tab's token even though it has not expired (#410).
+ */
+export function isStoredAccessTokenSuperseded(portal?: StoredAuthSession["portal"]) {
+  const own = readStoredAuthSession(portal) as Partial<StoredAuthIdentity> | null;
+  if (!own?.rememberMe || !own.refreshToken) return false;
+  const remembered = legacyPersistentSession<StoredAuthIdentity>(TEACHER_LOCAL_SESSION_KEY);
+  return Boolean(remembered?.refreshToken) && remembered?.accountId === own.accountId && remembered?.refreshToken !== own.refreshToken;
+}
+
 export function readStoredRefreshSession(portal?: StoredAuthSession["portal"]): StoredAuthIdentity | null {
   if (!canUseStorage()) return null;
 

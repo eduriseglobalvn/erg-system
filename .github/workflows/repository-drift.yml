@@ -2,6 +2,7 @@ name: Frontend repository drift
 
 on:
   pull_request:
+    branches-ignore: [dev]
     paths:
       - "scripts/check-frontend-repository-drift.mjs"
       - "scripts/check-frontend-repository-drift.test.mjs"
@@ -33,13 +34,6 @@ jobs:
         with:
           path: repos/erg-system
 
-      - name: Checkout secondary frontend
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: eduriseglobalvn/elearning
-          path: repos/elearning
-          token: ${{ secrets.CROSS_REPO_READ_TOKEN || github.token }}
-
       - name: Checkout public CMS frontend
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -47,7 +41,11 @@ jobs:
           path: repos/erg
           token: ${{ secrets.CROSS_REPO_READ_TOKEN || github.token }}
 
-      - name: Verify canonical ownership and frozen legacy scopes
+      - name: Test the check
+        working-directory: repos/erg-system
+        run: node --test scripts/check-frontend-repository-drift.test.mjs
+
+      - name: Verify the public website holds no operational code
         working-directory: repos/erg-system
         env:
           ERG_ROOT: ${{ github.workspace }}/repos

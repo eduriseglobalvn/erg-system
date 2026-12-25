@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
-import { useNavigate } from "@tanstack/react-router";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
@@ -16,11 +16,14 @@ const t = ergEnterpriseTokens;
 const arrowSx = { borderRadius: `${t.radius.chip}px`, color: t.color.textSecondary, height: 36, width: 36 } as const;
 const buttonSx = { height: 36, minHeight: 36 } as const;
 
-/** Board header: «← Lịch giảng dạy», h1 24/600, 36 px month arrows, month 18/500 and the two actions (desktop). The phone variant is the 20/600 title between the arrows. */
+/** Board header: back link, h1 24/600, 36 px month arrows, month 18/500 and the two actions (desktop). The phone variant is the 20/600 title between the arrows. */
 export function DaysOffHeader({ actions, mobile = false, state }: { actions: boolean; mobile?: boolean; state: DaysOffState }) {
   const navigate = useNavigate();
+  const router = useRouter();
+  // Reached from Lịch giảng dạy or from Cấu hình chấm công: go back there. Opened directly: the calendar.
+  const canGoBack = useCanGoBack();
   const back = (
-    <Link component="button" onClick={() => void navigate({ href: adminPath("/calendar") })} sx={{ fontSize: "0.8125rem" }} type="button" underline="none">← Lịch giảng dạy</Link>
+    <Link component="button" onClick={() => (canGoBack ? router.history.back() : void navigate({ href: adminPath("/calendar") }))} sx={{ fontSize: "0.8125rem" }} type="button" underline="none">{canGoBack ? "← Quay lại" : "← Lịch giảng dạy"}</Link>
   );
   const prev = <ButtonBase aria-label="Tháng trước" onClick={state.prev} sx={arrowSx}><ChevronLeftIcon /></ButtonBase>;
   const next = <ButtonBase aria-label="Tháng sau" onClick={state.next} sx={arrowSx}><ChevronRightIcon /></ButtonBase>;

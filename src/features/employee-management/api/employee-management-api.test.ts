@@ -90,6 +90,17 @@ describe("employee management API", () => {
     expect(API_ENDPOINTS.adminUsers.detail("user/1")).toBe("/api/v1/admin/users/user%2F1");
   });
 
+  test("unlocks a locked login with a bodyless POST", async () => {
+    mocks.apiRequest.mockResolvedValueOnce({});
+    const { unlockEmployeeLogin } = await import("@/features/employee-management/api/employee-management-api");
+
+    await unlockEmployeeLogin("user/1");
+
+    expect(mocks.apiRequest.mock.calls[0]?.[0]).toBe("/api/v1/admin/users/user%2F1/unlock-login");
+    expect(mocks.apiRequest.mock.calls[0]?.[1]).toMatchObject({ method: "POST" });
+    expect(mocks.apiRequest.mock.calls[0]?.[1]?.body).toBeUndefined();
+  });
+
   test("forwards caller cancellation to employee reads", async () => {
     mocks.apiRequest
       .mockResolvedValueOnce({ users: [], meta: { page: 0, limit: 25, total: 0, totalPages: 0 } })

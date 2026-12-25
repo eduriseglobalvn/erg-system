@@ -5,10 +5,13 @@ import Typography from "@mui/material/Typography";
 
 import { Link } from "@tanstack/react-router";
 
+import { usePageTitle } from "@/components/seo/app-seo";
 import { useI18n } from "@/platform/i18n";
 
 export function NotFoundPage() {
   const { t } = useI18n();
+  // An unknown address would otherwise take its closest parent's title ("Quản trị").
+  usePageTitle(t("notFound.title"));
 
   return (
     <Box component="main" sx={{ display: "grid", minHeight: "100vh", p: { xs: 2, sm: 3, lg: 4 }, placeItems: "center" }}>

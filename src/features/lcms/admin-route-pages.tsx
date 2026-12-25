@@ -107,6 +107,7 @@ export function AdminContentWorkspaceRoute() {
         onOpenQuiz={(quizId) => void navigate(quizId ? { href: `${adminContentPathForSection("quiz-editor")}?quizId=${encodeURIComponent(quizId)}` } : { href: adminContentPathForSection("quiz-editor"), replace: true })}
         pendingQuestionImports={model.pendingQuestionImports}
         quizEditorQuizId={model.quizEditorQuizId}
+        onLeaveQuizEditor={() => void navigate({ href: adminContentPathForSection("quiz-bank") })}
         quizEditorThemeRequested={model.quizEditorThemeRequested}
         onQuizEditorThemeHandled={() => void navigate({ href: `${adminContentPathForSection("quiz-editor")}?quizId=${encodeURIComponent(model.quizEditorQuizId ?? "")}`, replace: true })}
         selectedClassId=""

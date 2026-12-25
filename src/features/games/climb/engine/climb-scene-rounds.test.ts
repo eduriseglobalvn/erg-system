@@ -5,16 +5,10 @@ import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { ClimbScene, type ClimbEvents } from "@/features/games/climb/engine/climb-scene";
 
 // The round rules need no canvas: only what a scene touches while it pays out is faked.
-vi.mock("phaser", () => ({
-  Scene: class {
-    input = {};
-  },
-  Math: { Clamp: (value: number, low: number, high: number) => Math.min(high, Math.max(low, value)) },
-}));
 
 function open(kind: RoundKind) {
   const events = { onRound: vi.fn(), onHearts: vi.fn(), onQuickIn: vi.fn() };
-  const scene = new ClimbScene(CLIMB_MAPS.snow, 1, events as unknown as ClimbEvents, {});
+  const scene = new ClimbScene(CLIMB_MAPS.snow, events as unknown as ClimbEvents, {});
   const picture = { setPosition: () => picture, setFlipX: () => picture, setOrigin: () => picture, originY: 0 };
   Object.assign(scene, { catapult: { body: picture, arm: picture, direction: 1, firedFor: 0 }, puffs: { explode: () => {} } });
   scene["openRound"](kind);

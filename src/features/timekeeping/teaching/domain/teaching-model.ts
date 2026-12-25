@@ -25,6 +25,15 @@ export function yearMonths(year: number, today: string): string[] {
   return Array.from({ length: 12 }, (_, i) => `${year}-${pad(i + 1)}`).filter((month) => `${month}-01` <= today);
 }
 
+/**
+ * URL patch of a tab switch on «Công tiết dạy», so both tabs talk about one month: going to the detail tab filters it
+ * by the month sheet that was open; going to the month tab opens the filtered month, or the latest one when the detail tab shows the whole year.
+ */
+export function teachingTabPatch(tab: string, sheet: string, month: string | undefined, months: readonly string[]) {
+  if (tab === "total") return { sheet: "total", month: sheet, year: Number(sheet.slice(0, 4)) };
+  return { sheet: month && months.includes(month) ? month : months[months.length - 1] };
+}
+
 /** Monday (yyyy-MM-dd) of the week of `date`, computed in UTC so DST never shifts it. */
 export function mondayOf(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);

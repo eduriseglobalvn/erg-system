@@ -3,6 +3,8 @@ import climbLogo from "@/features/games/assets/logos/climb.webp";
 import hackLogo from "@/features/games/assets/logos/hack.webp";
 import swingLogo from "@/features/games/assets/logos/swing.webp";
 import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
+import townLogo from "@/features/games/assets/logos/town.webp";
+import townBackdrop from "@/features/games/town/assets/backdrop.webp";
 import type { GameType, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
@@ -33,6 +35,14 @@ export const GAMES: Record<GameType, CatalogGame> = {
     stage: `url(${swingBackdrop}) 50% 60% / cover`,
     blurb: "Chạm vào mỏm đá để chú khỉ phóng tới, leo từng mỏm lên cao. Vách cao mãi không hết, trượt tay là rơi.",
     facts: [["Cách chơi", "Đơn, đội"], ["Kỹ năng", "Trả lời và canh nhịp lấy đà"], ["Thời lượng hợp lý", "8-15 phút"], ["Vách", "Cao vô hạn, khó dần"]],
+    note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
+  },
+  TOWN: {
+    name: "Phố Tri Thức",
+    logo: townLogo,
+    stage: `url(${townBackdrop}) 50% 50% / cover`,
+    blurb: "Đổ xúc xắc đi quanh sân trường, trả lời đúng để mua ô đất, thu tiền thuê của bạn cùng bàn. Ai nhiều tài sản nhất thắng.",
+    facts: [["Cách chơi", "Đơn, theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "10-15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
   },
   HACK: {
