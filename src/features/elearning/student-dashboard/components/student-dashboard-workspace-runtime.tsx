@@ -282,7 +282,7 @@ export function StudentDashboardWorkspaceRuntime() {
     />
   ) : null;
   // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
-  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} onViewRank={() => handlePageChange("ranking")} /> : null;
+  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} onOpen={handlePageChange} /> : null;
   const dashboardViews = (
     <>
       {studentDashboardQuery.isError ? (
