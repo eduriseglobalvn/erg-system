@@ -29,7 +29,8 @@ export function DigAvatar({ size }: { size: number; pose?: "idle" | "jump"; red?
 const LOOK: GameLook = {
   name: DIG_NAME,
   logo: logoUrl,
-  backdrop: `url(${backdropUrl}) 50% 50% / cover`,
+  // Quoted: a small SVG comes inlined as a data URI, which holds brackets and quotes.
+  backdrop: `url("${backdropUrl}") 50% 50% / cover`,
   rules: [
     { icon: <QuizIcon />, text: "Trả lời đúng 1 câu được 3 xẻng. Mỗi lần đào tốn 1 xẻng." },
     { icon: <LooksThreeIcon />, text: "Con số trên ô đã đào cho biết có mấy con cua nấp ở 8 ô xung quanh." },

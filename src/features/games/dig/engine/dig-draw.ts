@@ -3,8 +3,8 @@ import { CRAB } from "@/features/games/dig/engine/dig-view";
 
 /** Ink of the numbers 1 to 8. The digit itself says the number; the colour only helps. */
 const INKS = ["", "rgb(18,87,179)", "rgb(31,122,54)", "rgb(192,38,45)", "rgb(106,31,160)", "rgb(184,74,0)", "rgb(0,114,127)", "rgb(55,66,77)", "rgb(163,20,88)"];
-export const SAND = ["rgb(244,220,168)", "rgb(236,207,149)"] as const;
-export const WET = ["rgb(207,174,116)", "rgb(197,162,104)"] as const;
+export const SAND = ["rgb(252,226,160)", "rgb(244,212,138)"] as const;
+export const WET = ["rgb(196,158,102)", "rgb(186,148,94)"] as const;
 export const SKY = "linear-gradient(rgb(127,212,245), rgb(201,240,251) 55%, rgb(42,167,201) 56%, rgb(28,143,179))";
 
 type Pen = CanvasRenderingContext2D;
@@ -61,6 +61,11 @@ export function drawFlag(pen: Pen, cx: number, cy: number, size: number) {
 export function drawFace(pen: Pen, value: number, cx: number, cy: number, size: number) {
   if (value === CRAB) return drawCrab(pen, cx, cy, size);
   if (value < 1 || value > 8) return;
+  // A pale pebble under the digit, so it reads on any sand.
+  pen.fillStyle = "rgba(255,250,236,.6)";
+  pen.beginPath();
+  pen.arc(cx, cy, size * 0.36, 0, Math.PI * 2);
+  pen.fill();
   pen.font = `900 ${Math.round(size * 0.62)}px Nunito, "Segoe UI", system-ui, sans-serif`;
   pen.textAlign = "center";
   pen.textBaseline = "middle";

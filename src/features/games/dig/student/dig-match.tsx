@@ -26,6 +26,8 @@ import { useRounds } from "@/features/games/use-rounds";
 const ASK_AFTER_MS = 900;
 /** The square in the middle of a beach, where the cursor starts. */
 const middle = (side: number) => Math.floor(side / 2) * side + Math.floor(side / 2);
+/** A mouse click on a button of the HUD leaves the keyboard with the beach. */
+const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
 
 function Clock({ state }: { state: RoomViewState }) {
@@ -107,7 +109,8 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
       setCursor(to);
       setSpoken(describeCell(view, to));
     } else if (event.code === "Space" || event.code === "Enter") {
-      if (event.repeat) return;
+      // A button that holds the focus takes these two keys itself.
+      if (event.repeat || (event.target instanceof HTMLElement && event.target.closest("button, a"))) return;
       if (cleared) next();
       else act(cursor, false);
     } else if (event.code === "KeyF") act(cursor, true);
@@ -157,8 +160,8 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
           <ErgButton size="large" autoFocus onClick={next} disabled={held} sx={{ px: 5, py: 1.25, typography: "h4", borderRadius: "999px" }}>Sang bãi số {view.level + 1}</ErgButton>
         ) : (
           <Box sx={{ display: "flex", gap: 1.5 }}>
-            <ErgButton size="large" leadingIcon={<QuizIcon />} onClick={() => rounds.open("SPADE")} disabled={held || asking} sx={{ px: 4, py: 1.25, typography: "h4", borderRadius: "999px" }}>{view.spades > 0 ? "Trả lời lấy thêm xẻng" : "Trả lời để lấy xẻng"}</ErgButton>
-            <ErgButton size="large" variant="outlined" leadingIcon={<FlagIcon />} aria-label="Cắm hoặc gỡ cờ ở ô đang chọn" onClick={() => act(cursor, true)} disabled={held || asking} sx={{ ...gamePanelSx, px: 3, borderRadius: "999px" }}>Cắm cờ</ErgButton>
+            <ErgButton size="large" leadingIcon={<QuizIcon />} onMouseDown={keepFocus} onClick={() => rounds.open("SPADE")} disabled={held || asking} sx={{ px: 4, py: 1.25, typography: "h4", borderRadius: "999px" }}>{view.spades > 0 ? "Trả lời lấy thêm xẻng" : "Trả lời để lấy xẻng"}</ErgButton>
+            <ErgButton size="large" variant="outlined" leadingIcon={<FlagIcon />} onMouseDown={keepFocus} aria-label="Cắm hoặc gỡ cờ ở ô đang chọn" onClick={() => act(cursor, true)} disabled={held || asking} sx={{ ...gamePanelSx, px: 3, borderRadius: "999px" }}>Cắm cờ</ErgButton>
           </Box>
         )}
         <Typography variant="caption" sx={{ color: "common.white", textShadow: "0 1px 4px rgba(0,0,0,.7)" }}>Chuột trái đào · chuột phải cắm cờ · phím: mũi tên, Space, F, Q</Typography>

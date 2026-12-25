@@ -43,20 +43,122 @@ function free(root: Object3D) {
   });
 }
 
+/** A soft dark disc on the sand: the only shadow there is, and it costs two triangles. */
+function shade(radius: number) {
+  const disc = new Mesh(new CircleGeometry(radius, 16), new MeshBasicMaterial({ color: "rgb(70,50,20)", transparent: true, opacity: 0.22, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.012;
+  return disc;
+}
+
 function palm() {
   const group = new Group();
-  const trunk = new Mesh(new CylinderGeometry(0.07, 0.12, 1.7, 6), lambert("rgb(154,107,63)"));
-  trunk.position.y = 0.85;
-  group.add(trunk);
-  for (let leaf = 0; leaf < 6; leaf++) {
-    const blade = new Mesh(new ConeGeometry(0.2, 1.1, 4), lambert(leaf % 2 ? "rgb(63,165,91)" : "rgb(47,143,75)"));
-    blade.scale.z = 0.25;
-    blade.position.set(Math.cos(leaf * 1.05) * 0.42, 1.62, Math.sin(leaf * 1.05) * 0.42);
-    blade.rotation.set(0, -leaf * 1.05, -Math.PI / 2 - 0.35);
-    group.add(blade);
+  // The trunk leans in three pieces, each a little further.
+  [0, 1, 2].forEach((piece) => {
+    const part = new Mesh(new CylinderGeometry(0.1 - piece * 0.015, 0.13 - piece * 0.015, 0.72, 6), lambert(piece % 2 ? "rgb(168,120,72)" : "rgb(150,104,60)"));
+    part.position.set(piece * piece * 0.07, 0.34 + piece * 0.66, 0);
+    part.rotation.z = -piece * 0.14;
+    group.add(part);
+  });
+  const crown = new Group();
+  crown.position.set(0.32, 2.0, 0);
+  for (let leaf = 0; leaf < 7; leaf++) {
+    const blade = new Mesh(new ConeGeometry(0.24, 1.5, 4), lambert(leaf % 2 ? "rgb(72,178,96)" : "rgb(46,148,78)"));
+    blade.scale.z = 0.22;
+    blade.geometry.translate(0, 0.75, 0);
+    const arm = new Group();
+    arm.rotation.y = (leaf * Math.PI * 2) / 7;
+    blade.rotation.z = -Math.PI / 2 - 0.42;
+    arm.add(blade);
+    crown.add(arm);
   }
-  group.rotation.z = 0.12;
+  for (const side of [-1, 1]) {
+    const nut = new Mesh(new SphereGeometry(0.1, 6, 5), lambert("rgb(92,62,36)"));
+    nut.position.set(side * 0.1, -0.1, 0.06);
+    crown.add(nut);
+  }
+  group.add(crown, shade(0.9));
   return group;
+}
+
+function umbrella() {
+  const group = new Group();
+  const pole = new Mesh(new CylinderGeometry(0.03, 0.03, 1.5, 5), lambert("rgb(240,240,240)"));
+  pole.position.y = 0.75;
+  const top = new Mesh(new ConeGeometry(0.95, 0.42, 8), new MeshLambertMaterial({ color: "rgb(240,84,84)", flatShading: true }));
+  top.position.y = 1.5;
+  const towel = new Mesh(new BoxGeometry(0.6, 0.03, 1.1), lambert("rgb(86,170,240)"));
+  towel.position.set(0.25, 0.03, 0.35);
+  towel.rotation.y = 0.3;
+  group.add(pole, top, towel, shade(0.95));
+  group.rotation.z = -0.08;
+  return group;
+}
+
+function chest() {
+  const group = new Group();
+  const wood = lambert("rgb(140,88,46)");
+  const box = new Mesh(new BoxGeometry(0.7, 0.36, 0.46), wood);
+  box.position.y = 0.18;
+  const lid = new Mesh(new CylinderGeometry(0.23, 0.23, 0.7, 8, 1, false, 0, Math.PI), wood);
+  lid.rotation.set(0, 0, Math.PI / 2);
+  lid.position.y = 0.36;
+  const band = new Mesh(new BoxGeometry(0.12, 0.5, 0.5), lambert("rgb(240,196,70)"));
+  band.position.y = 0.26;
+  group.add(box, lid, band, shade(0.6));
+  return group;
+}
+
+function starfish() {
+  const star = new Mesh(new CylinderGeometry(0.26, 0.26, 0.06, 5), new MeshLambertMaterial({ color: "rgb(250,140,90)", flatShading: true }));
+  star.position.y = 0.04;
+  return star;
+}
+
+function bush() {
+  const group = new Group();
+  [[0, 0.28], [0.3, 0.2], [-0.26, 0.22]].forEach(([x, radius]) => {
+    const leaf = new Mesh(new IcosahedronGeometry(radius, 0), new MeshLambertMaterial({ color: "rgb(70,170,92)", flatShading: true }));
+    leaf.position.set(x, radius * 0.7, 0);
+    group.add(leaf);
+  });
+  group.add(shade(0.55));
+  return group;
+}
+
+function rock(radius: number) {
+  const group = new Group();
+  const stone = new Mesh(new IcosahedronGeometry(radius, 0), new MeshLambertMaterial({ color: "rgb(150,156,164)", flatShading: true }));
+  stone.position.y = radius * 0.5;
+  stone.scale.y = 0.7;
+  group.add(stone, shade(radius * 1.3));
+  return group;
+}
+
+/** The water around the island, painted once: pale over the sand bank, two lines of foam, deep blue further out. */
+function lagoon(deep: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const pen = canvas.getContext("2d");
+  if (pen) {
+    const water = pen.createRadialGradient(256, 256, 256 * 0.3, 256, 256, 256);
+    water.addColorStop(0, "rgb(190,244,240)");
+    water.addColorStop(0.16, "rgb(96,214,220)");
+    water.addColorStop(0.5, "rgb(40,170,204)");
+    water.addColorStop(1, deep);
+    pen.fillStyle = water;
+    pen.fillRect(0, 0, 512, 512);
+    pen.strokeStyle = "rgba(255,255,255,.8)";
+    [[0.375, 5], [0.43, 2.5], [0.5, 1.5]].forEach(([radius, width]) => {
+      pen.lineWidth = width;
+      pen.beginPath();
+      pen.arc(256, 256, 256 * radius, 0, Math.PI * 2);
+      pen.stroke();
+    });
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }
 
 function crab() {
@@ -103,32 +205,52 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 1, 120);
-  scene.add(new HemisphereLight("rgb(234,248,255)", "rgb(230,200,138)", 1.5));
+  scene.add(new HemisphereLight("rgb(234,248,255)", "rgb(236,206,150)", 1.7));
   const sun = new DirectionalLight("rgb(255,244,214)", 1.6);
   sun.position.set(4, 8, 3);
   scene.add(sun);
 
-  // ---- the island: everything is sized for one square of 1, and `land` is scaled with the side of the beach ----
+  // ---- the island: `land` is a disc of radius 1, scaled with the side of the beach; the squares are 1 wide ----
+  const DEEP = "rgb(22,128,176)";
   const land = new Group();
-  const sea = new Mesh(new CircleGeometry(70, 40), lambert("rgb(42,167,201)"));
+  const sea = new Mesh(new CircleGeometry(90, 24), new MeshBasicMaterial({ color: DEEP }));
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = -0.5;
-  const foam = new Mesh(new CylinderGeometry(0.86, 0.9, 0.1, 40), new MeshBasicMaterial({ color: "rgb(214,244,251)", transparent: true, opacity: 0.7 }));
-  foam.position.y = -0.46;
-  const shore = new Mesh(new CylinderGeometry(0.8, 0.86, 0.5, 40), lambert("rgb(240,212,154)"));
+  const shallows = new Mesh(new CircleGeometry(3, 48), new MeshBasicMaterial({ map: lagoon(DEEP) }));
+  shallows.rotation.x = -Math.PI / 2;
+  shallows.position.y = -0.47;
+  const wet = new Mesh(new CylinderGeometry(1.04, 1.1, 0.3, 48), lambert("rgb(218,184,126)"));
+  wet.position.y = -0.33;
+  const shore = new Mesh(new CylinderGeometry(0.97, 1.04, 0.5, 48), lambert("rgb(246,222,170)"));
   shore.position.y = -0.25;
-  const shallows = new Mesh(new CylinderGeometry(1.25, 1.25, 0.02, 40), lambert("rgb(99,203,224)"));
-  shallows.position.y = -0.48;
-  land.add(shallows, foam, shore);
+  land.add(shallows, wet, shore);
   scene.add(sea, land);
-  const decor = new Group();
-  const palms = [palm(), palm(), palm()];
-  const rocks = [0.34, 0.24, 0.28].map((radius) => new Mesh(new IcosahedronGeometry(radius, 0), lambert("rgb(141,148,156)")));
-  decor.add(...palms, ...rocks);
-  scene.add(decor);
+  // Where the things on the sand stand, in half sides of the beach from its middle.
+  const props: { node: Object3D; x: number; z: number; turn: number }[] = [
+    { node: palm(), x: -1.08, z: -1.0, turn: 0.4 },
+    { node: palm(), x: 1.12, z: -0.92, turn: 2.6 },
+    { node: palm(), x: -1.12, z: 0.95, turn: 4.4 },
+    { node: umbrella(), x: 1.3, z: 0.1, turn: 0.5 },
+    { node: chest(), x: -1.32, z: -0.5, turn: 1.2 },
+    { node: bush(), x: -0.5, z: -1.32, turn: 0 },
+    { node: bush(), x: 0.75, z: -1.3, turn: 1 },
+    { node: bush(), x: 0.15, z: -1.3, turn: 2 },
+    { node: rock(0.42), x: 1.15, z: 0.98, turn: 0 },
+    { node: rock(0.28), x: 0.86, z: 1.2, turn: 1 },
+    { node: rock(0.34), x: -1.36, z: 0.38, turn: 2 },
+    { node: starfish(), x: 1.3, z: 0.62, turn: 0.3 },
+    { node: starfish(), x: -1.3, z: 0.7, turn: 1.1 },
+  ];
+  scene.add(...props.map(({ node }) => node));
+  // A wooden frame around the squares, and dark sand under them so the gaps read as grooves.
+  const beams = [0, 1, 2, 3].map(() => new Mesh(new BoxGeometry(1, 0.26, 0.3), lambert("rgb(168,116,66)")));
+  const tray = new Mesh(new PlaneGeometry(1, 1), lambert("rgb(150,112,62)"));
+  tray.rotation.x = -Math.PI / 2;
+  tray.position.y = 0.02;
+  scene.add(...beams, tray);
 
   // ---- squares, numbers, flags ----------------------------------------------------------------------------------
-  const tiles = new InstancedMesh(new BoxGeometry(0.94, TALL, 0.94), new MeshLambertMaterial(), MOST);
+  const tiles = new InstancedMesh(new CylinderGeometry(0.4 * Math.SQRT2, 0.47 * Math.SQRT2, TALL, 4).rotateY(Math.PI / 4), new MeshLambertMaterial({ flatShading: true }), MOST);
   tiles.frustumCulled = false;
   const faceCanvas = document.createElement("canvas");
   faceCanvas.width = faceCanvas.height = FACE_PIXELS;
@@ -181,7 +303,7 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // As close as shows the whole beach with its shore: the height decides on a wide screen, the width on a narrow one.
-    const reach = ((side || 8) * 0.5 + 1.6) / Math.tan((FOV * Math.PI) / 360);
+    const reach = ((side || 8) * 0.5 + 2.1) / Math.tan((FOV * Math.PI) / 360);
     const distance = Math.max(reach * 1.02, (reach / camera.aspect) * 1.08);
     camera.position.set(0, distance * 0.86, distance * 0.52);
     camera.lookAt(0, 0, 0.4);
@@ -269,15 +391,20 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     side = next.side;
     tiles.count = side * side;
     faces.scale.set(side, side, 1);
-    land.scale.set(side * 0.5 + 1.5, 1, side * 0.5 + 1.5);
-    const edge = side / 2 + 0.75;
-    palms[0].position.set(-edge, 0, -edge * 0.7);
-    palms[1].position.set(edge, 0, -edge * 0.55);
-    palms[2].position.set(-edge * 0.8, 0, edge * 0.8);
-    palms.forEach((tree, index) => (tree.rotation.y = index * 2.1));
-    rocks[0].position.set(edge, 0.1, edge * 0.6);
-    rocks[1].position.set(edge * 0.75, 0.05, edge * 0.85);
-    rocks[2].position.set(-edge, 0.08, edge * 0.1);
+    const sand = side * 0.72 + 2.4;
+    land.scale.set(sand, 1, sand);
+    const half = side / 2 + 0.2;
+    props.forEach(({ node, x, z, turn }) => {
+      node.position.x = x * (half + 0.9);
+      node.position.z = z * (half + 0.9);
+      node.rotation.y = turn;
+    });
+    beams.forEach((beam, index) => {
+      beam.scale.x = side + 0.7;
+      beam.rotation.y = index % 2 ? Math.PI / 2 : 0;
+      beam.position.set(index === 1 ? half : index === 3 ? -half : 0, 0.13, index === 0 ? half : index === 2 ? -half : 0);
+    });
+    tray.scale.set(side + 0.2, side + 0.2, 1);
     next.cells.forEach((value, cell) => {
       goal[cell] = value >= 0 ? 0 : 1;
       // Squares already dug (a reload in the middle of a beach) lie as they are; the others rise.
