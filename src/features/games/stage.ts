@@ -67,7 +67,8 @@ export class View {
   private readonly tint = new Color(1, 1, 1);
   private picture: Picture | null;
   /** Its own copy of the texture: a frame of a sheet or a repeated strip. */
-  private readonly own: Texture | null;
+  private own: Texture | null;
+  private frameNo = 0;
   private loop: { start: number; end: number; rate: number; at: number } | null = null;
   /** Which picture this was, in the order they were made. */
   private readonly order: number;
@@ -185,17 +186,24 @@ export class View {
     return this;
   }
 
-  /** Another picture of the same size in its place. */
+  /** Another picture of the same size in its place; a sheet keeps the frame it shows. */
   setTexture(picture: Picture) {
     if (picture === this.picture) return this;
     this.picture = picture;
-    this.mesh.material.map = picture.texture;
+    if (this.own) {
+      this.own.dispose();
+      this.own = picture.texture.clone();
+      this.own.needsUpdate = true;
+      this.setFrame(this.frameNo);
+    }
+    this.mesh.material.map = this.own ?? picture.texture;
     return this;
   }
 
   setFrame(index: number) {
     const { picture, own } = this;
     if (!picture?.frame || !own) return this;
+    this.frameNo = index;
     const columns = Math.round(picture.w / picture.frame.w);
     own.repeat.set(picture.frame.w / picture.w, picture.frame.h / picture.h);
     own.offset.set((index % columns) * own.repeat.x, 1 - (Math.floor(index / columns) + 1) * own.repeat.y);
@@ -614,8 +622,8 @@ export class Stage {
     );
   }
 
-  /** A picture painted here instead of fetched. */
-  paint(key: string, width: number, height: number, draw: (context: CanvasRenderingContext2D) => void) {
+  /** A picture painted here instead of fetched; `frame` cuts it into the frames of a sheet. */
+  paint(key: string, width: number, height: number, draw: (context: CanvasRenderingContext2D) => void, frame?: { w: number; h: number }) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -625,7 +633,11 @@ export class Stage {
     texture.premultiplyAlpha = true;
     texture.generateMipmaps = false;
     texture.minFilter = LinearFilter;
-    this.pictures.set(key, { texture, w: width, h: height });
+    this.pictures.set(key, { texture, w: width, h: height, frame });
+  }
+
+  has(key: string) {
+    return this.pictures.has(key);
   }
 
   picture(key: string): Picture {
