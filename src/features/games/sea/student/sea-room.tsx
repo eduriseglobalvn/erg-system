@@ -14,7 +14,7 @@ import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 /** A shell asked for twice, or after the last one was fired for the player: nothing the player needs to read. */
-const QUIET = ["NO_SHELL", "BAD_CELL"];
+const QUIET = ["NO_SHELL", "BAD_CELL", "BAD_TARGET", "NOT_PLACING", "ROOM_PAUSED"];
 
 /** Hải Chiến Tri Thức of one student, from the waiting room to the result. Loaded only for this game: the sea brings three.js. */
 export default function SeaRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {

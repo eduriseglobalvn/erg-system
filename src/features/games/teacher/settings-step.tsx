@@ -134,7 +134,7 @@ export function SettingsStep({ game, settings, classes, source, problem, failure
           {game === "CLIMB" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đôi, đội), màn đầu tiên và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "SWING" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đội) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "TOWN" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, theo bàn) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
-          {game === "SEA" && <Alert severity="info" variant="outlined">Máy ghép cặp 1-1 ở phòng chờ (lớp lẻ có một nhóm 3), thầy cô đổi cặp và thời lượng được trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
+          {game === "SEA" && <Alert severity="info" variant="outlined">Ở phòng chờ, thầy cô chọn mỗi phòng 2, 3, 4 hay 5 bạn, đổi chỗ các bạn và thời lượng trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
           {game === "HACK" && <Alert severity="info" variant="outlined">Chơi cá nhân hay chia đội (4, 5, 6 bạn) chọn ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {SWITCHES.map((row) => (
             <Box key={row.key} sx={{ display: "flex", alignItems: "center", gap: 2 }}>

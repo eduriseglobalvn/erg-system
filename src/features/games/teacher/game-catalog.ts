@@ -52,9 +52,9 @@ export const GAMES: Record<GameType, CatalogGame> = {
     name: SEA_NAME,
     logo: seaLogo,
     stage: `url("${seaBackdrop}") 50% 50% / cover`,
-    blurb: "Mỗi bạn giấu một đội tàu trên lưới ô. Trả lời đúng để có đạn, gọi ô bắn vào biển đối thủ và hạ cả đội tàu.",
-    facts: [["Cách chơi", "Đấu đôi 1-1, theo lượt"], ["Kỹ năng", "Trả lời và suy đoán"], ["Thời lượng hợp lý", "8-15 phút"], ["Mặt biển", "3D, có bản 2D cho máy yếu"]],
-    note: "Bước sau: chọn lớp và thời lượng. Máy tự ghép cặp ở phòng chờ. Trò này chơi trên máy tính.",
+    blurb: "Mỗi bạn tự xếp và giấu một đội tàu trên biển của mình. Trả lời đúng để có đạn, gọi ô bắn vào biển đối thủ và hạ cả đội tàu.",
+    facts: [["Cách chơi", "Phòng 2-5 bạn, mạnh ai nấy bắn"], ["Kỹ năng", "Trả lời và suy đoán"], ["Thời lượng hợp lý", "8-15 phút"], ["Mặt biển", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi phòng chọn ở phòng chờ. Trò này chơi trên máy tính.",
   },
   HACK: {
     name: HACK_GAME_DISPLAY_NAME,

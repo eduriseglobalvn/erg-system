@@ -5,9 +5,10 @@ import Typography from "@mui/material/Typography";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, type RoomViewState } from "@/features/games/room-state";
-import { FLEET_SHIPS, secondsLeft, shipsAfloat, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { FLEET_SHIPS, mineBoard, secondsLeft, shipsAfloat, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { PetFace } from "@/features/games/sea/student/sea-pets";
+import { SeaRivals } from "@/features/games/sea/student/sea-rivals";
 import { SEA_NAME } from "@/features/games/sea/ui/sea-copy";
-import { glassLine } from "@/features/games/teacher/host/host-styles";
 import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { useNow } from "@/features/games/use-now";
 
@@ -31,17 +32,18 @@ export function PhaseSeconds({ state, deadline }: { state: RoomViewState; deadli
 }
 
 /** What the player should do, or wait for, right now. */
-export function taskOf(view: SeaView): string {
-  const rival = view.target.name || "máy";
+export function taskOf(view: SeaView, target: SeaRival): string {
+  const others = view.rivals.length > 1 ? "các bạn khác" : target.name || "máy";
+  if (view.phase === "PLACE") return view.ready ? "Đội tàu đã sẵn sàng" : "Xếp đội tàu của bạn";
   if (view.phase === "ASK") {
     if (view.right === null) return "Trả lời câu hỏi để nạp đạn";
-    return view.right ? `Đúng rồi, có ${view.shells} quả đạn! Chờ ${rival} trả lời…` : `Sai rồi, lượt này không có đạn. Chờ ${rival} trả lời…`;
+    return view.right ? `Đúng rồi, có ${view.shells} quả đạn! Chờ ${others} trả lời…` : `Sai rồi, lượt này không có đạn. Chờ ${others} trả lời…`;
   }
   if (view.phase === "FIRE") {
-    if (view.shells > 0) return `Khai hoả! Chọn ô trên biển của ${rival}`;
+    if (view.shells > 0) return view.rivals.length > 1 ? `Khai hoả! Đang ngắm biển của ${target.name}` : `Khai hoả! Chọn ô trên biển của ${others}`;
     return view.right ? "Hết đạn. Chờ các bạn khác bắn xong…" : "Đối thủ đang bắn, giữ vững nhé!";
   }
-  return view.phase === "SHOW" ? "Chuẩn bị lượt mới…" : "Đang xếp đội tàu…";
+  return view.phase === "SHOW" ? "Chuẩn bị lượt mới…" : "Đang ra khơi…";
 }
 
 function Shells({ count }: { count: number }) {
@@ -52,44 +54,51 @@ function Shells({ count }: { count: number }) {
   );
 }
 
-type SeaHudProps = { state: RoomViewState; view: SeaView; flat: boolean; /** One line about what just landed. */ note: string | null };
+type SeaHudProps = { state: RoomViewState; view: SeaView; target: SeaRival; flat: boolean; /** One line about what just landed. */ note: string | null; onChoose: (id: string) => void };
 
-export function SeaHud({ state, view, flat, note }: SeaHudProps) {
-  const afloat = shipsAfloat(view.mine);
+export function SeaHud({ state, view, target, flat, note, onChoose }: SeaHudProps) {
+  const afloat = shipsAfloat(mineBoard(view));
   const armed = view.phase === "FIRE" && view.shells > 0;
+  const many = view.rivals.length > 1;
   return (
     <>
-      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1.25, minWidth: 190 }}>
-        <Typography variant="caption" component="p">{SEA_NAME}{flat ? " · bản 2D" : ""} · lượt {view.turn}</Typography>
+      <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1, minWidth: 190 }}>
+        <Typography variant="caption" component="p">{SEA_NAME}{flat ? " · bản 2D" : ""}{view.turn > 0 ? ` · lượt ${view.turn}` : ""}</Typography>
         <Typography variant="h4" component="p" aria-label={`${view.score} điểm`} sx={{ fontVariantNumeric: "tabular-nums" }}>{view.score} điểm</Typography>
-        <Typography variant="caption" component="p">Chuỗi đúng {view.streak}{view.streak >= 2 ? " · đúng tiếp được 3 quả đạn" : ""}</Typography>
+        <Typography variant="caption" component="p">{many ? `Phòng ${view.rivals.length + 1} người · mạnh ai nấy bắn` : `Chuỗi đúng ${view.streak}${view.streak >= 2 ? " · đúng tiếp được 3 quả đạn" : ""}`}</Typography>
       </Box>
       <Box sx={{ ...gamePanelSx, position: "absolute", right: GAME_EXIT_ROOM, top: 16, px: 2, py: 1, textAlign: "right" }}>
         <Clock state={state} />
         {state.leaderboard?.me && <Typography variant="caption" component="p">Hạng {state.leaderboard.me.rank} của lớp</Typography>}
       </Box>
 
-      <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 1.5, px: 2.5, py: 0.75, maxWidth: "min(56vw, 820px)", ...(armed && { borderColor: GOLD }) }}>
-        {taskOf(view)}
+      <Typography role="status" variant="subtitle1" component="p" sx={{ ...gamePanelSx, position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 1.5, px: 2.5, py: 0.75, maxWidth: "min(50vw, 820px)", ...(armed && { borderColor: GOLD }) }}>
+        {taskOf(view, target)}
         {view.phase !== "" && <PhaseSeconds state={state} deadline={view.deadline} />}
       </Typography>
 
-      <Box component="section" aria-label="Tình hình hai đội tàu" sx={{ ...gamePanelSx, position: "absolute", left: 16, bottom: 16, px: 1.75, py: 1, minWidth: 230 }}>
-        <Typography variant="body2" component="p">Tàu của bạn còn nổi: <b>{afloat}/{FLEET_SHIPS}</b></Typography>
-        <Typography variant="body2" component="p" sx={{ borderTop: glassLine, mt: 0.5, pt: 0.5 }}>Tàu {view.target.name || "máy"} đã chìm: <b>{view.target.sunk.length}/{FLEET_SHIPS}</b>{view.target.online ? "" : " · đang vắng"}</Typography>
-        {view.hunter && view.hunter !== view.target.name && <Typography variant="caption" component="p">Người bắn bạn: {view.hunter}</Typography>}
-      </Box>
-
-      <Box sx={{ position: "absolute", left: "50%", bottom: 16, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 0.75, maxWidth: "min(52vw, 760px)" }}>
-        {armed && (
-          <Box sx={{ ...gamePanelSx, display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 0.75 }}>
-            <Shells count={view.shells} />
-            <Typography variant="body2" component="span">Bấm vào ô để bắn · phím mũi tên chọn ô, Enter bắn</Typography>
+      {view.phase !== "PLACE" && (
+        <Box sx={{ position: "absolute", left: 16, right: 16, bottom: 14, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 1.5 }}>
+          <Box component="section" aria-label="Đội tàu của bạn" sx={{ ...gamePanelSx, flex: "none", display: "flex", alignItems: "center", gap: 1, p: 1, pr: 1.75 }}>
+            <PetFace look={view.pet} size={54} />
+            <Box>
+              <Typography variant="body2" component="p">Tàu còn nổi <b>{afloat}/{FLEET_SHIPS}</b></Typography>
+              <Typography variant="caption" component="p">Chuỗi đúng {view.streak}</Typography>
+            </Box>
           </Box>
-        )}
-        {/* Read out by screen readers each time shells land. */}
-        <Typography role="status" aria-live="polite" variant="subtitle1" component="p" sx={{ ...gamePanelSx, px: 2.5, py: 0.5, textAlign: "center", visibility: note ? "visible" : "hidden" }}>{note ?? "…"}</Typography>
-      </Box>
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 0.75 }}>
+            {armed && (
+              <Box sx={{ ...gamePanelSx, display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 0.5 }}>
+                <Shells count={view.shells} />
+                <Typography variant="body2" component="span">{many ? `Bấm ô để bắn · phím 1-${view.rivals.length} hoặc thẻ bên phải để đổi đối thủ` : "Bấm vào ô để bắn · phím mũi tên chọn ô, Enter bắn"}</Typography>
+              </Box>
+            )}
+            {/* Read out by screen readers each time shells land. */}
+            <Typography role="status" aria-live="polite" variant={many ? "body2" : "subtitle1"} component="p" sx={{ ...gamePanelSx, px: 2, py: 0.5, textAlign: "center", visibility: note ? "visible" : "hidden" }}>{note ?? "…"}</Typography>
+          </Box>
+          <SeaRivals view={view} target={target} onChoose={onChoose} />
+        </Box>
+      )}
     </>
   );
 }

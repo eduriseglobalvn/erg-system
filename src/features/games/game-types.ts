@@ -243,7 +243,9 @@ export type ClientMessage =
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
-  | { type: "sea.fire"; data: { cell: number } }
+  | { type: "sea.fire"; data: { target: string; cell: number } }
+  | { type: "sea.place"; data: { ships: { cell: number; across: boolean }[]; ready: boolean } }
+  | { type: "sea.pet"; data: { look: string } }
   | { type: "team"; data: unknown }
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }

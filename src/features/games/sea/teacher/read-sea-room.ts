@@ -6,7 +6,7 @@ import { FLEET_SHIPS } from "@/features/games/sea/engine/sea-view";
 import { SEA_MODE } from "@/features/games/sea/ui/sea-copy";
 import type { HostCopy, HostRoom } from "@/features/games/teacher/host/host-room";
 
-/** A pair of the room are rivals, so only the words change; the server's "lives" of a player are their ships afloat. */
+/** The players of a group are rivals, so only the words change; the server's "lives" of a player are their ships afloat. */
 export const SEA_HOST_COPY: HostCopy = {
   unit: "điểm",
   top: "điểm cao nhất",
@@ -14,11 +14,12 @@ export const SEA_HOST_COPY: HostCopy = {
   best: "Điểm xếp hạng",
   lives: { label: "Tàu còn nổi", of: FLEET_SHIPS },
   playing: "Đang chiến đấu",
-  modes: { SOLO: { name: SEA_MODE.name, group: "" }, ROPE: { name: SEA_MODE.name, group: SEA_MODE.group } },
+  modes: { SOLO: { name: SEA_MODE.name, group: "" }, ROPE: { name: SEA_MODE.name, group: SEA_MODE.group }, TEAM: { name: SEA_MODE.name, group: SEA_MODE.group } },
 };
 
-/** Always in pairs (ROPE on the shared screens): the game has no other mode. */
+/** On the shared screens pairs are ROPE and bigger groups TEAM; the game itself has one mode. */
 export function readSeaRoom(state: RoomViewState, summary: RoomSummary | undefined): HostRoom {
   const { map: _map, ...room } = readClimbRoom(state, summary);
-  return { ...room, mode: "ROPE", copy: SEA_HOST_COPY };
+  const size = state.settings?.groupSize || 2;
+  return { ...room, mode: size === 2 ? "ROPE" : "TEAM", teamSize: size, copy: SEA_HOST_COPY };
 }

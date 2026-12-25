@@ -5,16 +5,16 @@ import logoUrl from "@/features/games/assets/logos/sea.svg";
 import backdropUrl from "@/features/games/sea/assets/backdrop.svg";
 import { SeaAvatar } from "@/features/games/sea/teacher/sea-avatar";
 import { SeaField } from "@/features/games/sea/teacher/sea-field";
-import { SeaSettingsForm } from "@/features/games/sea/teacher/sea-settings";
+import { SeaSettingsForm, type SeaSettings } from "@/features/games/sea/teacher/sea-settings";
 import { SEA_NAME } from "@/features/games/sea/ui/sea-copy";
 import { HostEnded } from "@/features/games/teacher/host/host-ended";
 import { HostLive } from "@/features/games/teacher/host/host-live";
 import { HostLobby } from "@/features/games/teacher/host/host-lobby";
-import { rankClimbers, type HostRoom } from "@/features/games/teacher/host/host-room";
+import { groupWord, rankClimbers, type HostRoom } from "@/features/games/teacher/host/host-room";
 import type { HostGame } from "@/features/games/teacher/host/host-ui";
 import { ClimberDialog } from "@/features/games/teacher/host/player-dialog";
 
-const GAME: HostGame = { name: SEA_NAME, logo: logoUrl, backdrop: backdropUrl, fieldName: "Các cặp đấu", Avatar: SeaAvatar };
+const GAME: HostGame = { name: SEA_NAME, logo: logoUrl, backdrop: backdropUrl, fieldName: "Các trận đấu", Avatar: SeaAvatar };
 
 type SeaHostViewProps = {
   room: HostRoom;
@@ -23,7 +23,7 @@ type SeaHostViewProps = {
   timeUp: boolean;
   getRemainingMs: () => number;
   getCountdownMs: () => number;
-  onMinutes: (minutes: number) => void;
+  onSettings: (settings: SeaSettings) => void;
   onShuffle: () => void;
   onMove: (playerId: string, group: number) => void;
   onStart: () => void;
@@ -44,17 +44,17 @@ export function SeaHostView({ room, joinUrl, timeUp, getRemainingMs, getCountdow
   const index = ranked.findIndex(({ id }) => id === picked);
   const inLobby = room.phase === "LOBBY";
   const over = room.phase === "ENDED" || room.phase === "CANCELLED";
-  // The two of a pair are rivals: once the match runs, the class is ranked player by player.
+  // The players of a group are rivals: once the match runs, the class is ranked player by player.
   const ranking: HostRoom = { ...room, mode: "SOLO" };
 
   return (
     <>
       {inLobby ? (
-        <HostLobby game={GAME} room={room} joinUrl={joinUrl} settings={<SeaSettingsForm minutes={room.minutes} onChange={actions.onMinutes} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
+        <HostLobby game={GAME} room={room} joinUrl={joinUrl} settings={<SeaSettingsForm size={room.teamSize} minutes={room.minutes} onChange={actions.onSettings} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
       ) : over ? (
         <HostEnded game={GAME} room={ranking} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
       ) : (
-        <HostLive game={GAME} field={<SeaField players={room.climbers} onPick={setPicked} />} room={ranking} getRemainingMs={getRemainingMs} getCountdownMs={getCountdownMs} onAddMinutes={actions.onAddMinutes} onPause={actions.onPause} onResume={actions.onResume} onEnd={() => setConfirming(true)} onPick={setPicked} />
+        <HostLive game={GAME} field={<SeaField word={groupWord(room)} players={room.climbers} onPick={setPicked} />} room={ranking} getRemainingMs={getRemainingMs} getCountdownMs={getCountdownMs} onAddMinutes={actions.onAddMinutes} onPause={actions.onPause} onResume={actions.onResume} onEnd={() => setConfirming(true)} onPick={setPicked} />
       )}
       {index >= 0 && !over && <ClimberDialog Avatar={SeaAvatar} climber={ranked[index]} rank={index + 1} mode="SOLO" copy={room.copy} onClose={() => setPicked(null)} />}
       <ErgConfirmDialog

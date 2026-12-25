@@ -7,8 +7,13 @@ export const SEA_NAME = "Hải Chiến Tri Thức";
 export type SeaRound = "SHOT";
 export const SEA_ROUND_COPY: RoundCopy<SeaRound> = { SHOT: { title: "Nạp đạn", hint: "Trả lời đúng để có đạn bắn lượt này" } };
 
-/** The server's games/SEA.json has this one mode; groups are pairs, with one ring of three in an odd class. */
-export const SEA_MODE = { id: "DUEL", name: "Đấu đôi 1-1", group: "Cặp", hint: "Máy ghép cặp ngẫu nhiên: mỗi bạn giấu một đội tàu và bắn vào biển của bạn kia. Lớp lẻ thì có một nhóm 3 bạn bắn vòng tròn." };
+/** The server's games/SEA.json has this one mode, for groups of these sizes. */
+export const SEA_MODE = { id: "BATTLE", name: "Mạnh ai nấy bắn", group: "Phòng" };
+export const SEA_SIZES = [2, 3, 4, 5] as const;
+export const sizeHint = (size: number) =>
+  size === 2
+    ? "Hai bạn đấu với nhau. Lớp lẻ thì có một phòng 3 bạn, máy báo rõ cho các bạn đó và ai cũng bắn được cả hai bạn kia."
+    : `${size} bạn chung một phòng, không chia đội: tới lượt thì bắn ai cũng được. Biển rộng hơn để đủ chỗ. Lớp không chia hết thì có phòng nhiều hoặc ít hơn 1 bạn.`;
 
 export const SEA_SCORE = { mine: "Bạn ghi được", unit: "điểm", top: "điểm cao nhất" };
 
