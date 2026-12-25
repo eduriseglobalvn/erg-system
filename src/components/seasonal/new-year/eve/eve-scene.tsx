@@ -92,9 +92,11 @@ export function EveScene({ zero, eve, onDone, now = Date.now }: Props) {
         </Button>
       </div>
       <div className="eve-ctrl">
-        <Button aria-pressed={soundOn} disableFocusRipple onClick={toggleSound} variant="outlined">
-          {soundOn ? "Tắt tiếng" : "Bật tiếng"}
-        </Button>
+        {still ? null : (
+          <Button aria-pressed={soundOn} disableFocusRipple onClick={toggleSound} variant="outlined">
+            {soundOn ? "Tắt tiếng" : "Bật tiếng"}
+          </Button>
+        )}
         <Button disableFocusRipple onClick={finish} variant="outlined">
           Bỏ qua
         </Button>

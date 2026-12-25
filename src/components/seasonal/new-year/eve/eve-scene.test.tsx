@@ -130,3 +130,11 @@ it("tells a screen reader the seconds really left", async () => {
   await step(1000);
   expect(document.querySelector(".eve-live")?.textContent).toBe("Giao thừa còn 4 giây");
 });
+
+it("offers no sound button under reduced motion, where it would do nothing", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  open();
+  expect(screen.queryByRole("button", { name: "Bật tiếng" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Bỏ qua" })).toBeTruthy();
+  vi.unstubAllGlobals();
+});
