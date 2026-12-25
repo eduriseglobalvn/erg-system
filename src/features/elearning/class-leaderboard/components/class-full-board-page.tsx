@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
-import { formatViNumber } from "@/domain/student-tier/tiers";
+import { entryRankText } from "@/features/elearning/student-tier/tier-format";
 import {
   classLeaderboardKeys,
   loadStudentClassLeaderboard,
@@ -31,7 +31,7 @@ export type ClassFullBoardPageProps = {
   onBack?: () => void;
 };
 
-/** "Bảng xếp hạng cả lớp" (design H14 / H14m): the whole class by XP of the term (XP counts per season only), with search and paging. */
+/** "Bảng xếp hạng cả lớp" (design H14 / H14m): the whole class by rank, with search and paging. */
 export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1", onBack }: ClassFullBoardPageProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
   const pageSize = phone ? 14 : 16;
@@ -46,7 +46,9 @@ export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1",
   const matched = query.trim() ? all.filter((e) => strip(e.studentName ?? "").includes(strip(query.trim()))) : all;
   const shown = matched.slice(0, pages * pageSize);
   const total = Math.max(board.data?.me?.size ?? 0, matched.length);
-  const top = all.reduce((max, e) => Math.max(max, e.xp), 0);
+  const viewer = all.find((e) => e.isViewer);
+  const mine = viewer ? entryRankText(viewer) : "";
+  const top = all.reduce((max, e) => Math.max(max, e.standing), 0);
   const searchField = (
     <TextField
       hiddenLabel
@@ -69,21 +71,21 @@ export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1",
       <ErgButton variant="text" onClick={onBack} sx={{ display: { xs: "none", md: "inline-flex" }, justifySelf: "start", minWidth: 0, p: 0 }}>← Thi đua lớp</ErgButton>
       <TierHeader
         title={phone ? `Cả lớp ${className}` : `Bảng xếp hạng cả lớp ${className}`}
-        subtitle={phone ? `${seasonLabel} · ${total} bạn` : `${seasonLabel} · xếp theo XP kiếm được trong kỳ`}
+        subtitle={phone ? `${seasonLabel} · ${total} bạn` : `${seasonLabel} · xếp theo bậc rank`}
         onBack={phone ? onBack : undefined}
         actions={phone ? <ErgIconButton label="Tìm bạn" onClick={() => setSearchOpen((open) => !open)} sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", height: t.size.controlLg, width: t.size.controlLg }}><SearchRoundedIcon /></ErgIconButton> : undefined}
       />
       {phone && searchOpen ? searchField : null}
       {me ? (
         <Box data-design="H14.mine" sx={{ ...cardSx, alignItems: "center", boxShadow: t.shadow.float, display: { xs: "none", md: "flex" }, flexWrap: "wrap", gap: 2, py: 1.25 }}>
-          <Typography variant="subtitle2" sx={{ flex: 1, minWidth: 0 }}>{[me.rank ? `Bạn hạng ${me.rank} / ${me.size}` : "", `${formatViNumber(me.xp)} XP`].filter(Boolean).join(" · ")}</Typography>
+          <Typography variant="subtitle2" sx={{ flex: 1, minWidth: 0 }}>{[me.rank ? `Bạn hạng ${me.rank} / ${me.size}` : "", mine].filter(Boolean).join(" · ")}</Typography>
           {searchField}
           <ErgButton variant="outlined" startIcon={<MyLocationRoundedIcon />} onClick={goToMe}>Tới chỗ của tôi</ErgButton>
         </Box>
       ) : null}
       {me ? (
         <Box data-design="H14m.pinned" sx={{ ...cardSx, alignItems: "center", bottom: ergMobileDockAnchor(8), boxShadow: t.shadow.float, display: { xs: "flex", md: "none" }, gap: 1.5, left: 12, p: 1.25, position: "fixed", right: 12, zIndex: (theme) => theme.zIndex.appBar }}>
-          <Typography noWrap variant="subtitle2" sx={{ flex: 1, minWidth: 0 }}>{[me.rank ? `Hạng ${me.rank}` : "", `${formatViNumber(me.xp)} XP`].filter(Boolean).join(" · ")}</Typography>
+          <Typography noWrap variant="subtitle2" sx={{ flex: 1, minWidth: 0 }}>{[me.rank ? `Hạng ${me.rank}` : "", mine].filter(Boolean).join(" · ")}</Typography>
           <ErgButton size="small" variant="outlined" onClick={goToMe}>Tới chỗ tôi</ErgButton>
         </Box>
       ) : null}
@@ -92,7 +94,7 @@ export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1",
       ) : (
         <Box sx={{ ...cardSx, overflow: "hidden", p: 0 }}>
           <Box aria-hidden sx={{ color: "text.secondary", display: { xs: "none", md: "grid" }, gap: 1.5, gridTemplateColumns: COLUMNS, px: 2, py: 1.25, typography: "caption" }}>
-            <span>Hạng</span><span /><span>Học sinh</span><span>Bài nộp</span><span>Chuỗi ngày</span><span>XP so với hạng 1</span><span style={{ textAlign: "right" }}>XP</span>
+            <span>Hạng</span><span /><span>Học sinh</span><span>Bài nộp</span><span>Chuỗi ngày</span><span>XP so với hạng 1</span><span style={{ textAlign: "right" }}>Rank</span>
           </Box>
           {shown.map((e) => (
             <Fragment key={e.studentId}>
@@ -108,7 +110,7 @@ export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1",
       )}
       {phone && shown.length < total ? <ErgButton fullWidth variant="outlined" onClick={() => setPages((p) => p + 1)}>{`Xem tiếp ${total - shown.length} bạn`}</ErgButton> : null}
       <Typography variant="caption" sx={{ color: "text.secondary", display: { xs: "none", md: "block" } }}>
-        Xếp theo XP kiếm được trong kỳ, như bảng thi đua lớp. Bậc rank xem ở trang Rank. Bạn bật “Ẩn tên” hiện là “Bạn ẩn tên” và không hiện khung viền.
+        Xếp theo bậc rank rồi tới XP trong cấp, như bảng thi đua lớp. Bạn bật “Ẩn tên” hiện là “Bạn ẩn tên” và không hiện khung viền.
       </Typography>
     </Box>
   );

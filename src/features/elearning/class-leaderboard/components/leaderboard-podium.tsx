@@ -11,7 +11,7 @@ import { alpha, useTheme } from "@mui/material/styles";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
 import { formatViNumber } from "@/domain/student-tier/tiers";
-import { emblemOf } from "@/features/elearning/student-tier/tier-format";
+import { emblemOf, rankNameOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { medalColor } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
@@ -42,13 +42,13 @@ function Note({ entry, next }: { entry: ClassLeaderboardEntry; next?: ClassLeade
   if (entry.rank === 2 && (entry.xpToday ?? 0) > 0) {
     return <Box component="span" sx={{ ...pill, bgcolor: t.statusTint.success.bg, color: t.statusTint.success.color, gap: 0.25 }}><ArrowUpwardRoundedIcon sx={{ fontSize: t.size.iconSm }} />{`+${formatViNumber(entry.xpToday ?? 0)} hôm nay`}</Box>;
   }
-  if (entry.rank === 3 && next && entry.xp - next.xp < NEAR_XP) {
+  if (entry.rank === 3 && next && entry.standing - next.standing < NEAR_XP) {
     return <Box component="span" sx={{ ...pill, bgcolor: t.statusTint.warning.bg, color: t.statusTint.warning.color }}>Sắp bị vượt</Box>;
   }
   return null;
 }
 
-/** Gold, silver and bronze for the top three ranked students on a 3D podium (design H08 / H03b); the phone drops XP suffix, chips and badge names. */
+/** Gold, silver and bronze for the top three ranked students on a 3D podium (design H08 / H03b); rank and XP in the division under the name, the phone drops chips and badge names. */
 export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderboardEntry[] }) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
   const top = entries.filter((entry) => entry.rank != null && entry.rank <= 3).slice(0, 3);
@@ -63,6 +63,7 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
         const name = entry.studentName || "Học sinh";
         const emblem = emblemOf(entry.tierKey, entry.challenger, entry.grandmaster);
         const frame = emblemOf(entry.frameKey, entry.challenger, entry.grandmaster);
+        const rankName = rankNameOf(entry);
         const size = phone ? avatar.xs : avatar.md;
         const first = entry.rank === 1;
         const look = t.podium.ranks[(entry.rank ?? 1) - 1];
@@ -78,7 +79,8 @@ export function LeaderboardPodium({ entries }: { entries: readonly ClassLeaderbo
             </ErgRankRing>
             {emblem ? <Box sx={{ mt: phone ? 0.5 : 0.75 }}><ErgRankEmblem tier={emblem} size={phone ? 20 : 28} /></Box> : null}
             <Typography noWrap variant={phone ? "subtitle2" : first ? "h5" : "h6"} sx={{ color: entry.isViewer ? "primary.main" : "text.primary", maxWidth: "100%", mt: phone ? 0.75 : 1.25 }}>{name}</Typography>
-            <Typography component="p" variant={phone ? "h5" : first ? "h1" : "h2"} sx={{ fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>{formatViNumber(entry.xp)}{phone ? null : <Typography component="span" variant="caption" sx={{ color: "text.secondary", ml: 0.25 }}>XP</Typography>}</Typography>
+            {rankName ? <Typography noWrap component="p" variant={phone ? "subtitle1" : first ? "h2" : "h3"} sx={{ lineHeight: 1.3, maxWidth: "100%" }}>{rankName}</Typography> : null}
+            <Typography component="p" variant={phone ? "caption" : "body2"} sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>{`${formatViNumber(rankName ? entry.lp ?? 0 : entry.xp)} XP`}</Typography>
             {phone ? null : <Note entry={entry} next={fourth} />}
             <Box sx={{ mt: phone ? 1 : 1.5, width: "100%" }}>
               <Box aria-hidden sx={{ background: look.lid, borderRadius: "6px 6px 0 0", height: phone ? 20 : 30, mb: "-1px", mx: phone ? 0.5 : 0.75, transform: `perspective(${phone ? 260 : 380}px) rotateX(52deg)`, transformOrigin: "bottom" }} />

@@ -42,7 +42,7 @@ export const dashboard = {
 
 const row = (rank: number, studentName: string, xp: number, streakDays: number, extra: object = {}) => ({
   rank, studentId: `s-${rank}`, studentName, xp, streakDays, rankChange: 0, isViewer: false, rankDelta: 0,
-  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: "dong", hidden: false, ...extra,
+  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: "dong", hidden: false, lp: Math.max(0, xp - 100), standing: xp, ...extra,
 });
 
 // Week board: top rows copied from H08 / H03b (gen-mobile.js); ranks 11-32 are filler (the canvas shows "Hiện 10 / 32").
