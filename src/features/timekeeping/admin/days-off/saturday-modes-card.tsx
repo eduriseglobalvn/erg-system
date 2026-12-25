@@ -10,7 +10,7 @@ import { useSaturdayModes, useSetSaturdayMode } from "../../api/timekeeping-conf
 import type { SaturdayMode } from "../../api/timekeeping-types";
 import { requestErrorText } from "../../components/requests/request-model";
 import { segmentedSx } from "./days-off-fields";
-import { SATURDAY_MODE_OPTIONS, dayMonth, saturdaysOf } from "./days-off-model";
+import { NOT_WORKING, SATURDAY_MODE_OPTIONS, dayMonth, saturdayHours, saturdaysOf } from "./days-off-model";
 
 type Props = {
   month: string;
@@ -30,7 +30,7 @@ const meta = { color: ergEnterpriseTokens.color.textMuted, fontWeight: "fontWeig
 export function SaturdayModesCard({ compact = false, footer, hasHolidays, holidayNames, month }: Props) {
   const modes = useSaturdayModes(month);
   const setMode = useSetSaturdayMode();
-  const byDate = new Map((modes.data ?? []).map((item) => [item.date ?? "", item.mode]));
+  const byDate = new Map((modes.data ?? []).map((item) => [item.date ?? "", item]));
   const pending = setMode.isPending ? setMode.variables : undefined;
   const saturdays = saturdaysOf(month);
   const change = (date: string, mode: SaturdayMode) => setMode.mutate({ date, mode }, { onError: (error) => toast.error(requestErrorText(error)) });
@@ -43,12 +43,18 @@ export function SaturdayModesCard({ compact = false, footer, hasHolidays, holida
       </Box>
       {saturdays.map((date) => {
         const holiday = holidayNames.get(date);
-        const value = pending?.date === date ? pending.mode : (byDate.get(date) ?? "OFFICE");
+        const saturday = byDate.get(date);
+        const value = pending?.date === date ? pending.mode : saturday?.mode;
         return (
           <Box key={date} sx={{ alignItems: "center", display: "flex", gap: compact ? 1 : 1.25 }}>
-            <Typography component="span" sx={{ fontSize: "0.8125rem", width: compact ? 40 : 44 }} variant="subtitle2">{dayMonth(date)}</Typography>
+            <Box sx={{ width: compact ? 68 : 76 }}>
+              <Typography component="div" sx={{ fontSize: "0.8125rem" }} variant="subtitle2">{dayMonth(date)}</Typography>
+              {saturday?.working && !holiday ? <Typography component="div" sx={meta} variant="caption">{saturdayHours(saturday)}</Typography> : null}
+            </Box>
             {holiday ? (
               <Typography color="text.secondary" sx={{ flex: 1 }} variant="body2">{holiday}</Typography>
+            ) : !saturday?.working ? (
+              <Typography color="text.secondary" sx={{ flex: 1 }} variant="body2">{saturday ? NOT_WORKING : "—"}</Typography>
             ) : (
               <ToggleButtonGroup
                 aria-label={`Chế độ thứ 7 ${dayMonth(date)}`}
@@ -70,7 +76,7 @@ export function SaturdayModesCard({ compact = false, footer, hasHolidays, holida
         );
       })}
       {modes.isError ? <Typography color="error" role="alert" variant="caption">Không tải được chế độ thứ 7.</Typography> : null}
-      {hasHolidays && !compact ? <Typography sx={meta} variant="caption">Mặc định «Đi làm» (lên công ty). WFH: được chấm công từ xa ngày đó, đủ giờ thì tính 1 công (X). Nghỉ (L): nghỉ có lương, bảng công ghi L, tính 1 công. Nghỉ (KL): nghỉ không lương, ghi KL, không tính công. Riêng từng người vẫn dùng đơn «Làm việc tại nhà».</Typography> : null}
+      {hasHolidays && !compact ? <Typography sx={meta} variant="caption">Giờ lấy theo ca đang áp dụng ngày thứ 7; thứ 7 không có ca thì không làm việc. WFH: chấm công từ xa ngày đó, công tính theo ca. Nghỉ (L): nghỉ có lương, bảng công ghi L, tính đủ công của ca. Nghỉ (KL): nghỉ không lương, ghi KL, không tính công. Riêng từng người vẫn dùng đơn «Làm việc tại nhà».</Typography> : null}
       {compact ? null : <Typography sx={meta} variant="caption">Tiết dạy thứ 7 ở trường không đổi theo lựa chọn này.</Typography>}
       {footer}
     </Box>

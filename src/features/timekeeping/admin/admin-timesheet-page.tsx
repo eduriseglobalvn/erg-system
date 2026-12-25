@@ -15,7 +15,7 @@ import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useAdminTimesheet, useAdminTimesheetAll, useTimekeepingSchools } from "../api/timekeeping-admin-query";
-import { dayMonth, monthLabel, shiftPeriod } from "../components/my-timesheet/timesheet-summary";
+import { dayMonth, monthLabel, shiftPeriod, unitsVi } from "../components/my-timesheet/timesheet-summary";
 import { periodOf } from "../components/punch/punch-format";
 import { exportTimesheet, exportTimesheetAll } from "./export-timesheet";
 import { PeriodLockAction } from "./period-lock-action";
@@ -83,7 +83,7 @@ export function AdminTimesheetPage() {
   const manySchools = mergedRows.filter((row) => (row.schools?.length ?? 0) > 1).length;
   const description = (all
     ? [`Kỳ ${periodRange(period)}`, "Tất cả cơ sở", merged.data ? `${mergedRows.length} nhân sự` : "", manySchools ? `${manySchools} người làm ở nhiều cơ sở` : ""]
-    : [`Kỳ ${periodRange(period)}`, `Công chuẩn ${data?.standardDays ?? "—"} ngày`, schoolName, data ? `${data.total ?? 0} nhân sự` : ""]).filter(Boolean).join(" · ");
+    : [`Kỳ ${periodRange(period)}`, `Công chuẩn ${data?.standardUnits === undefined ? "—" : unitsVi(data.standardUnits)} công`, schoolName, data ? `${data.total ?? 0} nhân sự` : ""]).filter(Boolean).join(" · ");
   const teamOptions = [{ label: "Tất cả tổ", value: "" }, ...teams.map((value) => ({ label: teamLabel(value), value }))];
 
   return (

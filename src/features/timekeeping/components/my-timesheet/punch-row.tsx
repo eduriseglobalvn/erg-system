@@ -6,14 +6,7 @@ import Typography from "@mui/material/Typography";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import type { DayPunchView } from "../../api/timekeeping-types";
 import { CardRow } from "../punch/punch-card";
-import { hhmm } from "../punch/punch-format";
-
-const METHOD_LABEL: Record<string, string> = {
-  GPS: "GPS",
-  GPS_FACE: "Khuôn mặt + GPS",
-  REMOTE: "Từ xa",
-  REMOTE_FACE: "Từ xa + khuôn mặt",
-};
+import { hhmm, methodLabel } from "../punch/punch-format";
 
 type PunchRowProps = { label: "Vào" | "Ra"; dayPunch?: DayPunchView; lateMinutes?: number; missing?: boolean; missingReason?: string };
 
@@ -22,7 +15,7 @@ export function PunchRow({ label, dayPunch, lateMinutes, missing, missingReason 
   const punch = dayPunch?.punch;
   const time = hhmm(punch?.serverTime);
   const details = punch
-    ? [punch.method ? (METHOD_LABEL[punch.method] ?? punch.method) : "", punch.siteName ?? "", punch.distanceM === undefined ? "" : `cách ${punch.distanceM} m`].filter(Boolean).join(" · ")
+    ? [methodLabel(punch.method), punch.siteName ?? "", punch.distanceM == null ? "" : `cách ${punch.distanceM} m`].filter(Boolean).join(" · ")
     : "";
   const Icon = label === "Vào" ? LoginIcon : LogoutIcon;
   const chip = !punch && missing

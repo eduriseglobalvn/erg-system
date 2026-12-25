@@ -14,8 +14,9 @@ import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useAdminToday, useTimekeepingSchools } from "../api/timekeeping-admin-query";
+import { useCompanySettings } from "../api/timekeeping-config-query";
 import type { ActionItem } from "../api/timekeeping-types";
-import { weekdayDateVi } from "../components/punch/punch-format";
+import { hhmm, weekdayDateVi } from "../components/punch/punch-format";
 import { ActionItemsCard } from "./action-items-card";
 import { BySiteCard } from "./by-site-card";
 import { exportTodayPunches } from "./export-timesheet";
@@ -37,6 +38,10 @@ export function AdminTodayPage() {
   const today = todayInput();
   const date = search.date && isIsoDate(search.date) ? search.date : today;
   const { data, isLoading, isError, refetch, dataUpdatedAt } = useAdminToday(schoolId, date);
+  // The dashboard carries no shift: today's company shift. Past days get no line (the API cannot say what applied), nor does a single school's manager (403).
+  const weekday = new Date(`${date}T00:00:00`).getDay() || 7;
+  const shifts = useCompanySettings().data?.shifts;
+  const shift = date === today ? shifts?.find((item) => item.active && item.weekdays?.includes(weekday)) : undefined;
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
   const go = (href: string) => void navigate({ href: adminPath(href) });
   const updated = dataUpdatedAt ? formatTimeVi(new Date(dataUpdatedAt)) : "";
@@ -49,7 +54,7 @@ export function AdminTodayPage() {
         description={description}
         primaryAction={
           <>
-            <ErgButton disabled={!data} onClick={() => data && void exportTodayPunches(data.recentPunches ?? [], date)} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất Excel</ErgButton>
+            <ErgButton disabled={!data} onClick={() => data && void exportTodayPunches(data.recentPunches ?? [], date, schools.data ?? [])} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất Excel</ErgButton>
             {/* Nothing waiting: the link stays, but no longer shouts as the page action. */}
             <ErgButton onClick={() => go(APPROVALS)} variant={data?.pendingRequests ? "contained" : "outlined"}>Duyệt đơn · {data?.pendingRequests ?? 0}</ErgButton>
           </>
@@ -77,7 +82,7 @@ export function AdminTodayPage() {
         <>
           <TodayKpiRow data={data} />
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" } }}>
-            <PunchInHistogram buckets={data.inBuckets ?? []} />
+            <PunchInHistogram buckets={data.inBuckets ?? []} shiftStart={hhmm(shift?.startTime) || undefined} />
             <ActionItemsCard
               items={data.actionItems ?? []}
               onReview={setReviewing}
@@ -85,7 +90,7 @@ export function AdminTodayPage() {
               onView={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)}
             />
           </Box>
-          <RecentPunchesTable punches={data.recentPunches ?? []} updatedAt={updated} />
+          <RecentPunchesTable punches={data.recentPunches ?? []} schools={schools.data ?? []} updatedAt={updated} />
           <BySiteCard sites={data.bySite ?? []} />
           {reviewing ? <PunchReviewDialog item={reviewing} onClose={() => setReviewing(null)} punch={data.recentPunches?.find((p) => p.id === reviewing.targetId)} /> : null}
         </>

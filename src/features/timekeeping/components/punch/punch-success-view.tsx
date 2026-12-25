@@ -1,4 +1,3 @@
-import AlarmIcon from "@mui/icons-material/Alarm";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CoPresentIcon from "@mui/icons-material/CoPresent";
 import HourglassTopIcon from "@mui/icons-material/HourglassTop";
@@ -15,17 +14,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { PunchResult } from "../../api/timekeeping-types";
 import { CardRow, IconTile, PunchCard } from "./punch-card";
 import { minutesVsShiftLabel } from "./punch-checks";
-import { hhmm } from "./punch-format";
-
-/** Minutes before the shift end at which the check-out reminder is sent. */
-export const REMIND_BEFORE_END_MIN = 10;
-
-const METHOD_LABEL: Record<string, string> = {
-  GPS: "GPS",
-  GPS_FACE: "Khuôn mặt + GPS",
-  REMOTE: "Từ xa",
-  REMOTE_FACE: "Từ xa + khuôn mặt",
-};
+import { hhmm, methodLabel } from "./punch-format";
 
 function Item({ label, value }: { label: string; value: string }) {
   return (
@@ -41,21 +30,19 @@ function Item({ label, value }: { label: string; value: string }) {
 type PunchSuccessViewProps = {
   result: PunchResult;
   shiftName?: string;
-  /** "HH:mm" of the check-out reminder, shown after a check-in. */
-  reminderAt?: string;
   onDone: () => void;
   onNavigate: (href: string) => void;
 };
 
 /** G03: outcome of a punch. Lives inside /timekeeping/punch as a view state, never in the URL. */
-export function PunchSuccessView({ result, shiftName, reminderAt, onDone, onNavigate }: PunchSuccessViewProps) {
+export function PunchSuccessView({ result, shiftName, onDone, onNavigate }: PunchSuccessViewProps) {
   const punch = result.punch ?? {};
   const direction = punch.direction === "OUT" ? "OUT" : "IN";
   const review = result.verdict === "FLAGGED" || result.verdict === "PENDING_REVIEW";
   const title = review ? "Đã ghi nhận, chờ xem xét" : `Đã chấm ${direction === "IN" ? "vào" : "ra"} lúc ${hhmm(punch.serverTime)}`;
   const minutes = result.minutesVsShift;
-  const timing = minutes === undefined ? "" : minutesVsShiftLabel(minutes, shiftName, direction);
-  const onTime = minutes !== undefined && (direction === "IN" ? minutes <= 0 : minutes >= 0);
+  const timing = minutes == null ? "" : minutesVsShiftLabel(minutes, shiftName, direction);
+  const onTime = minutes != null && (direction === "IN" ? minutes <= 0 : minutes >= 0);
   const next = result.nextPeriod;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
@@ -74,8 +61,8 @@ export function PunchSuccessView({ result, shiftName, reminderAt, onDone, onNavi
         {result.alreadyPunched ? <Typography color="text.secondary" variant="body2">{result.messageVi || "Bạn đã chấm vào trước đó."}</Typography> : null}
       </Box>
       <PunchCard sx={{ p: 0 }}>
-        <Item label="Vị trí" value={punch.remote ? "Từ xa · không lưu vị trí" : `${punch.siteName ?? ""} · cách ${punch.distanceM ?? 0} m`} />
-        <Item label="Xác thực" value={METHOD_LABEL[punch.method ?? ""] ?? punch.method ?? ""} />
+        {punch.siteName ? <Item label="Vị trí" value={punch.distanceM == null ? punch.siteName : `${punch.siteName} · cách ${punch.distanceM} m`} /> : null}
+        <Item label="Cách chấm" value={methodLabel(punch.method)} />
         {hasPhoto ? <Item label="Ảnh" value="Lưu 60 ngày rồi tự xoá" /> : null}
         <Item label="Mã lượt" value={punch.code ?? ""} />
       </PunchCard>
@@ -93,15 +80,6 @@ export function PunchSuccessView({ result, shiftName, reminderAt, onDone, onNavi
           <Button onClick={() => onNavigate(teacherPath("/attendance"))} startIcon={<HowToRegIcon />} variant="outlined">
             {next.className ? `Mở điểm danh lớp ${next.className}` : "Mở điểm danh"}
           </Button>
-        </PunchCard>
-      ) : null}
-      {direction === "IN" && reminderAt ? (
-        <PunchCard sx={{ alignItems: "center", display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
-          <AlarmIcon aria-hidden sx={{ color: "text.secondary" }} />
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle2">Nhắc chấm ra</Typography>
-            <Typography color="text.secondary" variant="caption">{`${reminderAt} · trước giờ ra ca ${REMIND_BEFORE_END_MIN} phút`}</Typography>
-          </Box>
         </PunchCard>
       ) : null}
       <ErgButton fullWidth onClick={onDone} size="large" variant="contained">Xong</ErgButton>

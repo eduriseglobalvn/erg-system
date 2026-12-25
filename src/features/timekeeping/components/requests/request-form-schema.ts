@@ -1,4 +1,4 @@
-import type { ExplanationContext, RequestCommand } from "../../api/timekeeping-types";
+import type { RequestCommand } from "../../api/timekeeping-types";
 
 export type DayPart = NonNullable<RequestCommand["part"]>;
 export type ExplanationReason = NonNullable<RequestCommand["explanationReason"]>;
@@ -23,12 +23,9 @@ export function validateLeave(v: Pick<LeaveFormValues, "from" | "to" | "part" | 
   return errors;
 }
 
-export function validateExplanation(
-  v: ExplanationFormValues,
-  ctx: Pick<ExplanationContext, "remaining">,
-): Errors<ExplanationFormValues> & { form?: string } {
-  const errors: Errors<ExplanationFormValues> & { form?: string } = {};
-  if (ctx.remaining === 0) errors.form = "Đã dùng hết 3 lượt giải trình tháng này";
+/** The monthly limit and the day window are the admin's settings: only the server judges them. */
+export function validateExplanation(v: ExplanationFormValues): Errors<ExplanationFormValues> {
+  const errors: Errors<ExplanationFormValues> = {};
   if (!v.date) errors.date = "Chọn ngày giải trình";
   if (NEEDS_OUT.includes(v.reason) && !v.proposedOut) errors.proposedOut = "Chọn giờ ra đề nghị";
   return errors;

@@ -1,6 +1,7 @@
 import { formatDateVi } from "@/domain/formatters/format-date";
 import type { MonthView } from "../../api/timekeeping-types";
 import { dayCodeFor } from "../../model/day-codes";
+import { unitsVi } from "./timesheet-summary";
 
 /** Spreadsheet apps run text starting with = + - @ as a formula. */
 const safeText = (value: string) => (/^[=+\-@]/.test(value) ? `'${value}` : value);
@@ -9,13 +10,13 @@ const safeText = (value: string) => (/^[=+\-@]/.test(value) ? `'${value}` : valu
 export function timesheetRows(month: MonthView): string[][] {
   const days = (month.days ?? []).map((day) => {
     const code = day.status ? dayCodeFor(day.status, day.leaveKind) : null;
-    return [formatDateVi(day.date), code?.code ?? "", code?.label ?? "", String(day.units ?? 0)];
+    return [formatDateVi(day.date), code?.code ?? "", code?.label ?? "", unitsVi(day.units)];
   });
   return [
     ["Ngày", "Ký hiệu", "Trạng thái", "Công"],
     ...days,
     [],
-    ["Công thực tế / chuẩn", `${month.actualUnits ?? 0} / ${month.standardUnits ?? 0}`],
+    ["Công thực tế / chuẩn", `${unitsVi(month.actualUnits)} / ${unitsVi(month.standardUnits)} công`],
     ["Số lần đi muộn", String(month.lateCount ?? 0)],
     ["Phút đi muộn", String(month.lateMinutes ?? 0)],
   ].map((row) => row.map(safeText));

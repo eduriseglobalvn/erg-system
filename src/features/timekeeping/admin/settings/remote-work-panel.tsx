@@ -38,7 +38,7 @@ export function RemoteWorkPanel({ schoolId }: { schoolId: string }) {
       ) : rules.isPending ? (
         <ErgSkeleton height={96} />
       ) : items.length === 0 ? (
-        <ErgEmptyState description="Chưa có quy tắc nào: mọi người chấm công tại địa điểm." title="Chưa có quy tắc chấm công từ xa" />
+        <ErgEmptyState description="Chưa có quy tắc nào: không lượt chấm nào được đánh dấu «Từ xa»." title="Chưa có quy tắc chấm công từ xa" />
       ) : (
         <Box component="ul" sx={{ border: 1, borderColor: "divider", borderRadius: 2, listStyle: "none", m: 0, p: 0 }}>
           {items.map((rule) => (
@@ -59,7 +59,7 @@ export function RemoteWorkPanel({ schoolId }: { schoolId: string }) {
       <Typography color="text.secondary" variant="body2">{`Khi chấm từ xa: ${BEHAVIOUR}`}</Typography>
       {editing ? <RemoteRuleDialog onClose={() => setEditing(null)} rule={editing.rule} schoolId={schoolId} /> : null}
       {deleting?.id ? (
-        <DeleteConfirm description="Nhân sự thuộc quy tắc này sẽ phải chấm công tại địa điểm." id={deleting.id} mutation={remove} onClose={() => { remove.reset(); setDeleting(null); }} title="Xoá quy tắc chấm công từ xa?" />
+        <DeleteConfirm description="Lượt chấm của nhân sự thuộc quy tắc này sẽ không còn được đánh dấu «Từ xa»." id={deleting.id} mutation={remove} onClose={() => { remove.reset(); setDeleting(null); }} title="Xoá quy tắc chấm công từ xa?" />
       ) : null}
     </Box>
   );

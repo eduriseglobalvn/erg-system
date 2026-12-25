@@ -379,6 +379,7 @@ export const API_ENDPOINTS = {
       periodLock: (period: string) => path(`${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/lock`),
       periodReopen: (period: string) => path(`${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/reopen`),
       punchReview: (id: string) => path(`${timekeepingRoot}/admin/punches/${encodeApiPathSegment(id)}/review`),
+      companySettings: "/api/v1/timekeeping/admin/company-settings" satisfies ContractPath,
       sites: "/api/v1/timekeeping/admin/sites" satisfies ContractPath,
       site: (id: string) => path(`${timekeepingRoot}/admin/sites/${encodeApiPathSegment(id)}`),
       shifts: "/api/v1/timekeeping/admin/shifts" satisfies ContractPath,
