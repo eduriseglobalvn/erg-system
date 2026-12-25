@@ -28,6 +28,8 @@ describe("dedicated-server Docker delivery contract", () => {
     expect(nginx).toContain("proxy_pass ${BACKEND_UPSTREAM};");
     expect(nginx).toContain("location = /healthz");
     expect(nginx).toContain("try_files $uri $uri/ /index.html;");
+    // Without ^~ the static-file regex wins for avatar URLs (/api/v1/users/avatars/<id>.jpg) and answers 404.
+    expect(nginx).toContain("location ^~ /api/ {");
     // The realtime socket is same-origin too; without this block the SPA fallback swallows the upgrade.
     const socketBlock = nginx.slice(nginx.indexOf("location = /ws {"), nginx.indexOf("location / {"));
     expect(socketBlock).toContain("proxy_set_header Upgrade $http_upgrade;");
