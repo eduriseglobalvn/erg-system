@@ -13,3 +13,9 @@ it("closes at once when a quiz starts", async () => {
   expect(onDone).toHaveBeenCalledOnce();
   document.documentElement.removeAttribute("data-erg-quiz-active");
 });
+
+it("says when the scene is on the screen", () => {
+  const onShown = vi.fn();
+  render(<EveShow eve={{ id: "2027-01-01", at: 0, until: 1, words: ["2027"], title: "x" }} onDone={vi.fn()} onShown={onShown} zero={0} />);
+  expect(onShown).toHaveBeenCalled();
+});

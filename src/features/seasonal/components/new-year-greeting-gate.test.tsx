@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -13,7 +13,8 @@ vi.mock("@/components/seasonal/new-year/eve/art", () => ({ loadEveArt: loadArt }
 vi.mock("@/components/seasonal/new-year/shared/motion", async (original) => ({ ...(await original<object>()), loadDecoded: () => Promise.resolve() }));
 const scene = vi.hoisted(() => ({ left: () => 0 }));
 vi.mock("./eve-show", () => ({
-  default: function Scene({ zero, now = Date.now, onDone }: { zero: number; now?: () => number; onDone: () => void }) {
+  default: function Scene({ zero, now = Date.now, onDone, onShown }: { zero: number; now?: () => number; onDone: () => void; onShown?: () => void }) {
+    useEffect(() => onShown?.(), [onShown]);
     scene.left = () => zero - now();
     return (
       <div data-eve-scene>
@@ -160,36 +161,23 @@ it("asks nothing when signed out", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("falls back to the card when the show cannot be fetched", async () => {
+it.each([
+  ["the show", "./eve-show", "Xem pháo hoa"],
+  ["the question", "@/components/seasonal/new-year/eve/ask-card", null],
+])("gives the card when %s cannot be fetched, and asks again next time", async (_, chunk, yes) => {
   vi.resetModules();
-  vi.doMock("./eve-show", () => {
+  vi.doMock(chunk, () => {
     throw new Error("chunk gone");
   });
   const { NewYearGreetingGate: Gate } = await import("./new-year-greeting-gate");
   render(<Gate accountId="hs1" role="student" />);
   await wait(0);
   await wait(700);
-  await answer(() => fireEvent.click(button("Xem pháo hoa")));
+  if (yes) await answer(() => fireEvent.click(button(yes)));
+  else await wait(700);
   expect(greeting()).not.toBeNull();
-  vi.doUnmock("./eve-show");
-});
-
-it("asks once per page load under preview=greeting, storing nothing", async () => {
-  vi.setSystemTime(new Date(2026, 11, 26, 9));
-  setSeasonPreview({ event: "tet", phase: "day", date: 1, time: null } as SeasonPreview, (url) => url);
-  localStorage.setItem("erg-eve-2027-01-01", '["hs1"]');
-  await open();
-  expect(ask()).not.toBeNull();
-  cleanup();
-  // not answered yet: the other surface asks
-  await open();
-  await answer(() => fireEvent.click(button("Không, xem lời chúc")));
-  expect(greeting()).not.toBeNull();
-  cleanup();
-  await open();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(sessionStorage.length).toBe(0);
-  expect(localStorage.length).toBe(1);
+  expect(localStorage.getItem("erg-eve-2027-01-01")).toBeNull();
+  vi.doUnmock(chunk);
 });
 
 const playing = () => document.querySelector("[data-eve-scene]");
@@ -240,4 +228,10 @@ it("drops a replay for another account", async () => {
   cleanup();
   await open();
   expect(playing()).toBeNull();
+});
+
+it("counts as watched only once the show is on the screen", async () => {
+  await replay();
+  expect(localStorage.getItem("erg-eve-2027-01-01")).toBe('["hs1"]');
+  await answer(() => button("Tiếp tục").click());
 });

@@ -67,8 +67,8 @@ function Failed({ onFail }: { onFail: () => void }) {
 }
 
 const loadShow = () => softImport(() => import("./eve-show"));
-const Ask = lazy<ComponentType<ComponentProps<typeof AskCard>>>(() =>
-  softImport(() => import("@/components/seasonal/new-year/eve/ask-card")).catch(() => ({ default: ({ onNo }) => <Failed onFail={onNo} /> })),
+const Ask = lazy<ComponentType<ComponentProps<typeof AskCard> & { onFail: () => void }>>(() =>
+  softImport(() => import("@/components/seasonal/new-year/eve/ask-card")).catch(() => ({ default: Failed })),
 );
 const Show = lazy<ComponentType<ComponentProps<typeof EveShow> & { onFail: () => void }>>(() => loadShow().catch(() => ({ default: Failed })));
 
@@ -103,11 +103,10 @@ function Gate({ accountId, ...props }: Props) {
 
   if (step === "card") return <Popup {...props} />;
   if (!step || !eve) return null;
-  const answer = (next: "show" | "card") => {
+  // Only what the person really got counts: a "no", or a show on the screen. A chunk that failed asks again.
+  const spend = () => {
     previewAnswered = Boolean(activePreview);
     markEveSeen(eve.id, accountId!);
-    if (next === "show") setShow(startReplay(accountId!, eve));
-    setStep(next);
   };
   const leave = (next: "card" | null) => {
     show?.end();
@@ -116,9 +115,14 @@ function Gate({ accountId, ...props }: Props) {
   return (
     <Suspense fallback={null}>
       {step === "ask" ? (
-        <Ask onNo={() => answer("card")} onYes={() => answer("show")} stillWanted={() => !eveSeen(eve.id, accountId!)} />
+        <Ask
+          onFail={() => setStep("card")}
+          onNo={() => (spend(), setStep("card"))}
+          onYes={() => (setShow(startReplay(accountId!, eve)), setStep("show"))}
+          stillWanted={() => !eveSeen(eve.id, accountId!)}
+        />
       ) : (
-        <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={() => leave("card")} zero={show!.zero} />
+        <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={() => leave("card")} onShown={spend} zero={show!.zero} />
       )}
     </Suspense>
   );
