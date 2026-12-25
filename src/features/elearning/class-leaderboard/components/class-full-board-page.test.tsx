@@ -9,12 +9,12 @@ const api = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("@/features/elearning/class-leaderboard/api/class-leaderboard-api", async (original) => ({ ...(await original<object>()), loadStudentClassLeaderboard: api.load }));
 
 const e = (rank: number, name: string, xp: number, extra: Partial<ClassLeaderboardEntry> = {}) =>
-  ({ rank, studentId: `s${rank}`, studentName: name, xp, streakDays: 3, rankChange: 0, isViewer: false, rankDelta: 0, submittedInPeriod: 2, xpToday: 0, tierKey: null, division: null, frameKey: null, hidden: false, ...extra }) as ClassLeaderboardEntry;
+  ({ rank, studentId: `s${rank}`, studentName: name, xp, standing: xp, lp: null, streakDays: 3, rankChange: 0, isViewer: false, rankDelta: 0, submittedInPeriod: 2, xpToday: 0, tierKey: null, division: null, frameKey: null, hidden: false, ...extra }) as ClassLeaderboardEntry;
 
 const entries = [
   e(1, "Khánh Thy", 9420, { frameKey: "ct" }),
   e(3, "Cẩm Chi", 2000),
-  e(7, "Nguyễn Minh Anh", 1240, { isViewer: true, rankChange: 2 }),
+  e(7, "Nguyễn Minh Anh", 1240, { isViewer: true, tierKey: "bac", division: 4, lp: 41, rankChange: 2 }),
   e(12, "Bạn", 310, { hidden: true }),
 ];
 const board = (over: object = {}) => ({ classId: "c", className: "Lớp 7A", enabled: true, period: "WEEK", scope: "CLASS", periodEndsAt: "2026-11-16T00:00:00Z", viewerHidden: false, me: { rank: 7, size: 32, xp: 1240, gradeRank: 92, gradeSize: 128, xpToNextRank: null, nextRankName: null }, entries, ...over });
@@ -25,9 +25,9 @@ beforeEach(() => {
 });
 
 describe("ClassFullBoardPage (H14)", () => {
-  it("shows the class by XP for the term, with the viewer bar and the top-3 line", async () => {
+  it("shows the class by rank, with the viewer bar and the top-3 line", async () => {
     renderWithQuery(<ClassFullBoardPage accountId="d1" classId="c" />);
-    expect(await screen.findByText("Bạn hạng 7 / 32 · 1.240 XP")).toBeTruthy();
+    expect(await screen.findByText("Bạn hạng 7 / 32 · Bạc 4 · 41 XP")).toBeTruthy();
     // XP counts per season only: no week/month tabs.
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByRole("tablist", { name: "Phạm vi" })).toBeNull();
@@ -40,7 +40,7 @@ describe("ClassFullBoardPage (H14)", () => {
 
   it("pins the viewer bar above the dock on phones", async () => {
     renderWithQuery(<ClassFullBoardPage accountId="d4" classId="c" />);
-    const bar = await screen.findByText("Hạng 7 · 1.240 XP");
+    const bar = await screen.findByText("Hạng 7 · Bạc 4 · 41 XP");
     expect(bar.closest("[data-design='H14m.pinned']")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tới chỗ tôi" })).toBeTruthy();
   });

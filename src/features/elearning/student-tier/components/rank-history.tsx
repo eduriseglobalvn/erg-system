@@ -69,7 +69,7 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
       "Ai cũng bắt đầu từ Gỗ 4 với 0 XP. Mỗi bậc có 4 cấp, từ cấp 4 lên cấp 1. Đủ XP của cấp thì lên cấp.",
       `XP cần cho mỗi cấp: ${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP.`,
       "Từ Gỗ đến Vàng: ở cấp 1 đủ XP là lên bậc mới ngay.",
-      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng. Thắng 2 trong 3 bài (mỗi bài từ 8 điểm) thì lên bậc, thua thì về nửa thanh XP.",
+      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng, mỗi bài từ 8 điểm là thắng. Bạch kim lên Lục bảo: thắng 2 trong 3 bài. Từ thứ Hai 28/12/2026, Lục bảo lên Kim cương và Kim cương lên Cao thủ: thắng 3 trong 5 bài (trước đó là 2 trong 3). Không đủ số bài thắng thì rớt chuỗi, về nửa thanh XP.",
       "XP xuống dưới 0 thì xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới, bạn có khiên 3 bài không bị rớt bậc.",
     ],
   },

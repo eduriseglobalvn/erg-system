@@ -7,7 +7,7 @@ import { ChaseStrip, chaseOf } from "./chase-strip";
 import { EarnXpCard, RankPositionCard, WeekRewardsCard } from "./ranking-side-cards";
 
 const e = (rank: number, xp: number, name: string, isViewer = false): ClassLeaderboardEntry =>
-  ({ rank, xp, isViewer, rankChange: isViewer ? 2 : 0, studentId: `s${rank}`, studentName: name, streakDays: isViewer ? 12 : 3, xpToday: 0 }) as ClassLeaderboardEntry;
+  ({ rank, xp, standing: xp, lp: xp, tierKey: "dong", division: 2, isViewer, rankChange: isViewer ? 2 : 0, studentId: `s${rank}`, studentName: name, streakDays: isViewer ? 12 : 3, xpToday: 0 }) as ClassLeaderboardEntry;
 const chasing = [e(1, 512, "Khánh Thy"), e(2, 486, "Đức Huy"), e(3, 420, "Gia Bảo"), e(4, 380, "Minh Anh", true)];
 const holding = [e(1, 512, "Khánh Thy"), e(2, 486, "Đức Huy", true), e(3, 420, "Gia Bảo"), e(4, 380, "Thảo Linh")];
 const contained = () => document.body.querySelectorAll(".MuiButton-contained").length;
@@ -18,18 +18,18 @@ describe("PodiumArena (H08 / H03b)", () => {
     render(<PodiumArena entries={chasing} subtitle="sub" title="Top 3 tuần này" onStart={onStart} />);
     expect(document.querySelector("[data-design='H08.rays']")).toBeTruthy();
     expect(document.querySelectorAll("[data-design='H08.confetti']").length).toBe(6);
-    expect(screen.getByText("Bạn đang #4 · 380 XP")).toBeTruthy();
+    expect(screen.getByText("Bạn đang #4 · Đồng 2 · 380 XP")).toBeTruthy();
     expect(screen.getByText("40 XP")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Đã có 380 trên 420 XP để lên hạng 3" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Còn 40 XP để lên hạng 3" })).toBeTruthy();
     expect(contained()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: /Làm 1 bài để lên bục/ }));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("renders the compact chase card with 380 / 420 and one contained button", () => {
+  it("renders the compact chase card with the rank and one contained button", () => {
     render(<ChaseStrip compact entries={chasing} onStart={vi.fn()} />);
     expect(screen.getByText("Còn 40 XP là lên bục")).toBeTruthy();
-    expect(screen.getByText("380 / 420")).toBeTruthy();
+    expect(screen.getByText("Đồng 2 · 380 XP")).toBeTruthy();
     expect(contained()).toBe(1);
   });
 
@@ -37,6 +37,16 @@ describe("PodiumArena (H08 / H03b)", () => {
     render(<PodiumArena entries={holding} subtitle="sub" title="Top 3" onStart={vi.fn()} />);
     expect(screen.getByText("Giữ vị trí: hơn hạng 4 106 XP")).toBeTruthy();
     expect(screen.queryByRole("img", { name: /để lên hạng 3/ })).toBeNull();
+  });
+
+  it("shows the rank with the XP in the division, not the season's XP sum", () => {
+    const top = [{ ...e(1, 14480, "Khánh Thy"), tierKey: "lb", division: 3, lp: 780 }, e(2, 13875, "Đức Huy"), { ...e(3, 13029, "Gia Bảo"), tierKey: null, division: null, lp: null }] as ClassLeaderboardEntry[];
+    render(<PodiumArena entries={top} subtitle="sub" title="Top 3" />);
+    expect(screen.getByText("Lục bảo 3")).toBeTruthy();
+    expect(screen.getByText("780 XP")).toBeTruthy();
+    expect(screen.queryByText(/14\.480/)).toBeNull();
+    // No visible tier (a student who hides): the season's XP stays.
+    expect(screen.getByText("13.029 XP")).toBeTruthy();
   });
 
   it("shows no strip for an unranked viewer", () => {
@@ -48,7 +58,7 @@ describe("ranking side cards (H08)", () => {
   it("shows the position ring, gap line and stats", () => {
     render(<RankPositionCard entries={chasing} periodWord="tuần" size={32} />);
     expect(screen.getByText("Còn 40 XP lên hạng 3")).toBeTruthy();
-    expect(screen.getByText("380 / 420 XP · làm thêm 1 bài là vượt Gia Bảo")).toBeTruthy();
+    expect(screen.getByText("Đồng 2 · 380 XP · vượt Gia Bảo là lên bục")).toBeTruthy();
     expect(screen.getByText("Lên 2 hạng")).toBeTruthy();
     expect(screen.queryByText("×1,2")).toBeNull();
     expect((document.querySelector("[data-design='H08.ring']") as HTMLElement)).toBeTruthy();

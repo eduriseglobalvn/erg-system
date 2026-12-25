@@ -22,7 +22,7 @@ import { FramesCard, RankLadder } from "@/features/elearning/student-tier/compon
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { TierError, TierHeader, TierLoading, TierProgress, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyRank, useMyRankHistory } from "@/features/elearning/student-tier/components/use-student-tier";
-import { asTier, emblemOf, lpProgress, nextRankStep, rankLpLabel, rankStatusLabel } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf, lpProgress, nextRankStep, rankLpLabel, seriesNeedText } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type RankPageProps = {
@@ -56,7 +56,7 @@ function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments 
   const floor = tier === "go" && (me.division ?? 4) === 4;
   const shielded = me.shieldRemaining > 0 && me.division === 4;
   const below = floor ? "" : shielded ? " · có khiên nên không rớt bậc" : " · dưới 0 XP thì xuống cấp";
-  const caption = me.inSeries ? rankStatusLabel(me) : `Còn ${Math.max(0, cap - me.lp)} XP${below}`;
+  const caption = me.inSeries ? `Chuỗi thăng hạng ${me.seriesGames} bài, mỗi bài từ 8 điểm là thắng. ${seriesNeedText(me)}` : `Còn ${Math.max(0, cap - me.lp)} XP${below}`;
   return (
     <Box data-design="H15.hero" sx={{ ...cardSx, background: `linear-gradient(120deg, ${tint.from} 0, ${t.color.surface} 55%)`, display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "1fr", md: "auto minmax(0,460px)" }, justifyContent: "space-between", overflow: "hidden", position: "relative" }}>
       <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "column", md: "row" }, gap: phone ? 1 : 2.5, textAlign: { xs: "center", md: "left" } }}>

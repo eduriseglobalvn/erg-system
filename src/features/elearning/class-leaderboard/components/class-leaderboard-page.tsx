@@ -45,7 +45,7 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
-const RULE = "Từ 23/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, bài được giao đạt từ 90% được cộng full thêm một lần; Tự ôn tính lại theo tuần và từ 28/12/2026 được cộng full thêm một lần khi đạt 100% đầu tiên trong tuần. Nộp trễ, nộp vội (dưới 3 giây mỗi câu và dưới 5 điểm), bỏ bài bị trừ. Học sinh chưa có XP đứng cuối, không có hạng.";
+const RULE = "Bảng xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên. Từ 23/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, bài được giao đạt từ 90% được cộng full thêm một lần; Tự ôn tính lại theo tuần và từ 28/12/2026 được cộng full thêm một lần khi đạt 100% đầu tiên trong tuần. Nộp trễ, nộp vội (dưới 3 giây mỗi câu và dưới 5 điểm), bỏ bài bị trừ. Học sinh chưa có XP đứng cuối, không có hạng.";
 
 /**
  * "Thi đua" (XP board) for Teacher (classes of the selected school) and Admin (every class of the tenant): view and switch on/off for students.
@@ -118,7 +118,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
         title="Thi đua"
         description={(
           <Box component="span" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }}>
-            Xếp theo XP của học sinh, không dùng điểm số.
+            Xếp theo bậc rank của học sinh, không dùng điểm số.
             <Tooltip title={RULE}>
               <IconButton aria-label="Cách tính XP" size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
             </Tooltip>
@@ -155,7 +155,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
               <Tab value="rank" label="Bậc xếp hạng" />
               {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
             </Tabs>
-            {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`XP cả ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
+            {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Rank ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
             {view === "settings" ? null : (
               <FormControlLabel
                 control={(
@@ -198,7 +198,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
             <ErgStatTile icon={<LocalFireDepartmentRoundedIcon />} label="Đang giữ chuỗi" value={`${onStreak} / ${entries.length}`} progress={(onStreak / entries.length) * 100} tone="warning" />
             <ErgStatTile icon={<HourglassEmptyRoundedIcon />} label="Chưa có XP" value={entries.length - withXp} hint="Chưa nộp bài nào trong năm học" tone={withXp === entries.length ? "success" : "danger"} />
           </Box>
-          {hasPodium ? <PodiumArena entries={entries} subtitle={`XP cả ${leaderboardSeasonLabel().toLowerCase()}`} title={className ? `Top 3 lớp ${className}` : "Top 3 của lớp"} /> : null}
+          {hasPodium ? <PodiumArena entries={entries} subtitle={`Xếp theo rank · ${leaderboardSeasonLabel().toLowerCase()}`} title={className ? `Top 3 lớp ${className}` : "Top 3 của lớp"} /> : null}
           <ClassLeaderboardTable all entries={entries} skipPodium={hasPodium} total={entries.length} />
           {entries.some((entry) => entry.tierKey) ? null : (
             <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có học sinh nào được xếp bậc — bậc được cập nhật ngay sau mỗi lần nộp bài.</Typography>
