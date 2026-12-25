@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TILES, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
-import { leastBid, readTable, tableClock, upgradable, upgradeCost } from "@/features/games/town/engine/town-table";
+import { leastBid, readTable, tableClock, rentAt, upgradable, upgradeCost } from "@/features/games/town/engine/town-table";
 import { describeEvent } from "@/features/games/town/ui/town-copy";
 
 const sent = {
@@ -39,6 +39,13 @@ describe("readTable", () => {
     expect(upgradable(table, "an")).toEqual([1]);
     expect(leastBid({ bid: 50, bidder: null })).toBe(50);
     expect(leastBid({ bid: 50, bidder: "an" })).toBe(60);
+  });
+});
+
+describe("rentAt", () => {
+  it("grows with the level as on the server: a fifth of the price, then 2.5 and 5 times that", () => {
+    expect([1, 2, 3].map((level) => rentAt(1, level))).toEqual([20, 50, 100]);
+    expect([1, 2, 3].map((level) => rentAt(39, level))).toEqual([84, 210, 420]);
   });
 });
 

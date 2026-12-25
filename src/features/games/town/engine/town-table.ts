@@ -77,6 +77,9 @@ export const tableClock = (table: Pick<TableView, "clock">, at: number, nowMs: n
 /** What one more level of a plot costs; half of that while the market bell rings. */
 export const upgradeCost = (tile: number, bell: BellKind | null | undefined) => Math.floor((TILES[tile].price ?? 0) / (bell === "MARKET" ? 4 : 2));
 
+/** What a visitor pays on a plot built to `level`, before the doubling of a whole subject: the server's TownTable.rent. */
+export const rentAt = (tile: number, level: number) => Math.floor((Math.floor((TILES[tile].price ?? 0) / 5) * [2, 5, 10][level - 1]) / 2);
+
 /** The least a player may bid now. */
 export const leastBid = ({ bid, bidder }: Pick<Auction, "bid" | "bidder">) => (bidder === null ? bid : bid + MIN_RAISE);
 

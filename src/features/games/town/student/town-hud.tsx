@@ -11,7 +11,7 @@ import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import type { ClientMessage } from "@/features/games/game-types";
 import { glassButtonSx, glassLine } from "@/features/games/teacher/host/host-styles";
 import { GROUPS, LAWN, SEAT_COLORS, TILES } from "@/features/games/town/engine/town-board";
-import { leastBid, MAX_ENERGY, MAX_LEVEL, SHIELD_COST, tableClock, upgradable, upgradeCost, type TableView } from "@/features/games/town/engine/town-table";
+import { leastBid, MAX_ENERGY, MAX_LEVEL, rentAt, SHIELD_COST, tableClock, upgradable, upgradeCost, type TableView } from "@/features/games/town/engine/town-table";
 import { BELLS, LEVELS, TOWN_NAME } from "@/features/games/town/ui/town-copy";
 import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { useNow } from "@/features/games/use-now";
@@ -27,6 +27,8 @@ const smallButton = { ...glassButtonSx, minWidth: 0, px: 1.25 } as const;
 /** What can stand on a bought square, by level. */
 const BUILDINGS = ["", "🏪", "🏫", "🏢"] as const;
 const BUILD_OFFERED_FOR = 6;
+// Theme warning.light is too dark on the game's panels to read as money.
+const GOLD = "#ffd95a";
 const flyUp = { "@keyframes townCash": { from: { opacity: 1, transform: "translateY(0)" }, to: { opacity: 0, transform: "translateY(-28px)" } } } as const;
 
 /** The player's money, with what it just gained or lost rising beside it. */
@@ -34,10 +36,10 @@ function Cash({ value }: { value: number }) {
   const [seen, setSeen] = useState({ value, change: 0, turn: 0 });
   if (seen.value !== value) setSeen({ value, change: value - seen.value, turn: seen.turn + 1 });
   return (
-    <Typography variant="h3" component="p" aria-label={`Tiền mặt ${value} xu`} sx={{ position: "relative", display: "flex", alignItems: "center", gap: 0.75, fontVariantNumeric: "tabular-nums", color: "warning.light" }}>
+    <Typography variant="h3" component="p" aria-label={`Tiền mặt ${value} xu`} sx={{ position: "relative", display: "flex", alignItems: "center", gap: 0.75, fontVariantNumeric: "tabular-nums", color: GOLD }}>
       <span aria-hidden>🪙</span>{value.toLocaleString("vi-VN")}
       {seen.change !== 0 && (
-        <Box key={seen.turn} component="span" aria-hidden sx={{ ...flyUp, position: "absolute", right: 0, top: -6, typography: "subtitle1", color: seen.change > 0 ? "success.light" : "error.light", animation: "townCash 2.4s ease-out forwards", "@media (prefers-reduced-motion: reduce)": { animation: "townCash 2.4s step-end forwards" } }}>
+        <Box key={seen.turn} component="span" aria-hidden sx={{ ...flyUp, position: "absolute", right: 0, top: -6, typography: "subtitle1", color: seen.change > 0 ? "#8df0a1" : "#ff9a9a", animation: "townCash 2.4s ease-out forwards", "@media (prefers-reduced-motion: reduce)": { animation: "townCash 2.4s step-end forwards" } }}>
           {seen.change > 0 ? "+" : "−"}{Math.abs(seen.change).toLocaleString("vi-VN")}
         </Box>
       )}
@@ -87,9 +89,9 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
   const energy = me?.energy ?? 0;
   const total = dice[0] + dice[1];
   const canShield = mine && (phase === "ROLL" || phase === "ROLLED") && energy >= SHIELD_COST && !me?.shield;
-  // Right after buying a square its owner chooses what stands on it; the offer goes away after a few more things happen.
+  // Right after buying a square, or winning it at auction, its owner chooses what stands on it; the offer goes away after a few more things happen.
   const [declined, setDeclined] = useState(-1);
-  const bought = table.events.slice(-BUILD_OFFERED_FOR).findLast((event) => event.type === "bought" && event.by === meId);
+  const bought = table.events.slice(-BUILD_OFFERED_FOR).findLast((event) => (event.type === "bought" || event.type === "auctioned") && event.by === meId);
   const site = bought && bought.seq !== declined ? Number(bought.tile) : -1;
   const built = table.plots[site]?.owner === meId ? table.plots[site].level : MAX_LEVEL;
   const grow = me && phase !== "AUCTION" ? upgradable(table, meId).filter((tile) => !(ask && ask.tile === tile)) : [];
@@ -128,20 +130,24 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
             <Box aria-hidden sx={{ flex: "none", width: 14, height: 14, borderRadius: "50%", bgcolor: SEAT_COLORS[seat % SEAT_COLORS.length], border: id === meId ? "2px solid white" : "1px solid rgba(255,255,255,.5)" }} />
             <Typography variant="body2" component="span" noWrap sx={{ flex: 1, fontWeight: id === meId ? 700 : 400 }}>{id === meId ? `${name} (bạn)` : name}{online ? "" : " · vắng"}</Typography>
             <Typography variant="caption" component="span" aria-label={`${theirs} năng lượng`}>⚡{theirs}</Typography>
-            <Typography variant="body2" component="span" aria-label={`${theirCash} xu tiền mặt, tài sản ${worth} xu`} sx={{ fontVariantNumeric: "tabular-nums", color: "warning.light" }}>🪙 {theirCash.toLocaleString("vi-VN")}</Typography>
+            <Typography variant="body2" component="span" aria-label={`${theirCash} xu tiền mặt, tài sản ${worth} xu`} sx={{ fontVariantNumeric: "tabular-nums", color: GOLD }}>🪙 {theirCash.toLocaleString("vi-VN")}</Typography>
           </Box>
         ))}
       </Box>
 
       {grow.length > 0 && (
-        <Box component="section" aria-label="Nâng cấp ô đất" sx={{ ...gamePanelSx, position: "absolute", right: 16, bottom: 16, px: 1.5, py: 1, width: 270, maxHeight: "34vh", overflowY: "auto" }}>
-          <Typography variant="subtitle2" component="h2" sx={{ borderBottom: glassLine, pb: 0.5, mb: 0.5 }}>Nâng cấp ô của bạn</Typography>
+        <Box component="section" aria-label="Nâng cấp nhà" sx={{ ...gamePanelSx, position: "absolute", right: 16, bottom: 16, px: 1.5, py: 1, width: 300, maxHeight: "34vh", overflowY: "auto" }}>
+          <Typography variant="subtitle2" component="h2" sx={{ borderBottom: glassLine, pb: 0.5, mb: 0.5 }}>Nâng cấp nhà của bạn</Typography>
           {grow.map((tile) => {
             const cost = upgradeCost(tile, bell?.kind);
+            const level = table.plots[tile].level;
             return (
               <Box key={tile} sx={{ display: "flex", alignItems: "center", gap: 1, py: 0.25 }}>
-                <Typography variant="body2" component="span" noWrap sx={{ flex: 1 }}>{TILES[tile].name} · {LEVELS[table.plots[tile].level]}</Typography>
-                <ErgButton size="small" variant="outlined" disabled={held || cash < cost} onClick={() => act({ type: "town.upgrade", data: { tile } })} sx={smallButton}>{cost} xu</ErgButton>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="body2" component="p" noWrap>{TILES[tile].name}: {LEVELS[level]} → {LEVELS[level + 1]}</Typography>
+                  <Typography variant="caption" component="p" noWrap>tiền thuê {rentAt(tile, level)} → {rentAt(tile, level + 1)} xu</Typography>
+                </Box>
+                <ErgButton size="small" variant="outlined" disabled={held || cash < cost} aria-label={`Nâng ${TILES[tile].name} lên ${LEVELS[level + 1]}, giá ${cost} xu`} onClick={() => act({ type: "town.upgrade", data: { tile } })} sx={smallButton}>Nâng · {cost} xu</ErgButton>
               </Box>
             );
           })}
@@ -191,11 +197,12 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
                     <Box component="span" aria-hidden sx={{ typography: "h2", lineHeight: 1.1 }}>{BUILDINGS[level]}</Box>
                     <span>{LEVELS[level]}</span>
                     <Typography variant="caption" component="span">{level <= built ? "đã có" : `thêm ${money(pay)}`}</Typography>
+                    <Typography variant="caption" component="span">thuê {money(rentAt(site, level))}</Typography>
                   </ErgButton>
                 );
               })}
             </Box>
-            <Typography variant="caption" component="p" sx={{ mt: 0.75 }}>Công trình càng lớn, bạn khác ghé vào trả tiền thuê càng nhiều.</Typography>
+            <Typography variant="caption" component="p" sx={{ mt: 0.75 }}>Tiền thuê là số xu bạn khác mất khi ghé ô này. Chưa đủ tiền thì nâng cấp sau ở bảng "Nâng cấp nhà".</Typography>
           </Box>
         );
       })()}

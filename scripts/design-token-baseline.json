@@ -347,6 +347,10 @@
     "hex": 26,
     "font": 0
   },
+  "src/features/games/town/student/town-hud.tsx": {
+    "hex": 3,
+    "font": 0
+  },
   "src/features/integrations/components/enterprise-connector-status-chip.tsx": {
     "hex": 3,
     "font": 1
