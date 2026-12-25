@@ -123,7 +123,7 @@ query ElearningSelfPracticeCatalog($tenantId: String) {
       xpPerCorrect
       dailyCap
       earnedToday
-      quizzes { quizId title subjectName levelName topicName questionCount parts { part questionCount bestPercent } }
+      quizzes { quizId title subjectName levelName topicName topicNumber questionCount parts { part questionCount bestPercent } }
     }
   }
 }

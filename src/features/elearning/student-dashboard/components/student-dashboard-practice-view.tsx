@@ -12,6 +12,7 @@ import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/e
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { StudentQuizSession } from "@/features/elearning/student-dashboard/components/student-dashboard-quiz-session";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import { practiceQuizTitle, practiceTopicLabel } from "@/features/elearning/student-dashboard/utils/practice-topic";
 import { loadSelfPracticePartQuestionIds, studentRankKeys, type SelfPracticeQuiz } from "@/features/elearning/student-tier/api/student-tier-api";
 import { useSelfPracticeCatalog } from "@/features/elearning/student-tier/components/use-student-tier";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -76,12 +77,12 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
             <Box component="section" key={module}>
               <Typography component="h2" sx={{ mb: 1 }} variant="subtitle1">{subject === ALL ? module : moduleQuizzes[0]?.levelName || OTHER}</Typography>
               <Stack spacing={1.5}>
-                {groupBy(moduleQuizzes, (quiz) => quiz.topicName || OTHER).map(([topic, topicQuizzes]) => (
+                {groupBy(moduleQuizzes, practiceTopicLabel).map(([topic, topicQuizzes]) => (
                   <Box key={topic} sx={{ bgcolor: t.color.surface, border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, overflow: "hidden" }}>
-                    <Typography color="text.secondary" component="h3" sx={{ bgcolor: t.color.surfaceMuted, px: 2, py: 1 }} variant="caption">{topic}</Typography>
+                    <Typography component="h3" sx={{ bgcolor: t.color.surfaceMuted, px: 2, py: 1 }} variant="subtitle2">{topic}</Typography>
                     {topicQuizzes.map((quiz) => (
                       <Box key={quiz.quizId} sx={{ borderTop: 1, borderColor: "divider", px: 2, py: 1.5 }}>
-                        <Typography noWrap variant="subtitle2">{quiz.title ?? "Bài ôn"}</Typography>
+                        {practiceQuizTitle(quiz) ? <Typography noWrap variant="body2">{practiceQuizTitle(quiz)}</Typography> : null}
                         <Typography color="text.secondary" component="p" variant="caption">{`${quiz.questionCount} câu`}</Typography>
                         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
                           {quiz.parts.map((part) => (
@@ -129,6 +130,6 @@ export function StudentPracticeSession({ accountId, copy, selection, runtimePort
     );
   }
   const total = quiz.parts.length;
-  const title = `${quiz.title ?? "Bài ôn"}${total > 1 ? ` · Phần ${part}/${total}` : ""}`;
+  const title = `${practiceQuizTitle(quiz) ?? practiceTopicLabel(quiz)}${total > 1 ? ` · Phần ${part}/${total}` : ""}`;
   return <StudentQuizSession assignment={{ dueLabel: "", quizId: quiz.quizId, subjectLabel: quiz.subjectName ?? undefined, title }} copy={copy} practicePart={practicePart} runtimePortal={runtimePortal} onBack={close} />;
 }
