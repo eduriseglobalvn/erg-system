@@ -6,13 +6,13 @@ import type { summarize } from "./lesson-report-model";
 
 type Sum = ReturnType<typeof summarize>;
 
-/** Four figures of the board: 26 high values, green «Đúng hạn», amber «Báo muộn», red «Chưa báo». Subtitles only say what the contract carries. */
+/** Four figures of the board: 26 high values, green «Đúng hạn», amber «Ghi muộn», red «Chưa ghi sổ». Subtitles only say what the contract carries. */
 export function LessonReportKpis({ sum }: { sum: Sum }) {
   const items = [
     { label: "Buổi dạy tuần này", value: sum.periods, hint: `${sum.teachers} giáo viên · ${sum.schools} trường` },
     { label: "Đúng hạn", value: `${sum.onTimePercent}%`, hint: `${sum.onTime} / ${sum.periods} buổi`, color: t.classLog.present.color },
-    { label: "Báo muộn", value: sum.late, hint: `${sum.lateTeachers} giáo viên`, color: t.classLog.late.color },
-    { label: "Chưa báo", value: sum.missing, hint: `${sum.missingTeachers} giáo viên`, color: t.color.brandRed },
+    { label: "Ghi muộn", value: sum.late, hint: `${sum.lateTeachers} giáo viên`, color: t.classLog.late.color },
+    { label: "Chưa ghi sổ", value: sum.missing, hint: `${sum.missingTeachers} giáo viên`, color: t.color.brandRed },
   ];
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" } }}>

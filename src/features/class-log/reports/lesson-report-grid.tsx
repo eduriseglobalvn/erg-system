@@ -42,7 +42,7 @@ export function LessonReportGrid({ matrix, rows, picked, onPick }: Props) {
         ))}
       </Box>
       <Box sx={{ overflowX: "auto" }}>
-        <Table aria-label="Báo giảng theo giáo viên và ngày" sx={{ minWidth: 640 }}>
+        <Table aria-label="Sổ đầu bài theo giáo viên và ngày" sx={{ minWidth: 640 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ ...th, px: 2 }}>Giáo viên</TableCell>

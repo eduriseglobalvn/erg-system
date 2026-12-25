@@ -21,7 +21,7 @@ import type { LessonReportRow } from "./lesson-report-api";
 import { remindLabel, remindTargets, reportText, summarize, weekTitle } from "./lesson-report-model";
 import { useLessonReportMatrix, useRemindTeachers } from "./lesson-report-query";
 
-/** «Theo dõi báo giảng» (6.11): teacher × day matrix of the class log, kpis, the cell panel and the reminders. */
+/** «Theo dõi sổ đầu bài» (6.11): teacher × day matrix of the class log, kpis, the cell panel and the reminders. */
 export function LessonReportMatrixPage() {
   const navigate = useNavigate();
   const [weekStart, setWeekStart] = useState(currentWeekStart);
@@ -42,7 +42,7 @@ export function LessonReportMatrixPage() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, px: { xs: 2, md: 1 }, py: 1 }}>
       <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         <Box sx={{ display: "flex", flex: "1 0 auto", flexDirection: "column", gap: 0.5 }}>
-          <Box component="span" sx={{ ...t.type.note, color: t.color.textMuted }}>Đào tạo › Báo giảng</Box>
+          <Box component="span" sx={{ ...t.type.note, color: t.color.textMuted }}>Đào tạo › Sổ đầu bài</Box>
           <Box component="h1" sx={{ color: "text.primary", m: 0, typography: "h1" }}>{`${reportText.title}${matrix ? ` · ${weekTitle(matrix.days)}` : ""}`}</Box>
         </Box>
         <ErgSelect

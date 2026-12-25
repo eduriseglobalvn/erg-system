@@ -241,12 +241,12 @@ test.describe("Admin: theo doi bao giang", () => {
       });
       await page.goto(`${portalHost("lcms")}/admin/training/lesson-reports`, { timeout: 20_000, waitUntil: "domcontentloaded" });
 
-      await expect(page.getByRole("heading", { name: /^Theo dõi báo giảng · Tuần / })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("heading", { name: /^Theo dõi sổ đầu bài · Tuần / })).toBeVisible({ timeout: 30_000 });
       await expect(page.getByText("2 giáo viên · 2 trường")).toBeVisible();
       await expect(page.getByText("12 / 18 buổi")).toBeVisible();
 
-      await page.getByRole("button", { name: /Thắm · .* · Chưa báo/ }).first().click();
-      await expect(page.getByRole("complementary", { name: "Chi tiết ô báo giảng" })).toContainText("Quá hạn");
+      await page.getByRole("button", { name: /Thắm · .* · Chưa ghi sổ/ }).first().click();
+      await expect(page.getByRole("complementary", { name: "Chi tiết ô sổ đầu bài" })).toContainText("Quá hạn");
 
       await page.getByRole("button", { name: "Nhắc 1 giáo viên" }).click();
       await expect.poll(() => calls.ClassLogRemindLessonReport?.[0]?.variables).toEqual({ teacherIds: ["t1"] });

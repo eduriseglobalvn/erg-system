@@ -37,7 +37,7 @@ describe("lesson report matrix page", () => {
 
   it("opens the cell panel with the overdue note and a personal reminder", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Thắm · Thứ 3 10\/11 · Chưa báo/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Thắm · Thứ 3 10\/11 · Chưa ghi sổ/ }));
     expect(screen.getByText(/2 tiết chưa xác nhận · Quá hạn/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Nhắc riêng" }));
     await waitFor(() => expect(api.remindLessonReport).toHaveBeenCalledWith(["t1"]));

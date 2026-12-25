@@ -108,7 +108,7 @@ async function openByClass() {
 it("asks before removing a subject from one class, then sends the remaining set", async () => {
   serve();
   fireEvent.click(await openByClass());
-  expect(await screen.findByText(/Gỡ môn IC3 Digital Literacy khỏi lớp 8A\? Nếu môn còn lịch dạy, sổ báo giảng hoặc công tiết trong vòng 1 tháng thì chưa gỡ được\./)).toBeTruthy();
+  expect(await screen.findByText(/Gỡ môn IC3 Digital Literacy khỏi lớp 8A\? Nếu môn còn lịch dạy, sổ đầu bài hoặc công tiết trong vòng 1 tháng thì chưa gỡ được\./)).toBeTruthy();
   expect(puts()).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Gỡ môn" }));
   await waitFor(() => expect(puts()).toHaveLength(1));

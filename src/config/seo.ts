@@ -76,7 +76,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/content/quiz-bank": "Bài tập",
   "/admin/content/quiz-editor": "Soạn bài tập",
   "/admin/content/resources": "Tài nguyên",
-  "/admin/training/lesson-reports": "Báo giảng",
+  "/admin/training/lesson-reports": "Sổ đầu bài",
   "/admin/support": "Hỗ trợ",
   "/admin/employees": "Tài khoản nhân sự",
   "/admin/employees/access-logs": "Nhật ký truy cập",
