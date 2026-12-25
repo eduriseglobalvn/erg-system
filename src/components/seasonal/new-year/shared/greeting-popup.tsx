@@ -12,6 +12,12 @@ const SECONDS = 5;
 
 type Props = {
   onShown: () => void;
+  /** false: no countdown, it stays until answered. */
+  autoClose?: boolean;
+  /** Once closed and gone. */
+  onClose?: () => void;
+  /** Asked right before opening; false: it never opens. */
+  stillWanted?: () => boolean;
   /** Fetched and decoded before the popup opens; one that fails means no popup (still owed). */
   images?: string[];
   /** Styles of the whole layer: ".tet-scrim", "[data-tet-card]" (give it a width), ".tet-close" (the button). */
@@ -26,7 +32,7 @@ type Props = {
   children: (slots: { titleId: string; close: ReactNode; left: number }) => ReactNode;
 };
 
-export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, children }: Props) {
+export function GreetingPopup({ onShown, autoClose = true, onClose, stillWanted, images = [], sx, enter, tick, leave, children }: Props) {
   const [view, setView] = useState<"waiting" | "open" | "closing" | "done">("waiting");
   const [ready, setReady] = useState(false);
   const [left, setLeft] = useState(SECONDS);
@@ -46,10 +52,11 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
     let id: ReturnType<typeof setTimeout>;
     const look = () => {
       if (blocked()) id = setTimeout(look, 1000);
-      else setView("open");
+      else setView(stillWanted?.() === false ? "done" : "open");
     };
     id = setTimeout(look, 600);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked at the moment of opening
   }, [view, ready]);
 
   useLayoutEffect(() => {
@@ -72,7 +79,7 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
     };
     // The clock runs only once the card is fully shown and while the tab is visible.
     const start = () => {
-      if (timer !== undefined || !shown || document.hidden) return;
+      if (!autoClose || timer !== undefined || !shown || document.hidden) return;
       since = Date.now();
       timer = setTimeout(() => {
         timer = undefined;
@@ -149,7 +156,10 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
       ms = 200;
       stage.run(box, [{ opacity: 1 }, { opacity: 0 }], ms);
     }
-    const gone = setTimeout(() => setView("done"), ms);
+    const gone = setTimeout(() => {
+      setView("done");
+      onClose?.();
+    }, ms);
     return () => {
       clearTimeout(gone);
       stage.finish();

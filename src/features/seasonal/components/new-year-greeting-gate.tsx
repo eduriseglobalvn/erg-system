@@ -1,15 +1,40 @@
-/* Is a greeting owed for the sign-in that just happened? The popup itself is a lazy chunk. */
-import { createElement, useState } from "react";
+/*
+ * What the home page offers in the New Year days: once per account, the fireworks someone came too late for;
+ * otherwise the greeting owed for the sign-in that just happened. Both are lazy chunks.
+ */
+import { createElement, lazy, Suspense, useEffect, useState, type ComponentProps, type ComponentType } from "react";
 
+import type AskCard from "@/components/seasonal/new-year/eve/ask-card";
 import { usePart } from "@/components/seasonal/new-year/pack";
+import { EVE_LIVE } from "@/components/seasonal/new-year/shared/blocked";
 import type { GreetingRole } from "@/components/seasonal/new-year/types";
 import { useNewYearDate } from "@/components/seasonal/use-new-year-date";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { givenName } from "@/domain/formatters/format-initials";
 import { newYearTarget } from "@/domain/seasonal/new-year-date";
-import { greetingOwed, greetingShown } from "@/domain/seasonal/new-year-season";
+import { eveAt, eveSeen, markEveSeen } from "@/domain/seasonal/new-year-eve";
+import { greetingOwed, greetingShown, softImport } from "@/domain/seasonal/new-year-season";
+import { serverNow } from "@/lib/server-clock";
+
+import type EveShow from "./eve-show";
 
 type Props = { accountId: string | undefined; role: GreetingRole; name?: string };
+
+/** Ten seconds of countdown, and half a second for the sky to darken. */
+const LEAD_MS = 10_500;
+
+/** Stands in for a chunk that did not arrive: on to the greeting card. */
+function Failed({ onFail }: { onFail: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once
+  useEffect(() => onFail(), []);
+  return null;
+}
+
+const loadShow = () => softImport(() => import("./eve-show"));
+const Ask = lazy<ComponentType<ComponentProps<typeof AskCard>>>(() =>
+  softImport(() => import("@/components/seasonal/new-year/eve/ask-card")).catch(() => ({ default: ({ onNo }) => <Failed onFail={onNo} /> })),
+);
+const Show = lazy<ComponentType<ComponentProps<typeof EveShow> & { onFail: () => void }>>(() => loadShow().catch(() => ({ default: Failed })));
 
 function Popup({ role, name }: Omit<Props, "accountId">) {
   const Greeting = usePart("greeting");
@@ -18,10 +43,43 @@ function Popup({ role, name }: Omit<Props, "accountId">) {
   return Greeting ? createElement(Greeting, { name: role === "student" ? givenName(name) : "", onShown: greetingShown, role, time, year }) : null;
 }
 
+/** The fireworks to ask about: midnight has passed, the days are not over, this account has not watched. */
+function missedEve(accountId: string) {
+  const eve = eveAt(serverNow());
+  return eve?.state === "after" && !eveSeen(eve.id, accountId) ? eve : null;
+}
+
 function Gate({ accountId, ...props }: Props) {
-  // Read once: the popup spends it as it opens and must stay mounted.
-  const [owed] = useState(() => Boolean(accountId) && greetingOwed());
-  return owed ? <Popup {...props} /> : null;
+  // Read once: the popups must stay mounted.
+  const [eve] = useState(() => (accountId ? missedEve(accountId) : null));
+  const [step, setStep] = useState<"ask" | "show" | "card" | null>(() => (eve ? "ask" : accountId && greetingOwed() ? "card" : null));
+  const [zero, setZero] = useState(0);
+
+  useEffect(() => {
+    const drop = () => setStep(null);
+    window.addEventListener(EVE_LIVE, drop);
+    return () => window.removeEventListener(EVE_LIVE, drop);
+  }, []);
+  useEffect(() => {
+    if (step === "ask") loadShow().catch(() => undefined);
+  }, [step]);
+
+  if (step === "card") return <Popup {...props} />;
+  if (!step || !eve) return null;
+  const answer = (next: "show" | "card") => {
+    markEveSeen(eve.id, accountId!);
+    setZero(Date.now() + LEAD_MS);
+    setStep(next);
+  };
+  return (
+    <Suspense fallback={null}>
+      {step === "ask" ? (
+        <Ask onNo={() => answer("card")} onYes={() => answer("show")} stillWanted={() => !eveSeen(eve.id, accountId!)} />
+      ) : (
+        <Show eve={eve} onDone={() => (greetingShown(), setStep(null))} onFail={() => setStep("card")} zero={zero} />
+      )}
+    </Suspense>
+  );
 }
 
 export function NewYearGreetingGate(props: Props) {
