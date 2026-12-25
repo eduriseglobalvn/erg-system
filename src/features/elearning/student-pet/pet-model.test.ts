@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
-import { chatAct, givenName, idleAct, talkLines, tapAct } from "@/features/elearning/student-pet/pet-talk";
+import { chatAct, fedAct, givenName, idleAct, talkLines, tapAct, tapLines } from "@/features/elearning/student-pet/pet-talk";
 import { petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
@@ -18,18 +18,32 @@ describe("pet model", () => {
     expect([givenName("Trần Thị Mai Anh"), givenName("  An "), givenName(null)]).toEqual(["Anh", "An", ""]);
     const base = { name: "Bông", student: "An", dueToday: false, streak: 0, expToNext: null, seeds: 0, hour: 9 };
     const hungry = talkLines({ ...base, mood: "hungry" });
-    expect(hungry.map((l) => l.clip)).toEqual(["beg", "hungry", "beg", "hungry", "point"]);
-    expect(hungry[0].text).toBe("An ơi, mình đói rồi, cho mình 1 hạt nhé.");
-    expect(talkLines({ ...base, mood: "hungry", seeds: 2 })[4].text).toBe("An ơi, bạn còn 2 hạt kìa, cho mình ăn với!");
-    expect(talkLines({ ...base, mood: "asleep" })).toHaveLength(1);
-    const happy = talkLines({ ...base, student: "", mood: "happy", dueToday: true, streak: 3, expToNext: 20 }).map((l) => l.text);
-    expect(happy).toEqual(expect.arrayContaining(["Bạn ơi, chào buổi sáng!", "Bạn ơi, hôm nay có bài đến hạn, mình làm cùng nhé!", "Chuỗi 3 ngày rồi đó bạn, giữ tiếp nhé!", "Đọc kỹ đề rồi hãy chọn, đừng vội."]));
-    // A happy PET sometimes only plays; an unhappy one always speaks; "Nói tiếp" never repeats the last line.
+    expect(hungry[0]).toEqual({ clip: "beg", text: "An ơi, mình đói rồi, cho mình 1 hạt nhé." });
+    expect(hungry.at(-1)?.text).toBe("Không còn hạt nào hết. Mình chờ An nộp bài vậy.");
+    expect(talkLines({ ...base, mood: "hungry", seeds: 2 }).map((l) => l.text)).toContain("An ơi, bạn còn 2 hạt kìa, cho mình ăn với!");
+    expect(talkLines({ ...base, mood: "asleep" }).every((l) => l.clip === "sleep")).toBe(true);
+    const happy = talkLines({ ...base, student: "", mood: "happy", dueToday: true, dueCount: 2, streak: 3, expToNext: 20, day: 1 }).map((l) => l.text);
+    expect(happy).toEqual(expect.arrayContaining(["Bạn ơi, chào buổi sáng!", "Bạn ơi, hôm nay có bài đến hạn, mình làm cùng nhé!", "Bạn ơi, hôm nay có 2 bài đến hạn. Mình làm từng bài một nhé!", "Chuỗi 3 ngày rồi đó bạn, giữ tiếp nhé!", "Đọc kỹ đề rồi hãy chọn, đừng vội.", "Thứ Hai rồi! Tuần mới mình cùng cố gắng nha bạn.", "Ôi, chỉ còn 20 EXP nữa là mình lên cấp rồi!"]));
+    // No placeholder is left unfilled, in any mood, for any species.
+    for (const species of PET_SPECIES.map((s) => s.key)) {
+      for (const mood of ["happy", "hungry", "sad", "sleepy", "asleep"] as const) {
+        const c = { ...base, mood, species, dueToday: true, dueCount: 3, streak: 9, expToNext: 5, seeds: 4, day: 6 };
+        expect([...talkLines(c), ...tapLines(c), fedAct(c)].filter((l) => /[{}]|undefined/.test(l.text ?? ""))).toEqual([]);
+      }
+    }
+    // Each species speaks in its own character: the owl studious, the white tiger playful.
+    const own = (species: string) => talkLines({ ...base, mood: "happy", species }).map((l) => l.text);
+    expect(own("cu")).toContain("Cú mèo thức khuya được, nhưng An thì nên ngủ sớm nha.");
+    expect(own("hotrang")).toContain("La la la! An ơi chơi với mình đi!");
+    expect(own("hotrang")).not.toContain("Cú mèo thức khuya được, nhưng An thì nên ngủ sớm nha.");
+    // A happy PET sometimes only plays; an unhappy one always speaks; with work due it reminds; it never repeats a recent line.
     expect(idleAct({ ...base, mood: "happy" }, () => 0.99).text).toBeUndefined();
     expect(idleAct({ ...base, mood: "sad" }, () => 0.99).text).toBe("An ơi, mình làm bài tiếp theo cùng nhau nhé!");
+    expect(idleAct({ ...base, mood: "happy", dueToday: true }, () => 0).text).toBe("An ơi, hôm nay có bài đến hạn, mình làm cùng nhé!");
+    expect(idleAct({ ...base, mood: "happy", dueToday: true }, () => 0, ["An ơi, hôm nay có bài đến hạn, mình làm cùng nhé!"]).text).toBe("Bài hôm nay đến hạn rồi đó An, làm luôn cho nhẹ đầu.");
     expect(tapAct({ ...base, mood: "happy" }, () => 0).text).toBe("Ơ, An gọi mình à?");
-    expect(chatAct({ ...base, mood: "asleep" }, undefined).clip).toBe("sleep");
-    expect(chatAct({ ...base, mood: "sad" }, "An ơi, mình buồn vì có bài bị bỏ…", () => 0).clip).toBe("comfort");
+    expect(chatAct({ ...base, mood: "asleep" }).clip).toBe("sleep");
+    expect(chatAct({ ...base, mood: "sad" }, ["An ơi, mình buồn vì có bài bị bỏ…"], () => 0).text).toBe("Mình cứ nghĩ mãi về bài bị lỡ hôm trước…");
   });
 
   it("picks sad before hungry before asleep", () => {

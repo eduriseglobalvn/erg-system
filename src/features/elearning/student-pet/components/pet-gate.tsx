@@ -16,7 +16,7 @@ import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-p
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
-import { ACT_GAP_MS, chatAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
+import { ACT_GAP_MS, RECENT_LINES, chatAct, fedAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
 import { usePetRoam } from "@/features/elearning/student-pet/use-pet-roam";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -44,7 +44,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
   const [eating, setEating] = useState(false);
-  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { store(next); setEating(true); setChat(false); perform({ clip: "eat", text: `Ngon quá! Cảm ơn ${givenName(studentName) || "bạn"} nha.` }); } });
+  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { store(next); setEating(true); setChat(false); perform(talk.current ? fedAct(talk.current) : { clip: "eat" }); } });
   useEffect(() => {
     if (!eating) return;
     const timer = window.setTimeout(() => setEating(false), EAT_MS);
@@ -60,16 +60,19 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const stillMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const alive = Boolean(data?.hatched && data.species && !data.paused);
   const mood = data ? petMood(data) : "happy";
-  const dueToday = assignments.some((a) => a.status === "not_started" && formatDateVi(a.dueAt) === inputDateToVi(todayInput()));
+  const dueCount = assignments.filter((a) => a.status === "not_started" && formatDateVi(a.dueAt) === inputDateToVi(todayInput())).length;
 
   // What the PET is doing by itself right now: a gesture, with a speech bubble when it talks.
   const [act, setAct] = useState<(PetAct & { align: "left" | "center" | "right" }) | null>(null);
   const talk = useRef<TalkContext | null>(null);
   useEffect(() => {
-    talk.current = data ? { mood, name: petName(data), student: givenName(studentName), dueToday, streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
+    talk.current = data ? { mood, name: petName(data), species: data.species, student: givenName(studentName), dueToday: dueCount > 0, dueCount, day: new Date().getDay(), streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
   });
   // The bubble sits over the head; next to a screen edge it grows inwards.
+  const recent = useRef<string[]>([]);
   const perform = (next: PetAct) => {
+    // It remembers its last lines so it does not repeat itself.
+    if (next.text) recent.current = [...recent.current.slice(-(RECENT_LINES - 1)), next.text];
     const r = box.current?.getBoundingClientRect();
     const middle = r ? r.left + r.width / 2 : window.innerWidth / 2;
     setAct({ ...next, align: middle < 140 ? "left" : middle > window.innerWidth - 140 ? "right" : "center" });
@@ -88,7 +91,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
     const timer = window.setTimeout(() => {
       if (document.hidden || !talk.current) return;
       acted.current = true;
-      perform(idleAct(talk.current));
+      perform(idleAct(talk.current, Math.random, recent.current));
     }, wait);
     return () => window.clearTimeout(timer);
   }, [lively]);
@@ -135,7 +138,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
               <PetBubble name={alive ? petName(data) : undefined} text={act.text} tier={tierOf(data.species)} mood={alive ? petMood(data) : undefined} top={headTop} align={act.align} tail={size / 2}>
                 {chat ? (
                   <>
-                    {alive ? <Button variant="outlined" size="small" onClick={() => { if (talk.current) perform(chatAct(talk.current, act.text)); }}>Nói tiếp</Button> : null}
+                    {alive ? <Button variant="outlined" size="small" onClick={() => { if (talk.current) perform(chatAct(talk.current, recent.current)); }}>Nói tiếp</Button> : null}
                     {alive ? <Button variant="outlined" size="small" disabled={data.seeds < 1 || data.fullness >= 100 || feed.isPending} onClick={() => feed.mutate()}>Cho ăn ({data.seeds} hạt)</Button> : null}
                     <Button variant="outlined" size="small" onClick={() => { close(); onOpenShop(); }}>{alive ? "Chăm PET" : "Xem trứng"}</Button>
                     <Button variant="text" size="small" onClick={() => { hideToday(accountId); close(); setHidden(true); }}>Ẩn hôm nay</Button>
@@ -167,7 +170,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
             // Until a species is chosen the button brings the choice back.
             if (data.hatched && !data.species) { setChooseDismissed(false); return; }
             if (chat) { close(); return; }
-            perform(alive && talk.current ? tapAct(talk.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi câu làm đúng làm trứng ấm thêm.` });
+            perform(alive && talk.current ? tapAct(talk.current, Math.random, recent.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi câu làm đúng làm trứng ấm thêm.` });
             setChat(true);
           }}
           sx={{ position: "absolute", top: headTop, left: "22%", right: "22%", height: size - headTop, borderRadius: `${tokens.radius.card}px`, cursor: "grab", pointerEvents: "auto" }}
