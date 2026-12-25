@@ -50,7 +50,7 @@ export function PetSpeciesPicker({ value, onChange, stage, size, onlyTier }: Pro
                       "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
                     }}
                   >
-                    <PetFigure hatched species={s.key} stage={stage} size={size} />
+                    <PetFigure hatched species={s.key} stage={stage} size={size} view="poster" />
                     <Typography variant="body2" sx={{ fontWeight: selected ? tokens.type.label.fontWeight : undefined }}>{s.name}</Typography>
                   </ButtonBase>
                 );

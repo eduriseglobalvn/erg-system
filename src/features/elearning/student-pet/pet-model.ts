@@ -5,7 +5,7 @@ import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted
 export type PetTier = "C" | "B" | "A" | "S";
 export const TIER_LABELS: Record<PetTier, string> = { C: "Thường", B: "Hiếm", A: "Sử thi", S: "Huyền thoại" };
 
-/** The 18 species of the 3D set (PetEngine.SPECIES); keys are also the art folders in public/pets. A hatched egg can become any of them. */
+/** The 18 species of the 3D set (PetEngine.SPECIES); keys are also the model files in public/pets3d. A hatched egg can become any of them. */
 export const PET_SPECIES = [
   { key: "cu", name: "Cú mèo nâu", tier: "C" },
   { key: "meo", name: "Mèo mướp", tier: "C" },
@@ -28,7 +28,11 @@ export const PET_SPECIES = [
 ] as const satisfies ReadonlyArray<{ key: string; name: string; tier: PetTier }>;
 
 
-export type PetMotion = "idle" | "nod" | "happy" | "sad" | "shake" | "fast" | "yawn" | "remind" | "combo" | "eat" | "sleep";
+export type PetMotion = "idle" | "nod" | "happy" | "sad" | "shake" | "fast" | "yawn" | "remind" | "combo" | "eat" | "sleep" | "hungry";
+/** Every animation in a model file (public/pets3d/<species>.glb). */
+export type PetClip = "idle" | "wave" | "cheer" | "encourage" | "comfort" | "talk" | "beg" | "eat" | "sad" | "hungry" | "sleep" | "clap" | "yes" | "no" | "think" | "surprised" | "shy" | "dance" | "bow" | "point" | "run" | "walk" | "jump" | "climb";
+/** The animation that plays each motion. */
+export const MOTION_CLIP: Record<PetMotion, PetClip> = { idle: "idle", nod: "yes", happy: "cheer", sad: "sad", shake: "no", fast: "run", yawn: "think", remind: "encourage", combo: "dance", eat: "eat", sleep: "sleep", hungry: "hungry" };
 export type QuizEvent = "correct" | "wrong" | "fast" | "slow" | "combo";
 
 /** Design board "PET phản ứng theo tier": the rarer the PET, the richer its reaction. */
@@ -45,11 +49,26 @@ export function eventMotion(species: string | null | undefined, event: QuizEvent
 }
 
 export const PET_NAME_MAX = 20;
-export const STAGE_NAMES = ["Mới nở", "Nhí", "Nhỡ", "Thiếu niên", "Trưởng thành", "Hoàn chỉnh"] as const;
-export const STAGE_SHORT = ["Mới nở", "Nhí", "Nhỡ", "Th.niên", "Tr.thành", "H.chỉnh"] as const;
+/** A PET hatches fully formed (owner, 25/12/2026): its six levels change its size, its XP bonus and a legendary's effects, never its shape. */
+export const STAGE_COUNT = 6;
+/** What a level adds besides the XP bonus; legendary: only for the legendary tier. */
+export const STAGE_UNLOCKS: readonly { text: string; legendary?: string }[] = [
+  { text: "Có ngay khi nở", legendary: "Vòng sáng dưới chân" },
+  { text: "Tự đi dạo quanh màn hình" },
+  { text: "Lớn thêm" },
+  { text: "Lớn thêm" },
+  { text: "Tỏa sáng", legendary: "Hào quang đầy đủ" },
+  { text: "Kích thước tối đa, tỏa sáng mạnh", legendary: "Hiệu ứng bùng nổ khi vui" },
+];
 /** PetEngine.STAGE_FROM and STAGE_BONUS. */
 export const STAGE_FROM = [0, 50, 150, 400, 900, 1800] as const;
 export const STAGE_BONUS = [3, 5, 8, 10, 12, 15] as const;
+/** "+5% XP · Tự đi dạo quanh màn hình": what reaching a level (1..6) gives this species. */
+export function stageUnlock(stage: number, species: string | null | undefined): string {
+  const unlock = STAGE_UNLOCKS[stage - 1];
+  const legendary = PET_SPECIES.find((s) => s.key === species)?.tier === "S";
+  return `+${STAGE_BONUS[stage - 1]}% XP · ${(legendary && unlock.legendary) || unlock.text}`;
+}
 /** PetEngine: a perfect hand-in's EXP, and the EXP self-study gives in one day. */
 export const HAND_IN_EXP_MAX = 20;
 export const PRACTICE_EXP_PER_DAY = 10;
@@ -79,7 +98,7 @@ export function petMood(pet: Pick<StudentPet, "sad" | "fullness"> & { hungryDays
 }
 
 /** What the PET does when nothing else is going on. */
-export const moodMotion = (mood: PetMood): PetMotion => (mood === "sleepy" || mood === "asleep" ? "sleep" : mood === "sad" ? "sad" : "idle");
+export const moodMotion = (mood: PetMood): PetMotion => (mood === "sleepy" || mood === "asleep" ? "sleep" : mood === "sad" ? "sad" : mood === "hungry" ? "hungry" : "idle");
 
 /** One line the PET says in the care panel. */
 export function petLine(mood: PetMood): string {
@@ -118,20 +137,6 @@ export const EGG_OFFERS = {
 export type EggOffer = (typeof EGG_OFFERS)[keyof typeof EGG_OFFERS];
 /** Egg slots in use: the bought eggs plus the first place's egg while it has not hatched. */
 export const eggsHeld = (pet: Pick<StudentPet, "hatched" | "eggs">) => pet.eggs.length + (pet.hatched ? 0 : 1);
-
-/** Board "Lâu không làm bài": how many times a day the PET waves when work is due today and not opened yet. */
-const REMINDERS: Record<PetTier, number> = { C: 0, B: 1, A: 2, S: Infinity };
-const remindedKey = (accountId: string) => `erg.student-pet.reminded.${accountId}`;
-
-/** Counts one reminder for today; false when the PET's tier has none left. */
-export function takeReminder(accountId: string, species: string | null | undefined): boolean {
-  const tier = tierOf(species);
-  const saved = getPersistedJsonValue<{ day: string; count: number } | null>(remindedKey(accountId), null);
-  const count = saved?.day === todayInput() ? saved.count : 0;
-  if (!tier || count >= REMINDERS[tier]) return false;
-  setPersistedJsonValue(remindedKey(accountId), { day: todayInput(), count: count + 1 });
-  return true;
-}
 
 /** The first species choice is free among these; later eggs draw at random on the server. */
 export const FIRST_PICK_TIER: PetTier = "A";
@@ -194,7 +199,7 @@ export const markGiftSeen = (accountId: string, at: string) => setPersistedJsonV
 
 export type WearSlot = "hat" | "face" | "neck" | "body";
 export const SLOT_LABELS: Record<WearSlot, string> = { hat: "Mũ", face: "Kính", neck: "Cổ", body: "Áo" };
-/** Wearables on sale (backend WalletEngine.ITEMS holds the prices that count); art in public/pets/wear/<key>. */
+/** Wearables on sale (backend WalletEngine.ITEMS holds the prices that count); each is a set of meshes in the model file, materials wear_<key>_<colour>. */
 export const SHOP_ITEMS: readonly { key: string; name: string; slot: WearSlot; coins: number; gems: number }[] = [
   { key: "bow", name: "Nơ", slot: "hat", coins: 60, gems: 0 },
   { key: "len", name: "Mũ len", slot: "hat", coins: 80, gems: 0 },
@@ -220,22 +225,3 @@ export function toggleWorn(worn: readonly string[], key: string): string[] {
   const slot = SHOP_ITEMS.find((i) => i.key === key)?.slot;
   return [...worn.filter((k) => SHOP_ITEMS.find((i) => i.key === k)?.slot !== slot), key];
 }
-
-/**
- * The wear art is rendered on the common owl; a species drawn smaller in its frame needs it scaled down (around the feet, see PetFigure).
- * Per species, stage 1..6 (from the render pipeline's wear-scale.json).
- */
-export const WEAR_SCALE: Record<string, readonly number[]> = {
-  tho: [1, 1, 0.9795, 0.9322, 0.8919, 0.8602],
-  caotuyet: [0.9406, 0.9279, 0.912, 0.8976, 0.8858, 0.8743],
-  huou: [1, 1, 1, 0.9665, 0.9274, 0.8972],
-  ronglua: [0.8407, 0.811, 0.7754, 0.745, 0.7211, 0.6986],
-  daibang: [0.9223, 0.9062, 0.886, 0.8679, 0.8533, 0.8391],
-  sutu: [0.9596, 0.9508, 0.9395, 0.9293, 0.9209, 0.9125],
-  phuonghoang: [0.8407, 0.811, 0.7754, 0.745, 0.7211, 0.6986],
-  thanhlong: [0.9048, 0.8854, 0.8614, 0.8402, 0.8231, 0.8067],
-  cuuvi: [0.8261, 0.7943, 0.7565, 0.7244, 0.6994, 0.676],
-  kylan: [0.9223, 0.9062, 0.886, 0.8679, 0.8533, 0.8261],
-  bachho: [0.8559, 0.8284, 0.7953, 0.7667, 0.7442, 0.7228],
-  langbang: [0.9406, 0.9279, 0.912, 0.8976, 0.8858, 0.8743],
-};

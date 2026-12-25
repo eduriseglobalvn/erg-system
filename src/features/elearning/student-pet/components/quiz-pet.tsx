@@ -5,10 +5,12 @@ import Box from "@mui/material/Box";
 import { useRemainingSeconds } from "@/components/quiz/player-countdown";
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { eventMotion, HUNGRY_BELOW, isHiddenToday, petMood } from "@/features/elearning/student-pet/pet-model";
-import { LINE_MS, newTrack, nextReaction, type QuizLine, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
-import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
+import { PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
+import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
+import { eventMotion, HUNGRY_BELOW, isHiddenToday, MOTION_CLIP, petMood, petName } from "@/features/elearning/student-pet/pet-model";
+import type { PetAct } from "@/features/elearning/student-pet/pet-talk";
+import { LINE_MS, newTrack, nextReaction, type QuizLine, REACTION_CLIP, REACTION_EVENT, WATCH_GAP_MS, watchAct } from "@/features/elearning/student-pet/quiz-pet-reactions";
+import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
@@ -19,17 +21,19 @@ type Props = {
   countdown: Parameters<typeof useRemainingSeconds>[0];
 };
 
-const SIZE = 72;
-const HEIGHT = SIZE + 26;
+const CHIP = 26;
 
-/** Board 04: the hatched PET keeps the student company in a quiz. Double-click hides it until the quiz ends. */
+/** Board 04: the hatched PET sits by the quiz and watches the student work: it reacts to answers (practice only), gives hints, and plays or says a word in between. Double-click hides it until the quiz ends. */
 export function QuizPet({ training, questionId, result, countdown }: Props) {
   const { portal, accountId = "" } = getAuthScope();
   const student = portal === "elearning" && Boolean(accountId) && !isHiddenToday(accountId);
   const [hidden, setHidden] = useState(false);
   const [line, setLine] = useState<QuizLine | null>(null);
   const remaining = useRemainingSeconds(countdown);
-  const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.quiz-position.${accountId}`, SIZE, HEIGHT);
+  // Smaller than on the dashboard so it stays off the question.
+  const size = usePetSize(0.2, 120, 200);
+  const [watch, setWatch] = useState<PetAct | null>(null);
+  const { position, handlers, consumeDrag } = usePetPosition(`erg.student-pet.quiz-position.${accountId}`, size, size + CHIP);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: student });
   const data = pet.data;
   // Only for the outfit; cached from the dashboard's PET, so usually no request here.
@@ -59,8 +63,23 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
     return () => { window.clearInterval(timer); window.clearTimeout(clear); };
   }, [shown]);
 
+  // While it has nothing to react to, it watches: a gesture or a word every now and then.
+  const idle = shown && !line && !watch;
+  useEffect(() => {
+    if (!idle) return;
+    const timer = window.setTimeout(() => { if (!document.hidden) setWatch(watchAct()); }, WATCH_GAP_MS[0] + Math.random() * (WATCH_GAP_MS[1] - WATCH_GAP_MS[0]));
+    return () => window.clearTimeout(timer);
+  }, [idle]);
+  useEffect(() => {
+    if (!watch) return;
+    const timer = window.setTimeout(() => setWatch(null), LINE_MS);
+    return () => window.clearTimeout(timer);
+  }, [watch]);
+
   if (!shown || !data) return null;
   const event = line ? REACTION_EVENT[line.kind] : null;
+  const clip = line ? REACTION_CLIP[line.kind] ?? (event ? MOTION_CLIP[eventMotion(data.species, event)] : undefined) : watch?.clip;
+  const text = line?.text ?? watch?.text;
 
   return (
     <Box
@@ -74,36 +93,14 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
         flexDirection: "column",
         alignItems: "center",
         gap: 0.5,
-        width: SIZE,
+        width: size,
         touchAction: "none",
         cursor: "grab",
         userSelect: "none",
         ...(position ? { left: position.x, top: position.y } : { right: { xs: 12, md: 24 }, bottom: { xs: 96, md: 96 } }),
       }}
     >
-      {line ? (
-        <Box
-          role="status"
-          sx={{
-            ...tokens.type.small,
-            position: "absolute",
-            bottom: "100%",
-            right: 0,
-            mb: 1,
-            width: 200,
-            px: 1.5,
-            py: 1,
-            borderRadius: `${tokens.radius.card}px`,
-            bgcolor: "background.paper",
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: tokens.shadow.float,
-            color: "text.primary",
-          }}
-        >
-          {line.text}
-        </Box>
-      ) : null}
+      {text ? <PetBubble name={petName(data)} text={text} top={petHeadTop(size, data.stage, data.species)} align="right" tail={size / 2} /> : null}
       <Box
         sx={{
           "@keyframes quizPetBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },
@@ -111,12 +108,13 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
           "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       >
-        <PetFigure hatched species={data.species} stage={data.stage} size={SIZE} mood={petMood(data)} motion={event ? eventMotion(data.species, event) : undefined} worn={wallet.data?.worn} />
+        <PetFigure hatched species={data.species} stage={data.stage} size={size} mood={petMood(data)} clip={clip} worn={wallet.data?.worn} />
       </Box>
-      <Box
+      {hungry ? <Box
         component="span"
         sx={{
           ...tokens.type.smallStrong,
+          mt: -1,
           px: 1,
           py: 0.25,
           borderRadius: tokens.radius.chip,
@@ -127,8 +125,8 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
           whiteSpace: "nowrap",
         }}
       >
-        {hungry ? "Đói · no" : "No"} {data.fullness}%
-      </Box>
+        Đói · no {data.fullness}%
+      </Box> : null}
     </Box>
   );
 }

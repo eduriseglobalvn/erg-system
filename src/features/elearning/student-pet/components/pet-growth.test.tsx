@@ -23,12 +23,13 @@ const show = (data: Partial<StudentPet>, assignmentId: string | null) => {
 };
 
 describe("QuizPetResult", () => {
-  it("shows the EXP of this hand-in, not of another assignment or an earlier attempt, and what is left to the next stage", async () => {
+  it("shows the EXP of this hand-in, not of another assignment or an earlier attempt, and what is left to the next level and what it gives", async () => {
     show({ recent: [event("a2", "2026-12-24T01:10:00Z", 14), event("a1", "2026-12-23T01:10:00Z", 12), event("a1", "2026-12-24T01:20:00Z", 18)] }, "a1");
     expect(await screen.findByText("+18 EXP")).toBeInTheDocument();
     expect(screen.getByText("30 / 50 EXP")).toBeInTheDocument();
     expect(screen.getByText("Còn 20 EXP, khoảng 1 bài điểm 10")).toBeInTheDocument();
-    expect(screen.getByText("Cấp 2")).toBeInTheDocument();
+    expect(screen.getByText("Lên cấp 2")).toBeInTheDocument();
+    expect(screen.getByText("Cấp 2: +5% XP · Tự đi dạo quanh màn hình")).toBeInTheDocument();
   });
 
   it("says why a redo shows no EXP, and the daily cap on a self-practice run", async () => {

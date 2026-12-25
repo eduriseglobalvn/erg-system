@@ -47,7 +47,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
         onClose={onClose}
         title={again ? "PET có hình mới, mở trứng nhé" : "Trứng nở rồi!"}
         description={again
-          ? "Loài cũ của bạn không còn trong bộ hình mới. Tên, EXP, giai đoạn và hạt giữ nguyên. Mở trứng để biết thú mới."
+          ? "Loài cũ của bạn không còn trong bộ hình mới. Tên, EXP, cấp và hạt giữ nguyên. Mở trứng để biết thú mới."
           : `${hatchSummary(pet)} Mở trứng để biết bạn đồng hành là thú nào.`}
         actions={<ErgButton loading={saving} onClick={() => onChoose(null, name.trim() || null)}>Mở trứng</ErgButton>}
       >
@@ -63,7 +63,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
       onClose={onClose}
       title={again ? "PET có hình mới, chọn lại loài nhé" : "Trứng nở rồi!"}
       description={again
-        ? "Loài cũ của bạn không còn trong bộ hình mới. Tên, EXP, giai đoạn và hạt giữ nguyên. Chọn rồi thì không đổi được."
+        ? "Loài cũ của bạn không còn trong bộ hình mới. Tên, EXP, cấp và hạt giữ nguyên. Chọn rồi thì không đổi được."
         : `${hatchSummary(pet)} Chọn bạn đồng hành, chọn rồi thì không đổi được.`}
       actions={<ErgButton loading={saving} onClick={() => onChoose(species, name.trim() || null)}>Chọn {chosen.name.toLowerCase()}</ErgButton>}
     >

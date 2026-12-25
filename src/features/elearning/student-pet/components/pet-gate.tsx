@@ -1,54 +1,53 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
-import Drawer from "@mui/material/Drawer";
-import Popover from "@mui/material/Popover";
+import ClickAwayListener from "@mui/material/ClickAwayListener";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { formatDateVi, inputDateToVi, todayInput } from "@/domain/formatters/format-date";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
+import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
-import { PetCollectionDialog } from "@/features/elearning/student-pet/components/pet-collection-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
-import { PetPanel } from "@/features/elearning/student-pet/components/pet-panel";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, setRoamOn, takeReminder, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
-import { usePetPosition } from "@/features/elearning/student-pet/use-pet-position";
+import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { ACT_GAP_MS, chatAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
+import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
 import { usePetRoam } from "@/features/elearning/student-pet/use-pet-roam";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { accountId: string; mobile: boolean; floating: boolean; assignments: { status: string; dueAt?: string | null }[]; onDoAssignments: () => void; onOpenShop: () => void };
+/** studentName: the student's full name; the PET calls them by their given name. */
+type Props = { accountId: string; studentName: string; mobile: boolean; floating: boolean; assignments: { status: string; dueAt?: string | null }[]; onDoAssignments: () => void; onOpenShop: () => void };
 
-const SIZE = 96;
-const HEIGHT = SIZE + 26; // button + chip below it
-const REMIND_MS = 8000; // the 2 s wave, four times
+const CHIP = 26; // the chip under an egg or a hungry PET
+const EAT_MS = 2000;
 
-const chipText = (pet: StudentPet) => (pet.hatched ? `${pet.fullness < HUNGRY_BELOW ? "Đói · no" : "No"} ${pet.fullness}%` : warmthText(pet));
-
-/** Mount once in the student shell: the floating PET (egg until the hatch), its panel, the species choice, the collection and the "đã rời đi" notice. */
-export default function PetGate({ accountId, mobile, floating, assignments, onDoAssignments, onOpenShop }: Props) {
+/** Mount once in the student shell: the floating PET (egg until the hatch) that plays, talks and roams by itself, the speech bubble it answers in, the species choice and the "đã rời đi" notice. Its care screen is the shop's first shelf. */
+export default function PetGate({ accountId, studentName, mobile, floating, assignments, onDoAssignments, onOpenShop }: Props) {
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(() => isHiddenToday(accountId));
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  // The student tapped the PET: its bubble stays open with the answers to pick.
+  const [chat, setChat] = useState(false);
   const [chooseDismissed, setChooseDismissed] = useState(false);
-  const [collection, setCollection] = useState(false);
   const [leftClosed, setLeftClosed] = useState(false);
   const [giftClosed, setGiftClosed] = useState(false);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
-  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, SIZE, HEIGHT);
+  // As large as the screen allows: over a quarter of its short side.
+  const size = usePetSize(0.28, 150, 280);
+  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, size, size + CHIP);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
   const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
   const [eating, setEating] = useState(false);
-  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { store(next); setEating(true); } });
-  // The eat motion is one 2 s loop (24 frames, 83 ms each).
+  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { store(next); setEating(true); setChat(false); perform({ clip: "eat", text: `Ngon quá! Cảm ơn ${givenName(studentName) || "bạn"} nha.` }); } });
   useEffect(() => {
     if (!eating) return;
-    const timer = window.setTimeout(() => setEating(false), 2000);
+    const timer = window.setTimeout(() => setEating(false), EAT_MS);
     return () => window.clearTimeout(timer);
   }, [eating]);
   const choose = useMutation({
@@ -57,53 +56,57 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
   });
 
   const data = pet.data;
-  const [reminding, setReminding] = useState(false);
-  const reminded = useRef(false);
-  const dueToday = assignments.some((a) => a.status === "not_started" && formatDateVi(a.dueAt) === inputDateToVi(todayInput()));
-  const callable = dueToday && floating && data?.hatched && !data.paused ? data.species : null;
-  // Once per opening of the portal; the PET's tier decides whether it waves (see takeReminder).
-  useEffect(() => {
-    if (!callable || reminded.current) return;
-    const timer = window.setTimeout(() => { reminded.current = true; setReminding(takeReminder(accountId, callable)); }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [accountId, callable]);
-  useEffect(() => {
-    if (!reminding) return;
-    const timer = window.setTimeout(() => setReminding(false), REMIND_MS);
-    return () => window.clearTimeout(timer);
-  }, [reminding]);
-  // From stage 2 a happy PET wanders by itself; not while its panel is open, it reminds or eats, or motion is reduced.
   const box = useRef<HTMLDivElement | null>(null);
-  const [roaming, setRoaming] = useState(() => roamOn(accountId));
   const stillMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const canRoam = Boolean(data?.hatched && data.species && data.stage >= ROAM_FROM_STAGE);
-  const [roam, clearRoam] = usePetRoam(canRoam && roaming && floating && !anchor && !reminding && !eating && !stillMotion && Boolean(data) && petMood(data!) === "happy", box, mobile ? 96 : 24);
+  const alive = Boolean(data?.hatched && data.species && !data.paused);
+  const mood = data ? petMood(data) : "happy";
+  const dueToday = assignments.some((a) => a.status === "not_started" && formatDateVi(a.dueAt) === inputDateToVi(todayInput()));
+
+  // What the PET is doing by itself right now: a gesture, with a speech bubble when it talks.
+  const [act, setAct] = useState<(PetAct & { align: "left" | "center" | "right" }) | null>(null);
+  const talk = useRef<TalkContext | null>(null);
+  useEffect(() => {
+    talk.current = data ? { mood, name: petName(data), student: givenName(studentName), dueToday, streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
+  });
+  // The bubble sits over the head; next to a screen edge it grows inwards.
+  const perform = (next: PetAct) => {
+    const r = box.current?.getBoundingClientRect();
+    const middle = r ? r.left + r.width / 2 : window.innerWidth / 2;
+    setAct({ ...next, align: middle < 140 ? "left" : middle > window.innerWidth - 140 ? "right" : "center" });
+  };
+  useEffect(() => {
+    if (!act || chat) return;
+    const timer = window.setTimeout(() => setAct(null), act.text ? TALK_MS : PLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [act, chat]);
+  // Left alone it acts every few seconds; the first act comes right after the portal opens.
+  const lively = alive && floating && !chat && !eating && !stillMotion && !act;
+  const acted = useRef(false);
+  useEffect(() => {
+    if (!lively) return;
+    const wait = acted.current ? ACT_GAP_MS[0] + Math.random() * (ACT_GAP_MS[1] - ACT_GAP_MS[0]) : 1200;
+    const timer = window.setTimeout(() => {
+      if (document.hidden || !talk.current) return;
+      acted.current = true;
+      perform(idleAct(talk.current));
+    }, wait);
+    return () => window.clearTimeout(timer);
+  }, [lively]);
+
+  // From level 2 a happy PET runs around by itself between its acts.
+  const canRoam = alive && data!.stage >= ROAM_FROM_STAGE;
+  const [roam, clearRoam] = usePetRoam(canRoam && roamOn(accountId) && lively && mood === "happy", box, mobile ? 96 : 24);
   if (hidden || !data || data.paused) return null;
-  const close = () => setAnchor(null);
-  const doAssignments = () => { close(); setCollection(false); onDoAssignments(); };
+  const close = () => { setChat(false); setAct(null); };
+  const doAssignments = () => { close(); onDoAssignments(); };
   const left = data.leftPet && !leftClosed && !leftSeen(accountId, data.leftPet.at) ? data.leftPet : null;
   // The comeback gift (a hand-in after 7 days away): told once, by its time.
   const giftAt = data.recent.find((e) => e.kind === "GIFT")?.at;
   const gift = giftAt && !giftClosed && !giftSeen(accountId, giftAt) ? giftAt : null;
   const closeGift = () => { if (giftAt) markGiftSeen(accountId, giftAt); setGiftClosed(true); };
   const closeLeft = () => { if (data.leftPet) markLeftSeen(accountId, data.leftPet.at); setLeftClosed(true); };
-  const panel = (
-    <PetPanel
-      pet={data}
-      feeding={feed.isPending}
-      eating={eating}
-      wallet={wallet.data}
-      onShowShop={() => { close(); onOpenShop(); }}
-      onFeed={() => feed.mutate()}
-      onClose={close}
-      onHideToday={() => { hideToday(accountId); close(); setHidden(true); }}
-      onDoAssignments={doAssignments}
-      onShowCollection={() => { close(); setCollection(true); }}
-      roaming={canRoam ? roaming : null}
-      onToggleRoam={() => { setRoamOn(accountId, !roaming); setRoaming(!roaming); clearRoam(); }}
-    />
-  );
   const hungry = data.hatched && data.fullness < HUNGRY_BELOW;
+  const headTop = petHeadTop(size, data.stage, data.species, data.hatched);
 
   return (
     <>
@@ -119,80 +122,76 @@ export default function PetGate({ accountId, mobile, floating, assignments, onDo
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 0.5,
-          width: SIZE,
+          width: size,
           touchAction: "none",
-          ...(roam ? { left: roam.spot.x, top: roam.spot.y, transition: roam.ms ? `left ${roam.ms}ms ${tokens.motion.easing.standard}, top ${roam.ms}ms ${tokens.motion.easing.standard}` : "none" } : position ? { left: position.x, top: position.y } : { right: { xs: 16, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
+          // Only the PET's body, its bubble and nothing around them take clicks, so the page under the box stays usable.
+          pointerEvents: "none",
+          ...(roam ? { left: roam.spot.x, top: roam.spot.y, transition: roam.ms ? `left ${roam.ms}ms linear, top ${roam.ms}ms linear` : "none" } : position ? { left: position.x, top: position.y } : { right: { xs: 8, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
         }}
       >
-        {reminding && tierOf(data.species) === "S" ? (
-          <Box role="status" sx={{ ...tokens.type.small, position: "absolute", bottom: "100%", right: 0, mb: 1, width: 200, px: 1.5, py: 1, borderRadius: `${tokens.radius.card}px`, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: tokens.shadow.float }}>
-            Hôm nay có bài đến hạn, mình làm cùng nhé!
-          </Box>
+        {act?.text ? (
+          <ClickAwayListener onClickAway={() => { if (chat) close(); }}>
+            <Box>
+              <PetBubble name={alive ? petName(data) : undefined} text={act.text} top={headTop} align={act.align} tail={size / 2}>
+                {chat ? (
+                  <>
+                    {alive ? <Button variant="outlined" size="small" onClick={() => { if (talk.current) perform(chatAct(talk.current, act.text)); }}>Nói tiếp</Button> : null}
+                    {alive ? <Button variant="outlined" size="small" disabled={data.seeds < 1 || data.fullness >= 100 || feed.isPending} onClick={() => feed.mutate()}>Cho ăn ({data.seeds} hạt)</Button> : null}
+                    <Button variant="outlined" size="small" onClick={() => { close(); onOpenShop(); }}>{alive ? "Chăm PET" : "Xem trứng"}</Button>
+                    <Button variant="text" size="small" onClick={() => { hideToday(accountId); close(); setHidden(true); }}>Ẩn hôm nay</Button>
+                  </>
+                ) : null}
+              </PetBubble>
+            </Box>
+          </ClickAwayListener>
         ) : null}
+        <Box
+          sx={{
+            display: "flex",
+            transform: roam?.facing === -1 ? "scaleX(-1)" : undefined,
+            "& > *": {
+              "@keyframes petBob": { "0%, 100%": { translate: "0 0" }, "50%": { translate: "0 -3px" } },
+              "@keyframes petHop": { "0%, 100%": { translate: "0 0" }, "50%": { translate: "0 -10px" } },
+              animation: roam?.moving ? "petHop .42s ease-in-out infinite" : "petBob 2.4s ease-in-out infinite",
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            },
+          }}
+        >
+          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={size} mood={mood} clip={eating ? "eat" : roam?.moving ? "run" : act?.clip} worn={wallet.data?.worn} egg={eggArt(data)} />
+        </Box>
         <ButtonBase
-          aria-label={data.hatched ? "Mở PET của bạn, giữ và kéo để đổi chỗ" : `Mở trứng đang ấp, ${warmthText(data)}`}
-          aria-haspopup="dialog"
-          onClick={(e) => {
+          aria-label={data.hatched ? `${petName(data)}, PET của bạn. Bấm để trò chuyện, giữ và kéo để đổi chỗ` : `Trứng đang ấp, ${warmthText(data)}`}
+          aria-expanded={chat}
+          onClick={() => {
             if (consumeDrag()) return;
             // Until a species is chosen the button brings the choice back.
-            if (data.hatched && !data.species) setChooseDismissed(false);
-            else setAnchor(e.currentTarget);
+            if (data.hatched && !data.species) { setChooseDismissed(false); return; }
+            if (chat) { close(); return; }
+            perform(alive && talk.current ? tapAct(talk.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi câu làm đúng làm trứng ấm thêm.` });
+            setChat(true);
           }}
-          sx={{
-            width: SIZE,
-            height: SIZE,
-            borderRadius: "50%",
-            bgcolor: "background.paper",
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: tokens.shadow.float,
-            cursor: "grab",
-            "@keyframes petBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },
-            "@keyframes petHop": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-10px)" } },
-            animation: roam?.moving ? "petHop .42s ease-in-out infinite" : "petBob 2.4s ease-in-out infinite",
-            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-          }}
-        >
-          <Box sx={{ display: "flex", transform: roam?.facing === -1 ? "scaleX(-1)" : undefined }}>
-            <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={76} mood={petMood(data)} motion={eating ? "eat" : reminding ? "remind" : roam?.moving ? "fast" : undefined} worn={wallet.data?.worn} egg={eggArt(data)} />
+          sx={{ position: "absolute", top: headTop, left: "22%", right: "22%", height: size - headTop, borderRadius: `${tokens.radius.card}px`, cursor: "grab", pointerEvents: "auto" }}
+        />
+        {hungry || !data.hatched ? (
+          <Box
+            component="span"
+            sx={{
+              ...tokens.type.smallStrong,
+              mt: -1,
+              px: 1,
+              py: 0.25,
+              borderRadius: tokens.radius.chip,
+              border: "1px solid",
+              borderColor: hungry ? tokens.statusTint.warning.dot : "divider",
+              bgcolor: hungry ? tokens.statusTint.warning.bg : "background.paper",
+              color: hungry ? tokens.statusTint.warning.color : "text.primary",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {data.hatched ? `Đói · no ${data.fullness}%` : warmthText(data)}
           </Box>
-        </ButtonBase>
-        <Box
-          component="span"
-          sx={{
-            ...tokens.type.smallStrong,
-            px: 1,
-            py: 0.25,
-            borderRadius: tokens.radius.chip,
-            border: "1px solid",
-            borderColor: hungry ? tokens.statusTint.warning.dot : "divider",
-            bgcolor: hungry ? tokens.statusTint.warning.bg : "background.paper",
-            color: hungry ? tokens.statusTint.warning.color : "text.primary",
-            whiteSpace: "nowrap",
-            pointerEvents: "none",
-          }}
-        >
-          {chipText(data)}
-        </Box>
+        ) : null}
       </Box> : null}
-      {mobile ? (
-        <Drawer anchor="bottom" open={Boolean(anchor)} onClose={close} slotProps={{ paper: { sx: { borderTopLeftRadius: `${tokens.radius.shell}px`, borderTopRightRadius: `${tokens.radius.shell}px`, maxHeight: "85vh" } } }}>
-          <Box role="dialog" aria-label="PET">{panel}</Box>
-        </Drawer>
-      ) : (
-        <Popover
-          open={Boolean(anchor)}
-          anchorEl={anchor}
-          onClose={close}
-          anchorOrigin={{ vertical: "top", horizontal: "center" }}
-          transformOrigin={{ vertical: "bottom", horizontal: "center" }}
-          slotProps={{ paper: { role: "dialog", "aria-label": "PET", sx: { mt: -1, maxHeight: "calc(100vh - 32px)", borderRadius: `${tokens.radius.shell}px`, boxShadow: tokens.shadow.float } } }}
-        >
-          {panel}
-        </Popover>
-      )}
-      <PetCollectionDialog key={data.species ?? "egg"} open={collection} warmth={warmthText(data)} mine={data.hatched && data.species ? { species: data.species, stage: data.stage, name: petName(data) } : null} onClose={() => setCollection(false)} onDoAssignments={doAssignments} />
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && data.hatched && !data.species ? (
         <PetChooseDialog

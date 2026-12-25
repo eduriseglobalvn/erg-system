@@ -1,10 +1,22 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
 
 type Point = { x: number; y: number };
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
+const fitSize = (share: number, min: number, max: number) => Math.round(Math.max(min, Math.min(max, Math.min(window.innerWidth, window.innerHeight) * share)));
+
+/** The floating PET's size: a share of the screen's short side, kept between min and max, following a resize or a turned phone. */
+export function usePetSize(share: number, min: number, max: number) {
+  const [size, setSize] = useState(() => fitSize(share, min, max));
+  useEffect(() => {
+    const fit = () => setSize(fitSize(share, min, max));
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [share, min, max]);
+  return size;
+}
 
 /** Drag the floating PET anywhere; the drop point is kept per account and place ("Thả ra là PET ở lại đó"). */
 export function usePetPosition(storageKey: string, width: number, height: number) {

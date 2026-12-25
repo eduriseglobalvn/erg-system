@@ -1,49 +1,84 @@
+import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 
-import { moodMotion, PET_SPECIES, type PetMood, type PetMotion, SHOP_ITEMS, speciesName, STAGE_NAMES, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
+import { MOTION_CLIP, moodMotion, PET_SPECIES, type PetClip, type PetMood, type PetMotion, speciesName, STAGE_COUNT } from "@/features/elearning/student-pet/pet-model";
+import type { PetFigureHandle, PetFigureState } from "@/features/elearning/student-pet/pet-stage-3d";
 
-const BASE = `${import.meta.env.BASE_URL}pets`;
+const BASE = import.meta.env.BASE_URL;
 
-type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; worn?: readonly string[]; egg?: string | null };
+/** clip: one exact animation, in place of the motion. view: "live" plays the motion in 3D; "still" draws one 3D frame (rows of dressed PETs); "poster" is the species' picture only (lists of many species). */
+type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; clip?: PetClip; worn?: readonly string[]; egg?: string | null; view?: "live" | "still" | "poster" };
 
-// The renders stand low and right of the frame's centre (headroom for jumps, a shadow to the right); measured on the
-// opaque box of the idle frames: egg centre at 55% / 60% of the frame, PETs at about 56% / 63%. Shift back to centre.
-const CENTER = { egg: "translate(-4%, -10%)", pet: "translate(-5%, -12%)" };
-// Every species stands on the same ground point of the frame; scaling the wear art around it keeps glasses on the eyes
-// (checked on composites of 6 species at stage 6; around the frame's centre they ride up to the forehead).
-const WEAR_ORIGIN = "50% 88%";
-// The art frames every stage to its own height, so on screen all six came out the same size (#312). Shrink the young
-// ones around the ground point; the last two stages glow.
-// shortcut: same art scaled, not new shapes per stage; drop this when stage art is rendered with one fixed camera.
+// The egg renders stand low and right of the frame's centre (measured on the opaque box of the idle frames: 55% / 60%). Shift back to centre.
+const CENTER_EGG = "translate(-4%, -10%)";
+// Where a PET's feet stand in its frame (pet-stage-3d and the posters frame it so); a level scales the PET around that point.
+const FEET = "50% 88%";
+// One model for every level: the young ones are drawn smaller, the last two levels glow.
 export const STAGE_SCALE = [0.7, 0.76, 0.82, 0.88, 0.94, 1];
-// Drawn bottom to top.
-const LAYERS = ["body", "neck", "face", "hat"];
+/** Pixels from the top of a PetFigure down to the top of the PET's head (pet-stage-3d stands the feet at 88% and fills 68% of the height; a legendary's halo counts as head). */
+export function petHeadTop(size: number, stage: number, species: string | null | undefined, hatched = true) {
+  if (!hatched) return Math.round(size * 0.15);
+  const fill = PET_SPECIES.find((s) => s.key === species)?.tier === "S" ? 0.62 : 0.68;
+  return Math.round(size * (0.88 - fill * STAGE_SCALE[Math.min(STAGE_COUNT, Math.max(1, stage)) - 1]));
+}
 const layer = { display: "block", width: "100%", height: "100%", objectFit: "contain" } as const;
 
 /** An egg by its art folder ("lua_A", "random"; null: the first egg), resting or cracking open. */
 export function EggFigure({ egg, size, hatching = false }: { egg: string | null; size: number; hatching?: boolean }) {
   return (
-    <Box sx={{ width: size, height: size, flex: "none", transform: CENTER.egg }}>
-      <Box component="img" src={`${BASE}/egg/${egg ? `${egg}/` : ""}${hatching && egg ? "hatch" : "idle"}.webp`} alt="Quả trứng" draggable={false} loading="lazy" decoding="async" sx={layer} />
+    <Box sx={{ width: size, height: size, flex: "none", transform: CENTER_EGG }}>
+      <Box component="img" src={`${BASE}pets/egg/${egg ? `${egg}/` : ""}${hatching && egg ? "hatch" : "idle"}.webp`} alt="Quả trứng" draggable={false} loading="lazy" decoding="async" sx={layer} />
     </Box>
   );
 }
 
+/** The moving PET over its poster; mounts nothing where WebGL is missing (and in tests), so the poster stays. */
+function PetCanvas({ state, size, onShown }: { state: PetFigureState; size: number; onShown: (shown: boolean) => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const handle = useRef<PetFigureHandle | null>(null);
+  const latest = useRef(state);
+  const pixels = Math.round(size * Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, 2));
+  const { species, clip, level, legendary, animate } = state;
+  const worn = state.worn.join(",");
+
+  useEffect(() => {
+    latest.current = { species, clip, level, legendary, animate, worn: worn ? worn.split(",") : [] };
+    handle.current?.update(latest.current);
+  }, [species, clip, level, legendary, animate, worn]);
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || typeof WebGL2RenderingContext === "undefined") return;
+    let gone = false;
+    void import("@/features/elearning/student-pet/pet-stage-3d").then(({ mountPetFigure }) => {
+      if (gone) return;
+      handle.current = mountPetFigure(el, latest.current, () => onShown(true), () => onShown(false));
+    });
+    return () => {
+      gone = true;
+      handle.current?.dispose();
+      handle.current = null;
+      onShown(false);
+    };
+  }, [onShown]);
+
+  return <Box component="canvas" ref={canvas} width={pixels} height={pixels} aria-hidden sx={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />;
+}
+
 /**
- * The egg before the hatch; after it the species at its stage, playing one motion (the mood's when none is given),
- * with the worn items on top: the same frame, stage and motion, so they move with the PET.
- * Art: animated WebP, 240px, 24 frames, in public/pets/<species>/s<stage>/<motion>.webp (not precached by the PWA).
- * shortcut: animated WebP cannot be paused for prefers-reduced-motion and no still frames are rendered yet; add stills when they are.
- * shortcut: a worn layer is its own animation and can start a few frames off the PET on a slow network; bake outfits into one file if it shows.
+ * The egg before the hatch; after it the species, the same model at every level, playing one motion (the mood's when
+ * none is given) with the worn items on it.
+ * Art: public/pets3d/<species>.glb drawn by pet-stage-3d, over public/pets3d/<species>.webp, the picture that shows
+ * while the model loads, where WebGL is off and for view="poster" (neither is precached by the PWA).
  */
-export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, worn = [], egg = null }: Props) {
+export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, clip, worn = [], egg = null, view = "live" }: Props) {
+  const [shown, setShown] = useState(false);
   if (!hatched) return <EggFigure egg={egg} size={size} />;
   // An unknown or not yet chosen species shows as the common owl.
-  const key = PET_SPECIES.find((s) => s.key === species)?.key ?? "cu";
-  const step = Math.min(6, Math.max(1, stage));
-  const file = `s${step}/${motion ?? moodMotion(mood)}.webp`;
-  const items = SHOP_ITEMS.filter((i) => worn.includes(i.key)).sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot));
+  const kind = PET_SPECIES.find((s) => s.key === species) ?? PET_SPECIES[0];
+  const step = Math.min(STAGE_COUNT, Math.max(1, stage));
+  const still = view === "still" || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
   return (
     <Box
       sx={(theme) => ({
@@ -51,8 +86,8 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
         width: size,
         height: size,
         flex: "none",
-        transformOrigin: WEAR_ORIGIN,
-        transform: `${CENTER.pet} scale(${STAGE_SCALE[step - 1]})`,
+        transformOrigin: FEET,
+        transform: `scale(${STAGE_SCALE[step - 1]})`,
         filter: mood === "sad" ? "saturate(.45)" : undefined,
         "&::before": step >= 5
           ? { content: '""', position: "absolute", inset: step === 6 ? "-6%" : "4%", borderRadius: "50%", background: `radial-gradient(circle, ${alpha(theme.palette.warning.light, step === 6 ? 0.55 : 0.35)} 0%, transparent 68%)` }
@@ -61,25 +96,20 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
     >
       <Box
         component="img"
-        src={`${BASE}/${key}/${file}`}
-        alt={`${speciesName(key)}, giai đoạn ${STAGE_NAMES[step - 1]}`}
+        src={`${BASE}pets3d/${kind.key}.webp`}
+        alt={`${speciesName(kind.key)}, cấp ${step}`}
         draggable={false}
         loading="lazy"
         decoding="async"
-        sx={{ ...layer, position: "relative" }}
+        sx={{ ...layer, position: "relative", opacity: shown ? 0 : 1 }}
       />
-      {items.map((item) => (
-        <Box
-          key={item.key}
-          component="img"
-          src={`${BASE}/wear/${item.key}/${file}`}
-          alt={item.name}
-          draggable={false}
-          loading="lazy"
-          decoding="async"
-          sx={{ ...layer, position: "absolute", inset: 0, transformOrigin: WEAR_ORIGIN, transform: `scale(${WEAR_SCALE[key]?.[step - 1] ?? 1})` }}
+      {view === "poster" ? null : (
+        <PetCanvas
+          size={size}
+          onShown={setShown}
+          state={{ species: kind.key, clip: clip ?? MOTION_CLIP[motion ?? moodMotion(mood)], worn, level: step, legendary: kind.tier === "S", animate: !still }}
         />
-      ))}
+      )}
     </Box>
   );
 }

@@ -1,71 +1,80 @@
+import { useState } from "react";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { PetPreviewDialog } from "@/features/elearning/student-pet/components/pet-preview-dialog";
+import { Row } from "@/features/elearning/student-pet/components/pet-growth";
 import { cardGrid } from "@/features/elearning/student-pet/components/pet-shop-shelves";
-import { FIRST_PICK_TIER, itemPrice, PET_SPECIES, SHOP_ITEMS, SLOT_LABELS, TIER_LABELS, type PetTier } from "@/features/elearning/student-pet/pet-model";
+import { FIRST_PICK_TIER, HAND_IN_EXP_MAX, PET_SPECIES, PRACTICE_EXP_PER_DAY, TIER_LABELS, type ItemRarity, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
-const card = { alignItems: "center", textAlign: "center", p: 1.25, borderRadius: `${tokens.radius.card}px`, border: "1px solid", borderColor: "divider", bgcolor: "background.paper" } as const;
-// A species or item not owned yet shows as a dark shape.
-const shadow = { filter: "brightness(0)", opacity: 0.25 } as const;
+const TIERS: PetTier[] = ["S", "A", "B", "C"];
+const TIER_PAINT: Record<PetTier, ItemRarity> = { C: "common", B: "rare", A: "epic", S: "legend" };
 
 /** How a species of this tier is got. */
 const howToGet = (tier: PetTier) =>
   tier === "S" ? "Trứng ngẫu nhiên, 2%" : tier === FIRST_PICK_TIER ? "Thú đầu tiên hoặc Trứng Sử thi" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
 
-const Head = ({ title, have, of }: { title: string; have: number; of: number }) => (
-  <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
-    <Typography variant="subtitle1" component="h2">{title}</Typography>
-    <Typography sx={{ ...tokens.type.smallStrong, color: "text.secondary" }}>Đã có {have} / {of}</Typography>
-  </Stack>
-);
-
-/** collected: species ever hatched; kept after a release. */
-export function PetCollection({ collected }: { collected: readonly string[] }) {
+/**
+ * Every species by rarity, the rarest first; tap one to see it move and what each level gives.
+ * collected: species ever hatched, kept after a release. mine: the PET being raised, shown at its own level and outfit.
+ */
+export function PetCollection({ collected, mine, worn }: { collected: readonly string[]; mine: { species: string; stage: number } | null; worn: readonly string[] }) {
+  const [open, setOpen] = useState<string | null>(null);
   const have = PET_SPECIES.filter((s) => collected.includes(s.key)).length;
+  const shown = PET_SPECIES.find((s) => s.key === open);
+  const own = shown?.key === mine?.species;
   return (
-    <Stack spacing={1.5}>
-      <Head title="Bộ sưu tập PET" have={have} of={PET_SPECIES.length} />
-      <Typography variant="body2" color="text.secondary">Loài nào đã nở một lần là ở lại đây mãi, kể cả khi bạn thả PET đó. Loài chưa có hiện bóng đen.</Typography>
-      <Box component="ul" sx={{ ...cardGrid, m: 0, p: 0, listStyle: "none" }}>
-        {PET_SPECIES.map((s) => {
-          const got = collected.includes(s.key);
-          return (
-            <Stack component="li" key={s.key} spacing={0.375} aria-label={`${got ? s.name : "Loài chưa có"}, ${TIER_LABELS[s.tier]}, ${got ? "đã có" : "chưa có"}`} sx={card}>
-              <Box sx={got ? null : shadow}><PetFigure hatched species={s.key} stage={got ? 6 : 3} size={96} /></Box>
-              <Typography sx={tokens.type.smallStrong}>{got ? s.name : "???"}</Typography>
-              <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{TIER_LABELS[s.tier]}</Typography>
-              <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? "Đã có" : howToGet(s.tier)}</Typography>
-            </Stack>
-          );
-        })}
-      </Box>
-    </Stack>
-  );
-}
-
-/** owned: WalletEngine.ITEMS keys the student bought. model: the PET the items are shown on. */
-export function ItemCollection({ owned, model }: { owned: readonly string[]; model: { species: string; stage: number } }) {
-  const have = SHOP_ITEMS.filter((i) => owned.includes(i.key)).length;
-  return (
-    <Stack spacing={1.5}>
-      <Head title="Bộ sưu tập đồ" have={have} of={SHOP_ITEMS.length} />
-      <Typography variant="body2" color="text.secondary">Món đã mua dùng được cho mọi PET. Món còn thiếu mua ở kệ Đồ mặc.</Typography>
-      <Box component="ul" sx={{ ...cardGrid, m: 0, p: 0, listStyle: "none" }}>
-        {SHOP_ITEMS.map((item) => {
-          const got = owned.includes(item.key);
-          return (
-            <Stack component="li" key={item.key} spacing={0.375} aria-label={`${item.name}, ${got ? "đã có" : "chưa có"}`} sx={card}>
-              <Box sx={got ? null : { opacity: 0.4 }}><PetFigure hatched species={model.species} stage={model.stage} size={96} worn={[item.key]} /></Box>
-              <Typography sx={tokens.type.smallStrong}>{item.name}</Typography>
-              <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{SLOT_LABELS[item.slot]}</Typography>
-              <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? "Đã có" : `Còn thiếu · ${itemPrice(item)}`}</Typography>
-            </Stack>
-          );
-        })}
-      </Box>
+    <Stack spacing={2}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+        <Typography variant="subtitle1" component="h2">Bộ sưu tập PET</Typography>
+        <Typography sx={{ ...tokens.type.smallStrong, color: "text.secondary" }}>Đã có {have} / {PET_SPECIES.length}</Typography>
+      </Stack>
+      <Typography variant="body2" color="text.secondary">
+        Bấm vào một loài để xem nó cử động, hiệu ứng và 6 cấp. PET nở ra là có hình hoàn chỉnh; lên cấp thì to hơn và thưởng XP nhiều hơn. Loài nào đã nở một lần là ở lại đây mãi.
+      </Typography>
+      {TIERS.map((tier) => {
+        const species = PET_SPECIES.filter((s) => s.tier === tier);
+        const paint = ergPetShopTokens.rarity[TIER_PAINT[tier]];
+        return (
+          <Stack key={tier} spacing={1}>
+            <Typography sx={{ ...tokens.type.label, color: "text.secondary", textTransform: "uppercase" }}>
+              {TIER_LABELS[tier]} · đã có {species.filter((s) => collected.includes(s.key)).length} / {species.length} · {howToGet(tier)}
+            </Typography>
+            <Box component="ul" sx={{ ...cardGrid, m: 0, p: 0, listStyle: "none" }}>
+              {species.map((s) => {
+                const got = collected.includes(s.key);
+                return (
+                  <Box component="li" key={s.key}>
+                    <ButtonBase aria-label={`Xem ${s.name}, ${TIER_LABELS[tier]}, ${got ? "đã có" : "chưa có"}`} onClick={() => setOpen(s.key)}
+                      sx={{ width: "100%", flexDirection: "column", gap: 0.5, p: 1.25, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: paint.edge, bgcolor: "background.paper" }}>
+                      <Box sx={{ width: "100%", display: "grid", placeItems: "center", borderRadius: `${tokens.radius.control}px`, background: `radial-gradient(circle at 50% 40%, ${paint.glow}, ${paint.bg})`, opacity: got ? 1 : 0.55 }}>
+                        <PetFigure hatched species={s.key} stage={6} size={120} view="poster" />
+                      </Box>
+                      <Typography sx={tokens.type.smallStrong}>{s.name}</Typography>
+                      <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? (s.key === mine?.species ? "Đang nuôi" : "Đã có") : "Chưa có"}</Typography>
+                    </ButtonBase>
+                  </Box>
+                );
+              })}
+            </Box>
+          </Stack>
+        );
+      })}
+      <Typography variant="body2" color="text.secondary">
+        EXP: mỗi bài nộp cộng điểm hệ 10 × 2 (tối đa {HAND_IN_EXP_MAX}, tính lần nộp đầu); tự ôn mỗi câu đúng +1, tối đa {PRACTICE_EXP_PER_DAY} mỗi ngày. Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn.
+      </Typography>
+      {shown ? (
+        <PetPreviewDialog key={shown.key} open title={shown.name} species={shown.key} stage={own && mine ? mine.stage : 6} worn={own ? worn : []} onClose={() => setOpen(null)}>
+          <Row left="Độ hiếm" right={TIER_LABELS[shown.tier]} strong />
+          <Row left="Cách có" right={howToGet(shown.tier)} strong />
+          <Row left="Bộ sưu tập" right={collected.includes(shown.key) ? (own ? "Đang nuôi" : "Đã có") : "Chưa có"} strong />
+        </PetPreviewDialog>
+      ) : null}
     </Stack>
   );
 }
