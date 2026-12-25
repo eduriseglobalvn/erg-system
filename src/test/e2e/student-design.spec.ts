@@ -21,7 +21,7 @@ const FREEZE_CSS = "*{transition:none!important;animation:none!important;caret-c
 test.setTimeout(60_000);
 test.use({ contextOptions: { reducedMotion: "reduce" }, timezoneId: "Asia/Ho_Chi_Minh" });
 
-async function openStudent(page: Page, viewport: { width: number; height: number }, override: Record<string, unknown> = {}) {
+async function openStudent(page: Page, viewport: { width: number; height: number }, override: Record<string, unknown> = {}, banners = false) {
   await page.setViewportSize(viewport);
   await setupPortalNetwork(page, "elearning");
   // Registered after the smoke network, so it wins; unknown operations fall through to it.
@@ -44,6 +44,8 @@ async function openStudent(page: Page, viewport: { width: number; height: number
     const session = sessionStorage.getItem(key);
     if (session) sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(session), id: "student-smoke", name: "Nguyễn Minh Anh", className: "7A", email: "minhanh@example.test", tenantId: "erg", roles: ["student"], workspaces: ["STUDENT"], portals: ["elearning"] }));
   });
+  // The artboards have no unread-message banner: put the messages off ("Để sau"), except where the banner is what is tested.
+  if (!banners) await page.addInitScript((ids) => sessionStorage.setItem("erg.important-notification.snoozed", JSON.stringify(ids)), notificationFeed.items.map((item) => item.id));
   await page.goto("/");
   // The level-up gate (H16) is a modal that hides the shell from the accessibility tree.
   await expect(page.getByRole("button", { name: "Rank" }).first().or(page.getByRole("dialog")).first()).toBeVisible({ timeout: 30_000 });
@@ -88,6 +90,12 @@ test("H08 Thi dua (web)", async ({ page }) => {
   await openStudent(page, web("H08"));
   await openRanking(page);
   await compare(page, "H08");
+});
+
+test("an unread-message banner leaves the page under it usable", async ({ page }) => {
+  await openStudent(page, web("H08"), {}, true);
+  await expect(page.getByRole("alert", { name: "Bài mới: Kiểm tra 15 phút Đơn thức" })).toBeVisible();
+  await openRanking(page);
 });
 
 test("H14 Ca lop (web)", async ({ page }) => {

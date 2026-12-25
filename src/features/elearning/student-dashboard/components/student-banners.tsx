@@ -3,7 +3,7 @@ import type { NotificationPortal } from "@/features/notifications/api/notificati
 import { ImportantNotificationHost } from "@/features/notifications/components/important-notification-host";
 import { NoticeStack } from "@/features/notifications/components/notice-strip";
 
-/** Unread messages and the rank game's events, floating over every student page as banners. */
+/** Unread messages and the rank game's events, as banners at the top of every student page. */
 export function StudentBanners({ accountId, portal, petSpecies, onOpen }: { accountId?: string | null; portal: NotificationPortal; petSpecies?: string | null; onOpen: (page: "ranking" | "assignments" | "shop") => void }) {
   return (
     <NoticeStack>
