@@ -15,7 +15,7 @@ export const RANKED: MyRank = {
   inSeries: false,
   seriesWins: 0,
   seriesLosses: 0,
-  seriesGamesLeft: 0,
+  seriesGamesLeft: 0, seriesGames: 3,
   challenger: false, grandmaster: false,
   gradeRank: 12,
   gradeSize: 128,

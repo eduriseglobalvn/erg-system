@@ -95,7 +95,7 @@ describe("RankPage (H15)", () => {
   it("shows the promotion series under the bar while it runs", async () => {
     api.loadMyRank.mockResolvedValue(IN_SERIES);
     renderWithQuery(<RankPage accountId="r9" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByText("Chuỗi thăng hạng 1–0, còn 2 bài")).toBeTruthy();
+    expect(await screen.findByText("Chuỗi thăng hạng 3 bài, mỗi bài từ 8 điểm là thắng. Đã thắng 1, thua 0. Thắng thêm 1 bài là lên Bạc 4. Thua thêm 2 bài là rớt chuỗi, XP về nửa thanh.")).toBeTruthy();
   });
 
   it("shows a top-10 Cao thủ as Thách đấu with uncapped XP", async () => {

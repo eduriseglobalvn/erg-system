@@ -50,6 +50,7 @@ query ElearningClassRanks($input: ClassLeaderboardInput!) {
       inSeries
       seriesWins
       seriesLosses
+      seriesGames
       weekXp
       weekReasons { reason count delta }
       weekMove { id kind fromKey fromDivision toKey toDivision at }

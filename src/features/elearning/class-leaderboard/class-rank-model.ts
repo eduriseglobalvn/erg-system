@@ -18,6 +18,18 @@ export type ClassRankRow = ClassRankStudent & {
   penalties: string[];
 };
 
+/**
+ * The season's deductions still standing: "Nộp vội" that a rule change paid back (RUSHED_REFUND) is not listed, nor counted.
+ * A refund can be larger than its deduction (25 for 20), so what remains is priced by count, not by subtracting XP.
+ */
+function penaltiesOf(reasons: ClassRankStudent["weekReasons"]): string[] {
+  const refund = reasons.find((reason) => reason.reason === "RUSHED_REFUND");
+  return reasons
+    .map((reason) => (reason.reason === "RUSHED" && refund ? { ...reason, count: reason.count - refund.count, delta: Math.round((reason.delta * (reason.count - refund.count)) / reason.count) } : reason))
+    .filter((reason) => reason.count > 0 && reason.delta < 0 && !NOT_PENALTIES.has(reason.reason))
+    .map((reason) => (reason.count > 1 ? `${reasonLabel(reason)} (${reason.count} lần)` : reasonLabel(reason)));
+}
+
 /** Higher is better: tier, then grade seat (Thách đấu, Đại cao thủ), then division (1 beats 4); unranked last. */
 function ladder(student: ClassRankStudent) {
   const tier = asTier(student.tierKey);
@@ -47,7 +59,7 @@ export function classRankRows(students: readonly ClassRankStudent[], streaks: Re
         submitted: student.weekReasons.some((reason) => reason.reason === "ON_TIME" || reason.reason === "LATE"),
         promoted: student.weekMove?.kind === "PROMOTED",
         demoted: student.weekMove?.kind === "DEMOTED",
-        penalties: student.weekReasons.filter((reason) => reason.delta < 0 && !NOT_PENALTIES.has(reason.reason)).map((reason) => (reason.count > 1 ? `${reasonLabel(reason)} (${reason.count} lần)` : reasonLabel(reason))),
+        penalties: penaltiesOf(student.weekReasons),
       };
     });
 }

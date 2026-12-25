@@ -14,7 +14,7 @@ import { loadAssignmentRankChanges, loadAssignmentXpPreview, loadMyRank, student
 import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { XpBreakdown } from "@/features/elearning/student-tier/components/rank-history";
 import { TierProgress } from "@/features/elearning/student-tier/components/tier-parts";
-import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf, formatLpDelta, lpProgress, nextRankStep, seriesNeedText } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 
@@ -194,7 +194,7 @@ export function QuizRankResult({ target, startedAt }: { target: QuizRankTarget; 
         </Typography>
       )}
       {earned.length && mine.data.inSeries ? (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>Bạn đang trong chuỗi thăng hạng: XP giữ ở mức đầy cho đến khi xong chuỗi.</Typography>
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>{`Bạn đang trong chuỗi thăng hạng, XP giữ ở mức đầy cho đến khi xong chuỗi. ${seriesNeedText(mine.data)}`}</Typography>
       ) : null}
     </Box>
   );
