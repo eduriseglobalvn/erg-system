@@ -8,7 +8,7 @@ const V3_START = Date.parse("2026-12-21T17:00:00Z");
 // Rank v4 starts at midnight of 23/12/2026 in Vietnam (RankEngine.V4_START): the bonus is its own reason, from 90%.
 const V4_START = Date.parse("2026-12-22T17:00:00Z");
 
-const PART_NAMES: Record<string, string> = { BONUS_90: "thưởng đạt từ 90%", SPEED: "làm nhanh", ON_TIME: "đúng hạn", PET_BONUS: "PET", LATE: "nộp trễ", RUSHED: "nộp vội" };
+const PART_NAMES: Record<string, string> = { PRACTICE_FULL: "thưởng 100% đầu tiên trong tuần", BONUS_90: "thưởng đạt từ 90%", SPEED: "làm nhanh", ON_TIME: "đúng hạn", PET_BONUS: "PET", LATE: "nộp trễ", RUSHED: "nộp vội" };
 
 /** "bậc Bạc ×1,35"; Kim cương and Cao thủ share one percent, so the tier after the hand-in tells them apart. */
 function tierStep(pct: number, tierKey: string | null | undefined) {
@@ -33,7 +33,7 @@ export function xpFormula(change: RankLpChange): string | null {
 
   const retried = of("REDO") !== undefined;
   const penalties = ["LATE", "RUSHED"].filter((name) => of(name) !== undefined);
-  const parts = ["BONUS_90", "SPEED", "ON_TIME", "PET_BONUS", ...(retried ? penalties : [])].filter((name) => of(name) !== undefined);
+  const parts = ["PRACTICE_FULL", "BONUS_90", "SPEED", "ON_TIME", "PET_BONUS", ...(retried ? penalties : [])].filter((name) => of(name) !== undefined);
   let total = main;
   let text = `${answers}${byScore}: ${main}`;
   if (of("PRACTICE_REST") !== undefined) text += " (phần hôm trước chưa cộng do chạm mức tối đa mỗi ngày)";

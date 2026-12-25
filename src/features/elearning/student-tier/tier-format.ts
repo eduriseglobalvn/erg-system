@@ -67,6 +67,7 @@ const REASON_NAMES: Record<string, string> = {
   PET_BONUS: "Thưởng PET",
   PRACTICE: "Tự ôn",
   PRACTICE_REST: "Tự ôn: phần chưa cộng do chạm mức ngày",
+  PRACTICE_FULL: "Tự ôn: thưởng 100% đầu tiên trong tuần",
   BONUS_90: "Thưởng đạt từ 90%",
   RUSHED_REFUND: "Hoàn XP nộp vội (đổi luật)",
   SEASON_RESET: "Sang mùa mới",
