@@ -7,7 +7,7 @@ import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
 import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
-import { eventMotion, HUNGRY_BELOW, isHiddenToday, MOTION_CLIP, petMood, petName } from "@/features/elearning/student-pet/pet-model";
+import { eventMotion, HUNGRY_BELOW, isHiddenToday, MOTION_CLIP, petMood, petName, tierOf } from "@/features/elearning/student-pet/pet-model";
 import type { PetAct } from "@/features/elearning/student-pet/pet-talk";
 import { LINE_MS, newTrack, nextReaction, type QuizLine, REACTION_CLIP, REACTION_EVENT, WATCH_GAP_MS, watchAct } from "@/features/elearning/student-pet/quiz-pet-reactions";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
@@ -100,7 +100,7 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
         ...(position ? { left: position.x, top: position.y } : { right: { xs: 12, md: 24 }, bottom: { xs: 96, md: 96 } }),
       }}
     >
-      {text ? <PetBubble name={petName(data)} text={text} top={petHeadTop(size, data.stage, data.species)} align="right" tail={size / 2} /> : null}
+      {text ? <PetBubble name={petName(data)} text={text} tier={tierOf(data.species)} mood={petMood(data)} top={petHeadTop(size, data.stage, data.species)} align="right" tail={size / 2} /> : null}
       <Box
         sx={{
           "@keyframes quizPetBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },

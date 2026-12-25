@@ -17,6 +17,16 @@ export const ergPetShopTokens = {
     epic: { edge: "#8E6BE0", ink: "#FFFFFF", glow: "#E3D6FF", bg: "#F3EDFF" },
     legend: { edge: "#F5A524", ink: "#5A3500", glow: "#FFE7A8", bg: "#FFF6DC" },
   },
+  // The PET's speech bubble by the PET's rarity: the tint at its bottom, the name and dots, the answer pills, its shadow.
+  bubble: {
+    C: { tint: "#F6F8FB", ink: "#5B6B82", pill: "#EEF2F7", shadow: "rgba(90,105,130,.22)" },
+    B: { tint: "#F1F7FF", ink: "#3D86D8", pill: "#E3EFFD", shadow: "rgba(90,140,210,.22)" },
+    A: { tint: "#F7F2FF", ink: "#7A52D6", pill: "#EEE5FF", shadow: "rgba(130,100,210,.22)" },
+    S: { tint: "#FFF8E6", ink: "#B3730A", pill: "#FFF0CC", shadow: "rgba(210,160,60,.24)" },
+  },
+  bubbleFill: "#FFFFFF",
+  bubbleEdge: "rgba(60,90,140,.10)",
+  bubbleHeart: "#F58CA6",
   rays: "repeating-conic-gradient(rgba(255,214,107,.32) 0 10deg,transparent 10deg 24deg)",
   confetti: ["#F5A524", "#5AA5EE", "#E5484D", "#3FA75A", "#8E6BE0", "#F58BC8"],
 } as const;

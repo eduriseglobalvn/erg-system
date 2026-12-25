@@ -15,7 +15,7 @@ import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { ACT_GAP_MS, chatAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
 import { usePetRoam } from "@/features/elearning/student-pet/use-pet-roam";
@@ -132,7 +132,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
         {act?.text ? (
           <ClickAwayListener onClickAway={() => { if (chat) close(); }}>
             <Box>
-              <PetBubble name={alive ? petName(data) : undefined} text={act.text} top={headTop} align={act.align} tail={size / 2}>
+              <PetBubble name={alive ? petName(data) : undefined} text={act.text} tier={tierOf(data.species)} mood={alive ? petMood(data) : undefined} top={headTop} align={act.align} tail={size / 2}>
                 {chat ? (
                   <>
                     {alive ? <Button variant="outlined" size="small" onClick={() => { if (talk.current) perform(chatAct(talk.current, act.text)); }}>Nói tiếp</Button> : null}
