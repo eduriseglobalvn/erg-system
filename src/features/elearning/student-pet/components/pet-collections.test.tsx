@@ -7,7 +7,7 @@ describe("collection", () => {
   it("shows every species by rarity with what is owned, and opens one up close with its levels", () => {
     render(<PetCollection collected={["sutu", "cu", "not-a-species"]} mine={{ species: "sutu", stage: 2 }} worn={[]} />);
     expect(screen.getByText("Đã có 2 / 18")).toBeInTheDocument();
-    expect(screen.getByText("Huyền thoại · đã có 0 / 6 · Trứng ngẫu nhiên, 2%")).toBeInTheDocument();
+    expect(screen.getByText("Huyền thoại · đã có 0 / 6 · Trứng ngẫu nhiên, 2% ra một trong 6 loài")).toBeInTheDocument();
     expect(screen.getByText("Đang nuôi")).toBeInTheDocument();
     expect(screen.getAllByText("Chưa có")).toHaveLength(16);
 
