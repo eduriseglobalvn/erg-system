@@ -5,8 +5,7 @@ import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
 
 import { loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { handInsToNext, petName, PRACTICE_EXP_PER_DAY, signed, STAGE_NAMES, stageProgress, stageSpan, viNumber, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { handInsToNext, petName, PRACTICE_EXP_PER_DAY, signed, stageProgress, stageSpan, stageUnlock, viNumber, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 export const Bar = ({ value, label, color = "primary.main" }: { value: number; label: string; color?: string }) => (
@@ -22,23 +21,16 @@ export const Row = ({ left, right, strong = false }: { left: ReactNode; right: R
   </Stack>
 );
 
-/** EXP towards the next stage, with what the PET will look like there. */
-export function PetGrowth({ pet, worn }: { pet: StudentPet; worn?: readonly string[] }) {
+/** EXP towards the next level, with what that level gives. */
+export function PetGrowth({ pet }: { pet: StudentPet }) {
   const span = stageSpan(pet);
   const left = span ? span.total - span.done : 0;
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-      <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
-        <Row left={span ? `Lớn lên thành ${STAGE_NAMES[pet.stage]}` : "Đã lớn tối đa"} right={span ? `${viNumber(span.done)} / ${viNumber(span.total)} EXP` : `${viNumber(pet.growth)} EXP`} strong />
-        <Bar value={stageProgress(pet)} label="Tiến độ lớn lên" />
-        {span ? <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>Còn {viNumber(left)} EXP, khoảng {handInsToNext(left)} bài điểm 10</Typography> : null}
-      </Stack>
-      {span ? (
-        <Stack sx={{ flex: "none", alignItems: "center" }}>
-          <PetFigure hatched species={pet.species} stage={pet.stage + 1} size={56} worn={worn} />
-          <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>Cấp {pet.stage + 1}</Typography>
-        </Stack>
-      ) : null}
+    <Stack spacing={0.75}>
+      <Row left={span ? `Lên cấp ${pet.stage + 1}` : "Đã đạt cấp cao nhất"} right={span ? `${viNumber(span.done)} / ${viNumber(span.total)} EXP` : `${viNumber(pet.growth)} EXP`} strong />
+      <Bar value={stageProgress(pet)} label="Tiến độ lên cấp" />
+      {span ? <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>Còn {viNumber(left)} EXP, khoảng {handInsToNext(left)} bài điểm 10</Typography> : null}
+      {span ? <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>Cấp {pet.stage + 1}: {stageUnlock(pet.stage + 1, pet.species)}</Typography> : null}
     </Stack>
   );
 }
@@ -46,7 +38,7 @@ export function PetGrowth({ pet, worn }: { pet: StudentPet; worn?: readonly stri
 /** assignmentId: null on a self-practice run, whose PET row cannot be matched to the run. startedAt: server start of this attempt. */
 type ResultProps = { accountId: string; assignmentId: string | null; startedAt: string };
 
-/** After a hand-in: what the PET got from it and how far the next stage is. */
+/** After a hand-in: what the PET got from it and how far the next level is. */
 export function QuizPetResult({ accountId, assignmentId, startedAt }: ResultProps) {
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), retry: false }).data;
   if (!pet || pet.paused) return null;

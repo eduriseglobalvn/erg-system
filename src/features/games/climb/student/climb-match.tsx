@@ -6,6 +6,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, 
 import type { RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { readRopeMessage } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbGame } from "@/features/games/climb/engine/start-climb";
+import { chosenPet } from "@/features/games/climb/student/chosen-pet";
 import { ClimbPlay } from "@/features/games/climb/student/climb-play";
 import { firstMap, firstRun, ledgesOf, myTeam, stageOf, type ClimbRun } from "@/features/games/climb/student/climb-run";
 import { useRounds } from "@/features/games/use-rounds";
@@ -55,8 +56,10 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
   useEffect(() => {
     zero.current = state.clockZero - state.clockOffsetMs;
   });
+  const [pet] = useState(chosenPet);
   const setup = {
     ...run.setup,
+    pet,
     // After a reload the mates may have gone on.
     board: run.setup.board || (run.setup.resume !== undefined && run.setup.resume.opening === undefined),
     rope: roped

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -10,11 +10,12 @@ import {
   buyPetEgg, incubatePetEgg, openPetEgg, releaseRestingPet, studentPetKeys, swapPets, type PetEgg, type StudentPet,
 } from "@/features/elearning/student-pet/api/student-pet-api";
 import { studentWalletKeys, type StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
+import { loadMyRank, studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 import { EggFigure, PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { cardGrid, PriceButton, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import {
-  EGG_NEED, EGG_ODDS, EGG_OFFERS, EGG_SLOTS, eggArt, eggsHeld, eggTier, elementLabel, itemPrice, PET_NAME_MAX, PET_PLACES, petName, speciesName, STAGE_NAMES, TIER_LABELS,
+  EGG_NEED, eggOdds, EGG_OFFERS, EGG_SLOTS, eggArt, eggsHeld, eggTier, elementLabel, itemPrice, PET_NAME_MAX, PET_PLACES, petName, speciesName, TIER_LABELS,
   viNumber, type EggOffer, type ItemRarity, type PetTier,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -74,15 +75,17 @@ function OfferCard({ offer, tier, egg, note, action, busy, onBuy }: { offer: Egg
   );
 }
 
-const Odds = () => (
+const percent = (n: number) => `${n.toLocaleString("vi-VN")}%`;
+
+const Odds = ({ odds }: { odds: Record<PetTier, number> }) => (
   <Stack sx={{ alignSelf: "stretch" }} spacing={0.5}>
     {TIERS.map((tier) => (
       <Stack key={tier} direction="row" spacing={1} sx={{ alignItems: "center", typography: "body2" }}>
         <Box component="span" sx={{ width: 96 }}>{TIER_LABELS[tier]}</Box>
         <Box sx={{ flex: 1, height: 6, borderRadius: tokens.radius.chip, bgcolor: "divider", overflow: "hidden" }}>
-          <Box sx={{ width: `${EGG_ODDS[tier]}%`, height: "100%", bgcolor: paintOf(tier).edge }} />
+          <Box sx={{ width: `${odds[tier]}%`, height: "100%", bgcolor: paintOf(tier).edge }} />
         </Box>
-        <Box component="b" sx={{ width: 40, textAlign: "right" }}>{EGG_ODDS[tier]}%</Box>
+        <Box component="b" sx={{ width: 48, textAlign: "right" }}>{percent(odds[tier])}</Box>
       </Stack>
     ))}
   </Stack>
@@ -95,6 +98,10 @@ const Line = ({ label, value }: { label: string; value: string }) => (
 /** Shop shelf "Trứng": the student's egg slots and PET places, then the eggs on sale. */
 export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const queryClient = useQueryClient();
+  // Same cache entry as the event banner: a running EGG_LEGEND event changes the odds shown here.
+  const rank = useQuery({ queryKey: studentRankKeys.mine(accountId), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+  const legend = rank.data?.events.find((e) => e.kind === "EGG_LEGEND" && Date.parse(e.startsAt) <= rank.dataUpdatedAt && rank.dataUpdatedAt < Date.parse(e.endsAt));
+  const odds = eggOdds(legend?.multiplier);
   const petKey = studentPetKeys.mine(accountId);
   const [confirm, setConfirm] = useState<EggOffer | null>(null);
   const [bought, setBought] = useState<PetEgg | null>(null);
@@ -130,8 +137,8 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   return (
     <Stack spacing={2.5}>
       <Stack spacing={1}>
-        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đầy thì tự chuyển sang quả kế tiếp. Câu làm đúng không bị mất."} />
-        {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank} câu đúng. Mua trứng là được cộng ngay.</Typography> : null}
+        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đầy thì tự chuyển sang quả kế tiếp. Chỉ tính câu đúng của lần nộp đầu mỗi bài, làm lại không tính."} />
+        {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank} câu đúng (tối đa 100). Mua trứng là được cộng ngay.</Typography> : null}
         <Box sx={cardGrid}>
           {pet.hatched ? null : <Place active art={<EggFigure egg={eggArt(pet)} size={72} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth} / ${pet.hatchWarmth} câu đúng`}><Warmth warmth={pet.warmth} need={pet.hatchWarmth} /></Place>}
           {pet.eggs.map((egg) => {
@@ -156,11 +163,11 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
 
       {pet.hatched && pet.species ? (
         <Stack spacing={1}>
-          <Heading title={`Ô nuôi: ${resting ? PET_PLACES : 1} / ${PET_PLACES}`} note="PET đi cùng lớn lên, biết đói và thưởng XP. PET nghỉ giữ nguyên, không đói." />
+          <Heading title={`Ô nuôi: ${resting ? PET_PLACES : 1} / ${PET_PLACES}`} note="PET đi cùng lên cấp, biết đói và thưởng XP. PET nghỉ giữ nguyên, không đói." />
           <Box sx={cardGrid}>
-            <Place art={<PetFigure hatched species={pet.species} stage={pet.stage} size={72} worn={wallet.worn} />} text={`${petName(pet)} · ${STAGE_NAMES[pet.stage - 1]} · đi cùng bạn`} />
+            <Place art={<PetFigure hatched species={pet.species} stage={pet.stage} size={72} worn={wallet.worn} />} text={`${petName(pet)} · cấp ${pet.stage} · đi cùng bạn`} />
             {resting ? (
-              <Place art={<PetFigure hatched species={resting.species} stage={resting.stage} size={72} />} text={`${petName(resting)} · ${STAGE_NAMES[resting.stage - 1]} · đang nghỉ`}>
+              <Place art={<PetFigure hatched species={resting.species} stage={resting.stage} size={72} />} text={`${petName(resting)} · cấp ${resting.stage} · đang nghỉ`}>
                 <Button variant="outlined" size="small" disabled={busy} onClick={() => swap.mutate()}>Cho đi cùng</Button>
                 <Button variant="text" size="small" color="error" disabled={busy} onClick={() => setReleasing(true)}>Thả đi</Button>
               </Place>
@@ -175,7 +182,8 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
           <EggFigure egg="random" size={112} />
           <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0, width: "100%" }}>
             <Typography sx={tokens.type.smallStrong}>{EGG_OFFERS.random.name}</Typography>
-            <Odds />
+            <Odds odds={odds} />
+            {legend ? <Typography variant="caption" color="text.secondary">{`Đang có sự kiện "${legend.title}": Huyền thoại ${percent(eggOdds().S)} → ${percent(odds.S)}, tính lúc mua.`}</Typography> : null}
           </Stack>
           <Stack sx={{ width: { xs: "100%", sm: 160 } }}><PriceButton price={EGG_OFFERS.random} action={action(EGG_OFFERS.random)} disabled={busy} onClick={() => setConfirm(EGG_OFFERS.random)} /></Stack>
         </Stack>
@@ -187,7 +195,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
           <Stack spacing={1} sx={{ ...card, border: "2px solid", borderColor: paintOf("S").edge, alignItems: "center", textAlign: "center" }}>
             <Box sx={{ width: "100%", display: "grid", placeItems: "center", borderRadius: `${tokens.radius.control}px`, background: `radial-gradient(circle at 50% 40%, ${paintOf("S").glow}, ${paintOf("S").bg})` }}><EggFigure egg="anhsang_S" size={104} /></Box>
             <Typography sx={tokens.type.smallStrong}>Trứng Huyền thoại</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>Cần {EGG_NEED.S} câu đúng để nở. Không bán, chỉ có {EGG_ODDS.S}% trong trứng ngẫu nhiên.</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>Cần {EGG_NEED.S} câu đúng để nở. Không bán, chỉ có {percent(odds.S)} trong trứng ngẫu nhiên.</Typography>
           </Stack>
         </Box>
       </Stack>
@@ -197,7 +205,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         actions={<><Button variant="text" onClick={() => setConfirm(null)}>Huỷ</Button><ErgButton loading={buy.isPending} onClick={() => confirm && buy.mutate(confirm.key)}>Mua{confirm ? ` · ${itemPrice(confirm)}` : ""}</ErgButton></>}>
         {confirm ? (
           <Stack spacing={1.25} sx={{ alignItems: "center" }}>
-            {confirm.key === EGG_OFFERS.random.key ? <><EggFigure egg="random" size={112} /><Odds /></> : null}
+            {confirm.key === EGG_OFFERS.random.key ? <><EggFigure egg="random" size={112} /><Odds odds={odds} /></> : null}
             <Line label="Ví sau khi mua" value={after} />
             <Line label="Ô trứng sau khi mua" value={`${held + 1} / ${EGG_SLOTS}${held + 1 >= EGG_SLOTS ? " (đầy)" : ""}`} />
             {resting ? <Typography variant="body2" color="warning.main" sx={{ alignSelf: "stretch" }}>Bạn đã nuôi đủ {PET_PLACES} PET. Trứng đủ câu phải chờ đến khi có ô nuôi trống mới mở được.</Typography> : null}

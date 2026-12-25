@@ -39,30 +39,36 @@ beforeEach(() => {
   state.ack.mockReset().mockImplementation(async (id: string) => { state.items = state.items.map((item) => (item.id === id ? { ...item, ackedAt: "2026-12-10T09:00:00+07:00" } : item)); });
 });
 
-test("an unread IMPORTANT message pops up with its chip; INFO is ignored", async () => {
-  state.items = [note("info", { priorityLevel: "INFO" }), note("imp")];
+test("an unread IMPORTANT message shows as a banner with its level; Xem đầy đủ loads the whole text", async () => {
+  state.items = [note("imp")];
   renderHost();
-  expect(await screen.findByRole("dialog", { name: "Tin imp" })).toBeInTheDocument();
-  expect(screen.getByText("Quan trọng")).toBeInTheDocument();
+  const banner = await screen.findByRole("alert", { name: "Tin imp" });
+  expect(banner).toHaveTextContent("Quan trọng");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Xem đầy đủ" }));
   expect(await screen.findByText("Nội dung imp")).toBeInTheDocument();
-  expect(screen.queryByText("1/2")).toBeNull();
 });
 
-test("only INFO or already read: nothing shows", async () => {
-  state.items = [note("info", { priorityLevel: "INFO" }), note("old", { status: "read" })];
+test("an unread INFO message is a banner too", async () => {
+  state.items = [note("info", { priorityLevel: "INFO" })];
   renderHost();
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await screen.findByRole("alert", { name: "Tin info" })).toBeInTheDocument();
+});
+
+test("already read: nothing shows", async () => {
+  state.items = [note("old", { status: "read" })];
+  renderHost();
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("queue is oldest first with a counter; Đã đọc marks read (no ack) and shows the next", async () => {
   state.items = [note("new", { createdAt: "2026-12-11T08:00:00+07:00", priorityLevel: "URGENT" }), note("old")];
   renderHost();
-  expect(await screen.findByRole("dialog", { name: "Tin old" })).toBeInTheDocument();
-  expect(screen.getByText("1/2")).toBeInTheDocument();
+  expect(await screen.findByRole("alert", { name: "Tin old" })).toHaveTextContent("1/2");
 
   fireEvent.click(screen.getByRole("button", { name: "Đã đọc" }));
-  expect(await screen.findByRole("dialog", { name: "Tin new" })).toBeInTheDocument();
-  expect(screen.getByText("Khẩn")).toBeInTheDocument();
+  expect(await screen.findByRole("alert", { name: "Tin new" })).toHaveTextContent("Khẩn");
   expect(state.read).toHaveBeenCalledWith("old", "elearning");
   expect(state.ack).not.toHaveBeenCalled();
 });
@@ -86,25 +92,37 @@ test("Để sau hides it for this session only, without marking it read", async 
   state.items = [note("imp")];
   const first = renderHost();
   fireEvent.click(await screen.findByRole("button", { name: "Để sau" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   expect(state.read).not.toHaveBeenCalled();
   first.unmount();
 
   const second = renderHost();
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   second.unmount();
 
   // A new visit (fresh session storage) shows it again while still unread.
   sessionStorage.clear();
   renderHost();
-  expect(await screen.findByRole("dialog", { name: "Tin imp" })).toBeInTheDocument();
+  expect(await screen.findByRole("alert", { name: "Tin imp" })).toBeInTheDocument();
 });
 
 test("waits while a quiz is open", async () => {
   document.documentElement.setAttribute(QUIZ_ACTIVE_ATTRIBUTE, "");
   state.items = [note("imp")];
   renderHost();
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   document.documentElement.removeAttribute(QUIZ_ACTIVE_ATTRIBUTE);
-  expect(await screen.findByRole("dialog", { name: "Tin imp" })).toBeInTheDocument();
+  expect(await screen.findByRole("alert", { name: "Tin imp" })).toBeInTheDocument();
+});
+
+test("a message sent as inbox-only or already expired raises no banner; one that needs an ack still does", async () => {
+  state.items = [
+    note("quiet", { showBanner: false }),
+    note("old", { expiresAt: "2020-01-01T00:00:00+07:00" }),
+    note("ack", { showBanner: false, requireReadAck: true }),
+  ];
+  renderHost();
+  expect(await screen.findByText("Tin ack")).toBeInTheDocument();
+  expect(screen.queryByText("Tin quiet")).toBeNull();
+  expect(screen.queryByText("Tin old")).toBeNull();
 });

@@ -16,7 +16,7 @@ query ElearningMyRank($tenantId: String) {
       placementRemaining
       placementWins
       nextReset { startsOn name announcement }
-      events { id title note startsAt endsAt multiplier }
+      events { id title note startsAt endsAt multiplier kind species }
       season { key label startsOn endsOn }
       recentChanges { id delta reasons { reason delta } assignmentId assignmentTitle at lpAfter tierKey division kind run correctCount questionCount retryPct tierPct }
       pendingMove { id kind fromKey fromDivision toKey toDivision at }

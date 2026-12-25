@@ -37,6 +37,7 @@ import {
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
+import { RankRunningEvents } from "@/features/elearning/class-leaderboard/components/rank-running-events";
 import { RankSeasonSettings } from "@/features/elearning/class-leaderboard/components/rank-season-settings";
 import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
 import { studentPreviewHref } from "@/features/elearning/student-dashboard/utils/student-preview-class";
@@ -177,6 +178,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
           </Stack>
         </Box>
       ) : null}
+      {portal === "lcms" ? null : <RankRunningEvents portal={portal} />}
       {view === "settings" ? (
         <RankSeasonSettings portal={portal} />
       ) : loading ? (

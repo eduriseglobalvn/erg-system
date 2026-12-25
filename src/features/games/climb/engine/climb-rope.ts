@@ -17,6 +17,8 @@ export type MateState = {
   opening: number | null;
   /** Who carries the mate. */
   by: string | null;
+  /** The PET the mate climbs as ("species:level"); the knight without it. */
+  pet?: string;
 };
 
 export type RopeMessage =
@@ -85,6 +87,7 @@ export function readRopeMessage(value: unknown, ledges: number): RopeMessage | n
       holds: mate.holds === true,
       opening: isNumber(mate.opening) ? mate.opening : null,
       by: typeof mate.by === "string" ? mate.by : null,
+      ...(typeof mate.pet === "string" && mate.pet.length <= 24 ? { pet: mate.pet } : {}),
     },
   };
 }
