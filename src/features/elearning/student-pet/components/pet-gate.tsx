@@ -151,16 +151,15 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
         <Box
           sx={{
             display: "flex",
-            transform: roam?.facing === -1 ? "scaleX(-1)" : undefined,
             "& > *": {
               "@keyframes petBob": { "0%, 100%": { translate: "0 0" }, "50%": { translate: "0 -3px" } },
-              "@keyframes petHop": { "0%, 100%": { translate: "0 0" }, "50%": { translate: "0 -10px" } },
-              animation: roam?.moving ? "petHop .42s ease-in-out infinite" : "petBob 2.4s ease-in-out infinite",
+              // The run has its own bounce.
+              animation: roam?.moving ? "none" : "petBob 2.4s ease-in-out infinite",
               "@media (prefers-reduced-motion: reduce)": { animation: "none" },
             },
           }}
         >
-          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={size} mood={mood} clip={eating ? "eat" : roam?.moving ? "run" : act?.clip} worn={wallet.data?.worn} egg={eggArt(data)} />
+          <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={size} mood={mood} clip={eating ? "eat" : roam?.moving ? "run" : act?.clip} turn={roam?.moving ? roam.facing : 0} worn={wallet.data?.worn} egg={eggArt(data)} />
         </Box>
         <ButtonBase
           aria-label={data.hatched ? `${petName(data)}, PET của bạn. Bấm để trò chuyện, giữ và kéo để đổi chỗ` : `Trứng đang ấp, ${warmthText(data)}`}
