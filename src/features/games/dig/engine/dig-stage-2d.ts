@@ -1,7 +1,7 @@
 // The plain beach for machines without WebGL or with a slow one: the same squares, drawn flat, nothing moves.
-import { SAND, WET, drawFace, drawFlag } from "@/features/games/dig/engine/dig-draw";
+import { MET, SAND, STONE, drawCrab, drawFace } from "@/features/games/dig/engine/dig-draw";
 import type { DigEvents, DigStage } from "@/features/games/dig/engine/dig-stage";
-import { FLAG } from "@/features/games/dig/engine/dig-view";
+import { CRAB, PLAIN, around } from "@/features/games/dig/engine/dig-view";
 import type { DigData } from "@/features/games/game-types";
 
 export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
@@ -12,6 +12,7 @@ export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
 
   let view: DigData | null = null;
   let cursor = -1;
+  let held = -1;
 
   const paint = () => {
     const size = Math.max(240, Math.round(Math.min(parent.clientWidth * 0.92, parent.clientHeight * 0.74) * Math.min(window.devicePixelRatio, 1.5)));
@@ -23,18 +24,21 @@ export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
     cells.forEach((value, index) => {
       const [x, y] = [(index % side) * cell, Math.floor(index / side) * cell];
       const tone = ((index % side) + Math.floor(index / side)) % 2;
-      pen.fillStyle = value >= 0 ? WET[tone] : SAND[tone];
+      const have = value === PLAIN || value === CRAB ? 0 : around(view!, index);
+      pen.fillStyle = value === PLAIN || value === CRAB ? SAND[tone] : have === value ? MET : STONE;
       pen.fillRect(x, y, cell, cell);
-      if (value < 0) {
-        // A covered square stands out: light on top, shade below.
-        pen.fillStyle = "rgba(255,255,255,.45)";
-        pen.fillRect(x, y, cell, cell * 0.08);
-        pen.fillStyle = "rgba(120,80,20,.28)";
-        pen.fillRect(x, y + cell * 0.92, cell, cell * 0.08);
-      }
-      if (value === FLAG) drawFlag(pen, x + cell / 2, y + cell / 2, cell);
-      else drawFace(pen, value, x + cell / 2, y + cell / 2, cell);
+      // Every square stands out a little: light on top, shade below.
+      pen.fillStyle = "rgba(255,255,255,.45)";
+      pen.fillRect(x, y, cell, cell * 0.06);
+      pen.fillStyle = "rgba(120,80,20,.28)";
+      pen.fillRect(x, y + cell * 0.94, cell, cell * 0.06);
+      if (index !== held) drawFace(pen, value, x + cell / 2, y + cell / 2, cell, have);
     });
+    if (held >= 0) {
+      // The crab in hand floats over the square pointed at.
+      const over = cursor >= 0 ? cursor : held;
+      drawCrab(pen, ((over % side) + 0.5) * cell, (Math.floor(over / side) + 0.38) * cell, cell * 1.15);
+    }
     if (cursor >= 0) {
       pen.strokeStyle = "rgb(255,210,31)";
       pen.lineWidth = Math.max(3, cell * 0.08);
@@ -48,10 +52,10 @@ export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
     const [x, y] = [Math.floor(((event.clientX - box.left) / box.width) * view.side), Math.floor(((event.clientY - box.top) / box.height) * view.side)];
     return x < 0 || y < 0 || x >= view.side || y >= view.side ? -1 : y * view.side + x;
   };
-  const pick = (flag: boolean) => (event: MouseEvent) => {
+  const pick = (back: boolean) => (event: MouseEvent) => {
     event.preventDefault();
     const cell = cellAt(event);
-    if (cell >= 0) events.onPick(cell, flag);
+    if (cell >= 0) events.onPick(cell, back);
   };
   const onClick = pick(false);
   const onMenu = pick(true);
@@ -67,8 +71,9 @@ export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
 
   return {
     kind: "2d",
-    setView: (next) => {
+    setView: (next, inHand) => {
       view = next;
+      held = inHand;
       paint();
     },
     setCursor: (cell) => {

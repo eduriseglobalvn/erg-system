@@ -1,6 +1,6 @@
 // The beach in 3D: low-poly pieces built in code, lit without shadows, and drawn only while something moves.
 // Made for school computers with 4 GB and integrated graphics: the squares are one instanced mesh, the numbers one
-// texture, about twenty draw calls in all. Everything it creates is freed by destroy().
+// texture, a few dozen draw calls in all. Everything it creates is freed by destroy().
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, Group,
   HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PerspectiveCamera, Plane,
@@ -8,22 +8,21 @@ import {
   type Material,
 } from "three";
 
-import { SAND, WET, drawFace } from "@/features/games/dig/engine/dig-draw";
+import { MET, SAND, STONE, WET, drawFace } from "@/features/games/dig/engine/dig-draw";
 import type { DigEvents, DigStage } from "@/features/games/dig/engine/dig-stage";
-import { CRAB, FLAG, uncovered } from "@/features/games/dig/engine/dig-view";
+import { CRAB, PLAIN, around } from "@/features/games/dig/engine/dig-view";
 import type { DigData } from "@/features/games/game-types";
 
-const MOST = 12 * 12;
+const MOST = 8 * 8;
 const MAX_PIXEL_RATIO = 1.5;
 const FACE_PIXELS = 1024;
 const FOV = 36;
 const TALL = 0.36;
 const LOW = 0.06;
-const FACE_Y = 0.09;
+const FACE_Y = TALL + 0.012;
 const OPEN_MS = 260;
-const RING_MS = 45;
 const RISE_MS = 22;
-const CRAB_MS = 1500;
+const PUFF_MS = 600;
 const CONFETTI_MS = 2200;
 /** Frames slower than this, many in a row, send the game to the flat beach. */
 const SLOW_FRAME_MS = 66;
@@ -259,16 +258,13 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
   const faces = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: faceTexture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   faces.rotation.x = -Math.PI / 2;
   faces.position.y = FACE_Y;
-  const poles = new InstancedMesh(new CylinderGeometry(0.035, 0.035, 0.74, 5), lambert("rgb(91,70,54)"), MOST);
-  const cloths = new InstancedMesh(new BoxGeometry(0.38, 0.26, 0.03), lambert("rgb(229,52,43)"), MOST);
-  poles.frustumCulled = cloths.frustumCulled = false;
   const ring = new Mesh(new TorusGeometry(0.64, 0.05, 4, 4), new MeshBasicMaterial({ color: "rgb(255,210,31)" }));
   ring.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
   ring.visible = false;
   const pinch = crab();
   const sandBurst = specks(28, 0.14, [SAND[0], WET[0]]);
   const confetti = specks(180, 0.2, ["rgb(255,210,31)", "rgb(255,93,115)", "rgb(61,220,151)", "rgb(74,163,255)", "rgb(255,255,255)"]);
-  scene.add(tiles, faces, poles, cloths, ring, pinch, sandBurst, confetti);
+  scene.add(tiles, faces, ring, pinch, sandBurst, confetti);
 
   // ---- drawing only while something moves ---------------------------------------------------------------------
   const moves = new Set<(now: number, elapsed: number) => boolean>();
@@ -319,13 +315,16 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
   };
   canvas.addEventListener("webglcontextlost", onContextLost);
 
-  // ---- the squares: 1 stands covered, 0 lies dug ----------------------------------------------------------------
+  // ---- the squares: they rise from 0 to 1 when a beach is laid ----------------------------------------------------------------
   const height = new Float32Array(MOST).fill(1);
   const goal = new Float32Array(MOST).fill(1);
   const wait = new Float32Array(MOST);
+  /** 0 sand, 1 a number still off, 2 a number met. */
+  const look = new Uint8Array(MOST);
   const spot = (cell: number, into = new Vector3()) => into.set((cell % side) + 0.5 - side / 2, 0, Math.floor(cell / side) + 0.5 - side / 2);
   const dummy = new Object3D();
   const [sandA, sandB, wetA, wetB, mixed] = [new Color(SAND[0]), new Color(SAND[1]), new Color(WET[0]), new Color(WET[1]), new Color()];
+  const [stone, met] = [new Color(STONE), new Color(MET)];
   const place = (cell: number) => {
     const up = height[cell];
     const tall = LOW + (TALL - LOW) * up;
@@ -337,7 +336,7 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     dummy.updateMatrix();
     tiles.setMatrixAt(cell, dummy.matrix);
     const dark = ((cell % side) + Math.floor(cell / side)) % 2 === 1;
-    tiles.setColorAt(cell, mixed.copy(dark ? wetB : wetA).lerp(dark ? sandB : sandA, up));
+    tiles.setColorAt(cell, mixed.copy(dark ? wetB : wetA).lerp(look[cell] === 2 ? met : look[cell] === 1 ? stone : dark ? sandB : sandA, up));
   };
   const settle = (_now: number, elapsed: number) => {
     let moving = false;
@@ -357,33 +356,21 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     return !moving;
   };
 
-  const paintFaces = ({ cells }: DigData) => {
+  const paintFaces = (shown: DigData) => {
     const pen = faceCanvas.getContext("2d");
     if (!pen) return;
     const size = FACE_PIXELS / side;
     pen.clearRect(0, 0, FACE_PIXELS, FACE_PIXELS);
-    cells.forEach((value, cell) => drawFace(pen, value, ((cell % side) + 0.5) * size, (Math.floor(cell / side) + 0.5) * size, size));
-    faceTexture.needsUpdate = true;
-  };
-
-  const plantFlags = ({ cells }: DigData) => {
-    let count = 0;
-    cells.forEach((value, cell) => {
-      if (value !== FLAG) return;
-      spot(cell, dummy.position);
-      dummy.scale.set(1, 1, 1);
-      dummy.rotation.set(0, 0, 0);
-      dummy.position.y = TALL + 0.37;
-      dummy.updateMatrix();
-      poles.setMatrixAt(count, dummy.matrix);
-      dummy.position.x += 0.2;
-      dummy.position.y += 0.23;
-      dummy.updateMatrix();
-      cloths.setMatrixAt(count, dummy.matrix);
-      count += 1;
+    shown.cells.forEach((value, cell) => {
+      const have = value === PLAIN || value === CRAB ? 0 : around(shown, cell);
+      look[cell] = value === PLAIN || value === CRAB ? 0 : have === value ? 2 : 1;
+      place(cell);
+      // The crab in hand is the one in 3D over the cursor, not the one painted on its square.
+      if (cell !== held) drawFace(pen, value, ((cell % side) + 0.5) * size, (Math.floor(cell / side) + 0.5) * size, size, have);
     });
-    poles.count = cloths.count = count;
-    poles.instanceMatrix.needsUpdate = cloths.instanceMatrix.needsUpdate = true;
+    tiles.instanceMatrix.needsUpdate = true;
+    if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+    faceTexture.needsUpdate = true;
   };
 
   /** A new beach: the island grows with it, and the squares rise from one corner to the other. */
@@ -405,10 +392,9 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
       beam.position.set(index === 1 ? half : index === 3 ? -half : 0, 0.13, index === 0 ? half : index === 2 ? -half : 0);
     });
     tray.scale.set(side + 0.2, side + 0.2, 1);
-    next.cells.forEach((value, cell) => {
-      goal[cell] = value >= 0 ? 0 : 1;
-      // Squares already dug (a reload in the middle of a beach) lie as they are; the others rise.
-      height[cell] = quick || value >= 0 ? goal[cell] : 0;
+    next.cells.forEach((_value, cell) => {
+      goal[cell] = 1;
+      height[cell] = quick ? 1 : 0;
       wait[cell] = ((cell % side) + Math.floor(cell / side)) * RISE_MS;
       place(cell);
     });
@@ -417,33 +403,27 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     fit();
   };
 
-  /** The crab jumps out of its square, snaps, and goes back under; sand flies. */
-  const snap = (cell: number) => {
+  /** Sand flies where a crab is put down. */
+  const puff = (cell: number) => {
     if (quick) return;
     const at = spot(cell);
-    const throws = Array.from({ length: 28 }, () => new Vector3(Math.random() - 0.5, 1 + Math.random(), Math.random() - 0.5).multiplyScalar(2.2));
+    const throws = Array.from({ length: 28 }, () => new Vector3(Math.random() - 0.5, 0.6 + Math.random(), Math.random() - 0.5).multiplyScalar(2.2));
     const grains = sandBurst.geometry.getAttribute("position") as BufferAttribute;
-    const home = camera.position.clone();
     let start = 0;
-    pinch.visible = sandBurst.visible = true;
+    sandBurst.visible = true;
     moves.add((now) => {
       start ||= now;
-      const done = Math.min(1, (now - start) / CRAB_MS);
+      const done = Math.min(1, (now - start) / PUFF_MS);
       const seconds = (now - start) / 1000;
-      pinch.position.set(at.x, FACE_Y + Math.max(0, Math.sin(Math.min(1, done * 3) * Math.PI)) * 0.7 + 0.12, at.z);
-      pinch.rotation.z = Math.sin(seconds * 30) * 0.25 * (1 - done);
-      pinch.scale.setScalar(done < 0.8 ? 1 : (1 - done) * 5);
-      throws.forEach((speed, index) => grains.setXYZ(index, at.x + speed.x * seconds, Math.max(0, 0.2 + speed.y * seconds - 4.5 * seconds * seconds), at.z + speed.z * seconds));
+      throws.forEach((speed, index) => grains.setXYZ(index, at.x + speed.x * seconds, Math.max(TALL, TALL + 0.1 + speed.y * seconds - 4.5 * seconds * seconds), at.z + speed.z * seconds));
       grains.needsUpdate = true;
       (sandBurst.material as PointsMaterial).opacity = 1 - done;
-      // The ground shakes for a moment.
-      camera.position.copy(home).add(new Vector3(Math.sin(seconds * 60), 0, Math.cos(seconds * 47)).multiplyScalar(done < 0.25 ? 0.08 : 0));
-      if (done >= 1) pinch.visible = sandBurst.visible = false;
+      if (done >= 1) sandBurst.visible = false;
       return done >= 1;
     });
   };
 
-  /** Coloured paper over a beach that is all dug. */
+  /** Coloured paper over a beach where every number is met. */
   const cheer = () => {
     if (quick) return;
     const paper = confetti.geometry.getAttribute("position") as BufferAttribute;
@@ -463,7 +443,7 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
 
   // ---- the mouse -------------------------------------------------------------------------------------------------
   const ray = new Raycaster();
-  const top = new Plane(new Vector3(0, 1, 0), -TALL / 2);
+  const top = new Plane(new Vector3(0, 1, 0), -TALL);
   const hit = new Vector3();
   const cellAt = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect();
@@ -472,10 +452,10 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     const [x, y] = [Math.floor(hit.x + side / 2), Math.floor(hit.z + side / 2)];
     return x < 0 || y < 0 || x >= side || y >= side ? -1 : y * side + x;
   };
-  const pick = (flag: boolean) => (event: MouseEvent) => {
+  const pick = (back: boolean) => (event: MouseEvent) => {
     event.preventDefault();
     const cell = cellAt(event);
-    if (cell >= 0) events.onPick(cell, flag);
+    if (cell >= 0) events.onPick(cell, back);
   };
   canvas.addEventListener("click", pick(false));
   canvas.addEventListener("contextmenu", pick(true));
@@ -484,29 +464,27 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
 
   let view: DigData | null = null;
   let cursor = -1;
+  let held = -1;
   const aim = () => {
     ring.visible = cursor >= 0 && side > 0 && cursor < side * side;
-    if (ring.visible) spot(cursor, ring.position).setY((view && view.cells[cursor] >= 0 ? LOW : TALL) + 0.06);
+    if (ring.visible) spot(cursor, ring.position).setY(TALL + 0.06);
+    pinch.visible = held >= 0 && side > 0;
+    if (pinch.visible) spot(ring.visible ? cursor : held, pinch.position).setY(TALL + 0.5);
   };
 
   return {
     kind: "3d",
-    setView: (next, origin) => {
+    setView: (next, inHand) => {
       if (dead) return;
-      const dug = uncovered(view, next, origin);
       const fresh = !view || view.level !== next.level || view.side !== next.side;
-      const cleared = !fresh && view !== null && view.left > 0 && next.left === 0;
+      const before = fresh ? null : view;
       view = next;
+      held = inHand;
       if (fresh) lay(next);
-      for (const { cell, ring: rings } of dug) {
-        goal[cell] = 0;
-        wait[cell] = rings * RING_MS;
-        if (next.cells[cell] === CRAB) snap(cell);
-      }
       paintFaces(next);
-      plantFlags(next);
+      if (before) next.cells.forEach((value, cell) => value === CRAB && before.cells[cell] !== CRAB && puff(cell));
       aim();
-      if (cleared) cheer();
+      if (before && !before.done && next.done) cheer();
       moves.add(settle);
       draw();
     },

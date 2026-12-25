@@ -26,7 +26,8 @@ export type GameSettings = { mode: string; /** 0 when everybody plays alone. */ 
  * DIG: what a player may know of their beach. `cells` row by row: -1 covered, -2 flagged, 0 to 8 crabs around a dug
  * square, 9 a crab dug up. Where the crabs hide is never sent.
  */
-export type DigData = { level: number; side: number; crabs: number; cells: number[]; spades: number; left: number; score: number };
+/** `cells`: -1 plain sand, 9 a crab, otherwise the number of crabs that square wants around it. */
+export type DigData = { level: number; side: number; cells: number[]; moves: number; matched: number; numbers: number; done: boolean; score: number };
 
 /** A set of questions the client asked for; `marks` holds the answers so far. Games without rounds never get one. */
 export type RoundData = { no: number; kind: string; total: number; marks: boolean[]; open: boolean };
@@ -247,7 +248,7 @@ export type ClientMessage =
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
   | { type: "team"; data: unknown }
-  | { type: "dig.open" | "dig.flag"; data: { cell: number } }
+  | { type: "dig.move"; data: { from: number; to: number } }
   | { type: "dig.next"; data: Record<string, never> }
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }

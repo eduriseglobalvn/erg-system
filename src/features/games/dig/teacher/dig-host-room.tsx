@@ -59,7 +59,7 @@ function Minutes({ minutes, onChange }: { minutes: number; onChange: (next: numb
         <MinutesInput variant="h3" value={minutes} onChange={set} />
         <ErgIconButton label="Thêm 1 phút" disabled={minutes >= DURATION_MAX} onClick={() => set(minutes + 1)} sx={glassIconSx}><AddIcon /></ErgIconButton>
       </Box>
-      <Typography variant="caption" component="p">Mỗi bạn đào một bãi cát riêng. Hết giờ, trò chơi dừng và hiện top 5 điểm cao nhất.</Typography>
+      <Typography variant="caption" component="p">Mỗi bạn xếp cua trên một bãi cát riêng. Hết giờ, trò chơi dừng và hiện top 5 điểm cao nhất.</Typography>
     </Box>
   );
 }

@@ -51,7 +51,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
     name: "Đảo Ẩn Số",
     logo: digLogo,
     stage: `url("${digBackdrop}") 50% 50% / cover`,
-    blurb: "Trả lời đúng để lấy xẻng, đào bãi cát và đọc con số để tránh cua kẹp. Dọn xong bãi này thì sang bãi rộng hơn.",
+    blurb: "Trả lời đúng để lấy lượt, dời những con cua sao cho mỗi ô số có đúng bấy nhiêu con cua nằm kề. Khớp hết thì sang bãi rộng hơn.",
     facts: [["Cách chơi", "Mỗi bạn một bãi cát"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bãi cát", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn lớp và thời lượng. Trò này chơi trên máy tính, bằng chuột hoặc bàn phím.",
   },

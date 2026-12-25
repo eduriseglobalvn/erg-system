@@ -1,5 +1,4 @@
-// One student's game in a room: the beach, the spades, and the questions in the homework player.
-import FlagIcon from "@mui/icons-material/Flag";
+// One student's game in a room: the beach, the moves, and the questions in the homework player.
 import QuizIcon from "@mui/icons-material/Quiz";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -10,7 +9,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { SKY } from "@/features/games/dig/engine/dig-draw";
 import type { DigStage } from "@/features/games/dig/engine/dig-stage";
-import { COVERED, crabsLeft, describeCell, describeChange, step } from "@/features/games/dig/engine/dig-view";
+import { CRAB, PLAIN, describeCell, describeChange, step } from "@/features/games/dig/engine/dig-view";
 import { startDig } from "@/features/games/dig/engine/start-dig";
 import { DIG_NAME, DIG_ROUND_COPY, DIG_STAGE_Z } from "@/features/games/dig/ui/dig-look";
 import type { ClientMessage, DigData } from "@/features/games/game-types";
@@ -22,7 +21,7 @@ import { QuestionCard } from "@/features/games/ui/question-card";
 import { useNow } from "@/features/games/use-now";
 import { useRounds } from "@/features/games/use-rounds";
 
-/** After the last spade is used the player looks at what it dug up for a moment, then the question comes. */
+/** After the last move is used the player looks at what it did for a moment, then the question comes. */
 const ASK_AFTER_MS = 900;
 /** The square in the middle of a beach, where the cursor starts. */
 const middle = (side: number) => Math.floor(side / 2) * side + Math.floor(side / 2);
@@ -35,10 +34,10 @@ function Clock({ state }: { state: RoomViewState }) {
   return <Typography role="timer" aria-label="Thời gian còn lại" variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{formatClock(left)}</Typography>;
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <Box sx={{ textAlign: "center", minWidth: 64 }}>
-      <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{value.toLocaleString("vi-VN")}</Typography>
+      <Typography variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>{typeof value === "number" ? value.toLocaleString("vi-VN") : value}</Typography>
       <Typography variant="caption" component="p">{label}</Typography>
     </Box>
   );
@@ -52,12 +51,13 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
   /** What the screen reader says: the square the keyboard moved to. */
   const [spoken, setSpoken] = useState("");
   const [seen, setSeen] = useState(view);
-  const [note, setNote] = useState<string | null>("Bấm vào một ô cát để đào. Lần đào đầu luôn an toàn.");
+  const [note, setNote] = useState<string | null>("Dời cua sao cho mỗi ô số có đúng bấy nhiêu con cua nằm kề nó.");
   const rounds = useRounds<"SPADE">(state, send);
   const held = state.phase !== "RUNNING" || state.connection !== "open";
   const asking = rounds.card !== null || rounds.waiting;
-  const cleared = view.left === 0;
-  const origin = useRef(-1);
+  const cleared = view.done;
+  /** The square of the crab in hand; -1 for none. */
+  const [carried, setCarried] = useState(-1);
 
   if (seen !== view) {
     setSeen(view);
@@ -65,15 +65,22 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
     if (said) setNote(said);
     // A new beach may be bigger or smaller than where the cursor stood.
     if (seen.side !== view.side) setCursor(middle(view.side));
+    // The crab in hand may be gone: a new beach, or a move the server did not take.
+    if (carried >= 0 && view.cells[carried] !== CRAB) setCarried(-1);
   }
 
-  const act = (cell: number, flag: boolean) => {
+  const act = (cell: number, back: boolean) => {
     if (held || asking || cleared || cell < 0 || cell >= view.cells.length) return;
-    if (flag) return void send({ type: "dig.flag", data: { cell } });
-    if (view.cells[cell] !== COVERED) return;
-    if (view.spades <= 0) return rounds.open("SPADE");
-    origin.current = cell;
-    send({ type: "dig.open", data: { cell } });
+    if (back || cell === carried) return setCarried(-1);
+    if (view.cells[cell] === CRAB) {
+      if (view.moves <= 0) return rounds.open("SPADE");
+      setSpoken("Đã nhấc cua lên. Chọn một ô cát trống để đặt xuống.");
+      return setCarried(cell);
+    }
+    if (carried < 0) return setNote("Bấm vào một con cua để nhấc nó lên trước đã.");
+    if (view.cells[cell] !== PLAIN) return setNote("Cua không đứng lên ô số được. Chọn một ô cát trống.");
+    send({ type: "dig.move", data: { from: carried, to: cell } });
+    setCarried(-1);
   };
   const pick = useEffectEvent(act);
   const hover = useEffectEvent((cell: number) => {
@@ -96,7 +103,7 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
       setStage(null);
     };
   }, []);
-  useEffect(() => stage?.setView(view, origin.current), [stage, view]);
+  useEffect(() => stage?.setView(view, carried), [stage, view, carried]);
   useEffect(() => stage?.setCursor(cursor), [stage, cursor]);
 
   const next = () => void send({ type: "dig.next", data: {} });
@@ -113,7 +120,7 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
       if (event.repeat || (event.target instanceof HTMLElement && event.target.closest("button, a"))) return;
       if (cleared) next();
       else act(cursor, false);
-    } else if (event.code === "KeyF") act(cursor, true);
+    } else if (event.code === "Escape" && carried >= 0) setCarried(-1);
     else if (event.code === "KeyQ" && !cleared) rounds.open("SPADE");
     else return;
     event.preventDefault();
@@ -124,8 +131,8 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
     return () => window.removeEventListener("keydown", listen);
   }, []);
 
-  // Out of spades: the next question comes by itself, also after a wrong answer.
-  const empty = view.spades <= 0 && !cleared && !asking && !held;
+  // Out of moves: the next question comes by itself, also after a wrong answer.
+  const empty = view.moves <= 0 && !cleared && !asking && !held;
   const askAgain = useEffectEvent(() => rounds.open("SPADE"));
   useEffect(() => {
     if (!empty) return undefined;
@@ -135,17 +142,17 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
 
   return (
     <Box sx={{ position: "fixed", inset: 0, zIndex: DIG_STAGE_Z, overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", background: SKY }}>
-      <Box ref={stageRef} role="application" aria-label={`Bãi cát số ${view.level}, ${view.side} hàng ${view.side} cột. Mũi tên chọn ô, Space đào, F cắm cờ, Q lấy câu hỏi.`} sx={{ position: "absolute", inset: 0 }} />
+      <Box ref={stageRef} role="application" aria-label={`Bãi cát số ${view.level}, ${view.side} hàng ${view.side} cột. Mũi tên chọn ô, Space nhấc cua lên hoặc đặt xuống, Esc trả cua về chỗ, Q lấy câu hỏi.`} sx={{ position: "absolute", inset: 0 }} />
       <Typography aria-live="polite" sx={visuallyHidden}>{spoken}</Typography>
 
-      <Box component="section" aria-label="Điểm và xẻng" sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1.25 }}>
+      <Box component="section" aria-label="Điểm và lượt dời" sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1.25 }}>
         <Typography variant="caption" component="p">{DIG_NAME} · Bãi số {view.level}{kind === "2d" ? " · bản 2D" : ""}</Typography>
         <Box sx={{ display: "flex", gap: 2, mt: 0.5 }}>
           <Stat label="Điểm" value={view.score} />
           <Box sx={{ borderLeft: glassLine }} />
-          <Stat label="Xẻng" value={view.spades} />
+          <Stat label="Lượt dời" value={view.moves} />
           <Box sx={{ borderLeft: glassLine }} />
-          <Stat label="Cua chưa tìm" value={crabsLeft(view)} />
+          <Stat label="Số đã khớp" value={`${view.matched}/${view.numbers}`} />
         </Box>
       </Box>
       <Box sx={{ ...gamePanelSx, position: "absolute", right: GAME_EXIT_ROOM, top: 16, px: 2, py: 1, textAlign: "right" }}>
@@ -159,12 +166,9 @@ export function DigMatch({ state, view, send }: { state: RoomViewState; view: Di
         {cleared ? (
           <ErgButton size="large" autoFocus onClick={next} disabled={held} sx={{ px: 5, py: 1.25, typography: "h4", borderRadius: "999px" }}>Sang bãi số {view.level + 1}</ErgButton>
         ) : (
-          <Box sx={{ display: "flex", gap: 1.5 }}>
-            <ErgButton size="large" leadingIcon={<QuizIcon />} onMouseDown={keepFocus} onClick={() => rounds.open("SPADE")} disabled={held || asking} sx={{ px: 4, py: 1.25, typography: "h4", borderRadius: "999px" }}>{view.spades > 0 ? "Trả lời lấy thêm xẻng" : "Trả lời để lấy xẻng"}</ErgButton>
-            <ErgButton size="large" variant="outlined" leadingIcon={<FlagIcon />} onMouseDown={keepFocus} aria-label="Cắm hoặc gỡ cờ ở ô đang chọn" onClick={() => act(cursor, true)} disabled={held || asking} sx={{ ...gamePanelSx, px: 3, borderRadius: "999px" }}>Cắm cờ</ErgButton>
-          </Box>
+          <ErgButton size="large" leadingIcon={<QuizIcon />} onMouseDown={keepFocus} onClick={() => rounds.open("SPADE")} disabled={held || asking} sx={{ px: 4, py: 1.25, typography: "h4", borderRadius: "999px" }}>{view.moves > 0 ? "Trả lời lấy thêm lượt dời" : "Trả lời để lấy lượt dời"}</ErgButton>
         )}
-        <Typography variant="caption" sx={{ color: "common.white", textShadow: "0 1px 4px rgba(0,0,0,.7)" }}>Chuột trái đào · chuột phải cắm cờ · phím: mũi tên, Space, F, Q</Typography>
+        <Typography variant="caption" sx={{ color: "common.white", textShadow: "0 1px 4px rgba(0,0,0,.7)" }}>Bấm con cua để nhấc lên, bấm ô cát để đặt xuống · phím: mũi tên, Space, Esc, Q</Typography>
       </Box>
 
       {rounds.card && <QuestionCard {...rounds.card} copy={DIG_ROUND_COPY} key={rounds.card.key} onSubmit={rounds.answer} onNext={rounds.next} />}
