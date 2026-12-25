@@ -56,8 +56,8 @@ export function at(b: Burst, p: Part, a: number): Point {
   return [b.x + (p.ox ?? 0) + p.dx * b.R * e, b.y + (p.oy ?? 0) + p.dy * b.R * e + b.R * (b.g * (a - e / b.k) + b.droop * late * late)];
 }
 
-/** The bursts still being drawn at second t (from midnight). */
-export const aliveAt = (show: Show, t: number) => show.bursts.filter((b) => t >= b.t && t - b.t < b.life * 1.3);
+/** A burst is still drawn this many seconds after it opened. */
+export const inAir = (b: Burst, age: number) => age >= 0 && age < b.life * 1.3;
 
 /** The share of sparks drawn when `parts` are in the air, so that a phone holds its frame rate. */
 export const keepRatio = (parts: number, phone: boolean, quality = 1) => Math.min(1, (phone ? 350 : 900) / (parts || 1)) * quality;

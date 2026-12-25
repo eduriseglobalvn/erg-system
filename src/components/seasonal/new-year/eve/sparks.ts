@@ -1,7 +1,7 @@
 /* The moving light: the trails that fade on one canvas, and what heads.ts draws sharp over them. */
 import { EVE_SPARKS, eveInk } from "@/themes/erg-seasonal-new-year-eve";
 
-import { at, clamp, keepRatio, Paint, skipped, TEXT_FALL, TEXT_IN, type Burst, type Part, type Point, type Rocket, type Show } from "./show";
+import { at, clamp, inAir, keepRatio, Paint, skipped, TEXT_FALL, TEXT_IN, type Burst, type Part, type Point, type Rocket, type Show } from "./show";
 import type { Stage } from "./stage";
 
 export type Sky = {
@@ -20,7 +20,7 @@ export type Sky = {
 };
 
 /** One soft dot per colour, drawn once. */
-export function makeSprites() {
+function makeSprites() {
   return EVE_SPARKS.map((colour) => {
     const s = document.createElement("canvas");
     s.width = s.height = 48;
@@ -89,7 +89,7 @@ export function alive(sky: Sky, t: number, ages?: Ages) {
   const list: [Burst, number][] = [];
   sky.show.bursts.forEach((b, i) => {
     const age = ages ? ages[i] : t - b.t;
-    if (age != null && age >= 0 && age < b.life * 1.3) list.push([b, age]);
+    if (age != null && inAir(b, age)) list.push([b, age]);
   });
   return list;
 }

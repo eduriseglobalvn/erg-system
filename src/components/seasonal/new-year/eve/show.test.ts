@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { aliveAt, buildShow, keepRatio, skipped, type Point } from "./show";
+import { buildShow, inAir, keepRatio, skipped, type Point, type Show } from "./show";
 
+const aliveAt = (show: Show, t: number) => show.bursts.filter((b) => inAir(b, t - b.t));
 const words: Point[] = Array.from({ length: 300 }, (_, i) => [(i % 30) * 8 - 120, Math.floor(i / 30) * 8 - 40]);
 const sizes = [{ w: 1366, h: 768, phone: false }, { w: 375, h: 667, phone: true }];
 const seconds = (from: number, to: number) => Array.from({ length: Math.round((to - from) * 4) + 1 }, (_, i) => from + i / 4);
