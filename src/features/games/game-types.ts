@@ -4,9 +4,7 @@ import type { Question } from "@/domain/quiz/types";
 
 export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
-export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
-
-export type LootKind = "EMPTY" | "SCRAP" | "SMALL_WALLET" | "DOUBLE" | "TRIPLE" | "HACK_COMMAND";
+export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "HACK_TYPE" | "HACK_TARGET" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
 export type RoomRules = {
   allowHack: boolean;
@@ -73,8 +71,8 @@ export type PlayerState = {
   displayName: string;
   stars: number;
   coins: number;
-  /** The word others must guess to take coins from this player. */
-  password?: string | null;
+  /** The hacking game only: the player's terminal. */
+  hack?: HackView;
   streak: number;
   rank: number;
   playerCount: number;
@@ -104,18 +102,45 @@ export type AnswerResultData = {
   round?: RoundData;
 };
 
-export type LootSlotData = { kind: LootKind; coins: number };
-/** The victim's password hidden among other words; the server chooses the victim. */
-export type HackGuessData = { targetId: string; targetName: string; coins: number; options: string[] };
-/** Whom a hack command may hit, richest first; the player picks one. */
-export type HackTargetChoice = { playerId: string; displayName: string; coins: number };
-/** A hack command brings `hackGuess` when there is one possible victim, `hackTargets` when the player must pick. */
-export type LootResultData = { pickedSlot: number; slots: LootSlotData[]; me: PlayerState; hackGuess?: HackGuessData; hackTargets?: HackTargetChoice[] };
-export type HackResultData = { correct: boolean; amount: number; targetId: string; targetName: string; me: PlayerState };
+/** A classmate an attack may go for; `code` is what the player types. */
+export type HackTarget = { code: string; displayName: string; coins: number };
+/**
+ * The hacking game as one player sees it. Every line to type comes from the server: `command` breaks the current
+ * layer, a target's `code` attacks, `incoming.block` stops an attack before `incoming.endsAt` (server time).
+ */
+export type HackView = {
+  /** This player's machine: "m07". */
+  code: string;
+  /** Servers broken so far. */
+  servers: number;
+  /** Layer of the current server the player stands before, from 0. */
+  layer: number;
+  layers: string[];
+  command: string | null;
+  targets: HackTarget[];
+  incoming: { code: string; name: string; block: string; endsAt: number } | null;
+  immuneUntil: number;
+};
+/** What a typed line, or somebody else's attack, did. `code` and `name` are the other player's. */
+export type HackEvent = {
+  kind: "TYPO" | "LAYER" | "VAULT" | "SKIPPED" | "BUSY" | "SENT" | "ALERT" | "BLOCKED" | "ROBBED" | "STOLE" | "FAILED";
+  layer?: number;
+  gain?: number;
+  /** The last minute doubles every gain. */
+  rush?: boolean;
+  pack?: "SMALL" | "MEDIUM" | "BIG" | "RARE";
+  code?: string;
+  name?: string;
+  amount?: number;
+};
+/** Host only: one machine on the attack map. */
+export type HackMachine = { playerId: string; code: string; displayName: string; coins: number; servers: number; layer: number; online: boolean; alarm: boolean; team: number };
+/** Host only: an attack starts (SENT) and is settled (STOLE or BLOCKED). */
+export type HackAttack = { from: string; to: string; state: "SENT" | "STOLE" | "BLOCKED"; amount?: number };
 
 export type LeaderEntry = { playerId: string; displayName: string; stars: number; coins: number; total: number; rank: number; team?: number };
 /** `me` is the student's own line; the host has none. */
-export type LeaderboardData = { top: LeaderEntry[]; me?: { rank: number; total: number }; teams?: { no: number; total: number }[] };
+export type LeaderboardData = { top: LeaderEntry[]; me?: { rank: number; total: number }; teams?: { no: number; total: number }[]; /** Host of the hacking game only. */ hack?: HackMachine[] };
 export type FeedItem = { at: string; text: string; tone: string };
 /**
  * `classSize` = enrolled students of the class (for "28 / 32 MÁY" and "còn chờ N máy").
@@ -188,13 +213,6 @@ export type RoomStateData = {
   lastResult?: AnswerResultData | null;
   leaderboard?: LeaderboardData | null;
   lobby?: LobbyData | null;
-  /** Rebuilds the box screens on reconnect: a result once a box was opened, `{ slots }` while the offer is pending. */
-  loot?: LootResultData | { slots: number } | null;
-  hackTargets?: HackTargetChoice[] | null;
-  hackGuess?: HackGuessData | null;
-  hackResult?: HackResultData | null;
-  /** Words a player may choose as password. */
-  passwords?: string[] | null;
   countdownStartsAt?: number | null;
   settings?: GameSettings;
   teams?: GameTeam[];
@@ -218,11 +236,8 @@ export type ServerMessage =
   | { type: "team"; seq: number; data: { from: string; data: unknown } }
   | { type: "question"; seq: number; data: QuestionPayload }
   | { type: "answer.result"; seq: number; data: AnswerResultData }
-  | { type: "loot.offer"; seq: number; data: { slots: number } }
-  | { type: "loot.result"; seq: number; data: LootResultData }
-  | { type: "hack.aimed"; seq: number; data: HackGuessData }
-  | { type: "hack.result"; seq: number; data: HackResultData }
-  | { type: "hacked"; seq: number; data: { by: string; amount: number; me: PlayerState } }
+  | { type: "hack.event"; seq: number; data: { event: HackEvent; me: PlayerState } }
+  | { type: "hack.attack"; seq: number; data: HackAttack }
   | { type: "leaderboard"; seq: number; data: LeaderboardData }
   | { type: "feed"; seq: number; data: { items: FeedItem[] } }
   | { type: "class.stats"; seq: number; data: ClassStats }
@@ -232,10 +247,8 @@ export type ServerMessage =
 
 export type ClientMessage =
   | { type: "answer"; data: { questionId: string; answer: unknown; clientMs: number } }
-  | { type: "loot.pick"; data: { slot: number } }
-  | { type: "password"; data: { word: string } }
-  | { type: "hack.aim"; data: { playerId: string } }
-  | { type: "hack.guess"; data: { option: number } }
+  /** One line typed in the hacking game's terminal. */
+  | { type: "hack.type"; data: { text: string } }
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }

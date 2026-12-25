@@ -8,10 +8,8 @@ import type {
   GameTeam,
   LeaderboardData,
   LobbyData,
-  HackGuessData,
-  HackTargetChoice,
-  HackResultData,
-  LootResultData,
+  HackAttack,
+  HackEvent,
   PlayerProgress,
   PlayerState,
   QuestionPayload,
@@ -42,13 +40,10 @@ export type RoomViewState = {
   /** The same question as it came, to fill the right answers in. */
   rawQuestion: unknown;
   answerResult: AnswerResultData | null;
-  lootResult: LootResultData | null;
-  hackTargets: HackTargetChoice[] | null;
-  hackGuess: HackGuessData | null;
-  hackResult: HackResultData | null;
-  passwords: string[];
-  /** Somebody just took coins from this player; `seq` tells one notice from the next. */
-  hacked: { by: string; amount: number; seq: number } | null;
+  /** The hacking game: what the terminal was last told; `seq` tells one line from the next. */
+  hackEvents: (HackEvent & { seq: number })[];
+  /** Host of the hacking game: the latest attacks, for the map. */
+  hackAttacks: (HackAttack & { seq: number })[];
   lobby: LobbyData | null;
   leaderboard: LeaderboardData | null;
   feed: { at: string; text: string; tone: string }[];
@@ -82,12 +77,8 @@ export const initialRoomViewState: RoomViewState = {
   question: null,
   rawQuestion: null,
   answerResult: null,
-  lootResult: null,
-  hackTargets: null,
-  hackGuess: null,
-  hackResult: null,
-  passwords: [],
-  hacked: null,
+  hackEvents: [],
+  hackAttacks: [],
   lobby: null,
   leaderboard: null,
   feed: [],
@@ -104,6 +95,7 @@ export const initialRoomViewState: RoomViewState = {
 };
 
 const FEED_LIMIT = 6;
+const HACK_LOG_LIMIT = 12;
 
 /** The question as the quiz components show it: the same reading as in the normal player, with the answer key once it is known. */
 function readQuestion(raw: unknown, payload: QuestionPayload, answerKey?: Record<string, unknown> | null): QuestionPayload {
@@ -132,11 +124,6 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         question: data.question ? readQuestion(data.question.question, data.question, result?.correctAnswer) : null,
         rawQuestion: data.question?.question ?? null,
         answerResult: result,
-        lootResult: data.loot && "pickedSlot" in data.loot ? data.loot : null,
-        hackTargets: data.hackTargets ?? null,
-        hackGuess: data.hackGuess ?? null,
-        hackResult: data.hackResult ?? null,
-        passwords: data.passwords ?? state.passwords,
         countdownStartsAt: data.countdownStartsAt ?? state.countdownStartsAt,
         ended: data.ended ?? state.ended,
         lobby: data.lobby ?? state.lobby,
@@ -167,7 +154,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
     case "round":
       return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
-      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null, lootResult: null, hackTargets: null, hackGuess: null, hackResult: null };
+      return { ...next, screen: "QUESTION", question: readQuestion(message.data.question, message.data), rawQuestion: message.data.question, round: message.data.round ?? null, answerResult: null };
     case "answer.result": {
       const { data } = message;
       const index = state.question?.index;
@@ -177,26 +164,19 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         answerResult: data,
         question: state.question && data.correctAnswer ? readQuestion(state.rawQuestion, state.question, data.correctAnswer) : state.question,
         round: data.round ?? state.round,
-        // A right answer of the hacking game goes on to the boxes (loot.offer); every other answer shows its result.
-        screen: data.correct && state.screen === "QUESTION" && !state.round ? state.screen : "EXPLAIN",
+        // A right answer of the hacking game goes on to the terminal; every other answer shows its result.
+        screen: data.correct && data.me.hack ? "HACK_TYPE" : "EXPLAIN",
         marks: index === undefined ? state.marks : { ...state.marks, [index]: data.correct ? "ok" : "wrong" },
       };
     }
-    case "loot.offer":
-      return { ...next, screen: "LOOT_PICK" };
-    case "loot.result": {
-      const hackGuess = message.data.hackGuess ?? null;
-      const hackTargets = message.data.hackTargets ?? null;
-      const screen = hackTargets ? "HACK_TARGET" : hackGuess ? "HACK_GUESS" : "LOOT_RESULT";
-      return { ...next, screen, lootResult: message.data, hackTargets, hackGuess, hackResult: null, me: message.data.me };
+    case "hack.event": {
+      const { event, me } = message.data;
+      // The server says where the player stands by what there is to type; a question follows by itself otherwise.
+      const screen = me.hack?.targets.length ? "HACK_TARGET" : me.hack?.command ? "HACK_TYPE" : state.screen;
+      return { ...next, me, screen, hackEvents: [...state.hackEvents, { ...event, seq: message.seq }].slice(-HACK_LOG_LIMIT) };
     }
-    case "hack.aimed": {
-      return { ...next, screen: "HACK_GUESS", hackTargets: null, hackGuess: message.data };
-    }
-    case "hack.result":
-      return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
-    case "hacked":
-      return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
+    case "hack.attack":
+      return { ...next, hackAttacks: [...state.hackAttacks, { ...message.data, seq: message.seq }].slice(-HACK_LOG_LIMIT) };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":
@@ -219,10 +199,7 @@ export type HackScreenId =
   | "LOBBY"
   | "COUNTDOWN"
   | "QUESTION"
-  | "LOOT"
-  | "LOOT_RESULT"
-  | "HACK_TARGET"
-  | "HACK_GUESS"
+  | "TERMINAL"
   | "RECONNECT"
   | "TIME_UP"
   | "RESULT"
@@ -242,14 +219,9 @@ export function selectHackScreen(state: RoomViewState): HackScreenId {
     case "QUESTION":
     case "EXPLAIN":
       return state.question ? "QUESTION" : "LOADING";
-    case "LOOT_PICK":
-      return "LOOT";
-    case "LOOT_RESULT":
-      return state.lootResult ? "LOOT_RESULT" : "LOADING";
+    case "HACK_TYPE":
     case "HACK_TARGET":
-      return state.hackTargets ? "HACK_TARGET" : "LOADING";
-    case "HACK_GUESS":
-      return state.hackGuess ? "HACK_GUESS" : "LOADING";
+      return "TERMINAL";
     case "DONE_WAITING":
       return "WAITING";
     default:

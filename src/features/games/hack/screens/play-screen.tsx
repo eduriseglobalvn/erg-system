@@ -1,37 +1,31 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { keyframes } from "@mui/material/styles";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { HackGuessData, HackResultData, HackTargetChoice, LeaderboardData, LootResultData, LootSlotData, PlayerState } from "@/features/games/game-types";
+import type { HackEvent, HackView, LeaderboardData, PlayerState } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
-import { startHackStage, type HackStage, type StageTone } from "@/features/games/hack/stage/hack-stage";
-import { HackScreen, formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
+import { beep, setSoundOn, soundOn } from "@/features/games/hack/ui/hack-sound";
+import { HackAlarm, HackTerminal, LAYER_NAMES } from "@/features/games/hack/ui/hack-terminal";
+import { HackScreen, Panel, formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
 import { GAME_EXIT_HEIGHT, GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { useNow } from "@/features/games/use-now";
+import { prefersReducedMotion } from "@/lib/platform";
 
 const c = hk.color;
-
-/** Share of the victim's coins a right guess takes; the server decides, this is only for the hint. */
-const STEAL_PERCENT = 25;
-/** How long a result stays before the next question comes by itself. */
-const BOX_RESULT_MS = 2200;
-const HACK_RESULT_MS = 4500;
 const COUNT_MS = 900;
+/** How long the terminal stays in view after a layer falls, before the next question covers it. */
+const HOLD_MS = 1100;
+/** The last stretch of the match, when the server doubles every gain. */
+export const RUSH_MS = 60_000;
+const HELD: HackEvent["kind"][] = ["LAYER", "VAULT", "SENT", "SKIPPED"];
+const SOUNDS: Partial<Record<HackEvent["kind"], Parameters<typeof beep>[0]>> = { TYPO: "bad", LAYER: "ok", VAULT: "loot", STOLE: "loot", BLOCKED: "ok", FAILED: "bad", ROBBED: "bad", ALERT: "alarm" };
 
-export type PlayStep = "QUESTION" | "LOOT" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS";
+const pulse = keyframes`50% { opacity: .35; }`;
+const travel = keyframes`from { background-position: 0 0; } to { background-position: 24px 0; }`;
+const still = { "@media (prefers-reduced-motion: reduce)": { animation: "none" } } as const;
 
-/** What a machine held, in the words the student reads. */
-export function lootText(slot: LootSlotData): string {
-  if (slot.kind === "EMPTY") return "TRỐNG";
-  if (slot.kind === "HACK_COMMAND") return "LỆNH HACK";
-  if (slot.kind === "DOUBLE") return "x2";
-  if (slot.kind === "TRIPLE") return "x3";
-  return `+${formatNumber(slot.coins)}`;
-}
-
-function lootTone(slot: LootSlotData): StageTone {
-  return slot.kind === "EMPTY" ? "none" : slot.kind === "HACK_COMMAND" ? "hack" : "gain";
-}
+export type PlayStep = "QUESTION" | "TERMINAL";
 
 /** The number on screen runs to its new value instead of jumping. */
 function useCountUp(value: number) {
@@ -42,7 +36,7 @@ function useCountUp(value: number) {
     const begin = from.current;
     let frame = 0;
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / COUNT_MS);
+      const t = prefersReducedMotion() ? 1 : Math.min(1, (now - start) / COUNT_MS);
       const next = Math.round(begin + (value - begin) * t);
       from.current = next;
       setShown(next);
@@ -54,33 +48,64 @@ function useCountUp(value: number) {
   return shown;
 }
 
-/** Top bar: coins, rank, own password, shared clock; its right end and its height leave room for the exit button. */
-function GameBar({ phone, me, getRemainingMs }: { phone: boolean; me: PlayerState; getRemainingMs: (nowMs: number) => number }) {
+/** Top bar: own machine, data, rank, the shared clock; its right end and its height leave room for the exit button. */
+function GameBar({ phone, me, hack, getRemainingMs }: { phone: boolean; me: PlayerState; hack: HackView; getRemainingMs: (nowMs: number) => number }) {
   const remaining = getRemainingMs(useNow(1000));
-  const coins = useCountUp(me.coins);
+  const data = useCountUp(me.coins);
+  const [sound, setSound] = useState(soundOn);
+  const rush = remaining > 0 && remaining <= RUSH_MS;
   return (
     <Box sx={{ position: "relative", display: "flex", alignItems: "center", flexWrap: "wrap", gap: phone ? "10px" : "22px", padding: phone ? "8px 12px" : "10px 24px", paddingRight: GAME_EXIT_ROOM, minHeight: `${GAME_EXIT_HEIGHT}px`, boxSizing: "border-box", bgcolor: c.panel, borderBottom: `1px solid ${c.border}`, fontSize: phone ? hk.fs[13] : hk.fs[16] }}>
       {phone ? null : <Box component="span" sx={{ color: c.green, fontWeight: hk.font.weightBold }}>{HACK_GAME_DISPLAY_NAME.toUpperCase()}</Box>}
-      <span>Xu <Box component="span" aria-live="polite" sx={{ color: c.yellow, fontWeight: hk.font.weightBold, fontSize: phone ? hk.fs[16] : hk.fs[22] }}>{formatNumber(coins)}</Box></span>
+      <span>Máy <Box component="span" sx={{ color: c.cyan, fontWeight: hk.font.weightBold }}>{hack.code}</Box></span>
+      <span>Dữ liệu <Box component="span" aria-live="polite" sx={{ color: c.yellow, fontWeight: hk.font.weightBold, fontSize: phone ? hk.fs[16] : hk.fs[22] }}>{formatNumber(data)} MB</Box></span>
       <span>Hạng <Box component="span" sx={{ color: c.white, fontWeight: hk.font.weightBold }}>{me.rank}/{me.playerCount}</Box></span>
-      {me.password ? <span>Mật khẩu <Box component="span" sx={{ color: c.cyan, fontWeight: hk.font.weightBold }}>{me.password}</Box></span> : null}
-      <Box component="span" sx={{ marginLeft: "auto", color: c.yellow, fontWeight: hk.font.weightBold }}>{formatClock(remaining)}</Box>
+      {rush ? <Box component="span" role="status" sx={{ color: c.bg, bgcolor: c.yellow, fontWeight: hk.font.weightBold, padding: "2px 10px", borderRadius: `${hk.radius.chip}px` }}>PHÚT CHÓT · MỌI THỨ x2</Box> : null}
+      <ButtonBase type="button" aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); }} sx={{ marginLeft: "auto", minHeight: "36px", padding: "0 10px", border: `1px solid ${c.border}`, borderRadius: `${hk.radius.chip}px`, color: sound ? c.text : c.dim, fontFamily: "inherit", fontSize: hk.fs[13], fontWeight: hk.font.weightBold, "&.Mui-focusVisible": { outline: `2px solid ${c.white}`, outlineOffset: "2px" } }}>
+        {sound ? "ÂM: BẬT" : "ÂM: TẮT"}
+      </ButtonBase>
+      <Box component="span" sx={{ color: c.yellow, fontWeight: hk.font.weightBold }}>{formatClock(remaining)}</Box>
     </Box>
   );
 }
 
-/** One choice under the network; the same choice can be made on the picture or with the number keys. */
-function Choice({ phone, tone, disabled, onClick, children, hint }: { phone: boolean; tone: string; disabled: boolean; onClick: () => void; children: ReactNode; hint: string }) {
+/** The server under attack: the student's machine on the left, then its layers, the broken ones lit. */
+function ServerPath({ hack, last }: { hack: HackView; last: HackEvent | undefined }) {
+  const number = String(hack.servers + 1).padStart(2, "0");
+  const node = (label: string, sub: string, color: string, live: boolean) => (
+    <Box sx={{ flex: "0 1 190px", minWidth: 0, border: `2px solid ${color}`, borderRadius: `${hk.radius.panel}px`, bgcolor: c.panel, padding: "12px 10px", textAlign: "center", animation: live ? `${pulse} 1.2s ease-in-out infinite` : "none", ...still }}>
+      <Box sx={{ color, fontSize: hk.fs[16], fontWeight: hk.font.weightBold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
+      <Box sx={{ color: c.dim, fontSize: hk.fs[12] }}>{sub}</Box>
+    </Box>
+  );
   return (
-    <ButtonBase type="button" disabled={disabled} onClick={onClick} sx={{ flex: 1, minHeight: phone ? "56px" : "72px", flexDirection: "column", gap: "2px", border: `2px solid ${tone}`, borderRadius: `${hk.radius.panel}px`, bgcolor: c.panel, color: tone, fontFamily: "inherit", fontSize: phone ? hk.fs[17] : hk.fs[22], fontWeight: hk.font.weightBold, "&:hover:not(.Mui-disabled), &.Mui-focusVisible": { bgcolor: c.selected }, "&.Mui-focusVisible": { outline: `2px solid ${c.white}`, outlineOffset: "2px" }, "&.Mui-disabled": { opacity: 0.45 } }}>
-      {children}
-      <Box component="span" sx={{ fontSize: hk.fs[12], color: c.dim, fontWeight: hk.font.weightMedium }}>{hint}</Box>
-    </ButtonBase>
+    <Panel component="section" sx={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: "12px" }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", gap: "12px", color: c.dim, fontSize: hk.fs[13], fontWeight: hk.font.weightBold }}>
+        <span>MỤC TIÊU · <Box component="span" sx={{ color: c.white }}>may-chu-{number}.gia-lap</Box></span>
+        <span>đã phá {hack.servers} máy chủ</span>
+      </Box>
+      <Box role="list" aria-label="Các lớp phòng thủ" sx={{ display: "flex", alignItems: "center" }}>
+        {node(hack.code, "máy của bạn", c.cyan, false)}
+        {hack.layers.map((layer, index) => {
+          const done = index < hack.layer;
+          const here = index === hack.layer;
+          const open = here && hack.command !== null;
+          const color = done ? c.green : here ? c.yellow : c.strike;
+          return (
+            <Fragment key={layer}>
+              <Box aria-hidden sx={{ flex: 1, minWidth: "16px", height: "4px", backgroundImage: `linear-gradient(90deg, ${done || open ? c.green : c.strike} 50%, transparent 50%)`, backgroundSize: "12px 4px", animation: open ? `${travel} .6s linear infinite` : "none", ...still }} />
+              <Box role="listitem" sx={{ display: "contents" }}>{node(`${index + 1} · ${LAYER_NAMES[layer]}`, done ? "đã phá" : open ? "lộ lỗ hổng: gõ lệnh" : here ? "đang dò" : "còn khoá", color, open)}</Box>
+            </Fragment>
+          );
+        })}
+      </Box>
+      {last?.kind === "VAULT" ? <Box role="status" sx={{ textAlign: "center", color: c.yellow, fontSize: hk.fs[20], fontWeight: hk.font.weightBold }}>ĐÃ LẤY DỮ LIỆU +{formatNumber(last.gain ?? 0)} MB · sang máy chủ kế</Box> : null}
+    </Panel>
   );
 }
 
 /** Rows the board shows; a student below them still sees their own line. */
-const BOARD_ROWS = 5;
+const BOARD_ROWS = 6;
 const BOARD_ROWS_PHONE = 3;
 
 function BoardRow({ rank, name, total, mine }: { rank: number; name: string; total: number; mine: boolean }) {
@@ -105,7 +130,7 @@ function Board({ board, me, phone }: { board: LeaderboardData; me: PlayerState; 
           {board.teams.map((team, index) => <BoardRow key={team.no} rank={index + 1} name={`Đội ${team.no}`} total={team.total} mine={team.no === me.team} />)}
         </>
       ) : null}
-      <Box sx={{ color: c.dim, fontWeight: hk.font.weightBold, fontSize: hk.fs[12] }}>BẢNG XẾP HẠNG</Box>
+      <Box sx={{ color: c.dim, fontWeight: hk.font.weightBold, fontSize: hk.fs[12] }}>BẢNG XẾP HẠNG · MB</Box>
       {top.map((row) => <BoardRow key={row.playerId} rank={row.rank} name={row.displayName} total={row.total} mine={row.playerId === me.playerId} />)}
       {own ? (
         <>
@@ -120,147 +145,51 @@ function Board({ board, me, phone }: { board: LeaderboardData; me: PlayerState; 
 type PlayScreenProps = {
   phone: boolean;
   me: PlayerState;
+  hack: HackView;
   step: PlayStep;
   getRemainingMs: (nowMs: number) => number;
+  clockOffsetMs: number;
+  /** Nothing can be sent: offline or paused. */
   locked: boolean;
-  loot: LootResultData | null;
-  targets: HackTargetChoice[] | null;
-  guess: HackGuessData | null;
-  hack: HackResultData | null;
-  hacked: { by: string; amount: number; seq: number } | null;
+  events: (HackEvent & { seq: number })[];
   board: LeaderboardData | null;
-  onPick: (slot: number) => void;
-  onAim: (playerId: string) => void;
-  onGuess: (option: number) => void;
-  onNext: () => void;
-  /** The question card, over the network. */
+  onType: (text: string) => void;
+  /** The question card, over the terminal. */
   children?: ReactNode;
 };
 
-/** Everything between two questions happens here, on one network picture that stays up for the whole game. */
-export function PlayScreen({ phone, me, step, getRemainingMs, locked, loot, targets, guess, hack, hacked, board, onPick, onAim, onGuess, onNext, children }: PlayScreenProps) {
-  const host = useRef<HTMLDivElement | null>(null);
-  const stage = useRef<HackStage | null>(null);
-  const pickRef = useRef<(slot: number) => void>(() => undefined);
-  const [sent, setSent] = useState(false);
-
-  const canPick = step === "LOOT" && !locked && !sent;
-  const canAim = step === "HACK_TARGET" && !locked && !sent;
-  const canGuess = step === "HACK_GUESS" && !locked && !sent;
-  const aim = (index: number) => {
-    const target = targets?.[index];
-    if (!canAim || !target) return;
-    setSent(true);
-    onAim(target.playerId);
-  };
-  const pick = (slot: number) => {
-    if (!canPick) return;
-    setSent(true);
-    stage.current?.breach(slot);
-    onPick(slot);
-  };
-  const tryGuess = (option: number) => {
-    if (!canGuess) return;
-    setSent(true);
-    onGuess(option);
-  };
-  useEffect(() => { pickRef.current = pick; });
-
+/** The whole match on one screen: the server under attack, the terminal, the board; questions come over it. */
+export function PlayScreen({ phone, me, hack, step, getRemainingMs, clockOffsetMs, locked, events, board, onType, children }: PlayScreenProps) {
+  const last = events.at(-1);
+  // A layer just fell: the question waits a moment so the student sees what the line did.
+  const [released, setReleased] = useState(0);
+  const holding = last !== undefined && HELD.includes(last.kind) && released !== last.seq;
   useEffect(() => {
-    if (!host.current) return undefined;
-    const started = startHackStage(host.current, { onPick: (slot) => pickRef.current(slot) });
-    stage.current = started;
-    return () => {
-      started.destroy();
-      stage.current = null;
-    };
-  }, []);
-
-  // A new step opens the choices again.
-  const [seenStep, setSeenStep] = useState(step);
-  if (seenStep !== step) {
-    setSeenStep(step);
-    setSent(false);
-  }
-
-  useEffect(() => {
-    const s = stage.current;
-    if (!s) return;
-    if (step === "QUESTION") s.idle();
-    else if (step === "LOOT") s.pick();
-    else if (step === "HACK_TARGET" && loot) s.reveal(loot.pickedSlot, lootText(loot.slots[loot.pickedSlot]), "hack");
-    else if (step === "HACK_GUESS" && guess) s.guess(guess.targetName);
-    else if (step === "LOOT_RESULT" && hack) s.hackResult(hack.correct, hack.correct ? `LẤY ĐƯỢC +${formatNumber(hack.amount)} XU` : "SAI MẬT KHẨU");
-    else if (step === "LOOT_RESULT" && loot) s.reveal(loot.pickedSlot, lootText(loot.slots[loot.pickedSlot]), lootTone(loot.slots[loot.pickedSlot]));
-  }, [step, loot, guess, hack]);
-
-  useEffect(() => {
-    if (hacked) stage.current?.alarm(`${hacked.by} vừa hack bạn: -${formatNumber(hacked.amount)} xu`);
-  }, [hacked]);
-
-  useEffect(() => {
-    if (step !== "LOOT_RESULT" || locked) return undefined;
-    const id = setTimeout(onNext, hack ? HACK_RESULT_MS : BOX_RESULT_MS);
+    if (!holding) return undefined;
+    const id = setTimeout(() => setReleased(last.seq), prefersReducedMotion() ? 0 : HOLD_MS);
     return () => clearTimeout(id);
-  }, [step, locked, onNext, hack]);
+  }, [holding, last]);
 
+  const heard = useRef(last?.seq ?? 0);
   useEffect(() => {
-    if (step !== "LOOT" && step !== "HACK_TARGET" && step !== "HACK_GUESS") return undefined;
-    const handler = (event: KeyboardEvent) => {
-      const index = ["1", "2", "3", "4", "5"].indexOf(event.key);
-      if (index < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (step === "LOOT") pickRef.current(index);
-      else if (step === "HACK_TARGET") aim(index);
-      else tryGuess(index);
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  });
-
-  const prize = guess ? Math.floor((guess.coins * STEAL_PERCENT) / 100) : 0;
-  const line =
-    step === "LOOT" ? "Đúng rồi! Chọn 1 trong 3 máy: bên trong có thể là xu, x2, x3, lệnh hack hoặc trống."
-    : step === "HACK_TARGET" ? `LỆNH HACK! Chọn người để hack, đúng mật khẩu thì lấy ${STEAL_PERCENT}% xu của họ.`
-    : step === "HACK_GUESS" && guess ? `Mật khẩu của ${guess.targetName} là gì? Đoán 1 lần, đúng thì lấy ${formatNumber(prize)} xu.`
-    : step === "LOOT_RESULT" && hack ? (hack.correct ? `Bạn lấy ${STEAL_PERCENT}% xu của ${hack.targetName}.` : `${hack.targetName} giữ nguyên xu.`)
-    : step === "LOOT_RESULT" ? `Bạn đang có ${formatNumber(me.coins)} xu.`
-    : "";
+    if (!last || last.seq === heard.current) return;
+    heard.current = last.seq;
+    const sound = SOUNDS[last.kind];
+    if (sound) beep(sound);
+  }, [last]);
 
   return (
     <HackScreen phone={phone} label={HACK_GAME_DISPLAY_NAME}>
-      <GameBar phone={phone} me={me} getRemainingMs={getRemainingMs} />
+      <GameBar phone={phone} me={me} hack={hack} getRemainingMs={getRemainingMs} />
       <Box sx={{ position: "relative", flex: 1, minHeight: 0, display: phone || !board ? "flex" : "grid", flexDirection: "column", gridTemplateColumns: "minmax(0, 1fr) 260px" }}>
-        <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <Box sx={{ position: "relative", width: "100%", aspectRatio: "16 / 9", maxHeight: phone ? "46vh" : "calc(100vh - 220px)", alignSelf: "center" }}>
-            <Box ref={host} sx={{ position: "absolute", inset: 0 }} />
-          </Box>
-          <Box sx={{ padding: phone ? "10px 12px 14px" : "12px 24px 18px", display: "flex", flexDirection: "column", gap: "10px" }}>
-            <Box role="status" sx={{ minHeight: "1.5em", textAlign: "center", fontSize: phone ? hk.fs[14] : hk.fs[18], color: c.mint }}>{line}</Box>
-            {step === "LOOT" ? (
-              <Box role="group" aria-label="Ba máy" sx={{ display: "flex", gap: "10px" }}>
-                {[0, 1, 2].map((slot) => <Choice key={slot} phone={phone} tone={c.green} disabled={!canPick} onClick={() => pick(slot)} hint={phone ? "" : `phím ${slot + 1}`}>Máy {slot + 1}</Choice>)}
-              </Box>
-            ) : null}
-            {step === "HACK_TARGET" && targets ? (
-              <Box role="group" aria-label="Chọn người để hack" sx={{ display: "flex", gap: "10px", flexDirection: phone ? "column" : "row" }}>
-                {targets.map((target, index) => (
-                  <Choice key={target.playerId} phone={phone} tone={c.red} disabled={!canAim} onClick={() => aim(index)} hint={phone ? `${formatNumber(target.coins)} xu` : `${formatNumber(target.coins)} xu · phím ${index + 1}`}>
-                    {target.displayName}
-                  </Choice>
-                ))}
-              </Box>
-            ) : null}
-            {step === "HACK_GUESS" && guess ? (
-              <Box role="group" aria-label="Các mật khẩu" sx={{ display: "flex", gap: "10px", flexDirection: phone ? "column" : "row" }}>
-                {guess.options.map((word, option) => <Choice key={word} phone={phone} tone={c.cyan} disabled={!canGuess} onClick={() => tryGuess(option)} hint={phone ? "" : `phím ${option + 1}`}>{word}</Choice>)}
-              </Box>
-            ) : null}
-          </Box>
-          {phone && board ? <Board board={board} me={me} phone /> : null}
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "14px", padding: phone ? "12px" : "18px 24px", minWidth: 0 }}>
+          <ServerPath hack={hack} last={last} />
+          <HackTerminal hack={hack} events={events} open={step === "TERMINAL" && !locked && !hack.incoming} onType={onType} />
         </Box>
-        {phone || !board ? null : <Board board={board} me={me} phone={false} />}
+        {board ? <Board board={board} me={me} phone={phone} /> : null}
       </Box>
-      {children}
+      {holding ? null : children}
+      {hack.incoming ? <HackAlarm key={hack.incoming.endsAt} incoming={hack.incoming} clockOffsetMs={clockOffsetMs} locked={locked} onType={onType} /> : null}
     </HackScreen>
   );
 }

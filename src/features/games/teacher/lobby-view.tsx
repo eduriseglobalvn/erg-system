@@ -55,7 +55,7 @@ export function LobbyView({ room, lobby, teams, teacherLabel, joinUrl, busy, gro
             ))}
           </Box>
           <Box sx={{ color: c.dim, fontSize: hk.fs[13], lineHeight: 1.6 }}>
-            {groupSize > 0 ? `Máy chia lớp thành đội ${groupSize} bạn, cộng xu theo đội; không hack được bạn cùng đội.` : "Mỗi bạn tự kiếm xu và hack bất kỳ ai."}
+            {groupSize > 0 ? `Máy chia lớp thành đội ${groupSize} bạn, cộng dữ liệu theo đội; không tấn công được bạn cùng đội.` : "Mỗi bạn tự lấy dữ liệu và tấn công được bất kỳ ai."}
           </Box>
           <Box sx={{ marginTop: "auto", color: c.dim, fontSize: hk.fs[13], lineHeight: 1.7 }}>
             Học sinh đã đăng nhập LMS chỉ cần nhập mã phòng. Phòng không tự đóng khi đang chờ.
@@ -87,7 +87,7 @@ export function LobbyView({ room, lobby, teams, teacherLabel, joinUrl, busy, gro
           )}
           <Box sx={{ marginTop: "auto", display: "flex", alignItems: "center", gap: "16px" }}>
             <Box sx={{ flex: 1, color: c.dim, fontSize: hk.fs[13], lineHeight: 1.7 }}>
-              {room?.rules.allowLateJoin ? "Học sinh vào muộn vẫn tham gia được, bắt đầu từ nhiệm vụ 1." : "Phòng khóa cửa sau khi bắt đầu."}
+              {room?.rules.allowLateJoin ? "Học sinh vào muộn vẫn tham gia được, bắt đầu từ máy chủ đầu tiên." : "Phòng khóa cửa sau khi bắt đầu."}
             </Box>
             <HackButton outline disabled={busy} onClick={onChangeQuestions} fontSize={hk.fs[15]} minHeight={52} paddingX={20}>ĐỔI BỘ CÂU HỎI</HackButton>
             <HackButton disabled={busy || count === 0} onClick={onStart} fontSize={hk.fs[22]} minHeight={64} paddingX={40}>&gt; PHÁT LỆNH BẮT ĐẦU</HackButton>

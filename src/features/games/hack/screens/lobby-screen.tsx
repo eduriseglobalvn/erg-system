@@ -12,9 +12,6 @@ type LobbyScreenProps = {
   me: PlayerState | null;
   lobby: LobbyData | null;
   room: RoomSummary | undefined;
-  /** Words to choose a password from; the server gives a random one to who chose none. */
-  passwords: string[];
-  onPassword: (word: string) => void;
   onLeave: () => void;
 };
 
@@ -50,10 +47,10 @@ function PlayerTile({ name, you, phone }: { name: string; you?: boolean; phone: 
 
 function HowToPlay({ phone }: { phone: boolean }) {
   const rows: [string, string, string][] = [
-    ["1", c.cyan, "trả lời đúng là được xâm nhập 1 trong 3 máy"],
-    ["2", c.yellow, phone ? "máy có: xu, x2, x3, lệnh hack" : "trong máy có: thêm xu, nhân đôi, nhân ba, lệnh hack hoặc trống"],
-    ["3", c.red, phone ? "hack: đoán mật khẩu 1 bạn" : "lệnh hack: đoán đúng mật khẩu của 1 bạn là lấy 25% xu"],
-    ["4", c.green, "hết giờ ai nhiều xu nhất thắng"],
+    ["1", c.cyan, phone ? "trả lời đúng, gõ lệnh: phá 1 lớp" : "trả lời đúng để mở khoá lệnh, gõ lệnh rồi Enter là phá 1 lớp"],
+    ["2", c.yellow, phone ? "đủ 3 lớp: lấy dữ liệu, tấn công 1 bạn" : "phá đủ 3 lớp: lấy gói dữ liệu và được tấn công 1 bạn, lấy 20%"],
+    ["3", c.pink, phone ? "bị tấn công: gõ mã chặn" : "bị tấn công: gõ mã chặn trong 10 giây là giữ được dữ liệu"],
+    ["4", c.green, phone ? "phút chót mọi thứ x2" : "phút chót mọi thứ x2 · hết giờ ai nhiều dữ liệu nhất thắng"],
   ];
   return (
     <>
@@ -66,7 +63,7 @@ function HowToPlay({ phone }: { phone: boolean }) {
 }
 
 /** 02 · Phòng chờ (HLobby / HPLobby). */
-export function LobbyScreen({ phone, me, lobby, room, passwords, onPassword, onLeave }: LobbyScreenProps) {
+export function LobbyScreen({ phone, me, lobby, room, onLeave }: LobbyScreenProps) {
   const myId = me?.playerId;
   const count = lobby?.count ?? room?.playerCount ?? 0;
   const others = (lobby?.players ?? []).filter((player) => player.playerId !== myId);
@@ -93,18 +90,9 @@ export function LobbyScreen({ phone, me, lobby, room, passwords, onPassword, onL
 
   const noteBox = (
     <Panel sx={{ marginTop: "auto", borderColor: c.yellow, padding: phone ? "12px 14px" : "16px 20px", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: phone ? 1.6 : 1.7 }}>
-      <Box sx={{ color: c.yellow, fontWeight: hk.font.weightBold }}>CHỌN MẬT KHẨU CỦA BẠN{me?.password ? "" : " (không chọn thì máy chọn giúp)"}</Box>
-      <Box role="group" aria-label="Mật khẩu" sx={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
-        {passwords.map((word) => {
-          const mine = word === me?.password;
-          return (
-            <ButtonBase key={word} type="button" aria-pressed={mine} onClick={() => onPassword(word)} sx={{ minHeight: "40px", padding: "0 12px", border: `1px solid ${mine ? c.green : c.border}`, borderRadius: `${hk.radius.chip}px`, bgcolor: mine ? c.green : "transparent", color: mine ? c.bg : c.text, fontFamily: "inherit", fontSize: "inherit", fontWeight: hk.font.weightBold }}>
-              {word}
-            </ButtonBase>
-          );
-        })}
-      </Box>
-      <Box sx={{ marginTop: "8px", color: c.dim }}>Giữ kín nhé: ai đoán đúng mật khẩu này sẽ lấy được xu của bạn.</Box>
+      <Box sx={{ color: c.yellow, fontWeight: hk.font.weightBold }}>ĐÂY LÀ TRÒ CHƠI GIẢ LẬP</Box>
+      <Box>Máy chủ, lệnh và mã trong trò chơi đều là bịa. Ngoài đời, vào máy của người khác khi chưa được phép là sai và phạm luật.</Box>
+      <Box sx={{ marginTop: "6px", color: c.mint }}>Giữ an toàn cho mình: đặt mật khẩu dài, mỗi nơi một mật khẩu, và không cho ai biết mật khẩu.</Box>
     </Panel>
   );
 

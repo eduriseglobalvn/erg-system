@@ -11,7 +11,7 @@ const source = (over: Partial<GameSource> = {}): GameSource => ({
 const ready = { ...DEFAULT_SETTINGS, classId: "c1", quizVersionId: "v2" };
 
 describe("room settings", () => {
-  it("builds the create-room body with hack and emergency patch forced off", () => {
+  it("builds the create-room body, with attacks on for the hacking game only", () => {
     const body = buildCreateRoomBody({ ...ready, durationMinutes: 8, showSolution: false, questionOrder: "WRONG_FIRST" }, source(), "CLIMB");
     expect(body).toEqual({
       gameType: "CLIMB", quizVersionId: "v2", classId: "c1", durationMinutes: 8, questionSet: "ALL",
@@ -31,7 +31,7 @@ describe("room settings", () => {
 
   it("sends the class-wrong question set and blocks it while the class has no wrong question", () => {
     const wrong = { ...ready, questionSet: "CLASS_WRONG" as const };
-    expect(buildCreateRoomBody(wrong, source({ classWrongCount: 6 }), "HACK").questionSet).toBe("CLASS_WRONG");
+    expect(buildCreateRoomBody(wrong, source({ classWrongCount: 6 }), "HACK")).toMatchObject({ questionSet: "CLASS_WRONG", rules: { allowHack: true, emergencyPatch: false } });
     expect(validateSettings(wrong, source({ classWrongCount: 6 }))).toBeNull();
     expect(validateSettings(wrong, source({ classWrongCount: 0 }))).toMatch(/chưa có câu hay sai/);
     expect(validateSettings(wrong, source())).toMatch(/chưa có câu hay sai/);

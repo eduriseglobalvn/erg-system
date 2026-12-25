@@ -19,8 +19,9 @@ const room: RoomSummary = {
 const names = ["MINH_ANH", "HOANG_BAO", "THU_KHANH", "GIA_HUY", "PHUONG_LINH", "DUC_TRI", "VAN_HA", "KHANH_LY", "QUOC_AN", "BAO_NGOC", "TUAN_KIET", "MY_DUYEN", "ANH_KHOA", "THAO_VY", "TRUNG_HIEU", "NGOC_HAN", "DANG_KHOI", "KIM_NGAN"];
 const lobby = { players: names.map((displayName, index) => ({ playerId: `p${index}`, displayName })), count: 28, classSize: 32, missing: ["Nhật Minh", "Bảo Trân", "Hải Đăng", "Yến Nhi"].map((displayName, index) => ({ userId: `m${index}`, displayName })) };
 const top = [["HOANG_BAO", 3200, 2280], ["THU_KHANH", 3000, 2120], ["GIA_HUY", 2400, 1440], ["MINH_ANH", 1900, 1040], ["PHUONG_LINH", 1700, 780], ["DUC_TRI", 1500, 810], ["VAN_HA", 1400, 690], ["KHANH_LY", 1300, 570]].map(([displayName, stars, coins], index) => ({
-  playerId: `p${index}`, displayName: String(displayName), stars: Number(stars), coins: Number(coins), total: Number(stars) + Number(coins), rank: index + 1, firewall: index === 1,
+  playerId: `p${index}`, displayName: String(displayName), stars: Number(stars), coins: Number(coins), total: Number(stars) + Number(coins), rank: index + 1,
 }));
+const machines = names.map((displayName, index) => ({ playerId: `p${index}`, code: `m${String(index + 1).padStart(2, "0")}`, displayName, coins: 2000 - index * 90, servers: 3, layer: index % 3, online: index !== 9, alarm: index === 5, team: 0 }));
 const stats = {
   answeredTotal: 612, accuracy: 0.74, playersOnline: 32, playerCount: 32, avgProgress: 11, questionTotal: 20, hackWins: 23,
   perQuestion: [
@@ -42,13 +43,14 @@ const rooms: RoomSummary[] = [
 
 function states(): Record<string, RoomViewState> {
   const now = Date.now();
-  const base: RoomViewState = { ...initialRoomViewState, connection: "open", lastSeq: 5, clockOffsetMs: 0, lobby, leaderboard: { top, me: { rank: 0, total: 0 } }, stats };
+  const base: RoomViewState = { ...initialRoomViewState, connection: "open", lastSeq: 5, clockOffsetMs: 0, lobby, leaderboard: { top, hack: machines }, stats };
   const live: RoomViewState = {
     ...base, phase: "RUNNING", screen: null, endsAt: now + 6 * 60_000 + 48_000,
+    hackAttacks: [{ from: "p3", to: "p5", state: "SENT", seq: 1 }, { from: "p0", to: "p2", state: "STOLE", amount: 180, seq: 2 }, { from: "p7", to: "p1", state: "BLOCKED", seq: 3 }],
     feed: [
-      { at: new Date(now - 60_000).toISOString(), text: "GIA_HUY phá khóa máy của DUC_TRI", tone: "hack" },
-      { at: new Date(now - 120_000).toISOString(), text: "THU_KHANH bật tường lửa (chuỗi x3)", tone: "firewall" },
-      { at: new Date(now - 180_000).toISOString(), text: "DUC_TRI vượt câu khó", tone: "info" },
+      { at: new Date(now - 60_000).toISOString(), text: "HOANG_BAO lấy 180 MB của GIA_HUY", tone: "hack" },
+      { at: new Date(now - 120_000).toISOString(), text: "THU_KHANH chặn được KHANH_LY", tone: "block" },
+      { at: new Date(now - 180_000).toISOString(), text: "DUC_TRI lấy được gói dữ liệu hiếm +300 MB", tone: "loot" },
     ],
   };
   return {

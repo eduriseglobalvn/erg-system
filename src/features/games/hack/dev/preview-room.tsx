@@ -1,7 +1,7 @@
-// DEV ONLY: /student/games/preview?screen=<id>&kind=<question kind> renders one screen from a fixed state,
+// DEV ONLY: /student/games/preview?screen=<lobby|countdown|question|wrong|type|target|alarm|reconnect|timeup|result>&kind=<question kind> renders one screen from a fixed state,
 // without a socket or backend. Reached through a dynamic import behind import.meta.env.DEV, so it is not in production builds.
 import type { Question } from "@/domain/quiz/types";
-import type { PlayerState, RoomSummary } from "@/features/games/game-types";
+import type { HackView, PlayerState, RoomSummary } from "@/features/games/game-types";
 import { HackRoomView } from "@/features/games/hack/hack-room";
 import { initialRoomViewState, type RoomViewState } from "@/features/games/room-state";
 
@@ -26,9 +26,10 @@ const QUESTIONS: Record<string, Question> = {
   drag_drop: { ...base, id: "q11", kind: "drag_drop", title: "Xếp mỗi thiết bị vào đúng nhóm.", dropTargets: [{ id: "in", label: "THIẾT BỊ VÀO" }, { id: "out", label: "THIẾT BỊ RA" }], dragDropItems: [{ id: "d1", label: "Chuột", correctTargetId: "in" }, { id: "d2", label: "Máy in", correctTargetId: "out" }, { id: "d3", label: "Bàn phím", correctTargetId: "in" }] },
 };
 
-const me: PlayerState = { playerId: "me", displayName: "Minh Anh", stars: 0, coins: 630, password: "Robot", streak: 2, rank: 4, playerCount: 32, answeredCount: 11, correctCount: 9 };
+const hack: HackView = { code: "m07", servers: 2, layer: 1, layers: ["SCAN", "FIREWALL", "VAULT"], command: null, targets: [], incoming: null, immuneUntil: 0 };
+const me: PlayerState = { playerId: "me", displayName: "Minh Anh", stars: 0, coins: 630, streak: 2, rank: 4, playerCount: 32, answeredCount: 11, correctCount: 9, hack };
+const events = [{ kind: "LAYER" as const, layer: 0, gain: 35, seq: 1 }, { kind: "SENT" as const, code: "m02", name: "Hoàng Bảo", seq: 2 }, { kind: "STOLE" as const, code: "m02", name: "Hoàng Bảo", amount: 140, seq: 3 }];
 const answerResult = { questionId: "q2", correct: false, correctAnswer: { correctChoiceIds: ["f"] }, solution: "Thùng rác chỉ giữ tệp xóa từ ổ cứng của máy. Tệp trên USB bị xóa thẳng, không khôi phục được từ Thùng rác. Vì vậy hãy sao lưu trước khi xóa.", me: { ...me, streak: 0, stars: 1760, coins: 950 }, requeueAfter: 3 };
-const lootResult = { pickedSlot: 1, slots: [{ kind: "SCRAP" as const, coins: 30 }, { kind: "DOUBLE" as const, coins: 630 }, { kind: "EMPTY" as const, coins: 0 }], me: { ...me, coins: 1260 } };
 const players = ["HOANG_BAO", "THU_KHANH", "GIA_HUY", "PHUONG_LINH", "DUC_TRI", "VAN_HA", "KHANH_LY", "QUOC_AN", "BAO_NGOC", "TUAN_KIET"].map((name, index) => ({ playerId: `p${index}`, displayName: name }));
 const top = [["HOANG_BAO", 5480], ["THU_KHANH", 5120], ["GIA_HUY", 3840], ["Minh Anh", 2170], ["PHUONG_LINH", 2050]].map(([name, total], index) => ({ playerId: index === 3 ? "me" : `p${index}`, displayName: String(name), stars: 0, coins: 0, total: Number(total), rank: index + 1 }));
 const finalRows: [string, number, number][] = [["THU_KHANH", 2450, 3790], ["HOANG_BAO", 2280, 3430], ["Minh Anh", 2330, 1980], ["GIA_HUY", 1870, 2335], ["PHUONG_LINH", 2100, 1390], ["DUC_TRI", 1650, 1470], ["VAN_HA", 1760, 1120]];
@@ -37,7 +38,7 @@ const final = finalRows.map(([name, stars, coins], index) => ({ playerId: name =
 const room: RoomSummary = { id: "preview", gameType: "HACK", code: "4253", status: "RUNNING", classId: "c1", className: "7A2", quizId: "q1", quizVersionId: "v1", quizTitle: "IC3 GS6 Level 1", questionSet: "ALL", durationMinutes: 10, rules: { allowHack: false, emergencyPatch: false, showLeaderboard: true, showSolution: true, allowLateJoin: false, questionOrder: "LESSON" }, playerCount: 32, questionCount: 20, accuracy: null, createdAt: "2026-11-20T08:00:00" };
 
 function stateFor(screen: string, kind: string): RoomViewState {
-  const open: RoomViewState = { ...initialRoomViewState, connection: "open", phase: "RUNNING", screen: "QUESTION", endsAt: Date.now() + 222_000, me, passwords: ["Sao Băng", "Cá Heo", "Rồng Lửa", "Bàn Phím", "Tên Lửa", "Robot"] };
+  const open: RoomViewState = { ...initialRoomViewState, connection: "open", phase: "RUNNING", screen: "QUESTION", endsAt: Date.now() + 222_000, me, hackEvents: events, leaderboard: { top, me: { rank: 4, total: 2170 } } };
   const question = { index: 12, total: 20, question: QUESTIONS[kind] ?? QUESTIONS.single_choice };
   const withQuestion = { ...open, screen: "QUESTION" as const, question, marks: { 1: "ok", 2: "ok", 3: "ok", 4: "wrong", 5: "ok", 6: "ok", 7: "wrong", 8: "ok", 9: "ok", 10: "ok", 11: "ok" } as RoomViewState["marks"], leaderboard: { top, me: { rank: 4, total: 2170 } }, feed: [[231, "GIA_HUY giải mã ví nhỏ +150", "loot"], [234, "DUC_TRI vá lỗ hổng +64", "info"], [238, "THU_KHANH bật tường lửa", "firewall"]].map(([left, text, tone]) => ({ at: new Date((open.endsAt ?? 0) - Number(left) * 1000).toISOString(), text: String(text), tone: String(tone) })) };
   switch (screen) {
@@ -47,20 +48,16 @@ function stateFor(screen: string, kind: string): RoomViewState {
       return { ...open, phase: "COUNTDOWN", screen: "COUNTDOWN", countdownStartsAt: Date.now() + 2_500 };
     case "wrong":
       return { ...withQuestion, screen: "EXPLAIN", answerResult };
-    case "loot":
-      return { ...open, screen: "LOOT_PICK", answerResult: { ...answerResult, correct: true } };
-    case "loot-result":
-      return { ...open, screen: "LOOT_RESULT", lootResult };
-    case "hack-guess":
-      return { ...open, screen: "HACK_GUESS", hackGuess: { targetId: "p0", targetName: "HOANG_BAO", coins: 5480, options: ["Cá Heo", "Robot", "Tên Lửa"] } };
-    case "hack-target":
-      return { ...open, screen: "HACK_TARGET", leaderboard: { top, me: { rank: 12, total: 630 }, teams: new URLSearchParams(window.location.search).has("teams") ? [{ no: 2, total: 9120 }, { no: 1, total: 8340 }] : undefined }, lootResult: { ...lootResult, slots: [{ kind: "HACK_COMMAND", coins: 0 }, ...lootResult.slots.slice(1)], pickedSlot: 0 }, hackTargets: top.slice(0, 5).map((row) => ({ playerId: row.playerId, displayName: row.displayName, coins: row.total })) };
-    case "hack-result":
-      return { ...open, screen: "LOOT_RESULT", lootResult: { ...lootResult, slots: [{ kind: "HACK_COMMAND", coins: 0 }, ...lootResult.slots.slice(1)], pickedSlot: 0 }, hackResult: { correct: true, amount: 1370, targetId: "p0", targetName: "HOANG_BAO", me } };
+    case "type":
+      return { ...open, screen: "HACK_TYPE", me: { ...me, hack: { ...hack, command: "vuot 52" } } };
+    case "target":
+      return { ...open, screen: "HACK_TARGET", hackEvents: [...events, { kind: "VAULT", layer: 2, gain: 165, pack: "BIG", seq: 4 }], me: { ...me, hack: { ...hack, layer: 0, servers: 3, targets: top.filter((row) => row.playerId !== "me").map((row, index) => ({ code: `m0${index + 1}`, displayName: row.displayName, coins: row.total })) } } };
+    case "alarm":
+      return { ...withQuestion, hackEvents: [...events, { kind: "ALERT", code: "m12", name: "Gia Huy", seq: 4 }], me: { ...me, hack: { ...hack, incoming: { code: "m12", name: "Gia Huy", block: "chan 4821", endsAt: Date.now() + 8_000 } } } };
     case "reconnect":
       return { ...withQuestion, connection: "reconnecting", attempt: 2, droppedAtMs: Date.now() - 5_000 };
     case "timeup":
-      return { ...open, phase: "ENDING", me: { ...me, stars: 2330, coins: 1980 } };
+      return { ...open, phase: "ENDING", me: { ...me, coins: 1980 } };
     case "result":
       return { ...open, phase: "ENDED", screen: "ENDED", ended: { final, me: { ...final[2], weakQuestions: [{ questionId: "a", title: "Sắp xếp các bước nén thư mục", index: 6, wrongCount: 2 }, { questionId: "b", title: "Ghép phần mở rộng với ứng dụng", index: 14, wrongCount: 1 }] } } };
     default:

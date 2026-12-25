@@ -61,7 +61,7 @@ export function HostRoomView({ state, room, teacherLabel, joinUrl, send, onExit,
     setConfirm(null);
   };
   const feedClock = useCallback((at: string) => {
-    const stamp = Date.parse(at);
+    const stamp = new Date(at).getTime();
     return state.endsAt === null || Number.isNaN(stamp) ? null : formatClock(state.endsAt - stamp);
   }, [state.endsAt]);
   const busy = state.connection !== "open";
@@ -81,6 +81,7 @@ export function HostRoomView({ state, room, teacherLabel, joinUrl, send, onExit,
           getRemainingMs={() => remainingMs(state, Date.now())}
           getCountdownMs={() => (state.countdownStartsAt === null ? 0 : state.countdownStartsAt - (Date.now() + state.clockOffsetMs))}
           leaderboard={state.leaderboard}
+          attacks={state.hackAttacks}
           feed={state.feed}
           feedClock={feedClock}
           stats={state.stats}

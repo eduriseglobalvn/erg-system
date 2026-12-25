@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PlayerState, ServerMessage } from "@/features/games/game-types";
+import type { HackView, PlayerState, ServerMessage } from "@/features/games/game-types";
 import { applyServerMessage, initialRoomViewState, remainingMs, selectHackScreen, selectHostScreen, type RoomViewState } from "@/features/games/room-state";
 
 const me: PlayerState = { playerId: "p1", displayName: "Minh Anh", stars: 100, coins: 0, streak: 1, rank: 1, playerCount: 2, answeredCount: 1, correctCount: 1 };
@@ -11,42 +11,50 @@ function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewSt
 }
 
 describe("room state machine", () => {
-  it("walks lobby -> countdown -> question -> boxes -> hack -> next question", () => {
-    let state = run([{ type: "room.state", seq: 1, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me, passwords: ["Robot"] } }]);
+  it("walks lobby -> countdown -> question -> terminal -> attack -> next question", () => {
+    const hack: HackView = { code: "m01", servers: 0, layer: 2, layers: ["SCAN", "FIREWALL", "VAULT"], command: null, targets: [], incoming: null, immuneUntil: 0 };
+    let state = run([{ type: "room.state", seq: 1, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me } }]);
     expect(selectHackScreen(state)).toBe("LOBBY");
-    expect(state.passwords).toEqual(["Robot"]);
     state = run([{ type: "room.countdown", seq: 2, data: { startsAt: 4_000, serverNow: 1_000 } }], state);
     expect(selectHackScreen(state)).toBe("COUNTDOWN");
     state = run([{ type: "room.state", seq: 3, data: { phase: "RUNNING", serverNow: 1_000, screen: "QUESTION", me, question: { index: 0, total: 20, question } } }], { ...state, connection: "open" });
     expect(selectHackScreen(state)).toBe("QUESTION");
     // A wrong answer shows its result until the student moves on.
-    state = run([{ type: "answer.result", seq: 4, data: { questionId: "q1", correct: false, me, requeueAfter: 3 } }], state);
+    state = run([{ type: "answer.result", seq: 4, data: { questionId: "q1", correct: false, me: { ...me, hack }, requeueAfter: 3 } }], state);
     expect(selectHackScreen(state)).toBe("QUESTION");
     expect(state).toMatchObject({ screen: "EXPLAIN", marks: { 0: "wrong" } });
     state = run([{ type: "question", seq: 5, data: { index: 1, total: 20, question } }], state);
     expect(state.answerResult).toBeNull();
-    // A right answer goes on to the boxes.
-    state = run([{ type: "answer.result", seq: 6, data: { questionId: "q1", correct: true, me } }, { type: "loot.offer", seq: 7, data: { slots: 3 } }], state);
-    expect(selectHackScreen(state)).toBe("LOOT");
-    const slots = [{ kind: "HACK_COMMAND" as const, coins: 0 }, { kind: "EMPTY" as const, coins: 0 }, { kind: "SCRAP" as const, coins: 50 }];
-    state = run([{ type: "loot.result", seq: 8, data: { pickedSlot: 0, slots, me, hackGuess: { targetId: "p2", targetName: "Bình", coins: 400, options: ["Robot", "Cá Heo", "La Bàn"] } } }], state);
-    expect(selectHackScreen(state)).toBe("HACK_GUESS");
-    state = run([{ type: "hack.result", seq: 10, data: { correct: true, amount: 100, targetId: "p2", targetName: "Bình", me: { ...me, coins: 100 } } }], state);
-    expect(selectHackScreen(state)).toBe("LOOT_RESULT");
-    expect(state).toMatchObject({ me: { coins: 100 }, hackResult: { amount: 100 } });
-    // A box without a hack command shows what it held; the victim of a hack is told who took what.
-    state = run([{ type: "loot.result", seq: 11, data: { pickedSlot: 2, slots, me } }, { type: "hacked", seq: 12, data: { by: "Bình", amount: 25, me: { ...me, coins: 75 } } }], state);
-    expect(selectHackScreen(state)).toBe("LOOT_RESULT");
-    expect(state).toMatchObject({ hackResult: null, hacked: { by: "Bình", amount: 25 }, me: { coins: 75 } });
-    state = run([{ type: "question", seq: 13, data: { index: 2, total: 20, question } }], state);
-    expect(state.lootResult).toBeNull();
-    // With several victims the player first chooses whom to hack.
-    const hackTargets = [{ playerId: "p2", displayName: "Bình", coins: 400 }, { playerId: "p3", displayName: "Chi", coins: 300 }];
-    state = run([{ type: "loot.result", seq: 14, data: { pickedSlot: 0, slots, me, hackTargets } }], state);
-    expect(selectHackScreen(state)).toBe("HACK_TARGET");
-    state = run([{ type: "hack.aimed", seq: 15, data: { targetId: "p3", targetName: "Chi", coins: 300, options: ["Robot", "Cá Heo", "La Bàn"] } }], state);
-    expect(selectHackScreen(state)).toBe("HACK_GUESS");
-    expect(state).toMatchObject({ hackTargets: null, hackGuess: { targetName: "Chi" } });
+    // A right answer unlocks the command of the layer: the terminal is up until it is typed.
+    state = run([{ type: "answer.result", seq: 6, data: { questionId: "q1", correct: true, me: { ...me, hack: { ...hack, command: "tai 19" } } } }], state);
+    expect(selectHackScreen(state)).toBe("TERMINAL");
+    state = run([{ type: "hack.event", seq: 7, data: { event: { kind: "TYPO" }, me: { ...me, hack: { ...hack, command: "tai 19" } } } }], state);
+    expect(selectHackScreen(state)).toBe("TERMINAL");
+    // The vault is broken and an attack is offered: the terminal stays for the target.
+    const targets = [{ code: "m02", displayName: "Bình", coins: 400 }];
+    state = run([{ type: "hack.event", seq: 8, data: { event: { kind: "VAULT", layer: 2, gain: 100, pack: "MEDIUM" }, me: { ...me, coins: 100, hack: { ...hack, layer: 0, servers: 1, targets } } } }], state);
+    expect(state).toMatchObject({ screen: "HACK_TARGET", me: { coins: 100 } });
+    expect(selectHackScreen(state)).toBe("TERMINAL");
+    // The attack is on its way and the next question comes at once.
+    state = run([{ type: "hack.event", seq: 9, data: { event: { kind: "SENT", code: "m02", name: "Bình" }, me: { ...me, coins: 100, hack: { ...hack, layer: 0, servers: 1 } } } }, { type: "question", seq: 10, data: { index: 2, total: 20, question } }], state);
+    expect(selectHackScreen(state)).toBe("QUESTION");
+    // Its outcome, and an attack on this player, arrive over the question without moving the screen.
+    const incoming = { code: "m03", name: "Chi", block: "chan 4821", endsAt: 20_000 };
+    state = run([{ type: "hack.event", seq: 11, data: { event: { kind: "STOLE", code: "m02", name: "Bình", amount: 80 }, me: { ...me, coins: 180, hack } } }, { type: "hack.event", seq: 12, data: { event: { kind: "ALERT", code: "m03", name: "Chi" }, me: { ...me, coins: 180, hack: { ...hack, incoming } } } }], state);
+    expect(selectHackScreen(state)).toBe("QUESTION");
+    expect(state).toMatchObject({ me: { coins: 180, hack: { incoming: { block: "chan 4821" } } } });
+    expect(state.hackEvents.map(({ kind, seq }) => `${seq}:${kind}`)).toEqual(["7:TYPO", "8:VAULT", "9:SENT", "11:STOLE", "12:ALERT"]);
+  });
+
+  it("host of the hacking game: keeps the machines of the map and the latest attacks", () => {
+    const machine = { playerId: "p1", code: "m01", displayName: "An", coins: 120, servers: 1, layer: 2, online: true, alarm: false, team: 0 };
+    const state = run([
+      { type: "leaderboard", seq: 1, data: { top: [], hack: [machine] } },
+      { type: "hack.attack", seq: 2, data: { from: "p1", to: "p2", state: "SENT" } },
+      { type: "hack.attack", seq: 3, data: { from: "p1", to: "p2", state: "STOLE", amount: 40 } },
+    ]);
+    expect(state.leaderboard?.hack).toEqual([machine]);
+    expect(state.hackAttacks).toEqual([{ from: "p1", to: "p2", state: "SENT", seq: 2 }, { from: "p1", to: "p2", state: "STOLE", amount: 40, seq: 3 }]);
   });
 
   it("shows the right answer only when the server sends the key", () => {

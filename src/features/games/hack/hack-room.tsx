@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { ThemeProvider } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
@@ -21,9 +22,10 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
+import ergEnterpriseTheme from "@/themes/erg-enterprise-theme";
 
 const SUBMIT_GAP_MS = 1000;
-const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để xâm nhập", hint: "Đúng thì được xâm nhập 1 trong 3 máy" } };
+const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để tìm lỗ hổng", hint: "Đúng thì mở khoá lệnh phá lớp phòng thủ" } };
 /** The exit button as a terminal key instead of navy glass. */
 const EXIT_SX = { borderRadius: `${hk.radius.panel}px`, border: `1px solid ${hk.color.dim}`, background: hk.color.panel, boxShadow: "none", color: hk.color.text };
 
@@ -34,7 +36,7 @@ type HackRoomViewProps = {
   retryNow: () => void;
 };
 
-/** Student game room: socket state in, one screen out (screens 02-15; 08-12 are a later batch). */
+/** Student game room: socket state in, one screen out. */
 export function HackRoom({ roomId }: { roomId: string }) {
   const { state, send, retryNow } = useGameSocket(roomId);
   const room = useQuery({ queryKey: ["games", "room", roomId], queryFn: () => fetchGameRoom(roomId), staleTime: 60_000, retry: 1 });
@@ -82,10 +84,7 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
 
   const getRemainingMs = useCallback((nowMs: number) => remainingMs(state, nowMs), [state]);
   const next = useCallback(() => { send({ type: "next", data: {} }); }, [send]);
-  const pick = useCallback((slot: number) => { send({ type: "loot.pick", data: { slot } }); }, [send]);
-  const password = useCallback((word: string) => { send({ type: "password", data: { word } }); }, [send]);
-  const aim = useCallback((playerId: string) => { send({ type: "hack.aim", data: { playerId } }); }, [send]);
-  const guess = useCallback((option: number) => { send({ type: "hack.guess", data: { option } }); }, [send]);
+  const type = useCallback((text: string) => { send({ type: "hack.type", data: { text } }); }, [send]);
   const lastSubmitAt = useRef(0);
   const submit = useCallback(
     (id: string, answer: AnswerPayload) => {
@@ -105,20 +104,19 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
 
   switch (screen) {
     case "LOBBY":
-      return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} />;
+      return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} onLeave={leave} />;
     case "COUNTDOWN":
       return <CountdownScreen phone={phone} startsAt={state.countdownStartsAt} clockOffsetMs={state.clockOffsetMs} questionCount={room?.questionCount} durationMinutes={room?.durationMinutes} />;
     case "QUESTION":
-    case "LOOT":
-    case "LOOT_RESULT":
-    case "HACK_TARGET":
-    case "HACK_GUESS": {
-      if (!me) return <WaitingScreen phone={phone} />;
+    case "TERMINAL": {
+      if (!me?.hack) return <WaitingScreen phone={phone} />;
       const q = screen === "QUESTION" ? state.question : null;
       const r = state.answerResult;
       return (
-        <PlayScreen phone={phone} me={me} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} targets={state.hackTargets} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onAim={aim} onGuess={guess} onNext={next}>
+        <PlayScreen phone={phone} me={me} hack={me.hack} step={screen} getRemainingMs={getRemainingMs} clockOffsetMs={state.clockOffsetMs} locked={locked} events={state.hackEvents} board={state.leaderboard} onType={type}>
           {q ? (
+            // The card is a white sheet: under the terminal's dark theme its answers would be pale on pale.
+            <ThemeProvider theme={ergEnterpriseTheme}>
             <QuestionCard
               key={q.question.id}
               kind="ASK"
@@ -132,6 +130,7 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
               onNext={next}
               quick
             />
+            </ThemeProvider>
           ) : null}
         </PlayScreen>
       );
@@ -139,7 +138,7 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
     case "RECONNECT":
       return <ReconnectScreen phone={phone} attempt={state.attempt} failed={state.connection === "failed"} droppedClock={state.droppedAtMs ? formatClock(remainingMs(state, state.droppedAtMs)) : null} me={me} onRetry={retryNow} onLeave={leave} />;
     case "TIME_UP":
-      return <TimeUpScreen phone={phone} me={me} questionCount={room?.questionCount} />;
+      return <TimeUpScreen phone={phone} me={me} />;
     case "RESULT":
       return state.ended ? <ResultScreen phone={phone} ended={state.ended} room={room} onLeave={leave} /> : <WaitingScreen phone={phone} />;
     case "WAITING":
