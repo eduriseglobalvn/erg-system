@@ -28,6 +28,8 @@ type Replay = { accountId: string; eve: Eve; zero: number; now: () => number; en
 
 /** A replay chosen from the question outlives the gate: the home page remounts it when its layout swaps. */
 let replay: Replay | null = null;
+/** Set while no gate holds the replay: a layout swap remounts at once, leaving the home page does not. */
+let leaving: ReturnType<typeof setTimeout> | undefined;
 
 /** Its clock stands still while the page is hidden, so a look at another app misses nothing. */
 function startReplay(accountId: string, eve: Eve) {
@@ -91,6 +93,18 @@ function Gate({ accountId, ...props }: Props) {
   const [show, setShow] = useState(() => (accountId ? replayOf(accountId) : null));
   const [eve] = useState(() => (accountId ? (show?.eve ?? missedEve(accountId)) : null));
   const [step, setStep] = useState<"ask" | "show" | "card" | null>(() => (show ? "show" : eve ? "ask" : accountId && greetingOwed() ? "card" : null));
+
+  useEffect(() => {
+    if (replay?.accountId === accountId) clearTimeout(leaving);
+    return () => {
+      const held = replay;
+      if (!held || held.accountId !== accountId) return;
+      leaving = setTimeout(() => {
+        held.end();
+        greetingShown();
+      }, 1000);
+    };
+  }, [accountId]);
 
   useEffect(() => {
     const drop = () => setStep(null);

@@ -253,3 +253,13 @@ it("asks once per page load under preview=greeting, storing nothing", async () =
   expect(sessionStorage.length).toBe(0);
   expect(localStorage.length).toBe(1);
 });
+
+it("ends a replay for good once the person has left the home page", async () => {
+  oweGreeting();
+  await replay();
+  cleanup();
+  await wait(60_000);
+  await open();
+  expect(playing()).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
