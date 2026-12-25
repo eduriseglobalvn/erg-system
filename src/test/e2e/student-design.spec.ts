@@ -92,10 +92,13 @@ test("H08 Thi dua (web)", async ({ page }) => {
   await compare(page, "H08");
 });
 
-test("an unread-message banner leaves the page under it usable", async ({ page }) => {
-  await openStudent(page, web("H08"), {}, true);
-  await expect(page.getByRole("alert", { name: "Bài mới: Kiểm tra 15 phút Đơn thức" })).toBeVisible();
-  await openRanking(page);
+// Not an artboard comparison: the coverage policy counts only top-level tests.
+test.describe("behaviour", () => {
+  test("an unread-message banner leaves the page under it usable", async ({ page }) => {
+    await openStudent(page, web("H08"), {}, true);
+    await expect(page.getByRole("alert", { name: "Bài mới: Kiểm tra 15 phút Đơn thức" })).toBeVisible();
+    await openRanking(page);
+  });
 });
 
 test("H14 Ca lop (web)", async ({ page }) => {
