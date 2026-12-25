@@ -11,6 +11,12 @@ function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewSt
 }
 
 describe("room state machine", () => {
+  it("keeps the beach of the digging game as the server last told it", () => {
+    const beach = { level: 1, side: 2, crabs: 1, cells: [-1, -1, -1, -1], spades: 3, left: 3, score: 0 };
+    const state = run([{ type: "dig", seq: 1, data: beach }, { type: "dig", seq: 2, data: { ...beach, cells: [1, -1, -1, -1], spades: 2, left: 2, score: 10 } }]);
+    expect(state.dig).toMatchObject({ cells: [1, -1, -1, -1], spades: 2, score: 10 });
+  });
+
   it("walks lobby -> countdown -> question -> boxes -> hack -> next question", () => {
     let state = run([{ type: "room.state", seq: 1, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me, passwords: ["Robot"] } }]);
     expect(selectHackScreen(state)).toBe("LOBBY");

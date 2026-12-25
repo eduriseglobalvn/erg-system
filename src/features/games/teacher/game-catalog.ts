@@ -1,5 +1,7 @@
 import climbBackdrop from "@/features/games/climb/assets/snow/backdrop.webp";
 import climbLogo from "@/features/games/assets/logos/climb.webp";
+import digLogo from "@/features/games/assets/logos/dig.svg";
+import digBackdrop from "@/features/games/dig/assets/backdrop.svg";
 import hackLogo from "@/features/games/assets/logos/hack.webp";
 import swingLogo from "@/features/games/assets/logos/swing.webp";
 import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
@@ -44,6 +46,14 @@ export const GAMES: Record<GameType, CatalogGame> = {
     blurb: "Đổ xúc xắc đi quanh sân trường, trả lời đúng để mua ô đất, thu tiền thuê của bạn cùng bàn. Ai nhiều tài sản nhất thắng.",
     facts: [["Cách chơi", "Đơn, theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "10-15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
+  },
+  DIG: {
+    name: "Đảo Ẩn Số",
+    logo: digLogo,
+    stage: `url(${digBackdrop}) 50% 50% / cover`,
+    blurb: "Trả lời đúng để lấy xẻng, đào bãi cát và đọc con số để tránh cua kẹp. Dọn xong bãi này thì sang bãi rộng hơn.",
+    facts: [["Cách chơi", "Mỗi bạn một bãi cát"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bãi cát", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Trò này chơi trên máy tính, bằng chuột hoặc bàn phím.",
   },
   HACK: {
     name: HACK_GAME_DISPLAY_NAME,
