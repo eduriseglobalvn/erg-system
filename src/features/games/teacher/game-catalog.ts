@@ -4,6 +4,8 @@ import hackLogo from "@/features/games/assets/logos/hack.webp";
 import swingLogo from "@/features/games/assets/logos/swing.webp";
 import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
 import townLogo from "@/features/games/assets/logos/town.webp";
+import popBackdrop from "@/features/games/assets/logos/pop-backdrop.svg";
+import popLogo from "@/features/games/assets/logos/pop.svg";
 import townBackdrop from "@/features/games/town/assets/backdrop.webp";
 import type { GameType, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
@@ -44,6 +46,14 @@ export const GAMES: Record<GameType, CatalogGame> = {
     blurb: "Đổ xúc xắc đi quanh sân trường, trả lời đúng để mua ô đất, thu tiền thuê của bạn cùng bàn. Ai nhiều tài sản nhất thắng.",
     facts: [["Cách chơi", "Đơn, theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "10-15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
+  },
+  POP: {
+    name: "Đại Chiến Bóng Nước",
+    logo: popLogo,
+    stage: `url(${popBackdrop}) 50% 50% / cover`,
+    blurb: "Mỗi bàn một mê cung: thả bóng nước để phá hòm, nhặt đồ và nhốt đối thủ vào bong bóng. Trả lời đúng để mạnh lên và thoát bong bóng.",
+    facts: [["Cách chơi", "Theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và phản xạ"], ["Thời lượng hợp lý", "8-15 phút"], ["Mê cung", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ. Trò này chơi trên máy tính, bằng bàn phím.",
   },
   HACK: {
     name: HACK_GAME_DISPLAY_NAME,

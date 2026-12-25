@@ -323,6 +323,26 @@
     "hex": 29,
     "font": 0
   },
+  "src/features/games/pop/engine/pop-model.ts": {
+    "hex": 6,
+    "font": 0
+  },
+  "src/features/games/pop/engine/pop-sheet.ts": {
+    "hex": 2,
+    "font": 0
+  },
+  "src/features/games/pop/engine/pop-theme.ts": {
+    "hex": 47,
+    "font": 0
+  },
+  "src/features/games/pop/engine/pop-view-2d.ts": {
+    "hex": 10,
+    "font": 0
+  },
+  "src/features/games/pop/engine/pop-view-3d.ts": {
+    "hex": 19,
+    "font": 0
+  },
   "src/features/games/town/engine/town-board.ts": {
     "hex": 12,
     "font": 0
