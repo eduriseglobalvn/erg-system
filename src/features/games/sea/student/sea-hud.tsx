@@ -11,13 +11,15 @@ import { glassLine } from "@/features/games/teacher/host/host-styles";
 import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { useNow } from "@/features/games/use-now";
 
-/** The clock turns yellow for the last seconds. */
+/** The clock turns orange for the last seconds. */
 const HURRY_MS = 30_000;
 const GOLD = "hsl(46, 100%, 62%)";
+/** Not `warning.light`: in this theme that is a 12% tint, unreadable on the dark panels. */
+const HURRY = "hsl(28, 100%, 64%)";
 
 function Clock({ state }: { state: RoomViewState }) {
   const left = remainingMs(state, useNow(250));
-  return <Typography role="timer" aria-label="Thời gian còn lại" variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums", color: left < HURRY_MS ? "warning.light" : undefined }}>{formatClock(left)}</Typography>;
+  return <Typography role="timer" aria-label="Thời gian còn lại" variant="h4" component="p" sx={{ fontVariantNumeric: "tabular-nums", color: left < HURRY_MS ? HURRY : undefined }}>{formatClock(left)}</Typography>;
 }
 
 /** Seconds until the phase is over, on the room's game clock; it stands still while the room is paused. */
@@ -25,7 +27,7 @@ export function PhaseSeconds({ state, deadline }: { state: RoomViewState; deadli
   const now = useNow(250);
   if (state.phase !== "RUNNING") return null;
   const left = secondsLeft(deadline, now + state.clockOffsetMs - state.clockZero);
-  return <Box component="span" aria-label={`Còn ${left} giây`} sx={{ flex: "none", minWidth: "2.6em", px: 1, borderRadius: "999px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: "rgba(20,30,70,1)", bgcolor: left <= 5 ? "warning.light" : GOLD }}>{left}s</Box>;
+  return <Box component="span" aria-label={`Còn ${left} giây`} sx={{ flex: "none", minWidth: "2.6em", px: 1, borderRadius: "999px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: "rgba(20,30,70,1)", bgcolor: left <= 5 ? HURRY : GOLD }}>{left}s</Box>;
 }
 
 /** What the player should do, or wait for, right now. */
