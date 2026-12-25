@@ -15,11 +15,13 @@ export class ClimbMate {
   away: boolean;
   /** The mate's screen has spoken at least once on this stage. */
   heard = false;
+  /** The PET this mate is drawn as. */
+  pet: string | null = null;
   /** Where the mate is drawn. */
   x: number;
   h: number;
   private told: MateState;
-  private readonly sprite: View;
+  readonly sprite: View;
   /** The rope in short straight pieces: a dark rim under each lighter strand. */
   private readonly rope: { rim: View; strand: View }[];
   private readonly art: ArtBox;

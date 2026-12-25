@@ -2,9 +2,11 @@ import {
   type AnimationAction,
   AnimationMixer,
   Box3,
+  Group,
   type Material,
   type Mesh,
   type Object3D,
+  OrthographicCamera,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
@@ -60,7 +62,7 @@ export function petMeshShown(material: string, state: Pick<PetFigureState, "worn
 }
 
 type Shared = { renderer: WebGLRenderer; env: Texture };
-type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number };
+type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number; wide: number };
 type Figure = {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -125,7 +127,7 @@ function loadModel(species: string): Promise<Model> {
         if (materialName(object) === "pet") box.expandByObject(object);
       });
       if (box.isEmpty()) box.setFromObject(gltf.scene);
-      return { gltf, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, feet: box.min.y, height: box.max.y - box.min.y };
+      return { gltf, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, feet: box.min.y, height: box.max.y - box.min.y, wide: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
     });
     model.catch(() => models.delete(species));
     models.set(species, model);
@@ -220,6 +222,63 @@ function load(figure: Figure) {
       if (figures.has(figure) && figure.loading === species) figure.onFail();
     },
   );
+}
+
+/** Where a baked PET stands in a frame: `ox`, `oy` is the point under its feet, in pixels of the frame. */
+export type PetFrameBox = { w: number; h: number; ox: number; oy: number };
+/** A baked PET looks this far to the right of the camera, so a sprite of it reads as running sideways. */
+const BAKE_TURN = Math.PI / 3;
+/** Part of the height above the feet that the body takes; the rest is room for a jump. */
+const BAKE_FILL = 0.8;
+
+/**
+ * One picture with a frame for every shot (`at`: 0..1 through the clip), `columns` frames a row, for games that draw
+ * a PET as a flat sprite. null without WebGL; rejects when the model does not load.
+ */
+export async function bakePetSheet(species: string, level: number, box: PetFrameBox, shots: readonly { clip: string; at: number }[], columns: number): Promise<HTMLCanvasElement | null> {
+  const gl = getShared();
+  if (!gl || box.w > MAX || box.h > MAX) return null;
+  const model = await loadModel(species);
+  const root = clone(model.gltf.scene);
+  root.traverse((object) => {
+    if ((object as Mesh).isMesh) object.visible = petMeshShown(materialName(object), { worn: [], level });
+  });
+  // Turned about its own middle.
+  const pivot = new Group();
+  pivot.position.set(model.x, 0, model.z);
+  root.position.set(-model.x, 0, -model.z);
+  pivot.add(root);
+  pivot.rotation.y = BAKE_TURN;
+  const scene = new Scene();
+  scene.environment = gl.env;
+  scene.environmentIntensity = ENV_LIGHT;
+  scene.add(pivot);
+  // World units per pixel: as tall as the frame allows, and no wider than it.
+  const unit = Math.max(model.height / (box.oy * BAKE_FILL), model.wide / (box.w * 0.94));
+  const camera = new OrthographicCamera(-box.ox * unit, (box.w - box.ox) * unit, model.feet + box.oy * unit, model.feet - (box.h - box.oy) * unit, 0.05, 100);
+  camera.position.set(model.x, 0, model.z + 50);
+  const sheet = document.createElement("canvas");
+  sheet.width = columns * box.w;
+  sheet.height = Math.ceil(shots.length / columns) * box.h;
+  const ctx = sheet.getContext("2d");
+  if (!ctx) return null;
+  const mixer = new AnimationMixer(root);
+  gl.renderer.setViewport(0, 0, box.w, box.h);
+  gl.renderer.setScissor(0, 0, box.w, box.h);
+  shots.forEach(({ clip: name, at }, index) => {
+    const clip = model.gltf.animations.find((c) => c.name === name) ?? model.gltf.animations.find((c) => c.name === "idle");
+    mixer.stopAllAction();
+    if (clip) {
+      mixer.clipAction(clip).play();
+      mixer.setTime(at * clip.duration);
+    }
+    gl.renderer.render(scene, camera);
+    ctx.drawImage(gl.renderer.domElement, 0, MAX - box.h, box.w, box.h, (index % columns) * box.w, Math.floor(index / columns) * box.h, box.w, box.h);
+  });
+  mixer.stopAllAction();
+  for (const figure of figures) figure.dirty = true;
+  schedule();
+  return sheet;
 }
 
 /**

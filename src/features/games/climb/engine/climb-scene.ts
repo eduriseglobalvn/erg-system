@@ -3,6 +3,7 @@ import { ARROW, arrowAt, arrowFrom, arrowHit, BALL_RADIUS, beamState, BOLT, bolt
 import { ballComes, edgeMark, type View as Sight } from "@/features/games/climb/engine/climb-edge";
 import { flowAt, PIXELS_PER_METER, stageTempo, WATER, WIDEN, widenX, type ClimbMap, type Column, type LevelPlatform } from "@/features/games/climb/engine/climb-level";
 import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/games/climb/engine/climb-knight";
+import { wearPet } from "@/features/games/climb/engine/climb-pet";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
 import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
 import { landingLedge, launchMeters, repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
@@ -48,7 +49,8 @@ export type ClimbResume = {
 
 /** `rope` ties this climber to the mates on other screens; `board` starts on the back of one of them, if they are ahead. */
 /** `stage`: how many summits the player has already reached; obstacles speed up with it. */
-export type ClimbSetup = { resume?: ClimbResume; rope?: RopeLink; board?: boolean; stage?: number };
+/** `pet`: the PET the player climbs as ("species:level"). */
+export type ClimbSetup = { resume?: ClimbResume; rope?: RopeLink; board?: boolean; stage?: number; pet?: string };
 
 /** What the teacher sees this player do. */
 export type ClimbActivity = "climbing" | "hanging" | "idle";
@@ -260,6 +262,7 @@ export class ClimbScene {
     const ids = this.rope ? [this.rope.me, ...this.rope.mates.map(({ id }) => id)].sort() : [];
     const look = this.rope ? ids.indexOf(this.rope.me) : 0;
     this.player = addKnight(this.stage, look, DEPTH.player);
+    if (this.setup.pet) void wearPet(this.stage, this.player, this.setup.pet, this.skin.art.knight);
     if (this.rope) this.setMates(this.rope.mates);
     this.bubble = this.stage.image(0, 0, "dot").setTint(0x7fd4ff).setScale(2.9 * BODY_SCALE).setAlpha(0.28).setDepth(DEPTH.front);
     this.daze = [0, 1, 2].map(() => this.stage.image(0, 0, "dot").setTint(0xc9ff5a).setScale(0.22).setDepth(DEPTH.front));
@@ -654,7 +657,12 @@ export class ClimbScene {
   /** What a mate's screen has to say. */
   receive(from: string, message: RopeMessage) {
     if (message.type === "state") {
-      this.mates.get(from)?.hear(message.state);
+      const mate = this.mates.get(from);
+      mate?.hear(message.state);
+      if (mate && message.state.pet && mate.pet !== message.state.pet) {
+        mate.pet = message.state.pet;
+        void wearPet(this.stage, mate.sprite, mate.pet, this.skin.art.knight);
+      }
     } else if (this.anchor) {
       this.anchor = null;
       this.leap(message.ledge);
@@ -758,7 +766,7 @@ export class ClimbScene {
     this.sent.ago += dt;
     if (key !== this.sent.key || this.sent.ago >= ROPE.sendEvery) {
       this.sent = { key, ago: 0 };
-      rope.send({ type: "state", state: { x: climber.x, h: climber.h, facing: climber.facing, mode, ledge: this.lastLedge, holds, opening: this.opening, by: this.carrier } });
+      rope.send({ type: "state", state: { x: climber.x, h: climber.h, facing: climber.facing, mode, ledge: this.lastLedge, holds, opening: this.opening, by: this.carrier, pet: this.setup.pet } });
     }
 
     const notice = this.ropeNotice();
