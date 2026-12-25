@@ -42,7 +42,7 @@ export const dashboard = {
 
 const row = (rank: number, studentName: string, xp: number, streakDays: number, extra: object = {}) => ({
   rank, studentId: `s-${rank}`, studentName, xp, streakDays, rankChange: 0, isViewer: false, rankDelta: 0,
-  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: "dong", hidden: false, ...extra,
+  submittedInPeriod: 2, xpToday: 0, tierKey: "dong", division: 2, frameKey: "dong", hidden: false, lp: Math.max(0, xp - 100), standing: xp, ...extra,
 });
 
 // Week board: top rows copied from H08 / H03b (gen-mobile.js); ranks 11-32 are filler (the canvas shows "Hiện 10 / 32").
@@ -70,7 +70,7 @@ const TIER_KEYS = ["go", "sat", "dong", "bac", "vang", "bk", "lb", "kc", "ct"]; 
 
 // "Rank của bạn" of the canvas sample: Bạc 3 · 47 XP, #12 / 128 in khối 7, shield for 2 more hand-ins.
 export const myRank = {
-  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, challenger: false, grandmaster: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
+  tierKey: "bac", division: 3, lp: 47, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGamesLeft: 0, seriesGames: 3, challenger: false, grandmaster: false, gradeRank: 12, gradeSize: 128, shieldRemaining: 2, placementRemaining: 0, placementWins: 0, nextReset: null, events: [],
   season: { key: "2026-2027", label: "Mùa 2026–2027", startsOn: "2026-09-01", endsOn: "2027-08-31" },
   recentChanges: [
     { id: "c3", delta: 17, reasons: [{ reason: "ACCURACY", delta: 17 }], assignmentId: "d1", assignmentTitle: "Unit 4 · Vocabulary quiz", at: "2026-11-11T20:14:00+07:00", lpAfter: 47, tierKey: "bac", division: 3, kind: "SUBMIT", run: null, correctCount: null, questionCount: null, retryPct: null, tierPct: null },

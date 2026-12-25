@@ -123,7 +123,7 @@ export function ChatThread({ conversation, me, role, portal, classLabel, onBack,
           <Typography color="text.secondary" key={userId} sx={{ alignSelf: "flex-start", bgcolor: "action.hover", borderRadius: 999, ml: `${BUBBLE_AVATAR + 6}px`, mt: 1, px: 1.5, py: 0.75 }} variant="caption">{`${nameOf(userId)} đang soạn…`}</Typography>
         ))}
       </Box>
-      <ChatComposer conversationId={id} key={id} onTyping={sendTyping} portal={portal} readOnly={readOnly} />
+      <ChatComposer conversationId={id} key={id} onTyping={sendTyping} peerLocked={conversation.peerLocked} portal={portal} readOnly={readOnly} />
       <ErgConfirmDialog
         confirmDisabled={!reason.trim()} confirmLabel="Gửi báo cáo" loading={report.isPending} open={reportId !== null} title="Báo cáo tin nhắn"
         onCancel={() => { setReportId(null); setReason(""); }} onConfirm={() => report.mutate()}

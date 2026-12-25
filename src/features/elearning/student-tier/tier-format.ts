@@ -1,5 +1,5 @@
 import { formatDateVi } from "@/domain/formatters/format-date";
-import { TIER_KEYS, divisionXp, tierLabel, type RankKey, type TierKey } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, TIER_KEYS, divisionXp, formatViNumber, tierLabel, type RankKey, type TierKey } from "@/domain/student-tier/tiers";
 
 /** Server tier key -> TierKey; null for anything unknown. */
 export function asTier(key: string | null | undefined): TierKey | null {
@@ -11,6 +11,21 @@ export function emblemOf(key: string | null | undefined, challenger = false, gra
   const tier = asTier(key);
   if (!tier) return null;
   return challenger ? "td" : grandmaster ? "dct" : tier;
+}
+
+type Ranked = { tierKey?: string | null; division?: number | null; challenger?: boolean; grandmaster?: boolean };
+
+/** "Bạc 3", "Cao thủ", "Thách đấu"; null without a tier. */
+export function rankNameOf({ tierKey, division, challenger, grandmaster }: Ranked): string | null {
+  const tier = asTier(tierKey);
+  if (!tier) return null;
+  return challenger ? RANK_NAMES.td : grandmaster ? RANK_NAMES.dct : tierLabel(tier, division);
+}
+
+/** "Bạc 3 · 47 XP" of a board entry; a student without a visible tier keeps the season's XP. */
+export function entryRankText(entry: Ranked & { lp?: number | null; xp: number }): string {
+  const name = rankNameOf(entry);
+  return name ? `${name} · ${formatViNumber(entry.lp ?? 0)} XP` : `${formatViNumber(entry.xp)} XP`;
 }
 
 /** School year of the frames earned now: the year of the frame for the student's current tier. */
@@ -29,6 +44,21 @@ type RankStatus = { tierKey: string | null; division?: number | null; lp: number
 export function rankStatusLabel(rank: RankStatus): string {
   if (rank.inSeries) return `Chuỗi thăng hạng ${rank.seriesWins}–${rank.seriesLosses}, còn ${rank.seriesGamesLeft} bài`;
   return rankLpLabel(asTier(rank.tierKey) ?? "go", rank.division ?? 4, rank.lp);
+}
+
+type SeriesStatus = Omit<RankStatus, "seriesGamesLeft"> & { seriesGames: number };
+
+/** Where a promotion series stands: the tier it leads to, wins still needed and losses that end it. More than half of its 3 or 5 games must be won. */
+export function seriesProgress(rank: SeriesStatus) {
+  const next = nextRankStep(asTier(rank.tierKey) ?? "go", rank.division);
+  const needed = Math.floor(rank.seriesGames / 2) + 1;
+  return { target: next ? tierLabel(next.tier, next.division) : "", games: rank.seriesGames, needed, winsToGo: needed - rank.seriesWins, lossesToDrop: rank.seriesGames - needed + 1 - rank.seriesLosses };
+}
+
+/** "Đã thắng 1, thua 0. Thắng thêm 1 bài là lên Lục bảo 4. Thua thêm 2 bài là rớt chuỗi, …" */
+export function seriesNeedText(rank: SeriesStatus): string {
+  const s = seriesProgress(rank);
+  return `Đã thắng ${rank.seriesWins}, thua ${rank.seriesLosses}. Thắng thêm ${s.winsToGo} bài là lên ${s.target}. Thua thêm ${s.lossesToDrop} bài là rớt chuỗi, XP về nửa thanh.`;
 }
 
 /** Share of the tier's XP per division (200 for Gỗ … 3000 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */
