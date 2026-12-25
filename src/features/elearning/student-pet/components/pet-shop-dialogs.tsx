@@ -23,7 +23,7 @@ export function eventText(e: WalletEvent): [string, string] {
   const delta = [e.coinsDelta !== 0 ? signed(e.coinsDelta, " xu") : "", e.gemsDelta !== 0 ? signed(e.gemsDelta, " ngọc") : ""].filter(Boolean).join(" · ");
   if (e.kind === "BUY") return [`${day} · Mua ${itemName(e.item)}`, delta];
   if (e.kind === "STREAK") return [`${day} · Thưởng giữ chuỗi ngày`, delta];
-  if (e.kind === "GAME") return [`${day} · Thắng bàn Phố Tri Thức`, delta];
+  if (e.kind === "GAME") return [`${day} · Top 1 Phố Tri Thức`, delta];
   return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}`, delta || "0 xu"];
 }
 
