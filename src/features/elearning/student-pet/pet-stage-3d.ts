@@ -37,6 +37,8 @@ export type PetFigureState = {
   legendary: boolean;
   /** false: one frame only (lists, reduced motion). */
   animate: boolean;
+  /** The way it runs across the screen: the body turns to that side. 0 or none: it faces the student. */
+  turn?: -1 | 0 | 1;
 };
 
 export type PetFigureHandle = { update: (state: PetFigureState) => void; dispose: () => void };
@@ -47,6 +49,11 @@ const MAX = 512;
 const FOV = 25;
 const FRAME_MS = 1000 / 30;
 const FADE_S = 0.25;
+/** A PET that runs or stands sideways looks this far off the camera. */
+const SIDE_TURN = Math.PI / 3;
+/** One cycle of the run while it crosses the screen, and how fast the body turns (part of the rest a second). */
+const RUN_CYCLE_S = 0.46;
+const TURN_RATE = 14;
 /** The room light alone, no tone mapping: the textures already carry the painted shading, more light washes them out. */
 const ENV_LIGHT = 0.8;
 /** Part of the frame's height the body takes, and where the feet stand: the page scales a PET around that point. */
@@ -136,6 +143,15 @@ function loadModel(species: string): Promise<Model> {
   return model;
 }
 
+/** The model in a group that turns about the middle of its body. */
+function pivotOf(root: Object3D, model: Model) {
+  const pivot = new Group();
+  pivot.position.set(model.x, 0, model.z);
+  root.position.set(-model.x, 0, -model.z);
+  pivot.add(root);
+  return pivot;
+}
+
 function apply(figure: Figure) {
   const { model, root, mixer, state } = figure;
   if (!model || !root || !mixer) return;
@@ -154,6 +170,7 @@ function apply(figure: Figure) {
     else figure.action?.stop();
     figure.action = next;
   }
+  if (clip && figure.action) figure.action.timeScale = state.turn && clip.name === "run" ? clip.duration / RUN_CYCLE_S : 1;
   figure.dirty = true;
 }
 
@@ -162,6 +179,7 @@ function draw(figure: Figure, seconds: number) {
   if (!gl || !figure.mixer) return;
   const side = Math.min(MAX, figure.canvas.width);
   figure.mixer.update(seconds);
+  if (figure.root) figure.root.rotation.y += ((figure.state.turn ?? 0) * SIDE_TURN - figure.root.rotation.y) * Math.min(1, seconds * TURN_RATE);
   gl.renderer.setViewport(0, 0, side, side);
   gl.renderer.setScissor(0, 0, side, side);
   gl.renderer.render(figure.scene, figure.camera);
@@ -211,9 +229,10 @@ function load(figure: Figure) {
       if (!figures.has(figure) || figure.loading !== species) return;
       unload(figure);
       figure.model = model;
-      figure.root = clone(model.gltf.scene);
+      const body = clone(model.gltf.scene);
+      figure.root = pivotOf(body, model);
       figure.scene.add(figure.root);
-      figure.mixer = new AnimationMixer(figure.root);
+      figure.mixer = new AnimationMixer(body);
       apply(figure);
       draw(figure, 0);
       figure.onReady();
@@ -227,8 +246,6 @@ function load(figure: Figure) {
 
 /** Where a baked PET stands in a frame: `ox`, `oy` is the point under its feet, in pixels of the frame. */
 export type PetFrameBox = { w: number; h: number; ox: number; oy: number };
-/** A baked PET looks this far to the right of the camera, so a sprite of it reads as running sideways. */
-const BAKE_TURN = Math.PI / 3;
 /** Part of the height above the feet that the body takes; the rest is room for a jump. */
 const BAKE_FILL = 0.8;
 
@@ -249,12 +266,8 @@ export async function bakePetSheet(species: string, level: number, box: PetFrame
     object.visible = !name.startsWith("fx_") && petMeshShown(name, { worn: [], level });
     if (name === "pet") body.push(object as Mesh);
   });
-  // Turned about its own middle.
-  const pivot = new Group();
-  pivot.position.set(model.x, 0, model.z);
-  root.position.set(-model.x, 0, -model.z);
-  pivot.add(root);
-  pivot.rotation.y = BAKE_TURN;
+  const pivot = pivotOf(root, model);
+  pivot.rotation.y = SIDE_TURN; // to the right, so a sprite of it reads as running sideways
   const scene = new Scene();
   scene.environment = gl.env;
   scene.environmentIntensity = ENV_LIGHT;

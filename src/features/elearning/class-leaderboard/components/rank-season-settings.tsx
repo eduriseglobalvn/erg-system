@@ -39,7 +39,7 @@ export const EVENT_KINDS: Record<RankEventKind, { label: string; factor: string;
   XP: { label: "Nhân XP xếp hạng", factor: "Hệ số XP", hint: "XP cộng được nhân theo hệ số. Hệ số 1 là sự kiện chỉ để thông báo." },
   EGG_LEGEND: { label: "Trứng: tăng tỷ lệ Huyền thoại", factor: "Hệ số tỷ lệ Huyền thoại", hint: "Trứng ngẫu nhiên mua trong sự kiện: tỷ lệ Huyền thoại 2% nhân hệ số (×2 là 4%), phần tăng lấy từ nhóm Thường. Trứng mua trước đó không đổi." },
   EGG_SPEED: { label: "Trứng: ấp nhanh", factor: "Hệ số câu đúng", hint: "Mỗi câu đúng làm trong sự kiện tính thành hệ số câu cho trứng đang ấp (×2 là ấp nhanh gấp đôi). EXP của PET không đổi." },
-  EGG_SPECIES: { label: "Trứng: tuần lễ một loài", factor: "Hệ số ưu tiên loài", hint: "Trứng nở trong sự kiện dễ ra loài được chọn hơn theo hệ số, trong đúng nhóm độ hiếm của loài đó." },
+  EGG_SPECIES: { label: "Trứng: tuần lễ một loài", factor: "Hệ số ưu tiên loài", hint: "Trứng mua trong sự kiện dễ có loài được chọn hơn theo hệ số, so với các loài cùng độ hiếm. Trứng mua trước đó và Trứng tuần không đổi." },
 };
 const KIND_OPTIONS = (Object.keys(EVENT_KINDS) as RankEventKind[]).map((value) => ({ value, label: EVENT_KINDS[value].label }));
 const SPECIES_OPTIONS = PET_SPECIES.map((s) => ({ value: s.key, label: s.name }));
