@@ -15,6 +15,7 @@ describe("practice topic", () => {
   it("drops a quiz title that only repeats the topic", () => {
     expect(practiceQuizTitle(topic)).toBeNull();
     expect(practiceQuizTitle({ ...topic, title: " chủ đề 5: An toàn và bảo mật " })).toBeNull();
+    expect(practiceQuizTitle({ title: "GS6 LV3", topicName: "Chủ đề 9: GS6 LV3", topicNumber: 9 })).toBeNull();
     expect(practiceQuizTitle({ ...topic, title: "Mật khẩu mạnh" })).toBe("Mật khẩu mạnh");
     expect(practiceQuizTitle({ ...topic, title: null })).toBe("Bài ôn");
   });
