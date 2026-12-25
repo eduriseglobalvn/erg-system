@@ -58,7 +58,7 @@ export function useQuizActive() {
 }
 
 /**
- * What the student has not read yet, one at a time: a banner over the page (red for "Khẩn", amber for "Quan trọng", blue otherwise),
+ * What the student has not read yet, one at a time: a banner at the top of the page (red for "Khẩn", amber for "Quan trọng", blue otherwise),
  * or a popup that cannot be skipped when the sender asked for "Đã đọc". Waits while a quiz is open. Mount inside NoticeStack.
  */
 export function ImportantNotificationHost({ portal }: { portal: NotificationPortal }) {

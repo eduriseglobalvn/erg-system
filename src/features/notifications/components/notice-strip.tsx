@@ -29,26 +29,7 @@ export function NoticeStrip({ severity, title, meta, children, actions }: Props)
   );
 }
 
-/** Where the banners float: top of the screen, over the page, centred; nothing here shifts the layout. */
+/** Where the banners sit: first in the page, pushing it down. Floating over it, they covered the tabs and buttons under them. */
 export function NoticeStack({ children }: { children: ReactNode }) {
-  return (
-    <Box
-      sx={{
-        display: "grid",
-        gap: 1,
-        left: "50%",
-        maxHeight: "70dvh",
-        overflowY: "auto",
-        pointerEvents: "none",
-        position: "fixed",
-        top: "calc(env(safe-area-inset-top, 0px) + 12px)",
-        transform: "translateX(-50%)",
-        width: "min(760px, calc(100% - 24px))",
-        zIndex: "snackbar",
-        "& > *": { pointerEvents: "auto" },
-      }}
-    >
-      {children}
-    </Box>
-  );
+  return <Box sx={{ display: "grid", gap: 1, "&:not(:empty)": { mb: 2 } }}>{children}</Box>;
 }
