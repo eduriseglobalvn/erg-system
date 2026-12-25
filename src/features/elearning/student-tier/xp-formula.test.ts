@@ -28,6 +28,7 @@ describe("xpFormula", () => {
     const v4 = { ...v3, at: "2026-12-23T03:00:00Z" };
     expect(xpFormula(row([["ACCURACY", 90], ["BONUS_90", 100], ["ON_TIME", 20]], { ...v4, correctCount: 9 }))).toBe("Đúng 9/10: 90 (phần chênh lệch so với lần tốt nhất) + thưởng đạt từ 90% 100 + đúng hạn 20 = 210 XP");
     expect(xpFormula(row([["PRACTICE_REST", 200]], { ...v4, kind: "PRACTICE", correctCount: 10 }))).toBe("Tự ôn đúng 10/10: 200 (phần hôm trước chưa cộng do chạm mức tối đa mỗi ngày) XP");
+    expect(xpFormula(row([["PRACTICE", 40], ["PRACTICE_FULL", 100]], { ...v4, at: "2026-12-28T03:00:00Z", kind: "PRACTICE", correctCount: 10 }))).toBe("Tự ôn đúng 10/10: 40 (phần chênh lệch so với lần tốt nhất) + thưởng 100% đầu tiên trong tuần 100 = 140 XP");
     expect(xpFormula(row([["ACCURACY", 250], ["ON_TIME", 20]], { ...v3, correctCount: 10 }))).toBe("Đúng 10/10: 250 (phần chênh lệch so với lần tốt nhất, đạt 100% được cộng full một lần) + đúng hạn 20 = 270 XP");
   });
   it("says why a hand-in earned nothing", () => {

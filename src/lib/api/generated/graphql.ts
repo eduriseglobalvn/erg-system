@@ -206,7 +206,7 @@ export type RankEventInput = {
   readonly title: string;
 };
 
-/** XP: rank XP gains. EGG_LEGEND: the S chance of a random egg (2% x multiplier, taken from C). EGG_SPEED: the warmth of each correct answer. EGG_SPECIES: the weight of species when an egg that can hold it hatches. An EGG_* event never changes XP */
+/** XP: rank XP gains. EGG_LEGEND: the S chance of a random egg (2% x multiplier, taken from C). EGG_SPEED: the warmth of each correct answer. EGG_SPECIES: the weight of species among its rarity when an egg is bought or given. An EGG_* event never changes XP */
 export type RankEventKind =
   | 'EGG_LEGEND'
   | 'EGG_SPECIES'
