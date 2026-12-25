@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { remainingMs } from "@/features/games/room-state";
 import { SeaNotice } from "@/features/games/sea/student/sea-screens";
-import { readSeaRoom } from "@/features/games/sea/teacher/read-sea-room";
+import { readLevels, readSeaRoom } from "@/features/games/sea/teacher/read-sea-room";
 import { SeaHostView } from "@/features/games/sea/teacher/sea-host-view";
 import { SEA_MODE, SEA_NAME } from "@/features/games/sea/ui/sea-copy";
 import { newGameHref } from "@/features/games/teacher/game-catalog";
@@ -42,6 +42,7 @@ export default function SeaHostRoom({ roomId, room: summary }: { roomId: string;
     <>
       <SeaHostView
         room={room}
+        levels={readLevels(state)}
         joinUrl={`${window.location.origin}${studentPath(`/games/${encodeURIComponent(roomId)}`)}`}
         timeUp={!stopped}
         getRemainingMs={() => remainingMs(state, Date.now())}

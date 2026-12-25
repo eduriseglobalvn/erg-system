@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ClientMessage } from "@/features/games/game-types";
-import { EMPTY_LAYOUT, SHIPS, berthCells, fits, heldBerth, randomLayout, turned, type Berth, type Layout } from "@/features/games/sea/engine/sea-fleet";
+import { berthCells, emptyLayout, fits, heldBerth, randomLayout, turned, type Berth, type Layout, type Water } from "@/features/games/sea/engine/sea-fleet";
 import { moveAim } from "@/features/games/sea/engine/sea-view";
 
 /** `grip`: which of its squares the ship is held by. `back`: where it lay before, to return there when it does not fit. */
@@ -15,16 +15,25 @@ const CLICK_PX = 6;
 
 export type Placing = ReturnType<typeof usePlacing>;
 
-export function usePlacing(side: number, open: boolean, send: (message: ClientMessage) => boolean, cellAt: (x: number, y: number) => number | null) {
-  const [layout, setLayout] = useState<Layout>(EMPTY_LAYOUT);
+/** With another `water` the hand starts again: every level has a sea and ships of its own. */
+export function usePlacing(water: Water, open: boolean, send: (message: ClientMessage) => boolean, cellAt: (x: number, y: number) => number | null) {
+  const { side, sizes } = water;
+  const [layout, setLayout] = useState<Layout>(() => emptyLayout(water));
+  const [at, setAt] = useState(water);
   const [held, setHeld] = useState<Held | null>(null);
   const [note, setNote] = useState<string | null>(null);
   /** How a ship lies when it is taken out of the dock. */
   const [lying, setLying] = useState(true);
   const start = useRef({ x: 0, y: 0 });
+  if (at !== water) {
+    setAt(water);
+    setLayout(emptyLayout(water));
+    setHeld(null);
+    setNote(null);
+  }
 
-  const berth = held && held.cell !== null ? heldBerth(held.index, held.cell, held.grip, held.across, side) : null;
-  const ok = held !== null && berth !== null && fits(layout, held.index, berth, side);
+  const berth = held && held.cell !== null ? heldBerth(held.index, held.cell, held.grip, held.across, water) : null;
+  const ok = held !== null && berth !== null && fits(layout, held.index, berth, water);
 
   const put = (index: number, at: Berth | null) => setLayout((now) => now.map((one, no) => (no === index ? at : one)));
 
@@ -34,7 +43,7 @@ export function usePlacing(side: number, open: boolean, send: (message: ClientMe
     if (!held.moved && !held.keys) {
       // Only clicked: a ship on the water turns, one in the dock stays there.
       if (!held.back) return;
-      const next = turned([...layout].map((one, no) => (no === held.index ? held.back : one)), held.index, side);
+      const next = turned([...layout].map((one, no) => (no === held.index ? held.back : one)), held.index, water);
       put(held.index, next ?? held.back);
       return setNote(next ? null : "Không đủ chỗ để xoay ở đây, kéo tàu sang chỗ khác nhé.");
     }
@@ -44,7 +53,7 @@ export function usePlacing(side: number, open: boolean, send: (message: ClientMe
     }
     // Dropped outside the sea: back to the dock. On another ship: back to where it was.
     put(held.index, berth ? held.back : null);
-    setNote(berth ? "Ô đó đã có tàu khác." : null);
+    setNote(berth ? "Chỗ đó vướng rồi, thử ô khác nhé." : null);
   };
   const turn = () => setHeld((now) => now && { ...now, across: !now.across, moved: true });
   const cancel = () => {
@@ -56,7 +65,7 @@ export function usePlacing(side: number, open: boolean, send: (message: ClientMe
   const take = (index: number, x: number, y: number, keys = false) => {
     if (!open) return;
     const back = layout[index];
-    const size = SHIPS[index];
+    const size = sizes[index];
     start.current = { x, y };
     put(index, null);
     setNote(null);
@@ -68,12 +77,12 @@ export function usePlacing(side: number, open: boolean, send: (message: ClientMe
   const grab = (x: number, y: number) => {
     const cell = open && !held ? cellAt(x, y) : null;
     if (cell === null) return;
-    const index = layout.findIndex((one, no) => one && berthCells(one, SHIPS[no], side).includes(cell));
+    const index = layout.findIndex((one, no) => one && berthCells(one, sizes[no], side).includes(cell));
     const back = layout[index];
     if (!back) return;
     start.current = { x, y };
     put(index, null);
-    setHeld({ index, across: back.across, grip: berthCells(back, SHIPS[index], side).indexOf(cell), cell, x, y, back, moved: false, keys: false });
+    setHeld({ index, across: back.across, grip: berthCells(back, sizes[index], side).indexOf(cell), cell, x, y, back, moved: false, keys: false });
   };
 
   const hand = useRef({ drop, turn, cancel, cellAt });
@@ -120,14 +129,14 @@ export function usePlacing(side: number, open: boolean, send: (message: ClientMe
   const placed = layout.filter(Boolean).length;
   useEffect(() => {
     if (!open || holding || placed === 0) return;
-    send({ type: "sea.place", data: { ships: randomLayout(side, layout) as Berth[], ready: false } });
-  }, [open, holding, placed, layout, side, send]);
+    send({ type: "sea.place", data: { ships: randomLayout(water, layout) as Berth[], ready: false } });
+  }, [open, holding, placed, layout, water, send]);
   const done = useCallback(() => {
-    if (placed === SHIPS.length) send({ type: "sea.place", data: { ships: layout as Berth[], ready: true } });
-  }, [placed, layout, send]);
+    if (placed === sizes.length) send({ type: "sea.place", data: { ships: layout as Berth[], ready: true } });
+  }, [placed, layout, sizes, send]);
 
-  const ships = useMemo(() => layout.flatMap((one, no) => (one ? [berthCells(one, SHIPS[no], side)] : [])), [layout, side]);
-  const spot = berth && held ? berthCells(berth, SHIPS[held.index], side).join() : "";
+  const ships = useMemo(() => layout.flatMap((one, no) => (one ? [berthCells(one, sizes[no], side)] : [])), [layout, sizes, side]);
+  const spot = berth && held ? berthCells(berth, sizes[held.index], side).join() : "";
   const ghost = useMemo(() => (spot ? { cells: spot.split(",").map(Number), ok } : null), [spot, ok]);
-  return { layout, held, ghost, ships, note, all: placed === SHIPS.length, lying, flip: () => setLying((now) => !now), take, grab, done, shuffle: () => { setNote(null); setHeld(null); setLayout(randomLayout(side)); }, clear: () => { setNote(null); setLayout(EMPTY_LAYOUT); } };
+  return { layout, held, ghost, ships, note, all: placed === sizes.length, lying, flip: () => setLying((now) => !now), take, grab, done, shuffle: () => { setNote(null); setHeld(null); setLayout(randomLayout(water)); }, clear: () => { setNote(null); setLayout(emptyLayout(water)); } };
 }

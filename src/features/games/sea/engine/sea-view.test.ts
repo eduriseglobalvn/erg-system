@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { HIT, MISS, SIDE, cellName, describeFired, describeTaken, firstFree, isSunk, moveAim, newShells, newShots, newlySunk, secondsLeft, shipsAfloat, targetOf, type SeaBoard, type SeaRival, type SeaShell, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { CHEST, HIT, LIGHTNING, MISS, ROCK, cellName, describeFired, describeTaken, firstFree, isSunk, moveAim, newShells, newShots, newlySunk, rocksOf, secondsLeft, shipsAfloat, targetOf, type SeaBoard, type SeaRival, type SeaShell, type SeaView } from "@/features/games/sea/engine/sea-view";
 
+const SIDE = 8;
 const CELLS = SIDE * SIDE;
 const board = (shots: Record<number, number>, ships: number[][] = [], no = 1): SeaBoard => ({ side: SIDE, no, ships, shot: Array.from({ length: CELLS }, (_, cell) => shots[cell] ?? 0) });
 
@@ -14,7 +15,7 @@ describe("sea view", () => {
   });
 
   it("finds the shots that landed since the last look", () => {
-    expect(newShots(board({ 3: MISS }), board({ 3: MISS, 9: HIT, 20: MISS }))).toEqual([{ cell: 9, hit: true }, { cell: 20, hit: false }]);
+    expect(newShots(board({ 3: MISS }), board({ 3: MISS, 9: HIT, 20: MISS, 30: CHEST }))).toEqual([{ cell: 9, hit: true, chest: false }, { cell: 20, hit: false, chest: false }, { cell: 30, hit: false, chest: true }]);
   });
 
   it("replays nothing on the first look or on a new fleet", () => {
@@ -54,24 +55,28 @@ describe("sea view", () => {
     expect(firstFree(Array.from({ length: CELLS }, () => MISS), SIDE)).toBeNull();
   });
 
+  it("never aims at a rock, and knows where the rocks are", () => {
+    expect(firstFree(board({ 27: ROCK }).shot, SIDE)).toBe(28);
+    expect(rocksOf(board({ 27: ROCK, 3: MISS, 5: ROCK }).shot)).toEqual([5, 27]);
+  });
+
   it("counts the seconds left, never below zero", () => {
     expect(secondsLeft(20_000, 500)).toBe(20);
     expect(secondsLeft(20_000, 19_001)).toBe(1);
     expect(secondsLeft(20_000, 25_000)).toBe(0);
   });
 
-  const rival = (id: string, more: Partial<SeaRival> = {}): SeaRival => ({ id, name: id, online: true, answered: false, ready: true, score: 0, pet: "", no: 1, shot: [], sunk: [], ...more });
-  const view = (more: Partial<SeaView>): SeaView => ({ table: 1, side: SIDE, turn: 1, phase: "FIRE", deadline: 0, score: 0, streak: 0, right: true, shells: 2, ready: true, pet: "", mine: { no: 1, ships: [], shot: [] }, rivals: [], shots: [], ...more });
-  const DOWN = [[0], [1], [2], [3]];
+  const rival = (id: string, more: Partial<SeaRival> = {}): SeaRival => ({ id, name: id, online: true, answered: false, ready: true, score: 0, pet: "", no: 1, down: false, shot: [], sunk: [], ...more });
+  const view = (more: Partial<SeaView>): SeaView => ({ table: 1, side: SIDE, level: 1, sizes: [5, 4, 3, 2], turnsLeft: 3, champions: [], radars: 0, bigShells: 0, scans: [], turn: 1, phase: "FIRE", deadline: 0, score: 0, streak: 0, right: true, shells: 2, ready: true, pet: "", mine: { no: 1, ships: [], shot: [] }, rivals: [], shots: [], ...more });
 
   it("looks at the chosen rival, and at the next one when nothing is left to hit there", () => {
     const rivals = [rival("a"), rival("b"), rival("c")];
     expect(targetOf(view({ rivals }), null).id).toBe("a");
     expect(targetOf(view({ rivals }), "b").id).toBe("b");
-    const down = [rival("a", { online: false }), rival("b", { sunk: DOWN }), rival("c")];
+    const down = [rival("a", { online: false }), rival("b", { down: true }), rival("c")];
     expect(targetOf(view({ rivals: down }), "b").id).toBe("c");
     expect(targetOf(view({ rivals: down, shells: 0 }), "b").id).toBe("b");
-    expect(targetOf(view({ rivals: [rival("a", { sunk: DOWN })] }), null).id).toBe("a");
+    expect(targetOf(view({ rivals: [rival("a", { down: true })] }), null).id).toBe("a");
   });
 
   const shell = (cell: number, more: Partial<SeaShell> = {}): SeaShell => ({ by: "me", to: "b", cell, hit: false, sunk: false, ...more });
@@ -79,6 +84,11 @@ describe("sea view", () => {
     expect(newShells(null, view({ shots: [shell(1)] }))).toEqual([]);
     expect(newShells(view({ shots: [shell(1)] }), view({ shots: [shell(1), shell(2)] }))).toEqual([shell(2)]);
     expect(newShells(view({ shots: [shell(1)] }), view({ turn: 2, shots: [shell(3)] }))).toEqual([shell(3)]);
+  });
+
+  it("tells treasure from water, and lightning from a rival", () => {
+    expect(describeFired([shell(0, { chest: true })], SIDE, () => "")).toBe("Bạn bắn: A1 trúng rương vàng.");
+    expect(describeTaken([shell(0, { by: LIGHTNING, hit: true })], SIDE, () => "Máy")).toBe("Sét đánh biển của bạn: A1 trúng.");
   });
 
   it("puts shells into words", () => {

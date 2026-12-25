@@ -18,6 +18,7 @@ const GAME: HostGame = { name: SEA_NAME, logo: logoUrl, backdrop: backdropUrl, f
 
 type SeaHostViewProps = {
   room: HostRoom;
+  levels: ReadonlyMap<number, number>;
   /** The student's page of this room: opening it joins without typing the code. */
   joinUrl: string;
   timeUp: boolean;
@@ -37,7 +38,7 @@ type SeaHostViewProps = {
 };
 
 /** Every screen the teacher sees of one Hải Chiến Tri Thức room. Pure view: the room comes in, the buttons go out. */
-export function SeaHostView({ room, joinUrl, timeUp, getRemainingMs, getCountdownMs, onEnd, ...actions }: SeaHostViewProps) {
+export function SeaHostView({ room, levels, joinUrl, timeUp, getRemainingMs, getCountdownMs, onEnd, ...actions }: SeaHostViewProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const ranked = rankClimbers(room.climbers);
@@ -54,7 +55,7 @@ export function SeaHostView({ room, joinUrl, timeUp, getRemainingMs, getCountdow
       ) : over ? (
         <HostEnded game={GAME} room={ranking} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
       ) : (
-        <HostLive game={GAME} field={<SeaField word={groupWord(room)} players={room.climbers} onPick={setPicked} />} room={ranking} getRemainingMs={getRemainingMs} getCountdownMs={getCountdownMs} onAddMinutes={actions.onAddMinutes} onPause={actions.onPause} onResume={actions.onResume} onEnd={() => setConfirming(true)} onPick={setPicked} />
+        <HostLive game={GAME} field={<SeaField word={groupWord(room)} levels={levels} players={room.climbers} onPick={setPicked} />} room={ranking} getRemainingMs={getRemainingMs} getCountdownMs={getCountdownMs} onAddMinutes={actions.onAddMinutes} onPause={actions.onPause} onResume={actions.onResume} onEnd={() => setConfirming(true)} onPick={setPicked} />
       )}
       {index >= 0 && !over && <ClimberDialog Avatar={SeaAvatar} climber={ranked[index]} rank={index + 1} mode="SOLO" copy={room.copy} onClose={() => setPicked(null)} />}
       <ErgConfirmDialog

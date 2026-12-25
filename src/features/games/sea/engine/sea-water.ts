@@ -1,6 +1,8 @@
 // A block of sea: one shape and one small shader for the waves, the foam, the grid and the glassy sides.
 import { BoxGeometry, CanvasTexture, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, Vector4 } from "three";
 
+import type { LevelLook } from "@/features/games/sea/engine/sea-levels";
+
 const NOISE = 256;
 /** Water around the grid, in squares: it carries the letters and numbers. */
 export const RIM = 0.85;
@@ -78,6 +80,7 @@ uniform vec3 uPale;
 uniform vec3 uFrame;
 uniform vec4 uAim;
 uniform vec4 uShips[SHIPS];
+uniform float uLight;
 varying vec3 vSpot;
 varying vec3 vWorld;
 varying vec3 vFace;
@@ -98,9 +101,9 @@ void main() {
     float light = a.a * b.a;
     color += uPale * (a.a * 0.09 + light * 0.55);
     float glance = pow(1.0 - max(dot(normal, eye), 0.0), 3.0);
-    color = mix(color, vec3(0.66, 0.88, 0.98), glance * 0.5);
+    color = mix(color, vec3(0.66, 0.88, 0.98) * uLight, glance * 0.5 * uLight);
     vec3 halfway = normalize(normalize(SUN) + eye);
-    color += vec3(1.0, 0.95, 0.82) * pow(max(dot(normal, halfway), 0.0), 130.0) * 0.85;
+    color += vec3(1.0, 0.95, 0.82) * pow(max(dot(normal, halfway), 0.0), 130.0) * 0.85 * uLight;
     // Every ship darkens the water under it and wears a line of foam.
     for (int index = 0; index < SHIPS; index++) {
       vec4 ship = uShips[index];
@@ -125,10 +128,11 @@ void main() {
     float frame = abs(max(off.x, off.y));
     color = mix(color, uFrame, (1.0 - smoothstep(0.028, 0.028 + max(wide.x, wide.y) * 1.2, frame)) * 0.95);
     // The square aimed at glows, with its row and column.
-    vec2 aim = abs(cell - uAim.xy - 0.5);
-    float row = max(step(aim.x, 0.5), step(aim.y, 0.5)) * inside;
+    // uAim.w: how many squares wide.
+    vec2 aim = abs(cell - uAim.xy - uAim.w * 0.5);
+    float row = max(step(aim.x, uAim.w * 0.5), step(aim.y, uAim.w * 0.5)) * inside;
     color += uPale * uAim.z * row * 0.09;
-    color = mix(color, uFrame, uAim.z * step(max(aim.x, aim.y), 0.5) * 0.45);
+    color = mix(color, uFrame, uAim.z * step(max(aim.x, aim.y), uAim.w * 0.5) * 0.45);
     vec4 name = texture2D(uNames, at / (2.0 * uReach) + 0.5);
     color = mix(color, vec3(1.0), name.a * 0.96);
   } else {
@@ -171,13 +175,14 @@ function names(side: number): CanvasTexture {
   return texture;
 }
 
-export type SeaBlock = { mesh: Mesh<BoxGeometry, ShaderMaterial>; /** Lights a square with its row and column; null: none. */ aim: (cell: number | null) => void; /** First and last square of every ship that lies on the water. */ ships: (list: readonly (readonly number[])[]) => void };
+export type SeaBlock = { mesh: Mesh<BoxGeometry, ShaderMaterial>; /** Lights the block `reach` squares wide from this square on, with its rows and columns; null: none. */ aim: (cell: number | null, reach: number) => void; /** First and last square of every ship that lies on the water. */ ships: (list: readonly (readonly number[])[]) => void };
 /** Ships in one fleet. */
 const SHIPS = 4;
 const NOWHERE = 999;
 
 /** `side` squares a side; the rival's sea is darker, with a golden frame. */
-export function seaBlock(side: number, enemy: boolean, waves: DataTexture): SeaBlock {
+export function seaBlock(side: number, enemy: boolean, waves: DataTexture, { water, light }: LevelLook): SeaBlock {
+  const [deep, middle, pale] = water.map((color, index) => new Color(color).multiplyScalar(enemy ? [0.72, 0.7, 0.72][index] : 1));
   const reach = side / 2 + RIM;
   const shape = new BoxGeometry(reach * 2, DEPTH, reach * 2, 44, 4, 44);
   shape.translate(0, -DEPTH / 2, 0);
@@ -194,19 +199,20 @@ export function seaBlock(side: number, enemy: boolean, waves: DataTexture): SeaB
       uReach: { value: reach },
       uWaves: { value: waves },
       uNames: { value: names(side) },
-      uDeep: { value: new Color(enemy ? "hsl(214, 82%, 23%)" : "hsl(204, 92%, 29%)") },
-      uMiddle: { value: new Color(enemy ? "hsl(206, 82%, 38%)" : "hsl(193, 88%, 42%)") },
-      uPale: { value: new Color(enemy ? "hsl(192, 82%, 62%)" : "hsl(180, 78%, 70%)") },
+      uDeep: { value: deep },
+      uMiddle: { value: middle },
+      uPale: { value: pale },
       uFrame: { value: new Color(enemy ? "hsl(42, 100%, 64%)" : "hsl(180, 100%, 94%)") },
+      uLight: { value: light },
       uAim: { value: at },
       uShips: { value: berths },
     },
   });
   return {
     mesh: new Mesh(shape, look),
-    aim: (cell) => {
+    aim: (cell, reach) => {
       if (cell === null) at.z = 0;
-      else at.set(cell % side, Math.floor(cell / side), 1, 0);
+      else at.set(cell % side, Math.floor(cell / side), 1, reach);
     },
     ships: (list) => berths.forEach((berth, index) => {
       const ship = list[index];

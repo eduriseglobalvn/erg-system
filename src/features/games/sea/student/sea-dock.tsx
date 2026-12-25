@@ -8,11 +8,12 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
-import { SHIP_NAMES, SHIPS } from "@/features/games/sea/engine/sea-fleet";
+import { SHIP_NAMES } from "@/features/games/sea/engine/sea-fleet";
 import { cellName, type SeaView } from "@/features/games/sea/engine/sea-view";
 import { PetBubble } from "@/features/games/sea/student/pet-talk";
 import { PetFace } from "@/features/games/sea/student/sea-pets";
 import type { Placing } from "@/features/games/sea/student/sea-placing";
+import { LevelCard } from "@/features/games/sea/student/sea-level";
 import { ShipPicture } from "@/features/games/sea/student/ship-picture";
 import { glassButtonSx } from "@/features/games/teacher/host/host-styles";
 
@@ -35,18 +36,20 @@ function Crew({ view }: { view: SeaView }) {
   );
 }
 
-type SeaDockProps = { view: SeaView; /** What the player's PET says now. */ talk: string | null; placing: Placing; pictures: readonly string[] };
+type SeaDockProps = { view: SeaView; /** What the player's PET says now. */ talk: string | null; placing: Placing; pictures: Readonly<Record<number, string>> };
 
 export function SeaDock({ view, talk, placing, pictures }: SeaDockProps) {
   const { layout, held, ghost, note, all } = placing;
+  const { sizes } = view;
   const spot = ghost ? `${cellName(ghost.cells[0], view.side)}${ghost.ok ? "" : ", không đặt được"}` : null;
   const word = view.ready
     ? "Đội tàu đã vào vị trí. Chờ các bạn khác xếp xong…"
-    : held?.keys ? `${SHIP_NAMES[held.index]} ở ô ${spot}. Mũi tên để dời, R để xoay, Enter để đặt, Esc để thôi.`
+    : held?.keys ? `${SHIP_NAMES[sizes[held.index]]} ở ô ${spot}. Mũi tên để dời, R để xoay, Enter để đặt, Esc để thôi.`
       : (note ?? (all ? "Bấm vào tàu trên biển để xoay, kéo để dời. Vừa ý thì bấm Sẵn sàng." : "Kéo tàu từ bến lên biển. Đang giữ tàu thì bấm R, chuột phải hoặc lăn chuột để xoay."));
   return (
     <>
       <Crew view={view} />
+      <LevelCard level={view.level} />
       <Box aria-hidden sx={{ position: "absolute", left: 24, bottom: 190, pointerEvents: "none" }}>
         {talk && <PetBubble words={talk} />}
         <PetFace look={view.pet} size={104} />
@@ -55,13 +58,13 @@ export function SeaDock({ view, talk, placing, pictures }: SeaDockProps) {
         <Typography role="status" variant="body2" component="p" sx={{ textAlign: "center", minHeight: "1.5em" }}>{word}</Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Box sx={{ flex: 1, display: "flex", alignItems: "stretch", justifyContent: "space-between", gap: 1, minWidth: 0 }}>
-            {SHIPS.map((size, index) => {
+            {sizes.map((size, index) => {
               const [lies, away] = [layout[index] !== null, held?.index === index];
               return (
                 <ButtonBase
                   key={size}
                   disabled={view.ready}
-                  aria-label={`${SHIP_NAMES[index]}, ${size} ô, ${away ? "đang cầm" : lies ? "đã đặt, bấm Enter để dời" : "chưa đặt, bấm Enter để cầm"}`}
+                  aria-label={`${SHIP_NAMES[size]}, ${size} ô, ${away ? "đang cầm" : lies ? "đã đặt, bấm Enter để dời" : "chưa đặt, bấm Enter để cầm"}`}
                   onPointerDown={(event) => {
                     if (event.button !== 0) return;
                     // Touch would keep the pointer on this button, and with it the squares under it.
@@ -72,8 +75,8 @@ export function SeaDock({ view, talk, placing, pictures }: SeaDockProps) {
                   onClick={(event) => event.detail === 0 && !held && placing.take(index, 0, 0, true)}
                   sx={{ flex: `${size + 1} 1 0`, minWidth: 0, flexDirection: "column", justifyContent: "flex-end", gap: 0.25, px: 1, py: 0.5, borderRadius: "10px", border: "1px solid rgba(255,255,255,.2)", bgcolor: lies ? "rgba(70,200,130,.16)" : "rgba(255,255,255,.08)", cursor: "grab", touchAction: "none", "&:hover, &.Mui-focusVisible": { bgcolor: "rgba(255,255,255,.2)" }, "&.Mui-focusVisible": { outline: "3px solid white" } }}
                 >
-                  <Box sx={{ opacity: away || lies ? 0.28 : 1, maxWidth: "100%" }}><ShipPicture index={index} picture={pictures[index]} unit={UNIT} /></Box>
-                  <Typography variant="caption" component="span" noWrap sx={{ maxWidth: "100%" }}>{SHIP_NAMES[index]} · {size} ô{lies ? " ✓" : ""}</Typography>
+                  <Box sx={{ opacity: away || lies ? 0.28 : 1, maxWidth: "100%" }}><ShipPicture size={size} picture={pictures[size]} unit={UNIT} /></Box>
+                  <Typography variant="caption" component="span" noWrap sx={{ maxWidth: "100%" }}>{SHIP_NAMES[size]} · {size} ô{lies ? " ✓" : ""}</Typography>
                 </ButtonBase>
               );
             })}
@@ -92,7 +95,7 @@ export function SeaDock({ view, talk, placing, pictures }: SeaDockProps) {
       {/* Until it is over the sea, the ship hangs on the pointer; over the sea its shadow shows where it lands. */}
       {held && !held.keys && !ghost && (
         <Box aria-hidden sx={{ position: "fixed", left: held.x, top: held.y, transform: `translate(-50%, -60%) rotate(${held.across ? 0 : -90}deg)`, pointerEvents: "none", filter: "drop-shadow(0 10px 8px rgba(8,16,40,.5))" }}>
-          <ShipPicture index={held.index} picture={pictures[held.index]} unit={UNIT * 1.35} />
+          <ShipPicture size={sizes[held.index]} picture={pictures[sizes[held.index]]} unit={UNIT * 1.35} />
         </Box>
       )}
     </>

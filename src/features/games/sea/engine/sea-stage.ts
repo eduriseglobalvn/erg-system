@@ -9,8 +9,13 @@ export type SeaScene = {
   targetId: string;
   /** Titles over the two seas. */
   names: { mine: string; target: string };
-  /** The square the player aims at, or null. */
+  /** The first square the player aims at, or null; the radar and the big shell reach over `reach` squares each way. */
   aim: number | null;
+  reach: number;
+  /** What the radar found in the target's sea: ship squares in the 3 x 3 from `cell` on. */
+  scans: readonly { cell: number; count: number }[];
+  /** Squares lightning struck this turn. */
+  struck: { mine: readonly number[]; target: readonly number[] };
   /** The player has a shell to fire now. */
   armed: boolean;
   /** Something covers the sea: the water stands still, so a weak machine draws nothing behind it. */
@@ -24,8 +29,8 @@ export type SeaStageEvents = {
   onAim: (cell: number | null) => void;
   /** The player fires at this square. */
   onPick: (cell: number) => void;
-  /** Pictures of the four ships, longest first, for the dock. */
-  onPictures: (pictures: string[]) => void;
+  /** Pictures of the ships by length, for the dock. */
+  onPictures: (pictures: Record<number, string>) => void;
   /** The graphics context is gone, or the machine draws too slowly: the flat boards take over. */
   onLost: () => void;
 };

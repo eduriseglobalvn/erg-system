@@ -21,6 +21,17 @@ describe("what the PETs say", () => {
     expect(momentOf(fire, { ...fire, shots: [shell("b", "me", true, true)] })).toBe("lost");
   });
 
+  it("greets a new level, a treasure and the lightning", () => {
+    const place = view({ phase: "PLACE", ready: false, level: 2, champions: ["b"] });
+    expect(momentOf(view({ phase: "SHOW" }), place)).toBe("level");
+    expect(momentOf(view({ phase: "SHOW" }), { ...place, champions: ["me"] })).toBe("champion");
+    const fire = view({ phase: "FIRE", right: true, shells: 2 });
+    expect(momentOf(fire, { ...fire, shots: [{ ...shell("me", "b", false), chest: true }] })).toBe("chest");
+    expect(momentOf(fire, { ...fire, shots: [shell("lightning", "me", true)] })).toBe("lightning");
+    expect(momentOf(fire, { ...fire, shots: [shell("lightning", "b", false)] })).toBeNull();
+    expect(answerOf(fire, { ...fire, shots: [shell("lightning", "b", true)] }, 0)).toBeNull();
+  });
+
   it("leaves a hit to the visit, and stays quiet when nothing happened", () => {
     const fire = view({ phase: "FIRE", right: true, shells: 2 });
     expect(momentOf(fire, { ...fire, shots: [shell("me", "b", true)] })).toBeNull();

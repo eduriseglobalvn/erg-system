@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { readPetLook } from "@/features/games/climb/engine/climb-pet";
 import { visitWords } from "@/features/games/sea/engine/sea-talk";
-import type { SeaShell, SeaView } from "@/features/games/sea/engine/sea-view";
+import { LIGHTNING, type SeaShell, type SeaView } from "@/features/games/sea/engine/sea-view";
 
 const FRAME = 160;
 const FRAMES = 10;
@@ -31,8 +31,8 @@ export function petVisits(shells: readonly SeaShell[], view: SeaView, targetId: 
   for (const shell of shells) {
     const { by, to, hit, cell } = shell;
     const [shooter, victim] = [rivals.get(by), rivals.get(to)];
-    // Between two others: nothing to do with this player.
-    if (!hit || (shooter && victim)) continue;
+    // Between two others: nothing to do with this player. Lightning has no PET.
+    if (!hit || by === LIGHTNING || (shooter && victim)) continue;
     const at = (id: string) => (id === targetId ? TARGET : CARD);
     visits.set(`${by}>${to}`, { key: `${view.turn}:${by}:${to}:${cell}`, look: shooter ? shooter.pet : view.pet, owner: shooter ? shooter.name : null, from: shooter ? at(by) : MINE, to: victim ? at(to) : MINE, words: visitWords(shell, view.turn, shooter ? shooter.name : null) });
   }

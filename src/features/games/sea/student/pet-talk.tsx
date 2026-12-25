@@ -13,7 +13,7 @@ const IDLE_MS = 8500;
 const LANDED_MS = 900;
 /** After the PET of the shooter came over and teased. */
 const ANSWER_MS = 3100;
-const WAITS: Partial<Record<Moment, number>> = { miss: LANDED_MS, hurt: ANSWER_MS, lost: ANSWER_MS, lostAll: ANSWER_MS };
+const WAITS: Partial<Record<Moment, number>> = { miss: LANDED_MS, chest: LANDED_MS, lightning: LANDED_MS, hurt: ANSWER_MS, lost: ANSWER_MS, lostAll: ANSWER_MS };
 
 type Said = { no: number; words: string; wait: number };
 type Talk = { /** The player's own PET. */ mine: string | null; rival: { id: string; words: string } | null };

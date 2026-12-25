@@ -1,11 +1,13 @@
 // What a player sees over the sea: score, clock, what to do now, the shells in hand and what just landed.
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, type RoomViewState } from "@/features/games/room-state";
-import { FLEET_SHIPS, mineBoard, secondsLeft, shipsAfloat, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { LEVELS, levelOf, type SeaTool } from "@/features/games/sea/engine/sea-levels";
+import { isDown, mineBoard, secondsLeft, shipsAfloat, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
 import { PetBubble } from "@/features/games/sea/student/pet-talk";
 import { PetFace } from "@/features/games/sea/student/sea-pets";
 import { SeaRivals } from "@/features/games/sea/student/sea-rivals";
@@ -44,7 +46,7 @@ export function taskOf(view: SeaView, target: SeaRival): string {
     if (view.shells > 0) return view.rivals.length > 1 ? `Khai hoả! Đang ngắm biển của ${target.name}` : `Khai hoả! Chọn ô trên biển của ${others}`;
     return view.right ? "Hết đạn. Chờ các bạn khác bắn xong…" : "Đối thủ đang bắn, giữ vững nhé!";
   }
-  return view.phase === "SHOW" ? "Chuẩn bị lượt mới…" : "Đang ra khơi…";
+  return view.phase === "SHOW" ? (view.turnsLeft === 1 || view.rivals.some(isDown) || shipsAfloat(mineBoard(view)) === 0 ? "Sắp qua màn mới…" : "Chuẩn bị lượt mới…") : "Đang ra khơi…";
 }
 
 function Shells({ count }: { count: number }) {
@@ -55,18 +57,34 @@ function Shells({ count }: { count: number }) {
   );
 }
 
-type SeaHudProps = { state: RoomViewState; view: SeaView; target: SeaRival; flat: boolean; /** One line about what just landed. */ note: string | null; talk: { mine: string | null; rival: { id: string; words: string } | null }; onChoose: (id: string) => void };
+const TOOLS = [
+  { tool: "radar", name: "Radar 3×3", key: "Q", left: ({ radars }: SeaView) => radars },
+  { tool: "big", name: "Đạn lớn 2×2", key: "E", left: ({ bigShells }: SeaView) => bigShells },
+] as const;
 
-export function SeaHud({ state, view, target, flat, note, talk, onChoose }: SeaHudProps) {
+/** What the level gives besides ordinary shells: pressed, the next click on the sea uses it. */
+function Tools({ view, tool, onTool }: { view: SeaView; tool: SeaTool; onTool: (tool: SeaTool) => void }) {
+  return TOOLS.filter(({ left }) => left(view) > 0).map(({ tool: one, name, key, left }) => (
+    <ButtonBase key={one} aria-pressed={tool === one} aria-label={`${name}, còn ${left(view)}, phím ${key}`} onClick={() => onTool(tool === one ? "shell" : one)} sx={{ typography: "subtitle2", px: 1.5, py: 0.5, borderRadius: "999px", border: `2px solid ${GOLD}`, whiteSpace: "nowrap", ...(tool === one ? { bgcolor: GOLD, color: "rgba(20,30,70,1)" } : { color: GOLD }), "&.Mui-focusVisible": { outline: "3px solid white" } }}>
+      {name} · {left(view)} <Box component="span" sx={{ ml: 0.75, opacity: 0.75 }}>[{key}]</Box>
+    </ButtonBase>
+  ));
+}
+
+const HINTS = { radar: "Bấm vào vùng muốn soi, không tốn đạn", big: "Bấm vào vùng muốn bắn, 4 ô một lúc" };
+
+type SeaHudProps = { state: RoomViewState; view: SeaView; target: SeaRival; flat: boolean; /** One line about what just landed. */ note: string | null; talk: { mine: string | null; rival: { id: string; words: string } | null }; tool: SeaTool; onTool: (tool: SeaTool) => void; onChoose: (id: string) => void };
+
+export function SeaHud({ state, view, target, flat, note, talk, tool, onTool, onChoose }: SeaHudProps) {
   const afloat = shipsAfloat(mineBoard(view));
   const armed = view.phase === "FIRE" && view.shells > 0;
   const many = view.rivals.length > 1;
   return (
     <>
       <Box sx={{ ...gamePanelSx, position: "absolute", left: 16, top: 16, px: 2, py: 1, minWidth: 190 }}>
-        <Typography variant="caption" component="p">{SEA_NAME}{flat ? " · bản 2D" : ""}{view.turn > 0 ? ` · lượt ${view.turn}` : ""}</Typography>
+        <Typography variant="caption" component="p">Màn {view.level}/{LEVELS.length} · {levelOf(view.level).name}{flat ? " · 2D" : ""}</Typography>
         <Typography variant="h4" component="p" aria-label={`${view.score} điểm`} sx={{ fontVariantNumeric: "tabular-nums" }}>{view.score} điểm</Typography>
-        <Typography variant="caption" component="p">{many ? `Phòng ${view.rivals.length + 1} người · mạnh ai nấy bắn` : `Chuỗi đúng ${view.streak}${view.streak >= 2 ? " · đúng tiếp được 3 quả đạn" : ""}`}</Typography>
+        <Typography variant="caption" component="p">{view.phase === "PLACE" ? SEA_NAME : view.turnsLeft > 1 ? `Còn ${view.turnsLeft} lượt là qua màn` : view.turnsLeft === 1 ? "Lượt cuối của màn này" : "Trận cuối, chơi tới hết giờ"}</Typography>
       </Box>
       <Box sx={{ ...gamePanelSx, position: "absolute", right: GAME_EXIT_ROOM, top: 16, px: 2, py: 1, textAlign: "right" }}>
         <Clock state={state} />
@@ -84,7 +102,7 @@ export function SeaHud({ state, view, target, flat, note, talk, onChoose }: SeaH
             {talk.mine && <PetBubble words={talk.mine} />}
             <PetFace look={view.pet} size={54} />
             <Box>
-              <Typography variant="body2" component="p">Tàu còn nổi <b>{afloat}/{FLEET_SHIPS}</b></Typography>
+              <Typography variant="body2" component="p">Tàu còn nổi <b>{afloat}/{view.sizes.length}</b></Typography>
               <Typography variant="caption" component="p">Chuỗi đúng {view.streak}</Typography>
             </Box>
           </Box>
@@ -92,7 +110,8 @@ export function SeaHud({ state, view, target, flat, note, talk, onChoose }: SeaH
             {armed && (
               <Box sx={{ ...gamePanelSx, display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 0.5 }}>
                 <Shells count={view.shells} />
-                <Typography variant="body2" component="span">{many ? `Bấm ô để bắn · phím 1-${view.rivals.length} hoặc thẻ bên phải để đổi đối thủ` : "Bấm vào ô để bắn · phím mũi tên chọn ô, Enter bắn"}</Typography>
+                <Typography variant="body2" component="span">{tool !== "shell" ? HINTS[tool] : many ? `Bấm ô để bắn · phím 1-${view.rivals.length} đổi đối thủ` : "Bấm vào ô để bắn · phím mũi tên chọn ô, Enter bắn"}</Typography>
+                <Tools view={view} tool={tool} onTool={onTool} />
               </Box>
             )}
             {/* Read out by screen readers each time shells land. */}

@@ -13,10 +13,10 @@ import { SEA_MODE, SEA_NAME, SEA_POINTS, SEA_SCORE } from "@/features/games/sea/
 import { GameCountdown, GameLobby, GameNotice, GameResult, type GameLook, type NoticeAction } from "@/features/games/ui/game-screens";
 
 const RULES = [
-  { icon: <DirectionsBoatIcon />, text: "Kéo 4 con tàu từ bến dưới màn hình lên biển của bạn, xoay ngang hay dọc tuỳ ý. Có 60 giây, đối thủ không nhìn thấy tàu của bạn." },
+  { icon: <DirectionsBoatIcon />, text: "Kéo tàu từ bến dưới màn hình lên biển của bạn, xoay ngang hay dọc tuỳ ý. Đối thủ không nhìn thấy tàu của bạn." },
   { icon: <QuizIcon />, text: "Mỗi lượt cả phòng cùng trả lời 1 câu. Đúng được 2 quả đạn, đúng 3 câu liên tiếp được 3 quả. Sai thì lượt đó không có đạn." },
   { icon: <GpsFixedIcon />, text: "Bấm vào ô trên biển đối thủ để bắn, hoặc dùng phím mũi tên rồi Enter. Phòng từ 3 bạn thì muốn bắn ai cũng được. Hết giờ mà còn đạn thì máy bắn hộ." },
-  { icon: <EmojiEventsIcon />, text: `Đúng +${SEA_POINTS.right}, trúng +${SEA_POINTS.hit}, chìm tàu +${SEA_POINTS.sink}, hạ cả đội tàu +${SEA_POINTS.fleet} điểm. Bị hạ hết thì nhận đội tàu mới, không ai bị loại.` },
+  { icon: <EmojiEventsIcon />, text: `Có 10 màn, cứ 3 lượt là qua màn mới, hoặc sớm hơn nếu có bạn hết tàu. Đúng +${SEA_POINTS.right}, trúng +${SEA_POINTS.hit}, chìm tàu +${SEA_POINTS.sink}, hạ cả đội tàu +${SEA_POINTS.fleet} điểm. Bị hạ hết thì nhận đội tàu mới, không ai bị loại.` },
 ];
 
 const LOOK: GameLook = {

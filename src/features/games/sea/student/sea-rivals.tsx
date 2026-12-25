@@ -5,7 +5,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
-import { FLEET_SHIPS, HIT, isDown, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { CHEST, HIT, ROCK, isDown, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
 import { PetBubble } from "@/features/games/sea/student/pet-talk";
 import { PetFace } from "@/features/games/sea/student/sea-pets";
 
@@ -16,7 +16,7 @@ function MiniSea({ side, rival }: { side: number; rival: SeaRival }) {
   const down = new Set(rival.sunk.flat());
   return (
     <Box component="svg" viewBox={`0 0 ${side} ${side}`} aria-hidden sx={{ width: 58, height: 58, flex: "none", borderRadius: "6px", background: "linear-gradient(hsl(190, 75%, 46%), hsl(206, 80%, 32%))" }}>
-      {rival.shot.map((mark, cell) => mark !== 0 && <rect key={cell} x={(cell % side) + 0.1} y={Math.floor(cell / side) + 0.1} width={0.8} height={0.8} rx={0.2} fill={down.has(cell) ? "hsl(215, 20%, 22%)" : mark === HIT ? "hsl(14, 96%, 56%)" : "rgba(255,255,255,.75)"} />)}
+      {rival.shot.map((mark, cell) => mark !== 0 && <rect key={cell} x={(cell % side) + 0.1} y={Math.floor(cell / side) + 0.1} width={0.8} height={0.8} rx={0.2} fill={down.has(cell) ? "hsl(215, 20%, 22%)" : mark === HIT ? "hsl(14, 96%, 56%)" : mark === ROCK ? "hsl(28, 22%, 34%)" : mark === CHEST ? GOLD : "rgba(255,255,255,.75)"} />)}
     </Box>
   );
 }
@@ -34,7 +34,7 @@ export function SeaRivals({ view, target, talk, onChoose }: { view: SeaView; tar
             <ButtonBase
               disabled={!many}
               aria-pressed={many ? on : undefined}
-              aria-label={`${name}: ${rival.score} điểm, đã chìm ${rival.sunk.length} trên ${FLEET_SHIPS} tàu${rival.online ? "" : ", đang vắng"}`}
+              aria-label={`${name}: ${rival.score} điểm, đã chìm ${rival.sunk.length} trên ${view.sizes.length} tàu${rival.online ? "" : ", đang vắng"}`}
               onClick={() => onChoose(rival.id)}
               sx={{ ...gamePanelSx, p: 1, gap: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left", opacity: rival.online ? 1 : 0.6, ...(on && many && { borderColor: GOLD, boxShadow: `0 0 0 2px ${GOLD}, 0 8px 18px rgba(10,16,40,.4)` }), "&.Mui-focusVisible": { outline: "3px solid white" } }}
             >
@@ -43,9 +43,9 @@ export function SeaRivals({ view, target, talk, onChoose }: { view: SeaView; tar
                 <Typography variant="subtitle2" component="p" noWrap>{many && `${index + 1}. `}{name}</Typography>
                 <Typography variant="caption" component="p" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>{rival.score} điểm{rival.online ? "" : " · vắng"}</Typography>
                 <Box aria-hidden sx={{ display: "flex" }}>
-                  {Array.from({ length: FLEET_SHIPS }, (_, no) => <DirectionsBoatIcon key={no} fontSize="small" sx={{ opacity: no < FLEET_SHIPS - rival.sunk.length ? 1 : 0.22 }} />)}
+                  {Array.from({ length: view.sizes.length }, (_, no) => <DirectionsBoatIcon key={no} fontSize="small" sx={{ opacity: no < view.sizes.length - rival.sunk.length ? 1 : 0.22 }} />)}
                 </Box>
-                {down && <Typography variant="caption" component="p" noWrap>Hết tàu, lượt sau có đội mới</Typography>}
+                {down && <Typography variant="caption" component="p" noWrap>Hết tàu rồi!</Typography>}
               </Box>
             </ButtonBase>
           </Box>

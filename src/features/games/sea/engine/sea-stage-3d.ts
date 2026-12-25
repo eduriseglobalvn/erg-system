@@ -1,16 +1,19 @@
 // The seas in 3D: two blocks of water with ships built in code, lit without shadows, a few dozen draw calls.
 // Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
 import {
-  BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh,
-  MeshBasicMaterial, MeshPhongMaterial, Object3D, PerspectiveCamera, Plane, Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer,
+  BoxGeometry, type BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh,
+  MeshBasicMaterial, MeshPhongMaterial, Object3D, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 
 import { SHIPS } from "@/features/games/sea/engine/sea-fleet";
+import type { LevelLook } from "@/features/games/sea/engine/sea-levels";
 import { puffs } from "@/features/games/sea/engine/sea-puffs";
+import { chestShape, rockShape } from "@/features/games/sea/engine/sea-rocks";
 import { fuse, shipShape, tinted } from "@/features/games/sea/engine/sea-ships";
 import type { SeaScene, SeaStage, SeaStageEvents } from "@/features/games/sea/engine/sea-stage";
-import { HIT, isSunk, newShots, newlySunk, type SeaBoard } from "@/features/games/sea/engine/sea-view";
+import { CHEST, HIT, ROCK, isSunk, newShots, newlySunk, type SeaBoard, type Shot } from "@/features/games/sea/engine/sea-view";
 import { RIM, seaBlock, swell, waveTexture } from "@/features/games/sea/engine/sea-water";
+import { weather } from "@/features/games/sea/engine/sea-weather";
 
 const MAX_PIXEL_RATIO = 1.5;
 const FOV = 30;
@@ -45,6 +48,7 @@ const SPRAY = [
   { color: "hsl(190, 80%, 82%)", speed: 1.5, up: 3.2, life: 0.75, from: 0.1, to: 0.05, heavy: 1 },
 ];
 const SMOKE = { color: "hsl(218, 8%, 30%)", speed: 0.16, up: 0.9, life: 1.5, from: 0.07, to: 0.21, heavy: -0.03 };
+const COINS = { color: "hsl(47, 100%, 62%)", speed: 1.5, up: 4.4, life: 1.1, from: 0.09, to: 0.07, heavy: 1 };
 const TRAIL = { color: "hsl(210, 14%, 82%)", speed: 0.12, up: 0.1, life: 0.5, from: 0.1, to: 0.04, heavy: 0 };
 
 type Side = -1 | 1;
@@ -86,15 +90,45 @@ function free(object: Object3D) {
     child.geometry.dispose();
     for (const material of [child.material].flat()) {
       if (material.uniforms?.uNames) material.uniforms.uNames.value.dispose();
+      material.map?.dispose();
       material.dispose();
     }
   });
 }
 
-type Options = { /** Squares along every sea. */ side: number; /** Asked for in the address: keep 3D however slowly it draws. */ keep?: boolean };
+/** What the radar found, painted on the water: a dashed block, the number of ship squares in its corner, clear of what burns in the middle. */
+function scanMark(count: number): Mesh {
+  const picture = document.createElement("canvas");
+  picture.width = picture.height = 256;
+  const context = picture.getContext("2d")!;
+  const color = count > 0 ? "hsl(48, 100%, 66%)" : "hsl(170, 60%, 82%)";
+  Object.assign(context, { strokeStyle: color, lineWidth: 9, textAlign: "center", textBaseline: "middle", font: "800 84px system-ui, sans-serif" });
+  context.fillStyle = "rgba(6, 40, 60, .34)";
+  context.fillRect(8, 8, 240, 240);
+  context.setLineDash([22, 14]);
+  context.strokeRect(9, 9, 238, 238);
+  context.setLineDash([]);
+  context.fillStyle = color;
+  context.fillRect(166, 166, 82, 82);
+  context.fillStyle = "rgba(8, 20, 44, 1)";
+  context.fillText(String(count), 207, 212);
+  return new Mesh(new PlaneGeometry(2.94, 2.94).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: new CanvasTexture(picture), transparent: true, depthWrite: false }));
+}
+
+/** A jagged flash from the clouds down to the origin. */
+function boltShape(): BufferGeometry {
+  const turns = [0, 0.42, -0.3, 0.5, -0.12, 0.35];
+  return fuse(turns.slice(1).map((x, index) => {
+    const [from, to] = [new Vector3(turns[index], index * 1.5, 0), new Vector3(x, (index + 1) * 1.5, 0)];
+    const part = new CylinderGeometry(0.055, 0.04, from.distanceTo(to), 5).rotateZ(-Math.atan2(to.x - from.x, to.y - from.y));
+    return tinted(part, "hsl(56, 100%, 88%)", (from.x + to.x) / 2, (from.y + to.y) / 2, 0);
+  }));
+}
+
+type Options = { /** Squares along every sea. */ side: number; look: LevelLook; /** The dock has no pictures of the ships yet. */ pictures: boolean; /** Asked for in the address: keep 3D however slowly it draws. */ keep?: boolean };
 
 /** Throws when the browser has no WebGL; `onLost` is called when the context goes away later or frames come too slowly. */
-export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: squares, keep = false }: Options): SeaStage {
+export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: squares, look: level, pictures: portraits, keep = false }: Options): SeaStage {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   const canvas = renderer.domElement;
   canvas.setAttribute("role", "img");
@@ -109,8 +143,8 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
   const cellSpot = (cell: number, y = 0) => new Vector3((cell % squares) + 0.5 - half, y, Math.floor(cell / squares) + 0.5 - half);
   const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scene = new Scene();
-  scene.add(new HemisphereLight("hsl(200, 100%, 95%)", "hsl(205, 60%, 36%)", 1.9));
-  const sun = new DirectionalLight("hsl(40, 100%, 92%)", 2.6);
+  scene.add(new HemisphereLight("hsl(200, 100%, 95%)", "hsl(205, 60%, 36%)", 1.9 * level.light));
+  const sun = new DirectionalLight(level.sun, 2.6 * level.light);
   sun.position.set(-5, 9, 6);
   scene.add(sun);
 
@@ -124,7 +158,7 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
     renderer.setPixelRatio(1);
     renderer.setSize(PICTURE.width, PICTURE.height, false);
     const lens = new PerspectiveCamera(20, PICTURE.width / PICTURE.height, 0.1, 60);
-    const pictures = SHIPS.map((size) => {
+    events.onPictures(Object.fromEntries(SHIPS.map((size) => {
       const ship = new Mesh(shapeOf(size), looks.afloat);
       scene.add(ship);
       const away = size * 1.06 + 0.7;
@@ -132,24 +166,25 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
       lens.lookAt(0, 0.12, 0);
       renderer.render(scene, lens);
       scene.remove(ship);
-      return canvas.toDataURL("image/png");
-    });
-    events.onPictures(pictures);
+      return [size, canvas.toDataURL("image/png")];
+    })));
   };
-  portrait();
+  if (portraits) portrait();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
 
   const waves = waveTexture();
-  const marksOf = () => ({ miss: new InstancedMesh(missShape(), new MeshBasicMaterial({ vertexColors: true }), squares * squares), hit: new InstancedMesh(hitShape(), new MeshBasicMaterial({ vertexColors: true }), squares * squares) });
+  const marked = (shape: BufferGeometry, lit = false) => new InstancedMesh(shape, lit ? paint() : new MeshBasicMaterial({ vertexColors: true }), squares * squares);
+  const marksOf = () => ({ miss: marked(missShape()), hit: marked(hitShape()), rock: marked(rockShape(level.rock), true), chest: marked(chestShape(), true) });
+  const markOf = (mark: number) => (mark === HIT ? "hit" : mark === ROCK ? "rock" : mark === CHEST ? "chest" : "miss");
   type Hull = { mesh: Mesh; sunk: boolean; /** Lifted by an animation: the waves let go of it. */ busy: boolean };
   const seaOf = (side: Side) => {
-    const [group, block, marks] = [new Group(), seaBlock(squares, side > 0, waves), marksOf()];
+    const [group, block, marks] = [new Group(), seaBlock(squares, side > 0, waves, level), marksOf()];
     group.position.x = side * boardX;
     for (const mesh of Object.values(marks)) {
       mesh.count = 0;
       mesh.frustumCulled = false;
     }
-    group.add(block.mesh, marks.miss, marks.hit);
+    group.add(block.mesh, ...Object.values(marks));
     scene.add(group);
     return { group, block, marks, hulls: new Map<string, Hull>(), hits: [] as number[] };
   };
@@ -160,6 +195,14 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
   const pad = new Mesh(new BoxGeometry(1, 0.02, 0.96), new MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false }));
   held.visible = pad.visible = false;
   seas[-1].group.add(held, pad);
+
+  const air = quick ? null : weather(level.weather, boardX + reach, reach);
+  if (air) scene.add(air.mesh);
+  const bolt = new Mesh(boltShape(), new MeshBasicMaterial({ vertexColors: true, transparent: true }));
+  bolt.visible = false;
+  scene.add(bolt);
+  const scans = new Group();
+  seas[1].group.add(scans);
 
   const dust = puffs();
   scene.add(dust.mesh);
@@ -317,7 +360,7 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
   canvas.addEventListener("pointermove", (event) => {
     if (last?.placing) return;
     const cell = squareAt(1, event.clientX, event.clientY);
-    canvas.style.cursor = cell !== null && last?.armed && last.target.shot[cell] === 0 ? "crosshair" : "default";
+    canvas.style.cursor = cell !== null && last?.armed && (last.reach > 1 || last.target.shot[cell] === 0) ? "crosshair" : "default";
     if (cell === hover) return;
     hover = cell;
     if (cell !== null) events.onAim(cell);
@@ -364,20 +407,20 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
     if (!last) return;
     for (const side of SIDES) {
       const [board, { marks, block, hits }] = [boardOf(last, side), seas[side]];
-      const used = { miss: 0, hit: 0 };
+      const used = { miss: 0, hit: 0, rock: 0, chest: 0 };
       hits.length = 0;
       board.shot.forEach((mark, cell) => {
         if (mark === 0 || flying.has(`${side}:${cell}`)) return;
-        const kind = mark === HIT ? "hit" : "miss";
+        const kind = markOf(mark);
         if (kind === "hit") hits.push(cell);
         // On a ship that is there to see, the fire burns on its deck.
         const onDeck = kind === "hit" && board.ships.some((ship) => ship.includes(cell) && !isSunk(board, ship));
         spot.position.copy(cellSpot(cell, onDeck ? 0.3 : 0));
-        spot.rotation.y = cell * 2.4;
+        spot.rotation.y = kind === "chest" ? 0 : cell * 2.4;
         spot.updateMatrix();
         marks[kind].setMatrixAt(used[kind]++, spot.matrix);
       });
-      for (const kind of ["miss", "hit"] as const) {
+      for (const kind of ["miss", "hit", "rock", "chest"] as const) {
         marks[kind].count = used[kind];
         marks[kind].instanceMatrix.needsUpdate = true;
       }
@@ -401,7 +444,18 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
     });
   };
 
-  const fly = (side: Side, cell: number, hit: boolean, delay: number) => {
+    /** Lightning: there at once, gone in a moment. One soft flash, never a flicker. */
+  const strike = (side: Side, cell: number, hit: boolean) => {
+    const to = cellSpot(cell, 0.1).add(seas[side].group.position);
+    animate(420, 0, (part) => {
+      bolt.position.copy(to);
+      bolt.visible = part < 1;
+      bolt.material.opacity = 1 - part;
+    });
+    burst(to, hit);
+  };
+
+  const fly = (side: Side, { cell, hit, chest }: Shot, delay: number) => {
     const key = `${side}:${cell}`;
     flying.add(key);
     const shell = new Mesh(rocket, rocketLook);
@@ -424,6 +478,7 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
       if (side > 0 && known !== last?.targetId) return;
       layMarks();
       burst(to, hit);
+      if (chest) dust.throw(to, 26, COINS);
     });
   };
 
@@ -454,6 +509,7 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
           dust.throw(cellSpot(hits[Math.floor(Math.random() * hits.length)], 0.6).add(group.position), 1, SMOKE);
         }
       }
+      air?.move(time);
       shake *= 0.9;
       return false;
     });
@@ -469,6 +525,20 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
     lay(pad, hand.cells, 0.12);
     pad.scale.x = hand.cells.length - 0.04;
     pad.material.color.set(hand.ok ? "hsl(140, 90%, 56%)" : "hsl(2, 95%, 56%)");
+  };
+
+  let scanned = "";
+  const showScans = ({ scans: found }: SeaScene) => {
+    const now = found.map(({ cell, count }) => `${cell}:${count}`).join();
+    if (now === scanned) return;
+    scanned = now;
+    free(scans);
+    scans.clear();
+    for (const { cell, count } of found) {
+      const mark = scanMark(count);
+      mark.position.copy(cellSpot(cell, 0.09)).add(new Vector3(1, 0, 1));
+      scans.add(mark);
+    }
   };
 
   const setScene = (next: SeaScene) => {
@@ -502,8 +572,11 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
         continue;
       }
       const shots = quick ? [] : newShots(was, board);
-      shots.forEach(({ cell, hit }, index) => fly(side, cell, hit, index * STAGGER_MS));
-      const landed = shots.length > 0 ? FLY_MS + (shots.length - 1) * STAGGER_MS : 0;
+      const struck = side < 0 ? next.struck.mine : next.struck.target;
+      const shells = shots.filter((shot) => !struck.includes(shot.cell));
+      for (const { cell, hit } of shots) if (struck.includes(cell)) strike(side, cell, hit);
+      shells.forEach((shot, index) => fly(side, shot, index * STAGGER_MS));
+      const landed = shells.length > 0 ? FLY_MS + (shells.length - 1) * STAGGER_MS : 0;
       for (const ship of newlySunk(was, board)) {
         // A ship of a rival is first seen when it goes down.
         const hull = seas[side].hulls.get(ship.join()) ?? launch(side, ship, false);
@@ -524,7 +597,8 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
         place();
       });
     }
-    seas[1].block.aim(next.armed ? next.aim : null);
+    seas[1].block.aim(next.armed ? next.aim : null, next.reach);
+    showScans(next);
     showHeld(next);
     titles[0].textContent = next.names.mine;
     titles[1].textContent = next.names.target;
@@ -544,6 +618,7 @@ export function startSea3d(parent: HTMLElement, events: SeaStageEvents, { side: 
       document.removeEventListener("visibilitychange", forget);
       moves.clear();
       canvas.removeEventListener("webglcontextlost", onContextLost);
+      air?.free();
       free(scene);
       for (const thing of [...shapes.values(), ...Object.values(looks), rocket, rocketLook, flash, ripple, waves]) thing.dispose();
       renderer.dispose();

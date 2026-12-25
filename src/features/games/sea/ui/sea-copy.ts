@@ -18,4 +18,4 @@ export const sizeHint = (size: number) =>
 export const SEA_SCORE = { mine: "Bạn ghi được", unit: "điểm", top: "điểm cao nhất" };
 
 /** As the server pays them (SeaEngine): only told here, never added up by the browser. */
-export const SEA_POINTS = { right: 20, hit: 30, sink: 50, fleet: 200 };
+export const SEA_POINTS = { right: 20, hit: 30, sink: 50, fleet: 200, level: 100 };

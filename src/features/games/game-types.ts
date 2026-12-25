@@ -36,6 +36,8 @@ export type PlayerProgress = {
   value: number;
   score: number;
   lives: number;
+  /** The level a player is in, in games that have levels. */
+  stage?: number;
   /** What the client last reported, or "asked" while a round is open. */
   activity: string;
   online: boolean;
@@ -243,7 +245,8 @@ export type ClientMessage =
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
-  | { type: "sea.fire"; data: { target: string; cell: number } }
+  | { type: "sea.fire"; data: { target: string; cell: number; big?: boolean } }
+  | { type: "sea.radar"; data: { target: string; cell: number } }
   | { type: "sea.place"; data: { ships: { cell: number; across: boolean }[]; ready: boolean } }
   | { type: "sea.pet"; data: { look: string } }
   | { type: "team"; data: unknown }

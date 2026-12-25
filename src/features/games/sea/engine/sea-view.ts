@@ -1,16 +1,23 @@
 // What the server tells a player of their group in Hải Chiến Tri Thức, and the small sums both boards read from it.
 // The server keeps every fleet: of the target a player only ever gets the squares shot and the ships already sunk.
 
-/** Squares along the sea of a group of two; every further player makes it one wider. The server says how wide. */
-export const SIDE = 8;
+/** What a square of a sea carries; 0: not shot yet. */
 export const MISS = 1;
 export const HIT = 2;
-export const FLEET_SHIPS = 4;
+/** No ship and no shell can go there. */
+export const ROCK = 3;
+/** A shell that found a treasure. */
+export const CHEST = 4;
+/** Who "fires" the lightning (SeaEngine.LIGHTNING). */
+export const LIGHTNING = "lightning";
 
 export type SeaPhase = "" | "PLACE" | "ASK" | "FIRE" | "SHOW";
 
 /** A shell of this turn: whoever fired it, whose sea it fell into and what it did. */
-export type SeaShell = { by: string; to: string; cell: number; hit: boolean; sunk: boolean };
+export type SeaShell = { by: string; to: string; cell: number; hit: boolean; sunk: boolean; /** It found a treasure. */ chest?: boolean };
+
+/** What the radar told: `count` ship squares, hit or not, in the 3 x 3 from `cell` on, in fleet `no` of `to`. */
+export type SeaScan = { to: string; no: number; cell: number; count: number };
 
 export type SeaRival = {
   /** Empty for the fleet of the server, which a player alone shoots at. */
@@ -23,6 +30,8 @@ export type SeaRival = {
   /** "species:level" of their PET, or empty. */
   pet: string;
   no: number;
+  /** Every ship is sunk. */
+  down: boolean;
   shot: number[];
   sunk: number[][];
 };
@@ -30,6 +39,14 @@ export type SeaRival = {
 export type SeaView = {
   table: number;
   side: number;
+  /** From 1; every level has a sea and ships of its own. */
+  level: number;
+  /** Lengths of this level's ships, longest first. */
+  sizes: number[];
+  /** Turns of this level still to play, with this one; 0: it goes on until the time is up. */
+  turnsLeft: number;
+  /** Who got the most points in the level before. */
+  champions: string[];
   turn: number;
   phase: SeaPhase;
   /** On the game clock: server time minus the room's `clockZero`. */
@@ -39,6 +56,9 @@ export type SeaView = {
   /** This turn's answer; null until it came. */
   right: boolean | null;
   shells: number;
+  radars: number;
+  bigShells: number;
+  scans: SeaScan[];
   /** The player's ships are placed for good. */
   ready: boolean;
   pet: string;
@@ -50,7 +70,7 @@ export type SeaView = {
 
 /** One sea as a board draws it: `ships` are the player's own, or the sunk ones of a rival. `no` counts the fleets. */
 export type SeaBoard = { side: number; no: number; shot: readonly number[]; ships: readonly (readonly number[])[] };
-export type Shot = { cell: number; hit: boolean };
+export type Shot = { cell: number; hit: boolean; chest: boolean };
 
 const COLUMNS = "ABCDEFGHIJKL";
 export const columnName = (col: number) => COLUMNS[col];
@@ -58,11 +78,14 @@ export const columnName = (col: number) => COLUMNS[col];
 /** "C5": column letter, then row from 1. */
 export const cellName = (cell: number, side: number) => `${COLUMNS[cell % side]}${Math.floor(cell / side) + 1}`;
 
+/** Squares of a sea where no ship can lie. */
+export const rocksOf = (shot: readonly number[]): number[] => shot.flatMap((mark, cell) => (mark === ROCK ? [cell] : []));
+
 export const mineBoard = ({ side, mine }: SeaView): SeaBoard => ({ side, ...mine });
 export const rivalBoard = (side: number, { no, shot, sunk }: SeaRival): SeaBoard => ({ side, no, shot, ships: sunk });
 
-/** Can this rival be shot at now? A fleet that is all sunk waits for the next turn. */
-export const isDown = (rival: SeaRival) => rival.sunk.length >= FLEET_SHIPS;
+/** Nothing is left to shoot at in this sea until the next turn. */
+export const isDown = (rival: SeaRival) => rival.down;
 
 /** Whose sea the player looks at: the one they chose, unless there is a shell in hand and nothing left to hit there. */
 export function targetOf(view: SeaView, chosen: string | null): SeaRival {
@@ -80,7 +103,7 @@ export function newShells(before: SeaView | null, now: SeaView): SeaShell[] {
 /** Shots that landed since `before`. A board seen for the first time, or a new fleet, has none: nothing is replayed. */
 export function newShots(before: SeaBoard | null, now: SeaBoard): Shot[] {
   if (!before || before.no !== now.no) return [];
-  return now.shot.flatMap((mark, cell) => (mark !== 0 && before.shot[cell] === 0 ? [{ cell, hit: mark === HIT }] : []));
+  return now.shot.flatMap((mark, cell) => (mark !== 0 && before.shot[cell] === 0 ? [{ cell, hit: mark === HIT, chest: mark === CHEST }] : []));
 }
 
 export const isSunk = (board: SeaBoard, ship: readonly number[]) => ship.every((cell) => board.shot[cell] === HIT);
@@ -118,12 +141,12 @@ export const secondsLeft = (deadline: number, clock: number) => Math.max(0, Math
 /** What this player's shells did, in words, for the line under the seas and for screen readers. */
 export function describeFired(shells: readonly SeaShell[], side: number, nameOf: (id: string) => string): string | null {
   if (shells.length === 0) return null;
-  const parts = shells.map(({ to, cell, hit, sunk }) => `${cellName(cell, side)} ${sunk ? "chìm tàu" : hit ? "trúng" : "trượt"}${nameOf(to) ? ` (${nameOf(to)})` : ""}`);
+  const parts = shells.map(({ to, cell, hit, sunk, chest }) => `${cellName(cell, side)} ${sunk ? "chìm tàu" : hit ? "trúng" : chest ? "trúng rương vàng" : "trượt"}${nameOf(to) ? ` (${nameOf(to)})` : ""}`);
   return `Bạn bắn: ${parts.join(", ")}.`;
 }
 
 /** What fell into this player's sea, and who fired it. */
 export function describeTaken(shells: readonly SeaShell[], side: number, nameOf: (id: string) => string): string | null {
   if (shells.length === 0) return null;
-  return shells.map(({ by, cell, hit, sunk }) => `${nameOf(by)} bắn bạn: ${cellName(cell, side)} ${sunk ? "chìm mất 1 tàu" : hit ? "trúng" : "trượt"}.`).join(" ");
+  return shells.map(({ by, cell, hit, sunk }) => `${by === LIGHTNING ? "Sét đánh biển của bạn" : `${nameOf(by)} bắn bạn`}: ${cellName(cell, side)} ${sunk ? "chìm mất 1 tàu" : hit ? "trúng" : "trượt"}.`).join(" ");
 }
