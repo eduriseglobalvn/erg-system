@@ -16,6 +16,12 @@ const CENTER_EGG = "translate(-4%, -10%)";
 const FEET = "50% 88%";
 // One model for every level: the young ones are drawn smaller, the last two levels glow.
 export const STAGE_SCALE = [0.7, 0.76, 0.82, 0.88, 0.94, 1];
+/** Pixels from the top of a PetFigure down to the top of the PET's head (pet-stage-3d stands the feet at 88% and fills 68% of the height; a legendary's halo counts as head). */
+export function petHeadTop(size: number, stage: number, species: string | null | undefined, hatched = true) {
+  if (!hatched) return Math.round(size * 0.15);
+  const fill = PET_SPECIES.find((s) => s.key === species)?.tier === "S" ? 0.62 : 0.68;
+  return Math.round(size * (0.88 - fill * STAGE_SCALE[Math.min(STAGE_COUNT, Math.max(1, stage)) - 1]));
+}
 const layer = { display: "block", width: "100%", height: "100%", objectFit: "contain" } as const;
 
 /** An egg by its art folder ("lua_A", "random"; null: the first egg), resting or cracking open. */

@@ -5,8 +5,9 @@ import Box from "@mui/material/Box";
 import { useRemainingSeconds } from "@/components/quiz/player-countdown";
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { eventMotion, HUNGRY_BELOW, isHiddenToday, MOTION_CLIP, petMood } from "@/features/elearning/student-pet/pet-model";
+import { PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
+import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
+import { eventMotion, HUNGRY_BELOW, isHiddenToday, MOTION_CLIP, petMood, petName } from "@/features/elearning/student-pet/pet-model";
 import type { PetAct } from "@/features/elearning/student-pet/pet-talk";
 import { LINE_MS, newTrack, nextReaction, type QuizLine, REACTION_CLIP, REACTION_EVENT, WATCH_GAP_MS, watchAct } from "@/features/elearning/student-pet/quiz-pet-reactions";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
@@ -99,30 +100,7 @@ export function QuizPet({ training, questionId, result, countdown }: Props) {
         ...(position ? { left: position.x, top: position.y } : { right: { xs: 12, md: 24 }, bottom: { xs: 96, md: 96 } }),
       }}
     >
-      {text ? (
-        <Box
-          role="status"
-          sx={{
-            ...tokens.type.small,
-            position: "absolute",
-            bottom: "100%",
-            right: 0,
-            mb: 1,
-            width: "max-content",
-            maxWidth: 220,
-            px: 1.5,
-            py: 1,
-            borderRadius: `${tokens.radius.card}px`,
-            bgcolor: "background.paper",
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: tokens.shadow.float,
-            color: "text.primary",
-          }}
-        >
-          {text}
-        </Box>
-      ) : null}
+      {text ? <PetBubble name={petName(data)} text={text} top={petHeadTop(size, data.stage, data.species)} align="right" tail={size / 2} /> : null}
       <Box
         sx={{
           "@keyframes quizPetBob": { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-3px)" } },
