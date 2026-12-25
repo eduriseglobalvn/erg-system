@@ -26,7 +26,7 @@ test("a running event, a coming one and the next reset each give a banner; an en
 test("egg events say exactly what changes", () => {
   const [legend, speed, species] = gameNotices({ paused: false, nextReset: null, events: [event("l", ...on, 2, { kind: "EGG_LEGEND" }), event("s", ...on, 2, { kind: "EGG_SPEED" }), event("p", ...on, 3, { kind: "EGG_SPECIES", species: "cuuvi" })] }, now);
   expect(legend).toMatchObject({ tone: "eggLegend", tag: "SỰ KIỆN TRỨNG · ĐANG DIỄN RA", fact: "Trứng ngẫu nhiên ra Huyền thoại: 2% → 4%", cta: "shop" });
-  expect(speed).toMatchObject({ tone: "eggSpeed", fact: "Mỗi câu đúng tính thành 2 câu cho trứng đang ấp", cta: "work" });
+  expect(speed).toMatchObject({ tone: "eggSpeed", fact: "Mỗi câu đúng làm trứng ấm thêm 2° thay vì 1°", cta: "work" });
   expect(species).toMatchObject({ tone: "eggSpecies", fact: "Cửu Vĩ Thiên Hồ dễ gặp hơn ×3 trong trứng mua dịp này", species: "cuuvi", cta: "shop" });
 });
 

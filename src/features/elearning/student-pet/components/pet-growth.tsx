@@ -43,7 +43,7 @@ export function QuizPetResult({ accountId, assignmentId, startedAt }: ResultProp
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), retry: false }).data;
   if (!pet || pet.paused) return null;
   const card = { border: 1, borderColor: tokens.color.border, borderRadius: `${tokens.radius.card}px`, p: 2 } as const;
-  if (!pet.hatched) return <Typography data-design="PetResult.egg" variant="body2" sx={card}>Trứng đang ấp: <b>{warmthText(pet)}</b>. Mỗi câu làm đúng làm trứng ấm thêm.</Typography>;
+  if (!pet.hatched) return <Typography data-design="PetResult.egg" variant="body2" sx={card}>Trứng đang ấp: <b>{warmthText(pet)}</b>. Mỗi câu làm đúng làm trứng ấm thêm 1°.</Typography>;
   if (!pet.species) return null;
   const event = assignmentId ? pet.recent.find((e) => e.kind === "SUBMIT" && e.assignmentId === assignmentId && Date.parse(e.at) >= Date.parse(startedAt)) : undefined;
   return (

@@ -57,7 +57,7 @@ export const DUE: Line[] = [
   ...say("cheer", "Làm xong bài hôm nay là {you} thảnh thơi cả tối luôn!"),
 ];
 /** A bought egg has all its correct answers and waits to be opened. */
-export const EGG_READY: Line[] = [...say("point", "{Hey}, có trứng đủ câu rồi kìa! Vào Cửa hàng, kệ Trứng để mở nhé."), ...say("cheer", "Trứng sắp nở rồi {you} ơi, mình hồi hộp quá! Mở trứng đi!")];
+export const EGG_READY: Line[] = [...say("point", "{Hey}, có trứng đủ ấm rồi kìa! Vào Cửa hàng, kệ Trứng để mở nhé."), ...say("cheer", "Trứng sắp nở rồi {you} ơi, mình hồi hộp quá! Mở trứng đi!")];
 /** {n} assignments are due today, two or more. */
 export const DUE_MANY: Line[] = [...say("point", "{Hey}, hôm nay có {n} bài đến hạn. Mình làm từng bài một nhé!"), ...say("encourage", "{n} bài lận đó {you}, bắt đầu từ bài dễ nhất nha.")];
 

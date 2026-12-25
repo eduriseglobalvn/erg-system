@@ -111,8 +111,8 @@ export function petLine(mood: PetMood): string {
   }
 }
 
-/** An egg warms up with correct answers: "12/30 câu đúng". */
-export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${pet.warmth}/${pet.hatchWarmth} câu đúng`;
+/** An egg warms up one degree a correct answer: "12°/60°". */
+export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${pet.warmth}°/${pet.hatchWarmth}°`;
 
 const ELEMENT_LABELS: Record<string, string> = { gio: "Gió", dat: "Đất", lua: "Lửa", nuoc: "Nước", sam: "Sấm", anhsang: "Ánh sáng" };
 export const elementLabel = (element: string) => ELEMENT_LABELS[element] ?? element;
@@ -122,7 +122,7 @@ export const eggTier = (rarity: string): PetTier => (rarity in TIER_LABELS ? (ra
 export const eggArt = (pet: Pick<StudentPet, "eggElement" | "eggRarity">) => (pet.eggElement && pet.eggRarity ? `${pet.eggElement}_${pet.eggRarity}` : null);
 
 /** PetEngine: correct answers to hatch by rarity, and the random egg's odds in percent (public). */
-export const EGG_NEED: Record<PetTier, number> = { C: 30, B: 45, A: 60, S: 100 };
+export const EGG_NEED: Record<PetTier, number> = { C: 60, B: 90, A: 120, S: 200 };
 export const EGG_ODDS: Record<PetTier, number> = { C: 60, B: 28, A: 10, S: 2 };
 /** PetEngine.odds: an EGG_LEGEND event multiplies the Legendary share and takes the extra from Common. */
 export const eggOdds = (legend = 1): Record<PetTier, number> => {

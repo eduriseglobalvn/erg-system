@@ -12,7 +12,7 @@ type Props = { open: boolean; pet: StudentPet; saving: boolean; onClose: () => v
 
 function hatchSummary(pet: StudentPet): string {
   const stats = pet.hatchStats;
-  if (!stats) return `Bạn đã làm đúng đủ ${pet.hatchWarmth} câu.`;
+  if (!stats) return `Trứng của bạn đã ấm đủ ${pet.hatchWarmth}°.`;
   const average = stats.averageScore == null ? "" : `, điểm trung bình ${stats.averageScore.toLocaleString("vi-VN")}`;
   const early = stats.early > 0 ? `, ${stats.early} bài nộp sớm` : "";
   return `Bạn đã nộp đúng hạn ${stats.onTime} bài${average}${early}.`;
