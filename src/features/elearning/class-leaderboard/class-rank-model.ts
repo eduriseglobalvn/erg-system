@@ -1,7 +1,7 @@
 import { compareStudentNames } from "@/domain/school/student-name-order";
-import { RANK_NAMES, TIER_KEYS, tierLabel } from "@/domain/student-tier/tiers";
+import { TIER_KEYS, tierLabel } from "@/domain/student-tier/tiers";
 import type { ClassRankStudent } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
-import { asTier, emblemOf, reasonLabel } from "@/features/elearning/student-tier/tier-format";
+import { asTier, emblemOf, rankNameOf, reasonLabel } from "@/features/elearning/student-tier/tier-format";
 import type { CrestKey as RankEmblemTier } from "@/themes/erg-tier-crest-tokens";
 
 /** Negative parts of a calculation that still ends at 0 or more: the retry share of a hand-in before 22/12/2026 (REDO) and the self-practice day limit. */
@@ -38,12 +38,11 @@ export function classRankRows(students: readonly ClassRankStudent[], streaks: Re
   return [...students]
     .sort((a, b) => ladder(b) - ladder(a) || b.lp - a.lp || compareStudentNames(a.name, b.name))
     .map((student, index) => {
-      const tier = asTier(student.tierKey);
       return {
         ...student,
         place: index + 1,
         emblem: emblemOf(student.tierKey, student.challenger, student.grandmaster),
-        rankName: student.challenger ? RANK_NAMES.td : student.grandmaster ? RANK_NAMES.dct : tier ? tierLabel(tier, student.division) : "Chưa xếp bậc",
+        rankName: rankNameOf(student) ?? "Chưa xếp bậc",
         streakDays: streaks.get(student.studentId) ?? 0,
         submitted: student.weekReasons.some((reason) => reason.reason === "ON_TIME" || reason.reason === "LATE"),
         promoted: student.weekMove?.kind === "PROMOTED",

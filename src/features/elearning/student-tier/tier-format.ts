@@ -1,5 +1,5 @@
 import { formatDateVi } from "@/domain/formatters/format-date";
-import { TIER_KEYS, divisionXp, tierLabel, type RankKey, type TierKey } from "@/domain/student-tier/tiers";
+import { RANK_NAMES, TIER_KEYS, divisionXp, formatViNumber, tierLabel, type RankKey, type TierKey } from "@/domain/student-tier/tiers";
 
 /** Server tier key -> TierKey; null for anything unknown. */
 export function asTier(key: string | null | undefined): TierKey | null {
@@ -11,6 +11,21 @@ export function emblemOf(key: string | null | undefined, challenger = false, gra
   const tier = asTier(key);
   if (!tier) return null;
   return challenger ? "td" : grandmaster ? "dct" : tier;
+}
+
+type Ranked = { tierKey?: string | null; division?: number | null; challenger?: boolean; grandmaster?: boolean };
+
+/** "Bạc 3", "Cao thủ", "Thách đấu"; null without a tier. */
+export function rankNameOf({ tierKey, division, challenger, grandmaster }: Ranked): string | null {
+  const tier = asTier(tierKey);
+  if (!tier) return null;
+  return challenger ? RANK_NAMES.td : grandmaster ? RANK_NAMES.dct : tierLabel(tier, division);
+}
+
+/** "Bạc 3 · 47 XP" of a board entry; a student without a visible tier keeps the season's XP. */
+export function entryRankText(entry: Ranked & { lp?: number | null; xp: number }): string {
+  const name = rankNameOf(entry);
+  return name ? `${name} · ${formatViNumber(entry.lp ?? 0)} XP` : `${formatViNumber(entry.xp)} XP`;
 }
 
 /** School year of the frames earned now: the year of the frame for the student's current tier. */
