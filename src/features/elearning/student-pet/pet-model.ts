@@ -111,8 +111,8 @@ export function petLine(mood: PetMood): string {
   }
 }
 
-/** An egg warms up with correct answers: "12/30 câu đúng". */
-export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${pet.warmth}/${pet.hatchWarmth} câu đúng`;
+/** An egg warms up one degree a piece of work and one a streak day: "12°/30°". */
+export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${pet.warmth}°/${pet.hatchWarmth}°`;
 
 const ELEMENT_LABELS: Record<string, string> = { gio: "Gió", dat: "Đất", lua: "Lửa", nuoc: "Nước", sam: "Sấm", anhsang: "Ánh sáng" };
 export const elementLabel = (element: string) => ELEMENT_LABELS[element] ?? element;

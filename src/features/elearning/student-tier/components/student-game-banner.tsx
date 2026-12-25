@@ -31,7 +31,7 @@ const times = (n: number) => `×${n.toLocaleString("vi-VN")}`;
 function eventParts(event: GameEvent): Pick<GameNotice, "badge" | "fact" | "cta" | "species"> & { tone: GameNoticeTone | null; kind: string } {
   const m = event.multiplier;
   if (event.kind === "EGG_LEGEND") return { tone: "eggLegend", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "HIẾM"], fact: `Trứng ngẫu nhiên ra Huyền thoại: ${LEGEND_PCT}% → ${(LEGEND_PCT * m).toLocaleString("vi-VN")}%`, cta: "shop" };
-  if (event.kind === "EGG_SPEED") return { tone: "eggSpeed", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "ẤP"], fact: `Mỗi câu đúng tính thành ${m.toLocaleString("vi-VN")} câu cho trứng đang ấp`, cta: "work" };
+  if (event.kind === "EGG_SPEED") return { tone: "eggSpeed", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "ẤP"], fact: `Mỗi bài làm trứng ấm thêm ${Math.round(m)}° thay vì 1°`, cta: "work" };
   if (event.kind === "EGG_SPECIES") return { tone: "eggSpecies", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "LOÀI"], fact: `${speciesName(event.species)} dễ gặp hơn ${times(m)} trong trứng mua dịp này`, cta: "shop", species: event.species ?? undefined };
   // An XP event of ×1 only announces something.
   return { tone: null, kind: "SỰ KIỆN", badge: m > 1 ? [times(m), "XP"] : ["TIN", "MỚI"], fact: m > 1 ? `XP rank ${times(m)} cho bài nộp trong sự kiện` : undefined, cta: "work" };
