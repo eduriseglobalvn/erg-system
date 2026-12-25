@@ -6,10 +6,10 @@ import { prefersReducedMotion } from "@/lib/platform";
 export const canMove = () => !prefersReducedMotion() && typeof Element.prototype.animate === "function";
 
 export const loadDecoded = (src: string) =>
-  new Promise<void>((done, fail) => {
+  new Promise<HTMLImageElement>((done, fail) => {
     const image = new Image();
     // Safari can refuse decode() for a picture it has loaded fine.
-    image.onload = () => void Promise.resolve(image.decode?.()).then(done, () => done());
+    image.onload = () => void Promise.resolve(image.decode?.()).then(() => done(image), () => done(image));
     image.onerror = fail;
     image.src = src;
   });

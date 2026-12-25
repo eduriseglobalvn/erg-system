@@ -1,0 +1,97 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { EveScene } from "./eve-scene";
+
+const painter = vi.hoisted(() => ({ render: vi.fn(), resize: vi.fn(), setArt: vi.fn(), slowDown: vi.fn(), dispose: vi.fn(), show: () => ({}), stage: () => ({ w: 1366, h: 768, phone: false, sky: 400, numSize: 224, countTop: 60, numMid: 200 }) }));
+const sound = vi.hoisted(() => vi.fn(() => ({ between: vi.fn(), close: vi.fn() })));
+const loadArt = vi.hoisted(() => vi.fn());
+vi.mock("./paint", () => ({ createPainter: () => painter }));
+vi.mock("./sound", () => ({ createSound: sound }));
+vi.mock("./art", () => ({ loadEveArt: loadArt }));
+
+const ZERO = Date.UTC(2026, 11, 31, 17);
+const eve = { id: "2027-01-01", at: ZERO, until: ZERO + 1, words: ["2027"], title: "Chúc mừng năm mới 2027" };
+let clock = ZERO - 10_000;
+const open = (onDone = vi.fn()) => render(<EveScene eve={eve} now={() => clock} onDone={onDone} zero={ZERO} />);
+const step = (ms: number) =>
+  act(async () => {
+    clock += ms;
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+
+beforeEach(() => {
+  clock = ZERO - 10_000;
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  loadArt.mockResolvedValue({});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+it("is a dialog that counts down, then greets", async () => {
+  open();
+  expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
+  expect(document.querySelector("[data-eve-scene] .eve-count b")?.textContent).toBe("10");
+  await step(3000);
+  expect(document.querySelector(".eve-count b")?.textContent).toBe("7");
+  expect(screen.queryByRole("button", { name: "Tiếp tục" })).toBeNull();
+  await step(30_000);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Tiếp tục" }));
+});
+
+it("closes on Escape only once and gives the focus back", () => {
+  const field = document.body.appendChild(document.createElement("input"));
+  field.focus();
+  const onDone = vi.fn();
+  const view = open(onDone);
+  expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(onDone).toHaveBeenCalledOnce();
+  view.unmount();
+  expect(document.activeElement).toBe(field);
+  expect(painter.dispose).toHaveBeenCalled();
+  field.remove();
+});
+
+it("keeps Tab inside", () => {
+  open();
+  const dialog = screen.getByRole("dialog");
+  for (let i = 0; i < 4; i++) {
+    fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: i > 2 });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(dialog);
+  }
+});
+
+it("makes no sound until asked", async () => {
+  open();
+  await step(2000);
+  expect(sound).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Bật tiếng" }));
+  expect(sound).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: "Tắt tiếng" })).toBeTruthy();
+});
+
+it("runs no drawing loop under reduced motion", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  const frames = vi.spyOn(window, "requestAnimationFrame");
+  open();
+  await step(15_000);
+  expect(frames).not.toHaveBeenCalled();
+  // one picture per counted second and the final still
+  expect(painter.render.mock.calls.length).toBeLessThanOrEqual(13);
+  expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeTruthy();
+  vi.unstubAllGlobals();
+});
+
+it("still runs when the art cannot be fetched", async () => {
+  loadArt.mockRejectedValue(new Error("offline"));
+  open();
+  await step(1000);
+  expect(painter.setArt).not.toHaveBeenCalled();
+  expect(painter.render).toHaveBeenCalled();
+});
