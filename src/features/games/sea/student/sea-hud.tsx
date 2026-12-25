@@ -6,6 +6,7 @@ import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { formatClock } from "@/features/games/hack/ui/hack-ui";
 import { remainingMs, type RoomViewState } from "@/features/games/room-state";
 import { FLEET_SHIPS, mineBoard, secondsLeft, shipsAfloat, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { PetBubble } from "@/features/games/sea/student/pet-talk";
 import { PetFace } from "@/features/games/sea/student/sea-pets";
 import { SeaRivals } from "@/features/games/sea/student/sea-rivals";
 import { SEA_NAME } from "@/features/games/sea/ui/sea-copy";
@@ -54,9 +55,9 @@ function Shells({ count }: { count: number }) {
   );
 }
 
-type SeaHudProps = { state: RoomViewState; view: SeaView; target: SeaRival; flat: boolean; /** One line about what just landed. */ note: string | null; onChoose: (id: string) => void };
+type SeaHudProps = { state: RoomViewState; view: SeaView; target: SeaRival; flat: boolean; /** One line about what just landed. */ note: string | null; talk: { mine: string | null; rival: { id: string; words: string } | null }; onChoose: (id: string) => void };
 
-export function SeaHud({ state, view, target, flat, note, onChoose }: SeaHudProps) {
+export function SeaHud({ state, view, target, flat, note, talk, onChoose }: SeaHudProps) {
   const afloat = shipsAfloat(mineBoard(view));
   const armed = view.phase === "FIRE" && view.shells > 0;
   const many = view.rivals.length > 1;
@@ -79,7 +80,8 @@ export function SeaHud({ state, view, target, flat, note, onChoose }: SeaHudProp
 
       {view.phase !== "PLACE" && (
         <Box sx={{ position: "absolute", left: 16, right: 16, bottom: 14, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 1.5 }}>
-          <Box component="section" aria-label="Đội tàu của bạn" sx={{ ...gamePanelSx, flex: "none", display: "flex", alignItems: "center", gap: 1, p: 1, pr: 1.75 }}>
+          <Box component="section" aria-label="Đội tàu của bạn" sx={{ ...gamePanelSx, position: "relative", flex: "none", display: "flex", alignItems: "center", gap: 1, p: 1, pr: 1.75 }}>
+            {talk.mine && <PetBubble words={talk.mine} />}
             <PetFace look={view.pet} size={54} />
             <Box>
               <Typography variant="body2" component="p">Tàu còn nổi <b>{afloat}/{FLEET_SHIPS}</b></Typography>
@@ -96,7 +98,7 @@ export function SeaHud({ state, view, target, flat, note, onChoose }: SeaHudProp
             {/* Read out by screen readers each time shells land. */}
             <Typography role="status" aria-live="polite" variant={many ? "body2" : "subtitle1"} component="p" sx={{ ...gamePanelSx, px: 2, py: 0.5, textAlign: "center", visibility: note ? "visible" : "hidden" }}>{note ?? "…"}</Typography>
           </Box>
-          <SeaRivals view={view} target={target} onChoose={onChoose} />
+          <SeaRivals view={view} target={target} talk={talk.rival} onChoose={onChoose} />
         </Box>
       )}
     </>

@@ -6,6 +6,7 @@ import Typography from "@mui/material/Typography";
 
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { FLEET_SHIPS, HIT, isDown, type SeaRival, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { PetBubble } from "@/features/games/sea/student/pet-talk";
 import { PetFace } from "@/features/games/sea/student/sea-pets";
 
 const GOLD = "hsl(46, 100%, 62%)";
@@ -20,7 +21,7 @@ function MiniSea({ side, rival }: { side: number; rival: SeaRival }) {
   );
 }
 
-export function SeaRivals({ view, target, onChoose }: { view: SeaView; target: SeaRival; onChoose: (id: string) => void }) {
+export function SeaRivals({ view, target, talk, onChoose }: { view: SeaView; target: SeaRival; /** What the PET of one of them says now. */ talk: { id: string; words: string } | null; onChoose: (id: string) => void }) {
   const many = view.rivals.length > 1;
   return (
     <Box role="group" aria-label={many ? "Chọn đối thủ để bắn" : "Đối thủ của bạn"} sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
@@ -28,24 +29,26 @@ export function SeaRivals({ view, target, onChoose }: { view: SeaView; target: S
         const [on, down] = [rival.id === target.id, isDown(rival)];
         const name = rival.name || "Máy";
         return (
-          <ButtonBase
-            key={rival.id}
-            disabled={!many}
-            aria-pressed={many ? on : undefined}
-            aria-label={`${name}: ${rival.score} điểm, đã chìm ${rival.sunk.length} trên ${FLEET_SHIPS} tàu${rival.online ? "" : ", đang vắng"}`}
-            onClick={() => onChoose(rival.id)}
-            sx={{ ...gamePanelSx, p: 1, gap: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left", opacity: rival.online ? 1 : 0.6, ...(on && many && { borderColor: GOLD, boxShadow: `0 0 0 2px ${GOLD}, 0 8px 18px rgba(10,16,40,.4)` }), "&.Mui-focusVisible": { outline: "3px solid white" } }}
-          >
-            {many ? <MiniSea side={view.side} rival={rival} /> : <PetFace look={rival.pet} size={54} />}
-            <Box sx={{ minWidth: 0, width: many ? 86 : 130 }}>
-              <Typography variant="subtitle2" component="p" noWrap>{many && `${index + 1}. `}{name}</Typography>
-              <Typography variant="caption" component="p" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>{rival.score} điểm{rival.online ? "" : " · vắng"}</Typography>
-              <Box aria-hidden sx={{ display: "flex" }}>
-                {Array.from({ length: FLEET_SHIPS }, (_, no) => <DirectionsBoatIcon key={no} fontSize="small" sx={{ opacity: no < FLEET_SHIPS - rival.sunk.length ? 1 : 0.22 }} />)}
+          <Box key={rival.id} sx={{ position: "relative", minWidth: 0, display: "flex" }}>
+            {talk?.id === rival.id && <PetBubble words={talk.words} end />}
+            <ButtonBase
+              disabled={!many}
+              aria-pressed={many ? on : undefined}
+              aria-label={`${name}: ${rival.score} điểm, đã chìm ${rival.sunk.length} trên ${FLEET_SHIPS} tàu${rival.online ? "" : ", đang vắng"}`}
+              onClick={() => onChoose(rival.id)}
+              sx={{ ...gamePanelSx, p: 1, gap: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left", opacity: rival.online ? 1 : 0.6, ...(on && many && { borderColor: GOLD, boxShadow: `0 0 0 2px ${GOLD}, 0 8px 18px rgba(10,16,40,.4)` }), "&.Mui-focusVisible": { outline: "3px solid white" } }}
+            >
+              {many ? <MiniSea side={view.side} rival={rival} /> : <PetFace look={rival.pet} size={54} />}
+              <Box sx={{ minWidth: 0, width: many ? 86 : 130 }}>
+                <Typography variant="subtitle2" component="p" noWrap>{many && `${index + 1}. `}{name}</Typography>
+                <Typography variant="caption" component="p" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>{rival.score} điểm{rival.online ? "" : " · vắng"}</Typography>
+                <Box aria-hidden sx={{ display: "flex" }}>
+                  {Array.from({ length: FLEET_SHIPS }, (_, no) => <DirectionsBoatIcon key={no} fontSize="small" sx={{ opacity: no < FLEET_SHIPS - rival.sunk.length ? 1 : 0.22 }} />)}
+                </Box>
+                {down && <Typography variant="caption" component="p" noWrap>Hết tàu, lượt sau có đội mới</Typography>}
               </Box>
-              {down && <Typography variant="caption" component="p" noWrap>Hết tàu, lượt sau có đội mới</Typography>}
-            </Box>
-          </ButtonBase>
+            </ButtonBase>
+          </Box>
         );
       })}
     </Box>

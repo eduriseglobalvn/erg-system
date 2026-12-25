@@ -10,6 +10,8 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { SHIP_NAMES, SHIPS } from "@/features/games/sea/engine/sea-fleet";
 import { cellName, type SeaView } from "@/features/games/sea/engine/sea-view";
+import { PetBubble } from "@/features/games/sea/student/pet-talk";
+import { PetFace } from "@/features/games/sea/student/sea-pets";
 import type { Placing } from "@/features/games/sea/student/sea-placing";
 import { ShipPicture } from "@/features/games/sea/student/ship-picture";
 import { glassButtonSx } from "@/features/games/teacher/host/host-styles";
@@ -33,9 +35,9 @@ function Crew({ view }: { view: SeaView }) {
   );
 }
 
-type SeaDockProps = { view: SeaView; placing: Placing; pictures: readonly string[] };
+type SeaDockProps = { view: SeaView; /** What the player's PET says now. */ talk: string | null; placing: Placing; pictures: readonly string[] };
 
-export function SeaDock({ view, placing, pictures }: SeaDockProps) {
+export function SeaDock({ view, talk, placing, pictures }: SeaDockProps) {
   const { layout, held, ghost, note, all } = placing;
   const spot = ghost ? `${cellName(ghost.cells[0], view.side)}${ghost.ok ? "" : ", không đặt được"}` : null;
   const word = view.ready
@@ -45,6 +47,10 @@ export function SeaDock({ view, placing, pictures }: SeaDockProps) {
   return (
     <>
       <Crew view={view} />
+      <Box aria-hidden sx={{ position: "absolute", left: 24, bottom: 190, pointerEvents: "none" }}>
+        {talk && <PetBubble words={talk} />}
+        <PetFace look={view.pet} size={104} />
+      </Box>
       <Box component="section" aria-label="Bến tàu" sx={{ ...gamePanelSx, position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)", px: 2, pt: 1, pb: 1.25, width: "min(1080px, calc(100vw - 32px))", display: "flex", flexDirection: "column", gap: 0.75 }}>
         <Typography role="status" variant="body2" component="p" sx={{ textAlign: "center", minHeight: "1.5em" }}>{word}</Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>

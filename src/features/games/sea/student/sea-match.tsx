@@ -9,6 +9,7 @@ import { SIDE, describeFired, describeTaken, firstFree, mineBoard, moveAim, newS
 import { SeaDock } from "@/features/games/sea/student/sea-dock";
 import { SeaFlat, flatCellAt } from "@/features/games/sea/student/sea-flat";
 import { PhaseSeconds, SeaHud } from "@/features/games/sea/student/sea-hud";
+import { usePetTalk } from "@/features/games/sea/student/pet-talk";
 import { SeaPets, petVisits, queued, type PetVisit } from "@/features/games/sea/student/sea-pets";
 import { usePlacing } from "@/features/games/sea/student/sea-placing";
 import { SeaNotice } from "@/features/games/sea/student/sea-screens";
@@ -88,6 +89,7 @@ export function SeaMatch({ state, send }: SeaMatchProps) {
   const aim = armed && target ? (picked ?? firstFree(target.shot, side)) : null;
   const card = rounds.card && (view?.phase === "ASK" || rounds.card.outcome) ? rounds.card : null;
   const covered = card !== null || !live;
+  const talk = usePetTalk(view, covered);
   const { ships, ghost } = placing;
   const scene = useMemo<SeaScene | null>(() => {
     if (!view || !target) return null;
@@ -196,8 +198,8 @@ export function SeaMatch({ state, send }: SeaMatchProps) {
         {/* Always there, so the 3D stage has its place before the first view arrives. */}
         {flat ? scene && <SeaFlat scene={scene} onAim={setPicked} onPick={fire} /> : <Box ref={stageRef} sx={{ position: "absolute", inset: 0, typography: "subtitle1" }} />}
       </Box>
-      {view && target ? <SeaHud state={state} view={view} target={target} flat={flat} note={[notes.fired, notes.taken].filter(Boolean).join(" ") || null} onChoose={choose} /> : <SeaNotice backdrop title="Đang ra khơi…" text="Chờ một chút, biển sắp hiện ra." />}
-      {view && placingNow && <SeaDock view={view} placing={placing} pictures={flat ? [] : pictures} />}
+      {view && target ? <SeaHud state={state} view={view} target={target} flat={flat} note={[notes.fired, notes.taken].filter(Boolean).join(" ") || null} talk={talk} onChoose={choose} /> : <SeaNotice backdrop title="Đang ra khơi…" text="Chờ một chút, biển sắp hiện ra." />}
+      {view && placingNow && <SeaDock view={view} talk={talk.mine} placing={placing} pictures={flat ? [] : pictures} />}
       {!card && <SeaPets visits={visits} onDone={petGone} />}
       {view && card && (
         <>

@@ -4,6 +4,7 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
 import { readPetLook } from "@/features/games/climb/engine/climb-pet";
+import { visitWords } from "@/features/games/sea/engine/sea-talk";
 import type { SeaShell, SeaView } from "@/features/games/sea/engine/sea-view";
 
 const FRAME = 160;
@@ -17,7 +18,7 @@ const STILL_MS = 1600;
 /** More than this waiting is old news. */
 const QUEUE = 3;
 
-export type PetVisit = { key: string; look: string; /** Whose PET it is; null: the player's own. */ owner: string | null; /** Percent of the screen's width: its owner's sea, and the sea it teases at. */ from: number; to: number };
+export type PetVisit = { key: string; look: string; /** Whose PET it is; null: the player's own. */ owner: string | null; /** Percent of the screen's width: its owner's sea, and the sea it teases at. */ from: number; to: number; words: { cheer: string; tease: string } };
 const MINE = 24;
 const TARGET = 76;
 /** Somebody whose sea is not on the screen: from their card at the right edge. */
@@ -27,12 +28,13 @@ const CARD = 91;
 export function petVisits(shells: readonly SeaShell[], view: SeaView, targetId: string): PetVisit[] {
   const rivals = new Map(view.rivals.map((rival) => [rival.id, rival]));
   const visits = new Map<string, PetVisit>();
-  for (const { by, to, hit, cell } of shells) {
+  for (const shell of shells) {
+    const { by, to, hit, cell } = shell;
     const [shooter, victim] = [rivals.get(by), rivals.get(to)];
     // Between two others: nothing to do with this player.
     if (!hit || (shooter && victim)) continue;
     const at = (id: string) => (id === targetId ? TARGET : CARD);
-    visits.set(`${by}>${to}`, { key: `${view.turn}:${by}:${to}:${cell}`, look: shooter ? shooter.pet : view.pet, owner: shooter ? shooter.name : null, from: shooter ? at(by) : MINE, to: victim ? at(to) : MINE });
+    visits.set(`${by}>${to}`, { key: `${view.turn}:${by}:${to}:${cell}`, look: shooter ? shooter.pet : view.pet, owner: shooter ? shooter.name : null, from: shooter ? at(by) : MINE, to: victim ? at(to) : MINE, words: visitWords(shell, view.turn, shooter ? shooter.name : null) });
   }
   return [...visits.values()];
 }
@@ -65,7 +67,7 @@ function Visit({ visit, onDone }: { visit: PetVisit; onDone: () => void }) {
   const [sheet, setSheet] = useState("");
   const [step, setStep] = useState<"wait" | keyof typeof STEPS>("wait");
   const [still] = useState(calm);
-  const { look, from, to, owner } = visit;
+  const { look, from, to } = visit;
 
   useEffect(() => {
     let gone = false;
@@ -84,7 +86,7 @@ function Visit({ visit, onDone }: { visit: PetVisit; onDone: () => void }) {
 
   if (step === "wait") return null;
   const there = step !== "cheer";
-  const words = step === "cheer" ? (owner ? `${owner} bắn trúng!` : "Trúng rồi, giỏi quá!") : step === "dance" ? "Lêu lêu! 😝" : null;
+  const words = step === "cheer" ? visit.words.cheer : step === "dance" ? visit.words.tease : null;
   return (
     // Aside of the middle of the sea, so the squares stay in sight; the shooter goes on clicking through it.
     <Box aria-hidden sx={{ position: "absolute", left: `${there ? to : from}%`, bottom: 98, width: FRAME, height: FRAME, ml: `${-FRAME / 2}px`, pointerEvents: "none", transition: step === "run" ? `left ${STEPS.run}ms linear` : "none" }}>
