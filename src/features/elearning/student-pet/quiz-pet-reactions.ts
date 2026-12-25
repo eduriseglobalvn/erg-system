@@ -20,22 +20,28 @@ export const REACTION_CLIP: Partial<Record<QuizReaction, PetClip>> = { 3: "comfo
 const WATCHING: PetAct[] = [
   { clip: "think" }, { clip: "yes" }, { clip: "think" },
   { clip: "talk", text: "Mình ngồi đây xem bạn làm bài nhé." },
+  { clip: "talk", text: "Mình im lặng cho bạn tập trung nha." },
   { clip: "encourage", text: "Cố lên, bạn làm được mà!" },
+  { clip: "encourage", text: "Từng câu một thôi, không cần vội." },
   { clip: "point", text: "Đọc kỹ đề rồi hãy chọn nha." },
+  { clip: "point", text: "Nhớ xem còn bao nhiêu thời gian nha." },
+  { clip: "think", text: "Câu nào chưa chắc thì để lại, lát xem sau." },
   { clip: "comfort", text: "Bình tĩnh nhé, mình ở đây." },
+  { clip: "comfort", text: "Thở đều nào, bạn làm được." },
 ];
 export const WATCH_GAP_MS: [number, number] = [14_000, 26_000];
 export const watchAct = (random: () => number = Math.random): PetAct => WATCHING[Math.min(WATCHING.length - 1, Math.floor(random() * WATCHING.length))];
 
-const LINES: Record<QuizReaction, string> = {
-  1: "Đúng rồi!",
-  2: "câu liền, giỏi quá!",
-  3: "Không sao, xem lời giải rồi thử câu sau nhé.",
-  4: "Chậm lại một chút, đọc kỹ đề nhé.",
-  5: "Nhanh ghê! Nhớ đọc kỹ đề nhé.",
-  6: "Cứ từ từ, mình chờ. Khó quá thì để lại làm sau.",
-  7: "Mình đói rồi. Nộp bài xong cho mình ăn nhé.",
-  8: "Còn 2 phút, xem lại câu chưa làm nhé.",
+/** Each reaction has a few wordings, said in turn so the PET does not sound like a recording. */
+const LINES: Record<QuizReaction, string[]> = {
+  1: ["Đúng rồi!", "Chính xác!", "Giỏi quá!", "Chuẩn luôn!", "Tuyệt vời!"],
+  2: ["câu liền, giỏi quá!", "câu liền rồi, tiếp tục nào!", "câu đúng liên tiếp, đỉnh ghê!"],
+  3: ["Không sao, xem lời giải rồi thử câu sau nhé.", "Sai một câu thôi mà, câu sau mình làm lại nha.", "Tiếc ghê! Xem lại lời giải là nhớ liền.", "Không sao đâu, sai để nhớ lâu hơn."],
+  4: ["Chậm lại một chút, đọc kỹ đề nhé.", "Hít một hơi rồi đọc lại đề thật chậm nha."],
+  5: ["Nhanh ghê! Nhớ đọc kỹ đề nhé.", "Nhanh như chớp! Nhưng vẫn phải đọc kỹ đề nha."],
+  6: ["Cứ từ từ, mình chờ. Khó quá thì để lại làm sau.", "Câu này khó hả? Làm câu khác trước rồi quay lại cũng được."],
+  7: ["Mình đói rồi. Nộp bài xong cho mình ăn nhé."],
+  8: ["Còn 2 phút, xem lại câu chưa làm nhé."],
 };
 
 export type QuizPetTrack = {
@@ -47,9 +53,11 @@ export type QuizPetTrack = {
   spoken: Set<string>;
   hurried: boolean;
   hungerSaid: boolean;
+  /** How many times each reaction has been said, to take its wordings in turn. */
+  said: Partial<Record<QuizReaction, number>>;
 };
 
-export const newTrack = (): QuizPetTrack => ({ questionId: null, since: 0, correctRun: 0, wrongRun: 0, judged: new Set(), spoken: new Set(), hurried: false, hungerSaid: false });
+export const newTrack = (): QuizPetTrack => ({ questionId: null, since: 0, correctRun: 0, wrongRun: 0, judged: new Set(), spoken: new Set(), hurried: false, hungerSaid: false, said: {} });
 
 export type QuizPetInput = {
   questionId: string;
@@ -66,10 +74,12 @@ export function nextReaction(t: QuizPetTrack, i: QuizPetInput): QuizLine | null 
     t.questionId = i.questionId;
     t.since = i.now;
   }
-  const say = (kind: QuizReaction, text = LINES[kind]): QuizLine | null => {
+  const say = (kind: QuizReaction, before = ""): QuizLine | null => {
     if (t.spoken.has(i.questionId)) return null;
     t.spoken.add(i.questionId);
-    return { kind, text };
+    const turn = t.said[kind] ?? 0;
+    t.said[kind] = turn + 1;
+    return { kind, text: before + LINES[kind][turn % LINES[kind].length] };
   };
   const r = i.result;
   if (r && r.questionId === i.questionId && !t.judged.has(r.questionId) && !r.pendingReview) {
@@ -77,7 +87,7 @@ export function nextReaction(t: QuizPetTrack, i: QuizPetInput): QuizLine | null 
     if (r.correct) {
       t.correctRun += 1;
       t.wrongRun = 0;
-      if ([3, 5, 10].includes(t.correctRun)) return say(2, `${t.correctRun} ${LINES[2]}`);
+      if ([3, 5, 10].includes(t.correctRun)) return say(2, `${t.correctRun} `);
       return say((i.now - t.since) / 1000 < EXPECTED_SECONDS / 2 ? 5 : 1);
     }
     t.wrongRun += 1;
