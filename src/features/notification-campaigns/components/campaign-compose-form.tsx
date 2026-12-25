@@ -71,7 +71,7 @@ export function CampaignComposeForm({ campaignId, initial, portalKind }: Props) 
   // A disabled primary always says why.
   const blockedReason = pending
     ? null
-    : (errors.audience ?? errors.scheduledAt ?? (errors.title || errors.body ? "Nhập tiêu đề và nội dung (tối đa 2.000 ký tự)" : null)
+    : (errors.audience ?? errors.scheduledAt ?? errors.expiresAt ?? (errors.title || errors.body ? "Nhập tiêu đề và nội dung (tối đa 2.000 ký tự)" : null)
       ?? (estimate.error ? "Sửa người nhận theo lỗi ở phần Gửi đến" : !canSend ? (estimate.isFetching ? "Đang ước tính số người nhận…" : "Không có ai trong phạm vi đã chọn") : null));
 
   const set = (patch: Partial<CampaignFormValues>) => {
@@ -137,7 +137,7 @@ export function CampaignComposeForm({ campaignId, initial, portalKind }: Props) 
           onChange={set}
           values={values}
         />
-        <CampaignChannelFields onChange={set} pushEnabled={values.pushEnabled} requireReadAck={values.requireReadAck} />
+        <CampaignChannelFields expiresAt={values.expiresAt} expiresAtError={attempted ? errors.expiresAt : undefined} onChange={set} pushEnabled={values.pushEnabled} requireReadAck={values.requireReadAck} showBanner={values.showBanner} />
         <CampaignScheduleField
           error={errors.scheduledAt}
           mode={values.sendMode}

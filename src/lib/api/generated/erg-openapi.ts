@@ -9818,11 +9818,18 @@ export interface components {
         readonly CampaignDraftRequest: {
             readonly audience: components["schemas"]["CampaignAudience"];
             readonly body: string;
+            /**
+             * Format: date-time
+             * @description When the notice stops being current; in the future and after the scheduled send time (default none)
+             */
+            readonly expiresAt?: string;
             /** @description INFO | IMPORTANT | URGENT (default INFO) */
             readonly priority?: string;
             /** @description Send a push to the recipients' devices too (default true) */
             readonly pushEnabled?: boolean;
             readonly requireReadAck?: boolean;
+            /** @description Raise the message as an on-screen banner; false lists it in the inbox only (default true) */
+            readonly showBanner?: boolean;
             readonly title: string;
         };
         readonly CampaignRecipientResponse: {
@@ -9846,6 +9853,8 @@ export interface components {
             readonly createdBy?: string;
             /** Format: int32 */
             readonly estimatedCount?: number;
+            /** Format: date-time */
+            readonly expiresAt?: string;
             readonly id?: string;
             /** @enum {string} */
             readonly priority?: "INFO" | "IMPORTANT" | "URGENT";
@@ -9861,6 +9870,7 @@ export interface components {
             readonly senderRole?: string;
             /** Format: date-time */
             readonly sentAt?: string;
+            readonly showBanner?: boolean;
             /** @enum {string} */
             readonly status?: "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | "CANCELLED" | "FAILED";
             readonly title?: string;
@@ -11653,6 +11663,8 @@ export interface components {
             /** Format: date-time */
             readonly ackedAt?: string;
             readonly actionUrl?: string;
+            /** @description full text of the notification: a campaign's whole body (bodyPreview stops at 500 characters), otherwise the same as bodyPreview */
+            readonly body?: string;
             readonly bodyPreview?: string;
             readonly campaignId?: string;
             readonly channel?: string;
@@ -11662,6 +11674,11 @@ export interface components {
                 readonly [key: string]: string;
             };
             readonly eventType?: string;
+            /**
+             * Format: date-time
+             * @description when the notice stops being current; null when it never does. Expired rows stay in the inbox
+             */
+            readonly expiresAt?: string;
             readonly id?: string;
             readonly priority?: string;
             /**
@@ -11676,6 +11693,8 @@ export interface components {
             readonly requireReadAck?: boolean;
             /** @description display name of the campaign creator; null when unknown */
             readonly senderName?: string;
+            /** @description false: list it in the inbox only, without an on-screen banner; true for every non-campaign row */
+            readonly showBanner?: boolean;
             readonly sourceId?: string;
             readonly sourceType?: string;
             readonly status?: string;

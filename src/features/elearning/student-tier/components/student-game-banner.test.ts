@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
+import type { RankEventKind } from "@/lib/api/generated/graphql";
 
 import { countdown, gameNotices } from "./student-game-banner";
 
-const event = (id: string, startsAt: string, endsAt: string, multiplier = 2, more: { kind?: string; species?: string } = {}) => ({ id, title: `Sự kiện ${id}`, note: "", startsAt, endsAt, multiplier, ...more });
+const event = (id: string, startsAt: string, endsAt: string, multiplier = 2, more: { kind?: RankEventKind; species?: string } = {}) => ({ id, title: `Sự kiện ${id}`, note: "", startsAt, endsAt, multiplier, kind: "XP" as RankEventKind, species: null, ...more });
 const now = Date.parse("2026-12-25T12:00:00+07:00");
 const on = ["2026-12-24T00:00:00+07:00", "2026-12-26T00:00:00+07:00"] as const;
 

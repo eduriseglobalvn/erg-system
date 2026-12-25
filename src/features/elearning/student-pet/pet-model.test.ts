@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, eggOdds, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { chatAct, fedAct, givenName, idleAct, talkLines, tapAct, tapLines } from "@/features/elearning/student-pet/pet-talk";
 import { petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
@@ -12,6 +12,10 @@ describe("pet model", () => {
   it("shows an egg's warmth as correct answers", () => {
     expect(warmthText({ warmth: 12, hatchWarmth: 30 })).toBe("12/30 câu đúng");
     expect(Object.values(EGG_ODDS).reduce((sum, odds) => sum + odds, 0)).toBe(100);
+    // An EGG_LEGEND event: Legendary x multiplier, taken from Common, still 100 in all.
+    expect(eggOdds()).toEqual(EGG_ODDS);
+    expect(eggOdds(2)).toEqual({ C: 58, B: 28, A: 10, S: 4 });
+    expect(eggOdds(1.5)).toEqual({ C: 59, B: 28, A: 10, S: 3 });
   });
 
   it("talks by mood and calls the student by their given name", () => {

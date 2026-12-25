@@ -26,10 +26,14 @@ import { NoticeStrip } from "./notice-strip";
 const FEED_SIZE = 50;
 const SNOOZE_KEY = "erg.important-notification.snoozed";
 
-/** Every unread message, and messages still waiting for "Đã đọc" (ack), oldest first. */
-export function importantNotificationQueue(items: NotificationFeedItem[], hidden: ReadonlySet<string>) {
+/**
+ * Every unread message, and messages still waiting for "Đã đọc" (ack), oldest first. The sender can keep a message out
+ * (showBanner false: inbox only, unless it needs an ack) and an expired one never comes up.
+ */
+export function importantNotificationQueue(items: NotificationFeedItem[], hidden: ReadonlySet<string>, now: number) {
   return items
-    .filter((item) => !hidden.has(item.id) && (needsAck(item) || item.unread))
+    .filter((item) => !hidden.has(item.id) && !(item.expiresAt && Date.parse(item.expiresAt) <= now)
+      && (needsAck(item) || (item.unread && item.showBanner !== false)))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
@@ -74,7 +78,7 @@ export function ImportantNotificationHost({ portal }: { portal: NotificationPort
     refetchInterval: UNREAD_POLL_MS,
     refetchOnWindowFocus: true,
   });
-  const queue = importantNotificationQueue(feed.data?.items ?? [], new Set([...snoozed, ...done]));
+  const queue = importantNotificationQueue(feed.data?.items ?? [], new Set([...snoozed, ...done]), feed.dataUpdatedAt);
   const item = queue[0];
   const detail = useQuery({
     queryKey: notificationQueryKeys.detail(portal, item?.id ?? "", scope),
