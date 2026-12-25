@@ -1,0 +1,24 @@
+// The Hải Chiến Tri Thức room as the server tells it, for the teacher's screens: the same players as the climb, counted in points.
+import { readClimbRoom } from "@/features/games/climb/teacher/read-room";
+import type { RoomSummary } from "@/features/games/game-types";
+import type { RoomViewState } from "@/features/games/room-state";
+import { FLEET_SHIPS } from "@/features/games/sea/engine/sea-view";
+import { SEA_MODE } from "@/features/games/sea/ui/sea-copy";
+import type { HostCopy, HostRoom } from "@/features/games/teacher/host/host-room";
+
+/** A pair of the room are rivals, so only the words change; the server's "lives" of a player are their ships afloat. */
+export const SEA_HOST_COPY: HostCopy = {
+  unit: "điểm",
+  top: "điểm cao nhất",
+  now: "Điểm",
+  best: "Điểm xếp hạng",
+  lives: { label: "Tàu còn nổi", of: FLEET_SHIPS },
+  playing: "Đang chiến đấu",
+  modes: { SOLO: { name: SEA_MODE.name, group: "" }, ROPE: { name: SEA_MODE.name, group: SEA_MODE.group } },
+};
+
+/** Always in pairs (ROPE on the shared screens): the game has no other mode. */
+export function readSeaRoom(state: RoomViewState, summary: RoomSummary | undefined): HostRoom {
+  const { map: _map, ...room } = readClimbRoom(state, summary);
+  return { ...room, mode: "ROPE", copy: SEA_HOST_COPY };
+}

@@ -1,12 +1,15 @@
 import climbBackdrop from "@/features/games/climb/assets/snow/backdrop.webp";
 import climbLogo from "@/features/games/assets/logos/climb.webp";
 import hackLogo from "@/features/games/assets/logos/hack.webp";
+import seaLogo from "@/features/games/assets/logos/sea.svg";
 import swingLogo from "@/features/games/assets/logos/swing.webp";
 import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
 import townLogo from "@/features/games/assets/logos/town.webp";
 import townBackdrop from "@/features/games/town/assets/backdrop.webp";
 import type { GameType, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
+import seaBackdrop from "@/features/games/sea/assets/backdrop.svg";
+import { SEA_NAME } from "@/features/games/sea/ui/sea-copy";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type CatalogGame = {
@@ -44,6 +47,14 @@ export const GAMES: Record<GameType, CatalogGame> = {
     blurb: "Đổ xúc xắc đi quanh sân trường, trả lời đúng để mua ô đất, thu tiền thuê của bạn cùng bàn. Ai nhiều tài sản nhất thắng.",
     facts: [["Cách chơi", "Đơn, theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "10-15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
+  },
+  SEA: {
+    name: SEA_NAME,
+    logo: seaLogo,
+    stage: `url("${seaBackdrop}") 50% 50% / cover`,
+    blurb: "Mỗi bạn giấu một đội tàu trên lưới ô. Trả lời đúng để có đạn, gọi ô bắn vào biển đối thủ và hạ cả đội tàu.",
+    facts: [["Cách chơi", "Đấu đôi 1-1, theo lượt"], ["Kỹ năng", "Trả lời và suy đoán"], ["Thời lượng hợp lý", "8-15 phút"], ["Mặt biển", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Máy tự ghép cặp ở phòng chờ. Trò này chơi trên máy tính.",
   },
   HACK: {
     name: HACK_GAME_DISPLAY_NAME,

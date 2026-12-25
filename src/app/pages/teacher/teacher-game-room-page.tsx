@@ -10,6 +10,7 @@ import { RoutePendingSkeleton } from "@/routes/route-feedback";
 const ClimbHostRoom = lazy(() => import("@/features/games/climb/teacher/climb-host-room"));
 const SwingHostRoom = lazy(() => import("@/features/games/swing/teacher/swing-host-room"));
 const TownHostRoom = lazy(() => import("@/features/games/town/teacher/town-host-room"));
+const SeaHostRoom = lazy(() => import("@/features/games/sea/teacher/sea-host-room"));
 // Dev-only visual preview with fixed states (no socket): /teacher/games/preview?screen=live. Dropped from production builds.
 const PreviewTeacher = import.meta.env.DEV ? lazy(() => import("@/features/games/teacher/dev/preview-teacher")) : null;
 
@@ -26,6 +27,7 @@ function GameRoom({ roomId }: { roomId: string }) {
   if (room.data?.gameType === "CLIMB") return <Suspense fallback={<RoutePendingSkeleton />}><ClimbHostRoom roomId={roomId} room={room.data} /></Suspense>;
   if (room.data?.gameType === "SWING") return <Suspense fallback={<RoutePendingSkeleton />}><SwingHostRoom roomId={roomId} room={room.data} /></Suspense>;
   if (room.data?.gameType === "TOWN") return <Suspense fallback={<RoutePendingSkeleton />}><TownHostRoom roomId={roomId} room={room.data} /></Suspense>;
+  if (room.data?.gameType === "SEA") return <Suspense fallback={<RoutePendingSkeleton />}><SeaHostRoom roomId={roomId} room={room.data} /></Suspense>;
   return <HackThemeProvider><HostRoom roomId={roomId} /></HackThemeProvider>;
 }
 

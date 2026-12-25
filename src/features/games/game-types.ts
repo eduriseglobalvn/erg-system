@@ -1,8 +1,9 @@
 import type { Question } from "@/domain/quiz/types";
+import type { SeaView } from "@/features/games/sea/engine/sea-view";
 
 // Contract: wayground/HOP_DONG_API.md. Keep names in step with the backend.
 
-export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN";
+export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN" | "SEA";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
 export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
@@ -201,6 +202,8 @@ export type RoomStateData = {
   round?: RoundData | null;
   players?: PlayerProgress[];
   clockZero?: number;
+  /** Hải Chiến Tri Thức: the player's group as the server lets them see it. */
+  sea?: SeaView | null;
   /** Final result when the room is already ENDED. */
   ended?: RoomEndedData | null;
 };
@@ -214,6 +217,7 @@ export type ServerMessage =
   | { type: "teams"; seq: number; data: { teams: GameTeam[] } }
   | { type: "players"; seq: number; data: { players: PlayerProgress[] } }
   | { type: "round"; seq: number; data: RoundData }
+  | { type: "sea"; seq: number; data: SeaView }
   /** Passed on from a player of the same group; only the game knows what is in it. */
   | { type: "team"; seq: number; data: { from: string; data: unknown } }
   | { type: "question"; seq: number; data: QuestionPayload }
@@ -239,6 +243,7 @@ export type ClientMessage =
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
+  | { type: "sea.fire"; data: { cell: number } }
   | { type: "team"; data: unknown }
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }

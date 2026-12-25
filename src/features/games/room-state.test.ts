@@ -114,6 +114,16 @@ describe("room state machine", () => {
     expect(selectHostScreen({ ...state, phase: "CANCELLED" })).toBe("CANCELLED");
   });
 
+  it("keeps the newest view of a sea battle and takes the server's word after a reconnect", () => {
+    const sea = { table: 1, turn: 2, phase: "FIRE", shells: 2 } as never;
+    let state = run([{ type: "sea", seq: 3, data: sea }]);
+    expect(state.sea).toBe(sea);
+    state = run([{ type: "sea", seq: 2, data: {} as never }], state);
+    expect(state.sea).toBe(sea);
+    state = run([{ type: "room.state", seq: 4, data: { phase: "RUNNING", serverNow: 1_000, screen: "PLAYING", me } }], state);
+    expect(state.sea).toBeNull();
+  });
+
   it("applies a socket error without seq and keeps lastSeq", () => {
     const state = run([
       { type: "room.state", seq: 9, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me } },
