@@ -211,3 +211,17 @@ it("asks a failed server again a minute later, not every second", async () => {
   expect(fetchDate.mock.calls.length).toBeGreaterThanOrEqual(2);
   expect(fetchDate.mock.calls.length).toBeLessThanOrEqual(3);
 });
+
+it.each(["/student/games/r1", "/teacher/games/r1"])("never covers the classroom game room %s", async (path) => {
+  window.history.replaceState(null, "", path);
+  await open(20);
+  await wait(19_000);
+  expect(scene()).toBeNull();
+});
+
+it.each(["/student/games", "/teacher/games/new"])("still opens over %s", async (path) => {
+  window.history.replaceState(null, "", path);
+  await open(20);
+  await wait(11_000);
+  expect(scene()).not.toBeNull();
+});
