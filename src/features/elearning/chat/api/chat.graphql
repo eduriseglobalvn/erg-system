@@ -5,7 +5,7 @@ fragment ElearningChatMessageFields on ChatMessage {
 
 fragment ElearningChatConversationFields on ChatConversation {
   id kind title participants { userId displayName role lastReadMessageId classLabel schoolName } lastMessage { ...ElearningChatMessageFields }
-  unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId
+  unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId peerLocked
 }
 
 fragment ElearningChatReportFields on ChatReport {
@@ -50,6 +50,14 @@ query ElearningChatSupportStaff($tenantId: String) {
 
 query ElearningChatMyPresenceHidden($tenantId: String) {
   elearning { chatMyPresenceHidden(tenantId: $tenantId) }
+}
+
+query ElearningChatPeerLocks($tenantId: String, $admin: Boolean) {
+  elearning { chatPeerLocks(tenantId: $tenantId, admin: $admin) { scope scopeId name schoolId schoolName locked lockedByName lockedAt lockedAbove } }
+}
+
+mutation ElearningChatSetPeerLock($input: ChatSetPeerLockInput!) {
+  chatSetPeerLock(input: $input)
 }
 
 mutation ElearningChatOpenDirect($input: ChatOpenDirectInput!) {

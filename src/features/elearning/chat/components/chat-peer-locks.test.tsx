@@ -1,0 +1,56 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { loadPeerLocks, setPeerLock, type ChatPeerLock } from "../api/chat-api";
+import { ChatComposer } from "./chat-composer";
+import { AdminChatLocks, TeacherChatLockDialog } from "./chat-peer-locks";
+
+vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadPeerLocks: vi.fn(), setPeerLock: vi.fn() }));
+
+const row = (scope: string, scopeId: string, extra: Partial<ChatPeerLock> = {}) => ({
+  scope, scopeId, name: scopeId, schoolId: "s1", schoolName: "THCS A", locked: false, lockedAt: null, lockedByName: null, lockedAbove: null, ...extra,
+}) as ChatPeerLock;
+const show = (ui: ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
+const toggle = (name: string) => screen.findByRole("switch", { name: `Cho học sinh nhắn tin với nhau: ${name}` });
+
+beforeEach(() => { vi.clearAllMocks(); vi.mocked(setPeerLock).mockResolvedValue(true); });
+afterEach(cleanup);
+
+it("a teacher locks one class, or every class of a school that is still open", async () => {
+  vi.mocked(loadPeerLocks).mockResolvedValue([row("CLASS", "9A1"), row("CLASS", "9A2", { locked: true, lockedByName: "Cô Lan" }), row("CLASS", "9A3")]);
+  show(<TeacherChatLockDialog onClose={vi.fn()} open />);
+  expect(await toggle("9A1")).toBeChecked();
+  expect(await toggle("9A2")).not.toBeChecked();
+  expect(screen.getByText(/Đang khoá · Cô Lan/)).toBeInTheDocument();
+
+  fireEvent.click(await toggle("9A2"));
+  await waitFor(() => expect(setPeerLock).toHaveBeenCalledWith("lms", "CLASS", "9A2", false));
+  vi.mocked(setPeerLock).mockClear();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Khoá tất cả lớp" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Khoá tất cả lớp" }));
+  await waitFor(() => expect(vi.mocked(setPeerLock).mock.calls).toEqual([["lms", "CLASS", "9A1", true], ["lms", "CLASS", "9A3", true]]));
+});
+
+it("a class locked by the school cannot be opened by the teacher", async () => {
+  vi.mocked(loadPeerLocks).mockResolvedValue([row("CLASS", "9A1", { lockedAbove: "SCHOOL" })]);
+  show(<TeacherChatLockDialog onClose={vi.fn()} open />);
+  expect(await toggle("9A1")).toBeDisabled();
+  expect(await toggle("9A1")).not.toBeChecked();
+  expect(screen.getByText("Nhà trường đang khoá")).toBeInTheDocument();
+});
+
+it("an admin locks the whole system", async () => {
+  vi.mocked(loadPeerLocks).mockResolvedValue([row("TENANT", "t", { name: "" }), row("SCHOOL", "THCS A")]);
+  show(<AdminChatLocks />);
+  fireEvent.click(await toggle("Toàn hệ thống"));
+  await waitFor(() => expect(setPeerLock).toHaveBeenCalledWith("lcms", "TENANT", "t", true));
+  expect(await toggle("THCS A")).toBeInTheDocument();
+});
+
+it("a locked conversation tells the student who they can still write to", () => {
+  show(<ChatComposer conversationId="c1" peerLocked portal="elearning" readOnly />);
+  expect(screen.getByRole("textbox", { name: "Nội dung tin nhắn" })).toBeDisabled();
+  expect(screen.getByText("Nhắn tin giữa học sinh đang được khoá. Em vẫn nhắn được cho giáo viên và IT.")).toBeInTheDocument();
+});
