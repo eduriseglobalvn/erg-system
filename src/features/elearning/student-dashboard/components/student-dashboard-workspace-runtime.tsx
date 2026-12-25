@@ -31,7 +31,7 @@ const PetShopPage = lazy(() => import("@/features/elearning/student-pet/componen
 import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
-import { ImportantNotificationHost } from "@/features/notifications/components/important-notification-host";
+import { StudentBanners } from "@/features/elearning/student-dashboard/components/student-banners";
 import { useStudentChat } from "@/features/elearning/chat/components/use-student-chat";
 import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
 import type { DashboardCopy, StudentDockPageKey, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -282,7 +282,7 @@ export function StudentDashboardWorkspaceRuntime() {
     />
   ) : null;
   // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
-  const importantNotifications = account ? <ImportantNotificationHost portal={quizRuntimePortal} /> : null;
+  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} onViewRank={() => handlePageChange("ranking")} /> : null;
   const dashboardViews = (
     <>
       {studentDashboardQuery.isError ? (

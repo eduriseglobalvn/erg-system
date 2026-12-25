@@ -17,7 +17,7 @@ const TIER_PAINT: Record<PetTier, ItemRarity> = { C: "common", B: "rare", A: "ep
 
 /** How a species of this tier is got. */
 const howToGet = (tier: PetTier) =>
-  tier === "S" ? "Trứng ngẫu nhiên, 2%" : tier === FIRST_PICK_TIER ? "Thú đầu tiên hoặc Trứng Sử thi" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
+  tier === "S" ? "Trứng ngẫu nhiên, 2% ra một trong 6 loài" : tier === FIRST_PICK_TIER ? "Thú đầu tiên, Trứng Sử thi hoặc trứng ngẫu nhiên" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
 
 /**
  * Every species by rarity, the rarest first; tap one to see it move and what each level gives.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgDialog, ErgStatusChip } from "@/components/erg-mui";
@@ -19,15 +20,16 @@ import type { NotificationFeedItem, NotificationPortal } from "../api/notificati
 import { UNREAD_POLL_MS } from "../hooks/use-unread-notification-count";
 import { QUIZ_ACTIVE_ATTRIBUTE } from "../push/push-floating-model";
 import { inboxSourceLabel, needsAck, priorityLabel } from "./inbox-filters";
+import { NoticeStrip } from "./notice-strip";
 
 /** Same page as the student Hộp thư (StudentInboxView), so both read one cache entry. */
 const FEED_SIZE = 50;
 const SNOOZE_KEY = "erg.important-notification.snoozed";
 
-/** Unread IMPORTANT/URGENT messages, and messages still waiting for "Đã đọc" (ack), oldest first. */
+/** Every unread message, and messages still waiting for "Đã đọc" (ack), oldest first. */
 export function importantNotificationQueue(items: NotificationFeedItem[], hidden: ReadonlySet<string>) {
   return items
-    .filter((item) => !hidden.has(item.id) && (needsAck(item) || (item.unread && item.priorityLevel !== "INFO")))
+    .filter((item) => !hidden.has(item.id) && (needsAck(item) || item.unread))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
@@ -40,7 +42,7 @@ function readSnoozed(): string[] {
   }
 }
 
-function useQuizActive() {
+export function useQuizActive() {
   const root = document.documentElement;
   const [active, setActive] = useState(() => root.hasAttribute(QUIZ_ACTIVE_ATTRIBUTE));
   useEffect(() => {
@@ -51,7 +53,10 @@ function useQuizActive() {
   return active;
 }
 
-/** Popup in the middle of the student's screen for "Quan trọng"/"Khẩn" messages and ones that ask for "Đã đọc"; waits while a quiz is open. */
+/**
+ * What the student has not read yet, one at a time: a banner over the page (red for "Khẩn", amber for "Quan trọng", blue otherwise),
+ * or a popup that cannot be skipped when the sender asked for "Đã đọc". Waits while a quiz is open. Mount inside NoticeStack.
+ */
 export function ImportantNotificationHost({ portal }: { portal: NotificationPortal }) {
   const queryClient = useQueryClient();
   const scope = resolveNotificationQueryScope(portal);
@@ -59,6 +64,8 @@ export function ImportantNotificationHost({ portal }: { portal: NotificationPort
   const [snoozed, setSnoozed] = useState(readSnoozed);
   // Acted on here: hidden at once, before the refetch confirms it.
   const [done, setDone] = useState<string[]>([]);
+  // The banner shows the short text; "Xem đầy đủ" loads the whole message into it.
+  const [expanded, setExpanded] = useState("");
   const feed = useQuery({
     queryKey: notificationQueryKeys.inbox(portal, "all", 0, FEED_SIZE, scope),
     queryFn: ({ signal }) => fetchNotificationFeed({ portal, status: "all", page: 0, size: FEED_SIZE }, signal),
@@ -72,7 +79,7 @@ export function ImportantNotificationHost({ portal }: { portal: NotificationPort
   const detail = useQuery({
     queryKey: notificationQueryKeys.detail(portal, item?.id ?? "", scope),
     queryFn: ({ signal }) => fetchNotificationDetail(item!.id, portal, signal),
-    enabled: Boolean(item) && !quizActive,
+    enabled: Boolean(item) && !quizActive && (needsAck(item!) || expanded === item!.id),
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.realtime.gcTime,
   });
@@ -100,22 +107,39 @@ export function ImportantNotificationHost({ portal }: { portal: NotificationPort
     setSnoozed(next);
   };
 
+  const counter = queue.length > 1 ? `1/${queue.length}` : "";
+  if (!mustAck) {
+    const full = expanded === item.id;
+    return (
+      <NoticeStrip
+        severity={item.priorityLevel === "URGENT" ? "error" : item.priorityLevel === "IMPORTANT" ? "warning" : "info"}
+        title={item.title}
+        meta={[priority, inboxSourceLabel(item), formatDateTimeVi(item.createdAt), counter].filter(Boolean).join(" · ")}
+        actions={
+          <>
+            <Button variant="outlined" color="inherit" size="small" disabled={confirm.isPending} onClick={() => confirm.mutate(item)}>Đã đọc</Button>
+            {full ? null : <Button variant="text" color="inherit" size="small" onClick={() => setExpanded(item.id)}>Xem đầy đủ</Button>}
+            <Button variant="text" color="inherit" size="small" onClick={later}>Để sau</Button>
+          </>
+        }
+      >
+        <Typography variant="body2" sx={{ mt: 0.5, overflowWrap: "anywhere", whiteSpace: "pre-line", ...(full ? { maxHeight: "40dvh", overflowY: "auto" } : { display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 3 }) }}>
+          {full ? body : item.description}
+        </Typography>
+      </NoticeStrip>
+    );
+  }
+
   return (
     <ErgDialog
       open
       title={item.title}
       // Without onClose MUI ignores Escape and backdrop clicks: a required ack can only be answered with "Đã đọc".
-      onClose={mustAck ? undefined : later}
-      actions={
-        <>
-          {mustAck ? null : <ErgButton variant="text" onClick={later}>Để sau</ErgButton>}
-          <ErgButton variant="contained" loading={confirm.isPending} onClick={() => confirm.mutate(item)}>Đã đọc</ErgButton>
-        </>
-      }
+      actions={<ErgButton variant="contained" loading={confirm.isPending} onClick={() => confirm.mutate(item)}>Đã đọc</ErgButton>}
     >
       <Box sx={{ alignItems: "center", display: "flex", gap: 1, mb: 1.5 }}>
         {priority ? <ErgStatusChip label={priority} tone={item.priorityLevel === "URGENT" ? "error" : "warning"} /> : null}
-        {queue.length > 1 ? <Typography variant="caption" sx={{ color: "text.secondary", ml: "auto" }}>{`1/${queue.length}`}</Typography> : null}
+        {counter ? <Typography variant="caption" sx={{ color: "text.secondary", ml: "auto" }}>{counter}</Typography> : null}
       </Box>
       <Typography variant="body2" sx={{ color: "text.secondary" }}>
         {[inboxSourceLabel(item), formatDateTimeVi(item.createdAt)].filter(Boolean).join(" · ")}

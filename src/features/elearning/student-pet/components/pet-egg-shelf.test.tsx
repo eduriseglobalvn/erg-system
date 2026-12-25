@@ -50,7 +50,7 @@ describe("PetEggShelf", () => {
     expect(screen.getByText("Đang ấp · 10 / 45 câu đúng")).toBeInTheDocument();
     expect(screen.getByText("Tạm dừng · 7 / 45 câu đúng")).toBeInTheDocument();
     expect(screen.getByText("Chờ ấp · 0 / 45 câu đúng")).toBeInTheDocument();
-    expect(screen.getByText("Bạn đang để dành 12 câu đúng. Mua trứng là được cộng ngay.")).toBeInTheDocument();
+    expect(screen.getByText("Bạn đang để dành 12 câu đúng (tối đa 100). Mua trứng là được cộng ngay.")).toBeInTheDocument();
   });
 
   it("locks every sale when the three slots are full", () => {
