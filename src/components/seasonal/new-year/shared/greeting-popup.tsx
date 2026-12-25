@@ -5,6 +5,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import type { SxProps, Theme } from "@mui/material/styles";
 
+import { blocked } from "./blocked";
 import { canMove, createStage, loadDecoded } from "./motion";
 
 const SECONDS = 5;
@@ -24,18 +25,6 @@ type Props = {
   /** `titleId` goes on the heading; `close` is the countdown button, place it once. */
   children: (slots: { titleId: string; close: ReactNode; left: number }) => ReactNode;
 };
-
-const TYPING = "textarea, select, [contenteditable]:not([contenteditable='false']), input:not([type='button'], [type='submit'], [type='reset'], [type='image'], [type='checkbox'], [type='radio'])";
-
-/** A quiz or another modal has the screen, or someone is typing: opening would take the focus. */
-function blocked() {
-  if (document.documentElement.hasAttribute("data-erg-quiz-active")) return true;
-  const focus = document.activeElement;
-  if (focus?.matches(TYPING) && !focus.closest("[data-tet-greeting]")) return true;
-  return [...document.querySelectorAll('[role="dialog"][aria-modal="true"], .MuiDialog-root, .MuiDrawer-modal')].some(
-    (el) => !el.closest("[data-tet-greeting], .MuiModal-hidden"),
-  );
-}
 
 export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, children }: Props) {
   const [view, setView] = useState<"waiting" | "open" | "closing" | "done">("waiting");
