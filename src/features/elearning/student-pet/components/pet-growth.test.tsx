@@ -41,6 +41,6 @@ describe("QuizPetResult", () => {
 
   it("shows the egg's answers before the hatch", async () => {
     show({ hatched: false, species: null, warmth: 12 }, "a1");
-    expect(await screen.findByText("12/30 câu đúng")).toBeInTheDocument();
+    expect(await screen.findByText("12°/30°")).toBeInTheDocument();
   });
 });
