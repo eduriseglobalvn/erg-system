@@ -21,10 +21,12 @@ import { MAX_BODY, useChatDraft } from "./use-chat-draft";
 const EMOJI = ["😀", "😂", "🥰", "😎", "🤔", "😢", "😡", "😴", "👍", "👏", "🙏", "💪", "❤️", "🔥", "🎉", "✅", "⭐", "📚", "✏️", "💯"];
 
 /** Remount it per conversation (`key`) so a draft never follows the user into another thread. */
-export function ChatComposer({ conversationId, portal, readOnly, onSent, onTyping }: {
+export function ChatComposer({ conversationId, portal, readOnly, peerLocked, onSent, onTyping }: {
   conversationId: string;
   portal: GraphQlPortal;
   readOnly: boolean;
+  /** Read-only because a teacher or admin locked chat between students. */
+  peerLocked?: boolean;
   onSent?: (message: ChatMessage) => void;
   onTyping?: () => void;
 }) {
@@ -32,7 +34,11 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
   const input = useRef<HTMLTextAreaElement>(null);
   const draft = useChatDraft(
     portal,
-    (payload) => sendMessage(portal, { conversationId, ...payload }),
+    (payload) => sendMessage(portal, { conversationId, ...payload }).catch((error: unknown) => {
+      // The class may have been locked meanwhile: the fresh conversation closes this box and says why.
+      refreshQuery(queryClient, ["chat", "conversations"]);
+      throw error;
+    }),
     (message) => {
       const queryKey = chatKeys.messages(conversationId);
       patchQuery(queryClient, queryKey, () => queryClient.setQueryData<ChatMessage[]>(queryKey, (list) =>
@@ -54,7 +60,7 @@ export function ChatComposer({ conversationId, portal, readOnly, onSent, onTypin
 
   return (
     <Box component="form" onSubmit={(event) => { event.preventDefault(); submit(); }} sx={{ px: 1.5, py: 1.25 }}>
-      {readOnly ? <Typography color="text.secondary" sx={{ pb: 1 }} variant="body2">Bạn không còn nhắn được trong cuộc trò chuyện này.</Typography> : null}
+      {readOnly ? <Typography color="text.secondary" sx={{ pb: 1 }} variant="body2">{peerLocked ? "Nhắn tin giữa học sinh đang được khoá. Em vẫn nhắn được cho giáo viên và IT." : "Bạn không còn nhắn được trong cuộc trò chuyện này."}</Typography> : null}
       {draft.errorText ? <Typography color="error" role="alert" sx={{ pb: 1 }} variant="body2">{draft.errorText}</Typography> : null}
       {images.length ? (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, pb: 1 }}>

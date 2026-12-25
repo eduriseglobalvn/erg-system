@@ -9,7 +9,7 @@ query ElearningStudentClassLeaderboard($input: StudentClassLeaderboardInput) {
       periodEndsAt
       viewerHidden
       me { rank size xp gradeRank gradeSize xpToNextRank nextRankName }
-      entries { rank studentId studentName xp streakDays rankChange isViewer rankDelta submittedInPeriod xpToday tierKey division frameKey hidden challenger grandmaster }
+      entries { rank studentId studentName xp streakDays rankChange isViewer rankDelta submittedInPeriod xpToday tierKey division frameKey hidden challenger grandmaster lp standing }
     }
   }
 }
@@ -30,7 +30,7 @@ query ElearningClassLeaderboard($input: ClassLeaderboardInput!) {
       scope
       periodEndsAt
       viewerHidden
-      entries { rank studentId studentName xp streakDays rankChange isViewer tierKey division frameKey hidden challenger grandmaster }
+      entries { rank studentId studentName xp streakDays rankChange isViewer tierKey division frameKey hidden challenger grandmaster lp standing }
     }
   }
 }
@@ -50,6 +50,7 @@ query ElearningClassRanks($input: ClassLeaderboardInput!) {
       inSeries
       seriesWins
       seriesLosses
+      seriesGames
       weekXp
       weekReasons { reason count delta }
       weekMove { id kind fromKey fromDivision toKey toDivision at }
@@ -78,7 +79,7 @@ query ElearningRankSettings {
   elearning {
     rankSettings {
       resets { startsOn name announcement }
-      events { id title note startsAt endsAt multiplier }
+      events { id title note startsAt endsAt multiplier kind species }
       rankPaused
       petPaused
     }
@@ -94,7 +95,7 @@ mutation ElearningDeleteRankReset($startsOn: String!) {
 }
 
 mutation ElearningSaveRankEvent($input: RankEventInput!) {
-  saveRankEvent(input: $input) { id title note startsAt endsAt multiplier }
+  saveRankEvent(input: $input) { id title note startsAt endsAt multiplier kind species }
 }
 
 mutation ElearningDeleteRankEvent($id: ID!) {

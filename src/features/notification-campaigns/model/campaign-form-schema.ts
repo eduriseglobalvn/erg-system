@@ -15,6 +15,10 @@ export type CampaignFormValues = {
   priority: CampaignPriority;
   requireReadAck: boolean;
   pushEnabled: boolean;
+  /** false: the message only lists in the inbox, no on-screen banner. */
+  showBanner: boolean;
+  /** Local wall-clock time like scheduledAt; "" for a notice that never expires. */
+  expiresAt: string;
   sendMode: SendMode;
   /** Local wall-clock time "yyyy-MM-ddTHH:mm" (Vietnam time on the user's device); "" when unset. */
   scheduledAt: string;
@@ -29,6 +33,8 @@ export const emptyCampaignForm = (): CampaignFormValues => ({
   priority: "INFO",
   requireReadAck: false,
   pushEnabled: true,
+  showBanner: true,
+  expiresAt: "",
   sendMode: "now",
   scheduledAt: "",
   audience: emptyDraft(),
@@ -76,6 +82,14 @@ export function validateCampaignForm(v: CampaignFormValues, now: Date): Campaign
     else if (at <= now.getTime()) errors.scheduledAt = "Thời điểm hẹn phải ở tương lai";
     else if (at > now.getTime() + SCHEDULE_MAX_MS) errors.scheduledAt = "Chỉ hẹn trong 30 ngày tới";
   }
+  if (v.expiresAt) {
+    const iso = localInputToIso(v.expiresAt);
+    const end = iso ? new Date(iso).getTime() : NaN;
+    const sendIso = v.sendMode === "schedule" ? localInputToIso(v.scheduledAt) : null;
+    if (Number.isNaN(end)) errors.expiresAt = "Chọn thời điểm hết hạn";
+    else if (end <= now.getTime()) errors.expiresAt = "Thời điểm hết hạn phải ở tương lai";
+    else if (sendIso && end <= new Date(sendIso).getTime()) errors.expiresAt = "Thời điểm hết hạn phải sau thời điểm gửi";
+  }
   if (isAudienceEmpty(toCampaignAudience(v.audience))) errors.audience = "Chọn ít nhất một người nhận";
   return errors;
 }
@@ -86,6 +100,8 @@ export const toDraftRequest = (v: CampaignFormValues): CampaignDraftRequest => (
   priority: v.priority,
   requireReadAck: v.requireReadAck,
   pushEnabled: v.pushEnabled,
+  showBanner: v.showBanner,
+  expiresAt: localInputToIso(v.expiresAt) ?? undefined,
   audience: toCampaignAudience(v.audience),
 });
 
@@ -109,6 +125,8 @@ export function fromCampaign(c: CampaignResponse): CampaignFormValues {
     priority: c.priority ?? "INFO",
     requireReadAck: c.requireReadAck ?? false,
     pushEnabled: c.pushEnabled ?? true,
+    showBanner: c.showBanner ?? true,
+    expiresAt: isoToLocalInput(c.expiresAt),
     sendMode: c.status === "SCHEDULED" && c.scheduledAt ? "schedule" : "now",
     scheduledAt: c.status === "SCHEDULED" ? isoToLocalInput(c.scheduledAt) : "",
     audience: {

@@ -31,7 +31,7 @@ const PetShopPage = lazy(() => import("@/features/elearning/student-pet/componen
 import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
-import { ImportantNotificationHost } from "@/features/notifications/components/important-notification-host";
+import { StudentBanners } from "@/features/elearning/student-dashboard/components/student-banners";
 import { useStudentChat } from "@/features/elearning/chat/components/use-student-chat";
 import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
 import type { DashboardCopy, StudentDockPageKey, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -282,9 +282,10 @@ export function StudentDashboardWorkspaceRuntime() {
     />
   ) : null;
   // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
-  const importantNotifications = account ? <ImportantNotificationHost portal={quizRuntimePortal} /> : null;
+  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} onOpen={handlePageChange} /> : null;
   const dashboardViews = (
     <>
+      {importantNotifications}
       {studentDashboardQuery.isError ? (
         <Alert action={<Button variant="text" color="inherit" onClick={() => void studentDashboardQuery.refetch()} size="small" sx={{ minHeight: 44 }}>Thử lại</Button>} severity="error" sx={{ borderRadius: 2.5, color: "error.dark", mb: 2 }}>Không thể tải bảng học tập từ máy chủ.</Alert>
       ) : null}
@@ -328,7 +329,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
-      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} mobile={surface === "mobile-web"} floating={activePage !== "shop"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop" && activePage !== "messages"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
       {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
@@ -351,7 +352,6 @@ export function StudentDashboardWorkspaceRuntime() {
     return (
       <Box className="erg-student-ground" sx={{ bgcolor: MUI_BG, color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
         {announcementToast}
-        {importantNotifications}
         <StudentDashboardMobileShell
           activePage={activePage} announcementUnreadCount={unreadInboxCount} avatarTier={sidebarData.tier}
           dockItems={mobileDockItems} onPageChange={handlePageChange}
@@ -367,7 +367,6 @@ export function StudentDashboardWorkspaceRuntime() {
     <Box sx={{ color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
       <StudentPreviewBanner />
       {announcementToast}
-      {importantNotifications}
       <TopMenuShell
         account={account}
         activePage={activePage}

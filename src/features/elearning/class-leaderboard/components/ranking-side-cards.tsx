@@ -13,6 +13,7 @@ import Typography from "@mui/material/Typography";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { formatViNumber } from "@/domain/student-tier/tiers";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { entryRankText } from "@/features/elearning/student-tier/tier-format";
 import { chaseOf } from "@/features/elearning/class-leaderboard/components/chase-strip";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -46,8 +47,8 @@ export function RankPositionCard({ entries, size, periodWord }: { entries: reado
   const ratio = chase.kind === "chase" ? chase.ratio : 1;
   const heading = chase.kind === "chase" ? `Còn ${formatViNumber(chase.gap)} XP lên hạng 3` : me.rank === 1 ? "Bạn đang dẫn đầu" : `Bạn đang giữ hạng ${me.rank}`;
   const detail = chase.kind === "chase"
-    ? `${formatViNumber(me.xp)} / ${formatViNumber(chase.third.xp)} XP · làm thêm 1 bài là vượt ${chase.third.studentName || "bạn đứng hạng 3"}`
-    : `${formatViNumber(me.xp)} XP ${periodWord}`;
+    ? `${entryRankText(me)} · vượt ${chase.third.studentName || "bạn đứng hạng 3"} là lên bục`
+    : entryRankText(me);
   return (
     <Box component="section" data-design="H08.position" sx={cardSx}>
       <CardHead

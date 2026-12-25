@@ -4,7 +4,7 @@ import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboa
 import { ViewerRankStrip, xpToNextRank } from "./viewer-rank-strip";
 
 const e = (rank: number, xp: number, isViewer = false, rankChange = 0) =>
-  ({ rank, xp, isViewer, rankChange, studentId: `s${rank}`, studentName: `HS ${rank}`, streakDays: 0 }) as ClassLeaderboardEntry;
+  ({ rank, xp, standing: xp, isViewer, rankChange, studentId: `s${rank}`, studentName: `HS ${rank}`, streakDays: 0 }) as ClassLeaderboardEntry;
 const board = [e(1, 520), e(2, 410), e(3, 420), e(4, 380, true, 2)];
 
 describe("ViewerRankStrip", () => {

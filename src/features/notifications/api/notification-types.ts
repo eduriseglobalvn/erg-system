@@ -30,6 +30,9 @@ export type NotificationItemResponse = {
   priority?: NotificationPriority;
   priorityLevel?: NotificationPriorityLevel;
   requireReadAck?: boolean;
+  /** From the campaign: after expiresAt the notice no longer raises a banner or popup; showBanner false keeps it in the inbox only. */
+  expiresAt?: string | null;
+  showBanner?: boolean;
   ackedAt?: string | null;
   campaignId?: string | null;
   senderName?: string | null;
@@ -116,12 +119,14 @@ export type NotificationFeedItem = {
   dateLabel: string;
   description: string;
   eventType: string;
+  expiresAt?: string | null;
   id: string;
   priority: NotificationPriority;
   priorityLevel: NotificationPriorityLevel;
   readAt: string | null;
   recipientId?: string;
   requireReadAck: boolean;
+  showBanner?: boolean;
   senderName?: string;
   sourceId?: string;
   sourceType: string;

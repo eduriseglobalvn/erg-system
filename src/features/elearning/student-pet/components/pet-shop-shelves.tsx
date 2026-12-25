@@ -5,9 +5,8 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import CheckroomRoundedIcon from "@mui/icons-material/CheckroomRounded";
-import CollectionsBookmarkRoundedIcon from "@mui/icons-material/CollectionsBookmarkRounded";
 import EggRoundedIcon from "@mui/icons-material/EggRounded";
-import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
+import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
 import RestaurantRoundedIcon from "@mui/icons-material/RestaurantRounded";
@@ -20,27 +19,27 @@ import { itemPrice, itemRarity, RARITY_LABELS, SHOP_ITEMS, type WearSlot } from 
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
-export type ShopShelf = "wear" | "food" | "eggs" | "closet" | "pets" | "items";
-export type SlotFilter = "all" | WearSlot;
+export type ShopShelf = "pet" | "wear" | "food" | "eggs" | "pets";
+/** mine: only what the student already bought. */
+export type SlotFilter = "all" | "mine" | WearSlot;
 type ShopItem = (typeof SHOP_ITEMS)[number];
 /** What the card's button does: buy at a price, cannot afford yet, put on, take off. */
 export type CardAction = { kind: "buy" } | { kind: "short"; text: string } | { kind: "wear" } | { kind: "unwear" };
 
 const shop = ergPetShopTokens;
 const SHELVES: { key: ShopShelf; label: string; icon: ReactNode }[] = [
+  { key: "pet", label: "PET của tôi", icon: <FavoriteRoundedIcon /> },
   { key: "wear", label: "Đồ mặc", icon: <CheckroomRoundedIcon /> },
   { key: "food", label: "Thức ăn", icon: <RestaurantRoundedIcon /> },
   { key: "eggs", label: "Trứng", icon: <EggRoundedIcon /> },
-  { key: "closet", label: "Tủ đồ của tôi", icon: <Inventory2RoundedIcon /> },
-  { key: "pets", label: "Bộ sưu tập PET", icon: <PetsRoundedIcon /> },
-  { key: "items", label: "Bộ sưu tập đồ", icon: <CollectionsBookmarkRoundedIcon /> },
+  { key: "pets", label: "Bộ sưu tập", icon: <PetsRoundedIcon /> },
 ];
 // shortcut: a placeholder without an API yet; turn into a shelf when Wayground lands.
 const SOON: { label: string; icon: ReactNode }[] = [
   { label: "Dùng ở Wayground", icon: <SportsEsportsRoundedIcon /> },
 ];
 const FILTERS: { key: SlotFilter; label: string }[] = [
-  { key: "all", label: "Tất cả" }, { key: "hat", label: "Mũ" }, { key: "face", label: "Mặt" }, { key: "neck", label: "Cổ" }, { key: "body", label: "Thân" },
+  { key: "all", label: "Tất cả" }, { key: "mine", label: "Của tôi" }, { key: "hat", label: "Mũ" }, { key: "face", label: "Mặt" }, { key: "neck", label: "Cổ" }, { key: "body", label: "Thân" },
 ];
 
 const tile = {
@@ -104,22 +103,23 @@ export function PriceButton({ price, action, disabled, onClick }: { price: { coi
   );
 }
 
-type ItemCardProps = { item: ShopItem; model: { species: string; stage: number }; trying: boolean; worn: boolean; action: CardAction; busy: boolean; onTry: () => void; onAction: () => void };
+type ItemCardProps = { item: ShopItem; model: { species: string; stage: number }; owned: boolean; worn: boolean; action: CardAction; busy: boolean; onOpen: () => void; onAction: () => void };
 
-export function ItemCard({ item, model, trying, worn, action, busy, onTry, onAction }: ItemCardProps) {
+/** The picture opens the item up close; the button under it buys, puts on or takes off. */
+export function ItemCard({ item, model, owned, worn, action, busy, onOpen, onAction }: ItemCardProps) {
   const rarity = itemRarity(item);
   const paint = shop.rarity[rarity];
   return (
     <Stack spacing={1} sx={{ p: 1.25, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: paint.edge, bgcolor: "background.paper" }}>
-      <ButtonBase aria-label={`Thử ${item.name}`} aria-pressed={trying} onClick={onTry}
+      <ButtonBase aria-label={`Xem ${item.name}`} onClick={onOpen}
         sx={{ position: "relative", justifyContent: "center", borderRadius: `${tokens.radius.control}px`, background: `radial-gradient(circle at 50% 40%, ${paint.glow}, ${paint.bg})` }}>
-        <PetFigure hatched species={model.species} stage={model.stage} size={104} worn={[item.key]} />
+        <PetFigure hatched species={model.species} stage={model.stage} size={104} worn={[item.key]} view="still" />
         <Box component="span" sx={{ position: "absolute", top: 6, left: 6, ...tokens.type.microStrong, px: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: paint.edge, color: paint.ink }}>
           {RARITY_LABELS[rarity]}
         </Box>
-        {worn || trying ? (
+        {worn || owned ? (
           <Box component="span" sx={{ position: "absolute", top: 6, right: 6, ...tokens.type.microStrong, px: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: worn ? "success.main" : "primary.main", color: "common.white" }}>
-            {worn ? "Đang mặc" : "Đang thử"}
+            {worn ? "Đang mặc" : "Đã có"}
           </Box>
         ) : null}
       </ButtonBase>

@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, takeReminder, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, eggOdds, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { chatAct, fedAct, givenName, idleAct, talkLines, tapAct, tapLines } from "@/features/elearning/student-pet/pet-talk";
+import { petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
@@ -10,19 +12,43 @@ describe("pet model", () => {
   it("shows an egg's warmth as correct answers", () => {
     expect(warmthText({ warmth: 12, hatchWarmth: 30 })).toBe("12/30 câu đúng");
     expect(Object.values(EGG_ODDS).reduce((sum, odds) => sum + odds, 0)).toBe(100);
+    // An EGG_LEGEND event: Legendary x multiplier, taken from Common, still 100 in all.
+    expect(eggOdds()).toEqual(EGG_ODDS);
+    expect(eggOdds(2)).toEqual({ C: 58, B: 28, A: 10, S: 4 });
+    expect(eggOdds(1.5)).toEqual({ C: 59, B: 28, A: 10, S: 3 });
   });
 
-  describe("waving when work is due", () => {
-    beforeEach(() => localStorage.clear());
-
-    it("never, once, twice or at every opening, by tier", () => {
-      const waves = (account: string, species: string | null) => [1, 2, 3].map(() => takeReminder(account, species));
-      expect(waves("c", "meo")).toEqual([false, false, false]);
-      expect(waves("b", "soi")).toEqual([true, false, false]);
-      expect(waves("a", "sutu")).toEqual([true, true, false]);
-      expect(waves("s", "kylan")).toEqual([true, true, true]);
-      expect(waves("egg", null)).toEqual([false, false, false]);
-    });
+  it("talks by mood and calls the student by their given name", () => {
+    expect([givenName("Trần Thị Mai Anh"), givenName("  An "), givenName(null)]).toEqual(["Anh", "An", ""]);
+    const base = { name: "Bông", student: "An", dueToday: false, streak: 0, expToNext: null, seeds: 0, hour: 9 };
+    const hungry = talkLines({ ...base, mood: "hungry" });
+    expect(hungry[0]).toEqual({ clip: "beg", text: "An ơi, mình đói rồi, cho mình 1 hạt nhé." });
+    expect(hungry.at(-1)?.text).toBe("Không còn hạt nào hết. Mình chờ An nộp bài vậy.");
+    expect(talkLines({ ...base, mood: "hungry", seeds: 2 }).map((l) => l.text)).toContain("An ơi, bạn còn 2 hạt kìa, cho mình ăn với!");
+    expect(talkLines({ ...base, mood: "asleep" }).every((l) => l.clip === "sleep")).toBe(true);
+    const happy = talkLines({ ...base, student: "", mood: "happy", dueToday: true, dueCount: 2, streak: 3, expToNext: 20, day: 1 }).map((l) => l.text);
+    expect(happy).toEqual(expect.arrayContaining(["Bạn ơi, chào buổi sáng!", "Bạn ơi, hôm nay có bài đến hạn, mình làm cùng nhé!", "Bạn ơi, hôm nay có 2 bài đến hạn. Mình làm từng bài một nhé!", "Chuỗi 3 ngày rồi đó bạn, giữ tiếp nhé!", "Đọc kỹ đề rồi hãy chọn, đừng vội.", "Thứ Hai rồi! Tuần mới mình cùng cố gắng nha bạn.", "Ôi, chỉ còn 20 EXP nữa là mình lên cấp rồi!"]));
+    // No placeholder is left unfilled, in any mood, for any species.
+    for (const species of PET_SPECIES.map((s) => s.key)) {
+      for (const mood of ["happy", "hungry", "sad", "sleepy", "asleep"] as const) {
+        const c = { ...base, mood, species, dueToday: true, dueCount: 3, streak: 9, expToNext: 5, seeds: 4, day: 6 };
+        expect([...talkLines(c), ...tapLines(c), fedAct(c)].filter((l) => /[{}]|undefined/.test(l.text ?? ""))).toEqual([]);
+      }
+    }
+    // Each species speaks in its own character: the owl studious, the white tiger playful.
+    const own = (species: string) => talkLines({ ...base, mood: "happy", species }).map((l) => l.text);
+    expect(own("cu")).toContain("Cú mèo thức khuya được, nhưng An thì nên ngủ sớm nha.");
+    expect(own("hotrang")).toContain("La la la! An ơi chơi với mình đi!");
+    expect(own("hotrang")).not.toContain("Cú mèo thức khuya được, nhưng An thì nên ngủ sớm nha.");
+    // A happy PET sometimes only plays; an unhappy one always speaks; with work due it reminds; it never repeats a recent line.
+    expect(idleAct({ ...base, mood: "happy" }, () => 0.99).text).toBeUndefined();
+    expect(idleAct({ ...base, mood: "sad" }, () => 0.99).text).toBe("An ơi, mình làm bài tiếp theo cùng nhau nhé!");
+    expect(idleAct({ ...base, mood: "happy", dueToday: true }, () => 0).text).toBe("An ơi, hôm nay có bài đến hạn, mình làm cùng nhé!");
+    expect(idleAct({ ...base, mood: "happy", dueToday: true }, () => 0, ["An ơi, hôm nay có bài đến hạn, mình làm cùng nhé!"]).text).toBe("Bài hôm nay đến hạn rồi đó An, làm luôn cho nhẹ đầu.");
+    expect(idleAct({ ...base, mood: "happy", eggReady: true }, () => 0).text).toBe("An ơi, có trứng đủ câu rồi kìa! Vào Cửa hàng, kệ Trứng để mở nhé.");
+    expect(tapAct({ ...base, mood: "happy" }, () => 0).text).toBe("Ơ, An gọi mình à?");
+    expect(chatAct({ ...base, mood: "asleep" }).clip).toBe("sleep");
+    expect(chatAct({ ...base, mood: "sad" }, ["An ơi, mình buồn vì có bài bị bỏ…"], () => 0).text).toBe("Mình cứ nghĩ mãi về bài bị lỡ hôm trước…");
   });
 
   it("picks sad before hungry before asleep", () => {
@@ -51,23 +77,22 @@ describe("pet model", () => {
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("kylan", e))).toEqual(["happy", "sad", "fast", "remind", "combo"]);
     // A retired or unknown species reacts like a common one.
     expect(eventMotion("pig", "combo")).toBe("happy");
-    expect((["happy", "hungry", "sleepy", "sad", "asleep"] as const).map(moodMotion)).toEqual(["idle", "idle", "sleep", "sad", "sleep"]);
+    expect((["happy", "hungry", "sleepy", "sad", "asleep"] as const).map(moodMotion)).toEqual(["idle", "hungry", "sleep", "sad", "sleep"]);
   });
 
-  it("has art for the egg and for every species, stage and motion", () => {
-    const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
+  it("has art for every egg, and a 3D model with a still image for every species", () => {
     // Every element and rarity that has a species (PetEngine.ELEMENTS on the backend).
     const eggs = ["gio_C", "dat_C", "lua_C", "gio_B", "dat_B", "lua_B", "nuoc_B", "gio_A", "lua_A", "sam_A", "lua_S", "nuoc_S", "sam_S", "anhsang_S"];
-    const files = ["egg/idle.webp", "egg/random/idle.webp", ...eggs.flatMap((e) => [`egg/${e}/idle.webp`, `egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [1, 2, 3, 4, 5, 6].flatMap((stage) => motions.map((m) => `${s.key}/s${stage}/${m}.webp`)))];
-    expect(files).toHaveLength(2 + 14 * 2 + 18 * 6 * 11);
-    expect(files.filter((f) => !existsSync(`public/pets/${f}`))).toEqual([]);
+    const files = ["pets/egg/idle.webp", "pets/egg/random/idle.webp", ...eggs.flatMap((e) => [`pets/egg/${e}/idle.webp`, `pets/egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [`pets3d/${s.key}.glb`, `pets3d/${s.key}.webp`])];
+    expect(files).toHaveLength(2 + 14 * 2 + 18 * 2);
+    expect(files.filter((f) => !existsSync(`public/${f}`))).toEqual([]);
   });
 
-  it("has wear art for every item, stage and motion, and a scale only for known species", () => {
-    const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
-    const files = SHOP_ITEMS.flatMap((i) => [1, 2, 3, 4, 5, 6].flatMap((s) => motions.map((m) => `wear/${i.key}/s${s}/${m}.webp`)));
-    expect(files.filter((file) => !existsSync(`public/pets/${file}`))).toEqual([]);
-    expect(Object.keys(WEAR_SCALE).filter((k) => !PET_SPECIES.some((s) => s.key === k) || WEAR_SCALE[k].length !== 6)).toEqual([]);
+  it("shows only the worn items, and a legendary's effects by level", () => {
+    const shown = (material: string, level: number, worn: string[] = []) => petMeshShown(material, { worn, level });
+    expect([shown("pet", 1), shown("wear_scarf_blue.001", 1), shown("wear_scarf_blue.001", 1, ["scarf"]), shown("wear_glass_dark", 6, ["scarf"])]).toEqual([true, false, true, false]);
+    expect([1, 4, 5, 6].map((level) => [shown("fx_ground", level), shown("fx_halo", level), shown("fx_burst", level)])).toEqual([[true, false, false], [true, false, false], [true, true, false], [true, true, true]]);
+    expect(stageUnlock(2, "cu")).toBe("+5% XP · Tự đi dạo quanh màn hình");
   });
 
   it("wears one item per slot and takes a worn one off", () => {

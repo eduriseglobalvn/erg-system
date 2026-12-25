@@ -48,10 +48,12 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
   {
     title: "Tự ôn được tính thế nào?",
     lines: [
-      "Cũng theo số câu đúng như trên, nhưng không có thưởng 90%.",
+      "Cũng theo số câu đúng như trên. Làm lại chỉ được cộng phần cao hơn lần tốt nhất trong tuần.",
+      "Từ thứ Hai 28/12/2026: lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Vậy mỗi phần cho nhiều nhất 2 lần XP mỗi tuần.",
       "Mỗi ngày Tự ôn cộng nhiều nhất 1.000 XP. Phần chưa kịp cộng, hôm sau làm lại vẫn được cộng.",
       "Thứ Hai hằng tuần tính lại từ đầu: chủ đề đã ôn tuần trước lại có XP để nhận.",
     ],
+    example: "Một phần có 100 XP. Lần đầu đúng 60% được 60 XP. Lần sau đúng 100% được thêm 40 XP và thưởng 100 XP. Làm lại nữa trong tuần thì không cộng.",
   },
   {
     title: "Khi nào bị trừ XP?",
@@ -67,13 +69,13 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
       "Ai cũng bắt đầu từ Gỗ 4 với 0 XP. Mỗi bậc có 4 cấp, từ cấp 4 lên cấp 1. Đủ XP của cấp thì lên cấp.",
       `XP cần cho mỗi cấp: ${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP.`,
       "Từ Gỗ đến Vàng: ở cấp 1 đủ XP là lên bậc mới ngay.",
-      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng. Thắng 2 trong 3 bài (mỗi bài từ 8 điểm) thì lên bậc, thua thì về nửa thanh XP.",
+      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng, mỗi bài từ 8 điểm là thắng. Bạch kim lên Lục bảo: thắng 2 trong 3 bài. Từ thứ Hai 28/12/2026, Lục bảo lên Kim cương và Kim cương lên Cao thủ: thắng 3 trong 5 bài (trước đó là 2 trong 3). Không đủ số bài thắng thì rớt chuỗi, về nửa thanh XP.",
       "XP xuống dưới 0 thì xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới, bạn có khiên 3 bài không bị rớt bậc.",
     ],
   },
 ];
 const XP_RARE = [
-  "Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên.",
+  "Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên. Thưởng 100% của Tự ôn tính từ ngày 28/12/2026.",
   "Trận của chuỗi thăng hạng gồm lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất trong tuần (từ 8 điểm là thắng).",
   "Bài cần giáo viên chấm được tính XP khi có điểm.",
   "Thách đấu là các bạn Cao thủ trong top 10 XP của khối, Đại cao thủ là hạng 11–50.",

@@ -1,24 +1,21 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ItemCollection, PetCollection } from "./pet-collections";
+import { PetCollection } from "./pet-collections";
 
-describe("collections", () => {
-  it("shows the hatched species by name and the others as unknown with how to get them", () => {
-    render(<PetCollection collected={["sutu", "cu", "not-a-species"]} />);
+describe("collection", () => {
+  it("shows every species by rarity with what is owned, and opens one up close with its levels", () => {
+    render(<PetCollection collected={["sutu", "cu", "not-a-species"]} mine={{ species: "sutu", stage: 2 }} worn={[]} />);
     expect(screen.getByText("Đã có 2 / 18")).toBeInTheDocument();
-    expect(screen.getByText("Sư tử")).toBeInTheDocument();
-    expect(screen.getByText("Cú mèo nâu")).toBeInTheDocument();
-    expect(screen.queryByText("Thanh Long Thần")).not.toBeInTheDocument();
-    expect(screen.getAllByText("???")).toHaveLength(16);
-    expect(screen.getAllByText("Trứng ngẫu nhiên, 2%")).toHaveLength(6);
-    expect(screen.getAllByText("Thú đầu tiên hoặc Trứng Sử thi")).toHaveLength(3);
-  });
+    expect(screen.getByText("Huyền thoại · đã có 0 / 6 · Trứng ngẫu nhiên, 2% ra một trong 6 loài")).toBeInTheDocument();
+    expect(screen.getByText("Đang nuôi")).toBeInTheDocument();
+    expect(screen.getAllByText("Chưa có")).toHaveLength(16);
 
-  it("lists every item with what is owned and the price of what is missing", () => {
-    render(<ItemCollection owned={["bow", "crown"]} model={{ species: "cu", stage: 2 }} />);
-    expect(screen.getByText("Đã có 2 / 8")).toBeInTheDocument();
-    expect(screen.getAllByText("Đã có")).toHaveLength(2);
-    expect(screen.getByText("Còn thiếu · 200 xu")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem Cửu Vĩ Thiên Hồ, Huyền thoại, chưa có" }));
+    expect(screen.getByRole("tab", { name: "Nhảy múa" })).toBeInTheDocument();
+    // A species not being raised opens at its last level, with a legendary's own unlock.
+    expect(screen.getByText("Cấp 6 · từ 1.800 EXP · +15% XP · Hiệu ứng bùng nổ khi vui")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Cấp 1" }));
+    expect(screen.getByText("Cấp 1 · từ 0 EXP · +3% XP · Vòng sáng dưới chân")).toBeInTheDocument();
   });
 });

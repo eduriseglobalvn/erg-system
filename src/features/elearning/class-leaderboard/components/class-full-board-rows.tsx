@@ -2,9 +2,9 @@ import type { RefObject } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
-import { formatViNumber } from "@/domain/student-tier/tiers";
+
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
-import { RankChange, StreakDays, medalColor } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
+import { RankCell, RankChange, StreakDays, medalColor } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
 import { TierAvatar } from "@/features/elearning/student-tier/components/tier-parts";
@@ -13,7 +13,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
 const HIDDEN_NAME = "Bạn ẩn tên";
-export const COLUMNS = { xs: "32px minmax(0,1fr) 64px", md: "56px 48px minmax(0,1.4fr) 140px 120px minmax(0,1.2fr) 90px" } as const;
+export const COLUMNS = { xs: "32px minmax(0,1fr) 84px", md: "56px 48px minmax(0,1.4fr) 140px 120px minmax(0,1.2fr) 96px" } as const;
 
 type RowProps = { entry: ClassLeaderboardEntry; phone?: boolean; top: number; viewerRef: RefObject<HTMLDivElement | null> };
 
@@ -46,9 +46,9 @@ export function Row({ entry, phone = false, top, viewerRef }: RowProps) {
       <Box sx={{ display: { xs: "none", md: "block" } }}><Typography variant="caption" sx={{ color: "text.secondary" }}>{`${entry.submittedInPeriod ?? 0} bài`}</Typography></Box>
       <Box sx={{ display: { xs: "none", md: "block" } }}><StreakDays days={entry.streakDays} /></Box>
       <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, display: { xs: "none", md: "block" }, height: 8, overflow: "hidden" }}>
-        <Box sx={{ bgcolor: entry.isViewer ? "primary.main" : t.color.primarySoft, height: "100%", width: `${top > 0 ? Math.max(2, Math.round((entry.xp / top) * 100)) : 0}%` }} />
+        <Box sx={{ bgcolor: entry.isViewer ? "primary.main" : t.color.primarySoft, height: "100%", width: `${top > 0 ? Math.max(2, Math.round((entry.standing / top) * 100)) : 0}%` }} />
       </Box>
-      <Typography variant="subtitle2" sx={{ textAlign: "right" }}>{formatViNumber(entry.xp)}</Typography>
+      <RankCell entry={entry} />
     </Box>
   );
 }
