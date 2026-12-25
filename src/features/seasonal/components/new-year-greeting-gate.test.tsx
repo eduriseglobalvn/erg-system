@@ -11,13 +11,16 @@ import { NewYearGreetingGate } from "./new-year-greeting-gate";
 const loadArt = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
 vi.mock("@/components/seasonal/new-year/eve/art", () => ({ loadEveArt: loadArt }));
 vi.mock("@/components/seasonal/new-year/shared/motion", async (original) => ({ ...(await original<object>()), loadDecoded: () => Promise.resolve() }));
+const scene = vi.hoisted(() => ({ left: () => 0 }));
 vi.mock("./eve-show", () => ({
-  default: ({ zero, onDone }: { zero: number; onDone: () => void }) => (
-    <div data-eve-scene>
-      <span>{zero - Date.now()}</span>
-      <button onClick={onDone} type="button">Tiếp tục</button>
-    </div>
-  ),
+  default: function Scene({ zero, now = Date.now, onDone }: { zero: number; now?: () => number; onDone: () => void }) {
+    scene.left = () => zero - now();
+    return (
+      <div data-eve-scene>
+        <button onClick={onDone} type="button">Tiếp tục</button>
+      </div>
+    );
+  },
 }));
 const card = vi.hoisted(() => async (theme: string) => {
   const { GreetingPopup } = await import("@/components/seasonal/new-year/shared/greeting-popup");
@@ -95,7 +98,7 @@ it("plays the show on yes, ten seconds of countdown, and no card after it", asyn
   oweGreeting();
   await open();
   await answer(() => fireEvent.click(button("Xem pháo hoa")));
-  expect(Number(document.querySelector("[data-eve-scene] span")!.textContent)).toBeGreaterThan(8_000);
+  expect(scene.left()).toBeGreaterThan(8_000);
   expect(greeting()).toBeNull();
   await answer(() => button("Tiếp tục").click());
   expect(document.querySelector("[data-eve-scene]")).toBeNull();
@@ -187,4 +190,54 @@ it("asks once per page load under preview=greeting, storing nothing", async () =
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(sessionStorage.length).toBe(0);
   expect(localStorage.length).toBe(1);
+});
+
+const playing = () => document.querySelector("[data-eve-scene]");
+/** Opens the page and says yes. */
+async function replay() {
+  const view = await open();
+  await answer(() => fireEvent.click(button("Xem pháo hoa")));
+  expect(playing()).not.toBeNull();
+  return view;
+}
+
+it("keeps a replay going, at the same moment, when the home page swaps layout", async () => {
+  await replay();
+  await wait(2_000);
+  const left = scene.left();
+  cleanup();
+  await open();
+  expect(playing()).not.toBeNull();
+  expect(scene.left()).toBeLessThanOrEqual(left);
+  expect(scene.left()).toBeGreaterThan(left - 2_000);
+  await answer(() => button("Tiếp tục").click());
+  cleanup();
+  await open();
+  expect(playing()).toBeNull();
+});
+
+it("holds a replay still while the app is in the background", async () => {
+  await replay();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  const left = scene.left();
+  await wait(30_000);
+  expect(scene.left()).toBe(left);
+  hidden.mockReturnValue(false);
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await wait(1_000);
+  expect(scene.left()).toBe(left - 1_000);
+  await answer(() => button("Tiếp tục").click());
+});
+
+it("drops a replay for another account", async () => {
+  await replay();
+  cleanup();
+  localStorage.setItem("erg-eve-2027-01-01", '["hs1","hs2"]');
+  render(<NewYearGreetingGate accountId="hs2" role="student" />);
+  await wait(700);
+  expect(playing()).toBeNull();
+  cleanup();
+  await open();
+  expect(playing()).toBeNull();
 });

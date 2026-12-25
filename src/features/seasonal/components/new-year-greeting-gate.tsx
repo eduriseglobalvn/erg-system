@@ -12,7 +12,7 @@ import { useNewYearDate } from "@/components/seasonal/use-new-year-date";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { givenName } from "@/domain/formatters/format-initials";
 import { newYearTarget } from "@/domain/seasonal/new-year-date";
-import { eveAt, eveSeen, markEveSeen, previewEve } from "@/domain/seasonal/new-year-eve";
+import { eveAt, eveSeen, markEveSeen, previewEve, type Eve } from "@/domain/seasonal/new-year-eve";
 import { greetingOwed, greetingShown, softImport } from "@/domain/seasonal/new-year-season";
 import { activePreview } from "@/domain/seasonal/season-preview";
 import { serverNow } from "@/lib/server-clock";
@@ -23,6 +23,38 @@ type Props = { accountId: string | undefined; role: GreetingRole; name?: string 
 
 /** Ten seconds of countdown, and half a second for the sky to darken. */
 const LEAD_MS = 10_500;
+
+type Replay = { accountId: string; eve: Eve; zero: number; now: () => number; end: () => void };
+
+/** A replay chosen from the question outlives the gate: the home page remounts it when its layout swaps. */
+let replay: Replay | null = null;
+
+/** Its clock stands still while the page is hidden, so a look at another app misses nothing. */
+function startReplay(accountId: string, eve: Eve) {
+  let paused = 0;
+  let hiddenAt = document.hidden ? Date.now() : 0;
+  const now = () => (hiddenAt || Date.now()) - paused;
+  const look = () => {
+    if (document.hidden) hiddenAt ||= Date.now();
+    else if (hiddenAt) {
+      paused += Date.now() - hiddenAt;
+      hiddenAt = 0;
+    }
+  };
+  document.addEventListener("visibilitychange", look);
+  const end = () => {
+    document.removeEventListener("visibilitychange", look);
+    replay = null;
+  };
+  replay = { accountId, eve, zero: now() + LEAD_MS, now, end };
+  return replay;
+}
+
+/** The replay this account was watching; another account's is over. */
+function replayOf(accountId: string) {
+  if (replay && replay.accountId !== accountId) replay.end();
+  return replay;
+}
 
 /** A preview stores nothing, so this is what keeps it to one question per page load. */
 let previewAnswered = false;
@@ -56,9 +88,9 @@ function missedEve(accountId: string) {
 
 function Gate({ accountId, ...props }: Props) {
   // Read once: the popups must stay mounted.
-  const [eve] = useState(() => (accountId ? missedEve(accountId) : null));
-  const [step, setStep] = useState<"ask" | "show" | "card" | null>(() => (eve ? "ask" : accountId && greetingOwed() ? "card" : null));
-  const [zero, setZero] = useState(0);
+  const [show, setShow] = useState(() => (accountId ? replayOf(accountId) : null));
+  const [eve] = useState(() => (accountId ? (show?.eve ?? missedEve(accountId)) : null));
+  const [step, setStep] = useState<"ask" | "show" | "card" | null>(() => (show ? "show" : eve ? "ask" : accountId && greetingOwed() ? "card" : null));
 
   useEffect(() => {
     const drop = () => setStep(null);
@@ -74,7 +106,11 @@ function Gate({ accountId, ...props }: Props) {
   const answer = (next: "show" | "card") => {
     previewAnswered = Boolean(activePreview);
     markEveSeen(eve.id, accountId!);
-    setZero(Date.now() + LEAD_MS);
+    if (next === "show") setShow(startReplay(accountId!, eve));
+    setStep(next);
+  };
+  const leave = (next: "card" | null) => {
+    show?.end();
     setStep(next);
   };
   return (
@@ -82,7 +118,7 @@ function Gate({ accountId, ...props }: Props) {
       {step === "ask" ? (
         <Ask onNo={() => answer("card")} onYes={() => answer("show")} stillWanted={() => !eveSeen(eve.id, accountId!)} />
       ) : (
-        <Show eve={eve} onDone={() => (greetingShown(), setStep(null))} onFail={() => setStep("card")} zero={zero} />
+        <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={() => leave("card")} zero={show!.zero} />
       )}
     </Suspense>
   );
