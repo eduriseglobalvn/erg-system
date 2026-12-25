@@ -103,7 +103,7 @@ export function AdminSelfPracticeTopicsRoute() {
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
       <ErgPageHeader
         title="Tự ôn"
-        description="Chọn chủ đề học sinh được tự ôn. Chủ đề bị tắt sẽ ẩn khỏi màn Tự ôn và không thể bắt đầu làm. Số câu là câu của bài luyện tập đã xuất bản trong chủ đề; bài kiểm tra và bài đã giao làm kiểm tra không tính."
+        description="Chọn chủ đề học sinh được tự ôn. Chủ đề bị tắt sẽ ẩn khỏi màn Tự ôn và không thể bắt đầu làm. Số câu là câu của bài luyện tập đã xuất bản trong chủ đề; bài kiểm tra không tính."
       />
       {topics.isPending ? (
         <Stack spacing={2}>
