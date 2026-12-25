@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, SHOP_ITEMS, signed, stageProgress, stageSpan, streakWeek, takeReminder, toggleWorn, warmthText, WEAR_SCALE } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, takeReminder, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
@@ -51,23 +52,22 @@ describe("pet model", () => {
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("kylan", e))).toEqual(["happy", "sad", "fast", "remind", "combo"]);
     // A retired or unknown species reacts like a common one.
     expect(eventMotion("pig", "combo")).toBe("happy");
-    expect((["happy", "hungry", "sleepy", "sad", "asleep"] as const).map(moodMotion)).toEqual(["idle", "idle", "sleep", "sad", "sleep"]);
+    expect((["happy", "hungry", "sleepy", "sad", "asleep"] as const).map(moodMotion)).toEqual(["idle", "hungry", "sleep", "sad", "sleep"]);
   });
 
-  it("has art for the egg and for every species, stage and motion", () => {
-    const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
+  it("has art for every egg, and a 3D model with a still image for every species", () => {
     // Every element and rarity that has a species (PetEngine.ELEMENTS on the backend).
     const eggs = ["gio_C", "dat_C", "lua_C", "gio_B", "dat_B", "lua_B", "nuoc_B", "gio_A", "lua_A", "sam_A", "lua_S", "nuoc_S", "sam_S", "anhsang_S"];
-    const files = ["egg/idle.webp", "egg/random/idle.webp", ...eggs.flatMap((e) => [`egg/${e}/idle.webp`, `egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [1, 2, 3, 4, 5, 6].flatMap((stage) => motions.map((m) => `${s.key}/s${stage}/${m}.webp`)))];
-    expect(files).toHaveLength(2 + 14 * 2 + 18 * 6 * 11);
-    expect(files.filter((f) => !existsSync(`public/pets/${f}`))).toEqual([]);
+    const files = ["pets/egg/idle.webp", "pets/egg/random/idle.webp", ...eggs.flatMap((e) => [`pets/egg/${e}/idle.webp`, `pets/egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [`pets3d/${s.key}.glb`, `pets3d/${s.key}.webp`])];
+    expect(files).toHaveLength(2 + 14 * 2 + 18 * 2);
+    expect(files.filter((f) => !existsSync(`public/${f}`))).toEqual([]);
   });
 
-  it("has wear art for every item, stage and motion, and a scale only for known species", () => {
-    const motions = ["idle", "nod", "happy", "sad", "shake", "fast", "yawn", "remind", "combo", "eat", "sleep"];
-    const files = SHOP_ITEMS.flatMap((i) => [1, 2, 3, 4, 5, 6].flatMap((s) => motions.map((m) => `wear/${i.key}/s${s}/${m}.webp`)));
-    expect(files.filter((file) => !existsSync(`public/pets/${file}`))).toEqual([]);
-    expect(Object.keys(WEAR_SCALE).filter((k) => !PET_SPECIES.some((s) => s.key === k) || WEAR_SCALE[k].length !== 6)).toEqual([]);
+  it("shows only the worn items, and a legendary's effects by level", () => {
+    const shown = (material: string, level: number, worn: string[] = []) => petMeshShown(material, { worn, level });
+    expect([shown("pet", 1), shown("wear_scarf_blue.001", 1), shown("wear_scarf_blue.001", 1, ["scarf"]), shown("wear_glass_dark", 6, ["scarf"])]).toEqual([true, false, true, false]);
+    expect([1, 4, 5, 6].map((level) => [shown("fx_ground", level), shown("fx_halo", level), shown("fx_burst", level)])).toEqual([[true, false, false], [true, false, false], [true, true, false], [true, true, true]]);
+    expect(stageUnlock(2, "cu")).toBe("+5% XP · Tự đi dạo quanh màn hình");
   });
 
   it("wears one item per slot and takes a worn one off", () => {

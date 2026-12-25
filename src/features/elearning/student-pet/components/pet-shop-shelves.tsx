@@ -113,7 +113,7 @@ export function ItemCard({ item, model, trying, worn, action, busy, onTry, onAct
     <Stack spacing={1} sx={{ p: 1.25, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: paint.edge, bgcolor: "background.paper" }}>
       <ButtonBase aria-label={`Thử ${item.name}`} aria-pressed={trying} onClick={onTry}
         sx={{ position: "relative", justifyContent: "center", borderRadius: `${tokens.radius.control}px`, background: `radial-gradient(circle at 50% 40%, ${paint.glow}, ${paint.bg})` }}>
-        <PetFigure hatched species={model.species} stage={model.stage} size={104} worn={[item.key]} />
+        <PetFigure hatched species={model.species} stage={model.stage} size={104} worn={[item.key]} view="still" />
         <Box component="span" sx={{ position: "absolute", top: 6, left: 6, ...tokens.type.microStrong, px: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: paint.edge, color: paint.ink }}>
           {RARITY_LABELS[rarity]}
         </Box>

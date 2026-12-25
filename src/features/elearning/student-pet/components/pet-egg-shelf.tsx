@@ -14,7 +14,7 @@ import { EggFigure, PetFigure } from "@/features/elearning/student-pet/component
 import { PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { cardGrid, PriceButton, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import {
-  EGG_NEED, EGG_ODDS, EGG_OFFERS, EGG_SLOTS, eggArt, eggsHeld, eggTier, elementLabel, itemPrice, PET_NAME_MAX, PET_PLACES, petName, speciesName, STAGE_NAMES, TIER_LABELS,
+  EGG_NEED, EGG_ODDS, EGG_OFFERS, EGG_SLOTS, eggArt, eggsHeld, eggTier, elementLabel, itemPrice, PET_NAME_MAX, PET_PLACES, petName, speciesName, TIER_LABELS,
   viNumber, type EggOffer, type ItemRarity, type PetTier,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -156,11 +156,11 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
 
       {pet.hatched && pet.species ? (
         <Stack spacing={1}>
-          <Heading title={`Ô nuôi: ${resting ? PET_PLACES : 1} / ${PET_PLACES}`} note="PET đi cùng lớn lên, biết đói và thưởng XP. PET nghỉ giữ nguyên, không đói." />
+          <Heading title={`Ô nuôi: ${resting ? PET_PLACES : 1} / ${PET_PLACES}`} note="PET đi cùng lên cấp, biết đói và thưởng XP. PET nghỉ giữ nguyên, không đói." />
           <Box sx={cardGrid}>
-            <Place art={<PetFigure hatched species={pet.species} stage={pet.stage} size={72} worn={wallet.worn} />} text={`${petName(pet)} · ${STAGE_NAMES[pet.stage - 1]} · đi cùng bạn`} />
+            <Place art={<PetFigure hatched species={pet.species} stage={pet.stage} size={72} worn={wallet.worn} />} text={`${petName(pet)} · cấp ${pet.stage} · đi cùng bạn`} />
             {resting ? (
-              <Place art={<PetFigure hatched species={resting.species} stage={resting.stage} size={72} />} text={`${petName(resting)} · ${STAGE_NAMES[resting.stage - 1]} · đang nghỉ`}>
+              <Place art={<PetFigure hatched species={resting.species} stage={resting.stage} size={72} />} text={`${petName(resting)} · cấp ${resting.stage} · đang nghỉ`}>
                 <Button variant="outlined" size="small" disabled={busy} onClick={() => swap.mutate()}>Cho đi cùng</Button>
                 <Button variant="text" size="small" color="error" disabled={busy} onClick={() => setReleasing(true)}>Thả đi</Button>
               </Place>

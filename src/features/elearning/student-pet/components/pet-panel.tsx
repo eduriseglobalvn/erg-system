@@ -13,7 +13,7 @@ import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { Bar, PetGrowth, Row } from "@/features/elearning/student-pet/components/pet-growth";
 import {
   eggArt, eggTier, HAND_IN_EXP_MAX, MOOD_LABELS, petLine, petMood, petName, PRACTICE_EXP_PER_DAY, signed, SLEEP_AFTER_DAYS, speciesName,
-  STAGE_FROM, STAGE_NAMES, STAGE_SHORT, streakWeek, TIER_LABELS, viNumber, WAKE_FULLNESS,
+  STAGE_FROM, streakWeek, TIER_LABELS, viNumber, WAKE_FULLNESS,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
@@ -102,7 +102,7 @@ function EggBody({ pet }: { pet: StudentPet }) {
   );
 }
 
-function CareBody({ pet, feeding, wallet, onFeed, onShowCollection }: Pick<Props, "pet" | "feeding" | "wallet" | "onFeed" | "onShowCollection">) {
+function CareBody({ pet, feeding, onFeed, onShowCollection }: Pick<Props, "pet" | "feeding" | "onFeed" | "onShowCollection">) {
   const name = petName(pet);
   // A full egg waiting to be opened comes before the one being filled.
   const incubating = pet.eggs.find((egg) => egg.warmth >= egg.need) ?? pet.eggs.find((egg) => egg.incubating);
@@ -115,12 +115,12 @@ function CareBody({ pet, feeding, wallet, onFeed, onShowCollection }: Pick<Props
         </Stack>
       ) : null}
       <Stack spacing={0.75}>
-        <PetGrowth pet={pet} worn={wallet?.worn} />
-        <ButtonBase aria-label="Xem hình 6 cấp lớn lên" onClick={onShowCollection} sx={{ display: "flex", gap: 0.5, borderRadius: `${tokens.radius.control}px` }}>
-          {STAGE_SHORT.map((label, i) => (
-            <Stack key={label} sx={{ flex: 1, alignItems: "center", py: 0.5, borderRadius: `${tokens.radius.control}px`, bgcolor: i + 1 === pet.stage ? tokens.color.primarySofter : "transparent", color: i + 1 <= pet.stage ? "text.primary" : "text.secondary" }}>
-              <Typography sx={tokens.type.smallStrong}>{label}</Typography>
-              <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{viNumber(STAGE_FROM[i])}</Typography>
+        <PetGrowth pet={pet} />
+        <ButtonBase aria-label="Xem 6 cấp của PET" onClick={onShowCollection} sx={{ display: "flex", gap: 0.5, borderRadius: `${tokens.radius.control}px` }}>
+          {STAGE_FROM.map((from, i) => (
+            <Stack key={from} sx={{ flex: 1, alignItems: "center", py: 0.5, borderRadius: `${tokens.radius.control}px`, bgcolor: i + 1 === pet.stage ? tokens.color.primarySofter : "transparent", color: i + 1 <= pet.stage ? "text.primary" : "text.secondary" }}>
+              <Typography sx={tokens.type.smallStrong}>Cấp {i + 1}</Typography>
+              <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{viNumber(from)}</Typography>
             </Stack>
           ))}
         </ButtonBase>
@@ -152,7 +152,7 @@ export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onH
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h6" component="h2" sx={{ overflowWrap: "anywhere" }}>{pet.hatched ? petName(pet) : "Ấp trứng"}</Typography>
-          {pet.hatched ? <Typography variant="body2" color="text.secondary">{speciesName(pet.species)} · giai đoạn {pet.stage} trên 6 · {STAGE_NAMES[pet.stage - 1]}</Typography> : null}
+          {pet.hatched ? <Typography variant="body2" color="text.secondary">{speciesName(pet.species)} · cấp {pet.stage} trên 6</Typography> : null}
         </Box>
         <Button variant="text" size="small" onClick={onHideToday}>Ẩn hôm nay</Button>
         <ErgIconButton label="Đóng" onClick={onClose}><CloseRoundedIcon fontSize="small" /></ErgIconButton>
@@ -180,7 +180,7 @@ export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onH
         </Stack>
       </Stack>
 
-      {pet.hatched ? <CareBody pet={pet} feeding={feeding} wallet={wallet} onFeed={onFeed} onShowCollection={onShowCollection} /> : <EggBody pet={pet} />}
+      {pet.hatched ? <CareBody pet={pet} feeding={feeding} onFeed={onFeed} onShowCollection={onShowCollection} /> : <EggBody pet={pet} />}
 
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
         <Typography variant="body2" sx={{ flex: 1 }}>
@@ -202,7 +202,7 @@ export function PetPanel({ pet, feeding, eating, wallet, onShowShop, onFeed, onH
           <Button variant="text" size="small" aria-pressed={roaming} onClick={onToggleRoam}>{roaming ? "Cho đứng yên" : "Cho đi dạo"}</Button>
         </Stack>
       )}
-      {pet.hatched ? <Button variant="outlined" onClick={onShowCollection}>Xem 6 cấp lớn lên và các loài</Button> : (
+      {pet.hatched ? <Button variant="outlined" onClick={onShowCollection}>Xem 6 cấp và các loài</Button> : (
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={onShowCollection}>Xem các PET</Button>
           <ErgButton sx={{ flex: 1 }} onClick={onDoAssignments}>Làm bài để ấp trứng</ErgButton>

@@ -4,7 +4,7 @@ import Stack from "@mui/material/Stack";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { petName, SLEEP_AFTER_DAYS, STAGE_NAMES, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { petName, SLEEP_AFTER_DAYS, warmthText } from "@/features/elearning/student-pet/pet-model";
 
 type Props = { pet: StudentPet; left: NonNullable<StudentPet["leftPet"]>; onClose: () => void; onDoAssignments: () => void };
 
@@ -39,7 +39,7 @@ export function PetLeftDialog({ pet, left, onClose, onDoAssignments }: Props) {
       <Stack spacing={1.5} sx={{ alignItems: "center" }}>
         <PetFigure hatched species={left.species ?? null} stage={left.stage} size={88} mood="sad" />
         <Stack sx={{ alignSelf: "stretch" }}>
-          <Line label={`${name} đã ở với bạn ${left.days} ngày`} value={`tới cấp ${left.stage} ${STAGE_NAMES[left.stage - 1] ?? ""}`} />
+          <Line label={`${name} đã ở với bạn ${left.days} ngày`} value={`tới cấp ${left.stage}`} />
           <Line label={next.label} value={next.value} />
           <Line label="Hạt còn lại" value={`${pet.seeds} hạt, giữ nguyên cho PET sau`} />
           <Line label="Rank và XP" value="Không đổi" />

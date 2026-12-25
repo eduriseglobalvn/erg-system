@@ -34,7 +34,7 @@ export function PetCollection({ collected }: { collected: readonly string[] }) {
           const got = collected.includes(s.key);
           return (
             <Stack component="li" key={s.key} spacing={0.375} aria-label={`${got ? s.name : "Loài chưa có"}, ${TIER_LABELS[s.tier]}, ${got ? "đã có" : "chưa có"}`} sx={card}>
-              <Box sx={got ? null : shadow}><PetFigure hatched species={s.key} stage={got ? 6 : 3} size={96} /></Box>
+              <Box sx={got ? null : shadow}><PetFigure hatched species={s.key} stage={got ? 6 : 3} size={96} view="poster" /></Box>
               <Typography sx={tokens.type.smallStrong}>{got ? s.name : "???"}</Typography>
               <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{TIER_LABELS[s.tier]}</Typography>
               <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? "Đã có" : howToGet(s.tier)}</Typography>
@@ -58,7 +58,7 @@ export function ItemCollection({ owned, model }: { owned: readonly string[]; mod
           const got = owned.includes(item.key);
           return (
             <Stack component="li" key={item.key} spacing={0.375} aria-label={`${item.name}, ${got ? "đã có" : "chưa có"}`} sx={card}>
-              <Box sx={got ? null : { opacity: 0.4 }}><PetFigure hatched species={model.species} stage={model.stage} size={96} worn={[item.key]} /></Box>
+              <Box sx={got ? null : { opacity: 0.4 }}><PetFigure hatched species={model.species} stage={model.stage} size={96} worn={[item.key]} view="still" /></Box>
               <Typography sx={tokens.type.smallStrong}>{item.name}</Typography>
               <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{SLOT_LABELS[item.slot]}</Typography>
               <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? "Đã có" : `Còn thiếu · ${itemPrice(item)}`}</Typography>
