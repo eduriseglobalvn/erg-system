@@ -22,12 +22,12 @@ const HOP = 0.32;
 const ROLL_MS = 600;
 const POP_MS = 320;
 const MAX_PIXEL_RATIO = 1.5;
-const FOV = 34;
+const FOV = 24;
 /** Where the camera looks when nothing walks, and how near it comes to a walking piece (1 is the whole board). */
-const HOME = new Vector3(1.3, 0, 1.3);
+const HOME = new Vector3(1.5, 0, 1.5);
 const NEAR = 0.55;
 /** The camera stands over a corner and looks down the diagonal, low enough to see the pieces from the side. */
-const PITCH = (38 * Math.PI) / 180;
+const PITCH = (28 * Math.PI) / 180;
 const [RISE, RUN] = [Math.sin(PITCH), Math.cos(PITCH) * Math.SQRT1_2];
 /** Pieces stand larger than a square needs, so the PETs are easy to see. */
 const PIECE_SCALE = 1.6;
@@ -274,7 +274,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     camera.aspect = width / height;
     // As close as shows the whole board, a diamond from here: the height decides on a wide screen, the width on a narrow one.
     const reach = ((HALF + RIM) * Math.SQRT2) / Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(reach * RISE * 1.22, (reach / camera.aspect) * 1.06);
+    const distance = Math.max(reach * RISE * 1.17, (reach / camera.aspect) * 1.0);
     far = distance;
     pose();
     camera.updateProjectionMatrix();
@@ -304,8 +304,9 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       free(centre);
       // The model's front door looks along +x; here it must look at the players.
       model.rotation.y = -Math.PI / 2;
-      centre = fitted(model, 5, 2.7);
-      centre.position.set(-0.4, 0, -0.4);
+      // Low enough that, from the camera, its tower ends inside the yard and hides no square.
+      centre = fitted(model, 3.8, 2);
+      centre.position.set(0.3, 0, 0.3);
       scene.add(centre);
       return draw();
     })
