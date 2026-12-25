@@ -27,6 +27,20 @@ export const ergPetShopTokens = {
   bubbleFill: "#FFFFFF",
   bubbleEdge: "rgba(60,90,140,.10)",
   bubbleHeart: "#F58CA6",
+  // Event banners over the student pages: one background per kind, and the colour of its white button's text.
+  eventBanner: {
+    running: { bg: "linear-gradient(110deg,#5B2BD9 0%,#8A3FF0 45%,#E0508F 100%)", ink: "#5B2BD9" },
+    soon: { bg: "linear-gradient(110deg,#0B6BCB 0%,#1FA3E0 55%,#35D0BA 100%)", ink: "#0B6BCB" },
+    reset: { bg: "linear-gradient(110deg,#B5560A 0%,#E08A00 50%,#F5C542 100%)", ink: "#B5560A" },
+    paused: { bg: "linear-gradient(110deg,#3D4756 0%,#5B6B82 100%)", ink: "#3D4756" },
+    eggLegend: { bg: "linear-gradient(110deg,#7A3A00 0%,#D98200 45%,#FFD257 100%)", ink: "#B56A00" },
+    eggSpeed: { bg: "linear-gradient(110deg,#C2341D 0%,#F0642D 50%,#FFB13D 100%)", ink: "#C2341D" },
+    eggSpecies: { bg: "linear-gradient(110deg,#2A1B7A 0%,#6A3FE0 50%,#C86BFA 100%)", ink: "#6A3FE0" },
+  },
+  eventGlass: "rgba(255,255,255,.2)",
+  eventGlassEdge: "rgba(255,255,255,.45)",
+  eventDark: "rgba(0,0,0,.26)",
+  eventShine: "linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)",
   rays: "repeating-conic-gradient(rgba(255,214,107,.32) 0 10deg,transparent 10deg 24deg)",
   confetti: ["#F5A524", "#5AA5EE", "#E5484D", "#3FA75A", "#8E6BE0", "#F58BC8"],
 } as const;
