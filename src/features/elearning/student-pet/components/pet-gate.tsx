@@ -66,7 +66,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const [act, setAct] = useState<(PetAct & { align: "left" | "center" | "right" }) | null>(null);
   const talk = useRef<TalkContext | null>(null);
   useEffect(() => {
-    talk.current = data ? { mood, name: petName(data), species: data.species, student: givenName(studentName), dueToday: dueCount > 0, dueCount, day: new Date().getDay(), streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
+    talk.current = data ? { mood, name: petName(data), species: data.species, student: givenName(studentName), dueToday: dueCount > 0, dueCount, day: new Date().getDay(), eggReady: data.eggs.some((egg) => egg.warmth >= egg.need), streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
   });
   // The bubble sits over the head; next to a screen edge it grows inwards.
   const recent = useRef<string[]>([]);

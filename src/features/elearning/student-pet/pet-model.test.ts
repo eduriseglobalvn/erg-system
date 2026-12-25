@@ -41,6 +41,7 @@ describe("pet model", () => {
     expect(idleAct({ ...base, mood: "sad" }, () => 0.99).text).toBe("An ơi, mình làm bài tiếp theo cùng nhau nhé!");
     expect(idleAct({ ...base, mood: "happy", dueToday: true }, () => 0).text).toBe("An ơi, hôm nay có bài đến hạn, mình làm cùng nhé!");
     expect(idleAct({ ...base, mood: "happy", dueToday: true }, () => 0, ["An ơi, hôm nay có bài đến hạn, mình làm cùng nhé!"]).text).toBe("Bài hôm nay đến hạn rồi đó An, làm luôn cho nhẹ đầu.");
+    expect(idleAct({ ...base, mood: "happy", eggReady: true }, () => 0).text).toBe("An ơi, có trứng đủ câu rồi kìa! Vào Cửa hàng, kệ Trứng để mở nhé.");
     expect(tapAct({ ...base, mood: "happy" }, () => 0).text).toBe("Ơ, An gọi mình à?");
     expect(chatAct({ ...base, mood: "asleep" }).clip).toBe("sleep");
     expect(chatAct({ ...base, mood: "sad" }, ["An ơi, mình buồn vì có bài bị bỏ…"], () => 0).text).toBe("Mình cứ nghĩ mãi về bài bị lỡ hôm trước…");

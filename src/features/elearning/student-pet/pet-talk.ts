@@ -1,10 +1,10 @@
-import { ADVICE, ASLEEP, DAY, DUE, DUE_MANY, EXP, EXP_NEAR, FED, GREET, HAPPY, HUNGRY, HUNGRY_HAVE, HUNGRY_NONE, type Line, PERSONA, SAD, SLEEPY, SPECIES_TALK, STREAK, STREAK_LONG, TAP } from "@/features/elearning/student-pet/pet-lines";
+import { ADVICE, ASLEEP, DAY, DUE, DUE_MANY, EGG_READY, EXP, EXP_NEAR, FED, GREET, HAPPY, HUNGRY, HUNGRY_HAVE, HUNGRY_NONE, type Line, PERSONA, SAD, SLEEPY, SPECIES_TALK, STREAK, STREAK_LONG, TAP } from "@/features/elearning/student-pet/pet-lines";
 import type { PetClip, PetMood } from "@/features/elearning/student-pet/pet-model";
 
 /** One thing the floating PET does by itself: a gesture, with a line in its speech bubble when it talks. */
 export type PetAct = { clip: PetClip; text?: string };
-/** species picks the PET's character; dueCount: assignments due today; day: weekday, 0 = Sunday. student: the given name the PET calls the student by ("" when unknown). name: the PET's own name. */
-export type TalkContext = { mood: PetMood; name: string; student: string; dueToday: boolean; streak: number; expToNext: number | null; seeds: number; hour: number; species?: string | null; dueCount?: number; day?: number };
+/** species picks the PET's character; dueCount: assignments due today; eggReady: a bought egg waits to be opened; day: weekday, 0 = Sunday. student: the given name the PET calls the student by ("" when unknown). name: the PET's own name. */
+export type TalkContext = { mood: PetMood; name: string; student: string; dueToday: boolean; streak: number; expToNext: number | null; seeds: number; hour: number; species?: string | null; dueCount?: number; day?: number; eggReady?: boolean };
 
 export const TALK_MS = 6000;
 export const PLAY_MS = 3200;
@@ -33,7 +33,8 @@ const period = (hour: number) => (hour < 11 ? "morning" : hour < 14 ? "noon" : h
 export function urgentLines(c: TalkContext): PetAct[] {
   if (c.mood !== "happy") return [];
   const due = c.dueToday ? [...acts(DUE, c), ...((c.dueCount ?? 1) >= 2 ? acts(DUE_MANY, c, c.dueCount) : [])] : [];
-  return c.expToNext != null && c.expToNext <= 20 ? [...due, ...acts(EXP_NEAR, c, c.expToNext)] : due;
+  const first = c.eggReady ? [...acts(EGG_READY, c), ...due] : due;
+  return c.expToNext != null && c.expToNext <= 20 ? [...first, ...acts(EXP_NEAR, c, c.expToNext)] : first;
 }
 
 /** Everything the PET could say by itself right now; its mood decides the whole list. */
