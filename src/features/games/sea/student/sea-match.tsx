@@ -29,14 +29,15 @@ function hasWebGL(): boolean {
 /** `?flat` in the address asks for the flat boards, `?3d` keeps 3D however slowly it draws. */
 const asked = (name: string) => new URLSearchParams(window.location.search).has(name);
 
+type Notes = { fired: string | null; taken: string | null };
+
 /** What landed on either sea between two views, in words. */
-function landed(before: SeaView, now: SeaView): string | null {
+function landed(before: SeaView, now: SeaView): Notes {
   const [was, is] = [boardsOf(before), boardsOf(now)];
-  const lines = [
-    describeShots(newShots(was.target, is.target), newlySunk(was.target, is.target).length, false),
-    describeShots(newShots(was.mine, is.mine), newlySunk(was.mine, is.mine).length, true),
-  ];
-  return lines.filter(Boolean).join(" ") || null;
+  return {
+    fired: describeShots(newShots(was.target, is.target), newlySunk(was.target, is.target).length, false),
+    taken: describeShots(newShots(was.mine, is.mine), newlySunk(was.mine, is.mine).length, true),
+  };
 }
 
 type SeaMatchProps = { state: RoomViewState; send: (message: ClientMessage) => boolean };
@@ -49,14 +50,17 @@ export function SeaMatch({ state, send }: SeaMatchProps) {
   const [flat, setFlat] = useState(() => asked("flat") || !hasWebGL());
   const [picked, setPicked] = useState<number | null>(null);
   const [seen, setSeen] = useState(view);
-  const [note, setNote] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Notes>({ fired: null, taken: null });
   const live = state.phase === "RUNNING" && state.connection === "open";
 
   // A new view: say what landed since the last one.
   if (view !== seen) {
     setSeen(view);
-    const text = view && seen ? landed(seen, view) : null;
-    if (text) setNote(text);
+    if (view && seen) {
+      const { fired, taken } = landed(seen, view);
+      // Both players fire at once: a shot of the rival must not wipe out what the player just hit.
+      if (fired || taken) setNotes((last) => ({ fired: fired ?? last.fired, taken: taken ?? last.taken }));
+    }
   }
 
   const armed = live && view?.phase === "FIRE" && view.shells > 0;
@@ -147,7 +151,7 @@ export function SeaMatch({ state, send }: SeaMatchProps) {
     <Box sx={{ position: "absolute", inset: 0, overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", color: "common.white" }}>
       {/* Always there, so the 3D stage has its place before the first view arrives. */}
       {flat ? scene && <SeaFlat scene={scene} onAim={setPicked} onPick={fire} /> : <Box ref={stageRef} sx={{ position: "absolute", inset: 0, typography: "subtitle1" }} />}
-      {view ? <SeaHud state={state} view={view} flat={flat} note={note} /> : <SeaNotice backdrop title="Đang xếp đội tàu…" text="Chờ một chút, biển sắp hiện ra." />}
+      {view ? <SeaHud state={state} view={view} flat={flat} note={[notes.fired, notes.taken].filter(Boolean).join(" ") || null} /> : <SeaNotice backdrop title="Đang xếp đội tàu…" text="Chờ một chút, biển sắp hiện ra." />}
       {view && card && (
         <>
           <QuestionCard {...card} copy={SEA_ROUND_COPY} key={card.key} quick onSubmit={rounds.answer} onNext={rounds.next} />
