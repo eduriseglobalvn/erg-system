@@ -4,7 +4,7 @@ type Point = { x: number; y: number };
 export type Roam = { spot: Point; moving: boolean; facing: 1 | -1; ms: number };
 
 const SPEED = 150; // px a second: a trot, not a dash
-const REST_MS: [number, number] = [6_000, 14_000];
+const REST_MS: [number, number] = [5_000, 11_000];
 const EDGE = 8;
 
 /** Where the PET runs next: anywhere across the width, in the lower half so it stays off the page's headings and filters. */

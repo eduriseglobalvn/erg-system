@@ -1,4 +1,5 @@
-import type { QuizEvent } from "@/features/elearning/student-pet/pet-model";
+import type { PetClip, QuizEvent } from "@/features/elearning/student-pet/pet-model";
+import type { PetAct } from "@/features/elearning/student-pet/pet-talk";
 
 /** Board 04: the eight reactions while a quiz runs. Kiểm tra only ever gets 6, 7 and 8 (no result is passed there). */
 export type QuizReaction = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -11,6 +12,20 @@ export const LINE_MS = 3000;
 
 /** What the PET does while a line shows (its motion then depends on the tier); the hunger line keeps the idle pose. */
 export const REACTION_EVENT: Record<QuizReaction, QuizEvent | null> = { 1: "correct", 2: "combo", 3: "wrong", 4: "wrong", 5: "fast", 6: "slow", 7: null, 8: "slow" };
+
+/** Where the PET turns to the student instead of reacting for itself: it comforts, cheers on, asks for food, points at the clock. */
+export const REACTION_CLIP: Partial<Record<QuizReaction, PetClip>> = { 3: "comfort", 4: "encourage", 6: "encourage", 7: "beg", 8: "point" };
+
+/** Between reactions the PET watches the student work: a quiet gesture, sometimes a word. None of it tells whether an answer is right. */
+const WATCHING: PetAct[] = [
+  { clip: "think" }, { clip: "yes" }, { clip: "think" },
+  { clip: "talk", text: "Mình ngồi đây xem bạn làm bài nhé." },
+  { clip: "encourage", text: "Cố lên, bạn làm được mà!" },
+  { clip: "point", text: "Đọc kỹ đề rồi hãy chọn nha." },
+  { clip: "comfort", text: "Bình tĩnh nhé, mình ở đây." },
+];
+export const WATCH_GAP_MS: [number, number] = [14_000, 26_000];
+export const watchAct = (random: () => number = Math.random): PetAct => WATCHING[Math.min(WATCHING.length - 1, Math.floor(random() * WATCHING.length))];
 
 const LINES: Record<QuizReaction, string> = {
   1: "Đúng rồi!",

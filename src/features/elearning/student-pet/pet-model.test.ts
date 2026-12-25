@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, takeReminder, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { idleAct, talkLines, tapAct } from "@/features/elearning/student-pet/pet-talk";
 import { petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
@@ -13,17 +14,17 @@ describe("pet model", () => {
     expect(Object.values(EGG_ODDS).reduce((sum, odds) => sum + odds, 0)).toBe(100);
   });
 
-  describe("waving when work is due", () => {
-    beforeEach(() => localStorage.clear());
-
-    it("never, once, twice or at every opening, by tier", () => {
-      const waves = (account: string, species: string | null) => [1, 2, 3].map(() => takeReminder(account, species));
-      expect(waves("c", "meo")).toEqual([false, false, false]);
-      expect(waves("b", "soi")).toEqual([true, false, false]);
-      expect(waves("a", "sutu")).toEqual([true, true, false]);
-      expect(waves("s", "kylan")).toEqual([true, true, true]);
-      expect(waves("egg", null)).toEqual([false, false, false]);
-    });
+  it("talks by mood: asks for food when hungry, mentions due work and the streak when happy", () => {
+    const base = { name: "Bông", dueToday: false, streak: 0, expToNext: null, seeds: 0, hour: 9 };
+    expect(talkLines({ ...base, mood: "hungry" }).map((l) => l.clip)).toEqual(["beg", "hungry", "point"]);
+    expect(talkLines({ ...base, mood: "hungry", seeds: 2 })[2].text).toBe("Bạn còn 2 hạt kìa, cho mình ăn với!");
+    expect(talkLines({ ...base, mood: "asleep" })).toHaveLength(1);
+    const happy = talkLines({ ...base, mood: "happy", dueToday: true, streak: 3, expToNext: 20 }).map((l) => l.text);
+    expect(happy).toEqual(expect.arrayContaining(["Chào buổi sáng!", "Hôm nay có bài đến hạn, mình làm cùng nhé!", "Chuỗi 3 ngày rồi, giữ tiếp nhé!", "Còn 20 EXP nữa là mình lên cấp!"]));
+    // A happy PET sometimes only plays; an unhappy one always speaks.
+    expect(idleAct({ ...base, mood: "happy" }, () => 0.99).text).toBeUndefined();
+    expect(idleAct({ ...base, mood: "sad" }, () => 0.99).text).toBe("Mình làm bài tiếp theo cùng nhau nhé!");
+    expect(tapAct({ ...base, mood: "happy" }, () => 0).text).toBe("Ơ, bạn gọi mình à?");
   });
 
   it("picks sad before hungry before asleep", () => {

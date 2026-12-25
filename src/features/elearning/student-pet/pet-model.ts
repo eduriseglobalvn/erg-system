@@ -29,8 +29,10 @@ export const PET_SPECIES = [
 
 
 export type PetMotion = "idle" | "nod" | "happy" | "sad" | "shake" | "fast" | "yawn" | "remind" | "combo" | "eat" | "sleep" | "hungry";
-/** The animation in the model file (public/pets3d/<species>.glb) that plays each motion. */
-export const MOTION_CLIP: Record<PetMotion, string> = { idle: "idle", nod: "yes", happy: "cheer", sad: "sad", shake: "no", fast: "run", yawn: "think", remind: "point", combo: "dance", eat: "eat", sleep: "sleep", hungry: "hungry" };
+/** Every animation in a model file (public/pets3d/<species>.glb). */
+export type PetClip = "idle" | "wave" | "cheer" | "encourage" | "comfort" | "talk" | "beg" | "eat" | "sad" | "hungry" | "sleep" | "clap" | "yes" | "no" | "think" | "surprised" | "shy" | "dance" | "bow" | "point" | "run" | "walk" | "jump" | "climb";
+/** The animation that plays each motion. */
+export const MOTION_CLIP: Record<PetMotion, PetClip> = { idle: "idle", nod: "yes", happy: "cheer", sad: "sad", shake: "no", fast: "run", yawn: "think", remind: "encourage", combo: "dance", eat: "eat", sleep: "sleep", hungry: "hungry" };
 export type QuizEvent = "correct" | "wrong" | "fast" | "slow" | "combo";
 
 /** Design board "PET phản ứng theo tier": the rarer the PET, the richer its reaction. */
@@ -135,20 +137,6 @@ export const EGG_OFFERS = {
 export type EggOffer = (typeof EGG_OFFERS)[keyof typeof EGG_OFFERS];
 /** Egg slots in use: the bought eggs plus the first place's egg while it has not hatched. */
 export const eggsHeld = (pet: Pick<StudentPet, "hatched" | "eggs">) => pet.eggs.length + (pet.hatched ? 0 : 1);
-
-/** Board "Lâu không làm bài": how many times a day the PET waves when work is due today and not opened yet. */
-const REMINDERS: Record<PetTier, number> = { C: 0, B: 1, A: 2, S: Infinity };
-const remindedKey = (accountId: string) => `erg.student-pet.reminded.${accountId}`;
-
-/** Counts one reminder for today; false when the PET's tier has none left. */
-export function takeReminder(accountId: string, species: string | null | undefined): boolean {
-  const tier = tierOf(species);
-  const saved = getPersistedJsonValue<{ day: string; count: number } | null>(remindedKey(accountId), null);
-  const count = saved?.day === todayInput() ? saved.count : 0;
-  if (!tier || count >= REMINDERS[tier]) return false;
-  setPersistedJsonValue(remindedKey(accountId), { day: todayInput(), count: count + 1 });
-  return true;
-}
 
 /** The first species choice is free among these; later eggs draw at random on the server. */
 export const FIRST_PICK_TIER: PetTier = "A";

@@ -9,12 +9,12 @@ import DiamondRoundedIcon from "@mui/icons-material/DiamondRounded";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { eggArt, petName, viNumber } from "@/features/elearning/student-pet/pet-model";
+import { eggArt, petMood, petName, speciesName, viNumber } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
-/** sample: before the hatch, the PET that shows an item being tried on in place of the egg. */
-type Props = { pet: StudentPet; wallet: StudentWallet; worn: readonly string[]; sample?: { species: string; stage: number } | null; mobile: boolean; onHistory: () => void; onDoAssignments: () => void };
+/** eating: just fed, the PET plays its eat gesture. */
+type Props = { pet: StudentPet; wallet: StudentWallet; eating: boolean; mobile: boolean; onHistory: () => void; onDoAssignments: () => void };
 
 const shop = ergPetShopTokens;
 const glassButton = {
@@ -44,9 +44,9 @@ function useCountTo(value: number) {
 }
 
 /** Night-sky header of the shop: the PET on its pedestal (wearing what is being tried on), the xu balance and today's cap. */
-export function PetShopHero({ pet, wallet, worn, sample = null, mobile, onHistory, onDoAssignments }: Props) {
+export function PetShopHero({ pet, wallet, eating, mobile, onHistory, onDoAssignments }: Props) {
   const coins = useCountTo(wallet.coins);
-  const size = mobile ? 132 : 176;
+  const size = mobile ? 150 : 232;
   const daily = Math.min(100, Math.round((wallet.earnedToday / Math.max(1, wallet.dailyCap)) * 100));
   return (
     <Box sx={{ background: shop.hero, color: shop.heroInk, borderRadius: `${tokens.radius.shell}px`, p: { xs: 2, sm: 3 }, overflow: "hidden" }}>
@@ -54,12 +54,16 @@ export function PetShopHero({ pet, wallet, worn, sample = null, mobile, onHistor
         <Box sx={{ position: "relative", flex: "none", width: size, height: size }}>
           <Box sx={{ position: "absolute", left: "10%", right: "10%", bottom: "2%", height: "22%", background: shop.pedestal, opacity: 0.85 }} />
           <Box sx={{ position: "relative" }}>
-            {sample
-              ? <PetFigure hatched species={sample.species} stage={sample.stage} size={size} worn={worn} />
-              : <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={size} worn={worn} egg={eggArt(pet)} />}
+            <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={size} mood={petMood(pet)} clip={eating ? "eat" : undefined} worn={wallet.worn} egg={eggArt(pet)} />
           </Box>
         </Box>
         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+          {pet.hatched ? (
+            <Box>
+              <Typography variant="h6" component="h1" sx={{ overflowWrap: "anywhere" }}>{petName(pet)}</Typography>
+              <Typography sx={{ ...tokens.type.small, color: shop.heroMuted }}>{speciesName(pet.species)} · cấp {pet.stage} trên 6</Typography>
+            </Box>
+          ) : <Typography variant="h6" component="h1">Trứng đang ấp</Typography>}
           <Typography sx={{ ...tokens.type.smallStrong, color: shop.heroMuted }}>{pet.hatched ? `Ví của ${petName(pet)}` : "Ví của bạn"}</Typography>
           <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
             <Typography component="span" aria-live="polite" sx={{ ...tokens.type.display, color: shop.coinText, textShadow: shop.coinShadow }}>

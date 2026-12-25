@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 
-import { MOTION_CLIP, moodMotion, PET_SPECIES, type PetMood, type PetMotion, speciesName, STAGE_COUNT } from "@/features/elearning/student-pet/pet-model";
+import { MOTION_CLIP, moodMotion, PET_SPECIES, type PetClip, type PetMood, type PetMotion, speciesName, STAGE_COUNT } from "@/features/elearning/student-pet/pet-model";
 import type { PetFigureHandle, PetFigureState } from "@/features/elearning/student-pet/pet-stage-3d";
 
 const BASE = import.meta.env.BASE_URL;
 
-/** view: "live" plays the motion in 3D; "still" draws one 3D frame (rows of dressed PETs); "poster" is the species' picture only (lists of many species). */
-type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; worn?: readonly string[]; egg?: string | null; view?: "live" | "still" | "poster" };
+/** clip: one exact animation, in place of the motion. view: "live" plays the motion in 3D; "still" draws one 3D frame (rows of dressed PETs); "poster" is the species' picture only (lists of many species). */
+type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; clip?: PetClip; worn?: readonly string[]; egg?: string | null; view?: "live" | "still" | "poster" };
 
 // The egg renders stand low and right of the frame's centre (measured on the opaque box of the idle frames: 55% / 60%). Shift back to centre.
 const CENTER_EGG = "translate(-4%, -10%)";
@@ -66,7 +66,7 @@ function PetCanvas({ state, size, onShown }: { state: PetFigureState; size: numb
  * Art: public/pets3d/<species>.glb drawn by pet-stage-3d, over public/pets3d/<species>.webp, the picture that shows
  * while the model loads, where WebGL is off and for view="poster" (neither is precached by the PWA).
  */
-export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, worn = [], egg = null, view = "live" }: Props) {
+export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, clip, worn = [], egg = null, view = "live" }: Props) {
   const [shown, setShown] = useState(false);
   if (!hatched) return <EggFigure egg={egg} size={size} />;
   // An unknown or not yet chosen species shows as the common owl.
@@ -101,7 +101,7 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
         <PetCanvas
           size={size}
           onShown={setShown}
-          state={{ species: kind.key, clip: MOTION_CLIP[motion ?? moodMotion(mood)], worn, level: step, legendary: kind.tier === "S", animate: !still }}
+          state={{ species: kind.key, clip: clip ?? MOTION_CLIP[motion ?? moodMotion(mood)], worn, level: step, legendary: kind.tier === "S", animate: !still }}
         />
       )}
     </Box>
