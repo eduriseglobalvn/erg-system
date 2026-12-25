@@ -11,20 +11,22 @@ export type PopTheme = {
   wall: string;
   wallLight: string;
   wallDark: string;
-  /** A crate: its planks and its frame. */
-  crate: string;
-  crateEdge: string;
+  /** Crates come in these colours, mixed over the board. */
+  crates: readonly string[];
   rim: string;
   /** Around the board: the middle and the far edge. */
   ground: readonly [string, string];
 };
 
 export const THEMES: readonly PopTheme[] = [
-  { name: "Bãi biển", floor: ["#f6e2b3", "#eed49b"], seam: "rgba(150,110,50,.16)", wall: "#8fa3b8", wallLight: "#c2d0de", wallDark: "#62768c", crate: "#d9a05b", crateEdge: "#9a6628", rim: "#c98f4e", ground: ["#3fc1e8", "#1671b8"] },
-  { name: "Xứ băng", floor: ["#e8f6ff", "#d3ecfb"], seam: "rgba(60,120,170,.16)", wall: "#7fc4ee", wallLight: "#d6f1ff", wallDark: "#4a90c2", crate: "#f5fbff", crateEdge: "#9cc7e2", rim: "#a9dcf7", ground: ["#4f8fd6", "#1b3f86"] },
-  { name: "Rừng xanh", floor: ["#bfe58f", "#aedb7c"], seam: "rgba(60,110,30,.18)", wall: "#4f9a57", wallLight: "#8fd08e", wallDark: "#2f6e3c", crate: "#c58b52", crateEdge: "#7d5226", rim: "#7a5a36", ground: ["#3fb8a0", "#17695f"] },
-  { name: "Làng đá", floor: ["#e3dccf", "#d4cbbb"], seam: "rgba(90,80,60,.18)", wall: "#c9785a", wallLight: "#e9a88c", wallDark: "#96503a", crate: "#e6c36a", crateEdge: "#a8842c", rim: "#8d8676", ground: ["#5aa6e0", "#22508f"] },
+  { name: "Bãi biển", floor: ["#fff0b8", "#ffe08a"], seam: "rgba(170,120,40,.14)", wall: "#2bb3a3", wallLight: "#7fe3d4", wallDark: "#1b8478", crates: ["#ff7a59", "#ffc233", "#4db5ff", "#ff8fc7"], rim: "#f2b56b", ground: ["#46c8f0", "#1878c4"] },
+  { name: "Xứ băng", floor: ["#f2fbff", "#d6efff"], seam: "rgba(60,120,170,.14)", wall: "#5aa9e6", wallLight: "#b5dcff", wallDark: "#3a7fc0", crates: ["#ffffff", "#9fdcff", "#ffc4e6", "#c9b8ff"], rim: "#a9dcf7", ground: ["#5c9be0", "#1f4690"] },
+  { name: "Rừng xanh", floor: ["#d4f5a2", "#b6e680"], seam: "rgba(60,110,30,.16)", wall: "#2f9e5b", wallLight: "#7fd89b", wallDark: "#1f7341", crates: ["#ffb347", "#ff7a59", "#f7e06a", "#d79a5c"], rim: "#8a6238", ground: ["#44c0a6", "#187064"] },
+  { name: "Làng đá", floor: ["#f6ecd8", "#e6d6b8"], seam: "rgba(90,80,60,.16)", wall: "#c46f4c", wallLight: "#f0a688", wallDark: "#964e34", crates: ["#ffcf5a", "#7fd1ae", "#ff9a7a", "#9ec5ff"], rim: "#9a917f", ground: ["#62acea", "#245698"] },
 ];
+
+/** The colour of the crate on a square: always the same there, so the two boards and every player agree. */
+export const crateColor = (theme: PopTheme, cell: number) => theme.crates[(cell * 7 + Math.floor(cell / 3)) % theme.crates.length];
 
 export const themeNo = (round: number) => ((round % THEMES.length) + THEMES.length) % THEMES.length;
 

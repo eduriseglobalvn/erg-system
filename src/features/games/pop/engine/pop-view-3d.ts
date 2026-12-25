@@ -10,13 +10,17 @@ import {
 
 import { CRATE, WALL, seatColor, type PopTable } from "@/features/games/pop/engine/pop-model";
 import { SHEET, frameOf, type PopSheet } from "@/features/games/pop/engine/pop-sheet";
-import { POWER_ITEMS, THEMES, itemArt, themeNo, type PopTheme } from "@/features/games/pop/engine/pop-theme";
+import { POWER_ITEMS, THEMES, crateColor, itemArt, themeNo, type PopTheme } from "@/features/games/pop/engine/pop-theme";
 import { BREAK_MS, HUD_ROOM, fuse, puffSize, scatter, type PawnShow, type PopFrame, type PopView } from "@/features/games/pop/engine/pop-view";
 
 const PIXEL_RATIOS = [1.5, 1, 0.75] as const;
 const FOV = 36;
 /** Where the camera stands from the middle of the board: up, and back towards the player. */
-const LOOK_FROM = new Vector3(0, 1, 0.74).normalize();
+const LOOK_FROM = new Vector3(0, 1, 0.6).normalize();
+/** How near the camera stands, as a share of the distance that shows the whole board: it follows the player instead. */
+const ZOOM = 0.66;
+/** Share of the way the camera closes in on the player in a frame. */
+const FOLLOW = 0.12;
 const PAWN_SIZE = 1.5;
 /** A character is a flat picture facing the camera, so it leans back into the wall behind it: drawn this much nearer the camera, the wall no longer cuts its head off. */
 const PAWN_NEARER = 0.6;
@@ -68,25 +72,25 @@ const wallArt = (theme: PopTheme) => canvasOf(64, 64, (ctx) => {
   ctx.fillRect(14, 14, 16, 6);
 });
 
-/** A crate of planks with a brace across. */
-const crateArt = (theme: PopTheme) => canvasOf(64, 64, (ctx) => {
-  ctx.fillStyle = theme.crate;
+/** A toy block in white, coloured by the crate that wears it: a lit top-left, a dark frame, a stud in the middle. */
+const crateArt = () => canvasOf(64, 64, (ctx) => {
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, 64, 64);
-  ctx.strokeStyle = theme.crateEdge;
-  ctx.lineWidth = 2;
-  for (const y of [22, 42]) {
-    ctx.beginPath();
-    ctx.moveTo(6, y);
-    ctx.lineTo(58, y);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(8, 8);
-  ctx.lineTo(56, 56);
-  ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,.28)";
   ctx.lineWidth = 7;
   ctx.strokeRect(3, 3, 58, 58);
+  ctx.fillStyle = "rgba(0,0,0,.12)";
+  ctx.beginPath();
+  ctx.arc(34, 34, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(32, 32, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.07)";
+  ctx.beginPath();
+  ctx.arc(32, 32, 9, 0, Math.PI * 2);
+  ctx.fill();
 });
 
 const groundArt = (theme: PopTheme) => canvasOf(128, 128, (ctx) => {
@@ -177,7 +181,7 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
   const rim = many(box, rimLook, 4);
   const wallLook = lambert({});
   const walls = many(box, wallLook, SQUARES);
-  const crateLook = lambert({});
+  const crateLook = lambert({ map: keep(textureOf(crateArt())) });
   const crates = many(box, crateLook, SQUARES);
   const broken = many(box, crateLook, 32);
   const kernels = many(new SphereGeometry(0.3, 14, 10).scale(1, 1.12, 1), lambert({ color: "#ffffff", emissive: "#0c3f7a" }), 32);
@@ -211,9 +215,8 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
     scene.background = new Color(theme.ground[1]);
     groundLook.map = lookOf(groundArt(theme), groundLook.map);
     wallLook.map = lookOf(wallArt(theme), wallLook.map);
-    crateLook.map = lookOf(crateArt(theme), crateLook.map);
     rimLook.color.set(theme.rim);
-    for (const look of [groundLook, wallLook, crateLook]) look.needsUpdate = true;
+    for (const look of [groundLook, wallLook]) look.needsUpdate = true;
     if (floor && size.w) {
       const floorLook = floor.material as MeshLambertMaterial;
       floorLook.map = lookOf(floorArt(size.w, size.h, theme), floorLook.map);
@@ -258,6 +261,22 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       }));
       distance *= reach / 0.94;
     }
+    // Nearer than that, when the board is big enough to walk about in: the camera then follows the player.
+    const near = w * h > 60 ? ZOOM : 1;
+    stand = distance * near;
+    const halfWide = Math.tan((FOV * Math.PI) / 360) * camera.aspect * stand * 0.86;
+    roam = { x: Math.max(0, w / 2 + 0.9 - halfWide), z: (1 - near) * (h / 2 + 1.2) };
+    aim.set(Math.min(roam.x, Math.max(-roam.x, aim.x)), 0, Math.min(roam.z, Math.max(-roam.z, aim.z)));
+    look();
+  }
+
+  let stand = 20;
+  let roam = { x: 0, z: 0 };
+  const aim = new Vector3();
+  function look() {
+    camera.position.copy(aim).addScaledVector(LOOK_FROM, stand);
+    camera.lookAt(aim);
+    camera.updateMatrixWorld();
   }
 
   function resize() {
@@ -302,11 +321,12 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
         spot.updateMatrix();
         walls.setMatrixAt(wallCount++, spot.matrix);
       } else if (kind === CRATE) {
-        place(crates, crateCount++, x, 0.37, z, 0.8, (scatter(cell, 0) - 0.5) * 0.24);
+        place(crates, crateCount, x, 0.41, z, 0.86);
+        crates.setColorAt(crateCount++, tint.set(crateColor(THEMES[dressed], cell)));
       }
     });
     flush(walls, wallCount);
-    flush(crates, crateCount);
+    flush(crates, crateCount, true);
   }
 
   function pieceOf(show: PawnShow, sheet: PopSheet) {
@@ -385,9 +405,10 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       const gone = (ms - from) / BREAK_MS;
       if (gone < 0 || gone >= 1 || count >= 32) continue;
       const [x, z] = at(cell);
-      place(broken, count++, x, 0.37 + gone * 0.5, z, 0.8 * (1 - gone), gone * 2.4);
+      place(broken, count, x, 0.41 + gone * 0.5, z, 0.86 * (1 - gone), gone * 2.4);
+      broken.setColorAt(count++, tint.set(crateColor(THEMES[dressed], cell)));
     }
-    flush(broken, count);
+    flush(broken, count, true);
 
     let starCount = 0;
     let gemCount = 0;
@@ -404,6 +425,16 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
     flush(stars, starCount);
     flush(gems, gemCount);
     powers.forEach((one, index) => flush(one.mesh, powerCounts[index]));
+
+    // The camera closes in on the player, and stops where the board ends.
+    const mine = frame.pawns.find((show) => show.me);
+    if (mine && (roam.x > 0 || roam.z > 0)) {
+      const wantX = Math.min(roam.x, Math.max(-roam.x, mine.x - (w - 1) / 2));
+      const wantZ = Math.min(roam.z, Math.max(-roam.z, mine.y - (h - 1) / 2 + 0.6));
+      const pull = calm ? 1 : FOLLOW;
+      aim.set(aim.x + (wantX - aim.x) * pull, 0, aim.z + (wantZ - aim.z) * pull);
+      look();
+    }
 
     let ringCount = 0;
     let shieldCount = 0;

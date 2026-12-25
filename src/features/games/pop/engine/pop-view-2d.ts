@@ -2,7 +2,7 @@
 // Same table, same players, same pictures; only the look from above is plain.
 import { CRATE, WALL, seatColor } from "@/features/games/pop/engine/pop-model";
 import { SHEET, frameOf } from "@/features/games/pop/engine/pop-sheet";
-import { ITEM_PIXELS, THEMES, itemArt, themeNo } from "@/features/games/pop/engine/pop-theme";
+import { ITEM_PIXELS, THEMES, crateColor, itemArt, themeNo } from "@/features/games/pop/engine/pop-theme";
 import { BREAK_MS, HUD_ROOM, fuse, puffSize, type PopFrame, type PopView } from "@/features/games/pop/engine/pop-view";
 
 export function startPopFlat(parent: HTMLElement): PopView {
@@ -48,9 +48,9 @@ export function startPopFlat(parent: HTMLElement): PopView {
         ctx.fillStyle = theme.wall;
         ctx.fillRect(x + tile * 0.1, y + tile * 0.1, tile * 0.78, tile * 0.78);
       } else if (kind === CRATE) {
-        ctx.fillStyle = theme.crate;
+        ctx.fillStyle = crateColor(theme, cell);
         ctx.fillRect(x + tile * 0.08, y + tile * 0.08, tile * 0.84, tile * 0.84);
-        ctx.strokeStyle = theme.crateEdge;
+        ctx.strokeStyle = "rgba(0,0,0,.28)";
         ctx.lineWidth = Math.max(2, tile * 0.07);
         ctx.strokeRect(x + tile * 0.12, y + tile * 0.12, tile * 0.76, tile * 0.76);
       }
@@ -60,7 +60,7 @@ export function startPopFlat(parent: HTMLElement): PopView {
       const gone = (ms - from) / BREAK_MS;
       if (gone < 0 || gone >= 1) continue;
       const [x, y] = mid(cell);
-      ctx.fillStyle = theme.crate;
+      ctx.fillStyle = crateColor(theme, cell);
       const side = tile * 0.8 * (1 - gone);
       ctx.fillRect(x - side / 2, y - side / 2, side, side);
     }
