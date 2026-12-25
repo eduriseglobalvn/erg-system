@@ -7,9 +7,9 @@ export const TOWN_NAME = "Phố Tri Thức";
 
 /** Said to the player whose turn it is; the mates of the table read TOWN_MATE_HINT. */
 export const TOWN_ASK_COPY: RoundCopy<Purpose> = {
-  BUY: { title: "Mua ô đất", hint: "Đúng thì mua được ô này. Sai thì cả bàn đấu giá." },
-  RENT: { title: "Tiền thuê", hint: "Đúng thì chỉ trả một nửa tiền thuê." },
-  UPGRADE: { title: "Nâng cấp", hint: "Đúng thì ô của bạn lên một cấp, tiền thuê cao hơn." },
+  BUY: { title: "Mua ô đất", hint: "Đúng thì được chọn mua ô này và xây gì trên đó. Sai thì cả bàn đấu giá." },
+  RENT: { title: "Tiền thuê", hint: "Đúng thì bớt 5-10% tiền thuê và được ngỏ ý mua lại ô này." },
+  UPGRADE: { title: "Nâng cấp nhà", hint: "Đúng thì được thưởng và được xây cao thêm trên ô của bạn." },
   FEE: { title: "Ô nộp phí", hint: "Đúng thì khỏi nộp." },
   DUEL: { title: "Sân khấu đối đầu", hint: "Chỉ một bạn đúng thì bạn ấy thắng 100 xu của bạn kia." },
   BONUS: { title: "Câu thưởng", hint: "Đúng thì được thưởng xu." },
@@ -18,14 +18,14 @@ export const TOWN_MATE_HINT = "Trả lời đúng thì PET của bạn được 
 
 export const TOWN_RULES = [
   "Mỗi bàn 3-4 bạn, đi lần lượt. Tới lượt thì bấm Đổ xúc xắc (hoặc phím Space); đổ đôi được đi thêm lượt.",
-  "Tới ô nào cả bàn cùng trả lời 1 câu. Bạn đang đi đúng thì mua được ô, bớt tiền thuê hay khỏi nộp phí.",
-  "Sai thì ô đất đem đấu giá cho cả bàn. Ô đã mua nâng được 3 cấp; đủ ô cùng môn thì tiền thuê gấp đôi.",
+  "Tới ô nào cả bàn cùng trả lời 1 câu. Bạn đang đi đúng thì được chọn mua ô và xây Quầy, Lớp học hay Toà nhà; sai thì ô đem đấu giá.",
+  "Ghé ô bạn khác phải trả tiền thuê theo công trình. Đúng thì bớt 5-10% và có thể mua lại ô đó. Ghé ô mình, đúng thì xây cao thêm.",
   "Trả lời đúng nạp năng lượng cho PET: đổ lại, nhích thêm vài ô, hoặc bật khiên. Hết giờ, ai nhiều tài sản nhất thắng.",
 ];
 
 export const BELLS: Record<BellKind, { name: string; hint: string }> = {
   GOLD: { name: "Giờ vàng", hint: "Lương qua Cổng trường và câu thưởng gấp đôi" },
-  MARKET: { name: "Chợ phiên", hint: "Nâng cấp ô đất giảm nửa giá" },
+  MARKET: { name: "Chợ phiên", hint: "Xây cao thêm giảm nửa giá" },
   ORAL: { name: "Kiểm tra miệng", hint: "Ai trả lời sai mất 30 xu" },
 };
 
@@ -42,11 +42,12 @@ export function describeEvent(event: TownEvent, nameOf: (id: string) => string):
     case "flew": return `${who} đi xe buýt nhanh tới ${tileName(event.to)}`;
     case "card": return `${who} mở hộp: ${CARDS[Number(event.card)] ?? ""}`;
     case "canteen": return `${who} ghé Căng tin: PET đầy năng lượng`;
-    case "bought": return `${who} mua ${tileName(event.tile)} giá ${amount}`;
-    case "nobuy": return `${who} chưa mua được ${tileName(event.tile)}: đấu giá!`;
+    case "bought": return `${who} mua ${tileName(event.tile)}, xây ${LEVELS[Number(event.level)] ?? "Quầy"}: ${amount}`;
+    case "taken": return `${who} mua lại ${tileName(event.tile)} của ${nameOf(String(event.from))} với ${amount}`;
+    case "nobuy": return `${who} không mua ${tileName(event.tile)}: đấu giá!`;
     case "auctioned": return `${who} thắng đấu giá ${tileName(event.tile)} với ${amount}`;
     case "unsold": return `${tileName(event.tile)} không ai mua`;
-    case "rent": return `${who} trả ${nameOf(String(event.to))} ${amount} tiền thuê ${tileName(event.tile)}${event.half === true ? " (đúng nên chỉ một nửa)" : ""}`;
+    case "rent": return `${who} trả ${nameOf(String(event.to))} ${amount} tiền thuê ${tileName(event.tile)}${Number(event.off) > 0 ? ` (đúng nên bớt ${Number(event.off)}%)` : ""}`;
     case "shielded": return `Khiên của ${who} chặn tiền thuê ${tileName(event.tile)}`;
     case "ownerBonus": return `${who} là chủ ô, trả lời đúng: +${amount}`;
     case "upgraded": return `${who} nâng ${tileName(event.tile)} lên ${LEVELS[Number(event.level)] ?? "cấp mới"}`;

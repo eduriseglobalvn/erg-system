@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TILES, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
-import { leastBid, readTable, tableClock, rentAt, upgradable, upgradeCost } from "@/features/games/town/engine/town-table";
+import { leastBid, readTable, tableClock, buildCost, rentAt } from "@/features/games/town/engine/town-table";
 import { describeEvent } from "@/features/games/town/ui/town-copy";
 
 const sent = {
@@ -11,7 +11,7 @@ const sent = {
   ask: { purpose: "RENT", tile: 7, startsAt: 61_000, deadline: 81_000, rival: null, answered: ["binh"], question: { id: "q1" } },
   auction: { tile: 3, bid: 50, bidder: null, deadline: 70_000 },
   bell: { kind: "MARKET", until: 110_000 },
-  events: [{ seq: 4, type: "rent", by: "binh", to: "an", tile: 7, amount: 70, half: true }, { type: "broken" }],
+  events: [{ seq: 4, type: "rent", by: "binh", to: "an", tile: 7, amount: 70, off: 5 }, { type: "broken" }],
 };
 
 describe("readTable", () => {
@@ -32,11 +32,11 @@ describe("readTable", () => {
   });
 
   it("knows what a level and a bid cost", () => {
-    const table = readTable(sent)!;
-    expect(upgradeCost(7, null)).toBe(70);
-    expect(upgradeCost(7, "MARKET")).toBe(35);
-    // The full plot and the bus stop cannot grow.
-    expect(upgradable(table, "an")).toEqual([1]);
+    // A free square of 140: the square, then 70 a level. An owned one at level 1: only the levels.
+    expect([1, 2, 3].map((level) => buildCost({ tile: 7, level: 0, step: 70 }, level))).toEqual([140, 210, 280]);
+    expect([2, 3].map((level) => buildCost({ tile: 7, level: 1, step: 35 }, level))).toEqual([35, 70]);
+    expect(readTable({ ...sent, deal: { kind: "TAKEOVER", tile: 7, level: 2, step: 70, cost: 420 } })?.deal).toEqual({ kind: "TAKEOVER", tile: 7, level: 2, step: 70, cost: 420 });
+    expect(readTable(sent)?.deal).toBeNull();
     expect(leastBid({ bid: 50, bidder: null })).toBe(50);
     expect(leastBid({ bid: 50, bidder: "an" })).toBe(60);
   });
@@ -62,7 +62,7 @@ describe("the board", () => {
 describe("describeEvent", () => {
   const nameOf = (id: string) => ({ an: "An", binh: "Bình" })[id] ?? "?";
   it("says what happened in the words of the game", () => {
-    expect(describeEvent(readTable(sent)!.events[0], nameOf)).toBe("Bình trả An 70 xu tiền thuê Góc Thơ ca (đúng nên chỉ một nửa)");
+    expect(describeEvent(readTable(sent)!.events[0], nameOf)).toBe("Bình trả An 70 xu tiền thuê Góc Thơ ca (đúng nên bớt 5%)");
     expect(describeEvent({ seq: 1, type: "duel", by: "an", rival: "binh", winner: "", amount: 0 }, nameOf)).toBe("Sân khấu: hoà, không ai mất xu");
     expect(describeEvent({ seq: 2, type: "bell", kind: "GOLD" }, nameOf)).toBe("Chuông reo: Giờ vàng!");
     expect(describeEvent({ seq: 3, type: "rolled", by: "an", dice: [1, 2] }, nameOf)).toBeNull();

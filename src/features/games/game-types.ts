@@ -249,7 +249,8 @@ export type ClientMessage =
   | { type: "team"; data: unknown }
   | { type: "town.roll" | "town.reroll" | "town.shield"; data: Record<string, never> }
   | { type: "town.go"; data: { nudge: number } }
-  | { type: "town.fly" | "town.upgrade"; data: { tile: number } }
+  | { type: "town.fly"; data: { tile: number } }
+  | { type: "town.deal"; data: { level: number } }
   | { type: "town.answer"; data: { answer: unknown } }
   | { type: "town.bid"; data: { amount: number } }
   | { type: "town.pet"; data: { species: string; stage: number } }

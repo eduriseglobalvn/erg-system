@@ -2,7 +2,7 @@
 // and a string of lights. Nothing here moves, so the board still draws only when the game changes.
 import {
   AdditiveBlending, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, Points, PointsMaterial, type Object3D, type Scene, type WebGLRenderer,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, Points, PointsMaterial, Sprite, SpriteMaterial, SRGBColorSpace, type Object3D, type Scene, type WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -48,6 +48,31 @@ export function tinted(template: Object3D, color: Color) {
     child.material = material;
   });
   return copy;
+}
+
+/** A small sign over a building: the coins a visitor pays there. Always drawn over what stands in front of it. */
+export function rentTag(rent: number) {
+  const sign = document.createElement("canvas");
+  [sign.width, sign.height] = [176, 72];
+  const context = sign.getContext("2d")!;
+  context.fillStyle = "#16244a";
+  context.strokeStyle = "#ffd95a";
+  context.lineWidth = 5;
+  context.beginPath();
+  context.roundRect(4, 4, 168, 64, 30);
+  context.fill();
+  context.stroke();
+  context.fillStyle = "#ffffff";
+  context.font = '800 38px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(`🪙 ${rent}`, 88, 39);
+  const map = new CanvasTexture(sign);
+  map.colorSpace = SRGBColorSpace;
+  const tag = new Sprite(new SpriteMaterial({ map, depthTest: false }));
+  tag.scale.set(0.74, 0.3, 1);
+  tag.renderOrder = 2;
+  return tag;
 }
 
 /** Soft reflections for the glossy things. Returns what to call when the board goes away. */

@@ -5,7 +5,7 @@ export type StagePet = { species: string; stage: number };
 /** A player's piece. `seat` is the place at the table: it picks the colour, and the shape when there is no PET. */
 export type StageToken = { id: string; seat: number; pos: number; me: boolean; away: boolean; pet: StagePet | null };
 /** `plots`: square to the seat that owns it and how far it is built. `active`: whose turn it is; the camera follows that piece. */
-export type StageView = { tokens: readonly StageToken[]; plots: Readonly<Record<number, { seat: number; level: number }>>; active: string | null };
+export type StageView = { tokens: readonly StageToken[]; plots: Readonly<Record<number, { seat: number; level: number; rent: number }>>; active: string | null };
 
 export const EMPTY_VIEW: StageView = { tokens: [], plots: {}, active: null };
 

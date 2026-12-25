@@ -56,7 +56,7 @@ export function TownMatch({ state, me, send }: TownMatchProps) {
     const seatOf = (id: string) => table.seats.findIndex((seat) => seat.id === id);
     return {
       tokens: table.seats.map(({ id, pos, online, pet, petStage }, seat) => ({ id, seat, pos, me: id === meId, away: !online, pet: pet && PET_ART.test(pet) && petStage >= 1 && petStage <= 6 ? { species: pet, stage: petStage } : null })),
-      plots: Object.fromEntries(Object.entries(table.plots).map(([tile, { owner, level }]) => [tile, { seat: Math.max(0, seatOf(owner)), level }])),
+      plots: Object.fromEntries(Object.entries(table.plots).map(([tile, { owner, level, rent }]) => [tile, { seat: Math.max(0, seatOf(owner)), level, rent }])),
       active: table.active,
     };
   }, [table, meId]);

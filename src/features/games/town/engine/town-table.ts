@@ -2,7 +2,7 @@
 // this file only reads what it sent and does the few sums the screen needs.
 import { TILES } from "@/features/games/town/engine/town-board";
 
-export type Phase = "ROLL" | "ROLLED" | "FLY" | "QUESTION" | "RESULT" | "AUCTION";
+export type Phase = "ROLL" | "ROLLED" | "FLY" | "QUESTION" | "RESULT" | "DEAL" | "AUCTION";
 /** Why the table is asked a question: what the answer of the player whose turn it is decides. */
 export type Purpose = "BUY" | "RENT" | "UPGRADE" | "FEE" | "DUEL" | "BONUS";
 export type BellKind = "GOLD" | "MARKET" | "ORAL";
@@ -10,6 +10,11 @@ export type BellKind = "GOLD" | "MARKET" | "ORAL";
 export type Seat = { id: string; name: string; pos: number; cash: number; worth: number; energy: number; shield: boolean; pet: string | null; petStage: number; online: boolean };
 export type Plot = { owner: string; level: number; rent: number };
 export type Ask = { purpose: Purpose; tile: number; startsAt: number; deadline: number; rival: string | null; answered: string[]; question: unknown; marks: Record<string, boolean> | null };
+/**
+ * The choice of the player whose turn it is, after a right answer. BUILD: what to build on the square (`level` is how
+ * high it stands now, 0 when it is still free; `step` is the price of one level). TAKEOVER: buy a rival's square for `cost`.
+ */
+export type Deal = { kind: "BUILD" | "TAKEOVER"; tile: number; level: number; step: number; cost: number };
 export type Auction = { tile: number; bid: number; bidder: string | null; deadline: number };
 /** Something that happened, told once; `seq` grows by one per event of a table. */
 export type TownEvent = { seq: number; type: string } & Record<string, unknown>;
@@ -29,6 +34,7 @@ export type TableView = {
   plots: Record<number, Plot>;
   ask: Ask | null;
   auction: Auction | null;
+  deal: Deal | null;
   bell: { kind: BellKind; until: number } | null;
   events: TownEvent[];
 };
@@ -56,6 +62,7 @@ export function readTable(raw: unknown): TableView | null {
   const ask = isObject(raw.ask) ? raw.ask : null;
   const auction = isObject(raw.auction) ? raw.auction : null;
   const bell = isObject(raw.bell) ? raw.bell : null;
+  const deal = isObject(raw.deal) && TILES[num(raw.deal.tile, -1)] ? raw.deal : null;
   const dice = Array.isArray(raw.dice) ? raw.dice : [];
   return {
     no: num(raw.no), turnNo: num(raw.turnNo), active: raw.active, phase: raw.phase as Phase, clock: num(raw.clock), deadline: num(raw.deadline),
@@ -66,6 +73,7 @@ export function readTable(raw: unknown): TableView | null {
       marks: isObject(ask.marks) ? Object.fromEntries(Object.entries(ask.marks).map(([id, right]) => [id, right === true])) : null,
     },
     auction: auction && { tile: num(auction.tile), bid: num(auction.bid), bidder: str(auction.bidder), deadline: num(auction.deadline) },
+    deal: deal && { kind: deal.kind === "TAKEOVER" ? "TAKEOVER" : "BUILD", tile: num(deal.tile), level: num(deal.level), step: num(deal.step), cost: num(deal.cost) },
     bell: bell && str(bell.kind) ? { kind: bell.kind as BellKind, until: num(bell.until) } : null,
     events: Array.isArray(raw.events) ? raw.events.filter((event): event is TownEvent => isObject(event) && typeof event.seq === "number" && typeof event.type === "string") : [],
   };
@@ -74,19 +82,12 @@ export function readTable(raw: unknown): TableView | null {
 /** The game clock now, from a table received `at` (this computer's clock); it stands still while the room does. */
 export const tableClock = (table: Pick<TableView, "clock">, at: number, nowMs: number, running: boolean) => table.clock + (running ? Math.max(0, nowMs - at) : 0);
 
-/** What one more level of a plot costs; half of that while the market bell rings. */
-export const upgradeCost = (tile: number, bell: BellKind | null | undefined) => Math.floor((TILES[tile].price ?? 0) / (bell === "MARKET" ? 4 : 2));
+/** What building the square of a BUILD choice up to `level` costs: the square itself when it is free, then each level above the first. */
+export const buildCost = (deal: Pick<Deal, "tile" | "level" | "step">, level: number) =>
+  (deal.level === 0 ? (TILES[deal.tile].price ?? 0) : 0) + (level - Math.max(1, deal.level)) * deal.step;
 
 /** What a visitor pays on a plot built to `level`, before the doubling of a whole subject: the server's TownTable.rent. */
 export const rentAt = (tile: number, level: number) => Math.floor((Math.floor((TILES[tile].price ?? 0) / 5) * [2, 5, 10][level - 1]) / 2);
 
 /** The least a player may bid now. */
 export const leastBid = ({ bid, bidder }: Pick<Auction, "bid" | "bidder">) => (bidder === null ? bid : bid + MIN_RAISE);
-
-/** Squares of one player that can still grow, cheapest first. */
-export function upgradable(table: Pick<TableView, "plots">, id: string): number[] {
-  return Object.entries(table.plots)
-    .filter(([tile, plot]) => plot.owner === id && plot.level < MAX_LEVEL && TILES[Number(tile)].kind === "plot")
-    .map(([tile]) => Number(tile))
-    .sort((a, b) => (TILES[a].price ?? 0) - (TILES[b].price ?? 0));
-}

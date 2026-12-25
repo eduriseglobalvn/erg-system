@@ -11,7 +11,7 @@ import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import type { ClientMessage } from "@/features/games/game-types";
 import { glassButtonSx, glassLine } from "@/features/games/teacher/host/host-styles";
 import { GROUPS, LAWN, SEAT_COLORS, TILES } from "@/features/games/town/engine/town-board";
-import { leastBid, MAX_ENERGY, MAX_LEVEL, rentAt, SHIELD_COST, tableClock, upgradable, upgradeCost, type TableView } from "@/features/games/town/engine/town-table";
+import { buildCost, leastBid, MAX_ENERGY, MAX_LEVEL, rentAt, SHIELD_COST, tableClock, type TableView } from "@/features/games/town/engine/town-table";
 import { BELLS, LEVELS, TOWN_NAME } from "@/features/games/town/ui/town-copy";
 import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 import { useNow } from "@/features/games/use-now";
@@ -26,7 +26,6 @@ const smallButton = { ...glassButtonSx, minWidth: 0, px: 1.25 } as const;
 
 /** What can stand on a bought square, by level. */
 const BUILDINGS = ["", "🏪", "🏫", "🏢"] as const;
-const BUILD_OFFERED_FOR = 6;
 // Theme warning.light is too dark on the game's panels to read as money.
 const GOLD = "#ffd95a";
 const flyUp = { "@keyframes townCash": { from: { opacity: 1, transform: "translateY(0)" }, to: { opacity: 0, transform: "translateY(-28px)" } } } as const;
@@ -79,7 +78,7 @@ export function TableTimer({ table, at, running, deadline }: Pick<TownHudProps, 
 }
 
 export function TownHud({ table, meId, at, running, arrived, held, flat, notes, act, corner }: TownHudProps) {
-  const { phase, seats, ask, auction, bell, dice } = table;
+  const { phase, seats, ask, auction, bell, deal, dice } = table;
   const me = seats.find(({ id }) => id === meId);
   const active = seats.find(({ id }) => id === table.active);
   const mine = table.active === meId && !held;
@@ -89,12 +88,6 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
   const energy = me?.energy ?? 0;
   const total = dice[0] + dice[1];
   const canShield = mine && (phase === "ROLL" || phase === "ROLLED") && energy >= SHIELD_COST && !me?.shield;
-  // Right after buying a square, or winning it at auction, its owner chooses what stands on it; the offer goes away after a few more things happen.
-  const [declined, setDeclined] = useState(-1);
-  const bought = table.events.slice(-BUILD_OFFERED_FOR).findLast((event) => (event.type === "bought" || event.type === "auctioned") && event.by === meId);
-  const site = bought && bought.seq !== declined ? Number(bought.tile) : -1;
-  const built = table.plots[site]?.owner === meId ? table.plots[site].level : MAX_LEVEL;
-  const grow = me && phase !== "AUCTION" ? upgradable(table, meId).filter((tile) => !(ask && ask.tile === tile)) : [];
 
   const who = mine ? "Bạn" : (active?.name ?? "Bạn cùng bàn");
   let line: ReactNode = null;
@@ -103,6 +96,7 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
   else if (phase === "FLY") line = mine ? <>Xe buýt nhanh: chọn ô muốn tới · còn {left(table.deadline)} giây</> : `${who} đang chọn ô để bay tới`;
   else if (phase === "QUESTION" && ask) line = arrived ? <>Cả bàn trả lời · {ask.answered.length}/{seats.length} bạn xong · còn {left(ask.deadline)} giây</> : `${who} tới ${TILES[ask.tile].name}`;
   else if (phase === "RESULT" && ask?.marks) line = seats.map(({ id, name }) => `${name} ${ask.marks?.[id] === undefined ? "–" : ask.marks[id] ? "✓" : "✗"}`).join(" · ");
+  else if (phase === "DEAL" && deal) line = mine ? <>Bạn chọn đi · còn {left(table.deadline)} giây</> : `${who} đang chọn ${deal.kind === "BUILD" ? "công trình" : "có mua lại ô không"}`;
   else if (phase === "AUCTION") line = "Đấu giá!";
 
   return (
@@ -135,25 +129,6 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
         ))}
       </Box>
 
-      {grow.length > 0 && (
-        <Box component="section" aria-label="Nâng cấp nhà" sx={{ ...gamePanelSx, position: "absolute", right: 16, bottom: 16, px: 1.5, py: 1, width: 300, maxHeight: "34vh", overflowY: "auto" }}>
-          <Typography variant="subtitle2" component="h2" sx={{ borderBottom: glassLine, pb: 0.5, mb: 0.5 }}>Nâng cấp nhà của bạn</Typography>
-          {grow.map((tile) => {
-            const cost = upgradeCost(tile, bell?.kind);
-            const level = table.plots[tile].level;
-            return (
-              <Box key={tile} sx={{ display: "flex", alignItems: "center", gap: 1, py: 0.25 }}>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" component="p" noWrap>{TILES[tile].name}: {LEVELS[level]} → {LEVELS[level + 1]}</Typography>
-                  <Typography variant="caption" component="p" noWrap>tiền thuê {rentAt(tile, level)} → {rentAt(tile, level + 1)} xu</Typography>
-                </Box>
-                <ErgButton size="small" variant="outlined" disabled={held || cash < cost} aria-label={`Nâng ${TILES[tile].name} lên ${LEVELS[level + 1]}, giá ${cost} xu`} onClick={() => act({ type: "town.upgrade", data: { tile } })} sx={smallButton}>Nâng · {cost} xu</ErgButton>
-              </Box>
-            );
-          })}
-        </Box>
-      )}
-
       <Box sx={{ ...centred, bottom: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: 1, maxWidth: "min(46vw, 720px)" }}>
         {line && <Typography role="status" variant="subtitle1" component="p" sx={pillSx}>{line}</Typography>}
         {mine && phase === "ROLL" && (
@@ -181,31 +156,37 @@ export function TownHud({ table, meId, at, running, arrived, held, flat, notes, 
         </Box>
       )}
 
-      {built < MAX_LEVEL && phase !== "AUCTION" && (() => {
-        const cost = upgradeCost(site, bell?.kind);
-        return (
-          <Box role="dialog" aria-label={`Chọn công trình cho ${TILES[site].name}`} sx={{ ...gamePanelSx, ...centred, bottom: 96, width: "min(560px, 92vw)", p: 1.5, textAlign: "center" }}>
-            <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>{TILES[site].name} là của bạn! Xây gì ở đây?</Typography>
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1 }}>
-              {[1, 2, 3].map((level) => {
-                const pay = (level - built) * cost;
-                return (
-                  <ErgButton key={level} variant={level === built ? "contained" : "outlined"} disabled={held || (level > built && cash < pay) || level < built} onClick={() => {
-                    for (let more = built; more < level; more += 1) act({ type: "town.upgrade", data: { tile: site } });
-                    setDeclined(bought?.seq ?? -1);
-                  }} sx={{ ...(level === built ? {} : glassButtonSx), flexDirection: "column", py: 1, lineHeight: 1.3 }}>
-                    <Box component="span" aria-hidden sx={{ typography: "h2", lineHeight: 1.1 }}>{BUILDINGS[level]}</Box>
-                    <span>{LEVELS[level]}</span>
-                    <Typography variant="caption" component="span">{level <= built ? "đã có" : `thêm ${money(pay)}`}</Typography>
-                    <Typography variant="caption" component="span">thuê {money(rentAt(site, level))}</Typography>
-                  </ErgButton>
-                );
-              })}
-            </Box>
-            <Typography variant="caption" component="p" sx={{ mt: 0.75 }}>Tiền thuê là số xu bạn khác mất khi ghé ô này. Chưa đủ tiền thì nâng cấp sau ở bảng "Nâng cấp nhà".</Typography>
+      {mine && phase === "DEAL" && deal?.kind === "BUILD" && (
+        <Box role="dialog" aria-label={`Chọn công trình cho ${TILES[deal.tile].name}`} sx={{ ...gamePanelSx, ...centred, bottom: 96, width: "min(640px, 94vw)", p: 1.5, textAlign: "center" }}>
+          <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>{deal.level === 0 ? `Mua ${TILES[deal.tile].name}? Xây gì ở đây?` : `${TILES[deal.tile].name} của bạn: xây cao thêm?`}</Typography>
+          <Box sx={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: 1 }}>
+            {Array.from({ length: MAX_LEVEL - deal.level + 1 }, (_, index) => deal.level + index).map((level) => {
+              const pay = buildCost(deal, level);
+              const keep = level === deal.level;
+              return (
+                <ErgButton key={level} variant={keep ? "outlined" : "contained"} disabled={held || (!keep && cash < pay)} onClick={() => act({ type: "town.deal", data: { level } })} sx={{ ...(keep ? glassButtonSx : {}), flexDirection: "column", py: 1, lineHeight: 1.3 }}>
+                  <Box component="span" aria-hidden sx={{ typography: "h2", lineHeight: 1.1 }}>{keep ? (level === 0 ? "🙅" : "👌") : BUILDINGS[level]}</Box>
+                  <span>{keep ? (level === 0 ? "Không mua" : "Giữ nguyên") : LEVELS[level]}</span>
+                  <Typography variant="caption" component="span">{keep ? (level === 0 ? "cả bàn đấu giá" : `đang là ${LEVELS[level]}`) : `trả ${money(pay)}`}</Typography>
+                  {level > 0 && <Typography variant="caption" component="span">thuê {money(rentAt(deal.tile, level))}</Typography>}
+                </ErgButton>
+              );
+            })}
           </Box>
-        );
-      })()}
+          <Typography variant="caption" component="p" sx={{ mt: 0.75 }}>Tiền thuê là số xu bạn khác mất khi ghé ô này. Còn {left(table.deadline)} giây; hết giờ máy xây giúp 1 bậc.</Typography>
+        </Box>
+      )}
+
+      {mine && phase === "DEAL" && deal?.kind === "TAKEOVER" && (
+        <Box role="dialog" aria-label={`Mua lại ${TILES[deal.tile].name}`} sx={{ ...gamePanelSx, ...centred, bottom: 96, width: "min(460px, 94vw)", p: 2, textAlign: "center" }}>
+          <Typography variant="h4" component="h2">Mua lại {TILES[deal.tile].name}?</Typography>
+          <Typography variant="body2" sx={{ my: 1 }}>Ô này của {nameOf(table.plots[deal.tile]?.owner ?? null)}, đang là {LEVELS[deal.level]}. Bạn trả gấp đôi giá trị của nó là {money(deal.cost)} thì ô thuộc về bạn. Còn {left(table.deadline)} giây.</Typography>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <ErgButton disabled={held || cash < deal.cost} onClick={() => act({ type: "town.deal", data: { level: 1 } })} sx={{ flex: 1.4 }}>Mua lại · {money(deal.cost)}</ErgButton>
+            <ErgButton variant="outlined" disabled={held} onClick={() => act({ type: "town.deal", data: { level: 0 } })} sx={{ ...glassButtonSx, flex: 1 }}>Thôi</ErgButton>
+          </Box>
+        </Box>
+      )}
 
       {mine && phase === "FLY" && (
         <Box role="dialog" aria-label="Chọn ô để bay tới" sx={{ ...gamePanelSx, ...centred, top: "50%", transform: "translate(-50%, -50%)", width: "min(720px, 92vw)", p: 2 }}>

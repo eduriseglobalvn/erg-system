@@ -1,14 +1,14 @@
 // The board in 3D: low-poly pieces built in code, lit without shadows, and drawn only while something moves.
 // Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
 import {
-  AnimationMixer, Box3, BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
+  BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
   IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
   Points, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
 
 import { INK, SEAT_COLORS, SIDE, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
 import { drawBoard, drawDie } from "@/features/games/town/engine/town-draw";
-import { BUILDING_SIZES, SLAB, fitted, glitter, loadGlb, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
+import { BUILDING_SIZES, SLAB, fitted, glitter, rentTag, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
 import { RIM, building, lambert, part, tint, town } from "@/features/games/town/engine/town-scenery";
 import { LOOKS, type TownSeason } from "@/features/games/town/engine/town-season";
 import { seatOffset, stepsBetween, type StagePet, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
@@ -31,9 +31,8 @@ const PITCH = (28 * Math.PI) / 180;
 const [RISE, RUN] = [Math.sin(PITCH), Math.cos(PITCH) * Math.SQRT1_2];
 /** Pieces stand larger than a square needs, so the PETs are easy to see. */
 const PIECE_SCALE = 1.6;
-/** Species and stages with a 3D model in public/pets3d/<species>/s<stage>/idle.glb; every other PET stands as its 2D art. */
-const PET_MODELS: Record<string, readonly number[]> = { gautrucdo: [4] };
-const petFile = (folder: "pets" | "pets3d", { species, stage }: StagePet, file: string) => `${import.meta.env.BASE_URL}${folder}/${species}/s${stage}/${file}`;
+/** The art of the student's PET, as the PET screens of the LMS show it. */
+const petFile = ({ species, stage }: StagePet, file: string) => `${import.meta.env.BASE_URL}pets/${species}/s${stage}/${file}`;
 const AXIS_X = new Vector3(1, 0, 0);
 const AXIS_Y = new Vector3(0, 1, 0);
 const AXIS_Z = new Vector3(0, 0, 1);
@@ -165,7 +164,7 @@ function free(object: Object3D) {
   });
 }
 
-type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean; follow: boolean; pet: string; mixer: AnimationMixer | null };
+type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean; follow: boolean; pet: string };
 
 /** Throws when the browser has no WebGL; `onLost` is called when the graphics context goes away later. */
 export function startTown3d(parent: HTMLElement, onLost: () => void, season: TownSeason = "garden"): TownStage {
@@ -291,7 +290,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
 
   // ---- pieces and houses ---------------------------------------------------------------------------------------
   const pieces = new Map<string, Piece>();
-  const houses = new Map<number, { seat: number; level: number; group: Group }>();
+  const houses = new Map<number, { seat: number; level: number; rent: number; group: Group }>();
   const textures = new TextureLoader();
 
   // The ready-made models take the place of the shapes built in code as they arrive; when one fails, the shape stays.
@@ -337,7 +336,6 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     const clear = () => {
       free(piece.body);
       piece.body.clear();
-      piece.mixer = null;
     };
     const thing = () => {
       clear();
@@ -352,7 +350,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     const mine = () => !dead && pieces.get(id) === piece && piece.pet === wearing;
     clear();
     piece.body.scale.setScalar(1);
-    const map = textures.load(petFile("pets", pet, "idle.webp"), draw, undefined, () => {
+    const map = textures.load(petFile(pet, "idle.webp"), draw, undefined, () => {
       if (mine()) thing();
     });
     map.colorSpace = SRGBColorSpace;
@@ -360,27 +358,6 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     art.scale.setScalar(0.9);
     art.position.y = 0.5;
     piece.body.add(part(new CylinderGeometry(0.24, 0.27, 0.05, 16), lambert(color), 0, 0.025), art);
-    if (!PET_MODELS[pet.species]?.includes(pet.stage)) return undefined;
-    // The loader is fetched only for a PET that has a model; when anything fails the 2D art stays.
-    void loadGlb(petFile("pets3d", pet, "idle.glb"))
-      .then((gltf) => {
-        if (!mine()) return free(gltf.scene);
-        const box = new Box3().setFromObject(gltf.scene);
-        const scale = 0.78 / Math.max(0.001, box.max.y - box.min.y);
-        gltf.scene.scale.setScalar(scale);
-        gltf.scene.position.set(-((box.min.x + box.max.x) / 2) * scale, 0.05 - box.min.y * scale, -((box.min.z + box.max.z) / 2) * scale);
-        piece.body.remove(art);
-        free(art);
-        piece.body.add(gltf.scene);
-        if (gltf.animations[0]) {
-          // Its own motion plays while the piece walks: the board draws only then.
-          piece.mixer = new AnimationMixer(gltf.scene);
-          piece.mixer.clipAction(gltf.animations[0]).play();
-          piece.mixer.update(0);
-        }
-        return draw();
-      })
-      .catch(() => undefined);
     return undefined;
   };
 
@@ -398,7 +375,6 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
         piece.follow = false;
         return true;
       }
-      piece.mixer?.update(0.016);
       if (piece.follow) lookAt(piece.root.position);
       start ||= now;
       const to = seatSpot(target, piece.seat);
@@ -467,7 +443,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
         root.scale.setScalar(PIECE_SCALE);
         root.position.copy(seatSpot(pos, token.seat));
         scene.add(root);
-        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false, follow: false, pet: "?", mixer: null };
+        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false, follow: false, pet: "?" };
         pieces.set(token.id, piece);
       }
       if (piece.pet !== (token.pet ? `${token.pet.species}/${token.pet.stage}` : "")) dress(piece, token.id, token.pet);
@@ -479,22 +455,30 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       }
       if (piece.away !== token.away) fade(piece, token);
     }
+    const resigned = new Set<number>();
     for (const [tile, built] of houses) {
-      if (plots[tile]?.seat === built.seat && plots[tile].level === built.level) continue;
+      const same = plots[tile]?.seat === built.seat && plots[tile].level === built.level;
+      if (same && plots[tile].rent === built.rent) continue;
+      if (same) resigned.add(tile);
       scene.remove(built.group);
       free(built.group);
       houses.delete(tile);
     }
-    for (const [key, { seat, level }] of Object.entries(plots)) {
+    for (const [key, { seat, level, rent }] of Object.entries(plots)) {
       const tile = Number(key);
       if (houses.has(tile)) continue;
       const color = SEAT_COLORS[seat % SEAT_COLORS.length];
       const model = models[Math.min(level, models.length) - 1];
       const group = model ? fitted(tinted(model, tint(color, 0.1)), ...BUILDING_SIZES[Math.min(level, models.length) - 1]) : building(color, level);
+      // The sign with the rent: what stepping on this square costs a visitor.
+      const tag = rentTag(rent);
+      tag.position.y = BUILDING_SIZES[Math.min(level, BUILDING_SIZES.length) - 1][1] + 0.28;
+      group.add(tag);
       group.position.copy(houseSpot(tile));
       scene.add(group);
-      houses.set(tile, { seat, level, group });
-      pop(group);
+      // Only a new building drops into place; a new rent on the same one just changes its sign.
+      houses.set(tile, { seat, level, rent, group });
+      if (!resigned.has(tile)) pop(group);
     }
     draw();
   };
