@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -8,7 +8,6 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useDeleteSite } from "../../api/timekeeping-config-query";
 import type { SiteConfig } from "../../api/timekeeping-types";
 import { DeleteConfirm } from "./delete-confirm";
-import { MethodsPanel } from "./methods-panel";
 import { RemoteWorkPanel } from "./remote-work-panel";
 import type { SiteForm } from "./settings-model";
 import { SiteEditor } from "./site-editor";
@@ -23,23 +22,11 @@ type LocationsTabProps = {
   onSelect: (id: string | undefined) => void;
   onSiteChange: (patch: Partial<SiteForm>) => void;
   onDeleted: (id: string) => void;
-  requireFace: boolean;
-  allowOutside: boolean;
-  onMethodsChange: (patch: { requireFace?: boolean; allowOutside?: boolean }) => void;
 };
 
-function Section({ children, title }: { title: string; children: ReactNode }) {
-  return (
-    <Box component="section" sx={{ display: "grid", gap: 1.5 }}>
-      <Typography component="h3" variant="subtitle2">{title}</Typography>
-      {children}
-    </Box>
-  );
-}
-
-/** "Địa điểm & phương thức": site list + editor, punch methods and remote work. */
+/** "Địa điểm & làm từ xa": site list + editor and remote-work rules. */
 export function LocationsTab(props: LocationsTabProps) {
-  const { allowOutside, onDeleted, onMethodsChange, onSelect, onSiteChange, requireFace, schoolId, selectedId, site, siteDirty, sites } = props;
+  const { onDeleted, onSelect, onSiteChange, schoolId, selectedId, site, siteDirty, sites } = props;
   const remove = useDeleteSite();
   const [deleting, setDeleting] = useState<SiteConfig | null>(null);
   const current = sites.find((s) => s.id === selectedId);
@@ -71,9 +58,6 @@ export function LocationsTab(props: LocationsTabProps) {
         </Box>
         <SiteEditor onChange={onSiteChange} onDelete={current ? () => setDeleting(current) : undefined} showErrors={siteDirty} value={site} />
       </Box>
-      <Section title="Phương thức chấm công">
-        <MethodsPanel allowOutside={allowOutside} onChange={onMethodsChange} requireFace={requireFace} />
-      </Section>
       <RemoteWorkPanel schoolId={schoolId} />
       {deleting?.id ? (
         <DeleteConfirm

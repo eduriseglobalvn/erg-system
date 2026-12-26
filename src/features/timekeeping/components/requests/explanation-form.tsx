@@ -1,6 +1,7 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useEffect, useRef } from "react";
@@ -15,6 +16,7 @@ import { CardRow, IconTile, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { ChipChoice } from "./chip-choice";
 import { ApproverList } from "./leave-preview-summary";
+import { MissingInNotice } from "./missing-in-notice";
 import { REASON_LABEL } from "./request-model";
 import { RequestField } from "./request-field";
 import { RequestFormFrame } from "./request-form-frame";
@@ -24,7 +26,6 @@ import { useRequestsNav } from "./use-requests-nav";
 
 const REASON_OPTIONS = (Object.keys(REASON_LABEL) as ExplanationReason[]).map((value) => ({ value, label: REASON_LABEL[value] }));
 const MISSING_CHIP = { IN: "Thiếu giờ vào", OUT: "Thiếu giờ ra" } as const;
-const MONTHLY_LIMIT = 3;
 
 /** Green tile with the punch time, red "Không có" when that punch is missing. */
 function PunchTile({ label, time }: { label: string; time: string }) {
@@ -60,13 +61,13 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
     if (suggestedOut && !edited.current) form.setFieldValue("proposedOut", suggestedOut);
   }, [form, suggestedOut]);
 
-  // Editing a pending explanation frees its own slot, so the monthly limit must not block the replacement.
   const editingPending = initial?.status === "PENDING";
-  const errors = validateExplanation(values, editingPending ? {} : (ctx ?? {}));
+  const errors = validateExplanation(values);
   const shown = submit.attempted ? errors : {};
   const remaining = ctx?.remaining;
+  const missingIn = day?.missing === "IN";
   const send = () =>
-    void submit.run(
+    missingIn ? undefined : void submit.run(
       hasErrors(errors)
         ? null
         : {
@@ -82,15 +83,15 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
   return (
     <RequestFormFrame
       editingPending={editingPending}
-      error={submit.error ?? errors.form}
+      error={submit.error}
       onBack={() => nav.toList()}
       onSubmit={send}
       pending={submit.pending}
-      submitDisabled={Boolean(errors.form)}
+      submitDisabled={missingIn}
       submitLabel="Gửi giải trình"
       title="Giải trình chấm công"
       badge={remaining === undefined ? null : (
-        <ErgStatusChip aria-label={`Còn ${remaining} trên ${MONTHLY_LIMIT} lượt giải trình`} dot={false} label={`${remaining}/${MONTHLY_LIMIT} lượt`} sx={{ mr: 1 }} tone={remaining === 0 ? "error" : "neutral"} />
+        <ErgStatusChip aria-label={`Còn ${remaining} lượt giải trình`} dot={false} label={`Còn ${remaining} lượt`} sx={{ mr: 1 }} tone={remaining === 0 ? "error" : "neutral"} />
       )}
     >
       <Box sx={{ display: "grid", gap: 2 }}>
@@ -111,6 +112,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
             ) : null}
           </PunchCard>
         ) : null}
+        {missingIn ? <Alert severity="warning"><MissingInNotice onPick={(type) => nav.toForm(type, values.date)} /></Alert> : null}
         <form.Field name="date">
           {(field) => <RequestField error={shown.date} label="Ngày giải trình" onChange={field.handleChange} type="date" value={field.state.value} />}
         </form.Field>

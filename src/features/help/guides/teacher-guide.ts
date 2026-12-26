@@ -34,12 +34,13 @@ const teacherGuide: HelpGuide = {
       title: "Chấm công",
       steps: [
         { text: "Vào «Chấm công» → «Chấm công hôm nay»." },
-        { text: "Đến nơi làm việc, nhấn «Chấm vào». Khi về, nhấn «Chấm ra»." },
+        { text: "Vào làm, nhấn «Chấm vào». Khi về, nhấn «Chấm ra». Không cần bật vị trí hay camera." },
         {
-          text: "Lần đầu, trình duyệt hỏi quyền dùng vị trí. Hãy chọn cho phép.",
-          warning: "Nếu chặn vị trí, lượt chấm có thể bị đánh dấu ngoài vùng và phải chờ duyệt.",
+          text: "Nút bị mờ: đọc dòng ngay dưới nút để biết lý do, ví dụ chưa tới giờ hoặc hôm nay không có ca.",
+          note: "Quên chấm vào thì sau giờ tan ca vẫn chấm ra được.",
         },
-        { text: "Quên chấm hoặc chấm sai: vào «Đơn từ», nhấn «Tạo đơn mới», chọn loại đơn, ghi lý do rồi «Gửi giải trình»." },
+        { text: "Quên chấm ra hoặc chấm sai: vào «Đơn từ», nhấn «Tạo đơn mới», chọn «Giải trình chấm công», ghi lý do rồi «Gửi giải trình»." },
+        { text: "Quên chấm vào thì không giải trình được: gửi đơn «Nghỉ phép» hoặc «Công tác» cho ngày đó." },
         { text: "«Công của tôi»: xem công cả tháng." },
       ],
     },
@@ -95,7 +96,7 @@ const teacherGuide: HelpGuide = {
     },
     installChapter([
       { text: "Điểm danh và sổ đầu bài vẫn lưu được khi mất mạng ngắn. Máy sẽ tự gửi khi có mạng lại." },
-      { text: "Chấm công cần có mạng và vị trí, nên không chấm được khi offline." },
+      { text: "Chấm công cần có mạng, nên không chấm được khi offline." },
     ]),
   ],
 };

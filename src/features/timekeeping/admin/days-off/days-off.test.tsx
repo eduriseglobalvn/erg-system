@@ -27,6 +27,7 @@ vi.mock("@/features/teaching-calendar/api/teaching-calendar-day-loads-api", () =
   useTeachingDayLoads: () => ({ data: h.loads() }),
 }));
 
+const WORKING = { working: true, shiftStart: "08:00:00", shiftEnd: "12:00:00" };
 const NHA_GIAO: HolidayConfig = { id: "h1", date: "2026-11-20", name: "Ngày Nhà giáo Việt Nam", kind: "COMPANY", payMode: "UNPAID", teachingAction: "CANCEL", createdByName: "HR", affectedPeriods: 18, affectedSchools: 6 };
 const PAST_ERROR = new ApiClientError("Conflict", "HOLIDAY_AFFECTS_PAST_PERIODS", 409, {
   code: "HOLIDAY_AFFECTS_PAST_PERIODS",
@@ -166,14 +167,21 @@ describe("selected day off", () => {
 
 describe("Saturday modes", () => {
   it("shows every Saturday and sends the picked mode", async () => {
-    h.api.saturdayModes.mockResolvedValue([{ date: "2026-11-07", mode: "OFFICE" }, { date: "2026-11-14", mode: "WFH" }]);
+    h.api.saturdayModes.mockResolvedValue([
+      { date: "2026-11-07", mode: "OFFICE", ...WORKING }, { date: "2026-11-14", mode: "WFH", ...WORKING },
+      { date: "2026-11-21", mode: "OFFICE", ...WORKING }, { date: "2026-11-28", mode: "OFFICE", working: false },
+    ]);
     h.api.setSaturdayMode.mockResolvedValue({});
     render(withClient(<SaturdayModesCard hasHolidays holidayNames={new Map()} month="2026-11" />));
-    expect(await screen.findByText("28/11")).toBeInTheDocument();
+    expect(await screen.findByRole("radiogroup", { name: "Chế độ thứ 7 21/11" })).toBeInTheDocument();
     const row = screen.getByRole("radiogroup", { name: "Chế độ thứ 7 21/11" });
     fireEvent.click(within(row).getByRole("radio", { name: "Nghỉ (KL)" }));
     await waitFor(() => expect(h.api.setSaturdayMode).toHaveBeenCalledWith("2026-11-21", "UNPAID_OFF"));
     expect(within(screen.getByRole("radiogroup", { name: "Chế độ thứ 7 14/11" })).getByRole("radio", { name: "WFH" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getAllByText("08:00–12:00")).toHaveLength(3);
+    // No shift on the 28th: said so, with no mode to choose and no default assumed.
+    expect(screen.getByText("Không làm việc")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Chế độ thứ 7 28/11" })).not.toBeInTheDocument();
   });
 
   it("names a day off instead of offering a mode", async () => {
@@ -190,17 +198,26 @@ describe("month calendar", () => {
   it("writes the six legend entries in the board order", () => {
     render(<DaysOffMonthGrid {...props} holidays={new Map([["2026-11-20", NHA_GIAO]])} />);
     const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toBe("Nghỉ lễ nhà nước · nghỉ bùNghỉ công tyThứ 7 lên công tyThứ 7 WFHThứ 7 nghỉ có lươngThứ 7 nghỉ không lươngNghỉ có lương (L) = 1 công");
+    expect(footer.textContent).toBe("Nghỉ lễ nhà nước · nghỉ bùNghỉ công tyThứ 7, CN đi làmThứ 7 WFHThứ 7 nghỉ có lươngThứ 7 nghỉ không lươngNghỉ có lương (L) = đủ công của ca hôm đó");
   });
 
   it("marks the day off, the Saturdays and the weekday loads", () => {
-    const { container } = render(<DaysOffMonthGrid {...props} holidays={new Map([["2026-11-20", NHA_GIAO]])} modes={new Map([["2026-11-14", "WFH"]])} periods={new Map([["2026-11-16", 16], ["2026-11-14", 4]])} />);
+    const { container } = render(<DaysOffMonthGrid {...props} holidays={new Map([["2026-11-20", NHA_GIAO]])} modes={new Map([["2026-11-07", { mode: "OFFICE", ...WORKING }], ["2026-11-14", { mode: "WFH", ...WORKING }], ["2026-11-21", { mode: "OFFICE", ...WORKING }], ["2026-11-28", { mode: "OFFICE", working: false }]])} periods={new Map([["2026-11-16", 16], ["2026-11-14", 4]])} />);
     expect(screen.getByText("Ngày Nhà giáo Việt Nam · không lương · 18 tiết huỷ")).toBeInTheDocument();
     expect(screen.getByText("16 tiết")).toBeInTheDocument();
     expect(screen.getByText("WFH")).toBeInTheDocument();
-    expect(screen.getByText("4 tiết ở trường")).toBeInTheDocument();
-    expect(screen.getAllByText("Lên công ty")).toHaveLength(3);
+    expect(screen.getByText("08:00–12:00 · 4 tiết ở trường")).toBeInTheDocument();
+    expect(screen.getAllByText("Đi làm 08:00–12:00")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Thứ 7, 07/11, Đi làm 08:00–12:00" })).toHaveAttribute("title", "Đi làm 08:00–12:00");
+    expect(screen.getByText("Không làm việc")).toBeInTheDocument();
     expect(container.querySelectorAll("button")).toHaveLength(42);
+  });
+
+  it("shows a Sunday with a company shift as a working day", () => {
+    // The server sends no mode for a Sunday.
+    render(<DaysOffMonthGrid {...props} holidays={new Map()} modes={new Map([["2026-11-08", { date: "2026-11-08", mode: null as never, ...WORKING }]])} />);
+    expect(screen.getByRole("button", { name: "CN, 08/11, Đi làm 08:00–12:00" })).toHaveTextContent("Đi làm 08:00–12:00");
+    expect(screen.getByRole("button", { name: "CN, 15/11" })).not.toHaveTextContent("Đi làm");
   });
 
   it("selects a day off but asks to add on any other day, and hides the legend when empty", () => {

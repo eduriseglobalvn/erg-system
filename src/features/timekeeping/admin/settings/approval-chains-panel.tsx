@@ -1,3 +1,4 @@
+import type { WheelEvent } from "react";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineRounded";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -44,7 +45,7 @@ export function ApprovalChainsPanel({ chains, errors = {}, onChange }: ApprovalC
                     <ErgTextField
                       label={`${label} · mức ${index + 1} · từ (ngày)`}
                       onChange={(event) => update(index, { minDays: event.target.value === "" ? Number.NaN : Number(event.target.value) })}
-                      slotProps={{ htmlInput: { min: 0 } }}
+                      slotProps={{ htmlInput: { min: 0, onWheel: (event: WheelEvent<HTMLInputElement>) => event.currentTarget.blur() } }}
                       sx={{ maxWidth: 160 }}
                       type="number"
                       value={Number.isNaN(tier.minDays) ? "" : tier.minDays}

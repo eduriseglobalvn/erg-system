@@ -5,7 +5,10 @@ import type {
   HolidayPayMode,
   HolidayTeachingAction,
   SaturdayMode,
+  SaturdayModeView,
 } from "../../api/timekeeping-types";
+import { timekeepingErrorCode } from "../../api/timekeeping-types";
+import { hhmm } from "../../components/punch/punch-format";
 
 export const HOLIDAY_KIND_OPTIONS: ReadonlyArray<{ value: HolidayKind; label: string }> = [
   { value: "STATE", label: "Lễ nhà nước" },
@@ -24,13 +27,31 @@ export const TEACHING_ACTION_OPTIONS: ReadonlyArray<{ value: HolidayTeachingActi
   { value: "KEEP", label: "Vẫn dạy" },
 ];
 
-/** `segment` is the label of the radio in the month card, `tag` the label on the calendar cell. */
+/** `segment` is the label of the radio in the month card, `tag` the label on the calendar cell (none for office: the cell shows the shift hours). */
 export const SATURDAY_MODE_OPTIONS: ReadonlyArray<{ value: SaturdayMode; segment: string; tag: string }> = [
-  { value: "OFFICE", segment: "Đi làm", tag: "Lên công ty" },
+  { value: "OFFICE", segment: "Đi làm", tag: "" },
   { value: "WFH", segment: "WFH", tag: "WFH" },
   { value: "PAID_OFF", segment: "Nghỉ (L)", tag: "Nghỉ có lương" },
   { value: "UNPAID_OFF", segment: "Nghỉ (KL)", tag: "Nghỉ không lương" },
 ];
+
+/** "08:00–12:00" of the company shift on that Saturday; "" when no shift covers it. */
+export const saturdayHours = (saturday: SaturdayModeView) =>
+  saturday.working ? `${hhmm(saturday.shiftStart)}–${hhmm(saturday.shiftEnd)}` : "";
+export const NOT_WORKING = "Không làm việc";
+
+/** What a weekend cell says about the company shift. `view` is undefined until the server answers: nothing is assumed. */
+export function saturdayCell(view: SaturdayModeView | undefined, periods: number) {
+  const mode = view?.working ? (view.mode ?? "OFFICE") : undefined;
+  const office = officeLabel(view);
+  const tag = SATURDAY_MODE_OPTIONS.find((option) => option.value === mode)?.tag;
+  const off = mode === "PAID_OFF" || mode === "UNPAID_OFF";
+  const sub = [view && tag ? saturdayHours(view) : "", !off && periods > 0 ? `${periods} tiết ở trường` : ""].filter(Boolean).join(" · ");
+  return { mode, office, tag, sub, closed: view?.working === false };
+}
+
+/** "Đi làm 08:00–12:00" of a day worked at the office: a Saturday in that mode, or a Sunday (which has no mode) with a shift. */
+export const officeLabel = (view?: SaturdayModeView) => (view?.working && (view.mode ?? "OFFICE") === "OFFICE" ? `Đi làm ${saturdayHours(view)}` : "");
 
 export const kindLabel = (kind?: HolidayKind) => HOLIDAY_KIND_OPTIONS.find((option) => option.value === kind)?.label ?? "";
 export const payModeShort = (mode?: HolidayPayMode) => PAY_MODE_OPTIONS.find((option) => option.value === mode)?.short ?? "";
@@ -55,6 +76,7 @@ export function addDays(iso: string, count: number): string {
 /** Monday = 0 … Sunday = 6. */
 export const weekdayIndex = (iso: string) => (localDate(iso).getDay() + 6) % 7;
 export const isSaturday = (iso: string) => weekdayIndex(iso) === 5;
+export const isWeekend = (iso: string) => weekdayIndex(iso) >= 5;
 
 /** "Thứ 6" … "CN". */
 export const weekdayLabel = (iso: string) => (weekdayIndex(iso) === 6 ? "CN" : `Thứ ${weekdayIndex(iso) + 2}`);
@@ -87,13 +109,6 @@ export function rangeSummary(from: string, to: string): string {
   if (!from || !to || to < from) return "";
   const count = Math.round((localDate(to).getTime() - localDate(from).getTime()) / 86_400_000) + 1;
   return `${count} ngày · ${weekdayDayMonth(from)} – ${weekdayDayMonth(to)}`;
-}
-
-/** Every date from `from` to `to`, both included; at most `limit` of them. */
-export function datesBetween(from: string, to: string, limit = 366): string[] {
-  const days: string[] = [];
-  for (let day = from; day <= to && days.length < limit; day = addDays(day, 1)) days.push(day);
-  return days;
 }
 
 /** Calendar cell sub-line: "<name> · <có lương|trừ phép|không lương> · <n> tiết huỷ" ("<n> tiết" when the day stays taught). */
@@ -139,9 +154,8 @@ export type PastPeriodsPayload = {
 
 /** The impact the server sends with 409 HOLIDAY_AFFECTS_PAST_PERIODS (`details.data`); null for any other error. */
 export function pastPeriodsPayload(error: unknown): PastPeriodsPayload | null {
-  const err = error as { code?: unknown; details?: { data?: Partial<PastPeriodsPayload> } } | null;
-  if (err?.code !== "HOLIDAY_AFFECTS_PAST_PERIODS") return null;
-  const data = err.details?.data;
+  if (timekeepingErrorCode(error) !== "HOLIDAY_AFFECTS_PAST_PERIODS") return null;
+  const data = (error as { details?: { data?: Partial<PastPeriodsPayload> } }).details?.data;
   return {
     dates: [...(data?.dates ?? [])].sort(),
     taughtPeriods: data?.taughtPeriods ?? 0,
@@ -149,8 +163,6 @@ export function pastPeriodsPayload(error: unknown): PastPeriodsPayload | null {
     schools: data?.schools ?? [],
   };
 }
-
-export const errorCodeOf = (error: unknown): string | undefined => (error as { code?: unknown } | null)?.code as string | undefined;
 
 /** Opening sentence of the warning: one day, or a range of days that have passed. */
 export function pastWarningIntro(payload: PastPeriodsPayload): string {

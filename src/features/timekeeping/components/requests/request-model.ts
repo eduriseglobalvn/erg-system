@@ -2,6 +2,7 @@ import { formatDateTimeVi, formatDateVi, formatTimeVi, isIsoDate } from "@/domai
 import type { LeaveKind, RequestType, RequestView } from "../../api/timekeeping-types";
 import { unitsVi } from "../my-timesheet/timesheet-summary";
 import type { DayPart, ExplanationReason } from "./request-form-schema";
+import { noAnswer } from "../../api/timekeeping-types";
 
 export type RequestFormType = "leave" | "explanation" | "wfh" | "business";
 export type RequestsView =
@@ -79,8 +80,8 @@ const GENERIC_MESSAGE = "Có lỗi xảy ra, thử lại.";
 /** The server's Vietnamese message only for 4xx answers (422 leave, 409 overlap/locked, 422 no approver, 429 remind); a fixed text for network and server failures. */
 export function requestErrorText(error: unknown): string {
   const status = (error as { status?: unknown } | null)?.status;
-  if (typeof status !== "number" || status === 0 || !(error instanceof Error)) return NETWORK_MESSAGE;
-  return status >= 400 && status < 500 && error.message ? error.message : GENERIC_MESSAGE;
+  if (noAnswer(error) || !(error instanceof Error)) return NETWORK_MESSAGE;
+  return (status as number) >= 400 && (status as number) < 500 && error.message ? error.message : GENERIC_MESSAGE;
 }
 
 export type TimelineStep = { state: "done" | "current" | "todo" | "rejected"; title: string; meta: string };

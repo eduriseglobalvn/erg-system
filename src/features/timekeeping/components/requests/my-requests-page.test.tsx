@@ -15,7 +15,7 @@ const EXPLANATION: RequestView = { id: "r2", type: "EXPLANATION", status: "APPRO
 function renderPage(items: RequestView[] = [LEAVE, EXPLANATION]) {
   h.api.myRequests.mockResolvedValue({ items, total: items.length });
   h.api.month.mockResolvedValue({ annualLeaveRemaining: 8.5 });
-  h.api.explanationContext.mockResolvedValue({ remaining: 2 });
+  h.api.explanationContext.mockResolvedValue({ remaining: 5 });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><MyRequestsPage /></QueryClientProvider>);
 }
@@ -26,7 +26,7 @@ describe("MyRequestsPage (G06)", () => {
   it("shows the balances, the requests and exactly one contained button, without Nghỉ bù", async () => {
     const { container } = renderPage();
     expect(await screen.findByText("8,5 ngày")).toBeInTheDocument();
-    expect(await screen.findByText("2 / 3 lượt")).toBeInTheDocument();
+    expect(await screen.findByText("5 lượt")).toBeInTheDocument();
     expect(screen.getByText(/Còn trong T\d{2}/)).toBeInTheDocument();
     expect(await screen.findByText("Nghỉ phép năm · 2 ngày")).toBeInTheDocument();
     expect(screen.getByText("10/11/2026 – 11/11/2026")).toBeInTheDocument();

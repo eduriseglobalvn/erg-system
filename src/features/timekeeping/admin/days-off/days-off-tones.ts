@@ -16,13 +16,15 @@ export const saturdayTone = (mode: SaturdayMode): Tone => {
   return { bg: t.schedule.published.bg, color: t.schedule.published.text };
 };
 
+export const NOT_WORKING_TONE: Tone = { bg: t.schedule.neutral.bg, color: t.color.textMuted };
+
 export const stripeBackground = `repeating-linear-gradient(135deg, ${t.schedule.off.stripe} 0 8px, ${t.schedule.off.stripeAlt} 8px 16px)`;
 
 /** Legend of the month calendar, in the board's order. */
 export const LEGEND: ReadonlyArray<{ label: string; tone: Tone }> = [
   { label: "Nghỉ lễ nhà nước · nghỉ bù", tone: holidayTone("STATE") },
   { label: "Nghỉ công ty", tone: holidayTone("COMPANY") },
-  { label: "Thứ 7 lên công ty", tone: saturdayTone("OFFICE") },
+  { label: "Thứ 7, CN đi làm", tone: saturdayTone("OFFICE") },
   { label: "Thứ 7 WFH", tone: saturdayTone("WFH") },
   { label: "Thứ 7 nghỉ có lương", tone: saturdayTone("PAID_OFF") },
   { label: "Thứ 7 nghỉ không lương", tone: saturdayTone("UNPAID_OFF") },

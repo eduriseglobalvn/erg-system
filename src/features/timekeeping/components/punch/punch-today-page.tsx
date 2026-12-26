@@ -2,6 +2,7 @@ import CalendarViewMonthIcon from "@mui/icons-material/CalendarViewMonth";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import EditDocumentIcon from "@mui/icons-material/EditDocument";
 import FingerprintIcon from "@mui/icons-material/Fingerprint";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -20,9 +21,11 @@ import { useOnline } from "../../hooks/use-online";
 import { useServerClock } from "../../hooks/use-server-clock";
 import { useServerNow } from "../../hooks/use-server-now";
 import { MonthStatsCard } from "../month-stats-card";
+import { useRequestsNav } from "../requests/use-requests-nav";
 import { PunchCard, type TkTone } from "./punch-card";
 import { geoErrorDetail, nearestSite } from "./punch-checks";
 import { hhmm, hms, weekdayDateVi } from "./punch-format";
+import { useLostPunch } from "./use-punch-attempt";
 import { TodaySummaryCard } from "./today-summary-card";
 
 function shiftLine(today: TodayView) {
@@ -41,22 +44,21 @@ function zoneStatus(today: TodayView, geo: GeoReading | null, geoError: string |
   return { text: `${inside ? "Trong vùng" : "Ngoài vùng"} ${near.site.name ?? ""} · cách ${near.distanceM} m`, tone: inside ? "success" : "warning" };
 }
 
-/** Why the big button is disabled, or null when the teacher can punch. */
+/** Why the big button is disabled, or null when the teacher can punch. The window rules are the server's (`blockReason`). */
 function blockedReason(today: TodayView | undefined, online: boolean): string | null {
   if (!online) return "Cần có mạng để chấm công";
   if (!today) return "Đang tải…";
-  if (today.out) return "Hôm nay đã chấm ra";
-  if (!today.shift) return "Hôm nay không có ca làm việc";
-  if (today.periodLocked) return "Kỳ công đã chốt";
+  if (today.blockCode) return today.blockReason ?? "Chưa chấm công được";
+  if (!today.nextDirection) return "Hôm nay không còn lượt chấm nào";
   return null;
 }
 
 /** Tinted status line under the punch button (canvas: green "Trong vùng …" row). */
-function StatusLine({ text, tone }: { text: string; tone: TkTone }) {
+function StatusLine({ icon: Icon, text, tone }: { icon: typeof LocationOnIcon; text: string; tone: TkTone }) {
   const tint = ergEnterpriseTokens.statusTint[tone];
   return (
     <Box sx={{ alignItems: "center", bgcolor: tint.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: tint.color, display: "flex", gap: 1, px: 1.5, py: 1, width: "100%" }}>
-      <LocationOnIcon aria-hidden fontSize="small" sx={{ color: tint.dot }} />
+      <Icon aria-hidden fontSize="small" sx={{ color: tint.dot }} />
       <Typography role="status" sx={{ flex: 1, minWidth: 0 }} variant="body2">{text}</Typography>
       {tone === "success" ? <CheckCircleIcon aria-hidden fontSize="small" sx={{ color: tint.dot }} /> : null}
     </Box>
@@ -73,17 +75,20 @@ export function PunchTodayPage() {
   const { data: today, isError, refetch } = useTimekeepingToday();
   const geo = useGeolocation();
   const requestGps = geo.request;
-  const needsGps = Boolean(today) && !today?.remote;
+  const needsGps = today?.locationRequired === true;
   useEffect(() => {
     if (needsGps) requestGps();
   }, [needsGps, requestGps]);
 
+  const lost = useLostPunch(today);
+  const requests = useRequestsNav();
   const go = (path: string) => void navigate({ href: toPath(path) });
   const blocked = blockedReason(today, online);
   const status = blocked && (today || !online)
     ? { text: blocked, tone: (online ? "neutral" : "error") as TkTone }
-    : today && !today.remote ? zoneStatus(today, geo.reading, geo.error) : null;
-  const direction = today?.in ? "OUT" : "IN";
+    : today && needsGps ? zoneStatus(today, geo.reading, geo.error) : null;
+  // What the server offers. After OUT it offers nothing, and the button label comes from `today.out` instead.
+  const direction = today?.nextDirection ?? "IN";
   const time = clock.ready ? hms(serverNow) : "--:--:--";
   const { color, radius } = ergEnterpriseTokens;
 
@@ -104,7 +109,13 @@ export function PunchTodayPage() {
           </Typography>
           <ErgStatusChip dot={false} label={today ? shiftLine(today) : "Đang tải ca làm việc…"} sx={{ mt: 0.5 }} tone="info" />
         </Box>
-        {isError ? (
+        {lost.stored ? (
+          // No punch button until this is closed: the next punch must not sit under the finger that just tapped.
+          <>
+            <StatusLine icon={FingerprintIcon} text={`Đã chấm ${lost.stored.punch?.direction === "OUT" ? "ra" : "vào"} lúc ${hhmm(lost.stored.punch?.serverTime)}`} tone="success" />
+            <ErgButton onClick={lost.clear} variant="contained">Xong</ErgButton>
+          </>
+        ) : isError && !today ? (
           <ErgButton onClick={() => void refetch()} variant="outlined">Tải lại</ErgButton>
         ) : (
           <ErgButton
@@ -117,13 +128,12 @@ export function PunchTodayPage() {
             {today?.out ? "Đã chấm ra" : direction === "IN" ? "Chấm vào" : "Chấm ra"}
           </ErgButton>
         )}
-        {status ? <StatusLine text={status.text} tone={status.tone} /> : null}
-        {today?.remote ? <ErgStatusChip label="Từ xa · không lưu vị trí" tone="info" /> : null}
+        {status && !lost.stored ? <StatusLine icon={blocked ? InfoOutlinedIcon : LocationOnIcon} text={status.text} tone={status.tone} /> : null}
       </PunchCard>
       {today ? <TodaySummaryCard today={today} /> : null}
       <MonthStatsCard onOpenTimesheet={() => go("/timekeeping/timesheet")} serverNow={serverNow} />
       <ErgButton
-        onClick={() => go("/timekeeping/requests?new=")}
+        onClick={requests.toPicker}
         startIcon={<EditDocumentIcon />}
         sx={{ bgcolor: "background.paper", borderRadius: `${radius.chip}px`, bottom: ergMobileDockAnchor(16), boxShadow: ergEnterpriseTokens.shadow.float, justifySelf: "end", position: "sticky", zIndex: 4 }}
         variant="outlined"

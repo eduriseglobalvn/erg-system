@@ -6,43 +6,45 @@ import { ergLightColor } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { TodayDashboard } from "../api/timekeeping-types";
 import { PunchCard } from "../components/punch/punch-card";
-import { hhmm } from "../components/punch/punch-format";
-
-// The dashboard carries no shift data; 07:30 is the canvas's morning shift. shortcut: constant, read the school's shifts when A04 data is wired here.
-export const SHIFT_START = "07:30";
+import { hhmm, minutesToTime, timeToMinutes } from "../components/punch/punch-format";
 
 const config = { in: { label: "Lượt vào", color: ergEnterpriseTokens.color.primary } } satisfies ErgChartConfig;
 
 type Bucket = { time: string; in: number };
 
-const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const toMinutes = (time: string) => timeToMinutes(hhmm(time));
 
-/** The backend sends only the 15-minute buckets that have punches: fill the gaps with 0 over 06:00..09:30, widened to the first / last bucket. */
-export function denseBuckets(buckets: readonly Bucket[], from = "06:00", to = "09:30"): Bucket[] {
+/** The 15-minute bucket a time falls in: the chart's axis only has these. */
+export const bucketOf = (time: string) => minutesToTime(Math.floor(toMinutes(time) / 15) * 15);
+
+/** The backend sends only the 15-minute buckets that have punches: fill the gaps with 0 over 06:00..09:30, widened to the first / last bucket and to `include`. */
+export function denseBuckets(buckets: readonly Bucket[], include?: string): Bucket[] {
   const counts = new Map(buckets.map((bucket) => [bucket.time, bucket.in]));
   const times = buckets.map((bucket) => toMinutes(bucket.time));
-  const start = Math.min(toMinutes(from), ...times);
-  const end = Math.max(toMinutes(to), ...times);
+  if (include) times.push(toMinutes(bucketOf(include)));
+  const start = Math.min(toMinutes("06:00"), ...times);
+  const end = Math.max(toMinutes("09:30"), ...times);
   const out: Bucket[] = [];
-  for (let minutes = start; minutes <= end; minutes += 15) out.push({ time: toTime(minutes), in: counts.get(toTime(minutes)) ?? 0 });
+  for (let minutes = start; minutes <= end; minutes += 15) out.push({ time: minutesToTime(minutes), in: counts.get(minutesToTime(minutes)) ?? 0 });
   return out;
 }
 
 /** One-line description of the chart for screen readers and as visible caption. */
-export function histogramSummary(buckets: readonly Bucket[], shiftStart = SHIFT_START) {
+export function histogramSummary(buckets: readonly Bucket[], shiftStart?: string) {
   const total = buckets.reduce((sum, bucket) => sum + bucket.in, 0);
   if (total === 0) return "Chưa có lượt chấm vào nào.";
   const peak = buckets.reduce((best, bucket) => (bucket.in > best.in ? bucket : best));
+  const text = `${total} lượt chấm vào, cao điểm lúc ${peak.time} (${peak.in} lượt)`;
+  if (!shiftStart) return `${text}.`;
   const late = buckets.filter((bucket) => bucket.time >= shiftStart).reduce((sum, bucket) => sum + bucket.in, 0);
-  return `${total} lượt chấm vào, cao điểm lúc ${peak.time} (${peak.in} lượt), ${late} lượt từ ${shiftStart} trở đi.`;
+  return `${text}, ${late} lượt từ ${shiftStart} trở đi.`;
 }
 
-/** "Giờ vào ca": punch-in counts per 15 minutes with a reference line at the shift start. */
-export function PunchInHistogram({ buckets }: { buckets: NonNullable<TodayDashboard["inBuckets"]> }) {
+/** "Giờ vào ca": punch-in counts per 15 minutes, with a reference line at the shift start when that day has a shift. */
+export function PunchInHistogram({ buckets, shiftStart }: { buckets: NonNullable<TodayDashboard["inBuckets"]>; shiftStart?: string }) {
   const data: Bucket[] = buckets.map((bucket) => ({ time: hhmm(bucket.time), in: bucket.in ?? 0 }));
-  const summary = histogramSummary(data);
-  const chartData = denseBuckets(data);
+  const summary = histogramSummary(data, shiftStart);
+  const chartData = denseBuckets(data, shiftStart);
   return (
     <PunchCard sx={{ p: 3 }}>
       <Typography component="h2" variant="subtitle1">Giờ vào ca</Typography>
@@ -55,12 +57,14 @@ export function PunchInHistogram({ buckets }: { buckets: NonNullable<TodayDashbo
             <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={32} />
             <ErgChartTooltip content={<ErgChartTooltipContent hideIndicator />} cursor={false} />
             <Bar dataKey="in" fill="var(--color-in)" maxBarSize={20} name="Lượt vào" radius={[4, 4, 0, 0]} />
-            <ReferenceLine
-              label={{ fill: ergLightColor.textSecondary, position: "top", value: `${SHIFT_START} vào ca` }}
-              stroke={ergLightColor.textSecondary}
-              strokeDasharray="4 3"
-              x={SHIFT_START}
-            />
+            {shiftStart ? (
+              <ReferenceLine
+                label={{ fill: ergLightColor.textSecondary, position: "top", value: `${shiftStart} vào ca` }}
+                stroke={ergLightColor.textSecondary}
+                strokeDasharray="4 3"
+                x={bucketOf(shiftStart)}
+              />
+            ) : null}
           </BarChart>
         </ErgChartContainer>
       )}

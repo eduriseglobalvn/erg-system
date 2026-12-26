@@ -27,17 +27,13 @@ describe("validateLeave", () => {
 });
 
 describe("validateExplanation", () => {
-  it("accepts a filled form with explanations left", () => {
-    expect(validateExplanation(EXPLANATION, { remaining: 2 })).toEqual({});
-  });
-
-  it("blocks the form when no explanation is left this month", () => {
-    expect(validateExplanation(EXPLANATION, { remaining: 0 })).toEqual({ form: "Đã dùng hết 3 lượt giải trình tháng này" });
+  it("accepts a filled form", () => {
+    expect(validateExplanation(EXPLANATION)).toEqual({});
   });
 
   it("asks for the proposed OUT time when the punch was forgotten or the device failed", () => {
-    expect(validateExplanation({ ...EXPLANATION, proposedOut: "" }, { remaining: 1 })).toEqual({ proposedOut: "Chọn giờ ra đề nghị" });
-    expect(validateExplanation({ ...EXPLANATION, reason: "OUTSIDE", proposedOut: "" }, { remaining: 1 })).toEqual({});
+    expect(validateExplanation({ ...EXPLANATION, proposedOut: "" })).toEqual({ proposedOut: "Chọn giờ ra đề nghị" });
+    expect(validateExplanation({ ...EXPLANATION, reason: "OUTSIDE", proposedOut: "" })).toEqual({});
   });
 });
 

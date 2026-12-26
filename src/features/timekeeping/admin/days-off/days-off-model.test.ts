@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HolidayConfig } from "../../api/timekeeping-types";
 import {
-  addCommand, affectedNotice, datesBetween, holidayCardSubtitle, holidayCardTitle, holidayCellSub, isPayLocked, monthGrid,
+  addCommand, affectedNotice, holidayCardSubtitle, holidayCardTitle, holidayCellSub, isPayLocked, monthGrid,
   pastPeriodsPayload, pastWarningIntro, rangeSummary, saturdaysOf, shiftMonth, sumLoads, weekdayDayMonth,
 } from "./days-off-model";
 
@@ -35,7 +35,6 @@ describe("days-off calendar math", () => {
   it("summarises a range as in the board", () => {
     expect(rangeSummary("2026-12-30", "2026-12-31")).toBe("2 ngày · Thứ 4, 30/12 – Thứ 5, 31/12");
     expect(rangeSummary("2026-12-31", "2026-12-30")).toBe("");
-    expect(datesBetween("2026-12-30", "2027-01-01")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
   });
 });
 

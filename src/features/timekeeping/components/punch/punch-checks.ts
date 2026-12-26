@@ -65,7 +65,7 @@ export function buildPunchChecks(i: {
   clockReady?: boolean;
 }): CheckRow[] {
   const rows: CheckRow[] = [];
-  if (!i.today.remote) {
+  if (i.today.locationRequired) {
     rows.push(locationRow(i));
     rows.push(
       i.geoError
@@ -75,7 +75,7 @@ export function buildPunchChecks(i: {
           : { id: "realLocation", state: "pending", title: "Vị trí thật", detail: "Đang chờ tín hiệu GPS" },
     );
   }
-  if (i.today.requireFace !== false) {
+  if (i.today.requireFace) {
     rows.push({
       id: "face",
       state: i.photo ? "ok" : "pending",

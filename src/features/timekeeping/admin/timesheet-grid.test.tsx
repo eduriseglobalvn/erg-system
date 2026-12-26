@@ -19,7 +19,7 @@ describe("TimesheetGrid", () => {
     expect(within(first).getByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(within(first).getByRole("img", { name: "Ngày 1: Đủ công" })).toHaveTextContent("X");
     expect(within(first).getByRole("img", { name: "Ngày 7: Thiếu chấm" })).toHaveTextContent("KC");
-    expect(within(first).getByText("20.5")).toBeInTheDocument();
+    expect(within(first).getByText("20,5")).toBeInTheDocument();
   });
 
   it("opens a filled day when the page asks for it and explains the «Tiết dạy» column", () => {

@@ -15,7 +15,7 @@ import { DaysOffHeader } from "./days-off-header";
 import { holidayNamesOf } from "./days-off-names";
 import { DaysOffPastWarningDialog } from "./days-off-past-warning-dialog";
 import { SelectedHolidayCard } from "./days-off-selected-card";
-import { holidayCardTitle, isSaturday, kindLabel, monthGrid, payModeShort, weekdayDayMonth } from "./days-off-model";
+import { holidayCardTitle, isWeekend, kindLabel, monthGrid, officeLabel, payModeShort, weekdayDayMonth } from "./days-off-model";
 import { SaturdayModesCard } from "./saturday-modes-card";
 import type { DaysOffState } from "./use-days-off";
 
@@ -60,12 +60,13 @@ export function DaysOffMobile({ state }: { state: DaysOffState }) {
               {monthGrid(state.month).map((date) => {
                 const inMonth = date.startsWith(state.month);
                 const off = inMonth && state.holidays.has(date);
-                const office = inMonth && !off && isSaturday(date) && (state.modes.get(date) ?? "OFFICE") === "OFFICE";
+                const office = inMonth && !off && isWeekend(date) ? officeLabel(state.modes.get(date)) : "";
                 const today = date === state.today;
                 return (
                   <ButtonBase
-                    aria-label={weekdayDayMonth(date)}
+                    aria-label={office ? `${weekdayDayMonth(date)}, ${office}` : weekdayDayMonth(date)}
                     key={date}
+                    title={office || undefined}
                     onClick={() => (off ? state.select(date) : state.openAdd(date))}
                     sx={{ borderRadius: 0, display: "flex", flexDirection: "column", gap: "2px", height: 38, justifyContent: "center" }}
                   >
@@ -77,7 +78,7 @@ export function DaysOffMobile({ state }: { state: DaysOffState }) {
             </Box>
             <Box sx={{ color: "text.secondary", display: "flex", gap: 1.5, pt: 0.75, px: 0.5 }}>
               <Typography component="span" sx={small} variant="caption"><Dot color={tokens.schedule.clash.edge} />Ngày nghỉ</Typography>
-              <Typography component="span" sx={small} variant="caption"><Dot color={tokens.color.primary} />Thứ 7 đi làm</Typography>
+              <Typography component="span" sx={small} variant="caption"><Dot color={tokens.color.primary} />Thứ 7, CN đi làm</Typography>
             </Box>
           </Box>
           {state.monthHolidays.length === 0 ? (

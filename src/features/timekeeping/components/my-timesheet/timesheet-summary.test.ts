@@ -1,3 +1,4 @@
+import { timesheetRows } from "./export-timesheet";
 import { describe, expect, it } from "vitest";
 
 import type { MonthDayView } from "../../api/timekeeping-types";
@@ -33,5 +34,13 @@ describe("formatting helpers", () => {
   it("uses a decimal comma and rolls the year", () => {
     expect(unitsVi(0.5)).toBe("0,5");
     expect(shiftPeriod("2026-01", -1)).toBe("2025-12");
+  });
+});
+
+describe("personal Excel", () => {
+  it("writes công the Vietnamese way, like the screen", () => {
+    const rows = timesheetRows({ period: "2027-04", actualUnits: 22.5, standardUnits: 23.5, days: [{ date: "2027-04-03", units: 0.5 }] });
+    expect(rows[1][3]).toBe("0,5");
+    expect(rows.find((row) => row[0] === "Công thực tế / chuẩn")?.[1]).toBe("22,5 / 23,5 công");
   });
 });

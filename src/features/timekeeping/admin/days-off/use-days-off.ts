@@ -45,7 +45,7 @@ export function useDaysOff() {
     selectedHoliday: selected ? holidays.get(selected) : undefined,
     importYear: Number(month.slice(0, 4)) + 1,
     holidays, monthHolidays,
-    modes: new Map((modes.data ?? []).map((item) => [item.date ?? "", item.mode ?? "OFFICE"] as const)),
+    modes: new Map((modes.data ?? []).map((item) => [item.date ?? "", item] as const)),
     periods: new Map((loads.data ?? []).map((item) => [item.date, item.periods] as const)),
     loading: yearA.isPending || yearB.isPending,
     failed: yearA.isError || yearB.isError,

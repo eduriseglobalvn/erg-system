@@ -12,6 +12,7 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
+import { useRequestsNav } from "../requests/use-requests-nav";
 import { usePendingExplanation } from "../../api/timekeeping-request-query";
 import { useTimekeepingDay, useTimekeepingMonth } from "../../api/timekeeping-query";
 import type { DayDetailView } from "../../api/timekeeping-types";
@@ -19,10 +20,9 @@ import { dayCodeFor } from "../../model/day-codes";
 import { CardRow, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { PunchRow } from "./punch-row";
+import { MissingInNotice } from "../requests/missing-in-notice";
 import { PendingExplanationNote } from "./pending-explanation-note";
 import { MISSING_TITLE, unitsVi } from "./timesheet-summary";
-
-const MONTHLY_LIMIT = 3;
 
 function Detail({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
@@ -42,9 +42,9 @@ function teachingSummary(day: DayDetailView): string {
 
 function provisionalText(day: DayDetailView): string {
   const full = unitsVi(day.shift?.workUnits ?? 1);
-  return day.status === "MISSING_PUNCH"
+  return day.status === "MISSING_PUNCH" && day.missing !== "IN"
     ? `Công tạm tính ${unitsVi(day.units)} / ${full} công · đủ ${full} khi giải trình được duyệt`
-    : `Công ${unitsVi(day.units)} / ${full} công`;
+    : `Công ${day.status === "MISSING_PUNCH" ? "tạm tính " : ""}${unitsVi(day.units)} / ${full} công`;
 }
 
 type DayProps = { date: string };
@@ -70,14 +70,13 @@ type DayDetailBodyProps = DayProps & {
 
 /** G05 content below the title: punches, teaching summary, evidence and the explanation entry. */
 export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailBodyProps) {
-  const navigate = useNavigate();
-  const toPath = useTimekeepingPath();
   const { data: day, isError, refetch } = useTimekeepingDay(date);
   const { data: month, isPending: monthPending } = useTimekeepingMonth(date.slice(0, 7));
   const pending = usePendingExplanation(date);
-  const go = (path: string) => void navigate({ href: toPath(path) });
+  const nav = useRequestsNav();
 
-  const explainable = day?.status === "MISSING_PUNCH";
+  const missingIn = day?.status === "MISSING_PUNCH" && day.missing === "IN";
+  const explainable = day?.status === "MISSING_PUNCH" && !missingIn;
   const locked = Boolean(month?.locked);
   const remaining = day?.explanationsRemaining ?? 0;
   const blockedText = locked ? "Kỳ công đã chốt, không thể giải trình." : remaining <= 0 ? "Đã hết lượt giải trình trong tháng." : null;
@@ -101,17 +100,20 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
             <Detail icon={<AttachFileIcon />} text={`Lịch dạy ${day.shift?.name?.toLowerCase() ?? "trong ngày"}`} title="Minh chứng tự đính kèm" />
           </PunchCard>
           {explainable && !blockedText && !pending.request?.id ? (
-            <Typography color="text.secondary" variant="caption">{`Còn ${remaining}/${MONTHLY_LIMIT} lượt giải trình trong tháng`}</Typography>
+            <Typography color="text.secondary" variant="caption">{`Còn ${remaining} lượt giải trình trong tháng`}</Typography>
           ) : null}
         </Box>
       ) : null}
+      {missingIn && !monthPending ? (
+        locked ? <Typography color="text.secondary" variant="body2">Kỳ công đã chốt.</Typography> : <MissingInNotice onPick={(type) => nav.toForm(type, date)} />
+      ) : null}
       {explainable && !monthPending && !pending.loading ? (
         pending.request?.id ? (
-          <PendingExplanationNote onOpen={() => go(`/timekeeping/requests?id=${encodeURIComponent(pending.request?.id as string)}`)} />
+          <PendingExplanationNote onOpen={() => nav.toDetail(pending.request?.id as string)} />
         ) : blockedText ? (
           <Typography color="text.secondary" variant="body2">{blockedText}</Typography>
         ) : (
-          <ErgButton fullWidth onClick={() => go(`/timekeeping/requests?new=explanation&date=${date}`)} size="large" startIcon={<EditDocumentIcon />} variant={explainVariant}>Giải trình chấm công</ErgButton>
+          <ErgButton fullWidth onClick={() => nav.toForm("explanation", date)} size="large" startIcon={<EditDocumentIcon />} variant={explainVariant}>Giải trình chấm công</ErgButton>
         )
       ) : null}
     </Box>

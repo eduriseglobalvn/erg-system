@@ -101,9 +101,10 @@ export function greetingFor(hour: number) {
 
 /** Shown only while there is something to do today: not punched in yet, or in but not out. */
 function PunchCard({ today, onOpen }: { today: TodayView; onOpen: () => void }) {
-  if (!today.shift || today.out || today.periodLocked) return null;
+  if (!today.shift || !today.nextDirection || today.blockCode) return null;
   const shift = `${today.shift.name ?? "Ca"} ${hhmm(today.shift.start)} – ${hhmm(today.shift.end)}`;
   const punchedIn = Boolean(today.in);
+  const out = today.nextDirection === "OUT";
   return (
     <Box sx={{ ...cardSx, alignItems: "center", bgcolor: color.primarySofter, borderColor: color.primarySoft, display: "flex", gap: 1.5, p: 2 }}>
       <Box sx={{ alignItems: "center", bgcolor: "primary.main", borderRadius: `${radius.control}px`, color: "primary.contrastText", display: "flex", flexShrink: 0, height: 40, justifyContent: "center", width: 40 }}>
@@ -113,8 +114,8 @@ function PunchCard({ today, onOpen }: { today: TodayView; onOpen: () => void }) 
         <Typography variant="subtitle2">{punchedIn ? `Đã chấm vào ${hhmm(today.in?.serverTime)}` : "Chưa chấm công vào"}</Typography>
         <Typography sx={{ color: color.primaryHover }} variant="caption" component="div">{shift}</Typography>
       </Box>
-      <Button onClick={onOpen} size="small" sx={{ flexShrink: 0, minHeight: 36 }} variant={punchedIn ? "outlined" : "contained"}>
-        {punchedIn ? "Chấm ra" : "Chấm vào"}
+      <Button onClick={onOpen} size="small" sx={{ flexShrink: 0, minHeight: 36 }} variant={out ? "outlined" : "contained"}>
+        {out ? "Chấm ra" : "Chấm vào"}
       </Button>
     </Box>
   );

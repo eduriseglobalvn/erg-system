@@ -9,6 +9,8 @@ export const timekeepingKeys = {
   root: ["timekeeping"] as const,
   clock: ["timekeeping", "clock"] as const,
   today: ["timekeeping", "today"] as const,
+  months: ["timekeeping", "month"] as const,
+  adminTimesheets: ["timekeeping", "admin", "timesheet"] as const,
   month: (period: string) => ["timekeeping", "month", period] as const,
   day: (date: string) => ["timekeeping", "day", date] as const,
   myRequests: (status?: string) => ["timekeeping", "requests", "mine", status ?? "all"] as const,
@@ -21,6 +23,9 @@ export function useTimekeepingToday(enabled = true) {
     queryKey: timekeepingKeys.today,
     queryFn: ({ signal }) => timekeepingApi.today(signal),
     enabled,
+    // The server alone knows the day and the punch windows: ask again every minute and whenever the page comes back.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: "always",
     staleTime: 0,
     gcTime: QUERY_POLICIES.sensitive.gcTime,
   });
@@ -71,6 +76,8 @@ export function usePunchMutation() {
     mutationFn: ({ input, idempotencyKey }: { input: PunchInput; idempotencyKey: string }) =>
       timekeepingApi.punch(input, idempotencyKey),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: timekeepingKeys.root }),
+    // A refusal usually means the state on screen is old.
+    onError: () => void queryClient.invalidateQueries({ queryKey: timekeepingKeys.today }),
   });
 }
 

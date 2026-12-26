@@ -34,15 +34,15 @@ const FORM_REQUIRED = "Tải lên đơn xin nghỉ phép đã điền (file Word
  * G08: leave request. Days and balance come from preview-leave (debounced 300 ms); the form is also used to edit (`initial`).
  * Sending needs the filled-in Word form; a draft may be saved without it.
  */
-export function LeaveRequestForm({ initial }: { initial?: RequestView }) {
+export function LeaveRequestForm({ date, initial }: { date?: string; initial?: RequestView }) {
   const nav = useRequestsNav();
   const submit = useRequestSubmit(initial);
   const today = todayInput();
   const form = useForm({
     defaultValues: {
       kind: initial?.leaveKind ?? "ANNUAL",
-      from: initial?.fromDate ?? today,
-      to: initial?.toDate ?? today,
+      from: initial?.fromDate ?? date ?? today,
+      to: initial?.toDate ?? date ?? today,
       part: initial?.part ?? "FULL",
       reason: initial?.note ?? "",
     } as LeaveFormValues,

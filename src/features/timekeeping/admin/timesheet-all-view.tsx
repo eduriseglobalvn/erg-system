@@ -16,6 +16,8 @@ import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TimesheetAll, TimesheetAllRow, TimesheetSchool, TimesheetSchoolPart } from "../api/timekeeping-types";
+import { unitsVi } from "../components/my-timesheet/timesheet-summary";
+import { workHeader } from "./export-timesheet";
 
 type Stage = NonNullable<TimesheetSchool["stage"]>;
 
@@ -89,13 +91,14 @@ export function TimesheetAllView({ data, onOpenSchool }: TimesheetAllViewProps) 
   const rows = data.rows ?? [];
   const first = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1));
   const columns: ColumnDef<TimesheetAllRow>[] = [{ id: "name", header: "Nhân sự" }, { id: "schools", header: "Cơ sở" }, ...ALL_TOTALS.map(({ header, id }) => ({ id, header }))];
-  const table = useReactTable({ columns, data: rows.slice(first * size, first * size + size), getCoreRowModel: getCoreRowModel(), getRowId: (row) => row.userId ?? "" });
+  // `data` is a new slice every render: the automatic page reset would set state and re-render forever.
+  const table = useReactTable({ autoResetPageIndex: false, columns, data: rows.slice(first * size, first * size + size), getCoreRowModel: getCoreRowModel(), getRowId: (row) => row.userId ?? "" });
   const toggle = (userId: string) => setOpen((current) => {
     const next = new Set(current);
     if (!next.delete(userId)) next.add(userId);
     return next;
   });
-  const totals = (source: TimesheetAllRow | TimesheetSchoolPart) => ALL_TOTALS.map(({ id }) => <TableCell key={id} sx={number}>{source[id] ?? 0}</TableCell>);
+  const totals = (source: TimesheetAllRow | TimesheetSchoolPart) => ALL_TOTALS.map(({ id }) => <TableCell key={id} sx={number}>{id === "work" ? unitsVi(source.work) : source[id] ?? 0}</TableCell>);
 
   return (
     <>
@@ -128,7 +131,7 @@ export function TimesheetAllView({ data, onOpenSchool }: TimesheetAllViewProps) 
                 const total = ALL_TOTALS.find((item) => item.id === header.column.id);
                 return (
                   <TableCell key={header.id} sx={header.column.id === "name" ? { ...stickyName, zIndex: 4 } : total ? { ...number, width: TOTAL_WIDTH } : { width: SCHOOL_WIDTH }} title={total?.hint}>
-                    {String(header.column.columnDef.header)}
+                    {header.column.id === "work" ? workHeader(...schools.map((school) => school.standardUnits)) : String(header.column.columnDef.header)}
                   </TableCell>
                 );
               })}

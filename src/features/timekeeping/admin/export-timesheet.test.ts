@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Timesheet } from "../api/timekeeping-types";
-import { timesheetToRows } from "./export-timesheet";
+import { timesheetAllToRows, timesheetToRows, todayPunchRows } from "./export-timesheet";
 
 const sheet: Timesheet = {
   period: "2026-10",
@@ -29,5 +29,20 @@ describe("timesheetToRows", () => {
 
   it("neutralises text that a spreadsheet would run as a formula", () => {
     expect(rows[2][0]).toBe("'=HYPERLINK(\"x\")");
+  });
+});
+
+describe("company standard units", () => {
+  it("names them in the work column, quarters kept", () => {
+    expect(timesheetToRows({ ...sheet, standardUnits: 22.25 })[0]).toContain("Công (chuẩn 22,25 công)");
+    const merged = timesheetAllToRows({ schools: [{ schoolId: "a", standardUnits: 22.5 }, { schoolId: "b", standardUnits: 22.5 }], rows: [] });
+    expect(merged[0]).toContain("Công (chuẩn 22,5 công)");
+  });
+});
+
+describe("today's punches without a site", () => {
+  it("name the school instead", () => {
+    const rows = todayPunchRows([{ userName: "A", schoolId: "s1" }, { userName: "B", siteName: "Cổng", schoolId: "s1" }], [{ id: "s1", name: "Demo 1" }]);
+    expect(rows.slice(1).map((row) => row[1])).toEqual(["Demo 1", "Cổng"]);
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { TimesheetAll } from "../api/timekeeping-types";
@@ -24,6 +24,21 @@ const DATA: TimesheetAll = {
 };
 
 describe("TimesheetAllView", () => {
+  it("writes công the Vietnamese way in every cell, under its Vietnamese header", () => {
+    const half = { ...DATA.rows![1], work: 22.5, schools: [{ ...DATA.rows![1].schools![0], work: 22.5 }] };
+    render(<TimesheetAllView data={{ ...DATA, rows: [half] }} onOpenSchool={vi.fn()} />);
+    expect(screen.getByText("22,5")).toBeInTheDocument();
+    expect(screen.queryByText("22.5")).not.toBeInTheDocument();
+  });
+
+  it("names công chuẩn in the header only when every school agrees, like the Excel", () => {
+    const school = (schoolId: string, standardUnits: number) => ({ schoolId, name: schoolId, standardUnits });
+    const view = render(<TimesheetAllView data={{ ...DATA, schools: [school("a", 23.5), school("b", 23.5)] }} onOpenSchool={vi.fn()} />);
+    expect(screen.getByRole("columnheader", { name: "Công (chuẩn 23,5 công)" })).toBeInTheDocument();
+    view.rerender(<TimesheetAllView data={{ ...DATA, schools: [school("a", 23.5), school("b", 22)] }} onOpenSchool={vi.fn()} />);
+    expect(screen.getByRole("columnheader", { name: "Công" })).toBeInTheDocument();
+  });
+
   it("shows one row per person with totals, school chips for people of several schools, and no write action", () => {
     render(<TimesheetAllView data={DATA} onOpenSchool={vi.fn()} />);
     const table = screen.getByRole("table", { name: "Bảng công gộp tháng 2026-11" });
@@ -49,6 +64,19 @@ describe("TimesheetAllView", () => {
     expect(within(rows[2]).getByRole("rowheader")).toHaveTextContent("THCS AĐã khoá");
     expect(within(rows[3]).getByRole("rowheader")).toHaveTextContent("THCS BChờ chốt");
     expect(within(rows[3]).getByText("36")).toBeInTheDocument();
+  });
+
+  it("settles after a second render instead of rendering forever", async () => {
+    // Every render reads `data.rows` once; the getter breaks a loop so the test fails instead of hanging.
+    let renders = 0;
+    const data = { ...DATA, get rows() { if (++renders > 30) throw new Error("render limit"); return DATA.rows; } };
+    const view = <TimesheetAllView data={data} onOpenSchool={vi.fn()} />;
+    const { rerender } = render(view);
+    await act(() => Promise.resolve());
+    rerender(<TimesheetAllView data={data} onOpenSchool={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Xem theo cơ sở: Nguyễn Văn A" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(renders).toBeLessThan(10);
   });
 
   it("gives each school a card with its stage and head count that opens the school's own sheet", () => {
