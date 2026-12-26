@@ -1,8 +1,9 @@
 import type { Question } from "@/domain/quiz/types";
+import type { SeaView } from "@/features/games/sea/engine/sea-view";
 
 // Contract: wayground/HOP_DONG_API.md. Keep names in step with the backend.
 
-export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN" | "DIG" | "POP";
+export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN" | "DIG" | "POP" | "SEA";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
 export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
@@ -38,6 +39,8 @@ export type PlayerProgress = {
   value: number;
   score: number;
   lives: number;
+  /** The level a player is in, in games that have levels. */
+  stage?: number;
   /** What the client last reported, or "asked" while a round is open. */
   activity: string;
   online: boolean;
@@ -204,6 +207,8 @@ export type RoomStateData = {
   round?: RoundData | null;
   players?: PlayerProgress[];
   clockZero?: number;
+  /** Hải Chiến Tri Thức: the player's group as the server lets them see it. */
+  sea?: SeaView | null;
   /** Final result when the room is already ENDED. */
   ended?: RoomEndedData | null;
 };
@@ -218,6 +223,7 @@ export type ServerMessage =
   | { type: "players"; seq: number; data: { players: PlayerProgress[] } }
   | { type: "round"; seq: number; data: RoundData }
   | { type: "dig"; seq: number; data: DigData }
+  | { type: "sea"; seq: number; data: SeaView }
   /** Passed on from a player of the same group; only the game knows what is in it. */
   | { type: "team"; seq: number; data: { from: string; data: unknown } }
   | { type: "question"; seq: number; data: QuestionPayload }
@@ -243,6 +249,10 @@ export type ClientMessage =
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
+  | { type: "sea.fire"; data: { target: string; cell: number; big?: boolean } }
+  | { type: "sea.radar"; data: { target: string; cell: number } }
+  | { type: "sea.place"; data: { ships: { cell: number; across: boolean }[]; ready: boolean } }
+  | { type: "sea.pet"; data: { look: string } }
   | { type: "team"; data: unknown }
   | { type: "dig.move"; data: { from: number; to: number } }
   | { type: "dig.next"; data: Record<string, never> }

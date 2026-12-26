@@ -21,6 +21,7 @@ import type {
   RoundData,
   ServerMessage,
 } from "@/features/games/game-types";
+import type { SeaView } from "@/features/games/sea/engine/sea-view";
 
 export type ConnectionStatus = "idle" | "connecting" | "open" | "reconnecting" | "failed";
 export type QuestionMark = "ok" | "wrong";
@@ -61,6 +62,8 @@ export type RoomViewState = {
   round: RoundData | null;
   /** DIG: the player's beach. */
   dig: DigData | null;
+  /** Hải Chiến Tri Thức: the player's group; null in every other game. */
+  sea: SeaView | null;
   /** Host only. */
   players: PlayerProgress[];
   /** Server time at which the shared game clock stood at zero; pauses move it on. */
@@ -100,6 +103,7 @@ export const initialRoomViewState: RoomViewState = {
   teams: [],
   round: null,
   dig: null,
+  sea: null,
   players: [],
   clockZero: 0,
   ended: null,
@@ -148,6 +152,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         settings: data.settings ?? state.settings,
         teams: data.teams ?? state.teams,
         round: data.round ?? null,
+        sea: data.sea ?? null,
         players: data.players ?? state.players,
         clockZero: data.clockZero ?? state.clockZero,
         stats: data.ended?.stats ?? state.stats,
@@ -168,6 +173,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, teams: message.data.teams };
     case "players":
       return { ...next, players: message.data.players };
+    case "sea":
+      return { ...next, sea: message.data };
     case "round":
       return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
