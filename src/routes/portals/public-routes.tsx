@@ -51,7 +51,8 @@ function PortalIndexPage() {
     );
   }
   // The student host serves the dashboard at "/" and its guard sends "/student" back here, so navigating would loop.
-  if (studentSession && activePortal !== "elearning") return <Navigate to="/student" replace />;
+  // `search` keeps "?tab=…". No useLocation here: re-rendering on a location change would navigate again, forever.
+  if (studentSession && activePortal !== "elearning") return <Navigate to="/student" search={true} replace />;
   if (activePortal === "lcms") return <Navigate to="/admin" replace />;
   if (activePortal === "crm") return withPortalAuth("crm", <CrmPage />, "crm.workspace.access");
   if (activePortal === "lms" || activePortal === null) {

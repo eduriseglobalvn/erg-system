@@ -1,15 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { todayInput } from "@/domain/formatters/format-date";
-import { classLeaderboardKeys, loadRankSettings } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { useRankSettings } from "@/features/elearning/class-leaderboard/use-rank-settings";
 import { EventBanner, gameNotices, useMinuteClock } from "@/features/elearning/student-tier/components/student-game-banner";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 
 /** For teachers, read-only: the rank pause, XP events and next reset the admin set, exactly as their students see them in the banner. */
 export function RankRunningEvents({ portal }: { portal: GraphQlPortal }) {
-  const settings = useQuery({ queryKey: classLeaderboardKeys.settings(portal), queryFn: ({ signal }) => loadRankSettings(portal, signal), retry: false });
+  const settings = useRankSettings(portal);
   const now = useMinuteClock();
   if (!settings.data) return null;
   const today = todayInput();

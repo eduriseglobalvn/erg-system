@@ -118,7 +118,7 @@ function DoingRow({ onOpen, remind, row }: { onOpen: (id: string) => void; remin
   const chip = presence !== "active"
     ? { tone: presenceCopy[presence].tone, label: presenceCopy[presence].label }
     : streak >= 3 ? { tone: "error" as const, label: `Sai ${streak} câu liền` } : { tone: "info" as const, label: "Đang làm" };
-  const sub = [typeof row.opens === "number" ? `Mở ${row.opens} lần` : "", row.tabLeaves ? `rời tab ${row.tabLeaves} lần` : ""].filter(Boolean).join(" · ");
+  const sub = [row.opens ? `Mở ${row.opens} lần` : "", row.tabLeaves ? `rời tab ${row.tabLeaves} lần` : ""].filter(Boolean).join(" · ");
   const tally = row.marks ? `Đúng ${countMarks(row.marks, "c")} · sai ${countMarks(row.marks, "w")}` : "";
   const [position] = (row.detail ?? "").split(" · ");
   const nudge = presence !== "active";

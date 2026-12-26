@@ -92,6 +92,7 @@ const REASON_NAMES: Record<string, string> = {
   REDO: "Làm lại: giảm",
   TIER_BONUS: "Thưởng theo bậc",
   DAILY_CAP: "Quá mức tối đa mỗi ngày",
+  LOW_ACCURACY: "Sai quá nửa số câu: 0 XP",
   NOT_BETTER: "Không cao hơn lần tốt nhất",
   RULES_V2: "Đổi sang luật XP mới: giữ nguyên bậc và cấp",
   PET_BONUS: "Thưởng PET",

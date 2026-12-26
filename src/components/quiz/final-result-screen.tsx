@@ -48,7 +48,7 @@ export function resultsOpenText(at: string | null | undefined): string | null {
   return time ? `Kết quả và đáp án sẽ có sau ${time} ${formatDateVi(at)}` : null;
 }
 
-function LockedResult({ attempt, extraActions, onBackToList }: Pick<FinalResultScreenProps, "attempt" | "extraActions" | "onBackToList">) {
+function LockedResult({ attempt, extraActions, onBackToList, summary }: Pick<FinalResultScreenProps, "attempt" | "extraActions" | "onBackToList" | "summary">) {
   return (
     <Box sx={{ display: "grid", gap: 3, mx: "auto", maxWidth: 720, px: 2, py: 3, width: "100%", justifyItems: "center", textAlign: "center" }}>
       <Box sx={{ display: "grid", gap: 1 }}>
@@ -57,6 +57,7 @@ function LockedResult({ attempt, extraActions, onBackToList }: Pick<FinalResultS
           {resultsOpenText(attempt.resultsAvailableAt) ?? "Kết quả sẽ hiện khi giáo viên công bố."}
         </Typography>
       </Box>
+      {summary ? <Box sx={{ textAlign: "left", width: "100%" }}>{summary}</Box> : null}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "center" }}>
         {extraActions}
         <Button variant="contained" onClick={onBackToList}>Về danh sách</Button>
@@ -86,7 +87,7 @@ function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQue
   // Likert is answered but not scored: it is neither Đúng, Sai nor Chưa làm.
   const surveyCount = rows.filter((row) => row.state === "survey").length;
   // Keyless (server-authoritative) package: the submit returns only score/percent/passed, so no per-question claims.
-  const gradable = canGradeLocally(questions);
+  const gradable = canGradeLocally(questions) && !attempt.resultsUnknown;
   const showReview = gradable && resultDisplay.showReviewButton;
   const letter = letterGradeFromPercent(percent);
   const answeredCount =results.filter((r) => !r.skipped).length;

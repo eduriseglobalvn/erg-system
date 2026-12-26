@@ -113,6 +113,17 @@ describe("player load without a usable local session", () => {
     expect(correctIds(getAllQuestions(keyless.quiz)[0])).toEqual([]);
   });
 
+  it("opens the attempt still to do (a granted retake, a redo left open) instead of the last hand-in (#528)", async () => {
+    getSession.mockResolvedValue({ ...freshSession, attemptId: "old", status: "submitted", packageHash: quizPackage.contentHash, quizVersion: quizPackage.quizVersion });
+    getLatestSubmittedAttempt.mockResolvedValue(submission);
+    const { setLoadState, setStarted } = setup({ resumeAttempt: true });
+    await waitFor(() => expect(readyState(setLoadState)).toBeTruthy());
+
+    expect(readyState(setLoadState).session).toMatchObject({ attemptId: "local-1", status: "in_progress" });
+    expect(setStarted).toHaveBeenLastCalledWith(false);
+    expect(getLatestSubmittedAttempt).not.toHaveBeenCalled();
+  });
+
   it("falls back to the start screen when the server has no hand-in", async () => {
     getLatestSubmittedAttempt.mockResolvedValue(null);
     const { setLoadState, setStarted } = setup();

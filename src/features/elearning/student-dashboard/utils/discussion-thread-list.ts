@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { StudentDiscussionComment, StudentDiscussionFeedPost } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import { discussionReactionKeys, getPostCommentCount } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 
@@ -17,9 +18,9 @@ export function getDiscussionSubjects(posts: StudentDiscussionFeedPost[]) {
 
 /** Pinned threads first, then the newest post first; `subject` null means every subject. */
 export function selectDiscussionThreads(posts: StudentDiscussionFeedPost[], filter: DiscussionListFilter, subject: string | null, query = "") {
-  const needle = query.trim().toLowerCase();
+  const needle = foldSearchText(query);
   return posts
-    .filter((post) => (needle ? `${getPostTitle(post)} ${post.content}`.toLowerCase().includes(needle) : true))
+    .filter((post) => (needle ? foldSearchText(`${getPostTitle(post)} ${post.content}`).includes(needle) : true))
     .filter((post) => (subject ? post.subject === subject : true))
     .filter((post) => (filter === "unanswered" ? isUnanswered(post) : filter === "mine" ? Boolean(post.mine) : filter === "teacher" ? Boolean(post.authorIsTeacher) : true))
     .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.createdAtMs - a.createdAtMs);

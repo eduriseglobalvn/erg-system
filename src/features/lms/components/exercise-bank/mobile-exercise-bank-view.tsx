@@ -50,6 +50,8 @@ export function MobileExerciseBankView({
   ];
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [questionsOpen, setQuestionsOpen] = useState(false);
+  // The whole bank at once made scrolling stutter on a phone.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   return (
     <Box sx={{ minHeight: "100%", bgcolor: "background.default", px: 1.5, pb: 2, pt: 1.5, color: "text.primary" }}>
@@ -108,7 +110,7 @@ export function MobileExerciseBankView({
       </Box>
 
       <Box sx={{ mt: 1.5, display: "grid", gap: 1.5 }}>
-        {controller.filteredExercises.map((exercise) => (
+        {controller.filteredExercises.slice(0, visibleCount).map((exercise) => (
           <Paper component="article" key={exercise.id} variant="outlined" sx={{ ...cardSx, p: 2 }}>
             <ButtonBase onClick={() => controller.setSelectedExerciseId(exercise.id)} sx={{ display: "block", width: "100%", textAlign: "left" }}>
               <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
@@ -133,6 +135,12 @@ export function MobileExerciseBankView({
             </Box>
           </Paper>
         ))}
+
+        {controller.filteredExercises.length > visibleCount ? (
+          <Button variant="text" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} sx={{ minHeight: 44 }}>
+            Xem thêm {Math.min(PAGE_SIZE, controller.filteredExercises.length - visibleCount)} bài
+          </Button>
+        ) : null}
 
         {controller.filteredExercises.length === 0 ? (
           <ErgEmptyState
@@ -205,6 +213,7 @@ function MobileQuestionViewer({ controller, onAssign, onClose }: { controller: E
   return <ExerciseQuestionDetailDialog exercise={controller.selectedExercise} onAssign={onAssign} onClose={onClose} onEdit={controller.openEditDialog} open questions={questions} />;
 }
 
+const PAGE_SIZE = 20;
 // Cards are border-only (CLAUDE.md); radius.card = 14.
 const cardSx = { borderRadius: `${ergEnterpriseTokens.radius.card}px`, bgcolor: "background.paper", boxShadow: "none" } as const;
 const lineClamp2Sx = { display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 } as const;

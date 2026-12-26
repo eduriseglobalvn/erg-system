@@ -1,3 +1,4 @@
+import { questionText } from "@/domain/quiz/question-text";
 import type { Question } from "@/domain/quiz/types";
 import type {
   QuestionBankQuestion,
@@ -298,7 +299,7 @@ function mapQuestion(question: QuestionBankQuestionDTO, subjects: QuestionBankSu
     type: mapQuestionType(question.type ?? template.type),
     difficulty: mapQuestionDifficulty(question.difficulty ?? template.difficulty),
     status: mapQuestionStatus(question.status ?? template.status),
-    stem: question.title || `Câu hỏi ${index + 1}`,
+    stem: questionText(question.title ?? "") || `Câu hỏi ${index + 1}`,
     objective: question.objective?.trim() || template.objective || `${subject.label} - ${level?.label ?? "Module"}`,
     tags: question.tags?.length
       ? question.tags.filter((tag): tag is string => Boolean(tag?.trim()))

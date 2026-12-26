@@ -2,6 +2,7 @@ import type { NewYearPhase, Season } from "@/domain/seasonal/new-year-season";
 import type { NoelPhase } from "@/domain/seasonal/noel-season";
 import type { QuizStation } from "@/domain/seasonal/quiz-season";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
+import { isHandedIn } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { journeyAt, noelJourney } from "@/features/elearning/student-dashboard/utils/noel-journey";
 import type { ElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
 
@@ -24,10 +25,9 @@ export function isNoelQuizDecorated({ phase, viewer, preview, assignment }: {
 export function noelQuizStation(assignments: StudentDashboardAssignment[], assignmentId: string | undefined, more = false): QuizStation | null {
   const current = assignments.find((item) => item.id === assignmentId);
   if (!current) return null;
-  const submitted = (item: StudentDashboardAssignment) => item.status === "submitted";
-  const completed = assignments.filter(submitted);
-  const open = assignments.filter((item) => !submitted(item));
-  const pending = !submitted(current);
+  const completed = assignments.filter(isHandedIn);
+  const open = assignments.filter((item) => !isHandedIn(item));
+  const pending = !isHandedIn(current);
   // Counted as handed in whatever the cache says; the far-future time puts it last among the passed stops.
   const after = pending
     ? noelJourney([...completed, { ...current, status: "submitted", submittedAt: "9999" }], open.filter((item) => item !== current), more)

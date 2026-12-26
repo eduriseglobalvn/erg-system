@@ -9,6 +9,7 @@ import Typography from "@mui/material/Typography";
 import { MobileBottomSheet } from "./mobile-bottom-sheet";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgSheetOverline } from "@/components/portal/erg-mobile-sheet-parts";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { color, radius, size } = ergEnterpriseTokens;
@@ -31,9 +32,9 @@ export function LmsScopeSheet({
   onSchoolChange: (schoolId: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const query = search.trim().toLocaleLowerCase("vi-VN");
+  const query = foldSearchText(search);
   const schoolClasses = classes.filter((classroom) => classroom.schoolId === selectedSchoolId);
-  const visibleClasses = query ? schoolClasses.filter((classroom) => classroom.className.toLocaleLowerCase("vi-VN").includes(query)) : schoolClasses;
+  const visibleClasses = query ? schoolClasses.filter((classroom) => foldSearchText(classroom.className).includes(query)) : schoolClasses;
 
   return (
     <MobileBottomSheet

@@ -9,7 +9,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
-import { futureStartHint, parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
+import { assignScheduleError, futureStartHint, parseAssignDateTime } from "@/features/lms/components/assign-homework-recipient";
 import { MAX_ASSIGN_COPIES, clampCopies } from "@/features/lms/components/assignment-kind";
 import { AssignmentKindToggle, InfoTip, ReassignNotice } from "@/features/lms/components/assignment-kind-field";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
@@ -44,6 +44,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
   } = model;
   const pickerSlot = { textField: { size: "small" as const, fullWidth: true } };
   const startHint = futureStartHint(startDate);
+  const scheduleError = assignScheduleError(startDate, endDate);
 
   return (
     <Box
@@ -111,7 +112,7 @@ export function AssignHomeworkSetupCard({ model }: { model: AssignHomeworkContro
             label="Ngày kết thúc"
             minDateTime={toPickerValue(startDate) ?? undefined}
             onChange={(next) => next?.isValid() && setEndDate(next.format(ASSIGN_DATE_FORMAT))}
-            slotProps={pickerSlot}
+            slotProps={{ textField: { ...pickerSlot.textField, error: Boolean(scheduleError), helperText: scheduleError } }}
             value={toPickerValue(endDate)}
           />
           <ReassignNotice classLabel={assignmentClass?.className ?? ""} preview={reassignPreview} />

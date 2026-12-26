@@ -47,8 +47,9 @@ export function DesktopExerciseBankView({
       {/* ================================================================ */}
       {/* WORKSPACE CHÍNH: Bảng danh sách + Panel xem nhanh Inspector       */}
       {/* ================================================================ */}
-      <Box sx={{ display: "grid", minHeight: 0, flex: 1, gap: 1.75, overflow: "hidden", gridTemplateColumns: { lg: "minmax(0, 1fr) 330px" } }}>
-        {/* CỘT DANH SÁCH BÀI TẬP */}
+      <Box sx={{ display: "grid", minHeight: 0, flex: 1, gap: 1.75, overflow: "hidden", gridTemplateColumns: { xl: "minmax(0, 1fr) 330px" } }}>
+        {/* Below xl the list takes the full width: next to the menu and the panel the titles broke over three lines.
+            The row menu and the question dialog hold the same actions as the panel. */}
         <Paper component="section" variant="outlined" sx={{ display: "flex", minHeight: 0, flexDirection: "column", overflow: "hidden", borderRadius: 1.5 }}>
           {/* THANH ĐIỀU HƯỚNG TABS & LỌC TÍCH HỢP — RÕ RÀNG, THOÁNG ĐÃNG */}
           <ExerciseListToolbar controller={controller} />

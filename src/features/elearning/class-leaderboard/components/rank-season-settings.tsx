@@ -15,6 +15,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/vi";
 import { toast } from "sonner";
 
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi, inputDateToVi } from "@/domain/formatters/format-date";
@@ -60,6 +61,7 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: classLeaderboardKeys.settings(portal) });
   const [reset, setReset] = useState({ startsOn: "", name: "", announcement: "" });
   const [event, setEvent] = useState(NEW_EVENT);
+  const [asking, setAsking] = useState<{ kind: "reset" | "event"; key: string; name: string } | null>(null);
 
   const addReset = useMutation({
     mutationFn: () => saveRankReset(portal, { startsOn: reset.startsOn, name: reset.name || null, announcement: reset.announcement || null }),
@@ -116,7 +118,7 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
               <Typography variant="body2">{`${inputDateToVi(item.startsOn)}${item.name ? ` · ${item.name}` : ""}`}</Typography>
               {item.announcement ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{item.announcement}</Typography> : null}
             </Box>
-            <Button variant="text" color="error" size="small" disabled={removeReset.isPending} onClick={() => removeReset.mutate(item.startsOn)}>Xoá</Button>
+            <Button variant="text" color="error" size="small" disabled={removeReset.isPending} onClick={() => setAsking({ kind: "reset", key: item.startsOn, name: `lần đặt lại hạng ${inputDateToVi(item.startsOn)}` })}>Xoá</Button>
           </Stack>
         )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa đặt ngày nào.</Typography>}
         <DatePicker format="DD/MM/YYYY" label="Ngày đặt lại" onChange={(next) => setReset({ ...reset, startsOn: next?.isValid() ? next.format("YYYY-MM-DD") : "" })} slotProps={{ textField: { fullWidth: true, name: "startsOn", size: "small" } }} value={pickerValue(reset.startsOn)} />
@@ -138,7 +140,7 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
               <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>{`${formatDateTimeVi(item.startsAt)} → ${formatDateTimeVi(item.endsAt)}`}</Typography>
               {item.note ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{item.note}</Typography> : null}
             </Box>
-            <Button variant="text" color="error" size="small" disabled={removeEvent.isPending} onClick={() => removeEvent.mutate(item.id)}>Xoá</Button>
+            <Button variant="text" color="error" size="small" disabled={removeEvent.isPending} onClick={() => setAsking({ kind: "event", key: item.id, name: item.title ? `sự kiện "${item.title}"` : "sự kiện này" })}>Xoá</Button>
           </Stack>
         )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa có sự kiện nào.</Typography>}
         <ErgSelect label="Loại sự kiện" name="kind" options={KIND_OPTIONS} size="small" value={event.kind} onChange={(e) => setEvent({ ...event, kind: e.target.value as RankEventKind })} />
@@ -156,6 +158,16 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
         </Box>
       </Box>
     </Box>
+    <ErgConfirmDialog
+      confirmLabel="Xoá"
+      description="Áp dụng cho toàn hệ thống và không hoàn tác được. Muốn dùng lại thì phải tạo mới."
+      destructive
+      loading={removeReset.isPending || removeEvent.isPending}
+      onCancel={() => setAsking(null)}
+      onConfirm={() => { if (asking) (asking.kind === "reset" ? removeReset : removeEvent).mutate(asking.key, { onSettled: () => setAsking(null) }); }}
+      open={asking !== null}
+      title={`Xoá ${asking?.name ?? ""}?`}
+    />
     </LocalizationProvider>
   );
 }

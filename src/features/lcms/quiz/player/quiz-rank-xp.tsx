@@ -38,10 +38,6 @@ export function isSelfPracticeRun(rt: Pick<PlayerRuntime, "activeSession" | "att
   return assignmentId === quizId || assignmentId.startsWith(`${quizId}#part`);
 }
 
-/** The rank ledger cannot be looked up by attempt id, so a self-practice hand-in only says where its XP goes. */
-export function QuizSelfPracticeXpNote() {
-  return <Typography data-design="RankV2Result.selfPractice" variant="caption" sx={{ color: "text.secondary" }}>XP tự ôn được cộng vào bảng xếp hạng trong ít phút</Typography>;
-}
 
 const useRank = (target: QuizRankTarget) =>
   useQuery({ enabled: Boolean(target), queryKey: studentRankKeys.mine(target?.accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
@@ -141,6 +137,27 @@ const REDO_RULE = "Làm lại chỉ được cộng phần cao hơn lần tốt 
 /** The backend writes the XP just after the hand-in is saved: look again this often, for this long. */
 const XP_POLL_MS = 2_000;
 const XP_POLL_FOR_MS = 30_000;
+
+/** The XP a self-practice hand-in earned: the ledger's practice row since this run started. A run that beats no earlier one earns nothing. */
+export function QuizSelfPracticeXpNote({ accountId, startedAt }: { accountId: string; startedAt: string }) {
+  const [openedAt] = useState(() => Date.now());
+  const thisRun = (change: { at: string; kind: string }) => change.kind === "PRACTICE" && Date.parse(change.at) >= Date.parse(startedAt);
+  const mine = useQuery({
+    enabled: Boolean(accountId),
+    queryKey: studentRankKeys.mine(accountId),
+    queryFn: ({ signal }) => loadMyRank(signal),
+    refetchInterval: ({ state }) => (state.data?.recentChanges?.some(thisRun) || Date.now() - openedAt > XP_POLL_FOR_MS ? false : XP_POLL_MS),
+    retry: false,
+  });
+  const earned = mine.data?.recentChanges?.find(thisRun);
+  return earned ? (
+    <Typography data-design="RankV2Result.selfPractice" variant="subtitle2" sx={{ color: earned.delta > 0 ? t.color.success : "text.secondary", textAlign: "center" }}>
+      {earned.delta > 0 ? `Lượt tự ôn này được ${formatLpDelta(earned.delta)} XP` : "Lượt tự ôn này không được cộng XP"}
+    </Typography>
+  ) : (
+    <Typography data-design="RankV2Result.selfPractice" variant="caption" sx={{ color: "text.secondary" }}>XP tự ôn được cộng trong ít phút. Làm lại chỉ được cộng phần cao hơn lần tốt nhất trong tuần.</Typography>
+  );
+}
 
 /**
  * RankV2Result: the XP this hand-in earned and where it leaves the student's tier. The ledger holds every hand-in of the

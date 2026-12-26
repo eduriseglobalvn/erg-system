@@ -131,7 +131,7 @@ export const StudentSelectionTableRow = memo(function StudentSelectionTableRow({
       <TableCell sx={cellSx}>
         <StudentProgressCell available={student.hasProgressData === true} value={student.progressRate} />
       </TableCell>
-      <TableCell sx={{ ...cellSx, color: "text.secondary", fontWeight: "fontWeightMedium" }}>{student.lastActivity}</TableCell>
+      <TableCell sx={{ ...cellSx, color: "text.secondary", fontWeight: "fontWeightMedium" }}>{student.currentStage}</TableCell>
     </TableRow>
   );
 });
@@ -169,7 +169,7 @@ export function StudentSelectionTable({
             <TableCell sx={cellSx}>Lớp</TableCell>
             <TableCell sx={cellSx}>Bài hiện tại</TableCell>
             <TableCell sx={cellSx}>Tiến độ</TableCell>
-            <TableCell sx={cellSx}>Hoạt động gần nhất</TableCell>
+            <TableCell sx={cellSx}>Lượt làm gần nhất</TableCell>
           </TableRow>
         </TableHead>
         <TableBody sx={{ transition: "opacity 200ms", opacity: isLoading && students.length > 0 ? 0.6 : 1 }}>
