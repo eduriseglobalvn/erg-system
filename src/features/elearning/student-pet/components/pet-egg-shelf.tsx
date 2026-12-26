@@ -5,17 +5,17 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
-import { ErgButton, ErgConfirmDialog, ErgDialog, ErgTextField } from "@/components/erg-mui";
+import { ErgButton, ErgConfirmDialog, ErgDialog } from "@/components/erg-mui";
 import {
   buyPetEgg, incubatePetEgg, openPetEgg, releaseRestingPet, studentPetKeys, swapPets, type PetEgg, type StudentPet,
 } from "@/features/elearning/student-pet/api/student-pet-api";
 import { studentWalletKeys, type StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { loadMyRank, studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
 import { EggFigure, PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
+import { PetHatchStage } from "@/features/elearning/student-pet/components/pet-hatch-stage";
 import { cardGrid, PriceButton, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import {
-  EGG_NEED, eggOdds, EGG_OFFERS, EGG_SLOTS, eggArt, eggsHeld, eggTier, elementLabel, itemPrice, PET_NAME_MAX, PET_PLACES, petName, speciesName, TIER_LABELS,
+  EGG_NEED, eggOdds, EGG_OFFERS, EGG_SLOTS, eggArt, eggsHeld, eggTier, elementLabel, itemPrice, PET_PLACES, petName, speciesName, TIER_LABELS,
   viNumber, type EggOffer, type ItemRarity, type PetTier,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -106,7 +106,6 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const [confirm, setConfirm] = useState<EggOffer | null>(null);
   const [bought, setBought] = useState<PetEgg | null>(null);
   const [opening, setOpening] = useState<PetEgg | null>(null);
-  const [name, setName] = useState("");
   const [hatched, setHatched] = useState<StudentPet["restingPet"]>(null);
   const [releasing, setReleasing] = useState(false);
   const store = (next: StudentPet) => { queryClient.setQueryData(petKey, next); };
@@ -121,7 +120,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const incubate = useMutation({ mutationFn: incubatePetEgg, onSuccess: (next) => { store(next); setBought(null); } });
   const open = useMutation({
     mutationFn: ({ id, as }: { id: string; as: string | null }) => openPetEgg(id, as),
-    onSuccess: (next) => { store(next); setOpening(null); setName(""); setHatched(next.restingPet); },
+    onSuccess: (next) => { store(next); setHatched(next.restingPet); },
   });
   const swap = useMutation({ mutationFn: swapPets, onSuccess: store });
   const release = useMutation({ mutationFn: releaseRestingPet, onSuccess: (next) => { store(next); setReleasing(false); } });
@@ -230,16 +229,10 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         ) : null}
       </ErgDialog>
 
-      <ErgDialog open={opening !== null} onClose={() => setOpening(null)} maxWidth="xs" fullWidth title="Trứng nở rồi!" description="Mở trứng để biết bạn mới là thú nào. Bạn mới vào ô nuôi thứ hai."
-        actions={<ErgButton loading={open.isPending} onClick={() => opening && open.mutate({ id: opening.id, as: name.trim() || null })}>Mở trứng</ErgButton>}>
-        {opening ? (
-          <Stack spacing={2} sx={{ alignItems: "center" }}>
-            <EggFigure egg={`${opening.element}_${opening.rarity}`} size={140} hatching />
-            <ErgTextField fullWidth label="Đặt tên (không bắt buộc)" value={name} onChange={(e) => setName(e.target.value.slice(0, PET_NAME_MAX))} helperText={`${name.length}/${PET_NAME_MAX} ký tự`} />
-          </Stack>
-        ) : null}
-      </ErgDialog>
-      {hatched ? <PetRevealDialog pet={hatched} onClose={() => setHatched(null)} /> : null}
+      {opening ? (
+        <PetHatchStage egg={`${opening.element}_${opening.rarity}`} note="Bạn mới vào ô nuôi thứ hai." saving={open.isPending} pet={hatched}
+          onOpen={(as) => open.mutate({ id: opening.id, as })} onClose={() => { setOpening(null); setHatched(null); }} />
+      ) : null}
       <ErgConfirmDialog open={releasing} title={`Thả ${resting ? petName(resting) : "PET"} đi?`} description={`${resting ? speciesName(resting.species) : "PET"} sẽ đi luôn, không lấy lại được. Ô nuôi trống ra để mở trứng mới.`}
         confirmLabel="Thả đi" destructive loading={release.isPending} onConfirm={() => release.mutate()} onCancel={() => setReleasing(false)} />
     </Stack>
