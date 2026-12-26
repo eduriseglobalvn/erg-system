@@ -11,14 +11,17 @@ export type MyTeachingMonth = Schemas["MyTeachingMonth"];
 export type TeachingConfirmationView = Schemas["TeachingConfirmationView"];
 export type TeachingPeriodPage = Schemas["TeachingPeriodPage"];
 export type TeachingMonthSheet = Schemas["TeachingMonthSheet"];
-export type TeachingExport = Schemas["TeachingExport"];
-export type TeachingPeriodRow = Schemas["TeachingPeriodRow"];
+// shortcut: the three extra fields come with the backend half of ticket 501; drop the intersection once the OpenAPI contract is synced.
+export type TeachingPeriodRow = Schemas["TeachingPeriodRow"] & { schoolLevel?: number | null; sessionPeriod?: number; teacherId?: string };
+export type TeachingExport = Omit<Schemas["TeachingExport"], "mainPeriods" | "assistantPeriods"> & {
+  mainPeriods?: readonly TeachingPeriodRow[];
+  assistantPeriods?: readonly TeachingPeriodRow[];
+};
 export type TeachingRow = Schemas["TeachingRow"];
 export type ConfirmTeachingCommand = Schemas["ConfirmTeachingCommand"];
 export type ReportTeachingIssueCommand = Schemas["ReportTeachingIssueCommand"];
 
 export type TeachingRole = "MAIN" | "ASSISTANT";
-export type TeachingPeriodsParams = { role?: TeachingRole; from?: string; to?: string; schoolId?: string; teacherId?: string; q?: string; page?: number };
 
 const client = () => createApiClient({ portal: resolveCurrentPortal(), auth: "required" });
 const endpoints = API_ENDPOINTS.timekeeping.teaching;
@@ -33,8 +36,6 @@ export const timekeepingTeachingApi = {
     client().request<TeachingConfirmationView>(endpoints.issue(month), { method: "POST", body: JSON.stringify(body) }),
   myPeriods: (month: string, role: TeachingRole, page: number, signal?: AbortSignal) =>
     client().request<TeachingPeriodPage>(withQuery(endpoints.myPeriods(month), { role, page }), { signal, cache: "no-store" }),
-  adminPeriods: (params: TeachingPeriodsParams, signal?: AbortSignal) =>
-    client().request<TeachingPeriodPage>(withQuery(endpoints.adminPeriods, params), { signal, cache: "no-store" }),
   adminMonth: (month: string, role: TeachingRole | undefined, signal?: AbortSignal) =>
     client().request<TeachingMonthSheet>(withQuery(endpoints.adminMonth(month), { role }), { signal, cache: "no-store" }),
   closeMonth: (month: string) => client().request<TeachingMonthSheet>(endpoints.adminMonthClose(month), { method: "POST" }),
@@ -45,8 +46,7 @@ export const timekeepingTeachingApi = {
 export const teachingKeys = {
   root: ["timekeeping", "teaching"] as const,
   myMonth: (month: string) => ["timekeeping", "teaching", "me", month] as const,
-  myPeriods: (month: string, role: TeachingRole, page: number) => ["timekeeping", "teaching", "me", month, "periods", role, page] as const,
-  periods: (params: TeachingPeriodsParams) => ["timekeeping", "teaching", "admin", "periods", params] as const,
+  myPeriods: (month: string, role: TeachingRole) => ["timekeeping", "teaching", "me", month, "periods", role] as const,
   adminMonth: (month: string, role: TeachingRole | undefined) => ["timekeeping", "teaching", "admin", "month", month, role ?? "all"] as const,
-  adminExport: (year: number) => ["timekeeping", "teaching", "admin", "export", year] as const,
+  adminExport: (year: number, schoolId?: string) => ["timekeeping", "teaching", "admin", "export", year, schoolId ?? "all"] as const,
 };

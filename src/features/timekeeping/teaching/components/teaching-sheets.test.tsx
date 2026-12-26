@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
-import type { TeachingMonthSheet, TeachingPeriodPage } from "../../api/timekeeping-teaching-api";
+import type { TeachingMonthSheet } from "../../api/timekeeping-teaching-api";
+import { timekeepingTeachingApi } from "../../api/timekeeping-teaching-api";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
 import { MonthSheet } from "./month-sheet";
+import { MyPeriodsList } from "./my-periods-list";
 import { TotalSheet } from "./total-sheet";
 
 const sheet = (status: string): TeachingMonthSheet => ({ status, confirmedCount: 1, teacherCount: 2, weeks: [], rows: [{ teacherId: "t1", total: 5 }] });
@@ -38,28 +40,37 @@ describe("MonthCloseButton", () => {
 });
 
 describe("TotalSheet", () => {
-  it("merges Tháng/Ngày/Thứ over the periods of one day", () => {
-    const data: TeachingPeriodPage = {
-      page: 0,
-      size: 100,
-      total: 2,
-      rows: [
-        { date: "2026-11-09", weekday: 1, periodNo: 1, className: "6A1" },
-        { date: "2026-11-09", weekday: 1, periodNo: 2, className: "6A1" },
-      ],
-    };
-    render(<TotalSheet data={data} onPage={() => undefined} role="MAIN" />);
-    const merged = screen.getAllByText("Hai");
-    expect(merged).toHaveLength(1);
-    expect(merged[0]).toHaveAttribute("rowspan", "2");
-    expect(screen.getByText("BẢNG CHI TIẾT TKB GIÁO VIÊN")).toBeInTheDocument();
-    expect(screen.getByText("1 buổi dạy · 2 tiết")).toBeInTheDocument();
-    expect(screen.getByText("Tổng cộng")).toBeInTheDocument();
+  const period = (patch: object) => ({ date: "2026-11-09", weekday: 1, periodNo: 1, schoolName: "THCS A", className: "6A1", teacherName: "An", ...patch });
+  const column = (index: number) => screen.getAllByRole("row", { hidden: true }).slice(1, -1).map((r) => within(r).getAllByRole("cell", { hidden: true })[index].textContent);
+
+  it("shows the sample's titles and repeats every value on every row", () => {
+    render(<TotalSheet role="MAIN" rows={[period({}), period({ periodNo: 2 })]} />);
+    expect(screen.getByText("BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG")).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(13);
+    expect(screen.getAllByRole("button", { name: /^Lọc / })).toHaveLength(13);
+    expect(column(1)).toEqual(["11", "11"]);
+    expect(screen.getByText("Tổng cộng · 2 tiết")).toBeInTheDocument();
   });
 
   it("retitles for the assistant table", () => {
-    render(<TotalSheet data={{ rows: [], total: 0 }} onPage={() => undefined} role="ASSISTANT" />);
-    expect(screen.getByText("BẢNG CHI TIẾT TKB TRỢ GIẢNG")).toBeInTheDocument();
+    render(<TotalSheet role="ASSISTANT" rows={[]} />);
+    expect(screen.getByText("BẢNG CHI TIẾT TKB TRỢ GIẢNG DẠY THỈNH GIẢNG")).toBeInTheDocument();
+  });
+
+  it("filters by a column using values from every page, not only the first 100 rows", () => {
+    const rows = [...Array.from({ length: 100 }, () => period({})), period({ className: "9Z9" })];
+    render(<TotalSheet role="MAIN" rows={rows} />);
+    fireEvent.click(screen.getByRole("button", { name: "Lọc Lớp" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "6A1" }));
+    expect(column(8)).toEqual(["9Z9"]);
+    expect(screen.getByText("Tổng cộng · 1 tiết")).toBeInTheDocument();
+  });
+
+  it("says so when the column filters leave nothing", () => {
+    render(<TotalSheet role="MAIN" rows={[period({})]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Lọc Lớp" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "6A1" }));
+    expect(screen.getByText("Không có tiết nào khớp bộ lọc cột")).toBeInTheDocument();
   });
 });
 
@@ -77,5 +88,17 @@ describe("MonthSheet", () => {
     expect(screen.getByText("01–04")).toBeInTheDocument();
     expect(screen.getByText("Chờ GV")).toBeInTheDocument();
     expect(screen.getByText("(Ký tên)")).toBeInTheDocument();
+  });
+});
+
+describe("MyPeriodsList («Xem từng tiết»)", () => {
+  it("loads every page of the month into the same sheet", async () => {
+    const spy = vi.spyOn(timekeepingTeachingApi, "myPeriods").mockImplementation(async (_month, _role, page) => ({
+      page, size: 1, total: 2, rows: [{ date: "2026-11-09", weekday: 1, periodNo: page + 1, className: `6A${page + 1}` }],
+    }));
+    render(<QueryClientProvider client={new QueryClient()}><MyPeriodsList closed={false} month="2026-11" open /></QueryClientProvider>);
+    expect(await screen.findByText("Tổng cộng · 2 tiết")).toBeInTheDocument();
+    expect(screen.getByText("6A2")).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });

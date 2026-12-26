@@ -2,7 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { shiftPeriod } from "../../components/my-timesheet/timesheet-summary";
-import { timekeepingTeachingApi, teachingKeys, type ConfirmTeachingCommand, type TeachingPeriodsParams, type TeachingRole } from "../../api/timekeeping-teaching-api";
+import { allPages } from "../domain/total-columns";
+import { timekeepingTeachingApi, teachingKeys, type ConfirmTeachingCommand, type TeachingRole } from "../../api/timekeeping-teaching-api";
 
 /** "Công của tôi" of one month. A teacher without teaching gets an empty month; the page hides the tab then. */
 export function useMyTeachingMonth(month: string) {
@@ -32,21 +33,22 @@ export function useMyTeachingActions(month: string) {
   return { confirm, issue };
 }
 
-export function useMyTeachingPeriods(month: string, role: TeachingRole, page: number, enabled: boolean) {
+/** All of the teacher's periods of a month: the column filters work on the whole list, not on one page. */
+export function useMyTeachingPeriods(month: string, role: TeachingRole, enabled: boolean) {
   return useQuery({
-    queryKey: teachingKeys.myPeriods(month, role, page),
-    queryFn: ({ signal }) => timekeepingTeachingApi.myPeriods(month, role, page, signal),
+    queryKey: teachingKeys.myPeriods(month, role),
+    queryFn: ({ signal }) => allPages((page) => timekeepingTeachingApi.myPeriods(month, role, page, signal)),
     enabled,
-    placeholderData: keepPreviousData,
     staleTime: QUERY_POLICIES.sensitive.staleTime,
     gcTime: QUERY_POLICIES.sensitive.gcTime,
   });
 }
 
-export function useTeachingPeriods(params: TeachingPeriodsParams, enabled = true) {
+/** The year's periods from the export endpoint, which has no pages: the detail tab filters and pages them itself. */
+export function useTeachingExport(year: number, schoolId: string | undefined, enabled: boolean) {
   return useQuery({
-    queryKey: teachingKeys.periods(params),
-    queryFn: ({ signal }) => timekeepingTeachingApi.adminPeriods(params, signal),
+    queryKey: teachingKeys.adminExport(year, schoolId),
+    queryFn: ({ signal }) => timekeepingTeachingApi.adminExport(year, schoolId, signal),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: QUERY_POLICIES.transactional.staleTime,

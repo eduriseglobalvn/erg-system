@@ -5,7 +5,7 @@ import { dayMonthVi, type MyMonthState } from "./teaching-model";
 /** Sheet titles; the assistant table swaps «GIÁO VIÊN» for «TRỢ GIẢNG» (plan 2.8-5). */
 export function teachingTitle(sheet: "total" | "month", role: TeachingRole): string {
   const who = role === "ASSISTANT" ? "TRỢ GIẢNG" : "GIÁO VIÊN";
-  return sheet === "total" ? `BẢNG CHI TIẾT TKB ${who}` : `BẢNG THỐNG KÊ SỐ TIẾT ${who}`;
+  return sheet === "total" ? `BẢNG CHI TIẾT TKB ${who} DẠY THỈNH GIẢNG` : `BẢNG THỐNG KÊ SỐ TIẾT ${who}`;
 }
 
 /** Status line of the month strip. `ended`: the month is over, so the only thing left to wait for is teachers. */
