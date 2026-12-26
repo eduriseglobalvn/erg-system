@@ -17,9 +17,12 @@ import type {
   QuestionPayload,
   RoomEndedData,
   RoomStatus,
+  DigData,
   RoundData,
   ServerMessage,
+  TownAnswered,
 } from "@/features/games/game-types";
+import type { SeaView } from "@/features/games/sea/engine/sea-view";
 
 export type ConnectionStatus = "idle" | "connecting" | "open" | "reconnecting" | "failed";
 export type QuestionMark = "ok" | "wrong";
@@ -58,8 +61,15 @@ export type RoomViewState = {
   settings: GameSettings | null;
   teams: GameTeam[];
   round: RoundData | null;
+  /** DIG: the player's beach. */
+  dig: DigData | null;
+  /** Hải Chiến Tri Thức: the player's group; null in every other game. */
+  sea: SeaView | null;
   /** Host only. */
   players: PlayerProgress[];
+  /** Phố Tri Thức: the table as it came and when (this computer's clock), and the word on my last answer. */
+  town: { view: unknown; at: number } | null;
+  townAnswered: TownAnswered | null;
   /** Server time at which the shared game clock stood at zero; pauses move it on. */
   clockZero: number;
   ended: RoomEndedData | null;
@@ -96,7 +106,11 @@ export const initialRoomViewState: RoomViewState = {
   settings: null,
   teams: [],
   round: null,
+  dig: null,
+  sea: null,
   players: [],
+  town: null,
+  townAnswered: null,
   clockZero: 0,
   ended: null,
   error: null,
@@ -144,7 +158,9 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
         settings: data.settings ?? state.settings,
         teams: data.teams ?? state.teams,
         round: data.round ?? null,
+        sea: data.sea ?? null,
         players: data.players ?? state.players,
+        town: data.town ? { view: data.town, at: nowMs } : state.town,
         clockZero: data.clockZero ?? state.clockZero,
         stats: data.ended?.stats ?? state.stats,
         error: null, // in the room again: an older refusal no longer holds
@@ -164,6 +180,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, teams: message.data.teams };
     case "players":
       return { ...next, players: message.data.players };
+    case "sea":
+      return { ...next, sea: message.data };
     case "round":
       return { ...next, screen: "PLAYING", round: message.data, question: null, answerResult: null };
     case "question":
@@ -197,6 +215,12 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
     case "hacked":
       return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
+    case "dig":
+      return { ...next, dig: message.data };
+    case "town":
+      return { ...next, town: { view: message.data, at: nowMs } };
+    case "town.answered":
+      return { ...next, townAnswered: message.data };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":

@@ -38,7 +38,11 @@ export type LessonLogPeriod = {
   extraPeriods?: number[];
   happened: boolean;
   late: boolean;
+  /** Absent in a cached copy from before the field. */
+  lateStudents?: { shortName: string; studentId: string }[];
   lessonTitle: string | null;
+  /** Phòng đào tạo confirmed the week; absent in a cached copy from before the field. */
+  locked?: boolean;
   periodNo: number;
   ppctPeriod: number;
   status: "PENDING" | "CONFIRMED";
@@ -55,12 +59,13 @@ export type MarkMap = Record<string, AttendanceMark>;
 export const periodKey = (period: Pick<LessonLogPeriod, "date" | "eventId" | "periodNo">) =>
   `${period.eventId}:${period.date}:${period.periodNo}`;
 
-/** The server only stores absences, so everyone not listed starts as present (default "Có mặt"). */
-export function initialMarks(students: readonly AttendanceStudent[], absentees: readonly LessonLogAbsentee[]): MarkMap {
+/** Only absent and late students are listed, so everyone else starts as present (default "Có mặt"). */
+export function initialMarks(students: readonly AttendanceStudent[], { absentees, lateStudents = [] }: Pick<LessonLogPeriod, "absentees" | "lateStudents">): MarkMap {
+  const late = new Set(lateStudents.map((item) => item.studentId));
   const absent = new Map(absentees.map((item) => [item.studentId, item.excused]));
   return Object.fromEntries(students.map((student) => [
     student.id,
-    absent.has(student.id) ? (absent.get(student.id) ? "absentExcused" : "absentUnexcused") : "present",
+    absent.has(student.id) ? (absent.get(student.id) ? "absentExcused" : "absentUnexcused") : late.has(student.id) ? "late" : "present",
   ])) as MarkMap;
 }
 

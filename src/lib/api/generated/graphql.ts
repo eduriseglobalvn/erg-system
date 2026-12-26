@@ -188,6 +188,18 @@ export type LessonLogStatus =
   | 'CONFIRMED'
   | 'PENDING';
 
+export type LessonLogWeekAction =
+  | 'APPROVED'
+  | 'REOPENED'
+  | 'REOPEN_DECLINED'
+  | 'REOPEN_REQUESTED';
+
+export type LessonLogWeekInput = {
+  readonly schoolId: string | number;
+  readonly teacherId: string | number;
+  readonly weekStart: string;
+};
+
 export type LessonReportState =
   | 'LATE'
   | 'MISSING'
@@ -483,9 +495,11 @@ export type UpsertGradebookStudentNoteInput = {
   readonly tenantId?: string | null | undefined;
 };
 
-export type ClassLogPeriodFieldsFragment = { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> };
+export type ClassLogPeriodFieldsFragment = { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> };
 
-export type ClassLogWeekFieldsFragment = { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null };
+export type ClassLogWeekFieldsFragment = { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null, readonly approvals: ReadonlyArray<{ readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> }> };
+
+export type ClassLogApprovalFieldsFragment = { readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> };
 
 export type ClassLogTeacherWeekQueryVariables = Exact<{
   weekStart: string;
@@ -494,7 +508,7 @@ export type ClassLogTeacherWeekQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogTeacherWeekQuery = { readonly lms: { readonly lessonLogTeacherWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null } } };
+export type ClassLogTeacherWeekQuery = { readonly lms: { readonly lessonLogTeacherWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null, readonly approvals: ReadonlyArray<{ readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> }> } } };
 
 export type ClassLogClassWeekQueryVariables = Exact<{
   classId: string | number;
@@ -502,7 +516,7 @@ export type ClassLogClassWeekQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogClassWeekQuery = { readonly lms: { readonly lessonLogClassWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null } } };
+export type ClassLogClassWeekQuery = { readonly lms: { readonly lessonLogClassWeek: { readonly weekStart: string, readonly weekEnd: string, readonly weekNo: number, readonly days: ReadonlyArray<{ readonly date: string, readonly session: string | null, readonly holiday: string | null, readonly holidayAction: string | null, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> }> }>, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly lagChip: { readonly classId: string, readonly className: string, readonly lag: number } | null, readonly approvals: ReadonlyArray<{ readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> }> } } };
 
 export type ClassLogChangesQueryVariables = Exact<{
   weekStart: string;
@@ -533,7 +547,7 @@ export type ClassLogUpdateEntryMutationVariables = Exact<{
 }>;
 
 
-export type ClassLogUpdateEntryMutation = { readonly updateLessonLogEntry: { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> } };
+export type ClassLogUpdateEntryMutation = { readonly updateLessonLogEntry: { readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> } };
 
 export type ClassLogConfirmWeekMutationVariables = Exact<{
   weekStart: string;
@@ -549,7 +563,62 @@ export type ClassLogClassYearQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogClassYearQuery = { readonly lms: { readonly lessonLogClassYear: { readonly from: string, readonly to: string, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }> }> } } };
+export type ClassLogClassYearQuery = { readonly lms: { readonly lessonLogClassYear: { readonly from: string, readonly to: string, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> }> } } };
+
+export type ClassLogRequestReopenMutationVariables = Exact<{
+  weekStart: string;
+  schoolId: string | number;
+  reason: string;
+}>;
+
+
+export type ClassLogRequestReopenMutation = { readonly requestLessonLogReopen: { readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> } };
+
+export type ClassLogReviewQueryVariables = Exact<{
+  weekStart: string;
+  schoolId?: string | number | null | undefined;
+  teacherId?: string | number | null | undefined;
+}>;
+
+
+export type ClassLogReviewQuery = { readonly lms: { readonly lessonLogReview: ReadonlyArray<{ readonly teacherId: string, readonly teacherName: string, readonly upcoming: number, readonly stats: { readonly taught: number, readonly confirmed: number, readonly pending: number }, readonly periods: ReadonlyArray<{ readonly eventId: string, readonly date: string, readonly periodNo: number, readonly classId: string, readonly className: string, readonly subjectName: string, readonly subjectId: string | null, readonly teacherName: string | null, readonly ppctPeriod: number, readonly actualPeriod: number, readonly lessonTitle: string | null, readonly comment: string | null, readonly status: LessonLogStatus, readonly late: boolean, readonly happened: boolean, readonly started: boolean, readonly version: number, readonly curriculumPeriodCount: number | null, readonly extraPeriods: ReadonlyArray<number>, readonly backfilled: boolean, readonly locked: boolean, readonly absentees: ReadonlyArray<{ readonly studentId: string, readonly shortName: string, readonly excused: boolean }>, readonly lateStudents: ReadonlyArray<{ readonly studentId: string, readonly shortName: string }> }>, readonly approval: { readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> } }> } };
+
+export type ClassLogReviewChangesQueryVariables = Exact<{
+  weekStart: string;
+  schoolId: string | number;
+  teacherId: string | number;
+}>;
+
+
+export type ClassLogReviewChangesQuery = { readonly lms: { readonly lessonLogReviewChanges: ReadonlyArray<{ readonly id: string, readonly at: string, readonly actorId: string, readonly actorName: string | null, readonly classId: string, readonly className: string, readonly date: string, readonly periodNo: number, readonly field: string, readonly oldValue: string | null, readonly newValue: string | null }> } };
+
+export type ClassLogReopenRequestsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ClassLogReopenRequestsQuery = { readonly lms: { readonly lessonLogReopenRequests: ReadonlyArray<{ readonly teacherId: string, readonly teacherName: string, readonly schoolId: string, readonly schoolName: string, readonly weekStart: string, readonly reason: string | null, readonly at: string }> } };
+
+export type ClassLogApproveWeekMutationVariables = Exact<{
+  input: LessonLogWeekInput;
+}>;
+
+
+export type ClassLogApproveWeekMutation = { readonly approveLessonLogWeek: { readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> } };
+
+export type ClassLogReopenWeekMutationVariables = Exact<{
+  input: LessonLogWeekInput;
+  note?: string | null | undefined;
+}>;
+
+
+export type ClassLogReopenWeekMutation = { readonly reopenLessonLogWeek: { readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> } };
+
+export type ClassLogDeclineReopenMutationVariables = Exact<{
+  input: LessonLogWeekInput;
+  note?: string | null | undefined;
+}>;
+
+
+export type ClassLogDeclineReopenMutation = { readonly declineLessonLogReopen: { readonly schoolId: string, readonly schoolName: string, readonly locked: boolean, readonly reopenRequested: boolean, readonly events: ReadonlyArray<{ readonly id: string, readonly action: LessonLogWeekAction, readonly actorName: string | null, readonly note: string | null, readonly at: string }> } };
 
 export type ClassLogLessonReportMatrixQueryVariables = Exact<{
   weekStart: string;
@@ -558,7 +627,7 @@ export type ClassLogLessonReportMatrixQueryVariables = Exact<{
 }>;
 
 
-export type ClassLogLessonReportMatrixQuery = { readonly lms: { readonly lessonReportMatrix: { readonly weekStart: string, readonly days: ReadonlyArray<string>, readonly stats: { readonly periods: number, readonly teachers: number, readonly schools: number, readonly onTime: number, readonly late: number, readonly missing: number }, readonly rows: ReadonlyArray<{ readonly teacherId: string, readonly teacherName: string, readonly schoolName: string, readonly cells: ReadonlyArray<{ readonly date: string, readonly state: LessonReportState, readonly periods: number }> }> } } };
+export type ClassLogLessonReportMatrixQuery = { readonly lms: { readonly lessonReportMatrix: { readonly weekStart: string, readonly days: ReadonlyArray<string>, readonly stats: { readonly periods: number, readonly teachers: number, readonly schools: number, readonly onTime: number, readonly late: number, readonly missing: number }, readonly rows: ReadonlyArray<{ readonly teacherId: string, readonly teacherName: string, readonly schoolId: string, readonly schoolName: string, readonly approved: boolean, readonly cells: ReadonlyArray<{ readonly date: string, readonly state: LessonReportState, readonly periods: number }> }>, readonly teachers: ReadonlyArray<{ readonly teacherId: string, readonly teacherName: string }> } } };
 
 export type ClassLogRemindLessonReportMutationVariables = Exact<{
   teacherIds: ReadonlyArray<string | number> | string | number;
@@ -1219,7 +1288,7 @@ export type ElearningSelfPracticeCatalogQueryVariables = Exact<{
 }>;
 
 
-export type ElearningSelfPracticeCatalogQuery = { readonly elearning: { readonly selfPracticeCatalog: { readonly xpPerCorrect: number, readonly dailyCap: number, readonly earnedToday: number, readonly quizzes: ReadonlyArray<{ readonly quizId: string, readonly title: string | null, readonly subjectName: string | null, readonly levelName: string | null, readonly topicName: string | null, readonly questionCount: number, readonly parts: ReadonlyArray<{ readonly part: number, readonly questionCount: number, readonly bestPercent: number | null, readonly runsThisWeek: number, readonly weekXpMax: number, readonly weekXpLeft: number }> }> } } };
+export type ElearningSelfPracticeCatalogQuery = { readonly elearning: { readonly selfPracticeCatalog: { readonly xpPerCorrect: number, readonly dailyCap: number, readonly earnedToday: number, readonly quizzes: ReadonlyArray<{ readonly quizId: string, readonly title: string | null, readonly subjectName: string | null, readonly levelName: string | null, readonly topicName: string | null, readonly topicNumber: number | null, readonly questionCount: number, readonly parts: ReadonlyArray<{ readonly part: number, readonly questionCount: number, readonly bestPercent: number | null, readonly runsThisWeek: number, readonly weekXpMax: number, readonly weekXpLeft: number }> }> } } };
 
 export type ElearningSelfPracticePartQuestionIdsQueryVariables = Exact<{
   quizId: string;

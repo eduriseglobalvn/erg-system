@@ -2,25 +2,37 @@
 // Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
 import {
   BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
-  IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
-  SRGBColorSpace, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
+  IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
+  Points, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
 
 import { INK, SEAT_COLORS, SIDE, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
 import { drawBoard, drawDie } from "@/features/games/town/engine/town-draw";
-import { RIM, house, lambert, part, tint, town, tree } from "@/features/games/town/engine/town-scenery";
+import { BUILDING_SIZES, SLAB, fitted, glitter, rentTag, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
+import { RIM, building, lambert, part, tint, town } from "@/features/games/town/engine/town-scenery";
 import { LOOKS, type TownSeason } from "@/features/games/town/engine/town-season";
-import { seatOffset, stepsBetween, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
+import { seatOffset, stepsBetween, type StagePet, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
 
-const BOARD_PIXELS = 1400;
+const BOARD_PIXELS = 2048;
 const HALF = SIDE / 2;
 const STEP_MS = 170;
 const HURRY_STEP_MS = 80;
 const HOP = 0.32;
-const ROLL_MS = 1000;
+// The server gives a walk 600 ms for the dice and 190 ms a step before it shows the question.
+const ROLL_MS = 600;
 const POP_MS = 320;
 const MAX_PIXEL_RATIO = 1.5;
-const FOV = 34;
+const FOV = 24;
+/** Where the camera looks when nothing walks, and how near it comes to a walking piece (1 is the whole board). */
+const HOME = new Vector3(1.5, 0, 1.5);
+const NEAR = 0.55;
+/** The camera stands over a corner and looks down the diagonal, low enough to see the pieces from the side. */
+const PITCH = (28 * Math.PI) / 180;
+const [RISE, RUN] = [Math.sin(PITCH), Math.cos(PITCH) * Math.SQRT1_2];
+/** Pieces stand larger than a square needs, so the PETs are easy to see. */
+const PIECE_SCALE = 1.6;
+/** The art of the student's PET, as the PET screens of the LMS show it. */
+const petFile = ({ species, stage }: StagePet, file: string) => `${import.meta.env.BASE_URL}pets/${species}/s${stage}/${file}`;
 const AXIS_X = new Vector3(1, 0, 0);
 const AXIS_Y = new Vector3(0, 1, 0);
 const AXIS_Z = new Vector3(0, 0, 1);
@@ -34,12 +46,13 @@ const seatSpot = (tile: number, seat: number) => {
   const { dx, dz } = seatOffset(seat);
   return tileSpot(tile).add(new Vector3(dx, 0, dz));
 };
-/** On the rim, outside the plot. */
+/** Behind the plot as the camera sees it: on the rim for the two far sides, in the yard for the two near ones, so no building hides a piece. */
 function houseSpot(tile: number) {
   const spot = tileSpot(tile);
   const side = Math.floor(tile / (SIDE - 1));
   const out = [new Vector3(0, 0, 1), new Vector3(-1, 0, 0), new Vector3(0, 0, -1), new Vector3(1, 0, 0)][side];
-  return spot.addScaledVector(out, 0.5 + RIM / 2);
+  if (side === 0 || side === 3) return spot.addScaledVector(out, -0.95);
+  return spot.addScaledVector(out, 0.5 + RIM / 2).setY(-SLAB);
 }
 
 // ---- pieces: school things, one shape per seat ----------------------------------------------------------------
@@ -119,8 +132,8 @@ function school() {
   // Flag pole in the yard.
   group.add(part(new CylinderGeometry(0.015, 0.015, 1.3, 5), lambert("#c9ced6"), 1.7, 0.65, 0.9), part(new BoxGeometry(0.34, 0.2, 0.015), roofRed, 1.88, 1.18, 0.9));
   // Small and well inside the yard: from the camera its roof must not hide the squares behind it.
-  group.position.set(0, 0, -0.35);
-  group.scale.setScalar(0.78);
+  group.position.set(0, 0, -0.5);
+  group.scale.setScalar(1.05);
   return group;
 }
 
@@ -138,17 +151,20 @@ function faceUp(value: number): Quaternion {
 
 function free(object: Object3D) {
   object.traverse((child) => {
-    if (!(child instanceof Mesh)) return;
     if (child instanceof InstancedMesh) child.dispose();
-    child.geometry.dispose();
-    for (const material of [child.material].flat() as (Material & { map?: CanvasTexture | null })[]) {
-      material.map?.dispose();
+    if (!(child instanceof Mesh || child instanceof Sprite || child instanceof Points)) return;
+    // A copy of a model shares its shape and pictures with the model: only its materials are its own.
+    const own = !child.userData.shared;
+    // Every sprite draws with the one square three.js keeps for them all.
+    if (own && !(child instanceof Sprite)) child.geometry.dispose();
+    for (const material of [child.material].flat() as Material[]) {
+      for (const value of Object.values(material)) if (own && value instanceof Texture) value.dispose();
       material.dispose();
     }
   });
 }
 
-type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean };
+type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean; follow: boolean; pet: string };
 
 /** Throws when the browser has no WebGL; `onLost` is called when the graphics context goes away later. */
 export function startTown3d(parent: HTMLElement, onLost: () => void, season: TownSeason = "garden"): TownStage {
@@ -174,14 +190,20 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   // The table, the board with its painted top, and the school in the yard.
   const picture = document.createElement("canvas");
   picture.width = picture.height = BOARD_PIXELS;
-  drawBoard(picture.getContext("2d")!, BOARD_PIXELS, look.yard);
+  drawBoard(picture.getContext("2d")!, BOARD_PIXELS, look.yard, true);
   const texture = new CanvasTexture(picture);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture }), 0, 0.002);
+  const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture, alphaTest: 0.5 }), 0, 0.002);
   top.rotation.x = -Math.PI / 2;
-  scene.add(town(-0.3, season), part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), lambert("#c9965f"), 0, -0.15), top, school());
-  for (const [x, z, size] of [[-2.05, -1.05, 0.85], [2.05, -1.0, 0.85], [-2.1, 0.45, 0.9], [2.1, 0.7, 0.95], [-1.55, 1.5, 0.8]]) scene.add(tree(x, z, size, look));
+  const dull = shine(renderer, scene);
+  // A dark glossy table; every square and the yard is a slab of its own on it, wearing its part of the picture.
+  const table = part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), new MeshStandardMaterial({ color: "#27305e", roughness: 0.28, metalness: 0.2 }), 0, -0.15 - SLAB);
+  const slabs = new InstancedMesh(new BoxGeometry(0.93, SLAB, 0.93), lambert("#dfe5f3"), TILE_COUNT);
+  for (let tile = 0; tile < TILE_COUNT; tile += 1) slabs.setMatrixAt(tile, new Matrix4().setPosition(tileSpot(tile).setY(-SLAB / 2)));
+  const yard = part(new BoxGeometry(SIDE - 2.14, SLAB, SIDE - 2.14), lambert(look.yard[1]), 0, -SLAB / 2);
+  let centre: Object3D = school();
+  scene.add(town(-0.3 - SLAB, season), table, slabs, yard, top, centre, glitter(RIM));
 
   // Two dice with pips painted once.
   const faces = DIE_FACES.map((value) => {
@@ -193,11 +215,11 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     drawDie(context, value, 3, 3, 90);
     const map = new CanvasTexture(face);
     map.colorSpace = SRGBColorSpace;
-    return new MeshLambertMaterial({ map });
+    return new MeshStandardMaterial({ map, roughness: 0.25 });
   });
   const dice = [-0.34, 0.34].map((x, index) => {
     const die = new Mesh(new BoxGeometry(0.42, 0.42, 0.42), faces);
-    die.position.set(x, 0.21, 1.25 + index * 0.18);
+    die.position.set(x + 2.6, 0.21, 2.6 + index * 0.18);
     die.rotation.y = 0.4 - index * 0.9;
     scene.add(die);
     return die;
@@ -207,31 +229,53 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   let dead = false;
   let frame = 0;
   const moves = new Set<(now: number) => boolean>();
-  let waiting: (() => void)[] = [];
   const tick = (now: number) => {
     frame = 0;
     for (const move of [...moves]) if (move(now)) moves.delete(move);
     renderer.render(scene, camera);
     if (moves.size > 0) draw();
-    else {
-      const done = waiting;
-      waiting = [];
-      for (const resolve of done) resolve();
-    }
   };
   const draw = () => {
     if (!frame && !dead) frame = requestAnimationFrame(tick);
+  };
+
+  // The camera stands over the whole board and comes nearer to the piece whose turn it is while it walks.
+  const aim = HOME.clone();
+  const want = HOME.clone();
+  let [far, zoom, wantZoom] = [10, 1, 1];
+  const pose = () => {
+    camera.position.set(aim.x + far * zoom * RUN, far * zoom * RISE, aim.z + far * zoom * RUN);
+    camera.lookAt(aim.x, 0, aim.z);
+  };
+  const glide = () => {
+    aim.lerp(want, 0.09);
+    zoom += (wantZoom - zoom) * 0.09;
+    const there = aim.distanceTo(want) < 0.01 && Math.abs(wantZoom - zoom) < 0.004;
+    if (there) {
+      zoom = wantZoom;
+      aim.copy(want);
+    }
+    pose();
+    return there;
+  };
+  /** Follows a place on the board, or goes back over the whole board. */
+  const lookAt = (spot: Vector3 | null) => {
+    if (quick) return;
+    if (spot) want.set(spot.x * 0.7, 0, spot.z * 0.7);
+    else want.copy(HOME);
+    wantZoom = spot ? NEAR : 1;
+    moves.add(glide);
   };
 
   const fit = () => {
     const [width, height] = [Math.max(1, parent.clientWidth), Math.max(1, parent.clientHeight)];
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // As close as shows the whole board with its rim: the height decides on a wide screen, the width on a narrow one.
-    const reach = (HALF + RIM) / Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(reach * 0.93, (reach / camera.aspect) * 1.08);
-    camera.position.set(0, distance * 0.84, 0.55 + distance * 0.54);
-    camera.lookAt(0, 0, 0.55);
+    // As close as shows the whole board, a diamond from here: the height decides on a wide screen, the width on a narrow one.
+    const reach = ((HALF + RIM) * Math.SQRT2) / Math.tan((FOV * Math.PI) / 360);
+    const distance = Math.max(reach * RISE * 1.17, (reach / camera.aspect) * 1.0);
+    far = distance;
+    pose();
     camera.updateProjectionMatrix();
     draw();
   };
@@ -246,7 +290,76 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
 
   // ---- pieces and houses ---------------------------------------------------------------------------------------
   const pieces = new Map<string, Piece>();
-  const houses = new Map<number, { seat: number; group: Group }>();
+  const houses = new Map<number, { seat: number; level: number; rent: number; group: Group }>();
+  const textures = new TextureLoader();
+
+  // The ready-made models take the place of the shapes built in code as they arrive; when one fails, the shape stays.
+  const models: (Object3D | undefined)[] = [undefined, undefined, undefined];
+  let shown: StageView | null = null;
+  void townModel("centre")
+    .then((model) => {
+      if (dead) return free(model);
+      scene.remove(centre);
+      free(centre);
+      // The model's front door looks along +x; here it must look at the players.
+      model.rotation.y = -Math.PI / 2;
+      // Low enough that, from the camera, its tower ends inside the yard and hides no square.
+      centre = fitted(model, 3.8, 2);
+      centre.position.set(0.3, 0, 0.3);
+      scene.add(centre);
+      return draw();
+    })
+    .catch(() => undefined);
+  models.forEach((_, index) => {
+    void townModel(`level${index + 1}`)
+      .then((model) => {
+        if (dead) return free(model);
+        // Like the school, the buildings come with their front along +x.
+        model.rotation.y = -Math.PI / 2;
+        models[index] = model;
+        // Buildings already standing at this level are put up again from the model.
+        for (const [tile, built] of houses) {
+          if (Math.min(built.level, models.length) - 1 !== index) continue;
+          scene.remove(built.group);
+          free(built.group);
+          houses.delete(tile);
+        }
+        if (shown) setView(shown);
+        return undefined;
+      })
+      .catch(() => undefined);
+  });
+
+  /** The body of a piece: the player's PET on a disc of the seat's colour, or a school thing when there is no PET. */
+  const dress = (piece: Piece, id: string, pet: StagePet | null) => {
+    const color = SEAT_COLORS[piece.seat % SEAT_COLORS.length];
+    const clear = () => {
+      free(piece.body);
+      piece.body.clear();
+    };
+    const thing = () => {
+      clear();
+      piece.body.add(...SHAPES[piece.seat % SHAPES.length](color));
+      piece.body.scale.setScalar(1.4);
+      draw();
+    };
+    piece.pet = pet ? `${pet.species}/${pet.stage}` : "";
+    piece.away = false;
+    if (!pet) return thing();
+    const wearing = piece.pet;
+    const mine = () => !dead && pieces.get(id) === piece && piece.pet === wearing;
+    clear();
+    piece.body.scale.setScalar(1);
+    const map = textures.load(petFile(pet, "idle.webp"), draw, undefined, () => {
+      if (mine()) thing();
+    });
+    map.colorSpace = SRGBColorSpace;
+    const art = new Sprite(new SpriteMaterial({ map }));
+    art.scale.setScalar(0.9);
+    art.position.y = 0.5;
+    piece.body.add(part(new CylinderGeometry(0.24, 0.27, 0.05, 16), lambert(color), 0, 0.025), art);
+    return undefined;
+  };
 
   const walk = (piece: Piece) => {
     if (piece.walking) return;
@@ -258,8 +371,11 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       if (target === undefined) {
         piece.walking = false;
         piece.body.position.y = 0;
+        if (piece.follow) lookAt(null);
+        piece.follow = false;
         return true;
       }
+      if (piece.follow) lookAt(piece.root.position);
       start ||= now;
       const to = seatSpot(target, piece.seat);
       const step = quick ? 1 : piece.path.length > 8 ? HURRY_STEP_MS : STEP_MS;
@@ -275,6 +391,18 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     });
   };
 
+  /** A player who is away stands as a ghost. */
+  const fade = (piece: Piece, token: StageToken) => {
+    piece.away = token.away;
+    piece.body.traverse((child) => {
+      if (!(child instanceof Mesh || child instanceof Sprite)) return;
+      for (const material of [child.material].flat() as Material[]) {
+        if (child instanceof Mesh) material.transparent = token.away;
+        material.opacity = token.away ? 0.35 : 1;
+      }
+    });
+  };
+
   const pop = (group: Group) => {
     let start = 0;
     group.scale.setScalar(0.01);
@@ -287,8 +415,10 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     });
   };
 
-  const setView = ({ tokens, owners }: StageView) => {
+  const setView = (view: StageView) => {
     if (dead) return;
+    shown = view;
+    const { tokens, plots, active } = view;
     const present = new Set(tokens.map(({ id }) => id));
     for (const [id, piece] of pieces) {
       if (present.has(id)) continue;
@@ -300,10 +430,7 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
       const pos = ((token.pos % TILE_COUNT) + TILE_COUNT) % TILE_COUNT;
       let piece = pieces.get(token.id);
       if (!piece) {
-        const color = SEAT_COLORS[token.seat % SEAT_COLORS.length];
         const body = new Group();
-        body.add(...SHAPES[token.seat % SHAPES.length](color));
-        body.scale.setScalar(1.4);
         const root = new Group();
         const shadow = part(new CircleGeometry(0.17, 16), new MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.2, depthWrite: false }), 0, 0.006);
         shadow.rotation.x = -Math.PI / 2;
@@ -313,40 +440,45 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
           ring.rotation.x = Math.PI / 2;
           root.add(ring);
         }
+        root.scale.setScalar(PIECE_SCALE);
         root.position.copy(seatSpot(pos, token.seat));
         scene.add(root);
-        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false };
+        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false, follow: false, pet: "?" };
         pieces.set(token.id, piece);
       }
+      if (piece.pet !== (token.pet ? `${token.pet.species}/${token.pet.stage}` : "")) dress(piece, token.id, token.pet);
       if (piece.pos !== pos) {
         piece.path.push(...stepsBetween(piece.pos, pos, TILE_COUNT));
         piece.pos = pos;
+        piece.follow = token.id === active;
         walk(piece);
       }
-      if (piece.away !== token.away) {
-        piece.away = token.away;
-        piece.body.traverse((child) => {
-          if (!(child instanceof Mesh)) return;
-          const material = child.material as MeshLambertMaterial;
-          material.transparent = token.away;
-          material.opacity = token.away ? 0.35 : 1;
-        });
-      }
+      if (piece.away !== token.away) fade(piece, token);
     }
+    const resigned = new Set<number>();
     for (const [tile, built] of houses) {
-      if (owners[tile] === built.seat) continue;
+      const same = plots[tile]?.seat === built.seat && plots[tile].level === built.level;
+      if (same && plots[tile].rent === built.rent) continue;
+      if (same) resigned.add(tile);
       scene.remove(built.group);
       free(built.group);
       houses.delete(tile);
     }
-    for (const [key, seat] of Object.entries(owners)) {
+    for (const [key, { seat, level, rent }] of Object.entries(plots)) {
       const tile = Number(key);
       if (houses.has(tile)) continue;
-      const group = house(SEAT_COLORS[seat % SEAT_COLORS.length]);
+      const color = SEAT_COLORS[seat % SEAT_COLORS.length];
+      const model = models[Math.min(level, models.length) - 1];
+      const group = model ? fitted(tinted(model, tint(color, 0.1)), ...BUILDING_SIZES[Math.min(level, models.length) - 1]) : building(color, level);
+      // The sign with the rent: what stepping on this square costs a visitor.
+      const tag = rentTag(rent);
+      tag.position.y = BUILDING_SIZES[Math.min(level, BUILDING_SIZES.length) - 1][1] + 0.28;
+      group.add(tag);
       group.position.copy(houseSpot(tile));
       scene.add(group);
-      houses.set(tile, { seat, group });
-      pop(group);
+      // Only a new building drops into place; a new rent on the same one just changes its sign.
+      houses.set(tile, { seat, level, rent, group });
+      if (!resigned.has(tile)) pop(group);
     }
     draw();
   };
@@ -379,18 +511,14 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     kind: "3d",
     setView,
     roll,
-    settled: () =>
-      new Promise((resolve) => {
-        if (dead || (moves.size === 0 && !frame)) resolve();
-        else waiting.push(resolve);
-      }),
     destroy: () => {
       dead = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
       moves.clear();
-      for (const resolve of waiting) resolve();
       free(scene);
+      for (const model of models) if (model) free(model);
+      dull();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

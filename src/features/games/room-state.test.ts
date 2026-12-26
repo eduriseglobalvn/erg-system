@@ -11,6 +11,12 @@ function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewSt
 }
 
 describe("room state machine", () => {
+  it("keeps the beach of the crab game as the server last told it", () => {
+    const beach = { level: 1, side: 2, cells: [9, -1, 1, -1], moves: 3, matched: 0, numbers: 1, done: false, score: 0 };
+    const state = run([{ type: "dig", seq: 1, data: beach }, { type: "dig", seq: 2, data: { ...beach, cells: [-1, 9, 1, -1], moves: 2, matched: 1, done: true, score: 110 } }]);
+    expect(state.dig).toMatchObject({ cells: [-1, 9, 1, -1], moves: 2, score: 110 });
+  });
+
   it("walks lobby -> countdown -> question -> boxes -> hack -> next question", () => {
     let state = run([{ type: "room.state", seq: 1, data: { phase: "LOBBY", serverNow: 1_000, screen: "LOBBY", me, passwords: ["Robot"] } }]);
     expect(selectHackScreen(state)).toBe("LOBBY");
@@ -112,6 +118,16 @@ describe("room state machine", () => {
     state = run([{ type: "room.ended", seq: 5, data: { final: [] } }], state);
     expect(selectHostScreen(state)).toBe("ENDED");
     expect(selectHostScreen({ ...state, phase: "CANCELLED" })).toBe("CANCELLED");
+  });
+
+  it("keeps the newest view of a sea battle and takes the server's word after a reconnect", () => {
+    const sea = { table: 1, turn: 2, phase: "FIRE", shells: 2 } as never;
+    let state = run([{ type: "sea", seq: 3, data: sea }]);
+    expect(state.sea).toBe(sea);
+    state = run([{ type: "sea", seq: 2, data: {} as never }], state);
+    expect(state.sea).toBe(sea);
+    state = run([{ type: "room.state", seq: 4, data: { phase: "RUNNING", serverNow: 1_000, screen: "PLAYING", me } }], state);
+    expect(state.sea).toBeNull();
   });
 
   it("applies a socket error without seq and keeps lastSeq", () => {

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { LessonReportMatrix, LessonReportRow } from "./lesson-report-api";
-import { cellNote, dayHead, overdueText, rateTone, remindTargets, rowRate, sheetRows, summarize, weekTitle } from "./lesson-report-model";
+import { cellNote, dayHead, overdueText, rateTone, remindTargets, rowRate, sheetRows, summarize } from "./lesson-report-model";
 
 const cell = (date: string, state: LessonReportRow["cells"][number]["state"], periods = state === "NONE" ? 0 : 2) => ({ date, state, periods });
 const days = ["2026-11-09", "2026-11-10", "2026-11-11"];
 const row = (id: string, school: string, states: LessonReportRow["cells"][number]["state"][]): LessonReportRow => ({
-  teacherId: id, teacherName: `GV ${id}`, schoolName: school, cells: states.map((s, i) => cell(days[i]!, s)),
+  teacherId: id, teacherName: `GV ${id}`, schoolId: school, schoolName: school, approved: false, cells: states.map((s, i) => cell(days[i]!, s)),
 });
-const rows = [row("a", "THCS A", ["ON_TIME", "LATE", "MISSING"]), row("b", "THCS A, TH B", ["ON_TIME", "NONE", "ON_TIME"])];
+const rows = [row("a", "THCS A", ["ON_TIME", "LATE", "MISSING"]), row("b", "TH B", ["ON_TIME", "NONE", "ON_TIME"])];
 
 describe("lesson report model", () => {
   it("sums periods per state (as the backend counts them) and the teachers behind each", () => {
@@ -22,8 +22,10 @@ describe("lesson report model", () => {
     expect(rowRate(row("c", "x", ["NONE", "NONE"]))).toBeNull();
   });
 
-  it("reminds only teachers with a missing day", () => {
-    expect(remindTargets(rows)).toEqual(["a"]);
+  it("reminds a teacher with a missing day once, however many schools", () => {
+    const twoSchools = [...rows, row("a", "TH B", ["MISSING"])];
+    expect(remindTargets(twoSchools)).toEqual(["a"]);
+    expect(summarize(twoSchools)).toMatchObject({ teachers: 2, schools: 2, missingTeachers: 1 });
   });
 
   it("words the overdue time from the 23:59 deadline", () => {
@@ -39,18 +41,17 @@ describe("lesson report model", () => {
     expect(cellNote("NONE", 0, "2026-11-10", now)).toBe("Không có tiết");
   });
 
-  it("titles the week and the day columns as the board does", () => {
-    expect(weekTitle(["2026-11-09", "2026-11-13"])).toBe("Tuần 09 – 13/11");
+  it("titles the day columns as the board does", () => {
     expect(dayHead("2026-11-09")).toBe("T2 09/11");
     expect(dayHead("2026-11-15")).toBe("CN 15/11");
   });
 
   it("exports a header plus one line per teacher and keeps formulas inert", () => {
-    const matrix = { weekStart: "2026-11-09", days, stats: { periods: 0, teachers: 0, schools: 0, onTime: 0, late: 0, missing: 0 }, rows } as LessonReportMatrix;
+    const matrix = { weekStart: "2026-11-09", days, stats: { periods: 0, teachers: 0, schools: 0, onTime: 0, late: 0, missing: 0 }, rows, teachers: [] } as LessonReportMatrix;
     const sheet = sheetRows(matrix, [{ ...rows[0]!, teacherName: "=HYPERLINK()" }]);
-    expect(sheet[0]).toEqual(["Giáo viên", "Trường", "T2 09/11", "T3 10/11", "T4 11/11", "Đúng hạn"]);
+    expect(sheet[0]).toEqual(["Giáo viên", "Trường", "T2 09/11", "T3 10/11", "T4 11/11", "Đúng hạn", "Phòng đào tạo"]);
     expect(sheet[1]?.[0]).toBe("'=HYPERLINK()");
-    expect(sheet[1]?.slice(2)).toEqual(["Đúng hạn (2)", "Muộn (2)", "Chưa báo (2)", "33%"]);
+    expect(sheet[1]?.slice(2)).toEqual(["Đúng hạn (2)", "Muộn (2)", "Chưa ghi sổ (2)", "33%", "Chưa xác nhận"]);
   });
 
   it("bands the on-time rate", () => {

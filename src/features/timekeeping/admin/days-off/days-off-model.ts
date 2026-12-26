@@ -128,7 +128,7 @@ export function holidayCardSubtitle(holiday: HolidayConfig, schoolName?: string)
 
 /** Orange notice shared by the card and the add form. */
 export function affectedNotice(periods: number, schools: number, plural: boolean): string {
-  return `${periods} tiết ở ${schools} trường rơi vào ${plural ? "các ngày" : "ngày"} này. Chọn «Huỷ tiết» thì các tiết chuyển sang «Nghỉ lễ»: giáo viên được báo, không cần báo giảng, không tính vào công tiết dạy.`;
+  return `${periods} tiết ở ${schools} trường rơi vào ${plural ? "các ngày" : "ngày"} này. Chọn «Huỷ tiết» thì các tiết chuyển sang «Nghỉ lễ»: giáo viên được báo, không cần ghi sổ đầu bài, không tính vào công tiết dạy.`;
 }
 
 export type DayLoad = { date: string; periods: number; schools: number };
@@ -170,7 +170,7 @@ export function pastWarningIntro(payload: PastPeriodsPayload): string {
   const last = payload.dates[payload.dates.length - 1] ?? first;
   const when = first === last ? `${weekdayDayMonth(first)} đã qua` : `${weekdayDayMonth(first)} – ${weekdayDayMonth(last)} đã qua`;
   const where = first === last ? "Hôm đó" : "Các ngày đó";
-  return `${when}. ${where} có ${payload.taughtPeriods} tiết đã dạy ở ${payload.schools.length} trường, ${payload.reportedPeriods} tiết đã có báo giảng. Thêm ngày nghỉ với «Huỷ tiết» sẽ huỷ cả các tiết này.`;
+  return `${when}. ${where} có ${payload.taughtPeriods} tiết đã dạy ở ${payload.schools.length} trường, ${payload.reportedPeriods} tiết đã ghi sổ đầu bài. Thêm ngày nghỉ với «Huỷ tiết» sẽ huỷ cả các tiết này.`;
 }
 
 export type AddFormState = {

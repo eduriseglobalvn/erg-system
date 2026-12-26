@@ -31,6 +31,8 @@ export function withRetryAfter(details: unknown, response: Response): unknown {
   const seconds = Number(response.headers.get("Retry-After"));
   if (!Number.isFinite(seconds) || seconds <= 0) return details;
   if (details === undefined || details === null) return { retryAfterSeconds: seconds };
+  // The backend's usual envelope (`errors: "CODE"`) gives a bare code string here.
+  if (typeof details === "string") return { code: details, retryAfterSeconds: seconds };
   return typeof details === "object" && !Array.isArray(details) ? { retryAfterSeconds: seconds, ...details } : details;
 }
 

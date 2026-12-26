@@ -1,51 +1,76 @@
-// The board of Phố Tri Thức: 24 squares around a school yard. Data only; the rules are in town-rules.ts.
+// The board of Phố Tri Thức: 40 squares around a school yard. Data only: the rules are on the server, and the order
+// of the squares and of the cards here is the order of TownBoard.java.
 
-export type GroupId = "math" | "lang" | "science" | "arts";
-export type TileKind = "gate" | "plot" | "quiz" | "card" | "fee" | "rest" | "bus";
+export type GroupId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type TileKind = "gate" | "canteen" | "express" | "recess" | "plot" | "bus" | "box" | "fee" | "stage";
 export type Tile = { kind: TileKind; name: string; icon?: string; group?: GroupId; price?: number; fee?: number };
 
 export const GROUPS: Record<GroupId, { name: string; color: string }> = {
-  math: { name: "Toán", color: "#2f7de1" },
-  lang: { name: "Ngôn ngữ", color: "#e2504c" },
-  science: { name: "Khoa học", color: "#2fa866" },
-  arts: { name: "Nghệ thuật", color: "#f08a24" },
+  1: { name: "Toán", color: "#2f7de1" },
+  2: { name: "Ngôn ngữ", color: "#e2504c" },
+  3: { name: "Khoa học", color: "#2fa866" },
+  4: { name: "Sử – Địa", color: "#a9744f" },
+  5: { name: "Tin học", color: "#14a3a8" },
+  6: { name: "Nghệ thuật", color: "#f08a24" },
+  7: { name: "Thể thao", color: "#8e5bd6" },
+  8: { name: "Kỹ năng", color: "#e0559f" },
 };
 
+/** A bus stop costs the same everywhere; its rent grows with the stops one player owns. */
+export const BUS_PRICE = 150;
 const plot = (name: string, group: GroupId, price: number): Tile => ({ kind: "plot", name, group, price });
-const quiz = (name: string): Tile => ({ kind: "quiz", name, icon: "📚" });
-const card: Tile = { kind: "card", name: "Hộp bí ẩn", icon: "🎁" };
+const bus = (name: string): Tile => ({ kind: "bus", name, icon: "🚌", price: BUS_PRICE });
+const box: Tile = { kind: "box", name: "Hộp bí ẩn", icon: "🎁" };
 
-/** Square 0 is the school gate; the squares go round from there. A side is five squares between two corners. */
+/** Square 0 is the school gate; the squares go round from there. A side is nine squares between two corners. */
 export const TILES: readonly Tile[] = [
   { kind: "gate", name: "Cổng trường", icon: "🏫" },
-  plot("Lớp Số học", "math", 100),
-  card,
-  plot("Lớp Hình học", "math", 120),
-  quiz("Thư viện"),
-  plot("Lớp Đại số", "math", 140),
-  { kind: "rest", name: "Sân chơi", icon: "🌳" },
-  plot("Góc Thơ ca", "lang", 160),
-  plot("Góc Truyện kể", "lang", 180),
-  { kind: "fee", name: "Căng tin", icon: "🥪", fee: 60 },
-  plot("Phòng Tiếng Anh", "lang", 200),
-  card,
-  quiz("Hội trường"),
-  plot("Phòng Vật lý", "science", 220),
-  plot("Phòng Hóa học", "science", 240),
-  card,
-  plot("Vườn Sinh học", "science", 260),
-  quiz("Thư viện"),
-  { kind: "bus", name: "Bến xe buýt", icon: "🚌" },
-  plot("Phòng Âm nhạc", "arts", 280),
+  plot("Lớp Số học", 1, 100),
+  box,
+  plot("Lớp Hình học", 1, 100),
+  bus("Bến Cổng Nam"),
+  plot("Lớp Đại số", 1, 120),
   { kind: "fee", name: "Quỹ lớp", icon: "🐷", fee: 80 },
-  plot("Xưởng Mỹ thuật", "arts", 300),
-  card,
-  plot("Sân bóng", "arts", 340),
+  plot("Góc Thơ ca", 2, 140),
+  plot("Góc Truyện kể", 2, 140),
+  plot("Phòng Tiếng Anh", 2, 160),
+  { kind: "canteen", name: "Căng tin", icon: "🥪" },
+  plot("Phòng Vật lý", 3, 180),
+  plot("Phòng Hóa học", 3, 180),
+  box,
+  bus("Bến Cổng Tây"),
+  plot("Vườn Sinh học", 3, 200),
+  plot("Phòng Lịch sử", 4, 220),
+  plot("Phòng Địa lí", 4, 220),
+  { kind: "fee", name: "Quên thẻ", icon: "📚", fee: 90 },
+  plot("Bảo tàng trường", 4, 240),
+  { kind: "express", name: "Xe buýt nhanh", icon: "🚀" },
+  plot("Phòng Máy tính", 5, 260),
+  { kind: "stage", name: "Sân khấu", icon: "🎤" },
+  plot("Xưởng Robot", 5, 260),
+  bus("Bến Cổng Bắc"),
+  plot("Góc Lập trình", 5, 280),
+  plot("Phòng Âm nhạc", 6, 300),
+  box,
+  plot("Xưởng Mỹ thuật", 6, 300),
+  plot("Phòng Múa", 6, 320),
+  { kind: "recess", name: "Giờ ra chơi", icon: "🌳" },
+  plot("Sân bóng", 7, 340),
+  plot("Hồ bơi", 7, 340),
+  box,
+  bus("Bến Cổng Đông"),
+  plot("Nhà thi đấu", 7, 360),
+  plot("Câu lạc bộ", 8, 380),
+  { kind: "fee", name: "Đi học muộn", icon: "⏰", fee: 100 },
+  plot("Vườn rau", 8, 380),
+  plot("Phòng Sáng chế", 8, 420),
 ];
 
 export const TILE_COUNT = TILES.length;
 /** Squares on one edge of the board, corners included. */
 export const SIDE = TILE_COUNT / 4 + 1;
+/** What each side of the yard is called, from the gate's side round. */
+export const DISTRICTS = ["Khu Lớp học", "Khu Khám phá", "Khu Sáng tạo", "Khu Rèn luyện"] as const;
 
 /** Column and row of a square on the SIDE x SIDE grid: the gate is bottom right, the way goes left, up, right and down. */
 export function tileCell(index: number): { col: number; row: number } {
@@ -58,18 +83,16 @@ export function tileCell(index: number): { col: number; row: number } {
   return { col: last, row: step };
 }
 
-/** What a card of the mystery box does: money, steps along the way, or a ride to the gate. */
-export type Card = { text: string; cash?: number; steps?: number; toGate?: true };
-
-export const CARDS: readonly Card[] = [
-  { text: "Bài kiểm tra được điểm 10! Nhận 80 xu.", cash: 80 },
-  { text: "Giúp bạn trực nhật. Nhận 50 xu.", cash: 50 },
-  { text: "Đạt học bổng nhỏ. Nhận 120 xu.", cash: 120 },
-  { text: "Quên vở ở nhà. Mất 40 xu.", cash: -40 },
-  { text: "Làm vỡ bình hoa của lớp. Đền 70 xu.", cash: -70 },
-  { text: "Giờ ra chơi! Tiến 2 ô.", steps: 2 },
-  { text: "Đi học muộn. Lùi 3 ô.", steps: -3 },
-  { text: "Xe buýt tới đúng lúc. Về Cổng trường.", toGate: true },
+/** What the cards of the mystery box say, in the order the server deals them. */
+export const CARDS: readonly string[] = [
+  "Bài kiểm tra được điểm 10! Nhận 100 xu.",
+  "Giúp bạn trực nhật. Nhận 60 xu.",
+  "Làm vỡ bình hoa của lớp. Đền 60 xu.",
+  "PET được ăn no. Thêm 2 năng lượng.",
+  "Xe buýt tới đúng lúc. Về Cổng trường.",
+  "Sinh nhật bạn! Mỗi bạn cùng bàn tặng 30 xu.",
+  "Khao cả bàn trà sữa. Trả mỗi bạn 20 xu.",
+  "Thức khuya ôn bài: mất 40 xu, thêm 1 năng lượng.",
 ];
 
 /** Dark blue of every outline and label, and the green of the lawn around the board. */

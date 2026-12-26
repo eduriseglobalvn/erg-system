@@ -49,7 +49,7 @@ describe("days-off texts", () => {
   });
 
   it("writes the orange notice for one day and for several", () => {
-    expect(affectedNotice(18, 6, false)).toBe("18 tiết ở 6 trường rơi vào ngày này. Chọn «Huỷ tiết» thì các tiết chuyển sang «Nghỉ lễ»: giáo viên được báo, không cần báo giảng, không tính vào công tiết dạy.");
+    expect(affectedNotice(18, 6, false)).toBe("18 tiết ở 6 trường rơi vào ngày này. Chọn «Huỷ tiết» thì các tiết chuyển sang «Nghỉ lễ»: giáo viên được báo, không cần ghi sổ đầu bài, không tính vào công tiết dạy.");
     expect(affectedNotice(31, 7, true)).toMatch(/^31 tiết ở 7 trường rơi vào các ngày này\./);
   });
 
@@ -92,7 +92,7 @@ describe("HOLIDAY_AFFECTS_PAST_PERIODS payload", () => {
 
   it("opens the warning sentence for a day and for a range", () => {
     const one = pastPeriodsPayload({ code: "HOLIDAY_AFFECTS_PAST_PERIODS", details: { data: payload } });
-    expect(pastWarningIntro(one!)).toBe("Thứ 5, 12/11 đã qua. Hôm đó có 14 tiết đã dạy ở 2 trường, 9 tiết đã có báo giảng. Thêm ngày nghỉ với «Huỷ tiết» sẽ huỷ cả các tiết này.");
+    expect(pastWarningIntro(one!)).toBe("Thứ 5, 12/11 đã qua. Hôm đó có 14 tiết đã dạy ở 2 trường, 9 tiết đã ghi sổ đầu bài. Thêm ngày nghỉ với «Huỷ tiết» sẽ huỷ cả các tiết này.");
     const range = pastPeriodsPayload({ code: "HOLIDAY_AFFECTS_PAST_PERIODS", details: { data: { ...payload, dates: ["2026-11-13", "2026-11-12"] } } });
     expect(pastWarningIntro(range!)).toMatch(/^Thứ 5, 12\/11 – Thứ 6, 13\/11 đã qua\. Các ngày đó có 14 tiết/);
   });

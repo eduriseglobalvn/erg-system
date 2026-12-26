@@ -1,12 +1,19 @@
 import climbBackdrop from "@/features/games/climb/assets/snow/backdrop.webp";
 import climbLogo from "@/features/games/assets/logos/climb.webp";
+import digLogo from "@/features/games/assets/logos/dig.svg";
+import digBackdrop from "@/features/games/dig/assets/backdrop.svg";
 import hackLogo from "@/features/games/assets/logos/hack.webp";
+import seaLogo from "@/features/games/assets/logos/sea.svg";
 import swingLogo from "@/features/games/assets/logos/swing.webp";
 import swingBackdrop from "@/features/games/swing/assets/dusk.webp";
 import townLogo from "@/features/games/assets/logos/town.webp";
+import popBackdrop from "@/features/games/assets/logos/pop-backdrop.svg";
+import popLogo from "@/features/games/assets/logos/pop.svg";
 import townBackdrop from "@/features/games/town/assets/backdrop.webp";
 import type { GameType, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
+import seaBackdrop from "@/features/games/sea/assets/backdrop.svg";
+import { SEA_NAME } from "@/features/games/sea/ui/sea-copy";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type CatalogGame = {
@@ -41,9 +48,33 @@ export const GAMES: Record<GameType, CatalogGame> = {
     name: "Phố Tri Thức",
     logo: townLogo,
     stage: `url(${townBackdrop}) 50% 50% / cover`,
-    blurb: "Đổ xúc xắc đi quanh sân trường, trả lời đúng để mua ô đất, thu tiền thuê của bạn cùng bàn. Ai nhiều tài sản nhất thắng.",
-    facts: [["Cách chơi", "Đơn, theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "10-15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
-    note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
+    blurb: "Mỗi bàn 3-4 bạn đi lần lượt quanh sân trường cùng PET: trả lời đúng để mua ô, đấu giá, nâng cấp và thu tiền thuê. Ai nhiều tài sản nhất thắng.",
+    facts: [["Cách chơi", "Theo bàn 3-4 bạn, đi lần lượt"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ.",
+  },
+  DIG: {
+    name: "Đảo Ẩn Số",
+    logo: digLogo,
+    stage: `url("${digBackdrop}") 50% 50% / cover`,
+    blurb: "Trả lời đúng để lấy lượt, dời những con cua sao cho mỗi ô số có đúng bấy nhiêu con cua nằm kề. Khớp hết thì sang bãi rộng hơn.",
+    facts: [["Cách chơi", "Mỗi bạn một bãi cát"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bãi cát", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Trò này chơi trên máy tính, bằng chuột hoặc bàn phím.",
+  },
+  POP: {
+    name: "Đại Chiến Bóng Nước",
+    logo: popLogo,
+    stage: `url("${popBackdrop}") 50% 50% / cover`,
+    blurb: "Mỗi bàn một mê cung: thả bóng nước để phá hòm, nhặt đồ và nhốt đối thủ vào bong bóng. Trả lời đúng để mạnh lên và thoát bong bóng.",
+    facts: [["Cách chơi", "Theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và phản xạ"], ["Thời lượng hợp lý", "8-15 phút"], ["Mê cung", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ. Trò này chơi trên máy tính, bằng bàn phím.",
+  },
+  SEA: {
+    name: SEA_NAME,
+    logo: seaLogo,
+    stage: `url("${seaBackdrop}") 50% 50% / cover`,
+    blurb: "Mỗi bạn tự xếp và giấu một đội tàu trên biển của mình. Trả lời đúng để có đạn, gọi ô bắn vào biển đối thủ và hạ cả đội tàu.",
+    facts: [["Cách chơi", "Phòng 2-5 bạn, mạnh ai nấy bắn"], ["Kỹ năng", "Trả lời và suy đoán"], ["Thời lượng hợp lý", "8-15 phút"], ["Mặt biển", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi phòng chọn ở phòng chờ. Trò này chơi trên máy tính.",
   },
   HACK: {
     name: HACK_GAME_DISPLAY_NAME,

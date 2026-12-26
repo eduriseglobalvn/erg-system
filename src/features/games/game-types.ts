@@ -1,8 +1,9 @@
 import type { Question } from "@/domain/quiz/types";
+import type { SeaView } from "@/features/games/sea/engine/sea-view";
 
 // Contract: wayground/HOP_DONG_API.md. Keep names in step with the backend.
 
-export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN";
+export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN" | "DIG" | "POP" | "SEA";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
 export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
@@ -22,6 +23,9 @@ export type QuestionSet = "ALL" | "CLASS_WRONG";
 /** How a room is played: the modes, group sizes and option values of a game are in the backend's games/<TYPE>.json. */
 export type GameSettings = { mode: string; /** 0 when everybody plays alone. */ groupSize: number; minutes: number; options: Record<string, string> };
 
+/** DIG: a player's own beach, row by row. `cells`: -1 plain sand, 9 a crab, otherwise the number of crabs that square wants around it. */
+export type DigData = { level: number; side: number; cells: number[]; moves: number; matched: number; numbers: number; done: boolean; score: number };
+
 /** A set of questions the client asked for; `marks` holds the answers so far. Games without rounds never get one. */
 export type RoundData = { no: number; kind: string; total: number; marks: boolean[]; open: boolean };
 
@@ -35,6 +39,8 @@ export type PlayerProgress = {
   value: number;
   score: number;
   lives: number;
+  /** The level a player is in, in games that have levels. */
+  stage?: number;
   /** What the client last reported, or "asked" while a round is open. */
   activity: string;
   online: boolean;
@@ -184,6 +190,8 @@ export type RoomStateData = {
   me?: PlayerState | null;
   screen: GameScreen;
   question?: QuestionPayload | null;
+  /** Phố Tri Thức: the player's table as the server keeps it; read by town-table.ts. */
+  town?: unknown;
   /** An answer.result shape on EXPLAIN. */
   lastResult?: AnswerResultData | null;
   leaderboard?: LeaderboardData | null;
@@ -201,9 +209,14 @@ export type RoomStateData = {
   round?: RoundData | null;
   players?: PlayerProgress[];
   clockZero?: number;
+  /** Hải Chiến Tri Thức: the player's group as the server lets them see it. */
+  sea?: SeaView | null;
   /** Final result when the room is already ENDED. */
   ended?: RoomEndedData | null;
 };
+
+/** What the server says about a player's answer to the table's question of Phố Tri Thức. */
+export type TownAnswered = { questionId: string; correct: boolean; correctAnswer?: Record<string, unknown> | null; solution?: string | null };
 
 export type ServerMessage =
   | { type: "room.state"; seq: number; data: RoomStateData }
@@ -214,6 +227,8 @@ export type ServerMessage =
   | { type: "teams"; seq: number; data: { teams: GameTeam[] } }
   | { type: "players"; seq: number; data: { players: PlayerProgress[] } }
   | { type: "round"; seq: number; data: RoundData }
+  | { type: "dig"; seq: number; data: DigData }
+  | { type: "sea"; seq: number; data: SeaView }
   /** Passed on from a player of the same group; only the game knows what is in it. */
   | { type: "team"; seq: number; data: { from: string; data: unknown } }
   | { type: "question"; seq: number; data: QuestionPayload }
@@ -227,6 +242,8 @@ export type ServerMessage =
   | { type: "feed"; seq: number; data: { items: FeedItem[] } }
   | { type: "class.stats"; seq: number; data: ClassStats }
   | { type: "room.ended"; seq: number; data: RoomEndedData }
+  | { type: "town"; seq: number; data: unknown }
+  | { type: "town.answered"; seq: number; data: TownAnswered }
   // Hub-level errors (unknown topic, not allowed) come without seq.
   | { type: "error"; seq?: number; data: { code: string; message: string } };
 
@@ -239,7 +256,24 @@ export type ClientMessage =
   | { type: "next"; data: Record<string, never> }
   | { type: "round.request"; data: { kind: string } }
   | { type: "progress"; data: { value: number; stage: number; lives: number; activity: string } }
+  | { type: "sea.fire"; data: { target: string; cell: number; big?: boolean } }
+  | { type: "sea.radar"; data: { target: string; cell: number } }
+  | { type: "sea.place"; data: { ships: { cell: number; across: boolean }[]; ready: boolean } }
+  | { type: "sea.pet"; data: { look: string } }
   | { type: "team"; data: unknown }
+  | { type: "dig.move"; data: { from: number; to: number } }
+  | { type: "dig.next"; data: Record<string, never> }
+  /** Đại Chiến Bóng Nước: one step to a square, a water balloon under the player, the PET to be drawn as, the whole table again. */
+  | { type: "pop.move"; data: { x: number; y: number } }
+  | { type: "pop.pet"; data: { look: string } }
+  | { type: "pop.drop" | "pop.sync"; data: Record<string, never> }
+  | { type: "town.roll" | "town.reroll" | "town.shield"; data: Record<string, never> }
+  | { type: "town.go"; data: { nudge: number } }
+  | { type: "town.fly"; data: { tile: number } }
+  | { type: "town.deal"; data: { level: number } }
+  | { type: "town.answer"; data: { answer: unknown } }
+  | { type: "town.bid"; data: { amount: number } }
+  | { type: "town.pet"; data: { species: string; stage: number } }
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }
   | { type: "host.time"; data: { minutes: 1 | -1 } }

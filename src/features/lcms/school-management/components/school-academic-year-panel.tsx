@@ -88,7 +88,7 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
           </Box>
         ) : null}
         <Typography color="text.secondary" variant="caption">
-          Tuần 1 của sổ đầu bài, báo giảng và lịch dạy là tuần chứa ngày bắt đầu năm học{current?.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
+          Tuần 1 của sổ đầu bài và lịch dạy là tuần chứa ngày bắt đầu năm học{current?.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
         </Typography>
         {others.length ? (
           <Box aria-label="Năm học khác" component="ul" sx={{ display: "grid", gap: 0.5, m: 0, pl: 2.5 }}>

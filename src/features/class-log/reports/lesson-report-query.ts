@@ -4,10 +4,10 @@ import { toast } from "sonner";
 import { classLogQueryKeys } from "../api/class-log-query-keys";
 import { loadLessonReportMatrix, remindLessonReport } from "./lesson-report-api";
 
-export const useLessonReportMatrix = (weekStart: string, schoolId: string) =>
+export const useLessonReportMatrix = (weekStart: string) =>
   useQuery({
-    queryKey: [...classLogQueryKeys.all, "report-matrix", weekStart, schoolId] as const,
-    queryFn: ({ signal }) => loadLessonReportMatrix({ weekStart, schoolId }, signal),
+    queryKey: [...classLogQueryKeys.all, "report-matrix", weekStart] as const,
+    queryFn: ({ signal }) => loadLessonReportMatrix(weekStart, signal),
     staleTime: 15_000,
   });
 

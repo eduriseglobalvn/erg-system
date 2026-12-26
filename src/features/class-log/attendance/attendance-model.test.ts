@@ -46,10 +46,10 @@ describe("attendance model", () => {
     expect(markFromKey("a")).toBeNull();
   });
 
-  it("defaults to present and reads absences back from the log", () => {
-    const marks = initialMarks(students, [{ excused: true, shortName: "An", studentId: "s1" }, { excused: false, shortName: "Chi", studentId: "s3" }]);
-    expect(marks).toEqual({ s1: "absentExcused", s2: "present", s3: "absentUnexcused" });
-    expect(countMarks(students, marks)).toEqual({ absentExcused: 1, absentUnexcused: 1, late: 0, present: 1 });
+  it("defaults to present and reads absences and late marks back from the log", () => {
+    const marks = initialMarks(students, { absentees: [{ excused: true, shortName: "An", studentId: "s1" }, { excused: false, shortName: "Chi", studentId: "s3" }], lateStudents: [{ shortName: "Bình", studentId: "s2" }] });
+    expect(marks).toEqual({ s1: "absentExcused", s2: "late", s3: "absentUnexcused" });
+    expect(countMarks(students, marks)).toEqual({ absentExcused: 1, absentUnexcused: 1, late: 1, present: 0 });
   });
 
   it("merges consecutive periods of one event into a rail card", () => {

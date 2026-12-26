@@ -110,15 +110,14 @@ export function sessionCanOpen(path: string, session: StoredAuthSession | null |
     evaluatePermission({ permission, grantedPermissions: session.permissions, deniedPermissions: session.deniedPermissions }));
 }
 
-const LOCKED_CODES = new Set(["ACCOUNT_LOCKED", "AUTH_ACCOUNT_LOCKED"]);
+const ADMIN_BLOCKED_CODES = new Set(["ACCOUNT_LOCKED", "AUTH_ACCOUNT_LOCKED"]);
 const TOO_MANY_CODES = new Set(["AUTH_TOO_MANY_ATTEMPTS", "RATE_LIMITED"]);
 
-/** "Thử lại sau X phút" when the backend put retry seconds in the error details; empty otherwise. */
-function retryHint(details: unknown) {
-  const seconds = details && typeof details === "object"
-    ? Number((details as Record<string, unknown>).retryAfterSeconds ?? (details as Record<string, unknown>).retry_after_seconds)
-    : NaN;
-  return Number.isFinite(seconds) && seconds > 0 ? ` Thử lại sau ${Math.ceil(seconds / 60)} phút.` : "";
+/** Whole minutes to wait from the retry seconds in the error details; 0 when there are none. */
+function retryMinutes(details: unknown): number {
+  const data = details as { retryAfterSeconds?: unknown; retry_after_seconds?: unknown } | null | undefined;
+  const seconds = Number(data?.retryAfterSeconds ?? data?.retry_after_seconds);
+  return seconds > 0 ? Math.ceil(seconds / 60) : 0;
 }
 
 export function getFriendlyAuthErrorMessage(error: unknown, fallback: string) {
@@ -126,11 +125,13 @@ export function getFriendlyAuthErrorMessage(error: unknown, fallback: string) {
     if (error.status === 0 || error.code === "NETWORK_ERROR" || error.code === "API_BASE_MISSING") {
       return "Chưa kết nối được máy chủ ERG. Vui lòng kiểm tra kết nối mạng rồi thử lại.";
     }
-    if (LOCKED_CODES.has(error.code) || error.status === 423) {
-      return `Tài khoản đang tạm khóa do đăng nhập sai nhiều lần.${retryHint(error.details) || " Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên để được mở khóa."}`;
+    if (ADMIN_BLOCKED_CODES.has(error.code)) return "Tài khoản đã bị khoá, liên hệ quản trị.";
+    if (error.code === "ACCOUNT_TEMPORARILY_LOCKED" || error.status === 423) {
+      return `Tạm khoá do sai nhiều lần, thử lại sau ${retryMinutes(error.details) || "ít"} phút hoặc nhờ giáo viên/quản trị mở khoá.`;
     }
     if (TOO_MANY_CODES.has(error.code)) {
-      return `Bạn đã thử đăng nhập quá nhiều lần.${retryHint(error.details) || " Vui lòng thử lại sau ít phút."}`;
+      const minutes = retryMinutes(error.details);
+      return `Bạn đã thử đăng nhập quá nhiều lần.${minutes ? ` Thử lại sau ${minutes} phút.` : " Vui lòng thử lại sau ít phút."}`;
     }
     // Any other 429 is load (nginx limit, AUTH_PASSWORD_HASH_BUSY), not this account's attempts.
     if (error.status === 429) return rateLimitMessage(error) ?? fallback;
@@ -245,7 +246,7 @@ function portalForRedirect(redirect: string, fallback: PortalKey): PortalKey {
 
 function isAccessDeniedError(error: unknown) {
   if (!(error instanceof ApiClientError)) return false;
-  if (LOCKED_CODES.has(error.code)) return false;
+  if (ADMIN_BLOCKED_CODES.has(error.code)) return false;
   const code = error.code.toLowerCase();
   return error.status === 403 || code.includes("forbidden") || code.includes("denied") || code.includes("permission");
 }

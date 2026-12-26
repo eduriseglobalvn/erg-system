@@ -37,6 +37,7 @@ export const LMS_PERMISSION_CATALOG = [
   "lms.schedule.manage",
   "lms.class_log.read",
   "lms.class_log.write",
+  "lms.class_log.approve",
   "lms.resource.read",
   "lms.resource.create",
   "lms.resource.update",
