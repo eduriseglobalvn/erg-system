@@ -3,7 +3,7 @@ import { eveInk } from "@/themes/erg-seasonal-new-year-eve";
 
 import type { EveArt } from "./art";
 import { clamp, rng } from "./show";
-import type { Stage } from "./stage";
+import { boatAt, type Stage } from "./stage";
 
 /** The windows and lamps of the picture, cut out once so they stay warm under the night wash. */
 const lit = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
@@ -46,7 +46,7 @@ export function paintSky(x: CanvasRenderingContext2D, g: Stage, art: EveArt | nu
   }
   x.fillStyle = eveInk.star;
   const r = rng(7);
-  for (let i = 0; i < (g.phone ? 40 : 90); i++) {
+  for (let i = 0; i < (g.lite ? 40 : 90); i++) {
     x.globalAlpha = 0.15 + r() * 0.5;
     x.beginPath();
     x.arc(r() * w, r() * g.sky * 0.8, 0.5 + r() * 0.8, 0, 7);
@@ -98,12 +98,10 @@ export function boatMarkup(art: EveArt | null) {
 }
 
 export function placeBoat(svg: SVGSVGElement, g: Stage) {
-  const width = g.phone ? g.w * 0.98 : Math.min(g.w * 0.58, 860, (g.h * 0.46 * 920) / 340);
-  const k = width / 920;
-  const wy = g.h - Math.max(g.phone ? 54 : 34, (g.h - g.quay) * 0.24);
+  const { width, k, left, top } = boatAt(g);
   svg.setAttribute("viewBox", `0 ${TOP} 920 480`);
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(480 * k));
-  svg.style.left = `${(g.w - width) / 2}px`;
-  svg.style.top = `${wy - (196 - TOP) * k}px`;
+  svg.style.left = `${left}px`;
+  svg.style.top = `${top}px`;
 }

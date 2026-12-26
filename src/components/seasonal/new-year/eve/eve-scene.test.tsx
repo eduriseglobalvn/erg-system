@@ -151,3 +151,16 @@ it("builds the stage once when the art is already here", async () => {
   expect(create.mock.calls[0]![1]).toBe(art);
   expect(painter.setArt).not.toHaveBeenCalled();
 });
+
+it("fetches the other picture when the screen is turned", async () => {
+  const [upright, sideways] = [{}, {}];
+  loadArt.mockResolvedValueOnce(upright).mockResolvedValue(sideways);
+  open();
+  await step(1000);
+  act(() => void window.dispatchEvent(new Event("resize")));
+  await step(500);
+  expect(painter.setArt.mock.calls.map(([art]) => art)).toEqual([upright, sideways]);
+  act(() => void window.dispatchEvent(new Event("resize")));
+  await step(500);
+  expect(painter.setArt).toHaveBeenCalledTimes(2);
+});

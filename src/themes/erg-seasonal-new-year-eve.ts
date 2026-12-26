@@ -69,6 +69,8 @@ export const eveSx = {
   "& .eve-greet p": { fontSize: 17, lineHeight: 1.5, m: "0 auto 20px", maxWidth: "22em", "& span": { display: "inline-block" } },
   "& .eve-go": { bgcolor: red, border: `1px solid ${gold}`, boxShadow: "0 6px 20px rgba(0,0,0,.45)", color: cream, minHeight: 44, minWidth: 180, textShadow: "none", "&:hover": { bgcolor: redDeep }, ...focus },
   "& .eve-ctrl": { display: "flex", gap: "8px", position: "absolute", right: "calc(10px + env(safe-area-inset-right, 0px))", top: "calc(10px + env(safe-area-inset-top, 0px))", "& button": { ...outlined, ...focus } },
+  // a phone held sideways: the words close up, above the lanterns
+  "@media (max-height: 460px)": { "& .eve-greet p": { fontSize: 15, margin: "0 auto 8px" }, "& .eve-greet h2": { marginBottom: "4px" } },
   "& .eve-live": { clip: "rect(0 0 0 0)", height: 1, overflow: "hidden", position: "absolute", width: 1 },
 
   "&.still *": { animation: "none !important", transition: "none !important" },

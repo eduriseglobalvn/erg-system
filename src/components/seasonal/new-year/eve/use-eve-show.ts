@@ -86,11 +86,24 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
       drawn = null;
       if (!document.hidden) frame();
     };
+    // a turned phone needs the other picture; the same one is not laid out twice
+    let pictured = ready;
+    const fetchArt = () =>
+      loadEveArt().then(
+        (art) => {
+          if (!live || art === pictured) return;
+          pictured = art;
+          painter.setArt(art);
+          redraw();
+        },
+        () => undefined,
+      );
     const onResize = () => {
       clearTimeout(resizing);
       resizing = setTimeout(() => {
         painter.resize();
         redraw();
+        void fetchArt();
       }, 120);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -114,16 +127,7 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
 
     redraw();
     // until the art is here (or if it never is) the show runs over a bare night sky
-    if (!ready) {
-      loadEveArt().then(
-        (art) => {
-          if (!live) return;
-          painter.setArt(art);
-          redraw();
-        },
-        () => undefined,
-      );
-    }
+    if (!ready) void fetchArt();
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("visibilitychange", redraw);
     window.addEventListener("resize", onResize);

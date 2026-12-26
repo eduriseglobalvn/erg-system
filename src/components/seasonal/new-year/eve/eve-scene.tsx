@@ -55,7 +55,7 @@ export function EveScene({ zero, eve, onDone, now = Date.now }: Props) {
   useEffect(() => {
     if (!settled) return;
     const box = greet.current!;
-    if (stage) box.style.top = `${Math.max(stage.phone ? 72 : 60, stage.sky * 0.52 - box.offsetHeight / 2)}px`;
+    if (stage) box.style.top = `${Math.max(stage.phone ? 72 : stage.lite ? 56 : 60, stage.sky * 0.52 - box.offsetHeight / 2)}px`;
   }, [settled, stage]);
 
   useEffect(() => {

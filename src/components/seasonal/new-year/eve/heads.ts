@@ -89,7 +89,7 @@ function year({ top: x, show, stage, words }: Sky, t: number) {
     x.globalAlpha = glow * 0.13;
     x.drawImage(words.canvas, stage.w / 2 - words.w / 2, cy - words.h / 2);
   }
-  const size = words.step * (stage.phone ? 2.35 : 2.3);
+  const size = words.step * (stage.lite ? 2.35 : 2.3);
   for (const s of show.sparks) {
     const w = clamp((ta - s.d) / 0.75, 0, 1);
     const k = 1 - Math.pow(1 - w, 3);

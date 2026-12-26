@@ -104,7 +104,7 @@ export const rising = (sky: Sky, t: number) => sky.show.rockets.filter((ro) => t
 /** One time step of the trail canvas: old light fades (about 0.9 s), every spark draws the stretch it just flew. */
 export function trail(sky: Sky, t: number, dt: number, ages?: Ages) {
   const x = sky.trails;
-  const { w, h, phone } = sky.stage;
+  const { w, h, lite } = sky.stage;
   const list = alive(sky, t, ages);
   x.setTransform(sky.dpr, 0, 0, sky.dpr, 0, 0);
   sky.fade += dt;
@@ -115,7 +115,7 @@ export function trail(sky: Sky, t: number, dt: number, ages?: Ages) {
     x.fillRect(0, 0, w, h);
     sky.fade = 0;
   }
-  sky.keep = keepRatio(list.reduce((n, [b]) => n + b.parts.length, 0), phone, sky.quality);
+  sky.keep = keepRatio(list.reduce((n, [b]) => n + b.parts.length, 0), lite, sky.quality);
   x.save();
   clipSky(x, sky);
   x.globalCompositeOperation = "lighter";
@@ -137,7 +137,7 @@ export function trail(sky: Sky, t: number, dt: number, ages?: Ages) {
   if (!ages) {
     for (const ro of rising(sky, t)) {
       push(Paint.Amber, 1, rocketAt(ro, t - ro.t - dt), rocketAt(ro, t - ro.t));
-      strokeBuckets(x, phone ? 1.6 : 2.2, 0.9);
+      strokeBuckets(x, lite ? 1.6 : 2.2, 0.9);
     }
   }
   x.restore();

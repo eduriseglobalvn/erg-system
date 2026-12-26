@@ -75,8 +75,8 @@ type Shot = { t: number; x: number; y: number; R: number; n: number; kind: Exclu
 
 export function buildShow(size: Size, textPoints: Point[], { digit = [], step = 3 }: { digit?: Point[]; step?: number } = {}): Show {
   const r = rng(2027);
-  const { w: W, phone, sky, R, quay, numSize, numMid } = stageFor(size);
-  const q = phone ? 0.55 : 1;
+  const { w: W, phone, lite, sky, R, quay, numSize, numMid } = stageFor(size);
+  const q = lite ? 0.55 : 1;
   const bursts: Burst[] = [];
   const rockets: Rocket[] = [];
 
@@ -88,7 +88,7 @@ export function buildShow(size: Size, textPoints: Point[], { digit = [], step = 
   }
 
   function add(o: Shot) {
-    const n = Math.round(o.n * (phone && o.kind === "mai" ? 0.95 : q));
+    const n = Math.round(o.n * (lite && o.kind === "mai" ? 0.95 : q));
     const parts: Part[] = [];
     const { k, g, droop, droopAt, life, ray, tail, width } = KIND[o.kind];
     const part = (a: number, sp: number, c: Paint, l: number, glit?: boolean) => parts.push({ dx: Math.cos(a) * sp, dy: Math.sin(a) * sp, c, l, ph: r() * 7, g: glit });
@@ -124,7 +124,7 @@ export function buildShow(size: Size, textPoints: Point[], { digit = [], step = 
       for (let i = 0; i < inner; i++) part(((i + 0.5) / inner) * 6.283 + (r() - 0.5) * 0.15, 0.48 + r() * 0.17, o.c2 ?? o.c, 0.75 + r() * 0.2);
       glitter(Math.round(n * 0.14));
     }
-    bursts.push({ t: o.t, x: o.x * W, y: burstY(o), R: o.R * R, k, g, droop, at: droopAt, life, ray, tail, size: width * (phone ? 0.85 : 1), parts, c: o.c, kind: o.kind, dim: o.kind === "far" ? 0.55 : o.kind === "ring" ? 0.75 : 1, weight: o.kind === "far" ? 0.3 : o.R });
+    bursts.push({ t: o.t, x: o.x * W, y: burstY(o), R: o.R * R, k, g, droop, at: droopAt, life, ray, tail, size: width * (lite ? 0.85 : 1), parts, c: o.c, kind: o.kind, dim: o.kind === "far" ? 0.55 : o.kind === "ring" ? 0.75 : 1, weight: o.kind === "far" ? 0.3 : o.R });
   }
 
   function shot(t: number, x: number, y: number, Rk: number, n: number, kind: Shot["kind"], c: Paint, c2?: Paint) {

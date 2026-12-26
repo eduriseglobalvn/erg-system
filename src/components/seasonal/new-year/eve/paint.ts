@@ -38,9 +38,11 @@ export function createPainter(root: HTMLElement, art: EveArt | null, { words, st
   function resize() {
     const w = root.clientWidth || window.innerWidth;
     const h = root.clientHeight || window.innerHeight;
-    const phone = isPhone(w, h);
+    // the stage goes with the picture on it; the screen's own picture may still be on its way
+    const phone = art?.phone ?? isPhone(w, h);
     const stage = stageFor({ w, h, phone });
-    const dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
+    const { lite } = stage;
+    const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
     for (const c of [bg, trails, top]) {
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
@@ -61,8 +63,8 @@ export function createPainter(root: HTMLElement, art: EveArt | null, { words, st
 
     // a phone breaks a long name into two lines
     const lines = w < 700 ? words.flatMap((word) => word.split(" ")) : words;
-    const text = textPoints(lines, w * (phone ? 0.88 : 0.64), stage.sky * (lines.length > 1 ? 0.3 : 0.5), phone ? 340 : 800);
-    const digit = textPoints(["1"], w, stage.sky * 0.5, Math.round(110 * (phone ? 0.55 : 1)));
+    const text = textPoints(lines, w * (phone ? 0.88 : 0.64), stage.sky * (lines.length > 1 ? 0.3 : 0.5), lite ? 340 : 800);
+    const digit = textPoints(["1"], w, stage.sky * 0.5, Math.round(110 * (lite ? 0.55 : 1)));
     const show = buildShow({ w, h, phone }, text.points, { digit: digit.points, step: text.step });
     sky = { stage, show, dpr, trails: trails.getContext("2d")!, top: top.getContext("2d")!, water: water.getContext("2d")!, words: text, roof: art ? stage.roof : [[0, stage.quay], [w, stage.quay]], keep: 1, quality, fade: 0 };
     drawnAt = -99;
