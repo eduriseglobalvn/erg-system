@@ -11,12 +11,8 @@ export type MyTeachingMonth = Schemas["MyTeachingMonth"];
 export type TeachingConfirmationView = Schemas["TeachingConfirmationView"];
 export type TeachingPeriodPage = Schemas["TeachingPeriodPage"];
 export type TeachingMonthSheet = Schemas["TeachingMonthSheet"];
-// shortcut: the three extra fields come with the backend half of ticket 501; drop the intersection once the OpenAPI contract is synced.
-export type TeachingPeriodRow = Schemas["TeachingPeriodRow"] & { schoolLevel?: number | null; sessionPeriod?: number; teacherId?: string };
-export type TeachingExport = Omit<Schemas["TeachingExport"], "mainPeriods" | "assistantPeriods"> & {
-  mainPeriods?: readonly TeachingPeriodRow[];
-  assistantPeriods?: readonly TeachingPeriodRow[];
-};
+export type TeachingExport = Schemas["TeachingExport"];
+export type TeachingPeriodRow = Schemas["TeachingPeriodRow"];
 export type TeachingRow = Schemas["TeachingRow"];
 export type ConfirmTeachingCommand = Schemas["ConfirmTeachingCommand"];
 export type ReportTeachingIssueCommand = Schemas["ReportTeachingIssueCommand"];

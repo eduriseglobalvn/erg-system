@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { TeachingExport, TeachingMonthSheet } from "../../api/timekeeping-teaching-api";
 import { buildTeachingWorkbook, teachingSheets } from "./teaching-excel";
 
-const period = (date: string, periodNo: number) => ({ date, weekday: 1, periodNo, schoolName: "A", from: "07:00:00", to: "07:45:00", className: "10A", level: "THPT", subjectName: "Tin", teacherName: "GV" });
+const period = (date: string, periodNo: number) => ({ date, weekday: 1, periodNo, sessionPeriod: periodNo, schoolName: "A", from: "07:00:00", to: "07:45:00", className: "10A", level: "THPT", subjectName: "Tin", teacherName: "GV" });
 const month = (m: string, weeks: number): TeachingMonthSheet => ({
   month: m,
   weeks: Array.from({ length: weeks }, (_, index) => ({ index, label: `T${index + 1}` })),
@@ -45,6 +45,12 @@ describe("teachingSheets", () => {
 });
 
 describe("the downloaded file, opened again", () => {
+  it("writes sessionPeriod in the Tiết column and keeps the order of the export", async () => {
+    const rows = [{ ...period("2026-09-08", 7), sessionPeriod: 2 }, { ...period("2026-09-07", 1), sessionPeriod: 1 }];
+    const total = (await buildTeachingWorkbook({ mainPeriods: rows })).getWorksheet("Total")!;
+    expect([total.getCell("E5").value, total.getCell("E6").value, total.getCell("C6").value, total.getCell("C7").value]).toEqual(["Tiết", 2, 8, 7]);
+  });
+
   const open = async () => {
     const built = await buildTeachingWorkbook(base);
     const book = new ExcelJS.Workbook();

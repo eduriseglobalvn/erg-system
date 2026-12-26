@@ -16,7 +16,7 @@ import { monthLabel } from "../../components/my-timesheet/timesheet-summary";
 import { timekeepingTeachingApi } from "../../api/timekeeping-teaching-api";
 import { useTeachingExport, useTeachingMonthSheet } from "../api/teaching-hours-query";
 import { exportTeachingExcel } from "../domain/teaching-excel";
-import { scopePeriods, sortPeriods } from "../domain/total-columns";
+import { scopePeriods } from "../domain/total-columns";
 import { monthRange, teachingTabPatch, yearMonths, yearRange } from "../domain/teaching-model";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
 import { MonthSheet } from "./month-sheet";
@@ -48,17 +48,14 @@ export function TeachingHoursPage() {
   const { from, to } = search.month ? monthRange(search.month) : yearRange(search.year);
   const periods = useTeachingExport(Number(from.slice(0, 4)), search.schoolId, isTotal);
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
-  // Teacher options come from the month sheet of the filtered (else latest) month; there is no separate teacher list endpoint.
-  const rosterMonth = search.month ?? months.at(-1);
-  const roster = useTeachingMonthSheet(rosterMonth ?? "", search.role, isTotal && Boolean(rosterMonth));
-  const teachers = [...new Map((roster.data?.rows ?? []).filter((r) => r.teacherId).map((r) => [r.teacherId as string, r.teacherName ?? ""])).entries()].map(([value, label]) => ({ label, value }));
-  const teacherName = teachers.find((x) => x.value === search.teacherId)?.label;
-  if (search.teacherId && !teacherName) teachers.push({ label: "Giáo viên đã chọn", value: search.teacherId });
   const active = isTotal ? periods : month;
   const roleRows = search.role === "ASSISTANT" ? periods.data?.assistantPeriods : periods.data?.mainPeriods;
+  // The teachers of the loaded year (and school), so the list matches the sheet; there is no teacher list endpoint.
+  const teachers = [...new Map((roleRows ?? []).filter((r) => r.teacherId).map((r) => [r.teacherId as string, r.teacherName ?? ""])).entries()].map(([value, label]) => ({ label, value }));
+  if (search.teacherId && !teachers.some((x) => x.value === search.teacherId)) teachers.push({ label: "Giáo viên đã chọn", value: search.teacherId });
   const rows = useMemo(
-    () => scopePeriods(sortPeriods(roleRows ?? []), { from, to, teacherId: search.teacherId, teacherName, q: debouncedQ }),
-    [roleRows, from, to, search.teacherId, teacherName, debouncedQ],
+    () => scopePeriods(roleRows ?? [], { from, to, teacherId: search.teacherId, q: debouncedQ }),
+    [roleRows, from, to, search.teacherId, debouncedQ],
   );
   const years = [Number(today.slice(0, 4)) - 1, Number(today.slice(0, 4))].filter((y) => y >= 2025);
 

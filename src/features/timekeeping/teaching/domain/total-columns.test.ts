@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
-import { allPages, distinctValues, filterByColumns, scopePeriods, sortPeriods, TOTAL_COLUMNS } from "./total-columns";
+import { allPages, distinctValues, filterByColumns, scopePeriods, TOTAL_COLUMNS } from "./total-columns";
 
 const row = (patch: Partial<TeachingPeriodRow> = {}): TeachingPeriodRow => ({
   date: "2026-09-08", weekday: 2, periodNo: 8, sessionPeriod: 3, schoolName: "THCS A", from: "09:30:00", to: "10:15:00",
@@ -19,12 +19,13 @@ describe("TOTAL_COLUMNS", () => {
   });
 
   it("writes CN for Sunday and leaves a missing school level blank instead of guessing", () => {
-    const [, , , weekday, , , , , , level] = values(row({ weekday: 7, schoolLevel: null }));
+    const [, , , weekday, , , , , , level] = values(row({ weekday: 7, schoolLevel: undefined }));
     expect([weekday, level]).toEqual(["CN", ""]);
   });
 
-  it("keeps the old period number while the backend sends no sessionPeriod", () => {
-    expect(values(row({ sessionPeriod: undefined }))[4]).toBe(8);
+  it("writes the period of the morning or afternoon, not of the whole day", () => {
+    expect(values(row({ periodNo: 7, sessionPeriod: 2 }))[4]).toBe(2);
+    expect(values(row({ periodNo: 7, sessionPeriod: undefined }))[4]).toBe("");
   });
 });
 
@@ -46,24 +47,15 @@ describe("scopePeriods (the toolbar, on export rows)", () => {
   const rows = [row({ teacherId: "a" }), row({ teacherId: "b", date: "2026-10-01", lessonContent: "Ôn tập" })];
   const scope = { from: "2026-01-01", to: "2026-12-31" };
 
-  it("narrows by date range and teacher id", () => {
+  it("narrows by date range and teacher id, never by name", () => {
     expect(scopePeriods(rows, { from: "2026-10-01", to: "2026-10-31" })).toEqual([rows[1]]);
-    expect(scopePeriods(rows, { ...scope, teacherId: "a", teacherName: "Cô An" })).toEqual([rows[0]]);
-  });
-
-  it("falls back to the teacher name while rows carry no id", () => {
-    const bare = [row(), row({ teacherName: "Thầy Bình" })];
-    expect(scopePeriods(bare, { ...scope, teacherId: "b", teacherName: "Thầy Bình" })).toEqual([bare[1]]);
+    expect(scopePeriods(rows, { ...scope, teacherId: "a" })).toEqual([rows[0]]);
+    expect(scopePeriods([row()], { ...scope, teacherId: "a" })).toEqual([]);
   });
 
   it("searches class, subject, school, teacher and content, ignoring case", () => {
     expect(scopePeriods(rows, { ...scope, q: "ôn TẬP" })).toEqual([rows[1]]);
   });
-});
-
-it("sorts by date, start time, school, class", () => {
-  const rows = [row({ date: "2026-09-09" }), row({ from: "13:15:00" }), row({ className: "8A5" }), row()];
-  expect(sortPeriods(rows).map((r) => `${r.date} ${r.from} ${r.className}`)).toEqual(["2026-09-08 09:30:00 8A4", "2026-09-08 09:30:00 8A5", "2026-09-08 13:15:00 8A4", "2026-09-09 09:30:00 8A4"]);
 });
 
 it("collects every page of a paged list", async () => {

@@ -52,6 +52,11 @@ describe("TotalSheet", () => {
     expect(screen.getByText("Tổng cộng · 2 tiết")).toBeInTheDocument();
   });
 
+  it("shows sessionPeriod in the Tiết column", () => {
+    render(<TotalSheet role="MAIN" rows={[period({ periodNo: 7, sessionPeriod: 2 })]} />);
+    expect(column(4)).toEqual(["2"]);
+  });
+
   it("retitles for the assistant table", () => {
     render(<TotalSheet role="ASSISTANT" rows={[]} />);
     expect(screen.getByText("BẢNG CHI TIẾT TKB TRỢ GIẢNG DẠY THỈNH GIẢNG")).toBeInTheDocument();

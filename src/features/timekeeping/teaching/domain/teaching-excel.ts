@@ -6,7 +6,7 @@ import { teachingSheetTokens as sheetStyle } from "@/themes/teaching-sheet-token
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { confirmationText, teachingTitle } from "./teaching-copy";
 import { monthRange } from "./teaching-model";
-import { sortPeriods, TOTAL_COLUMNS } from "./total-columns";
+import { TOTAL_COLUMNS } from "./total-columns";
 
 type Cell = string | number;
 type Merge = { s: { r: number; c: number }; e: { r: number; c: number } };
@@ -34,7 +34,7 @@ export function totalSheet(periods: readonly TeachingPeriodRow[], role: Teaching
     pad([teachingTitle("total", role)], width),
     pad([], width),
     TOTAL_COLUMNS.map((c) => c.label),
-    ...sortPeriods(periods).map((row) => TOTAL_COLUMNS.map((c) => {
+    ...periods.map((row) => TOTAL_COLUMNS.map((c) => {
       const value = c.value(row);
       return typeof value === "number" ? value : safeText(value);
     })),

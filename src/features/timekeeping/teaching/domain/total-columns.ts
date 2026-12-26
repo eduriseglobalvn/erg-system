@@ -22,8 +22,8 @@ export const TOTAL_COLUMNS: readonly TotalColumn[] = [
   column("day", "Ngày", 91, (r) => datePart(r, 8, 10)),
   // ISO 1..7 -> the Vietnamese day number 2..7, Sunday «CN».
   column("weekday", "Thứ", 85, (r) => (r.weekday === 7 ? "CN" : r.weekday ? r.weekday + 1 : "")),
-  // shortcut: `periodNo` (of the whole day) until every backend sends `sessionPeriod` (of the morning/afternoon).
-  column("period", "Tiết", 83, (r) => r.sessionPeriod ?? r.periodNo ?? ""),
+  // The period within its morning or afternoon; `periodNo` counts the whole day.
+  column("period", "Tiết", 83, (r) => r.sessionPeriod ?? ""),
   column("school", "Trường", 179, (r) => r.schoolName ?? "", "left"),
   column("from", "Từ", 79, (r) => hmVi(r.from)),
   column("to", "Đến", 79, (r) => hmVi(r.to)),
@@ -48,21 +48,15 @@ export function filterByColumns(rows: readonly TeachingPeriodRow[], filters: Col
   return active.length ? rows.filter((row) => active.every(([key, off]) => !off.has(textOf(row, key)))) : rows;
 }
 
-const sortKey = (r: TeachingPeriodRow) => [r.date, r.from, r.schoolName, r.className, String(r.periodNo ?? "").padStart(3, "0")].join("\u0001");
+export type PeriodScope = { from: string; to: string; teacherId?: string; q?: string };
 
-/** The export is ordered by time only; page and file share the order of the paged list. */
-export const sortPeriods = (rows: readonly TeachingPeriodRow[]) => [...rows].sort((a, b) => sortKey(a).localeCompare(sortKey(b), "vi", { numeric: true }));
-
-export type PeriodScope = { from: string; to: string; teacherId?: string; teacherName?: string; q?: string };
-
-/** The toolbar filters, applied here because the export endpoint only takes year and school. `q` matches what the list endpoint matches. */
-export function scopePeriods(rows: readonly TeachingPeriodRow[], { from, to, teacherId, teacherName, q }: PeriodScope): TeachingPeriodRow[] {
+/** The toolbar filters the export endpoint does not take (it takes year and school). `q` matches what the list endpoint matches. */
+export function scopePeriods(rows: readonly TeachingPeriodRow[], { from, to, teacherId, q }: PeriodScope): TeachingPeriodRow[] {
   const needle = q?.trim().toLocaleLowerCase("vi");
   return rows.filter((row) => {
     const date = row.date ?? "";
     if (date < from || date > to) return false;
-    // shortcut: by name while the rows carry no `teacherId` (two teachers of one name would both match).
-    if (teacherId && (row.teacherId ? row.teacherId !== teacherId : row.teacherName !== teacherName)) return false;
+    if (teacherId && row.teacherId !== teacherId) return false;
     return !needle || [row.className, row.subjectName, row.schoolName, row.teacherName, row.lessonContent].some((v) => v?.toLocaleLowerCase("vi").includes(needle));
   });
 }

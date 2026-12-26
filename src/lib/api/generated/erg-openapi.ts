@@ -13472,8 +13472,14 @@ export interface components {
             readonly level?: string;
             /** Format: int32 */
             readonly periodNo?: number;
+            readonly schoolId?: string;
+            /** Format: int32 */
+            readonly schoolLevel?: number;
             readonly schoolName?: string;
+            /** Format: int32 */
+            readonly sessionPeriod?: number;
             readonly subjectName?: string;
+            readonly teacherId?: string;
             readonly teacherName?: string;
             readonly to?: string;
             /** Format: int32 */
