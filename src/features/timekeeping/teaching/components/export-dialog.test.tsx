@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveBlob } from "@/utils/save-blob";
@@ -10,6 +11,7 @@ vi.mock("@/utils/save-blob", () => ({ saveBlob: vi.fn() }));
 const people = [
   { label: "An", value: "a", type: "REGULAR" as const },
   { label: "Bình", value: "b", type: "VISITING" as const },
+  { label: "Cúc", value: "c", type: "REGULAR" as const },
 ];
 const row = (teacherId: string) => ({ date: "2026-09-07", teacherId, teacherName: teacherId });
 const onClose = vi.fn();
@@ -57,6 +59,42 @@ describe("TeachingExportDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(adminExport).toHaveBeenCalledWith(2026, "s1", "VISITING");
     expect(vi.mocked(saveBlob).mock.calls[0]![1]).toBe("cong-tiet-day-binh-2026.xlsx");
+  });
+
+  const titleOf = async () => {
+    await waitFor(() => expect(saveBlob).toHaveBeenCalled());
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await (vi.mocked(saveBlob).mock.calls[0]![0] as Blob).arrayBuffer());
+    return [book.worksheets[0].getCell("A3").value, vi.mocked(saveBlob).mock.calls[0]![1]];
+  };
+  const pickAll = (...names: string[]) => {
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Giáo viên" }));
+    for (const name of names) fireEvent.click(screen.getByRole("option", { name }));
+  };
+
+  it.each([
+    [["An"], "BẢNG CHI TIẾT TKB GIÁO VIÊN CHÍNH THỨC", "cong-tiet-day-an-2026.xlsx"],
+    [["An", "Cúc"], "BẢNG CHI TIẾT TKB GIÁO VIÊN CHÍNH THỨC", "cong-tiet-day-gv-chinh-thuc-2-gv-2026.xlsx"],
+    [["An", "Bình"], "BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG", "cong-tiet-day-2-gv-2026.xlsx"],
+  ])("under «Tất cả» titles %j after the people", async (names, title, file) => {
+    adminExport.mockResolvedValue({ mainPeriods: [row("a"), row("b"), row("c")] });
+    open();
+    pickAll(...names);
+    submit();
+    expect(await titleOf()).toEqual([title, file]);
+  });
+
+  it("does not count a person it cannot name as regular", async () => {
+    open({ initialTeacherId: "a", people: [], rosterFailed: true });
+    submit();
+    expect((await titleOf())[0]).toBe("BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG");
+  });
+
+  it("still downloads a closed month that has rows but no periods", async () => {
+    adminExport.mockResolvedValue({ mainMonths: [{ month: "2026-09", status: "CLOSED", weeks: [{ index: 0, label: "01-04" }], rows: [{ teacherId: "a", teacherName: "An", weekTotals: [1], total: 1 }] }] });
+    open();
+    submit();
+    await waitFor(() => expect(saveBlob).toHaveBeenCalled());
   });
 
   it("downloads nothing when no period is left", async () => {

@@ -36,7 +36,7 @@ const slug = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g,
 /** `names` are the chosen people: one names the file after them, several add their count. */
 export function teachingFileName(year: number, type: TeacherType | undefined, names: readonly string[]): string {
   const group = type ? FILE_TYPE[type] : "tat-ca-gv";
-  const who = names.length === 1 ? slug(names[0]) : names.length ? `${group}-${names.length}-gv` : group;
+  const who = names.length === 1 ? slug(names[0]) : names.length ? `${type ? `${FILE_TYPE[type]}-` : ""}${names.length}-gv` : group;
   return `cong-tiet-day-${who}-${year}.xlsx`;
 }
 
@@ -48,7 +48,9 @@ export async function exportTeachingExcel(fetchYear: () => Promise<TeachingExpor
     // exceljs is loaded while the year is fetched, not after it.
     const [fetched] = await Promise.all([fetchYear(), import("exceljs")]);
     const data = filterTeachers(fetched, teachers.map((t) => t.value));
-    if (!data.mainPeriods?.length && !data.assistantPeriods?.length) return "empty";
+    // A closed month comes from the stored snapshot: it can have rows when no period is left.
+    const months = [...(data.mainMonths ?? []), ...(data.assistantMonths ?? [])];
+    if (!data.mainPeriods?.length && !data.assistantPeriods?.length && !months.some((m) => m.rows?.length)) return "empty";
     const buffer = await (await buildTeachingWorkbook(data, todayInput(), type)).xlsx.writeBuffer();
     saveBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), teachingFileName(year, type, teachers.map((t) => t.label)));
     return "saved";

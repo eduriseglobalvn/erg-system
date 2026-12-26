@@ -219,7 +219,7 @@ describe("choosing whom to export", () => {
   });
 
   it.each([
-    [undefined, ["Thỉnh Giảng", "Đỗ An"], "cong-tiet-day-tat-ca-gv-2-gv-2026.xlsx"],
+    [undefined, ["Thỉnh Giảng", "Đỗ An"], "cong-tiet-day-2-gv-2026.xlsx"],
     [undefined, [], "cong-tiet-day-tat-ca-gv-2026.xlsx"],
     ["REGULAR", [], "cong-tiet-day-gv-chinh-thuc-2026.xlsx"],
     ["VISITING", [], "cong-tiet-day-gv-thinh-giang-2026.xlsx"],
@@ -236,5 +236,18 @@ describe("choosing whom to export", () => {
     const sheets = teachingSheets(filterTeachers(both, ["a"]), TODAY, type);
     expect(sheets.map((s) => s.rows[2][0])).toEqual([`BẢNG CHI TIẾT TKB ${main}`, `BẢNG THỐNG KÊ SỐ TIẾT ${main}`, `BẢNG CHI TIẾT TKB ${assistant}`, `BẢNG THỐNG KÊ SỐ TIẾT ${assistant}`]);
     expect([sheets[1], sheets[3]].map((s) => s.rows.at(-2)!.find(Boolean))).toEqual([signer, assistantSigner]);
+  });
+});
+
+describe("sheets when one side has nothing", () => {
+  const closed: TeachingMonthSheet = { ...month("2026-09", 2), status: "CLOSED" };
+
+  it("skips the empty main Total when only assistant periods are left", () => {
+    expect(teachingSheets({ assistantPeriods: [period("2026-09-08", 1)], assistantMonths: [closed] }, TODAY).map((s) => s.name)).toEqual(["Total Trợ giảng", "Trợ giảng Tháng 09"]);
+  });
+
+  it("keeps the month tabs of a closed month that has no period rows left", () => {
+    expect(teachingSheets({ mainMonths: [closed] }, TODAY).map((s) => s.name)).toEqual(["Total", "Tháng 09"]);
+    expect(teachingSheets({ assistantMonths: [closed] }, TODAY).map((s) => s.name)).toEqual(["Total", "Trợ giảng Tháng 09"]);
   });
 });

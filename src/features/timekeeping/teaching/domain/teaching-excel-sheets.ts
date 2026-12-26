@@ -104,14 +104,18 @@ function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string
   };
 }
 
-/** Sheet order: Total, Tháng MM…, then (only when there are assistant periods) Total Trợ giảng, Trợ giảng Tháng MM…. Months without rows are skipped. */
+/** Sheet order: Total, Tháng MM…, Total Trợ giảng, Trợ giảng Tháng MM…. Months without rows are skipped, as is «Total Trợ giảng» without periods and an empty «Total» when the assistant one has them. */
 export function teachingSheets(data: TeachingExport, today: string, type?: TeacherType): SheetSpec[] {
   const months = (list: readonly TeachingMonthSheet[] | undefined, role: TeachingRole) =>
     [...(list ?? [])].filter((m) => m.rows?.length).sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((m) => monthSheet(m, role, today, type));
   const assistant = data.assistantPeriods ?? [];
+  const main = data.mainPeriods ?? [];
+  // A closed month comes from the stored snapshot, so it can outlive its periods.
+  const hasAssistantMonths = assistant.length > 0 || (data.assistantMonths ?? []).some((m) => m.status === "CLOSED" && m.rows?.length);
   return [
-    totalSheet(data.mainPeriods ?? [], "MAIN", type),
+    ...(main.length || !assistant.length ? [totalSheet(main, "MAIN", type)] : []),
     ...months(data.mainMonths, "MAIN"),
-    ...(assistant.length ? [totalSheet(assistant, "ASSISTANT", type), ...months(data.assistantMonths, "ASSISTANT")] : []),
+    ...(assistant.length ? [totalSheet(assistant, "ASSISTANT", type)] : []),
+    ...(hasAssistantMonths ? months(data.assistantMonths, "ASSISTANT") : []),
   ];
 }

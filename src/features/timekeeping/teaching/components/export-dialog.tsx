@@ -34,7 +34,9 @@ export function TeachingExportDialog({ initialTeacherId, initialType, onClose, p
   const [empty, setEmpty] = useState(false);
 
   // An id the list cannot name yet (still loading, or it failed) is still what gets exported, so it stays visible.
-  const selected = ids.map((id) => people.find((p) => p.value === id) ?? { label: "Giáo viên đã chọn", value: id, type: "REGULAR" as const });
+  const selected = ids.map((id) => people.find((p) => p.value === id) ?? { label: "Giáo viên đã chọn", value: id, type: undefined });
+  // Titles and file name follow the chosen people when they are all of one type; an unnamed person has none.
+  const peopleType = selected.every((p) => p.type === selected[0]?.type) ? selected[0]?.type : undefined;
   const changeType = (next: string) => {
     const nextType = next ? (next as TeacherType) : undefined;
     setType(nextType);
@@ -44,7 +46,7 @@ export function TeachingExportDialog({ initialTeacherId, initialType, onClose, p
   const submit = async () => {
     setBusy(true);
     setEmpty(false);
-    const result = await exportTeachingExcel(() => timekeepingTeachingApi.adminExport(year, schoolId, type), { year, type, teachers: selected });
+    const result = await exportTeachingExcel(() => timekeepingTeachingApi.adminExport(year, schoolId, type), { year, type: peopleType ?? type, teachers: selected });
     setBusy(false);
     if (result === "saved") onClose();
     else setEmpty(result === "empty");
