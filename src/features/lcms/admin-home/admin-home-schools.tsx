@@ -48,7 +48,7 @@ export function AdminHomeSchools({ loading, rows, sparks, onOpen, onOpenAll }: {
       {loading
         ? Array.from({ length: 2 }).map((_, index) => <Skeleton height={44} key={index} sx={{ mx: 2.5, my: 1.25 }} variant="rounded" />)
         : rows.length === 0
-          ? <Typography color="text.secondary" sx={{ px: 2.5, py: 4 }}>Chưa có trường nào. Thêm trường trong Quản lý trường học.</Typography>
+          ? <Typography color="text.secondary" sx={{ px: 2.5, py: 4 }}>Chưa có trường nào. Thêm trường trong Danh sách trường.</Typography>
           : rows.map((row, index) => <SchoolRow divider={index > 0} key={row.id} onOpen={onOpen} row={row} spark={sparks ? sparks.get(row.id) ?? NO_HAND_INS : undefined} />)}
     </Box>
   );

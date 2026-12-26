@@ -23,7 +23,7 @@ export function AssignHomeworkMobile({ model }: { model: AssignHomeworkControlle
     <Box sx={{ bgcolor: "background.default", color: "text.primary", minWidth: 0, overflowX: "hidden" }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1, minHeight: 60, pb: 1, pt: 1.5, px: 1 }}>
         <ErgIconButton label="Quay lại" onClick={model.onBack}><ArrowBackIcon /></ErgIconButton>
-        <Typography component="h1" noWrap sx={{ flex: 1, minWidth: 0 }} variant="h4">Giao bài tập</Typography>
+        <Typography component="h1" noWrap sx={{ flex: 1, minWidth: 0 }} variant="h4">Giao bài</Typography>
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pb: `${FOOTER_RESERVE}px`, pt: 0.5, px: 2 }}>

@@ -26,7 +26,7 @@ export const ADMIN_MOBILE_DOCK_ITEMS: ReadonlyArray<ErgMobileDockItem<AdminMobil
 
 /** Reachable when the matrix has a row for exactly this path (a parent row must not vouch for a child route that is not built) and the session holds its permission. */
 export function canNavigateToAdminPath(path: string, grantedPermissions: readonly string[] = [], deniedPermissions: readonly string[] = []) {
-  const entry = ROUTE_PERMISSION_MATRIX.find((candidate) => candidate.workspace === "ADMIN" && candidate.path === path);
+  const entry = ROUTE_PERMISSION_MATRIX.find((candidate) => candidate.workspace === "ADMIN" && candidate.path === path.split("?", 1)[0]);
   return Boolean(entry) && routeAcceptedPermissions(entry!).some((permission) => evaluatePermission({ permission, grantedPermissions, deniedPermissions }));
 }
 
@@ -38,17 +38,17 @@ const SECTION_PREFIXES: ReadonlyArray<readonly [Exclude<AdminMobileSection, "hom
   ["calendar", ["/calendar"]],
   ["schools", ["/schools"]],
   ["inbox", ["/notifications"]],
-  ["timekeeping", ["/employees/timekeeping", "/employees/timesheet"]],
+  ["timekeeping", ["/employees/timekeeping", "/employees/timekeeping-settings", "/employees/timesheet", "/employees/teaching-hours", "/employees/teacher-absence"]],
 ];
 
-/** Dock tab to light for a pathname; other admin screens light no tab. */
-export function resolveAdminMobileSection(pathname: string): AdminMobileSection | null {
+/** Dock tab to light for a pathname; screens only the sheet opens light "Tất cả". */
+export function resolveAdminMobileSection(pathname: string): AdminMobileSection {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/" || path === adminPath("/")) return "home";
   const section = SECTION_PREFIXES.find(([, prefixes]) =>
     prefixes.some((prefix) => path === adminPath(prefix) || path.startsWith(`${adminPath(prefix)}/`)),
   );
-  return section?.[0] ?? null;
+  return section?.[0] ?? "all";
 }
 
 /** Same pruning the LMS sidebar uses: drop leaves the session cannot open and groups left empty. */

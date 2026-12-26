@@ -17,8 +17,12 @@ describe("resolveAdminMobileSection", () => {
     ["/admin/notifications/x", "inbox"],
     ["/admin/employees/timekeeping", "timekeeping"],
     ["/admin/employees/timesheet", "timekeeping"],
-    ["/admin/users", null],
-    ["/admin/employees", null],
+    ["/admin/employees/timekeeping-settings", "timekeeping"],
+    ["/admin/employees/teacher-absence", "timekeeping"],
+    ["/admin/employees/teaching-hours", "timekeeping"],
+    ["/admin/users", "all"],
+    ["/admin/employees", "all"],
+    ["/admin/content/quiz-bank", "all"],
   ])("%s -> %s", (pathname, expected) => {
     expect(resolveAdminMobileSection(pathname)).toBe(expected);
   });

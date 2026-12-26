@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { lcmsWorkspacePaths } from "@/app/portal-route-registry";
-import { flattenMenuItems, LCMS_MENU_GROUPS } from "@/features/lcms/admin-menu";
+import { flattenMenuItems, ADMIN_BASE_MENU_GROUPS } from "@/features/lcms/admin-menu";
 
 const removedLabels = [
   "Học viên",
@@ -35,18 +35,14 @@ const removedPaths = [
 ];
 
 describe("Admin pruned navigation contract", () => {
-  it("keeps only permission administration under System and personnel under Management", () => {
-    const items = flattenMenuItems(LCMS_MENU_GROUPS);
-    const labels = LCMS_MENU_GROUPS.flatMap((group) => group.items.map((item) => item.label));
+  it("lists no retired screen", () => {
+    const items = flattenMenuItems(ADMIN_BASE_MENU_GROUPS);
+    const labels = ADMIN_BASE_MENU_GROUPS.flatMap((group) => group.items.map((item) => item.label));
     const paths = items.flatMap((item) => item.path ? [item.path] : []);
 
     for (const label of removedLabels) expect(labels).not.toContain(label);
-    // "Ngân hàng câu hỏi" is the quiz editor now; the old question list is gone.
-    expect(paths).not.toContain("/questions");
+    expect(paths.filter((path) => ["/questions", "/quiz-bank", "/quiz-editor", "/resources"].includes(path))).toEqual([]);
     expect(paths).toEqual(expect.arrayContaining([
-      "/quiz-bank",
-      "/quiz-editor",
-      "/resources",
       "/employees",
       "/settings/roles",
       "/settings/audit-log",

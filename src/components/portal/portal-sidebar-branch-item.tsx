@@ -6,7 +6,7 @@ import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownR
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import type { MenuItem } from "./ErgPortalLayout";
 import { menuItemIcon, NavBadge, NavLabel } from "./portal-sidebar-parts";
-import { NAV_CHILD_HEIGHT, NAV_CHILD_ICON_SIZE, NAV_EASE, NAV_ICON_SIZE, navRowSx, REDUCED_MOTION } from "./portal-sidebar-styles";
+import { NAV_CHILD_HEIGHT, NAV_EASE, NAV_ICON_SIZE, navRowSx, REDUCED_MOTION } from "./portal-sidebar-styles";
 import { isChildBranchActive, isReportMenu, isStudentLabel, pathMatches } from "./portal-sidebar-utils";
 
 interface SidebarBranchItemProps {
@@ -20,7 +20,13 @@ export function SidebarBranchItem({ item, currentPath, onNavigate }: SidebarBran
   const [manualOpen, setManualOpen] = useState<boolean | null>(null);
   const disclosureId = useId();
   const childActive = isChildBranchActive(item, currentPath);
-  const isExpanded = manualOpen ?? (childActive || item.id === "learning-activities");
+  // Entering or leaving a branch drops the manual choice, so only the branch of the open page stays open.
+  const [wasActive, setWasActive] = useState(childActive);
+  if (wasActive !== childActive) {
+    setWasActive(childActive);
+    setManualOpen(null);
+  }
+  const isExpanded = manualOpen ?? childActive;
   // Parent stays plain while a child is the active page (only the child is the gradient pill).
   const parentActive = pathMatches(item.path, currentPath, true) && !childActive;
   const icon = menuItemIcon(item);
@@ -74,8 +80,8 @@ export function SidebarBranchItem({ item, currentPath, onNavigate }: SidebarBran
                       onClick={() => !child.children?.length && child.path && onNavigate(child.path)}
                       sx={{ ...navRowSx(active, { height: NAV_CHILD_HEIGHT }), gap: "12px" }}
                     >
-                      <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, justifyContent: "center", width: 16, "& .MuiSvgIcon-root": { fontSize: NAV_CHILD_ICON_SIZE } }}>
-                        {child.icon ?? <Box sx={{ bgcolor: "currentColor", borderRadius: "50%", height: 6, opacity: 0.6, width: 6 }} />}
+                      <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, justifyContent: "center", width: 16 }}>
+                        <Box sx={{ bgcolor: "currentColor", borderRadius: "50%", height: 6, opacity: 0.6, width: 6 }} />
                       </Box>
                       <NavLabel>{child.label}</NavLabel>
                       {child.badge ? <NavBadge active={active}>{child.badge}</NavBadge> : null}

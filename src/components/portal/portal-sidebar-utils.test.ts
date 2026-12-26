@@ -20,7 +20,7 @@ describe("pathMatches", () => {
     expect(pathMatches("/", "/report", true)).toBe(false);
   });
 
-  it("lights teacher «Trang chủ» on the teacher landing page", () => {
+  it("lights teacher «Hôm nay» on the teacher landing page", () => {
     expect(pathMatches("/teacher/home", "/teacher", true)).toBe(true);
     expect(pathMatches("/teacher/home", "/teacher/", true)).toBe(true);
     expect(pathMatches("/teacher/home", "/teacher/dashboard", true)).toBe(true);
@@ -29,7 +29,7 @@ describe("pathMatches", () => {
     expect(pathMatches("/admin", "/teacher", true)).toBe(false);
   });
 
-  it("lights «Danh sách hoạt động» on an activity's progress page, not on the assign page", () => {
+  it("lights «Bài đã giao» on an activity's progress page, not on the assign page", () => {
     expect(pathMatches("/teacher/homework", "/teacher/homework/progress")).toBe(true);
     expect(pathMatches("/teacher/homework", "/teacher/homework/assign")).toBe(false);
   });

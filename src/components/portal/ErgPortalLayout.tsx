@@ -45,11 +45,13 @@ export interface PortalInfo {
   workspacePortals?: string[];
 }
 
-/** Phone navigation: a bottom dock replaces the hamburger + drawer below `md`. */
+/** Phone navigation: a bottom dock replaces the hamburger + drawer below `hideAt`. */
 export interface PortalMobileDock<TId extends string = string> {
   ariaLabel: string;
   items: ReadonlyArray<ErgMobileDockItem<TId>>;
   activeId: TId | null;
+  /** Width from which the sidebar takes over: "xl" keeps the dock on tablets too. Default "md". */
+  hideAt?: "md" | "xl";
   /** Renders the sheet the dock item with `opensSheet` opens. */
   renderSheet: (sheet: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }) => ReactNode;
 }
@@ -83,11 +85,12 @@ export default function ErgPortalLayout({
   const navigate = useNavigate();
   const isCompact = useMediaQuery("(max-width:1279px)");
   const isPhone = useMediaQuery("(max-width:899px)");
-  const dock = mobileDock && isPhone ? mobileDock : undefined;
+  const dockAt = mobileDock?.hideAt ?? "md";
+  const dock = mobileDock && (dockAt === "xl" ? isCompact : isPhone) ? mobileDock : undefined;
   const [allOpen, setAllOpen] = useState(false);
-  // Leaving phone width closes the sheet (adjusting state while rendering, not in an effect).
-  if (!isPhone && allOpen) setAllOpen(false);
-  const hasSearch = Boolean(searchSheet) && !dock;
+  // Leaving the dock's width closes the sheet (adjusting state while rendering, not in an effect).
+  if (!dock && allOpen) setAllOpen(false);
+  const hasSearch = Boolean(searchSheet) && !isPhone;
   const [searchOpen, setSearchOpen] = useState(false);
   if (!hasSearch && searchOpen) setSearchOpen(false);
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function ErgPortalLayout({
       }}
     >
       {isCompact ? (
-        // With a dock the phone has no sidebar at all: the sheet replaces the drawer.
+        // With a dock there is no sidebar at all: the sheet replaces the drawer.
         dock ? null : (
           <ErgPortalSidebar
             collapsed={false}
@@ -218,8 +221,8 @@ export default function ErgPortalLayout({
             overflow: contentMode === "flush" ? "hidden" : "auto",
             overflowX: "hidden",
             p: contentMode === "flush" ? 0 : { xs: 1.5, sm: 2, md: 3 },
-            // Keep the last row clear of the floating dock (hidden from md). Responsive like `p`, or p's xs media rule wins.
-            ...(dock ? { pb: { xs: ergMobileDockClearance(), md: contentMode === "flush" ? 0 : 3 } } : {}),
+            // Keep the last row clear of the floating dock . Responsive like `p`, or p's xs media rule wins.
+            ...(dock ? { pb: { xs: ergMobileDockClearance(), [dockAt]: contentMode === "flush" ? 0 : 3 } } : {}),
             width: "100%",
             bgcolor: '#FFFFFF',
           }}
@@ -232,7 +235,7 @@ export default function ErgPortalLayout({
           <ErgMobileDock
             activeId={dock.activeId}
             ariaLabel={dock.ariaLabel}
-            hideAt="md"
+            hideAt={dockAt}
             items={dock.items}
             onNavigate={(path) => void navigate({ href: path })}
             onOpenSheet={() => setAllOpen(true)}

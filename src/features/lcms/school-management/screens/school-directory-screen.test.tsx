@@ -74,7 +74,7 @@ it("section chips navigate to the school screens the session can open", () => {
   render(<SchoolDirectoryScreen />);
 
   const tabs = screen.getAllByRole("tab");
-  expect(tabs.map((tab) => tab.textContent)).toEqual(["Danh sách trường", "Người học", "Giám sát"]);
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["Danh sách trường", "Người học", "Giáo viên phụ trách", "Giám sát", "Bảng điểm"]);
   expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   fireEvent.click(tabs[1]);
   expect(navigate).toHaveBeenCalledWith({ href: "/admin/schools/students" });
