@@ -87,6 +87,7 @@ const adminGuide: HelpGuide = {
         { text: "«Trường & lớp» → «Giám sát đào tạo»: xem tiến độ học và làm bài theo trường, khối, lớp." },
         { text: "«Trường & lớp» → «Bảng điểm lớp»: điểm các bài học sinh đã nộp, theo chủ đề hoặc từng lượt làm." },
         { text: "«Học tập» → «Thi đua»: xem bảng xếp hạng từng lớp. Gạt «Hiện xếp hạng cho học sinh» để bật hoặc tắt bảng xếp hạng với học sinh lớp đó." },
+        { text: "«Học tập» → «PET học sinh»: xem PET của học sinh. Đây cũng là tab «PET» trong «Thi đua»." },
         { text: "«Học tập» → «Thảo luận»: xem bài viết và bình luận của học sinh theo lớp; ẩn hoặc xoá nội dung không phù hợp." },
         { text: "«Học tập» → «Chủ đề tự ôn»: chọn chủ đề học sinh được tự ôn. Chủ đề bị tắt sẽ ẩn khỏi màn Tự ôn của học sinh." },
       ],

@@ -22,7 +22,8 @@ test("signed-in pages get their own tab title and stay out of search results", (
 test("every admin menu page has its own tab title instead of its parent's", () => {
   const title = (path: string) => getSeoForLocation(path).title;
   for (const item of flattenMenuItems(ADMIN_MENU_GROUPS)) {
-    if (!item.path || item.path === "/admin") continue;
+    // A tab of a page ("?view=…") shares that page's title.
+    if (!item.path || item.path === "/admin" || item.path.includes("?")) continue;
     expect(title(item.path), item.path).not.toBe(title(item.path.slice(0, item.path.lastIndexOf("/"))));
   }
 });

@@ -42,5 +42,14 @@ export const ergPetShopTokens = {
   eventDark: "rgba(0,0,0,.26)",
   eventShine: "linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)",
   rays: "repeating-conic-gradient(rgba(255,214,107,.32) 0 10deg,transparent 10deg 24deg)",
+  // The full-screen hatch by the PET's rarity: light = beams, ring and sparks; mid and deep = the scene behind it. No color-mix: iPhone 7 has no support for it.
+  hatch: {
+    C: { light: "#9FB6D8", mid: "#475876", deep: "#1B2440", sparks: ["#FFFFFF", "#CFE0F7"] },
+    B: { light: "#7CC4FF", mid: "#1D539F", deep: "#0F2350", sparks: ["#FFFFFF", "#7CC4FF", "#C9E9FF"] },
+    A: { light: "#C39BFF", mid: "#5A2AAA", deep: "#251150", sparks: ["#FFFFFF", "#C39BFF", "#FF9DF0"] },
+    S: { light: "#FFD35C", mid: "#A65B12", deep: "#431A08", sparks: ["#FFFFFF", "#FFD35C", "#FF8A2B", "#FFF3B0"] },
+  },
+  hatchNight: "#0A0C1E",
+  hatchInk: "#14142B",
   confetti: ["#F5A524", "#5AA5EE", "#E5484D", "#3FA75A", "#8E6BE0", "#F58BC8"],
 } as const;

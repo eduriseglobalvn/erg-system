@@ -26,7 +26,7 @@ const LABELS = {
   question: "Ngân hàng câu hỏi",
   plug: "Cấu hình chấm công",
   help: "Hướng dẫn",
-  shop: "Cửa hàng",
+  shop: "Cửa hàng|PET của lớp|PET học sinh",
   settings: "Tài khoản & cài đặt",
   signout: "Đăng xuất",
 } as const;

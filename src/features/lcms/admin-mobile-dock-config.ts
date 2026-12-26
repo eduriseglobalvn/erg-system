@@ -26,7 +26,7 @@ export const ADMIN_MOBILE_DOCK_ITEMS: ReadonlyArray<ErgMobileDockItem<AdminMobil
 
 /** Reachable when the matrix has a row for exactly this path (a parent row must not vouch for a child route that is not built) and the session holds its permission. */
 export function canNavigateToAdminPath(path: string, grantedPermissions: readonly string[] = [], deniedPermissions: readonly string[] = []) {
-  const entry = ROUTE_PERMISSION_MATRIX.find((candidate) => candidate.workspace === "ADMIN" && candidate.path === path);
+  const entry = ROUTE_PERMISSION_MATRIX.find((candidate) => candidate.workspace === "ADMIN" && candidate.path === path.split("?", 1)[0]);
   return Boolean(entry) && routeAcceptedPermissions(entry!).some((permission) => evaluatePermission({ permission, grantedPermissions, deniedPermissions }));
 }
 

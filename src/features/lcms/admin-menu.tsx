@@ -18,6 +18,7 @@ import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
+import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
 import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
@@ -116,6 +117,13 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
             icon: <LeaderboardRoundedIcon />,
             path: "/leaderboard",
             description: "Xem bảng xếp hạng từng lớp, bật hoặc tắt xếp hạng với học sinh; mùa và sự kiện là một tab trong trang.",
+          },
+          {
+            id: "admin-pets",
+            label: "PET học sinh",
+            icon: <PetsRoundedIcon />,
+            path: "/leaderboard?view=pet",
+            description: "Xem PET của học sinh toàn hệ thống; là một tab của Thi đua.",
           },
         ],
       }),

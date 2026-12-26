@@ -18,6 +18,7 @@ import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import LibraryBooksRoundedIcon from "@mui/icons-material/LibraryBooksRounded";
 import SportsEsportsRoundedIcon from "@mui/icons-material/SportsEsportsRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
+import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import TodayRoundedIcon from "@mui/icons-material/TodayRounded";
 import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
@@ -56,6 +57,9 @@ export const lmsNavItems: NavItem[] = [
   { id: "help", label: "Hướng dẫn", path: teacherPath("/help"), icon: HelpOutlineRoundedIcon },
 ];
 
+/** A tab of Thi đua. */
+const PET_PATH = `${teacherPath("/leaderboard")}?view=pet`;
+
 const resourcesEntry = RESOURCES_ENABLED ? [{ id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources") }] : [];
 
 /** One flat list: daily screens on top, then three branches. "Hướng dẫn" sits in the account menu under the sidebar. */
@@ -75,10 +79,10 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
         icon: <AssignmentRoundedIcon />,
         // The progress of one activity opens from its row in the list, so it has no entry of its own.
         children: [
-          { id: "assign-homework", label: "Giao bài", path: teacherPath("/homework/assign") },
-          { id: "homework-list", label: "Bài đã giao", path: teacherPath("/homework") },
-          { id: "exercise-bank", label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
-          { id: "games", label: "Trò chơi", path: teacherPath("/games") },
+          { id: "assign-homework", label: "Giao bài", icon: <AddTaskRoundedIcon />, path: teacherPath("/homework/assign") },
+          { id: "homework-list", label: "Bài đã giao", icon: <AssignmentRoundedIcon />, path: teacherPath("/homework") },
+          { id: "exercise-bank", label: "Kho luyện tập", icon: <LibraryBooksRoundedIcon />, path: teacherPath("/homework/exercise-bank") },
+          { id: "games", label: "Trò chơi", icon: <SportsEsportsRoundedIcon />, path: teacherPath("/games") },
           ...resourcesEntry,
         ],
       },
@@ -87,13 +91,14 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
         label: "Lớp học",
         icon: <GroupsRoundedIcon />,
         children: [
-          { id: "class-management", label: "Học sinh", path: teacherPath("/homework/class") },
-          { id: "student-groups", label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
-          { id: "score", label: "Bảng điểm", path: teacherPath("/score") },
-          { id: "reports", label: "Báo cáo lớp", path: teacherPath("/reports") },
-          { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard") },
-          { id: "discussion", label: "Thảo luận", path: teacherPath("/discussion") },
-          { id: "messages", label: CHAT_ENTRY_LABEL, path: teacherPath("/messages") },
+          { id: "class-management", label: "Học sinh", icon: <SchoolRoundedIcon />, path: teacherPath("/homework/class") },
+          { id: "student-groups", label: "Nhóm học sinh", icon: <GroupsRoundedIcon />, path: teacherPath("/homework/student-groups") },
+          { id: "score", label: "Bảng điểm", icon: <FactCheckRoundedIcon />, path: teacherPath("/score") },
+          { id: "reports", label: "Báo cáo lớp", icon: <BarChartRoundedIcon />, path: teacherPath("/reports") },
+          { id: "leaderboard", label: "Thi đua", icon: <LeaderboardRoundedIcon />, path: teacherPath("/leaderboard") },
+          { id: "class-pets", label: "PET của lớp", icon: <PetsRoundedIcon />, path: PET_PATH },
+          { id: "discussion", label: "Thảo luận", icon: <ForumRoundedIcon />, path: teacherPath("/discussion") },
+          { id: "messages", label: CHAT_ENTRY_LABEL, icon: <ChatRoundedIcon />, path: teacherPath("/messages") },
         ],
       },
       {
@@ -101,9 +106,9 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
         label: "Chấm công",
         icon: <FingerprintRoundedIcon />,
         children: [
-          { id: "timekeeping-today", label: "Chấm công hôm nay", path: teacherPath("/timekeeping") },
-          { id: "timekeeping-timesheet", label: "Công của tôi", path: teacherPath("/timekeeping/timesheet") },
-          { id: "timekeeping-requests", label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
+          { id: "timekeeping-today", label: "Chấm công hôm nay", icon: <FingerprintRoundedIcon />, path: teacherPath("/timekeeping") },
+          { id: "timekeeping-timesheet", label: "Công của tôi", icon: <CalendarViewMonthRoundedIcon />, path: teacherPath("/timekeeping/timesheet") },
+          { id: "timekeeping-requests", label: "Đơn từ", icon: <FileText />, path: teacherPath("/timekeeping/requests") },
         ],
       },
     ],
@@ -142,6 +147,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Lớp học", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
   { group: "Lớp học", icon: <BarChartRoundedIcon />, label: "Báo cáo lớp", path: teacherPath("/reports") },
   { group: "Lớp học", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
+  { group: "Lớp học", icon: <PetsRoundedIcon />, label: "PET của lớp", path: PET_PATH },
   { group: "Lớp học", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
   { group: "Lớp học", icon: <ChatRoundedIcon />, label: CHAT_ENTRY_LABEL, path: teacherPath("/messages") },
 ];

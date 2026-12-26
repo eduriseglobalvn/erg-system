@@ -79,6 +79,7 @@ const teacherGuide: HelpGuide = {
         { text: "«Bài tập» → «Bài đã giao»: bấm vào một bài để xem em nào đã làm, chưa làm, nộp muộn." },
         { text: "«Lớp học» → «Bảng điểm»: điểm từng bài của cả lớp." },
         { text: "«Lớp học» → «Báo cáo lớp» và «Thi đua»: tổng kết theo lớp. Tab «Chi tiết XP» trong «Thi đua» cho biết từng lần học sinh được cộng hay bị trừ XP." },
+        { text: "«Lớp học» → «PET của lớp»: xem PET của học sinh trong lớp." },
         { text: "«Lớp học» → «Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
       ],
     },
