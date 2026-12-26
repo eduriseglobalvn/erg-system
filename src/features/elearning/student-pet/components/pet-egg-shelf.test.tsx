@@ -32,7 +32,7 @@ describe("PetEggShelf", () => {
     api.buyPetEgg.mockResolvedValue(egg("e1"));
     show({});
     expect(screen.getByText("Ô trứng của bạn: 1 / 3")).toBeInTheDocument();
-    expect(screen.getByText("Đang ấp · 12 / 30 câu đúng")).toBeInTheDocument();
+    expect(screen.getByText("Đang ấp · 12° / 30°")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "150 xu" })[0]);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("190 xu")).toBeInTheDocument();
@@ -41,16 +41,16 @@ describe("PetEggShelf", () => {
     await waitFor(() => expect(screen.getByText("Bạn nhận được trứng Hiếm!")).toBeInTheDocument());
     expect(api.buyPetEgg.mock.calls[0][0]).toBe("egg_random");
     // The first egg is still being hatched, so the new one waits its turn by itself.
-    expect(screen.getByText("Trứng tự ấp khi quả trước đầy.")).toBeInTheDocument();
+    expect(screen.getByText("Trứng tự ấp khi quả trước đủ ấm.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ấp quả này trước" })).not.toBeInTheDocument();
   });
 
   it("shows the egg that is filling, the paused one and the answers kept for the next egg", () => {
     show({ ...companion, answerBank: 12, eggs: [egg("a", { warmth: 10, incubating: true }), egg("b", { warmth: 7 }), egg("c")] });
-    expect(screen.getByText("Đang ấp · 10 / 45 câu đúng")).toBeInTheDocument();
-    expect(screen.getByText("Tạm dừng · 7 / 45 câu đúng")).toBeInTheDocument();
-    expect(screen.getByText("Chờ ấp · 0 / 45 câu đúng")).toBeInTheDocument();
-    expect(screen.getByText("Bạn đang để dành 12 câu đúng (tối đa 100). Mua trứng là được cộng ngay.")).toBeInTheDocument();
+    expect(screen.getByText("Đang ấp · 10° / 45°")).toBeInTheDocument();
+    expect(screen.getByText("Tạm dừng · 7° / 45°")).toBeInTheDocument();
+    expect(screen.getByText("Chờ ấp · 0° / 45°")).toBeInTheDocument();
+    expect(screen.getByText("Bạn đang để dành 12° (tối đa 100°). Mua trứng là được cộng ngay.")).toBeInTheDocument();
   });
 
   it("locks every sale when the three slots are full", () => {
@@ -72,7 +72,7 @@ describe("PetEggShelf", () => {
     show({ ...companion, eggs: [egg("b", { warmth: 45 })], restingPet: { species: "soi", name: null, growth: 0, stage: 1 } });
     // Both PET places taken: the full egg says what it waits for and offers the only way to open it.
     expect(screen.queryByRole("button", { name: "Mở trứng" })).not.toBeInTheDocument();
-    expect(screen.getByText("Đã đủ câu, chờ ô nuôi trống")).toBeInTheDocument();
+    expect(screen.getByText("Đã đủ ấm, chờ ô nuôi trống")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Thả PET đang nghỉ để mở" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cho đi cùng" })).toBeInTheDocument();
   });

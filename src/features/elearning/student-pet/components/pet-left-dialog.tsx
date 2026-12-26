@@ -21,7 +21,7 @@ export function PetLeftDialog({ pet, left, onClose, onDoAssignments }: Props) {
   // A resting PET takes the place at once; else an egg does, sometimes one that is already full.
   const next = pet.hatched && pet.species
     ? { text: `${petName(pet)} đi cùng bạn từ hôm nay.`, label: "PET đi cùng", value: petName(pet), action: "Làm bài ngay" }
-    : { text: pet.hatched ? "Quả trứng tiếp theo của bạn đã đủ câu đúng, mở được rồi." : "Bạn ấp quả trứng tiếp theo.", label: "Trứng tiếp theo", value: warmthText(pet), action: "Làm bài để ấp trứng" };
+    : { text: pet.hatched ? "Quả trứng tiếp theo của bạn đã đủ ấm, mở được rồi." : "Bạn ấp quả trứng tiếp theo.", label: "Trứng tiếp theo", value: warmthText(pet), action: "Làm bài để ấp trứng" };
   return (
     <ErgDialog
       open
