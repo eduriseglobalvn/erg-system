@@ -1,4 +1,4 @@
-/* What the show fetches before it can draw: the river, the boat, the pots and the font of the sparks. */
+/* The show's pictures (river, boat, pots) and the font of the sparks. It can start without them and take them when they arrive. */
 import { loadDecoded } from "../shared/motion";
 import { art } from "../thuyen/art";
 import type { Point } from "./show";
