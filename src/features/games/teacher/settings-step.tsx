@@ -133,10 +133,10 @@ export function SettingsStep({ game, settings, classes, source, problem, failure
           <Typography variant="subtitle2">Luật riêng của {name}</Typography>
           {game === "CLIMB" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đôi, đội), màn đầu tiên và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "SWING" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đội) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
-          {game === "TOWN" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, theo bàn) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
           {game === "DIG" && <Alert severity="info" variant="outlined">Mỗi bạn xếp cua trên một bãi cát riêng, cả lớp thi điểm. Thời lượng còn đổi được ở phòng chờ. Trò này chơi trên máy tính.</Alert>}
           {game === "POP" && <Alert severity="info" variant="outlined">Lớp chơi theo bàn 3-5 bạn; số bạn mỗi bàn và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Trò này chơi trên máy tính, bằng bàn phím.</Alert>}
           {game === "SEA" && <Alert severity="info" variant="outlined">Ở phòng chờ, thầy cô chọn mỗi phòng 2, 3, 4 hay 5 bạn, đổi chỗ các bạn và thời lượng trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
+          {game === "TOWN" && <Alert severity="info" variant="outlined">Số bạn mỗi bàn (4 hoặc 3) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Nên chơi 15 phút. Trò này chơi trên máy tính.</Alert>}
           {game === "HACK" && <Alert severity="info" variant="outlined">Chơi cá nhân hay chia đội (4, 5, 6 bạn) chọn ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {SWITCHES.map((row) => (
             <Box key={row.key} sx={{ display: "flex", alignItems: "center", gap: 2 }}>

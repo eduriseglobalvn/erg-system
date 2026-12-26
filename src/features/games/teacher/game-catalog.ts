@@ -48,9 +48,9 @@ export const GAMES: Record<GameType, CatalogGame> = {
     name: "Phố Tri Thức",
     logo: townLogo,
     stage: `url(${townBackdrop}) 50% 50% / cover`,
-    blurb: "Đổ xúc xắc đi quanh sân trường, trả lời đúng để mua ô đất, thu tiền thuê của bạn cùng bàn. Ai nhiều tài sản nhất thắng.",
-    facts: [["Cách chơi", "Đơn, theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "10-15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
-    note: "Bước sau: chọn lớp và thời lượng. Chế độ chơi chọn ở phòng chờ.",
+    blurb: "Mỗi bàn 3-4 bạn đi lần lượt quanh sân trường cùng PET: trả lời đúng để mua ô, đấu giá, nâng cấp và thu tiền thuê. Ai nhiều tài sản nhất thắng.",
+    facts: [["Cách chơi", "Theo bàn 3-4 bạn, đi lần lượt"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
+    note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ.",
   },
   DIG: {
     name: "Đảo Ẩn Số",

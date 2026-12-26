@@ -190,6 +190,8 @@ export type RoomStateData = {
   me?: PlayerState | null;
   screen: GameScreen;
   question?: QuestionPayload | null;
+  /** Phố Tri Thức: the player's table as the server keeps it; read by town-table.ts. */
+  town?: unknown;
   /** An answer.result shape on EXPLAIN. */
   lastResult?: AnswerResultData | null;
   leaderboard?: LeaderboardData | null;
@@ -212,6 +214,9 @@ export type RoomStateData = {
   /** Final result when the room is already ENDED. */
   ended?: RoomEndedData | null;
 };
+
+/** What the server says about a player's answer to the table's question of Phố Tri Thức. */
+export type TownAnswered = { questionId: string; correct: boolean; correctAnswer?: Record<string, unknown> | null; solution?: string | null };
 
 export type ServerMessage =
   | { type: "room.state"; seq: number; data: RoomStateData }
@@ -237,6 +242,8 @@ export type ServerMessage =
   | { type: "feed"; seq: number; data: { items: FeedItem[] } }
   | { type: "class.stats"; seq: number; data: ClassStats }
   | { type: "room.ended"; seq: number; data: RoomEndedData }
+  | { type: "town"; seq: number; data: unknown }
+  | { type: "town.answered"; seq: number; data: TownAnswered }
   // Hub-level errors (unknown topic, not allowed) come without seq.
   | { type: "error"; seq?: number; data: { code: string; message: string } };
 
@@ -260,6 +267,13 @@ export type ClientMessage =
   | { type: "pop.move"; data: { x: number; y: number } }
   | { type: "pop.pet"; data: { look: string } }
   | { type: "pop.drop" | "pop.sync"; data: Record<string, never> }
+  | { type: "town.roll" | "town.reroll" | "town.shield"; data: Record<string, never> }
+  | { type: "town.go"; data: { nudge: number } }
+  | { type: "town.fly"; data: { tile: number } }
+  | { type: "town.deal"; data: { level: number } }
+  | { type: "town.answer"; data: { answer: unknown } }
+  | { type: "town.bid"; data: { amount: number } }
+  | { type: "town.pet"; data: { species: string; stage: number } }
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }
   | { type: "host.time"; data: { minutes: 1 | -1 } }

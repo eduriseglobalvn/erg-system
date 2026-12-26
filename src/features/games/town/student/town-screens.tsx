@@ -28,7 +28,7 @@ function Backdrop({ label, children }: { label: string; children: ReactNode }) {
 const cardSx = { ...gamePanelSx, width: "min(720px, 100%)", p: { xs: 2, md: 3 }, display: "flex", flexDirection: "column", gap: 1.5 } as const;
 
 export function TownLobby({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) {
-  const mode = TOWN_MODES[state.settings?.mode === "TEAM" ? "TEAM" : "SOLO"];
+  const mode = TOWN_MODES.TEAM;
   const team = myTeam(state.teams, state.me?.playerId);
   return (
     <Backdrop label={`Phòng chờ ${TOWN_NAME}`}>
