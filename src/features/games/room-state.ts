@@ -17,6 +17,7 @@ import type {
   QuestionPayload,
   RoomEndedData,
   RoomStatus,
+  DigData,
   RoundData,
   ServerMessage,
 } from "@/features/games/game-types";
@@ -58,6 +59,8 @@ export type RoomViewState = {
   settings: GameSettings | null;
   teams: GameTeam[];
   round: RoundData | null;
+  /** DIG: the player's beach. */
+  dig: DigData | null;
   /** Host only. */
   players: PlayerProgress[];
   /** Server time at which the shared game clock stood at zero; pauses move it on. */
@@ -96,6 +99,7 @@ export const initialRoomViewState: RoomViewState = {
   settings: null,
   teams: [],
   round: null,
+  dig: null,
   players: [],
   clockZero: 0,
   ended: null,
@@ -197,6 +201,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, screen: "LOOT_RESULT", hackResult: message.data, me: message.data.me };
     case "hacked":
       return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
+    case "dig":
+      return { ...next, dig: message.data };
     case "leaderboard":
       return { ...next, leaderboard: message.data };
     case "feed":
