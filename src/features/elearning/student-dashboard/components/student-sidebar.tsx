@@ -1,15 +1,11 @@
 import { CHAT_ENTRY_LABEL } from "@/features/elearning/chat/chat-flags";
 import type { ReactNode } from "react";
-import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
-import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import { NoelSidebarAccount, NoelSidebarGround, useNoelSidebar } from "@/features/elearning/student-dashboard/components/student-noel-sidebar";
-import { NoelGamesIcon, NoelHelpIcon, NoelSettingsIcon, NoelSignOutIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
-import { useNoelPhase } from "@/themes/use-noel-phase";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
-import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
+import { useNewYearSidebar } from "@/features/elearning/student-dashboard/hooks/use-new-year-sidebar";
 import ButtonBase from "@mui/material/ButtonBase";
 import IconButton from "@mui/material/IconButton";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -21,7 +17,7 @@ import { tierLabel } from "@/domain/student-tier/tiers";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
-import { useStudentNavIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
+import { useStudentExtraIcons, useStudentNavIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import { viNumber } from "@/features/elearning/student-pet/pet-model";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 import { ergAlpha } from "@/themes/erg-color-schemes";
@@ -113,17 +109,15 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
     { key: "announcements", label: "Hộp thư", badge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : undefined, badgeTone: "error" },
   ];
   const noelTime = useNoelSidebar();
-  const season = useNoelPhase() !== null;
-  const GamesIcon = season ? NoelGamesIcon : SportsEsportsOutlinedIcon;
-  const HelpIcon = season ? NoelHelpIcon : HelpOutlineRoundedIcon;
-  const SignOutIcon = season ? NoelSignOutIcon : LogoutRoundedIcon;
+  const newYear = useNewYearSidebar();
+  const { Games: GamesIcon, Help: HelpIcon, Settings: SettingsIcon, SignOut: SignOutIcon } = useStudentExtraIcons();
   const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;
   const classLabel = data.className ? (/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`) : "";
   // rankLabel carries tier, division and XP, or the promotion series while one runs.
   const tierName = data.tier ? (data.rankLabel || tierLabel(data.tier, data.division)).replace(/^Cao thủ/, data.challenger ? "Thách đấu" : data.grandmaster ? "Đại cao thủ" : "Cao thủ") : "";
   const rankLine = data.tier || classLabel ? (
     <Typography color="text.secondary" component="p" variant="caption">
-      {data.tier ? <Box component="span" sx={{ color: noelTime === "evening" ? "inherit" : data.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{tierName}</Box> : null}
+      {data.tier ? <Box component="span" sx={{ color: noelTime === "evening" || newYear?.time === "evening" ? "inherit" : data.challenger ? ergTierCrestTokens.td.cloth[1] : t.tierTitle[data.tier], fontWeight: "fontWeightBold" }}>{tierName}</Box> : null}
       {data.tier && classLabel ? (noelTime ? <br /> : " · ") : null}
       {classLabel}
     </Typography>
@@ -140,6 +134,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   const profileLabel = data.tier && onTierOpen ? "Xem rank của bạn" : "Mở hồ sơ";
   return (
     <>
+      {newYear?.Top ? <newYear.Top /> : null}
       {noelTime ? (
         <NoelSidebarAccount avatar={avatar} division={data.division} name={name} notificationSlot={notificationSlot} onProfile={openProfile} profileLabel={profileLabel} rankLine={rankLine} streak={streak} tier={crest} time={noelTime} />
       ) : (
@@ -186,9 +181,10 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
         </Box>
       ) : null}
       {noelTime === "evening" ? <NoelSidebarGround time="evening" /> : null}
+      {newYear?.Foot ? <newYear.Foot collapsed={false} /> : null}
       <Box className="noel-account" sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", display: "flex", gap: 1, mt: 1, pb: 0.25, pl: 1, pr: 0.5, pt: 1 }}>
         <ButtonBase onClick={onAccountOpen} sx={{ borderRadius: `${t.radius.control}px`, flex: 1, gap: 1, justifyContent: "flex-start", minWidth: 0, px: 0, py: 0.75 }}>
-          {season ? <NoelSettingsIcon fontSize="small" /> : null}
+          {SettingsIcon ? <SettingsIcon fontSize="small" /> : null}
           <Typography color="text.secondary" noWrap sx={t.type.small}>Tài khoản &amp; cài đặt</Typography>
         </ButtonBase>
         {signedIn ? <IconButton aria-label="Đăng xuất" onClick={onSignOut} sx={{ flexShrink: 0, height: 36, width: 36 }}><SignOutIcon /></IconButton> : null}

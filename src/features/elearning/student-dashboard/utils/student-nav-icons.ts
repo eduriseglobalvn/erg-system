@@ -19,8 +19,15 @@ import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
+import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
+import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
+
+import { usePart } from "@/components/seasonal/new-year/pack";
+import type { NewYearIconName } from "@/components/seasonal/new-year/types";
 import { useNoelPhase } from "@/themes/use-noel-phase";
-import { STUDENT_NOEL_ICONS } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
+import { NoelBellIcon, NoelGamesIcon, NoelHelpIcon, NoelSettingsIcon, NoelSignOutIcon, STUDENT_NOEL_ICONS } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 
 type Icon = ComponentType<SvgIconProps>;
@@ -43,4 +50,41 @@ const DEFAULT_ICONS: NavIcons = {
 // Items with no Noel drawing (Tin nhắn) keep their default icon.
 const NOEL_ICONS: NavIcons = { ...DEFAULT_ICONS, ...STUDENT_NOEL_ICONS };
 
-export const useStudentNavIcons = (): NavIcons => (useNoelPhase() ? NOEL_ICONS : DEFAULT_ICONS);
+// Tin nhắn has no New Year drawing either.
+const NEW_YEAR_NAMES: Partial<Record<StudentPageKey, NewYearIconName>> = {
+  announcements: "mail",
+  assignments: "homework",
+  discussion: "chat",
+  overview: "home",
+  practice: "practice",
+  ranking: "rank",
+  scores: "scores",
+  shop: "shop",
+};
+
+export function useStudentNavIcons(): NavIcons {
+  const noel = useNoelPhase() !== null;
+  const icons = usePart("chrome")?.icons;
+  if (noel) return NOEL_ICONS;
+  if (!icons) return DEFAULT_ICONS;
+  const seasonal = Object.entries(NEW_YEAR_NAMES).flatMap(([key, name]) => {
+    const icon = icons[name];
+    return icon ? [[key, { activeIcon: icon, icon }]] : [];
+  });
+  return { ...DEFAULT_ICONS, ...Object.fromEntries(seasonal) };
+}
+
+type ExtraIcons = { Bell: Icon; Games: Icon; Help: Icon; Settings?: Icon; SignOut: Icon };
+
+const DEFAULT_EXTRA: ExtraIcons = { Bell: NotificationsNoneRoundedIcon, Games: SportsEsportsOutlinedIcon, Help: HelpOutlineRoundedIcon, SignOut: LogoutRoundedIcon };
+const NOEL_EXTRA: ExtraIcons = { Bell: NoelBellIcon, Games: NoelGamesIcon, Help: NoelHelpIcon, Settings: NoelSettingsIcon, SignOut: NoelSignOutIcon };
+
+/** The bell and the menu rows that are not pages. */
+export function useStudentExtraIcons(): ExtraIcons {
+  const noel = useNoelPhase() !== null;
+  const icons = usePart("chrome")?.icons;
+  if (noel) return NOEL_EXTRA;
+  if (!icons) return DEFAULT_EXTRA;
+  const { bell, game, help, settings, signout } = icons;
+  return { Bell: bell ?? DEFAULT_EXTRA.Bell, Games: game ?? DEFAULT_EXTRA.Games, Help: help ?? DEFAULT_EXTRA.Help, Settings: settings, SignOut: signout ?? DEFAULT_EXTRA.SignOut };
+}

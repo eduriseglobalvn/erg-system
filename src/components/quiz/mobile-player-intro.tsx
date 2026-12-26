@@ -64,14 +64,15 @@ export function MobilePlayerIntro({ playerCardStyle, answeredCount = 0, question
   const blocked = startBlockedReason(quiz, welcomeMeta);
   const clockRule = rules.find((rule) => CLOCK_RULE.test(rule));
   const metaRules = rules.filter((rule) => rule !== clockRule);
+  const noel = season && !season.theme ? season : undefined;
   return (
     <Box sx={{ display: { md: "none" } }}>
       <Box
         component="section"
-        sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100vh - 2 * var(--pad, 0px))", pb: 16, ...(season ? { ...noelQuizSx.accent, ...(season.time === "evening" ? noelQuizSx.phoneNight : {}) } : {}) }}
+        sx={{ ...playerCardStyle, borderColor: "transparent", minHeight: "calc(100vh - 2 * var(--pad, 0px))", pb: 16, ...(noel ? { ...noelQuizSx.accent, ...(noel.time === "evening" ? noelQuizSx.phoneNight : {}) } : {}) }}
       >
         <Box sx={{ display: "grid", gap: 1.5, px: 2, pt: 2 }}>
-          <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, borderRadius: `var(--quiz-radius, ${tk.radius.card}px)`, display: "grid", gap: 1.5, overflow: "hidden", p: 2.5, position: "relative", ...(season ? noelQuizSx.phoneHero : {}) }}>
+          <Box sx={{ bgcolor: tk.color.surface, border: `1px solid ${tk.color.border}`, borderRadius: `var(--quiz-radius, ${tk.radius.card}px)`, display: "grid", gap: 1.5, overflow: "hidden", p: 2.5, position: "relative", ...(noel ? noelQuizSx.phoneHero : {}) }}>
             {season ? <Box sx={{ position: "relative", ...noelQuizSx.bannerBleed(2.5) }}><QuizSeasonArt part="welcome" season={season} /></Box> : null}
             <Box sx={{ alignItems: "center", display: "flex", gap: 1, position: "relative" }}>
               <Box aria-hidden sx={{ bgcolor: `var(--quiz-accent, ${tk.color.primary})`, borderRadius: `${tk.radius.card}px`, color: `var(--quiz-accent-contrast, ${tk.color.surface})`, display: "grid", flexShrink: 0, height: 48, placeItems: "center", width: 48 }}>

@@ -12,6 +12,7 @@ import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import SupportRoundedIcon from "@mui/icons-material/SupportRounded";
 
 import { ErgStatusChip, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { NewYearStaffSlot } from "@/features/seasonal/components/new-year-staff-slot";
 import { NoelScene } from "@/components/seasonal/noel-scene";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/teaching-calendar-api";
@@ -65,7 +66,7 @@ export function LmsHomeMobile({
         <Typography color="text.secondary" sx={{ mt: 0.5 }} variant="body2">{weekdayDateVi(now)}{lessonCount}</Typography>
       </Box>
 
-      {noelNow ? <NoelScene phase={noelNow} /> : null}
+      {noelNow ? <NoelScene phase={noelNow} /> : <NewYearStaffSlot portal="lms" />}
 
       {canPunch && punch.data ? <PunchCard today={punch.data} onOpen={onOpenTimekeeping} /> : null}
 
