@@ -50,7 +50,7 @@ describe("lesson report model", () => {
     const sheet = sheetRows(matrix, [{ ...rows[0]!, teacherName: "=HYPERLINK()" }]);
     expect(sheet[0]).toEqual(["Giáo viên", "Trường", "T2 09/11", "T3 10/11", "T4 11/11", "Đúng hạn"]);
     expect(sheet[1]?.[0]).toBe("'=HYPERLINK()");
-    expect(sheet[1]?.slice(2)).toEqual(["Đúng hạn (2)", "Muộn (2)", "Chưa báo (2)", "33%"]);
+    expect(sheet[1]?.slice(2)).toEqual(["Đúng hạn (2)", "Muộn (2)", "Chưa ghi sổ (2)", "33%"]);
   });
 
   it("bands the on-time rate", () => {

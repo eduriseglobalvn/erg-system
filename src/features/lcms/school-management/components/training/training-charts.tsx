@@ -144,14 +144,14 @@ export function LogCoverageDonut({ summaries }: { summaries: ClassTrainingSummar
   const coverage = summaries.length ? Math.round(summaries.reduce((sum, item) => sum + item.classLogCoverage, 0) / summaries.length) : 0;
   const data = [{ id: "done", value: coverage }, { id: "missing", value: Math.max(0, 100 - coverage) }];
   const config = {
-    done: { color: ergChartPalette.blue, label: "Đã báo giảng" },
+    done: { color: ergChartPalette.blue, label: "Đã ghi sổ" },
     missing: { color: "#EEF2F6", label: "Còn thiếu" },
   } satisfies ErgChartConfig;
 
   return (
     <Box sx={{ alignItems: "center", display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(0,1fr) 140px" }, minHeight: 225 }}>
       <Box sx={{ height: 210 }}>
-        <ErgChartContainer aria-label="Tỷ lệ hoàn thành báo giảng" config={config}>
+        <ErgChartContainer aria-label="Tỷ lệ ghi sổ đầu bài" config={config}>
           <PieChart accessibilityLayer>
             <ErgChartTooltip content={<ErgChartTooltipContent hideLabel />} />
             <Pie data={data} dataKey="value" innerRadius={58} nameKey="id" outerRadius={82} paddingAngle={2} startAngle={90} endAngle={-270}>

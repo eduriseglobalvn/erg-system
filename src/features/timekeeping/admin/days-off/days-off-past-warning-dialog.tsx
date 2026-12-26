@@ -57,7 +57,7 @@ export function DaysOffPastWarningDialog({ loading, onCancel, warning }: Props) 
               <TableRow>
                 <TableCell sx={{ ...head, px: 2 }}>Trường</TableCell>
                 <TableCell sx={{ ...head, width: 90 }}>Tiết đã dạy</TableCell>
-                <TableCell sx={{ ...head, width: 110 }}>Đã báo giảng</TableCell>
+                <TableCell sx={{ ...head, width: 110 }}>Đã ghi sổ</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -75,7 +75,7 @@ export function DaysOffPastWarningDialog({ loading, onCancel, warning }: Props) 
           <Typography component="strong" sx={{ fontSize: "0.8125rem" }} variant="subtitle2">Sau khi xác nhận</Typography>
           <Box component="ul" sx={{ color: t.color.textSecondary, display: "grid", fontSize: "0.8125rem", gap: 0.5, m: 0, pl: 2.25 }}>
             <li>{`${payload.taughtPeriods} tiết chuyển sang «Nghỉ lễ», không tính vào công tiết dạy.`}</li>
-            <li>{`${payload.reportedPeriods} báo giảng đã nộp không còn được tính công.`}</li>
+            <li>{`${payload.reportedPeriods} tiết đã ghi sổ đầu bài không còn được tính công.`}</li>
             <li>Giáo viên thỉnh giảng mất công của các tiết này.</li>
             <li>Giáo viên được báo về thay đổi.</li>
           </Box>

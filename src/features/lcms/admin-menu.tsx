@@ -116,10 +116,10 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       }),
       item({
         id: "admin-lesson-reports",
-        label: "Báo giảng",
+        label: "Sổ đầu bài",
         icon: <ArticleRoundedIcon />,
         path: "/training/lesson-reports",
-        description: "Theo dõi giáo viên đã và chưa báo giảng theo tuần.",
+        description: "Theo dõi giáo viên đã và chưa ghi sổ đầu bài theo tuần.",
         section: "Giảng dạy",
       }),
       item({

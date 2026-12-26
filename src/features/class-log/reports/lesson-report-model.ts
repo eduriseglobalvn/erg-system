@@ -6,8 +6,8 @@ import type { LessonReportMatrix, LessonReportRow } from "./lesson-report-api";
 export type ReportState = LessonReportRow["cells"][number]["state"];
 
 export const reportText = {
-  title: "Theo dõi báo giảng",
-  states: { ON_TIME: "Đúng hạn", LATE: "Muộn", MISSING: "Chưa báo", NONE: "Không có tiết" } satisfies Record<ReportState, string>,
+  title: "Theo dõi sổ đầu bài",
+  states: { ON_TIME: "Đúng hạn", LATE: "Muộn", MISSING: "Chưa ghi sổ", NONE: "Không có tiết" } satisfies Record<ReportState, string>,
   marks: { ON_TIME: "✓", LATE: "Muộn", MISSING: "Chưa", NONE: "–" } satisfies Record<ReportState, string>,
   pickHint: "Chọn một ô trong bảng để xem chi tiết.",
   loadError: "Không tải được dữ liệu. Thử lại",

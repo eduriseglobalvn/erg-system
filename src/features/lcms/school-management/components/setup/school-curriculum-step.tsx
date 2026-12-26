@@ -428,8 +428,8 @@ export function SchoolCurriculumStep() {
         confirmLabel="Gỡ môn"
         description={
           removal?.className
-            ? `Gỡ môn ${removal.subjectName} khỏi lớp ${removal.className}? Nếu môn còn lịch dạy, sổ báo giảng hoặc công tiết trong vòng 1 tháng thì chưa gỡ được.`
-            : `Gỡ môn ${removal?.subjectName} khỏi trường ${selectedSchool.name}? Môn sẽ bị gỡ khỏi ${removal?.classIds.length} lớp. Nếu môn còn lịch dạy, sổ báo giảng hoặc công tiết trong vòng 1 tháng thì chưa gỡ được.`
+            ? `Gỡ môn ${removal.subjectName} khỏi lớp ${removal.className}? Nếu môn còn lịch dạy, sổ đầu bài hoặc công tiết trong vòng 1 tháng thì chưa gỡ được.`
+            : `Gỡ môn ${removal?.subjectName} khỏi trường ${selectedSchool.name}? Môn sẽ bị gỡ khỏi ${removal?.classIds.length} lớp. Nếu môn còn lịch dạy, sổ đầu bài hoặc công tiết trong vòng 1 tháng thì chưa gỡ được.`
         }
         destructive
         loading={saveAllocations.isPending}
