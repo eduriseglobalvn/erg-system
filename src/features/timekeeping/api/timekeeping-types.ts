@@ -48,6 +48,9 @@ export type ShiftCommand = Schemas["ShiftCommand"];
 export type PolicyConfig = Schemas["PolicyConfig"];
 export type PolicyCommand = Schemas["PolicyCommand"];
 export type PolicyVersions = Schemas["PolicyVersions"];
+export type CompanySettings = Schemas["CompanySettings"];
+export type CompanyPolicy = Schemas["CompanyPolicy"];
+export type CompanySettingsCommand = Schemas["CompanySettingsCommand"];
 export type HolidayConfig = Schemas["HolidayConfig"];
 export type HolidayCommand = Schemas["HolidayCommand"];
 export type HolidayKind = NonNullable<HolidayConfig["kind"]>;
@@ -92,6 +95,10 @@ export const TIMEKEEPING_ERROR_CODES = [
   "INSUFFICIENT_LEAVE", // teacher request submit
   "EXPLANATION_LIMIT",
   "EXPLANATION_WINDOW",
+  "STALE_SETTINGS",
+  "SHIFT_REPLACED",
+  "HOLIDAY_EXISTS",
+  "HOLIDAY_AFFECTS_PAST_PERIODS",
 ] as const;
 
 export type TimekeepingErrorCode = (typeof TIMEKEEPING_ERROR_CODES)[number];
@@ -99,4 +106,10 @@ export type TimekeepingErrorCode = (typeof TIMEKEEPING_ERROR_CODES)[number];
 export function timekeepingErrorCode(error: unknown): TimekeepingErrorCode | undefined {
   const code = (error as { code?: unknown } | null)?.code;
   return TIMEKEEPING_ERROR_CODES.find((known) => known === code);
+}
+
+/** No answer from the server (offline, aborted, timed out): it may or may not have acted. */
+export function noAnswer(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status !== "number" || status === 0 || status === 408;
 }

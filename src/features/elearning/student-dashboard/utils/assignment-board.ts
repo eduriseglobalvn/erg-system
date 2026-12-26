@@ -1,6 +1,6 @@
 import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
 import { formatViNumber, scoreOutOf10 } from "@/domain/student-tier/tiers";
-import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
+import type { SeasonHomeworkProps, StudentDashboardAssignment, StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { serverNow } from "@/lib/server-clock";
 
 /** "Mở lúc 12:41 08/12/2026" while the teacher's open time is ahead (issue #132); "" once it can be started. */
@@ -202,4 +202,16 @@ export function submittedStats(items: StudentDashboardAssignment[]): SubmittedSt
     count: scored.length,
     onTime: stamped.length ? { done: stamped.filter((a) => a.onTime).length, total: stamped.length } : null,
   };
+}
+
+/** What the seasonal homework scenes count, the same for desktop and phone. */
+export function seasonHomework(from: {
+  assignmentsFailed: boolean;
+  assignmentsHasMore: boolean;
+  assignmentsLoading: boolean;
+  completedAssignments: StudentDashboardAssignment[];
+  openAssignments: StudentDashboardAssignment[];
+  profile: StudentDashboardProfile;
+}): SeasonHomeworkProps {
+  return { accountId: from.profile.id, completed: from.completedAssignments, more: from.assignmentsHasMore, name: from.profile.name, open: from.openAssignments, state: from.assignmentsLoading ? "loading" : from.assignmentsFailed ? "failed" : "ready" };
 }

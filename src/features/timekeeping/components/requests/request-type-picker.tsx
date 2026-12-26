@@ -20,7 +20,7 @@ const GROUPS: Array<{ name: string; items: Choice[] }> = [
   {
     name: "Chấm công",
     items: [
-      { type: "EXPLANATION", title: "Giải trình chấm công", description: "Quên chấm, lỗi thiết bị, ngoài vùng chấm", tone: "error" },
+      { type: "EXPLANATION", title: "Giải trình chấm công", description: "Thiếu giờ ra: quên chấm, lỗi thiết bị, ngoài vùng", tone: "error" },
       { type: "BUSINESS", title: "Công tác", description: "Tập huấn, dự giờ, coi thi — vẫn tính công", tone: "success" },
       { type: "WFH", title: "Làm việc tại nhà", description: "Làm việc từ xa trong một hoặc nhiều ngày", tone: "success" },
     ],

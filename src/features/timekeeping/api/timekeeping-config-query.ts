@@ -1,15 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { timekeepingAdminApi as api } from "./timekeeping-admin-api";
 import { timekeepingKeys } from "./timekeeping-query";
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-query-keys";
-import type { HolidayCommand, HolidayImportRow, PolicyCommand, RemoteRuleCommand, SaturdayMode, ShiftCommand, SiteCommand } from "./timekeeping-types";
+import { timekeepingErrorCode, type CompanySettings, type CompanySettingsCommand, type HolidayCommand, type HolidayImportRow, type PolicyCommand, type RemoteRuleCommand, type SaturdayMode, type ShiftCommand, type SiteCommand } from "./timekeeping-types";
 
 const configRoot = [...timekeepingKeys.root, "admin", "config"] as const;
 const keys = {
+  company: () => [...configRoot, "company"] as const,
   sites: (schoolId: string) => [...configRoot, "sites", schoolId] as const,
-  shifts: (schoolId: string) => [...configRoot, "shifts", schoolId] as const,
   policy: (schoolId: string) => [...configRoot, "policy", schoolId] as const,
   holidays: (year: number) => [...configRoot, "holidays", year] as const,
   holidayImport: (year: number) => [...configRoot, "holiday-import", year] as const,
@@ -22,10 +22,11 @@ const fresh = { staleTime: QUERY_POLICIES.sensitive.staleTime, gcTime: QUERY_POL
 
 export const useSites = (schoolId: string) =>
   useQuery({ queryKey: keys.sites(schoolId), queryFn: ({ signal }) => api.sites(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
-export const useShifts = (schoolId: string) =>
-  useQuery({ queryKey: keys.shifts(schoolId), queryFn: ({ signal }) => api.shifts(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
 export const usePolicy = (schoolId: string) =>
   useQuery({ queryKey: keys.policy(schoolId), queryFn: ({ signal }) => api.policy(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
+/** Company policy and shifts; 403 for a manager of single schools. */
+export const useCompanySettings = () =>
+  useQuery({ queryKey: keys.company(), queryFn: ({ signal }) => api.companySettings(signal), retry: false, ...fresh });
 export const useHolidays = (year: number) =>
   useQuery({ queryKey: keys.holidays(year), queryFn: ({ signal }) => api.holidays(year, signal), ...fresh });
 export const useSaturdayModes = (month: string) =>
@@ -37,17 +38,42 @@ export const useRemoteRules = (schoolId: string) =>
   useQuery({ queryKey: keys.remote(schoolId), queryFn: ({ signal }) => api.remoteRules(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
 
 /** Errors (400 range, 409 overlap / locked month) are shown by the caller next to the form, so the global toast is silenced. */
-function useConfigMutation<TVars, TResult>(mutationFn: (vars: TVars) => Promise<TResult>) {
+function useConfigMutation<TVars, TResult>(mutationFn: (vars: TVars) => Promise<TResult>, handlers: { onSuccess?: (result: TResult) => unknown; onError?: (error: unknown) => unknown } = {}) {
   const queryClient = useQueryClient();
-  return useMutation({ meta: { silent: true }, mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: configRoot }) });
+  const reload = () => queryClient.invalidateQueries({ queryKey: configRoot });
+  return useMutation({ meta: { silent: true }, mutationFn, onSuccess: handlers.onSuccess ?? reload, onError: handlers.onError });
 }
+
+/** The shift id was replaced by an edit elsewhere: the list on screen is out of date. */
+export const isShiftReplaced = (error: unknown) => timekeepingErrorCode(error) === "SHIFT_REPLACED";
 
 type WithId<T> = { id?: string; body: T };
 
 export const useSaveSite = () => useConfigMutation(({ id, body }: WithId<SiteCommand>) => api.saveSite(id, body));
 export const useDeleteSite = () => useConfigMutation((id: string) => api.deleteSite(id));
-export const useSaveShift = () => useConfigMutation(({ id, body }: WithId<ShiftCommand>) => api.saveShift(id, body));
-export const useDeleteShift = () => useConfigMutation((id: string) => api.deleteShift(id));
+/** Screens computed from shifts and policy: they would show the old numbers until their cache goes stale. */
+const refreshWorkViews = (client: QueryClient) =>
+  Promise.all([timekeepingKeys.today, timekeepingKeys.months, timekeepingKeys.adminTimesheets].map((queryKey) => client.invalidateQueries({ queryKey })));
+
+export function useSaveShift() {
+  const client = useQueryClient();
+  const save = ({ id, body }: WithId<ShiftCommand>) => api.saveShift(id, body);
+  const reload = () => client.invalidateQueries({ queryKey: configRoot });
+  return useConfigMutation(save, {
+    onSuccess: () => Promise.all([reload(), refreshWorkViews(client)]),
+    onError: (error) => (isShiftReplaced(error) ? reload() : undefined),
+  });
+}
+/** The answer is the whole settings: it goes straight to the cache, so a failing follow-up read cannot bring the old numbers back. */
+export function useSaveCompanySettings() {
+  const client = useQueryClient();
+  return useConfigMutation((body: CompanySettingsCommand) => api.saveCompanySettings(body), { onSuccess: async (saved: CompanySettings) => {
+    // A read started before the save would land after it with the old numbers and version.
+    await client.cancelQueries({ queryKey: keys.company() });
+    client.setQueryData(keys.company(), saved);
+    return refreshWorkViews(client);
+  } });
+}
 export const useSavePolicy = () => useConfigMutation(({ schoolId, body }: { schoolId: string; body: PolicyCommand }) => api.savePolicy(schoolId, body));
 
 /** A day off changes the teaching periods and the timesheet, so those lists are refetched too. */

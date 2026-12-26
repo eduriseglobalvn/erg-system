@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 
 import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
+import { NewYearStaffSlot } from "@/features/seasonal/components/new-year-staff-slot";
 import { NoelScene } from "@/components/seasonal/noel-scene";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
@@ -131,7 +132,7 @@ export function LmsHomeDashboard({
       description={scope}
       title={classLabel ? `Hôm nay của lớp ${classLabel}` : "Hôm nay"}
     >
-      {noelNow ? <NoelScene phase={noelNow} /> : null}
+      {noelNow ? <NoelScene phase={noelNow} /> : <NewYearStaffSlot portal="lms" />}
       <TodayLessonsPanel noSchool={!selectedSchoolName} onOpenSchedule={onOpenSchedule} />
 
       {noelNow ? <NoelKpiStrip items={metricItems} /> : <ErgMetricStrip items={metricItems} />}

@@ -28,7 +28,6 @@ const FILTERS = [
   { value: "REJECTED", label: "Từ chối" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
-const MONTHLY_LIMIT = 3;
 
 function Summary({ title, value, caption }: { title: string; value: string | null; caption: string }) {
   return (
@@ -69,7 +68,7 @@ export function MyRequestsPage() {
           // BUG-A-020: a 4xx (e.g. no school with timekeeping) says why instead of a bare dash.
           caption={explanation.isError ? requestErrorText(explanation.error) : `Còn trong T${today.slice(5, 7)}`}
           title="Giải trình"
-          value={remaining !== undefined ? `${remaining} / ${MONTHLY_LIMIT} lượt` : explanation.isError ? "—" : null}
+          value={remaining !== undefined ? `${remaining} lượt` : explanation.isError ? "—" : null}
         />
       </PunchCard>
       <ChipChoice hideLabel label="Lọc đơn theo trạng thái" onChange={setFilter} options={FILTERS} value={filter} />

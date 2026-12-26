@@ -1,67 +1,62 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import Box from "@mui/material/Box";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
+import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
-import { usePolicy, useSites } from "../../api/timekeeping-config-query";
-import { useTimekeepingSchools } from "../../api/timekeeping-admin-query";
-import { SchoolFilter } from "../school-filter";
-import { useAdminSearch } from "../use-admin-search";
-import { SettingsForm } from "./settings-form";
+import { adminPath } from "@/platform/workspaces/workspace-paths";
+import { CompanySettingsGate } from "./company-settings-gate";
+import { PerSchool, type SchoolView } from "./per-school-settings";
+import { PolicyPanel } from "./policy-panel";
+import { ShiftsPanel } from "./shifts-panel";
 
-const NEW_SITE = "new";
+const COMPANY = "Áp dụng chung toàn công ty · thay đổi áp dụng ngay từ hôm nay";
+const SCHOOL = "Áp dụng theo cơ sở · thay đổi áp dụng ngay từ hôm nay";
+const TABS = [
+  { id: "sites", label: "Địa điểm & làm từ xa", description: SCHOOL },
+  { id: "shifts", label: "Ca làm việc", description: COMPANY },
+  { id: "policy", label: "Chính sách công", description: COMPANY },
+  { id: "chains", label: "Loại đơn & quy trình duyệt", description: SCHOOL },
+  { id: "days", label: "Ngày nghỉ & thứ 7", description: "Áp dụng toàn hệ thống" },
+] as const;
 
-function Frame({ children, filter }: { children: ReactNode; filter?: ReactNode }) {
+/** A04: shifts and policy are one rule for the company; sites, remote work and approval chains stay per school. */
+export function TimekeepingSettingsPage() {
+  const [index, setIndex] = useState(0);
+  const tab = TABS[index];
+  const view: SchoolView | null = tab.id === "sites" || tab.id === "chains" ? tab.id : null;
+  // The last school tab stays mounted (hidden) so its unsaved values survive a look at another tab.
+  const [schoolView, setSchoolView] = useState<SchoolView>("sites");
+  if (view && view !== schoolView) setSchoolView(view);
+
   return (
     <Box sx={{ display: "grid", gap: 2, px: { xs: 2, sm: 3 }, py: 2 }}>
-      <ErgPageHeader description="Áp dụng theo cơ sở · thay đổi có hiệu lực từ kỳ công tiếp theo" title="Cấu hình chấm công" />
-      {filter}
-      {children}
+      <ErgPageHeader description={tab.description} title="Cấu hình chấm công" />
+      <Tabs allowScrollButtonsMobile aria-label="Cấu hình chấm công" onChange={(_, next: number) => setIndex(next)} value={index} variant="scrollable">
+        {TABS.map((item, i) => <Tab id={`tk-settings-tab-${i}`} key={item.id} label={item.label} />)}
+      </Tabs>
+      <Box aria-labelledby={`tk-settings-tab-${index}`} role="tabpanel" sx={{ maxWidth: 960, minWidth: 0 }}>
+        <Box hidden={!view}><PerSchool view={schoolView} /></Box>
+        {tab.id === "shifts" ? <CompanySettingsGate>{(settings) => <ShiftsPanel shifts={settings.shifts ?? []} />}</CompanySettingsGate> : null}
+        <Box hidden={tab.id !== "policy"}>
+          <CompanySettingsGate>{(settings) => <PolicyPanel settings={settings} />}</CompanySettingsGate>
+        </Box>
+        {tab.id === "days" ? <DaysOffLink /> : null}
+      </Box>
     </Box>
   );
 }
 
-type SchoolSettingsProps = { schoolId: string; filter: ReactNode };
-
-/** Loads one school's sites and policy. Remounted per school so the edited site and unsaved values never leak across schools. */
-function SchoolSettings({ filter, schoolId }: SchoolSettingsProps) {
-  const policy = usePolicy(schoolId);
-  const sites = useSites(schoolId);
-  const [picked, setPicked] = useState<string | null>(null);
-  const retry = <ErgButton onClick={() => { void policy.refetch(); void sites.refetch(); }} variant="outlined">Tải lại</ErgButton>;
-
-  if (policy.isError || sites.isError) {
-    return <Frame filter={filter}><ErgErrorState action={retry} description="Không tải được cấu hình chấm công của cơ sở này." title="Có lỗi xảy ra" /></Frame>;
-  }
-  if (!policy.data || !sites.data) return <Frame filter={filter}><ErgSkeleton height={320} /></Frame>;
-
-  const items = sites.data.filter((site) => site.active !== false);
-  const selectedId = picked === NEW_SITE ? undefined : (items.find((site) => site.id === picked) ?? items[0])?.id;
+/** Days off and Saturday modes moved to their own screen under the teaching calendar; this tab is only the shortcut. */
+function DaysOffLink() {
+  const navigate = useNavigate();
   return (
-    <SettingsForm
-      onSelect={(id) => setPicked(id ?? NEW_SITE)}
-      schoolFilter={filter}
-      schoolId={schoolId}
-      selectedId={selectedId}
-      sites={items}
-      versions={policy.data}
-    />
+    <Box sx={{ display: "grid", gap: 1.5, justifyItems: "start" }}>
+      <Typography color="text.secondary" variant="body2">Ngày nghỉ lễ, nghỉ công ty và chế độ làm việc các ngày thứ 7 áp cho toàn hệ thống, nên được quản lý ở một màn riêng.</Typography>
+      <ErgButton onClick={() => void navigate({ href: adminPath("/calendar/days-off") })} variant="outlined">Ngày nghỉ & thứ 7</ErgButton>
+    </Box>
   );
-}
-
-/** A04: configuration of one school (`?schoolId=`): sites and punch methods, shifts, policy, approval chains, holidays. */
-export function TimekeepingSettingsPage() {
-  const { search, update } = useAdminSearch("/employees/timekeeping-settings");
-  const schools = useTimekeepingSchools();
-  const schoolId = search.schoolId ?? schools.data?.[0]?.id ?? "";
-
-  if (schools.isError) {
-    return <Frame><ErgErrorState action={<ErgButton onClick={() => void schools.refetch()} variant="outlined">Tải lại</ErgButton>} description="Không tải được danh sách cơ sở." title="Có lỗi xảy ra" /></Frame>;
-  }
-  if (schools.isPending) return <Frame><ErgSkeleton height={320} /></Frame>;
-  if (!schoolId) return <Frame><ErgEmptyState description="Tạo cơ sở trước khi cấu hình chấm công." title="Chưa có cơ sở" /></Frame>;
-
-  const filter = <SchoolFilter onChange={(next) => update({ schoolId: next })} schools={schools.data ?? []} value={schoolId} />;
-  return <SchoolSettings filter={filter} key={schoolId} schoolId={schoolId} />;
 }

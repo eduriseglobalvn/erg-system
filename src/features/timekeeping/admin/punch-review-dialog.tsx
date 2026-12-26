@@ -11,7 +11,7 @@ import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { usePunchReview } from "../api/timekeeping-admin-query";
 import type { ActionItem, RecentPunch } from "../api/timekeeping-types";
 import { requestErrorText } from "../components/requests/request-model";
-import { PUNCH_STATUS, verifyText } from "./punch-status";
+import { PUNCH_STATUS, punchMethod, verifyText } from "./punch-status";
 
 type PunchReviewDialogProps = {
   /** The "Cần xử lý ngay" item (kind PUNCH_REVIEW): `targetId` is the punch id, `label` the verdict reason the server recorded. */
@@ -63,10 +63,10 @@ export function PunchReviewDialog({ item, onClose, punch }: PunchReviewDialogPro
         <Line label="Nhân sự" value={punch?.userName ?? item.userName ?? "—"} />
         {punch?.time ? <Line label="Giờ chấm" value={`${formatDateTimeVi(punch.time)} · ${punch.direction === "OUT" ? "Ra" : "Vào"}`} /> : null}
         {punch?.siteName ? <Line label="Địa điểm" value={punch.siteName} /> : null}
-        {punch ? <Line label="Xác thực" value={verifyText(punch)} /> : null}
+        {punch ? <Line label="Cách chấm" value={verifyText(punch)} /> : null}
         {status ? <Line label="Trạng thái" value={status} /> : null}
         <Line label="Lý do hệ thống ghi nhận" value={item.label ?? "Lượt chấm cần duyệt"} />
-        {punch && !punch.hasPhoto ? <Typography color="text.secondary" variant="caption">Không có ảnh chấm công (đã xoá theo hạn lưu hoặc không chụp).</Typography> : null}
+        {punch && !punch.hasPhoto && punchMethod(punch) !== "WEB" ? <Typography color="text.secondary" variant="caption">Không có ảnh chấm công (đã xoá theo hạn lưu hoặc không chụp).</Typography> : null}
         <ErgTextField
           error={Boolean(commentError)}
           helperText={commentError || "Bắt buộc khi từ chối."}

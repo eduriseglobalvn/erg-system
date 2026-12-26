@@ -4638,6 +4638,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/timekeeping/admin/company-settings": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["companySettings"];
+        readonly put: operations["saveCompanySettings"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/timekeeping/admin/holidays": {
         readonly parameters: {
             readonly query?: never;
@@ -6654,6 +6670,17 @@ export interface components {
         };
         readonly ApiResponseCommandResult: {
             readonly data?: components["schemas"]["CommandResult"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseCompanySettings: {
+            readonly data?: components["schemas"]["CompanySettings"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -10013,6 +10040,64 @@ export interface components {
             /** Format: int64 */
             readonly version?: number;
         };
+        readonly CompanyPolicy: {
+            /** Format: int32 */
+            readonly annualLeaveDays?: number;
+            /** Format: date */
+            readonly effectiveFrom?: string;
+            /** Format: int32 */
+            readonly explanationsPerMonth?: number;
+            /** Format: int32 */
+            readonly explanationWindowDays?: number;
+            /** Format: int32 */
+            readonly inOpensBeforeMin?: number;
+            /** Format: int32 */
+            readonly inRemindAfterStartMin?: number;
+            /** Format: int32 */
+            readonly lateBlockMin?: number;
+            /** Format: int32 */
+            readonly lateToleranceMin?: number;
+            /** Format: int32 */
+            readonly lockDayOfMonth?: number;
+            /** Format: int32 */
+            readonly outClosesAtMin?: number;
+            /** Format: int32 */
+            readonly outRemindAfterEndMin?: number;
+            /** Format: int32 */
+            readonly seniorityStepYears?: number;
+            /** Format: date-time */
+            readonly updatedAt?: string;
+        };
+        readonly CompanySettings: {
+            readonly policy?: components["schemas"]["CompanyPolicy"];
+            readonly shifts?: readonly components["schemas"]["ShiftConfig"][];
+        };
+        readonly CompanySettingsCommand: {
+            /** Format: int32 */
+            readonly annualLeaveDays?: number;
+            /** Format: date-time */
+            readonly expectedUpdatedAt?: string;
+            /** Format: int32 */
+            readonly explanationsPerMonth?: number;
+            /** Format: int32 */
+            readonly explanationWindowDays?: number;
+            /** Format: int32 */
+            readonly inOpensBeforeMin?: number;
+            /** Format: int32 */
+            readonly inRemindAfterStartMin?: number;
+            /** Format: int32 */
+            readonly lateBlockMin?: number;
+            /** Format: int32 */
+            readonly lateToleranceMin?: number;
+            /** Format: int32 */
+            readonly lockDayOfMonth?: number;
+            /** Format: int32 */
+            readonly outClosesAtMin?: number;
+            /** Format: int32 */
+            readonly outRemindAfterEndMin?: number;
+            /** Format: int32 */
+            readonly seniorityStepYears?: number;
+        };
         readonly CompetencyResponse: {
             readonly code?: string;
             /** Format: date-time */
@@ -12641,6 +12726,9 @@ export interface components {
             readonly date?: string;
             /** @enum {string} */
             readonly mode?: "OFFICE" | "WFH" | "PAID_OFF" | "UNPAID_OFF";
+            readonly shiftEnd?: string;
+            readonly shiftStart?: string;
+            readonly working?: boolean;
         };
         readonly SaveAnswerRequest: {
             readonly answer?: unknown;
@@ -13434,6 +13522,7 @@ export interface components {
             readonly stage?: "COLLECT" | "REVIEW" | "LOCKED";
             /** Format: int32 */
             readonly standardDays?: number;
+            readonly standardUnits?: number;
             /** Format: int64 */
             readonly total?: number;
         };
@@ -13493,6 +13582,7 @@ export interface components {
             readonly stage?: "COLLECT" | "REVIEW" | "LOCKED";
             /** Format: int32 */
             readonly standardDays?: number;
+            readonly standardUnits?: number;
         };
         readonly TimesheetSchoolPart: {
             /** Format: int32 */
@@ -13538,14 +13628,21 @@ export interface components {
         };
         readonly TodayView: {
             readonly allowOutside?: boolean;
+            readonly blockCode?: string;
+            readonly blockReason?: string;
             /** Format: date */
             readonly date?: string;
             readonly expectedOut?: string;
             readonly faceConsented?: boolean;
             readonly in?: components["schemas"]["PunchView"];
+            readonly inOpensAt?: string;
+            readonly locationRequired?: boolean;
             /** Format: int32 */
             readonly maxAccuracyM?: number;
+            /** @enum {string} */
+            readonly nextDirection?: "IN" | "OUT";
             readonly out?: components["schemas"]["PunchView"];
+            readonly outClosesAt?: string;
             readonly periodLocked?: boolean;
             readonly periods?: readonly components["schemas"]["PeriodView"][];
             readonly remote?: boolean;
@@ -22119,6 +22216,50 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseSessionScopeResponse"];
+                };
+            };
+        };
+    };
+    readonly companySettings: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCompanySettings"];
+                };
+            };
+        };
+    };
+    readonly saveCompanySettings: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CompanySettingsCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCompanySettings"];
                 };
             };
         };

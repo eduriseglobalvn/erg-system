@@ -2,8 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { RouterProvider } from "@tanstack/react-router";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-// Update banner is not needed for first paint.
-const GlobalPwaBanner = lazy(() => import("@/components/pwa/global-pwa-banner").then((m) => ({ default: m.GlobalPwaBanner })));
+// The update banner (and in season the fireworks) are not needed for first paint.
+const AfterPaint = lazy(() => import("@/app/after-paint"));
 
 import { NoelHandoverHost } from "@/components/seasonal/noel-handover-store";
 import { PortalNotificationsSourceContext } from "@/components/portal/use-portal-notifications";
@@ -80,7 +80,7 @@ export default function App() {
             <AppRouterProvider router={router} />
           </AppErrorBoundary>
         </PortalNotificationsSourceContext.Provider>
-        <Suspense fallback={null}><GlobalPwaBanner /></Suspense>
+        <Suspense fallback={null}><AfterPaint /></Suspense>
         <NoelHandoverHost />
       </I18nProvider>
       {showQueryDevtools ? <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" /> : null}

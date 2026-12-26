@@ -2,7 +2,9 @@ import { toast } from "sonner";
 
 import { timekeepingAdminApi } from "../api/timekeeping-admin-api";
 import type { RecentPunch, Timesheet, TimesheetAll } from "../api/timekeeping-types";
-import { PUNCH_STATUS, punchTimeText, verifyText } from "./punch-status";
+import { unitsVi } from "../components/my-timesheet/timesheet-summary";
+import { punchPlace, PUNCH_STATUS, punchTimeText, verifyText } from "./punch-status";
+import type { SchoolOption } from "./school-filter";
 
 type Cell = string | number;
 
@@ -10,6 +12,12 @@ type Cell = string | number;
 const safeText = (value: string | undefined): string => {
   const text = value ?? "";
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
+};
+
+/** "Công (chuẩn 22,5 công)"; just "Công" when unknown or when the schools differ. The column count stays the same. */
+export const workHeader = (...standards: Array<number | undefined>) => {
+  const [first] = standards;
+  return first !== undefined && standards.every((units) => units === first) ? `Công (chuẩn ${unitsVi(first)} công)` : "Công";
 };
 
 const daysIn = (period: string) => {
@@ -20,7 +28,7 @@ const daysIn = (period: string) => {
 /** Header + one row per person: name, team, a code per day ("" = day off), then the totals (numbers stay numbers). */
 export function timesheetToRows(t: Timesheet): Cell[][] {
   const length = daysIn(t.period ?? "");
-  const header: Cell[] = ["Nhân sự", "Tổ", ...Array.from({ length }, (_, i) => i + 1), "Công", "Muộn", "Phép", "KP/KC", "Tiết dạy", "Phút trừ"];
+  const header: Cell[] = ["Nhân sự", "Tổ", ...Array.from({ length }, (_, i) => i + 1), workHeader(t.standardUnits), "Muộn", "Phép", "KP/KC", "Tiết dạy", "Phút trừ"];
   const rows = (t.rows ?? []).map((row): Cell[] => {
     const codes = new Map((row.days ?? []).map((day) => [day.d, day.code ?? ""]));
     return [
@@ -41,7 +49,7 @@ export function timesheetToRows(t: Timesheet): Cell[][] {
 /** Merged sheet: a «Tổng» row per person, then one row per school for people of several schools. */
 export function timesheetAllToRows(sheet: TimesheetAll): Cell[][] {
   const schoolName = new Map((sheet.schools ?? []).map((school) => [school.schoolId, school.name ?? ""]));
-  const header: Cell[] = ["Nhân sự", "Mã NV", "Tổ", "Cơ sở", "Công", "Muộn", "Phép", "KP/KC", "Tiết dạy", "Trợ giảng", "Phút trừ"];
+  const header: Cell[] = ["Nhân sự", "Mã NV", "Tổ", "Cơ sở", workHeader(...(sheet.schools ?? []).map((school) => school.standardUnits)), "Muộn", "Phép", "KP/KC", "Tiết dạy", "Trợ giảng", "Phút trừ"];
   const numbers = (row: NonNullable<TimesheetAll["rows"]>[number] | NonNullable<NonNullable<TimesheetAll["rows"]>[number]["schools"]>[number]): Cell[] =>
     [row.work ?? 0, row.late ?? 0, row.leave ?? 0, row.kpKc ?? 0, row.periods ?? 0, row.assistantPeriods ?? 0, row.deductMinutes ?? 0];
   const rows = (sheet.rows ?? []).flatMap((row): Cell[][] => {
@@ -54,10 +62,10 @@ export function timesheetAllToRows(sheet: TimesheetAll): Cell[][] {
   return [header, ...rows];
 }
 
-export function todayPunchRows(punches: readonly RecentPunch[]): Cell[][] {
+export function todayPunchRows(punches: readonly RecentPunch[], schools: readonly SchoolOption[] = []): Cell[][] {
   return [
-    ["Nhân sự", "Cơ sở", "Giờ", "Xác thực", "Trạng thái"],
-    ...punches.map((p): Cell[] => [safeText(p.userName), safeText(p.siteName), punchTimeText(p), verifyText(p), PUNCH_STATUS[p.status ?? "VALID"].label]),
+    ["Nhân sự", "Cơ sở", "Giờ", "Cách chấm", "Trạng thái"],
+    ...punches.map((p): Cell[] => [safeText(p.userName), safeText(punchPlace(p, schools)), punchTimeText(p), verifyText(p), PUNCH_STATUS[p.status ?? "VALID"].label]),
   ];
 }
 
@@ -101,5 +109,5 @@ export async function exportTimesheetAll(period: string) {
   }
 }
 
-export const exportTodayPunches = (punches: readonly RecentPunch[], date: string) =>
-  save(todayPunchRows(punches), "Chấm công", `cham-cong-${date}.xlsx`);
+export const exportTodayPunches = (punches: readonly RecentPunch[], date: string, schools: readonly SchoolOption[]) =>
+  save(todayPunchRows(punches, schools), "Chấm công", `cham-cong-${date}.xlsx`);
