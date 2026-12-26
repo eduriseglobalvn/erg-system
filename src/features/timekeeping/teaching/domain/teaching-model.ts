@@ -1,4 +1,4 @@
-import type { MyTeachingMonth, TeachingRow } from "../../api/timekeeping-teaching-api";
+import type { MyTeachingMonth, TeachingPeriodRow, TeachingRow } from "../../api/timekeeping-teaching-api";
 import { requestErrorText } from "../../components/requests/request-model";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -41,8 +41,28 @@ export function mondayOf(date: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+const WEEKDAY = ["", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "CN"];
+/** ISO weekday 1..7 as the board writes it: Hai ... Bảy, CN. */
+export const weekdayVi = (weekday: number | undefined) => WEEKDAY[weekday ?? 0] ?? "";
+
 /** "Thứ 5" style heading used by the missing-report card. */
 export const weekdayLong = (weekday: number) => (weekday === 7 ? "Chủ nhật" : `Thứ ${weekday + 1}`);
+
+export type DayCell = { row: TeachingPeriodRow; daySpan: number };
+
+/** Total-sheet rows with the Tháng/Ngày/Thứ merge: `daySpan` on the first row of a day, 0 on the rest (same date, consecutive). */
+export function groupByDay(rows: readonly TeachingPeriodRow[]): DayCell[] {
+  const cells: DayCell[] = rows.map((row) => ({ row, daySpan: 0 }));
+  let head = -1;
+  cells.forEach((cell, i) => {
+    if (head >= 0 && cells[head].row.date === cell.row.date) cells[head].daySpan += 1;
+    else {
+      head = i;
+      cell.daySpan = 1;
+    }
+  });
+  return cells;
+}
 
 export type RowGroup = { key: string; title: string; rows: TeachingRow[] };
 
@@ -134,3 +154,31 @@ export const weekNotStarted = (week: { from?: string }, today: string) => (week.
 
 /** "09:30:00" -> "9h30", as the sample sheet writes lesson times. */
 export const hmVi = (time: string | undefined) => (time ? hhmm(time).replace(/^0/, "").replace(":", "h") : "");
+
+/** Month sheet: `span` on the first row of each run of the same school (the «Trường liên kết» cell is merged), 0 on the rest. */
+export function schoolSpans(rows: readonly { schoolName?: string }[]): number[] {
+  const spans = rows.map(() => 0);
+  let head = -1;
+  rows.forEach((row, i) => {
+    if (head >= 0 && rows[head].schoolName === row.schoolName) spans[head] += 1;
+    else {
+      head = i;
+      spans[i] = 1;
+    }
+  });
+  return spans;
+}
+
+/** Total sheet: the board shades alternate DAYS (not rows). `true` for every row of an even-numbered day. */
+export function dayShading(cells: readonly { daySpan: number }[]): boolean[] {
+  let day = 0;
+  return cells.map((cell) => {
+    if (cell.daySpan > 0) day += 1;
+    return day % 2 === 0;
+  });
+}
+
+/** «N buổi dạy · M tiết»: only when every period is on the page, otherwise the number of days would be wrong. */
+export function totalSummary(rows: readonly { date?: string }[], total: number): string {
+  return rows.length === total ? `${new Set(rows.map((r) => r.date)).size} buổi dạy · ${total} tiết` : `${total} tiết`;
+}

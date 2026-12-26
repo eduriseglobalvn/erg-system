@@ -13,6 +13,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TeachingMonthSheet, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { confirmationText, teachingTitle } from "../domain/teaching-copy";
 import { monthRange, schoolSpans, weekLabelVi, weekNotStarted } from "../domain/teaching-model";
+import { classList } from "../domain/total-columns";
 import { gridTd, gridTh } from "./teaching-sheet-styles";
 
 const center = { textAlign: "center" } as const;
@@ -30,7 +31,7 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
   const weekSum = (i: number) => rows.reduce((sum, r) => sum + (r.weekTotals?.[i] ?? 0), 0);
   const fixed = (label: string, width: number) => <TableCell key={label} rowSpan={2} sx={{ ...gridTh, width }}>{label}</TableCell>;
   return (
-    <Box sx={{ px: 3, py: 2.5 }}>
+    <Box data-teaching-print sx={{ px: 3, py: 2.5 }}>
       <Box sx={{ ...t.type.label, color: t.color.textSecondary, lineHeight: 1.5 }}>CTY TNHH EDURISE GLOBAL<br />TRUNG TÂM TIN HỌC ERG</Box>
       <Box sx={{ mb: 2, mt: 1.5, textAlign: "center" }}>
         <Box component="h2" sx={{ fontSize: "1rem", fontWeight: "fontWeightBold", m: 0 }}>{teachingTitle("month", role)}</Box>
@@ -40,8 +41,8 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
         <Box component="strong" sx={{ fontWeight: t.type.label.fontWeight }}>Quyền Trưởng phòng ĐT</Box>
         <Box component="span" sx={{ color: t.color.textSecondary, ml: "auto" }}>{weeks.length} tuần</Box>
       </Box>
-      <TableContainer>
-        <Table aria-label="Bảng thống kê số tiết" sx={{ fontVariantNumeric: "tabular-nums", minWidth: 960 }}>
+      <TableContainer sx={{ "@media print": { overflow: "visible" } }}>
+        <Table aria-label="Bảng thống kê số tiết" sx={{ fontVariantNumeric: "tabular-nums", minWidth: 960, "@media print": { minWidth: 0, "& th, & td": { typography: "caption", px: 0.25 } } }}>
           <TableHead>
             <TableRow>
               {fixed("Stt", 40)}
@@ -69,7 +70,7 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
                     <Link color="inherit" component="button" disabled={!row.teacherId} onClick={() => row.teacherId && onOpenTeacher(row.teacherId)} sx={{ font: "inherit", fontWeight: "fontWeightMedium", textAlign: "left", textDecoration: "none" }} title="Xem từng tiết trong bảng Total" type="button">{row.teacherName}</Link>
                   </TableCell>
                   <TableCell sx={gridTd}>{row.subjectName}</TableCell>
-                  <TableCell sx={{ ...gridTd, whiteSpace: "normal" }}>{row.classNames}</TableCell>
+                  <TableCell sx={{ ...gridTd, whiteSpace: "normal" }}>{classList(row.classNames)}</TableCell>
                   {weeks.map((week, w) => {
                     const value = row.weekTotals?.[w] ?? 0;
                     if (!value && weekNotStarted(week, today)) return <TableCell key={week.index} sx={{ ...gridTd, bgcolor: t.color.surfaceMuted }} />;
@@ -92,7 +93,8 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
           </TableBody>
         </Table>
       </TableContainer>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3 }}>
+      {/* A signature alone on a page signs nothing: it takes the last row with it. */}
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3, breakInside: "avoid", breakBefore: "avoid", "@media print": { mt: 1 } }}>
         <Box sx={{ ...t.type.small, textAlign: "center", width: 240 }}>
           <Box sx={{ fontWeight: "fontWeightBold" }}>Giáo viên</Box>
           <Box sx={{ color: "text.secondary", fontStyle: "italic" }}>(Ký tên)</Box>

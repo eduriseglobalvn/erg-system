@@ -19,6 +19,7 @@ import { exportTeachingExcel } from "../domain/teaching-excel";
 import { monthRange, teachingTabPatch, yearMonths, yearRange } from "../domain/teaching-model";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
 import { MonthSheet } from "./month-sheet";
+import { TeachingPrintStyles } from "./teaching-print-styles";
 import { PeriodSelects, RoleSwitch, TeachingToolbar } from "./teaching-toolbar";
 import { TotalSheet } from "./total-sheet";
 import { useTeachingSearch } from "./use-teaching-search";
@@ -78,6 +79,7 @@ export function TeachingHoursPage() {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, px: { xs: 2, md: 1 }, py: 1 }}>
+      <TeachingPrintStyles />
       <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, minWidth: 240 }}>
           <Box component="nav" aria-label="Breadcrumb" sx={{ ...t.type.note, color: "text.secondary", ...noPrint }}>Chấm công / Công tiết dạy</Box>

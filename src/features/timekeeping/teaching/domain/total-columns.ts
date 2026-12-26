@@ -1,4 +1,4 @@
-import type { TeachingPeriodPage, TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
+import type { TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
 import { hmVi } from "./teaching-model";
 
 export type ColumnKey = "year" | "month" | "day" | "weekday" | "period" | "school" | "from" | "to" | "class" | "level" | "subject" | "content" | "teacher";
@@ -36,9 +36,6 @@ export const TOTAL_COLUMNS: readonly TotalColumn[] = [
   column("teacher", "Giáo viên", 223, 22.3, (r) => r.teacherName ?? "", "left"),
 ];
 
-const BY_KEY = Object.fromEntries(TOTAL_COLUMNS.map((c) => [c.key, c])) as Record<ColumnKey, TotalColumn>;
-const textOf = (row: TeachingPeriodRow, key: ColumnKey) => String(BY_KEY[key].value(row));
-
 const collator = new Intl.Collator("vi", { numeric: true });
 
 /** «10A4; 10A6; 10A10», as the sample: the backend sends the classes in text order. */
@@ -54,37 +51,3 @@ export const sortPeriods = (rows: readonly TeachingPeriodRow[]): TeachingPeriodR
     }
     return 0;
   });
-
-/** Unticked values per column. Storing what is OFF keeps values that show up later (new data) visible. */
-export type ColumnFilters = Partial<Record<ColumnKey, ReadonlySet<string>>>;
-
-export const distinctValues = (rows: readonly TeachingPeriodRow[], key: ColumnKey): string[] =>
-  [...new Set(rows.map((r) => textOf(r, key)))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
-
-export function filterByColumns(rows: readonly TeachingPeriodRow[], filters: ColumnFilters): readonly TeachingPeriodRow[] {
-  const active = Object.entries(filters).filter(([, off]) => off.size > 0) as [ColumnKey, ReadonlySet<string>][];
-  return active.length ? rows.filter((row) => active.every(([key, off]) => !off.has(textOf(row, key)))) : rows;
-}
-
-export type PeriodScope = { from: string; to: string; teacherId?: string; q?: string };
-
-/** The toolbar filters the export endpoint does not take (it takes year and school). `q` matches what the list endpoint matches. */
-export function scopePeriods(rows: readonly TeachingPeriodRow[], { from, to, teacherId, q }: PeriodScope): TeachingPeriodRow[] {
-  const needle = q?.trim().toLocaleLowerCase("vi");
-  return rows.filter((row) => {
-    const date = row.date ?? "";
-    if (date < from || date > to) return false;
-    if (teacherId && row.teacherId !== teacherId) return false;
-    return !needle || [row.className, row.subjectName, row.schoolName, row.teacherName, row.lessonContent].some((v) => v?.toLocaleLowerCase("vi").includes(needle));
-  });
-}
-
-/** Every row of a paged list, for filtering on the client. */
-export async function allPages(fetchPage: (page: number) => Promise<TeachingPeriodPage>): Promise<TeachingPeriodRow[]> {
-  const rows: TeachingPeriodRow[] = [];
-  for (let page = 0; ; page += 1) {
-    const data = await fetchPage(page);
-    rows.push(...(data.rows ?? []));
-    if (!data.rows?.length || rows.length >= (data.total ?? 0)) return rows;
-  }
-}
