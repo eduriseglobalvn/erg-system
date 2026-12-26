@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closeStatusText, confirmationText, myBanner } from "./teaching-copy";
+import { closeStatusText, confirmationText, myBanner, teachingTitle } from "./teaching-copy";
 
 describe("teaching-copy", () => {
   it("words the waiting banner shorter on the phone", () => {
@@ -26,5 +26,10 @@ describe("teaching-copy", () => {
     expect(confirmationText("CONFIRMED", "2026-11-16T03:00:00Z")).toEqual({ label: "Đã xác nhận 16/11", tone: "success" });
     expect(confirmationText("PENDING", undefined)).toEqual({ label: "Chờ GV", tone: "warning" });
     expect(confirmationText("ISSUE_REPORTED", undefined).tone).toBe("error");
+  });
+
+  it("titles the month sheet of both roles", () => {
+    expect(teachingTitle("month", "MAIN")).toBe("BẢNG THỐNG KÊ SỐ TIẾT GIÁO VIÊN DẠY THỈNH GIẢNG");
+    expect(teachingTitle("month", "ASSISTANT")).toBe("BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG DẠY THỈNH GIẢNG");
   });
 });

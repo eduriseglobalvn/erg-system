@@ -5,6 +5,7 @@ import type { TeachingExport, TeachingMonthSheet } from "../../api/timekeeping-t
 import { buildTeachingWorkbook, teachingSheets } from "./teaching-excel";
 
 const period = (date: string, periodNo: number) => ({ date, weekday: 1, periodNo, sessionPeriod: periodNo, schoolName: "A", from: "07:00:00", to: "07:45:00", className: "10A", level: "THPT", subjectName: "Tin", teacherName: "GV" });
+const TODAY = "2026-10-15";
 const month = (m: string, weeks: number): TeachingMonthSheet => ({
   month: m,
   weeks: Array.from({ length: weeks }, (_, index) => ({ index, label: `T${index + 1}` })),
@@ -20,16 +21,16 @@ const base: TeachingExport = {
 
 describe("teachingSheets", () => {
   it("names sheets, skips empty months and omits assistant sheets without assistant periods", () => {
-    expect(teachingSheets(base).map((s) => s.name)).toEqual(["Total", "Tháng 09", "Tháng 10"]);
+    expect(teachingSheets(base, TODAY).map((s) => s.name)).toEqual(["Total", "Tháng 09", "Tháng 10"]);
   });
 
   it("adds Total TG and TG Tháng MM when assistant periods exist", () => {
-    const names = teachingSheets({ ...base, assistantPeriods: [period("2026-09-08", 1)] }).map((s) => s.name);
+    const names = teachingSheets({ ...base, assistantPeriods: [period("2026-09-08", 1)] }, TODAY).map((s) => s.name);
     expect(names).toEqual(["Total", "Tháng 09", "Tháng 10", "Total TG", "TG Tháng 09"]);
   });
 
   it("writes all 13 columns on every period row without merging (BUG-117)", () => {
-    const total = teachingSheets(base)[0];
+    const total = teachingSheets(base, TODAY)[0];
     expect(total.rows[4]).toHaveLength(13);
     expect(total.rows[6].slice(0, 4)).toEqual([2026, 9, 7, 2]);
     expect(total.merges.some((m) => m.e.r > m.s.r)).toBe(false);
@@ -37,23 +38,17 @@ describe("teachingSheets", () => {
     expect(total.rows.flat().join()).not.toContain("Tổng cộng");
   });
 
-  it("sizes month columns by the number of weeks", () => {
-    const [, sep, oct] = teachingSheets(base);
-    expect(sep.rows[3]).toHaveLength(5 + 5 + 3);
-    expect(oct.rows[3]).toHaveLength(5 + 4 + 3);
-    expect(sep.rows.at(-1)?.slice(5, 10)).toEqual([2, 2, 2, 2, 2]);
-  });
 });
 
 describe("the downloaded file, opened again", () => {
   it("writes sessionPeriod in the Tiết column, rows sorted by day", async () => {
     const rows = [{ ...period("2026-09-08", 7), sessionPeriod: 2 }, { ...period("2026-09-07", 1), sessionPeriod: 1 }];
-    const total = (await buildTeachingWorkbook({ mainPeriods: rows })).getWorksheet("Total")!;
+    const total = (await buildTeachingWorkbook({ mainPeriods: rows }, TODAY)).getWorksheet("Total")!;
     expect([total.getCell("E5").value, total.getCell("E6").value, total.getCell("C6").value, total.getCell("C7").value]).toEqual(["Tiết", 1, 7, 8]);
   });
 
   const open = async () => {
-    const built = await buildTeachingWorkbook(base);
+    const built = await buildTeachingWorkbook(base, TODAY);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(await built.xlsx.writeBuffer());
     return book;
@@ -100,5 +95,75 @@ describe("the downloaded file, opened again", () => {
     expect(total.getCell("A6").font).toMatchObject({ size: 14 });
     expect(total.getCell("A7").fill).toMatchObject({ fgColor: { argb: "FFF6F8F9" } });
     expect([1, 6, 12, 13].map((i) => total.getColumn(i).width)).toEqual([8.9, 17.9, 47.9, 22.3]);
+  });
+});
+
+describe("month sheets, laid out as the sample", () => {
+  const weeks = (ranges: [string, string][]) => ranges.map(([label, from], index) => ({ index, label, from }));
+  const sep: TeachingMonthSheet = {
+    month: "2026-09",
+    weeks: weeks([["01-04", "2026-09-01"], ["07-11", "2026-09-07"], ["14-18", "2026-09-14"], ["21-25", "2026-09-21"], ["28-30", "2026-09-28"]]),
+    rows: [{ teacherId: "t", teacherName: "Cô An", schoolName: "THCS A", subjectName: "Tin", classNames: "6A1, 6A2", weekTotals: [0, 2, 2, 4, 2], total: 10 }],
+  };
+  const oct: TeachingMonthSheet = {
+    month: "2026-10",
+    weeks: weeks([["01-02", "2026-10-01"], ["05-09", "2026-10-05"], ["12-16", "2026-10-12"], ["19-23", "2026-10-19"], ["26-31", "2026-10-26"]]),
+    rows: [{ teacherId: "t", teacherName: "Cô An", weekTotals: [2, 0, 2, 0, 0], total: 4 }],
+  };
+  const open = async (data: TeachingExport) => {
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await (await buildTeachingWorkbook(data, TODAY)).xlsx.writeBuffer());
+    return book;
+  };
+
+  it("writes titles, a two-row header, formulas, blanks for future weeks and the signature", async () => {
+    const book = await open({ mainMonths: [sep, oct] });
+    const [first, second] = [book.getWorksheet("Tháng 09")!, book.getWorksheet("Tháng 10")!];
+    expect(["A1", "A2", "A3", "A4", "A6", "F6", "F7", "K6", "L6", "J10", "J11"].map((a) => first.getCell(a).value)).toEqual([
+      "CTY TNHH EDURISE GLOBAL", "TRUNG TÂM TIN HỌC ERG", "BẢNG THỐNG KÊ SỐ TIẾT GIÁO VIÊN DẠY THỈNH GIẢNG", "(Từ ngày 01/09/2026 đến 30/09/2026)",
+      "Stt", "Tháng 09", "01-04", "Tổng số tiết", "Ghi chú", "Giáo viên thỉnh giảng", "(Ký tên)",
+    ]);
+    expect(first.model.merges).toEqual(expect.arrayContaining(["A1:C1", "A2:C2", "A3:L3", "A4:L4", "A6:A7", "F6:J6", "K6:K7", "L6:L7", "J10:L10", "J11:L11"]));
+    expect(first.getCell("K8").value).toEqual({ formula: "SUM(F8:J8)", result: 10 });
+    expect([first.getCell("F8").value, second.getCell("J8").value, second.getCell("G8").value]).toEqual([0, null, 0]);
+    expect(first.getCell("E8").value).toBe("6A1; 6A2");
+    expect(first.pageSetup).toMatchObject({ orientation: "landscape", scale: 62, margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75 } });
+  });
+
+  it("styles it as the sample", async () => {
+    const ws = (await open({ mainMonths: [sep] })).getWorksheet("Tháng 09")!;
+    expect(ws.views[0]).toMatchObject({ showGridLines: false });
+    expect(ws.getCell("A3").font).toMatchObject({ size: 16, bold: true, name: "Cambria", color: { argb: "FF002060" } });
+    expect(ws.getCell("A4").font).toMatchObject({ size: 12, italic: true });
+    expect(ws.getCell("A6").font).toMatchObject({ size: 14, bold: true });
+    expect(ws.getCell("A6").fill).not.toMatchObject({ pattern: "solid" });
+    expect(ws.getCell("F7").numFmt).toBe("@");
+    expect(ws.getCell("B8").font).toMatchObject({ size: 13 });
+    expect(ws.getCell("B8").border).toMatchObject({ top: { style: "thin" }, bottom: { style: "thin" } });
+    expect([ws.getCell("A8").alignment.horizontal, ws.getCell("B8").alignment.horizontal, ws.getCell("E8").alignment.wrapText]).toEqual(["center", "left", true]);
+    expect(Array.from({ length: 12 }, (_, i) => ws.getColumn(i + 1).width)).toEqual([8.7, 24.3, 24.8, 15.3, 30.4, 8.7, 8.7, 8.7, 8.7, 8.7, 12.8, 24]);
+    expect([ws.getRow(1).height, ws.getRow(8).height]).toEqual([20.25, 20.25]);
+  });
+
+  it("shrinks to four weeks and grows rows that would hide classes", async () => {
+    const feb: TeachingMonthSheet = {
+      month: "2027-02",
+      weeks: weeks([["01-05", "2027-02-01"], ["08-12", "2027-02-08"], ["15-19", "2027-02-15"], ["22-26", "2027-02-22"]]),
+      rows: [{ teacherId: "t", teacherName: "=1+1", classNames: Array.from({ length: 9 }, (_, i) => `11A1${i}`).join(", "), weekTotals: [1, 1, 1, 1], total: 4 }],
+    };
+    const ws = (await open({ mainMonths: [feb] })).getWorksheet("Tháng 02")!;
+    expect(ws.model.merges).toEqual(expect.arrayContaining(["F6:I6", "A3:K3", "I10:K10"]));
+    expect(ws.getCell("J8").value).toEqual({ formula: "SUM(F8:I8)", result: 4 });
+    expect(ws.getCell("K6").value).toBe("Ghi chú");
+    expect(ws.getRow(8).height).toBeGreaterThan(20.25);
+    expect(ws.getCell("C8").value).toBe("'=1+1");
+  });
+
+  it("has no confirmation column, deadline strip or total row, and signs as assistant on TG sheets", async () => {
+    const book = await open({ mainMonths: [sep], assistantPeriods: [period("2026-09-08", 1)], assistantMonths: [sep] });
+    const text = book.worksheets.map((s) => JSON.stringify(s.getSheetValues())).join();
+    for (const gone of ["GV xác nhận", "Quyền Trưởng phòng", "Tổng cộng"]) expect(text).not.toContain(gone);
+    const tg = book.getWorksheet("TG Tháng 09")!;
+    expect([tg.getCell("A3").value, tg.getCell("J10").value]).toEqual(["BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"]);
   });
 });

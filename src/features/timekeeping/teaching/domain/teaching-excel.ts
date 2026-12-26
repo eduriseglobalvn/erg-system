@@ -1,21 +1,28 @@
 import type { Workbook, Worksheet } from "exceljs";
 import { toast } from "sonner";
 
-import { formatDateVi } from "@/domain/formatters/format-date";
+import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
 import { teachingSheetTokens as sheetStyle } from "@/themes/teaching-sheet-tokens";
 import { saveBlob } from "@/utils/save-blob";
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
-import { confirmationText, teachingTitle } from "./teaching-copy";
-import { monthRange } from "./teaching-model";
+import { teachingTitle } from "./teaching-copy";
+import { monthRange, weekNotStarted } from "./teaching-model";
 import { sortPeriods, TOTAL_COLUMNS } from "./total-columns";
 
-type Cell = string | number;
+type Cell = string | number | { formula: string; result: number };
 type Merge = { s: { r: number; c: number }; e: { r: number; c: number } };
-export type SheetSpec = { name: string; rows: Cell[][]; merges: Merge[]; total?: boolean };
+export type SheetSpec = { name: string; rows: Cell[][]; merges: Merge[]; kind: "total" | "month" };
 
 /** Rows above the data of a Total sheet: two company lines, the title, a blank row and the header. */
 const HEAD_ROWS = 5;
 const MONTH_COLUMNS = ["Stt", "Trường liên kết", "Họ và tên giáo viên", "Môn dạy", "Lớp dạy"];
+/** Widths of the sample's month tabs; «Ghi chú» is wider than the sample's 8.8, which hides the text. */
+const MONTH_WIDTHS = [8.7, 24.3, 24.8, 15.3, 30.4];
+const WEEK_WIDTH = 8.7;
+const END_WIDTHS = [12.8, 24];
+/** Two header rows start on row 6. */
+const MONTH_HEAD = 6;
+const MONTH_ROW_HEIGHT = 20.25;
 
 /** Spreadsheet apps run text starting with = + - @ as a formula. */
 const safeText = (value: string | undefined): string => {
@@ -42,49 +49,74 @@ export function totalSheet(periods: readonly TeachingPeriodRow[], role: Teaching
   ];
   // The sample centres the company lines over A:F and the title over A:L.
   const merges: Merge[] = [wide(0, 5), wide(1, 5), wide(2, width - 2)];
-  return { name: role === "ASSISTANT" ? "Total TG" : "Total", rows, merges, total: true };
+  return { name: role === "ASSISTANT" ? "Total TG" : "Total", rows, merges, kind: "total" };
 }
 
-/** «Tháng MM» / «TG Tháng MM»: 3 header lines, one column per week (however many the month has), a total row. */
-export function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole): SheetSpec {
+/** Excel column letter of a 0-based index; a month sheet never passes Z. */
+const letter = (index: number) => String.fromCharCode(65 + index);
+
+/** «Tháng MM» / «TG Tháng MM», laid out as the sample: titles, a two-row header, one column per week and the signature. */
+export function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string): SheetSpec {
   const month = sheet.month ?? "";
   const weeks = sheet.weeks ?? [];
   const items = sheet.rows ?? [];
-  const width = MONTH_COLUMNS.length + weeks.length + 3;
+  const width = MONTH_COLUMNS.length + weeks.length + END_WIDTHS.length;
   const range = monthRange(month);
-  const weekSum = (i: number) => items.reduce((sum, r) => sum + (r.weekTotals?.[i] ?? 0), 0);
+  const firstWeek = MONTH_COLUMNS.length;
+  const sum = firstWeek + weeks.length;
   const rows: Cell[][] = [
+    pad(["CTY TNHH EDURISE GLOBAL"], width),
+    pad(["TRUNG TÂM TIN HỌC ERG"], width),
     pad([teachingTitle("month", role)], width),
     pad([`(Từ ngày ${formatDateVi(range.from)} đến ${formatDateVi(range.to)})`], width),
-    pad([`Quyền Trưởng phòng ĐT · ${weeks.length} tuần`], width),
-    [...MONTH_COLUMNS, ...weeks.map((w) => w.label ?? ""), "Tổng số tiết", "Ghi chú", "GV xác nhận"],
+    pad([], width),
+    pad([...MONTH_COLUMNS, `Tháng ${month.slice(5, 7)}`, ...weeks.slice(1).map(() => ""), "Tổng số tiết", "Ghi chú"], width),
+    pad([...MONTH_COLUMNS.map(() => ""), ...weeks.map((w) => w.label ?? "")], width),
   ];
   items.forEach((r, i) => {
+    const row = rows.length + 1;
     rows.push([
       i + 1,
       safeText(r.schoolName),
       safeText(r.teacherName),
       safeText(r.subjectName),
-      safeText(r.classNames),
-      ...weeks.map((_, w) => r.weekTotals?.[w] || ""),
-      r.total ?? 0,
+      safeText(r.classNames?.replaceAll(", ", "; ")),
+      // A week that has not begun stays empty; a past week without periods says 0.
+      ...weeks.map((week, w) => r.weekTotals?.[w] || (weekNotStarted(week, today) ? "" : 0)),
+      { formula: `SUM(${letter(firstWeek)}${row}:${letter(sum - 1)}${row})`, result: r.total ?? 0 },
       safeText(r.note ?? r.confirmation?.issueNote),
-      confirmationText(r.confirmation?.status, r.confirmation?.confirmedAt).label,
     ]);
   });
-  rows.push(pad(["Tổng cộng", "", "", "", "", ...weeks.map((_, w) => weekSum(w)), items.reduce((sum, r) => sum + (r.total ?? 0), 0), "Giáo viên (Ký tên)"], width));
-  const totalRow = rows.length - 1;
+  rows.push(pad([], width));
+  const sign = width - 3;
+  const signer = role === "ASSISTANT" ? "Trợ giảng thỉnh giảng" : "Giáo viên thỉnh giảng";
+  rows.push(pad([...pad([], sign), signer], width), pad([...pad([], sign), "(Ký tên)"], width));
+  const top = MONTH_HEAD - 1;
+  const tall = (c: number): Merge => ({ s: { r: top, c }, e: { r: top + 1, c } });
+  const across = (r: number, c: number, last: number): Merge => ({ s: { r, c }, e: { r, c: last } });
   return {
     name: `${role === "ASSISTANT" ? "TG " : ""}Tháng ${month.slice(5, 7)}`,
     rows,
-    merges: [wide(0, width - 1), wide(1, width - 1), wide(2, width - 1), { s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 4 } }, { s: { r: totalRow, c: width - 2 }, e: { r: totalRow, c: width - 1 } }],
+    merges: [
+      wide(0, 2),
+      wide(1, 2),
+      wide(2, width - 1),
+      wide(3, width - 1),
+      ...MONTH_COLUMNS.map((_, c) => tall(c)),
+      across(top, firstWeek, sum - 1),
+      tall(sum),
+      tall(sum + 1),
+      across(rows.length - 2, sign, width - 1),
+      across(rows.length - 1, sign, width - 1),
+    ],
+    kind: "month",
   };
 }
 
 /** Sheet order: Total, Tháng MM…, then (only when there are assistant periods) Total TG, TG Tháng MM…. Months without rows are skipped. */
-export function teachingSheets(data: TeachingExport): SheetSpec[] {
+export function teachingSheets(data: TeachingExport, today: string): SheetSpec[] {
   const months = (list: readonly TeachingMonthSheet[] | undefined, role: TeachingRole) =>
-    [...(list ?? [])].filter((m) => m.rows?.length).sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((m) => monthSheet(m, role));
+    [...(list ?? [])].filter((m) => m.rows?.length).sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((m) => monthSheet(m, role, today));
   const assistant = data.assistantPeriods ?? [];
   return [
     totalSheet(data.mainPeriods ?? [], "MAIN"),
@@ -127,22 +159,59 @@ function styleTotal(ws: Worksheet, rowCount: number) {
   ws.autoFilter = `A${HEAD_ROWS}:M${rowCount}`;
 }
 
+/** Looks of the sample's month tabs: navy titles, plain bordered table, signature below, landscape at 62%. */
+function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
+  const width = rows[0].length;
+  const weekCount = width - MONTH_COLUMNS.length - END_WIDTHS.length;
+  [...MONTH_WIDTHS, ...Array.from({ length: weekCount }, () => WEEK_WIDTH), ...END_WIDTHS].forEach((w, i) => {
+    ws.getColumn(i + 1).width = w;
+  });
+  const center = { horizontal: "center", vertical: "middle" } as const;
+  const navy = { argb: argb(sheetStyle.title) };
+  // Rows of the data: after the two header rows, before the blank row and the two signature rows.
+  const lastData = rows.length - 3;
+  for (let r = 1; r <= rows.length; r += 1) {
+    ws.getRow(r).height = MONTH_ROW_HEIGHT;
+    for (let c = 1; c <= width; c += 1) {
+      const cell = ws.getCell(r, c);
+      if (r <= 3) Object.assign(cell, { font: { ...bigFont, color: navy }, alignment: center });
+      else if (r === 4) Object.assign(cell, { font: { ...font, size: 12, italic: true, color: navy }, alignment: center });
+      else if (r >= MONTH_HEAD && r <= MONTH_HEAD + 1) {
+        Object.assign(cell, { font: { ...font, bold: true }, alignment: { ...center, wrapText: true }, border: box });
+        if (r === MONTH_HEAD + 1) cell.numFmt = "@";
+      } else if (r > MONTH_HEAD + 1 && r <= lastData) {
+        const text = (c > 1 && c <= MONTH_COLUMNS.length) || c === width;
+        Object.assign(cell, { font: { ...font, size: 13 }, alignment: { horizontal: text ? "left" : "center", vertical: "middle", wrapText: c === MONTH_COLUMNS.length || c === width }, border: box });
+      } else if (r === rows.length - 1) Object.assign(cell, { font: { ...font, size: 16 }, alignment: center });
+      else if (r === rows.length) Object.assign(cell, { font: { ...font, size: 12, italic: true }, alignment: center });
+    }
+    if (r > MONTH_HEAD + 1 && r <= lastData) {
+      // Excel does not grow a row for wrapped text written by a program: about 26 characters fit «Lớp dạy», 20 «Ghi chú».
+      const lines = Math.max(1, Math.ceil(String(rows[r - 1][MONTH_COLUMNS.length - 1]).length / 26), Math.ceil(String(rows[r - 1][width - 1]).length / 20));
+      ws.getRow(r).height = MONTH_ROW_HEIGHT * lines;
+    }
+  }
+  ws.views = [{ state: "normal", showGridLines: false }];
+  Object.assign(ws.pageSetup, { orientation: "landscape", scale: 62, fitToPage: false, margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0, footer: 0 } });
+}
+
 /** The workbook of the sheet specs. exceljs (the community `xlsx` cannot write styles or frozen rows) is loaded on click. */
-export async function buildTeachingWorkbook(data: TeachingExport): Promise<Workbook> {
+export async function buildTeachingWorkbook(data: TeachingExport, today: string): Promise<Workbook> {
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  for (const sheet of teachingSheets(data)) {
+  for (const sheet of teachingSheets(data, today)) {
     const ws = workbook.addWorksheet(sheet.name);
     ws.addRows(sheet.rows.map((row) => row.map((value) => (value === "" ? null : value))));
     for (const { s, e } of sheet.merges) ws.mergeCells(s.r + 1, s.c + 1, e.r + 1, e.c + 1);
-    if (sheet.total) styleTotal(ws, sheet.rows.length);
+    if (sheet.kind === "total") styleTotal(ws, sheet.rows.length);
+    else styleMonth(ws, sheet.rows);
   }
   return workbook;
 }
 
 /** Builds the workbook in the browser and downloads it. */
 export async function saveTeachingExcel(data: TeachingExport, year: number) {
-  const buffer = await (await buildTeachingWorkbook(data)).xlsx.writeBuffer();
+  const buffer = await (await buildTeachingWorkbook(data, todayInput())).xlsx.writeBuffer();
   saveBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `cong-tiet-day-${year}.xlsx`);
 }
 
