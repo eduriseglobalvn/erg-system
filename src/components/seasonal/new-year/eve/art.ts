@@ -9,6 +9,11 @@ export const EVE_FONT = '"Be Vietnam Pro", sans-serif';
 export type EveArt = { phone: boolean; bg: HTMLImageElement; boat: string; pots: string[] };
 
 const cache: Partial<Record<"wide" | "phone", Promise<EveArt>>> = {};
+const ready: Partial<Record<"wide" | "phone", EveArt>> = {};
+const screenKey = () => (isPhone(window.innerWidth, window.innerHeight) ? "phone" : "wide");
+
+/** The art for this screen if it is already here. */
+export const peekEveArt = () => ready[screenKey()] ?? null;
 
 async function load(phone: boolean): Promise<EveArt> {
   const boat = art("boat", phone);
@@ -24,12 +29,14 @@ async function load(phone: boolean): Promise<EveArt> {
 
 /** Cached, so a host may fetch ahead and the scene gets it at once. A failure is retried next time. */
 export function loadEveArt(): Promise<EveArt> {
-  const phone = isPhone(window.innerWidth, window.innerHeight);
-  const key = phone ? "phone" : "wide";
-  return (cache[key] ??= load(phone).catch((error: unknown) => {
-    delete cache[key];
-    throw error;
-  }));
+  const key = screenKey();
+  return (cache[key] ??= load(key === "phone").then(
+    (art) => (ready[key] = art),
+    (error: unknown) => {
+      delete cache[key];
+      throw error;
+    },
+  ));
 }
 
 /** The pixels of some words, as points around their centre: at most `budget` of them. */

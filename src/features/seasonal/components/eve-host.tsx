@@ -4,7 +4,6 @@
  */
 import { useEffect, useState, type ComponentProps } from "react";
 
-import { loadEveArt } from "@/components/seasonal/new-year/eve/art";
 import { blocked, EVE_LIVE } from "@/components/seasonal/new-year/shared/blocked";
 import { eveAt, markEveSeen, previewEve, type Eve } from "@/domain/seasonal/new-year-eve";
 import { greetingShown, softImport } from "@/domain/seasonal/new-year-season";
@@ -71,7 +70,9 @@ function watch(open: (live: Live | null) => void) {
   const load = () => {
     if (loading) return;
     loading = true;
-    Promise.all([softImport(() => import("./eve-show")), loadEveArt()]).then(
+    // Nothing of the show is downloaded before this.
+    const art = softImport(() => import("@/components/seasonal/new-year/eve/art")).then((module) => module.loadEveArt());
+    Promise.all([softImport(() => import("./eve-show")), art]).then(
       ([module]) => {
         Show = module.default;
       },

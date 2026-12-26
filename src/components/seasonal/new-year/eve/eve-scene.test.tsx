@@ -6,9 +6,11 @@ import { EveScene } from "./eve-scene";
 const painter = vi.hoisted(() => ({ render: vi.fn(), resize: vi.fn(), setArt: vi.fn(), slowDown: vi.fn(), dispose: vi.fn(), show: () => ({}), stage: () => ({ w: 1366, h: 768, phone: false, sky: 400, numSize: 224, countTop: 60, numMid: 200 }) }));
 const sound = vi.hoisted(() => vi.fn(() => ({ between: vi.fn(), close: vi.fn() })));
 const loadArt = vi.hoisted(() => vi.fn());
-vi.mock("./paint", () => ({ createPainter: () => painter }));
+const peekArt = vi.hoisted(() => vi.fn());
+const create = vi.hoisted(() => vi.fn());
+vi.mock("./paint", () => ({ createPainter: create }));
 vi.mock("./sound", () => ({ createSound: sound }));
-vi.mock("./art", () => ({ loadEveArt: loadArt }));
+vi.mock("./art", () => ({ loadEveArt: loadArt, peekEveArt: peekArt }));
 
 const ZERO = Date.UTC(2026, 11, 31, 17);
 const eve = { id: "2027-01-01", at: ZERO, until: ZERO + 1, words: ["2027"], title: "Chúc mừng năm mới 2027" };
@@ -27,6 +29,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   loadArt.mockResolvedValue({});
+  peekArt.mockReturnValue(null);
+  create.mockReturnValue(painter);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -137,4 +141,13 @@ it("offers no sound button under reduced motion, where it would do nothing", () 
   open();
   expect(screen.queryByRole("button", { name: "Bật tiếng" })).toBeNull();
   expect(screen.getByRole("button", { name: "Bỏ qua" })).toBeTruthy();
+});
+
+it("builds the stage once when the art is already here", async () => {
+  const art = {};
+  peekArt.mockReturnValue(art);
+  open();
+  await step(1000);
+  expect(create.mock.calls[0]![1]).toBe(art);
+  expect(painter.setArt).not.toHaveBeenCalled();
 });

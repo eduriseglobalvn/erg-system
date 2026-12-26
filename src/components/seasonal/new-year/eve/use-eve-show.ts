@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { giveFocusBack, tabWithin } from "../shared/motion";
-import { loadEveArt } from "./art";
+import { loadEveArt, peekEveArt } from "./art";
 import { createPainter } from "./paint";
 import { COUNT, GREET, SHOW_END } from "./show";
 import { createSound, type Sound } from "./sound";
@@ -33,7 +33,9 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
 
   useLayoutEffect(() => {
     const box = root.current!;
-    const painter = createPainter(drawing.current!, null, { words, still });
+    // with the art already here the stage is built once
+    const ready = peekEveArt();
+    const painter = createPainter(drawing.current!, ready, { words, still });
     const before = document.activeElement;
     box.focus({ preventScroll: true });
     let live = true;
@@ -112,14 +114,16 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
 
     redraw();
     // until the art is here (or if it never is) the show runs over a bare night sky
-    loadEveArt().then(
-      (art) => {
-        if (!live) return;
-        painter.setArt(art);
-        redraw();
-      },
-      () => undefined,
-    );
+    if (!ready) {
+      loadEveArt().then(
+        (art) => {
+          if (!live) return;
+          painter.setArt(art);
+          redraw();
+        },
+        () => undefined,
+      );
+    }
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("visibilitychange", redraw);
     window.addEventListener("resize", onResize);

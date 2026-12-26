@@ -119,6 +119,8 @@ export function createPainter(root: HTMLElement, art: EveArt | null, { words, st
       amb.style.background = `radial-gradient(120% 90% at 50% 20%, ${EVE_SPARKS[colour]}, transparent 90%)`;
     },
     dispose() {
+      // iOS keeps a canvas's memory until it has no size
+      for (const c of [bg, trails, top, water, sky.words.canvas]) c.width = c.height = 0;
       for (const el of [bg, trails, top, water, amb, boat]) el.remove();
     },
   };
