@@ -177,6 +177,8 @@ function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
   const navy = { argb: argb(sheetStyle.title) };
   // Rows of the data: after the two header rows, before the blank row and the two signature rows.
   const lastData = rows.length - 3;
+  // As the sample, the rows of a tab share one height: that of its longest class list.
+  const classLines = Math.max(1, ...rows.slice(MONTH_HEAD + 1, lastData).map((row) => Math.ceil(String(row[MONTH_COLUMNS.length - 1]).length / 30)));
   for (let r = 1; r <= rows.length; r += 1) {
     ws.getRow(r).height = MONTH_ROW_HEIGHT;
     for (let c = 1; c <= width; c += 1) {
@@ -195,7 +197,7 @@ function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
     }
     if (r > MONTH_HEAD + 1 && r <= lastData) {
       // Excel does not grow a row for wrapped text written by a program: about 30 characters fit «Lớp dạy», 9 «Ghi chú». A row cannot pass 409.
-      const lines = Math.max(1, Math.ceil(String(rows[r - 1][MONTH_COLUMNS.length - 1]).length / 30), Math.ceil(String(rows[r - 1][width - 1]).length / 9));
+      const lines = Math.max(classLines, Math.ceil(String(rows[r - 1][width - 1]).length / 9));
       ws.getRow(r).height = Math.min(MAX_ROW_HEIGHT, MONTH_ROW_HEIGHT * lines);
     }
   }

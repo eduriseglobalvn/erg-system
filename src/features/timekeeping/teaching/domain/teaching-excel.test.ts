@@ -168,6 +168,18 @@ describe("month sheets, laid out as the sample", () => {
     expect(await height("x".repeat(1000))).toBe(409);
   });
 
+  it("makes every data row of a tab as tall as its longest class list; a long note raises only its own row", async () => {
+    const row = (classNames: string, note = "") => ({ teacherId: "t", teacherName: "GV", classNames, note, weekTotals: [1], total: 1 });
+    const many = "10A4, 10A6, 10A8, 10A9, 10A10, 10A11, 10A12, 10A13, 10A14";
+    const heights = async (rows: ReturnType<typeof row>[]) => {
+      const ws = (await open({ mainMonths: [{ month: "2026-09", weeks: weeks([["01-04", "2026-09-01"]]), rows }] })).getWorksheet("Tháng 09")!;
+      return rows.map((_, i) => ws.getRow(8 + i).height);
+    };
+    expect(await heights([row("6A1"), row(many), row("6A2")])).toEqual([40.5, 40.5, 40.5]);
+    expect(await heights([row("6A1"), row("6A2")])).toEqual([20.25, 20.25]);
+    expect(await heights([row("6A1"), row("6A2", "8A4; 8A5 (Chỉ tuần đầu)")])).toEqual([20.25, 60.75]);
+  });
+
   it("has no confirmation column, deadline strip or total row, and signs as assistant on TG sheets", async () => {
     const book = await open({ mainMonths: [sep], assistantPeriods: [period("2026-09-08", 1)], assistantMonths: [sep] });
     const text = book.worksheets.map((s) => JSON.stringify(s.getSheetValues())).join();
