@@ -83,7 +83,7 @@ export function SettingsStep({ game, settings, classes, source, problem, failure
           <Box>
             <Label>Ván kết thúc khi</Label>
             <Box sx={{ display: "flex", gap: 1.5 }}>
-              <Choice title="Hết giờ" hint={game === "CLIMB" ? "Trò chơi dừng và hiện top 5 bạn cao nhất." : game === "SWING" ? "Trò chơi dừng và hiện top 5 bạn leo cao nhất." : game === "TOWN" ? "Trò chơi dừng và hiện top 5 bạn giàu nhất." : "Dừng khi hết thời gian đã đặt."} selected />
+              <Choice title="Hết giờ" hint={game === "CLIMB" ? "Trò chơi dừng và hiện top 5 bạn cao nhất." : game === "SWING" ? "Trò chơi dừng và hiện top 5 bạn leo cao nhất." : game === "TOWN" ? "Trò chơi dừng và hiện top 5 bạn giàu nhất." : game === "DIG" ? "Trò chơi dừng và hiện top 5 bạn nhiều điểm nhất." : "Dừng khi hết thời gian đã đặt."} selected />
               {game === "HACK" && <Choice title="Đủ sao · đợt sau" hint="Dừng khi có người đạt số sao đặt trước." disabled />}
             </Box>
           </Box>
@@ -134,6 +134,7 @@ export function SettingsStep({ game, settings, classes, source, problem, failure
           {game === "CLIMB" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đôi, đội), màn đầu tiên và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "SWING" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, đội) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {game === "TOWN" && <Alert severity="info" variant="outlined">Chế độ chơi (đơn, theo bàn) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Trò này chơi trên máy tính.</Alert>}
+          {game === "DIG" && <Alert severity="info" variant="outlined">Mỗi bạn xếp cua trên một bãi cát riêng, cả lớp thi điểm. Thời lượng còn đổi được ở phòng chờ. Trò này chơi trên máy tính.</Alert>}
           {game === "HACK" && <Alert severity="info" variant="outlined">Chơi cá nhân hay chia đội (4, 5, 6 bạn) chọn ở phòng chờ, trước khi bấm Bắt đầu.</Alert>}
           {SWITCHES.map((row) => (
             <Box key={row.key} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
