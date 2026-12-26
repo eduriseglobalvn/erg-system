@@ -67,6 +67,7 @@ const adminGuide: HelpGuide = {
         { text: "Dùng ô lọc giáo viên để chỉ xem lịch của một người." },
         { text: "Khi hai tiết bị trùng giờ hoặc trùng giáo viên, lịch sẽ báo. Sửa tiết đó trước khi lưu." },
         { text: "Ở thanh bên trái, bấm «Sổ đầu bài» để xem giáo viên đã ghi sổ đầu bài chưa." },
+        { text: "Ở đó, chọn trường để đọc sổ của cả trường, hoặc bấm tên giáo viên để xem người đó dạy ở những trường nào. Khi đang xem một giáo viên, bấm «Xác nhận sổ» để khoá sổ tuần đó; giáo viên muốn sửa phải xin và bạn bấm «Mở lại sổ»." },
       ],
     },
     {

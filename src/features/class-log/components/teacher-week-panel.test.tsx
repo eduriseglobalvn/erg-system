@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { period, week } from "../test/class-log-test-data";
 import { curriculumChoicesOf, TeacherWeekPanel } from "./teacher-week-panel";
 
-const api = vi.hoisted(() => ({ loadTeacherWeek: vi.fn(), updateLessonLogEntry: vi.fn(), confirmLessonLogWeek: vi.fn() }));
+const api = vi.hoisted(() => ({ loadTeacherWeek: vi.fn(), updateLessonLogEntry: vi.fn(), confirmLessonLogWeek: vi.fn(), requestLessonLogReopen: vi.fn() }));
 vi.mock("../api/class-log-api", () => api);
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -31,6 +31,20 @@ describe("teacher week panel", () => {
     api.loadTeacherWeek.mockResolvedValue(week([period()], { taught: 10, confirmed: 10, pending: 0 }));
     renderPanel();
     expect(await screen.findByRole("button", { name: "Xác nhận 0 tiết" })).toBeDisabled();
+  });
+
+  it("locks a week Phòng đào tạo confirmed and sends the request to edit it", async () => {
+    const approval = { schoolId: "s1", schoolName: "THCS A", locked: true, reopenRequested: false, events: [{ id: "1", action: "APPROVED", actorName: "Trưởng phòng A", note: null, at: "2026-11-13T09:00:00Z" }] };
+    api.loadTeacherWeek.mockResolvedValue({ ...week([period({ locked: true, status: "CONFIRMED" })]), approvals: [approval] });
+    api.requestLessonLogReopen.mockResolvedValue(approval);
+    renderPanel();
+    expect(await screen.findByText(/Trưởng phòng A đã xác nhận sổ đầu bài tại trường THCS A.*Sổ đã khoá/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Nhận xét/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Xin sửa sổ" }));
+    expect(screen.getByRole("button", { name: "Gửi yêu cầu" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Lý do" }), { target: { value: "Ghi nhầm" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi yêu cầu" }));
+    await waitFor(() => expect(api.requestLessonLogReopen.mock.calls[0]?.[0]).toEqual({ weekStart: "2026-11-09", schoolId: "s1", reason: "Ghi nhầm" }));
   });
 
   it("asks before confirming the whole week (BUG-113)", async () => {

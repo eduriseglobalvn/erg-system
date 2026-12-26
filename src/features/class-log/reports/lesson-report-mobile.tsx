@@ -16,6 +16,7 @@ import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { PanelState } from "../components/class-log-ui";
+import { WeekLockNotice } from "../components/week-lock-notice";
 import { classLogText } from "../domain/class-log-copy";
 import { addDays, currentWeekStart, shortDateVi, weekdayVi } from "../domain/class-log-week";
 import { useConfirmWeek, useTeacherWeek } from "../hooks/use-class-log-queries";
@@ -73,6 +74,7 @@ export function LessonReportMobile() {
       </Box>
       <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1.25, px: 2, py: 1.5 }}>
         <PanelState isError={query.isError} isPending={query.isPending} onRetry={() => void query.refetch()}>
+          {week ? <WeekLockNotice week={week} /> : null}
           {groups.length === 0 ? <ErgEmptyState title={classLogText.emptyWeek} /> : null}
           {todo.map((g) => <TodoCard confirming={confirm.isPending} group={g} key={g.key} onConfirm={() => setAsking(true)} onEdit={() => setEditing(g)} />)}
           {done.length ? (
@@ -98,12 +100,12 @@ function TodoCard({ group, confirming, onEdit, onConfirm }: { group: PeriodGroup
         <Box component="span" sx={{ flex: 1, fontWeight: t.type.label.fontWeight }}>{whenText(group)}</Box>
         {group.upcoming ? null : <Box component="span" sx={{ bgcolor: t.color.danger, borderRadius: "50%", height: 8, width: 8 }} />}
       </Box>
-      <ButtonBase aria-label={`Đổi bài dạy ${group.className}`} disabled={!group.started} onClick={onEdit} sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: `${t.radius.control}px`, color: t.statusTint.info.color, display: "flex", fontSize: t.type.small.fontSize, gap: 1, justifyContent: "flex-start", minHeight: 44, px: 1.5, py: 1.25, textAlign: "left" }}>
+      <ButtonBase aria-label={`Đổi bài dạy ${group.className}`} disabled={!group.started || group.locked} onClick={onEdit} sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: `${t.radius.control}px`, color: t.statusTint.info.color, display: "flex", fontSize: t.type.small.fontSize, gap: 1, justifyContent: "flex-start", minHeight: 44, px: 1.5, py: 1.25, textAlign: "left" }}>
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.25 }}>{lessonLines(group).map((line) => <span key={line}>{line}</span>)}</Box>
-        <Box component="span" sx={{ fontWeight: t.type.label.fontWeight }}>{group.started ? "Đổi" : classLogText.notStarted}</Box>
+        <Box component="span" sx={{ fontWeight: t.type.label.fontWeight }}>{group.locked ? classLogText.locked : group.started ? "Đổi" : classLogText.notStarted}</Box>
       </ButtonBase>
       {/* A period is reported once it begins and confirmed only after it was taught. */}
-      {group.upcoming ? null : <ErgButton loading={confirming} onClick={onConfirm} sx={{ minHeight: 44 }} variant="outlined">Xác nhận</ErgButton>}
+      {group.upcoming || group.locked ? null : <ErgButton loading={confirming} onClick={onConfirm} sx={{ minHeight: 44 }} variant="outlined">Xác nhận</ErgButton>}
     </Box>
   );
 }
