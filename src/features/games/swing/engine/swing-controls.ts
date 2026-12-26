@@ -1,4 +1,4 @@
-// Turns mouse, keyboard and thumbs into "left hand", "right hand", "jump" and where the free hand goes.
+// Turns mouse, keyboard and thumbs into "left hand holds", "right hand holds", "jump" and where the free hand goes.
 import type { Point } from "@/features/games/swing/engine/swing-map";
 
 export type Aim = { /** Pointer on the screen, in CSS pixels of the game. */ screen: Point; /** A finger touched a rock: the point stays on the wall while the view moves. */ pinned?: true } | { /** From the chest, in game pixels: thumbs cannot point at a place they cover. */ offset: Point };
@@ -118,7 +118,8 @@ export class SwingControls {
 
   private update() {
     const thumbs = [...this.thumbs.values()];
-    this.left = (this.buttons & 1) > 0 || this.keys.has("KeyA") || thumbs.includes("left");
-    this.right = (this.buttons & 2) > 0 || this.keys.has("KeyD") || thumbs.includes("right");
+    // A button or key sends its own side's hand out, so it is the other hand that holds. A thumb holds where it touches.
+    this.left = (this.buttons & 2) > 0 || this.keys.has("KeyD") || thumbs.includes("left");
+    this.right = (this.buttons & 1) > 0 || this.keys.has("KeyA") || thumbs.includes("right");
   }
 }
