@@ -13,7 +13,7 @@ export function blocked() {
   if (document.documentElement.hasAttribute("data-erg-quiz-active") || GAME_ROOM.test(location.pathname) || document.querySelector("[data-eve-scene]")) return true;
   const focus = document.activeElement;
   if (focus?.matches(TYPING) && !focus.closest("[data-tet-greeting]")) return true;
-  return [...document.querySelectorAll('[role="dialog"][aria-modal="true"], .MuiDialog-root, .MuiDrawer-modal')].some(
+  return [...document.querySelectorAll('[role="dialog"][aria-modal="true"], .MuiModal-root')].some(
     (el) => !el.closest("[data-tet-greeting], .MuiModal-hidden"),
   );
 }
