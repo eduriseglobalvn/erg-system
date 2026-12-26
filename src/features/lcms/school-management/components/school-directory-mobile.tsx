@@ -16,11 +16,13 @@ import type { PartnerSchool } from "@/features/lcms/school-management/types/scho
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
-// Canvas chips = the "Quản lý trường học" menu entries that already have a screen.
+// Canvas chips = the "Trường & lớp" menu entries, in menu order.
 const SECTIONS = [
   { label: "Danh sách trường", path: adminPath("/schools/list") },
   { label: "Người học", path: adminPath("/schools/students") },
+  { label: "Giáo viên phụ trách", path: adminPath("/schools/class-teachers") },
   { label: "Giám sát", path: adminPath("/schools/reports") },
+  { label: "Bảng điểm", path: adminPath("/schools/scores") },
 ];
 
 type Props = {

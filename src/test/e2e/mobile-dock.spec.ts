@@ -13,7 +13,7 @@ test("teacher phone dock: expected items, no header bell, no horizontal overflow
   // The dev server compiles the teacher chunk on first hit.
   await expect(dock).toBeVisible({ timeout: 30_000 });
   // Chấm công shows for holders of timekeeping.self (the smoke session holds every permission).
-  for (const label of ["Hôm nay", "Lịch", "Học tập", "Hộp thư", "Chấm công", "Tài khoản"]) {
+  for (const label of ["Hôm nay", "Lịch", "Học tập", "Hộp thư", "Chấm công", "Tất cả"]) {
     await expect(dock.getByRole("button", { name: new RegExp(`^${label}`) })).toBeVisible();
   }
   await expect(dock.getByRole("button")).toHaveCount(6);

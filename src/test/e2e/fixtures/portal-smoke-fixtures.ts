@@ -17,8 +17,8 @@ export const portalHost = (portal: SmokePortal) => `https://${portal}.erg.edu.lo
 const DEV_COLD_START_TIMEOUT_MS = 20_000;
 
 export const portalSmokeDefinitions: Record<SmokePortal, PortalSmokeDefinition> = {
-  lms: { portal: "lms", mainPath: "/teacher/home", failurePath: "/teacher/home", interaction: { label: "Danh sách hoạt động", path: "/teacher/homework" } },
-  lcms: { portal: "lcms", mainPath: "/admin", failurePath: "/admin/schools", interaction: { label: "Danh sách trường", openerLabel: "Quản lý trường học", path: "/admin/schools/list" } },
+  lms: { portal: "lms", mainPath: "/teacher/home", failurePath: "/teacher/home", interaction: { label: "Bài đã giao", openerLabel: "Bài tập", path: "/teacher/homework" } },
+  lcms: { portal: "lcms", mainPath: "/admin", failurePath: "/admin/schools", interaction: { label: "Danh sách trường", openerLabel: "Trường & lớp", path: "/admin/schools/list" } },
   crm: { portal: "crm", mainPath: "/seo", failurePath: "/seo", interaction: { label: "Trường đã tư vấn", path: "/seo/schools" } },
   elearning: { portal: "elearning", mainPath: "/", failurePath: "/" },
 };

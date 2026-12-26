@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent, Navigate } from "@tanstack/react-router";
 
 import { lmsPaths } from "@/app/portal-route-registry";
 import { enforcePermissionRoute } from "@/app/router/route-guards";
@@ -54,10 +54,6 @@ const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "TeacherClassLeaderboardRoute",
 );
-const xpDetailPage = lazyRouteComponent(
-  () => import("@/features/elearning/class-leaderboard/components/xp-detail-page"),
-  "TeacherXpDetailRoute",
-);
 const timekeepingPages = () => import("@/features/timekeeping/components/timekeeping-route-pages");
 const timekeepingPage = (name: keyof Awaited<ReturnType<typeof timekeepingPages>>) => lazyRouteComponent(timekeepingPages, name);
 
@@ -85,7 +81,8 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   discussion: discussionPage,
   messages: messagesPage,
   leaderboard: leaderboardPage,
-  "xp-detail": xpDetailPage,
+  // Now a tab of Thi đua; old links keep working.
+  "xp-detail": () => <Navigate to={`${teacherPath("/leaderboard")}?view=detail` as string} replace />,
   timekeeping: timekeepingPage("TeacherTimekeepingHomeRoute"),
   "timekeeping/punch": timekeepingPage("TeacherTimekeepingPunchRoute"),
   "timekeeping/timesheet": timekeepingPage("TeacherTimekeepingTimesheetRoute"),
