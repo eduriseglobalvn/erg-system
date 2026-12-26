@@ -33,7 +33,8 @@ describe("teachingSheets", () => {
     expect(total.rows[4]).toHaveLength(13);
     expect(total.rows[6].slice(0, 4)).toEqual([2026, 9, 7, 2]);
     expect(total.merges.some((m) => m.e.r > m.s.r)).toBe(false);
-    expect(total.rows.at(-1)?.[0]).toBe("Tổng cộng · 3 tiết");
+    expect(total.rows).toHaveLength(5 + 3);
+    expect(total.rows.flat().join()).not.toContain("Tổng cộng");
   });
 
   it("sizes month columns by the number of weeks", () => {
@@ -45,10 +46,10 @@ describe("teachingSheets", () => {
 });
 
 describe("the downloaded file, opened again", () => {
-  it("writes sessionPeriod in the Tiết column and keeps the order of the export", async () => {
+  it("writes sessionPeriod in the Tiết column, rows sorted by day", async () => {
     const rows = [{ ...period("2026-09-08", 7), sessionPeriod: 2 }, { ...period("2026-09-07", 1), sessionPeriod: 1 }];
     const total = (await buildTeachingWorkbook({ mainPeriods: rows })).getWorksheet("Total")!;
-    expect([total.getCell("E5").value, total.getCell("E6").value, total.getCell("C6").value, total.getCell("C7").value]).toEqual(["Tiết", 2, 8, 7]);
+    expect([total.getCell("E5").value, total.getCell("E6").value, total.getCell("C6").value, total.getCell("C7").value]).toEqual(["Tiết", 1, 7, 8]);
   });
 
   const open = async () => {
@@ -87,5 +88,17 @@ describe("the downloaded file, opened again", () => {
     expect(total.getCell("F6").alignment.horizontal).toBe("left");
     expect(total.getCell("A6").alignment.horizontal).toBe("center");
     expect(total.getColumn(12).width).toBeGreaterThan(total.getColumn(13).width!);
+  });
+
+  it("uses the sample's colours, sizes and widths, with no gridlines or total row", async () => {
+    const total = (await open()).getWorksheet("Total")!;
+    expect(total.rowCount).toBe(8);
+    expect(total.views[0]).toMatchObject({ showGridLines: false });
+    expect(total.getCell("A1").font).toMatchObject({ size: 16, color: { argb: "FF002060" } });
+    expect(total.getCell("A5").font).toMatchObject({ size: 16, color: { argb: "FFFFFFFF" } });
+    expect(total.getCell("A5").fill).toMatchObject({ fgColor: { argb: "FF626E7A" } });
+    expect(total.getCell("A6").font).toMatchObject({ size: 14 });
+    expect(total.getCell("A7").fill).toMatchObject({ fgColor: { argb: "FFF6F8F9" } });
+    expect([1, 6, 12, 13].map((i) => total.getColumn(i).width)).toEqual([8.9, 17.9, 47.9, 22.3]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
-import { allPages, distinctValues, filterByColumns, scopePeriods, TOTAL_COLUMNS } from "./total-columns";
+import { allPages, distinctValues, filterByColumns, scopePeriods, sortPeriods, TOTAL_COLUMNS } from "./total-columns";
 
 const row = (patch: Partial<TeachingPeriodRow> = {}): TeachingPeriodRow => ({
   date: "2026-09-08", weekday: 2, periodNo: 8, sessionPeriod: 3, schoolName: "THCS A", from: "09:30:00", to: "10:15:00",
@@ -56,6 +56,16 @@ describe("scopePeriods (the toolbar, on export rows)", () => {
   it("searches class, subject, school, teacher and content, ignoring case", () => {
     expect(scopePeriods(rows, { ...scope, q: "ôn TẬP" })).toEqual([rows[1]]);
   });
+});
+
+it("groups by school, then teacher, then day and time; same-name teachers stay apart", () => {
+  const at = (schoolName: string, teacherId: string, date: string, from: string) => ({ schoolName, teacherId, teacherName: "An", date, from });
+  const input = [at("B", "t1", "2026-09-01", "07:00"), at("A", "t2", "2026-09-01", "07:00"), at("A", "t1", "2026-09-02", "07:00"), at("A", "t1", "2026-09-01", "13:00"), at("A", "t1", "2026-09-01", "07:00")];
+  const copy = [...input];
+  expect(sortPeriods(input).map((r) => [r.schoolName, r.teacherId, r.date?.slice(-2), r.from])).toEqual([
+    ["A", "t1", "01", "07:00"], ["A", "t1", "01", "13:00"], ["A", "t1", "02", "07:00"], ["A", "t2", "01", "07:00"], ["B", "t1", "01", "07:00"],
+  ]);
+  expect(input).toEqual(copy);
 });
 
 it("collects every page of a paged list", async () => {

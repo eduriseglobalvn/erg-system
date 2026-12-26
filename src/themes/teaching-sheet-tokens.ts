@@ -3,10 +3,10 @@
  * Own file: `erg-enterprise-tokens` ships in the app shell, which is at its size budget.
  */
 export const teachingSheetTokens = {
-  title: "#0B2265",
-  headBg: "#666D78",
+  title: "#002060",
+  headBg: "#626E7A",
   headText: "#FFFFFF",
-  band: "#F6F5F8",
+  band: "#F6F8F9",
   line: "#000000",
   fontName: "Cambria",
   fontFamily: "Cambria, 'Times New Roman', serif",

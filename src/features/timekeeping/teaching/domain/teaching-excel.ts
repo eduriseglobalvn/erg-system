@@ -7,7 +7,7 @@ import { saveBlob } from "@/utils/save-blob";
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { confirmationText, teachingTitle } from "./teaching-copy";
 import { monthRange } from "./teaching-model";
-import { TOTAL_COLUMNS } from "./total-columns";
+import { sortPeriods, TOTAL_COLUMNS } from "./total-columns";
 
 type Cell = string | number;
 type Merge = { s: { r: number; c: number }; e: { r: number; c: number } };
@@ -35,16 +35,13 @@ export function totalSheet(periods: readonly TeachingPeriodRow[], role: Teaching
     pad([teachingTitle("total", role)], width),
     pad([], width),
     TOTAL_COLUMNS.map((c) => c.label),
-    ...periods.map((row) => TOTAL_COLUMNS.map((c) => {
+    ...sortPeriods(periods).map((row) => TOTAL_COLUMNS.map((c) => {
       const value = c.value(row);
       return typeof value === "number" ? value : safeText(value);
     })),
-    // Blank row first, so the total stays out of the autofilter range.
-    pad([], width),
-    pad([`Tổng cộng · ${periods.length} tiết`], width),
   ];
   // The sample centres the company lines over A:F and the title over A:L.
-  const merges: Merge[] = [wide(0, 5), wide(1, 5), wide(2, width - 2), wide(rows.length - 1, width - 1)];
+  const merges: Merge[] = [wide(0, 5), wide(1, 5), wide(2, width - 2)];
   return { name: role === "ASSISTANT" ? "Total TG" : "Total", rows, merges, total: true };
 }
 
@@ -101,35 +98,33 @@ const fill = (hex: string) => ({ type: "pattern", pattern: "solid", fgColor: { a
 const edge = { style: "thin", color: { argb: argb(sheetStyle.line) } } as const;
 const box = { top: edge, left: edge, bottom: edge, right: edge };
 const font = { name: sheetStyle.fontName, size: 14 };
+const bigFont = { ...font, size: 16, bold: true };
 
-/** Looks of the sample: navy titles, slate header with filter buttons and frozen, bordered and banded rows. */
+/** Looks of the sample: navy titles, slate header with filter buttons and frozen, bordered and banded rows, no gridlines. */
 function styleTotal(ws: Worksheet, rowCount: number) {
-  const lastData = rowCount - 2;
   ws.columns.forEach((column, i) => {
-    // Excel widths are in characters, about 7px each.
-    column.width = TOTAL_COLUMNS[i].width / 7;
+    column.width = TOTAL_COLUMNS[i].excelWidth;
   });
   for (let r = 1; r <= 3; r += 1) {
     const cell = ws.getCell(r, 1);
-    cell.font = { ...font, bold: true, color: { argb: argb(sheetStyle.title) } };
+    cell.font = { ...bigFont, color: { argb: argb(sheetStyle.title) } };
     cell.alignment = { horizontal: "center", vertical: "middle" };
   }
-  for (let r = HEAD_ROWS; r <= lastData; r += 1) {
+  for (let r = HEAD_ROWS; r <= rowCount; r += 1) {
     const head = r === HEAD_ROWS;
     // 30px rows, as the sample.
     ws.getRow(r).height = 22.5;
     TOTAL_COLUMNS.forEach((column, i) => {
       const cell = ws.getCell(r, i + 1);
-      cell.font = head ? { ...font, bold: true, color: { argb: argb(sheetStyle.headText) } } : font;
+      cell.font = head ? { ...bigFont, color: { argb: argb(sheetStyle.headText) } } : font;
       cell.alignment = { horizontal: head ? "center" : column.align, vertical: "middle" };
       cell.border = box;
       if (head) cell.fill = fill(sheetStyle.headBg);
       else if ((r - HEAD_ROWS) % 2 === 0) cell.fill = fill(sheetStyle.band);
     });
   }
-  ws.getCell(rowCount, 1).font = { ...font, bold: true };
-  ws.views = [{ state: "frozen", ySplit: HEAD_ROWS }];
-  ws.autoFilter = `A${HEAD_ROWS}:M${Math.max(lastData, HEAD_ROWS)}`;
+  ws.views = [{ state: "frozen", ySplit: HEAD_ROWS, showGridLines: false }];
+  ws.autoFilter = `A${HEAD_ROWS}:M${rowCount}`;
 }
 
 /** The workbook of the sheet specs. exceljs (the community `xlsx` cannot write styles or frozen rows) is loaded on click. */
