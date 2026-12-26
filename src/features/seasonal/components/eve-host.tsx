@@ -15,6 +15,7 @@ import { getCurrentElearningViewerSession } from "@/platform/auth/api/elearning-
 import { canonicalWorkspaceForPath } from "@/platform/workspaces/workspace-route";
 import { subscribeSeasonClock } from "@/themes/use-noel-phase";
 
+import { EveBoundary } from "./eve-boundary";
 import type EveShow from "./eve-show";
 
 const MINUTE = 60_000;
@@ -143,10 +144,19 @@ function watch(open: (live: Live | null) => void) {
   };
 }
 
-export default function EveHost() {
+function Host() {
   const [live, setLive] = useState<Live | null>(null);
   useEffect(() => watch(setLive), []);
   if (!live) return null;
   const { Show, ...props } = live;
   return <Show {...props} />;
+}
+
+// The boundary sits here, not at the mount point: a module shared with the app shell's chunk list costs shell bytes.
+export default function EveHost() {
+  return (
+    <EveBoundary>
+      <Host />
+    </EveBoundary>
+  );
 }

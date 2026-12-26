@@ -9,17 +9,21 @@ import EveHost from "./eve-host";
 const loadArt = vi.hoisted(() => vi.fn());
 const shown = vi.hoisted(() => vi.fn());
 const who = vi.hoisted(() => ({ staff: "gv1" as string | undefined, viewer: "hs1" }));
+const broken = vi.hoisted(() => ({ show: false }));
 vi.mock("@/components/seasonal/new-year/eve/art", () => ({ loadEveArt: loadArt }));
 vi.mock("@/platform/auth/api/auth-storage", () => ({ getAuthScope: () => ({ accountId: who.staff }) }));
 vi.mock("@/platform/auth/api/elearning-viewer-session", () => ({ getCurrentElearningViewerSession: () => ({ id: who.viewer }) }));
 vi.mock("@/domain/seasonal/new-year-season", async (original) => ({ ...(await original<object>()), greetingShown: shown }));
 vi.mock("./eve-show", () => ({
-  default: ({ zero, now, onDone }: { zero: number; now: () => number; onDone: () => void }) => (
-    <div data-eve-scene role="dialog">
-      <span>{Math.ceil((zero - now()) / 1000)}</span>
-      <button onClick={onDone} type="button">Bỏ qua</button>
-    </div>
-  ),
+  default: function Show({ zero, now, onDone }: { zero: number; now: () => number; onDone: () => void }) {
+    if (broken.show) throw new Error("no canvas");
+    return (
+      <div data-eve-scene role="dialog">
+        <span>{Math.ceil((zero - now()) / 1000)}</span>
+        <button onClick={onDone} type="button">Bỏ qua</button>
+      </div>
+    );
+  },
 }));
 
 const ZERO = Date.UTC(2026, 11, 31, 17);
@@ -252,4 +256,16 @@ it("opens a preview without the art after ten seconds of waiting", async () => {
   await wait(1_000);
   expect(scene()).not.toBeNull();
   preview.setSeasonPreview(null, (url) => url);
+});
+
+it("takes only the fireworks away when the scene throws", async () => {
+  broken.show = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.setSystemTime(ZERO - 20_000);
+  noteServerDate(new Date().toUTCString());
+  render(<><p>page</p><EveHost /></>);
+  await wait(15_000);
+  broken.show = false;
+  expect(screen.getByText("page")).toBeTruthy();
+  expect(scene()).toBeNull();
 });
