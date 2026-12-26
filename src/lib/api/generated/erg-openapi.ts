@@ -22897,6 +22897,7 @@ export interface operations {
             readonly query: {
                 readonly month?: number;
                 readonly schoolId?: string;
+                readonly teacherType?: string;
                 readonly year: number;
             };
             readonly header?: never;
