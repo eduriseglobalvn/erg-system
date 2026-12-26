@@ -1,6 +1,9 @@
 export type EmployeeStatus = "ACTIVE" | "INVITED" | "PENDING" | "BLOCKED" | "BANNED" | "INACTIVE" | "UNKNOWN";
 export type EmployeeStatusInput = Exclude<EmployeeStatus, "UNKNOWN">;
 
+/** Cơ hữu / thỉnh giảng; not the role of one lesson. */
+export type TeacherType = "REGULAR" | "VISITING";
+
 export type EmployeeListFilters = {
   page: number;
   limit: number;
@@ -27,6 +30,7 @@ export type EmployeeItem = {
   departmentId?: string | null;
   jobTitle?: string | null;
   employmentType?: string | null;
+  teacherType: TeacherType;
   scopes?: string[];
   activeDeviceCount?: number;
   activePlatforms?: string[];
@@ -52,6 +56,7 @@ export type EmployeeProfile = {
   managerId?: string | null;
   workLocation?: string | null;
   emergencyContact: Record<string, unknown>;
+  teacherType?: TeacherType;
 };
 
 export type EmployeeSession = {
@@ -102,6 +107,7 @@ export type CreateEmployeeRequest = {
     managerId?: string;
     workLocation?: string;
     emergencyContact?: Record<string, unknown>;
+    teacherType?: TeacherType;
   };
 };
 

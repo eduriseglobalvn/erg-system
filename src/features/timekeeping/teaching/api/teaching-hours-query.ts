@@ -1,13 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { employeeManagementQueryKeys, listEmployees } from "@/features/employee-management/api/employee-management-api";
+import { TEACHER_ROLE } from "@/features/employee-management/lib/teacher-type";
 import type { EmployeeList } from "@/features/employee-management/types/employee-management";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { shiftPeriod } from "../../components/my-timesheet/timesheet-summary";
 import { timekeepingTeachingApi, teachingKeys, type ConfirmTeachingCommand, type TeachingPeriodsParams, type TeachingRole } from "../../api/timekeeping-teaching-api";
 
-const TEACHERS = { role: "lms.instructor", limit: 100 } as const;
+const TEACHERS = { role: TEACHER_ROLE, limit: 100 } as const;
 
 /** Every teacher account for the «Giáo viên» filter, INACTIVE ones too (they taught in past months), read page by page. */
 export function useTeachingTeachers(enabled: boolean) {

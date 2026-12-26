@@ -7,23 +7,30 @@ import type { EmployeeList, EmployeeListFilters } from "@/features/employee-mana
 import { TeachingHoursPage } from "./teaching-hours-page";
 
 vi.mock("@/features/employee-management/api/employee-management-api", async (actual) => ({ ...(await actual<object>()), listEmployees: vi.fn() }));
+const page = vi.hoisted(() => ({ search: {} as Record<string, unknown>, update: vi.fn(), periods: vi.fn(), month: { rows: [] } as object }));
 // No month sheet has a lesson: the teacher options must not come from one.
 vi.mock("../api/teaching-hours-query", async (actual) => ({
   ...(await actual<object>()),
-  useTeachingPeriods: () => ({ data: { rows: [{ date: "2026-06-15", teacherName: "GV Có Tiết", teacherId: "a" }], total: 1, page: 0, size: 100 }, isError: false, refetch: vi.fn() }),
-  useTeachingMonthSheet: () => ({ data: { rows: [] }, isError: false, refetch: vi.fn() }),
+  useTeachingPeriods: (params: object) => {
+    page.periods(params);
+    return { data: { rows: [{ date: "2026-06-15", teacherName: "GV Có Tiết", teacherId: "a" }], total: 1, page: 0, size: 100 }, isError: false, refetch: vi.fn() };
+  },
+  useTeachingMonthSheet: () => ({ data: page.month, isError: false, refetch: vi.fn() }),
 }));
 vi.mock("../../api/timekeeping-admin-query", () => ({ useTimekeepingSchools: () => ({ data: [] }) }));
-vi.mock("./use-teaching-search", () => ({ useTeachingSearch: () => ({ search: { sheet: "total", year: 2026, role: "MAIN" }, update: vi.fn() }) }));
+vi.mock("./use-teaching-search", () => ({ useTeachingSearch: () => ({ search: page.search, update: page.update }) }));
 
-const user = (id: string, fullName: string, status = "ACTIVE") => ({ id, fullName, status, email: `${id}@example.test` });
+const user = (id: string, fullName: string, status = "ACTIVE", teacherType = "REGULAR") => ({ id, fullName, status, teacherType, email: `${id}@example.test` });
 const serve = (users: ReturnType<typeof user>[]) =>
   vi.mocked(listEmployees).mockImplementation(async ({ page, limit }: EmployeeListFilters) => ({ users: users.slice((page - 1) * limit, page * limit), meta: { total: users.length } }) as unknown as EmployeeList);
 
+const renderPage = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TeachingHoursPage /></QueryClientProvider>);
+const filter = (name: string) => screen.getAllByRole("combobox").find((box) => box.closest(".MuiInputBase-root")?.textContent?.startsWith(name))!;
+const staff = () => serve([user("a", "An"), user("b", "Bình", "ACTIVE", "VISITING")]);
+
 async function teacherOptions(count: number) {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TeachingHoursPage /></QueryClientProvider>);
-  const select = screen.getAllByRole("combobox").find((box) => box.closest(".MuiInputBase-root")?.textContent?.startsWith("Giáo viên"))!;
-  fireEvent.mouseDown(select);
+  renderPage();
+  fireEvent.mouseDown(filter("Giáo viên"));
   await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(count));
   return screen.getAllByRole("option").map((option) => option.textContent);
 }
@@ -31,6 +38,36 @@ async function teacherOptions(count: number) {
 describe("TeachingHoursPage teacher filter", () => {
   beforeEach(() => {
     vi.mocked(listEmployees).mockReset();
+    page.search = { sheet: "total", year: 2026, role: "MAIN" };
+    page.month = { rows: [] };
+    page.update.mockReset();
+    page.periods.mockReset();
+  });
+
+  it("asks for the chosen teacher type and lists only its people", async () => {
+    staff();
+    page.search.teacherType = "VISITING";
+    expect(await teacherOptions(2)).toEqual(["Tất cả", "Bình"]);
+    expect(page.periods).toHaveBeenLastCalledWith(expect.objectContaining({ teacherType: "VISITING" }));
+  });
+
+  it.each([["An", "a", undefined], ["Bình", "b", "b"]])("choosing «Thỉnh giảng» with %s chosen leaves teacher %s → %s", async (name, teacherId, kept) => {
+    staff();
+    page.search.teacherId = teacherId;
+    renderPage();
+    await waitFor(() => expect(filter("Giáo viên").textContent).toBe(name));
+    fireEvent.mouseDown(filter("Loại GV"));
+    fireEvent.click(screen.getByRole("option", { name: "Thỉnh giảng" }));
+    expect(page.update).toHaveBeenCalledWith({ teacherType: "VISITING", teacherId: kept });
+  });
+
+  it("opening a teacher from the month sheet drops the type filter, which could hide them", () => {
+    staff();
+    page.search = { sheet: "2026-06", year: 2026, role: "MAIN", teacherType: "VISITING" };
+    page.month = { month: "2026-06", status: "OPEN", weeks: [], rows: [{ teacherId: "a", teacherName: "An", weekTotals: [], total: 1 }] };
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "An" }));
+    expect(page.update).toHaveBeenCalledWith(expect.objectContaining({ teacherId: "a", teacherType: undefined }));
   });
 
   it("lists the teachers although the latest month has no lessons, in Vietnamese order, never blank", async () => {

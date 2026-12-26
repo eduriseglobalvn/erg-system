@@ -47,11 +47,14 @@ export function TeachingHoursPage() {
   const year = isTotal ? search.year : Number(search.sheet.slice(0, 4));
   const months = yearMonths(year, today);
   const range = search.month ? monthRange(search.month) : yearRange(search.year);
-  const periods = useTeachingPeriods({ role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, q: debouncedQ || undefined, page }, isTotal);
+  const periods = useTeachingPeriods({ role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, teacherType: search.teacherType, q: debouncedQ || undefined, page }, isTotal);
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
   const roster = useTeachingTeachers(isTotal);
-  const teachers = (roster.data ?? []).map((u) => ({ label: u.fullName.trim() || u.email, value: u.id })).sort((a, b) => a.label.localeCompare(b.label, "vi"));
-  if (search.teacherId && !teachers.some((x) => x.value === search.teacherId)) teachers.push({ label: roster.isLoading ? "Đang tải…" : "Giáo viên đã chọn", value: search.teacherId });
+  const people = (roster.data ?? []).map((u) => ({ label: u.fullName.trim() || u.email, value: u.id, type: u.teacherType })).sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  const teachers = people.filter((x) => !search.teacherType || x.type === search.teacherType);
+  // A chosen teacher outside the list (a shared link) is still shown, by name when known.
+  const chosen = people.find((x) => x.value === search.teacherId);
+  if (search.teacherId && !teachers.some((x) => x.value === search.teacherId)) teachers.push(chosen ?? { label: roster.isLoading ? "Đang tải…" : "Giáo viên đã chọn", value: search.teacherId, type: "REGULAR" });
   const active = isTotal ? periods : month;
   const years = [Number(today.slice(0, 4)) - 1, Number(today.slice(0, 4))].filter((y) => y >= 2025);
 
@@ -62,6 +65,7 @@ export function TeachingHoursPage() {
     setExporting(false);
   };
   const change = (patch: Parameters<typeof update>[0]) => { setPage(0); update(patch); };
+  const changeTeacherType = (teacherType: string) => change({ teacherType, teacherId: !teacherType || chosen?.type === teacherType ? search.teacherId : undefined });
   const description = isTotal
     ? "Mỗi dòng là 1 tiết đã dạy, tự lấy từ lịch dạy. Cột «Nội dung giảng dạy» lấy từ sổ đầu bài: bài tra KCT theo tiết thực tế GV ghi."
     : `Thống kê số tiết ${monthLabel(search.sheet).toLowerCase()}: số tiết mỗi tuần cộng từ tab «Chi tiết tiết dạy». Giáo viên xem và bấm xác nhận thay cho ký giấy.`;
@@ -105,6 +109,7 @@ export function TeachingHoursPage() {
             months={months}
             onChange={change}
             onQuery={(value) => { setQ(value); setPage(0); }}
+            onTeacherType={changeTeacherType}
             q={q}
             schools={(schools.data ?? []).map((s) => ({ label: s.name, value: s.id }))}
             search={search}
@@ -121,7 +126,7 @@ export function TeachingHoursPage() {
         ) : isTotal && periods.data ? (
           (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} />
         ) : !isTotal && month.data ? (
-          <MonthSheet data={month.data} month={search.sheet} onOpenTeacher={(teacherId) => change({ sheet: "total", teacherId, month: search.sheet, year: Number(search.sheet.slice(0, 4)) })} role={search.role} />
+          <MonthSheet data={month.data} month={search.sheet} onOpenTeacher={(teacherId) => change({ sheet: "total", teacherId, teacherType: undefined, month: search.sheet, year: Number(search.sheet.slice(0, 4)) })} role={search.role} />
         ) : (
           <Box sx={{ p: 2 }}><ErgSkeleton height={360} /></Box>
         )}

@@ -10,6 +10,7 @@ import Box from "@mui/material/Box";
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
 import { AppleFieldCard } from "@/features/employee-management/components/employee-detail/apple-field-card";
 import type { EmployeeAccount, EmployeeProfile } from "@/features/employee-management/components/employee-detail/types";
+import { TEACHER_ROLE, TEACHER_TYPES } from "@/features/employee-management/lib/teacher-type";
 
 export function EmployeeInfoTab({ account, profile }: { account: EmployeeAccount; profile: EmployeeProfile }) {
   return (
@@ -45,6 +46,13 @@ export function EmployeeInfoTab({ account, profile }: { account: EmployeeAccount
         label="Chức danh"
         value={profile?.jobTitle}
       />
+      {account?.roles?.includes(TEACHER_ROLE) ? (
+        <AppleFieldCard
+          icon={<WorkOutlineRoundedIcon fontSize="small" sx={{ color: appleDesign.colors.purpleText }} />}
+          label="Loại giáo viên"
+          value={TEACHER_TYPES.find((type) => type.value === (profile?.teacherType ?? "REGULAR"))?.label}
+        />
+      ) : null}
       <AppleFieldCard
         icon={<TimelineRoundedIcon fontSize="small" sx={{ color: appleDesign.colors.amberText }} />}
         label="Kinh nghiệm"

@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { ApiClientError } from "@/lib/api-client";
 
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
+import { TEACHER_ROLE } from "@/features/employee-management/lib/teacher-type";
 import { initialForm } from "@/features/employee-management/components/create-employee/constants";
 import { CredentialStep } from "@/features/employee-management/components/create-employee/credential-step";
 import { IdentityStep } from "@/features/employee-management/components/create-employee/identity-step";
@@ -96,6 +97,7 @@ export function CreateEmployeeDialog({
               : undefined,
           employeeCode: form.employeeCode.trim() || `NV-${Math.floor(1000 + Math.random() * 9000)}`,
           employmentType: form.employmentType,
+          teacherType: rolesToSubmit.includes(TEACHER_ROLE) ? form.teacherType : undefined,
           experienceSummary: form.experienceSummary.trim() || undefined,
           experienceYears: form.experienceYears ? Number(form.experienceYears) : undefined,
           jobTitle: form.jobTitle.trim() || roleLabels[0] || "Nhân sự",

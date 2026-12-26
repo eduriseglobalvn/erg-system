@@ -10937,6 +10937,7 @@ export interface components {
             readonly roles?: readonly string[];
             readonly scopes?: readonly string[];
             readonly status?: string;
+            readonly teacherType?: string;
         };
         readonly EmployeeListResponse: {
             readonly meta?: components["schemas"]["Meta"];
@@ -10955,6 +10956,7 @@ export interface components {
             /** Format: date */
             readonly joinedAt?: string;
             readonly managerId?: string;
+            readonly teacherType?: string;
             /** Format: date */
             readonly terminatedAt?: string;
             readonly workLocation?: string;
@@ -10973,6 +10975,7 @@ export interface components {
             /** Format: date */
             readonly joinedAt?: string;
             readonly managerId?: string;
+            readonly teacherType?: string;
             readonly tenantId?: string;
             /** Format: date */
             readonly terminatedAt?: string;
@@ -22968,6 +22971,7 @@ export interface operations {
                 readonly role?: string;
                 readonly schoolId?: string;
                 readonly teacherId?: string;
+                readonly teacherType?: string;
                 readonly to?: string;
             };
             readonly header?: never;
