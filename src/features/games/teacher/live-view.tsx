@@ -130,7 +130,7 @@ export function LiveView({ roomCode, teacherLabel, phase, getRemainingMs, getCou
             <Box sx={{ marginTop: "auto", color: c.dim, fontSize: hk.fs[12] }}>Danh sách này được lưu vào LMS để cô giảng lại sau trận.</Box>
           </Panel>
           <Panel sx={{ display: "grid", gridTemplateColumns: `repeat(${allowHack ? 2 : 1}, minmax(0, 1fr))`, gap: "8px", padding: "14px 18px", textAlign: "center" }}>
-            <Stat value={`${formatProgress(stats?.avgProgress ?? 0)}/${stats?.questionTotal ?? 0}`} label="tiến độ trung bình" color={c.white} />
+            <Stat value={formatProgress(stats?.avgProgress ?? 0)} label="câu đúng trung bình mỗi bạn" color={c.white} />
             {allowHack ? <Stat value={formatNumber(stats?.hackWins ?? 0)} label="lần đột nhập thành công" color={c.green} /> : null}
           </Panel>
         </Box>

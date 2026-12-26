@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { ThemeProvider } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
@@ -23,6 +24,7 @@ import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
+import ergEnterpriseTheme from "@/themes/erg-enterprise-theme";
 
 const SUBMIT_GAP_MS = 1000;
 const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để mở ô bí mật", hint: "Đúng thì được mở 1 trong 3 ô" } };
@@ -128,19 +130,22 @@ function HackRoomScreen({ state, room, petSpecies, send, retryNow, leave }: Hack
       return (
         <PlayScreen phone={phone} me={me} myPet={myPet} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} targets={state.hackTargets} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onAim={aim} onGuess={guess} onNext={next}>
           {q ? (
-            <QuestionCard
-              key={q.question.id}
-              kind="ASK"
-              copy={QUESTION_COPY}
-              total={1}
-              marks={r ? [r.correct] : []}
-              question={q.question}
-              outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: r.solution ?? "" } : null}
-              locked={locked}
-              onSubmit={(answer) => submit(q.question.id, answer)}
-              onNext={next}
-              quick
-            />
+            // The card is a white sheet: under the dark theme of the game its answers would be pale on pale.
+            <ThemeProvider theme={ergEnterpriseTheme}>
+              <QuestionCard
+                key={q.question.id}
+                kind="ASK"
+                copy={QUESTION_COPY}
+                total={1}
+                marks={r ? [r.correct] : []}
+                question={q.question}
+                outcome={r ? { correct: r.correct, known: Boolean(r.correctAnswer), solution: r.solution ?? "" } : null}
+                locked={locked}
+                onSubmit={(answer) => submit(q.question.id, answer)}
+                onNext={next}
+                quick
+              />
+            </ThemeProvider>
           ) : null}
         </PlayScreen>
       );
