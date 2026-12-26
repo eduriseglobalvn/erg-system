@@ -13,6 +13,7 @@ import { teachingSheetTokens as sheet } from "@/themes/teaching-sheet-tokens";
 import type { TeachingMonthSheet, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { confirmationText, teachingTitle } from "../domain/teaching-copy";
 import { monthRange, weekNotStarted } from "../domain/teaching-model";
+import { classList } from "../domain/total-columns";
 
 // `typography` sets its own family, so it comes first. Borders on two sides only (plus the first cell), or neighbours double up.
 const edge = `1px solid ${sheet.line}`;
@@ -69,7 +70,7 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
                     <Link color="inherit" component="button" disabled={!row.teacherId} onClick={() => row.teacherId && onOpenTeacher(row.teacherId)} sx={{ font: "inherit", textAlign: "left", textDecoration: "none" }} title="Xem từng tiết trong bảng Total" type="button">{row.teacherName}</Link>
                   </TableCell>
                   <TableCell sx={cell}>{row.subjectName}</TableCell>
-                  <TableCell sx={cell}>{row.classNames?.replaceAll(", ", "; ")}</TableCell>
+                  <TableCell sx={cell}>{classList(row.classNames)}</TableCell>
                   {weeks.map((week, w) => (
                     <TableCell key={week.index} sx={{ ...cell, ...center }}>{row.weekTotals?.[w] || (weekNotStarted(week, today) ? "" : 0)}</TableCell>
                   ))}

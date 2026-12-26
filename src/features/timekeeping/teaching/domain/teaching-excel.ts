@@ -7,7 +7,7 @@ import { saveBlob } from "@/utils/save-blob";
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { teachingTitle } from "./teaching-copy";
 import { monthRange, weekNotStarted } from "./teaching-model";
-import { sortPeriods, TOTAL_COLUMNS } from "./total-columns";
+import { classList, sortPeriods, TOTAL_COLUMNS } from "./total-columns";
 
 type Cell = string | number | { formula: string; result: number };
 type Merge = { s: { r: number; c: number }; e: { r: number; c: number } };
@@ -84,7 +84,7 @@ export function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today:
       safeText(r.schoolName),
       safeText(r.teacherName),
       safeText(r.subjectName),
-      safeText(r.classNames?.replaceAll(", ", "; ")),
+      safeText(classList(r.classNames)),
       // A week that has not begun stays empty; a past week without periods says 0.
       ...weeks.map((week, w) => r.weekTotals?.[w] || (weekNotStarted(week, today) ? "" : 0)),
       { formula: `SUM(${letter(firstWeek)}${row}:${letter(sum - 1)}${row})`, result: r.total ?? 0 },

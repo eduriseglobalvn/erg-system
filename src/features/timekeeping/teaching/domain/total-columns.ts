@@ -40,6 +40,9 @@ const BY_KEY = Object.fromEntries(TOTAL_COLUMNS.map((c) => [c.key, c])) as Recor
 const textOf = (row: TeachingPeriodRow, key: ColumnKey) => String(BY_KEY[key].value(row));
 
 const collator = new Intl.Collator("vi", { numeric: true });
+
+/** «10A4; 10A6; 10A10», as the sample: the backend sends the classes in text order. */
+export const classList = (classNames: string | undefined): string => (classNames ?? "").split(", ").sort(collator.compare).join("; ");
 const SORT_KEYS = ["schoolName", "teacherName", "teacherId", "date", "from", "className"] as const;
 
 /** The sample's order: school, teacher (the id keeps same-name teachers apart), then day, time and class. */

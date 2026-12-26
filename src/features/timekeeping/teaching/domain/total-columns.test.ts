@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
-import { allPages, distinctValues, filterByColumns, scopePeriods, sortPeriods, TOTAL_COLUMNS } from "./total-columns";
+import { allPages, distinctValues, filterByColumns, scopePeriods, sortPeriods, TOTAL_COLUMNS, classList } from "./total-columns";
 
 const row = (patch: Partial<TeachingPeriodRow> = {}): TeachingPeriodRow => ({
   date: "2026-09-08", weekday: 2, periodNo: 8, sessionPeriod: 3, schoolName: "THCS A", from: "09:30:00", to: "10:15:00",
@@ -71,4 +71,11 @@ it("groups by school, then teacher, then day and time; same-name teachers stay a
 it("collects every page of a paged list", async () => {
   const pages = [{ rows: [row()], total: 2, size: 1 }, { rows: [row({ className: "8A5" })], total: 2, size: 1 }];
   expect((await allPages(async (page) => pages[page])).map((r) => r.className)).toEqual(["8A4", "8A5"]);
+});
+
+describe("classList", () => {
+  it("orders the classes by number, as the sample («10A4» before «10A10»)", () => {
+    expect(classList("10A10, 10A12, 10A4, 10A6")).toBe("10A4; 10A6; 10A10; 10A12");
+    expect(classList(undefined)).toBe("");
+  });
 });
