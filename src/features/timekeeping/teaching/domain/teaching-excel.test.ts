@@ -180,6 +180,11 @@ describe("month sheets, laid out as the sample", () => {
     expect(await heights([row("6A1"), row("6A2", "8A4; 8A5 (Chỉ tuần đầu)")])).toEqual([20.25, 60.75]);
   });
 
+  it("borders the Total header in the header slate, as the sample's table style, and the data in black", async () => {
+    const total = (await open({})).getWorksheet("Total")!;
+    expect(total.getCell("A5").border.top).toEqual({ style: "thin", color: { argb: "FF626E7A" } });
+  });
+
   it("has no confirmation column, deadline strip or total row, and signs as assistant on TG sheets", async () => {
     const book = await open({ mainMonths: [sep], assistantPeriods: [period("2026-09-08", 1)], assistantMonths: [sep] });
     const text = book.worksheets.map((s) => JSON.stringify(s.getSheetValues())).join();

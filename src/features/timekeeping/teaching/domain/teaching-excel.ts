@@ -132,8 +132,13 @@ export function teachingSheets(data: TeachingExport, today: string): SheetSpec[]
 
 const argb = (hex: string) => `FF${hex.slice(1)}`;
 const fill = (hex: string) => ({ type: "pattern", pattern: "solid", fgColor: { argb: argb(hex) } }) as const;
-const edge = { style: "thin", color: { argb: argb(sheetStyle.line) } } as const;
-const box = { top: edge, left: edge, bottom: edge, right: edge };
+const boxOf = (hex: string) => {
+  const edge = { style: "thin", color: { argb: argb(hex) } } as const;
+  return { top: edge, left: edge, bottom: edge, right: edge };
+};
+const box = boxOf(sheetStyle.line);
+// The sample's header cells have no border of their own: its table style draws them in the header slate.
+const headBox = boxOf(sheetStyle.headBg);
 const font = { name: sheetStyle.fontName, size: 14 };
 const bigFont = { ...font, size: 16, bold: true };
 
@@ -157,7 +162,7 @@ function styleTotal(ws: Worksheet, rowCount: number) {
       const cell = ws.getCell(r, i + 1);
       cell.font = head ? { ...bigFont, color: { argb: argb(sheetStyle.headText) } } : font;
       cell.alignment = { horizontal: head ? "center" : column.align, vertical: "middle" };
-      cell.border = box;
+      cell.border = head ? headBox : box;
       if (head) cell.fill = fill(sheetStyle.headBg);
       else if ((r - HEAD_ROWS) % 2 === 0) cell.fill = fill(sheetStyle.band);
     });
