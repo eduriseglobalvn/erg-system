@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 
 import { GlobalPwaBanner } from "@/components/pwa/global-pwa-banner";
 import { softImport } from "@/domain/seasonal/new-year-season";
+import { EveBoundary } from "@/features/seasonal/components/eve-boundary";
 
 const EveHost = lazy(() => softImport(() => import("@/features/seasonal/components/eve-host")).catch(() => ({ default: () => null })));
 
@@ -13,9 +14,11 @@ export default function AfterPaint() {
     <>
       <GlobalPwaBanner />
       {eveSeason ? (
-        <Suspense fallback={null}>
-          <EveHost />
-        </Suspense>
+        <EveBoundary>
+          <Suspense fallback={null}>
+            <EveHost />
+          </Suspense>
+        </EveBoundary>
       ) : null}
     </>
   );

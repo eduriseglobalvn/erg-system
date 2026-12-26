@@ -11,10 +11,11 @@ import { NewYearGreetingGate } from "./new-year-greeting-gate";
 const loadArt = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
 vi.mock("@/components/seasonal/new-year/eve/art", () => ({ loadEveArt: loadArt }));
 vi.mock("@/components/seasonal/new-year/shared/motion", async (original) => ({ ...(await original<object>()), loadDecoded: () => Promise.resolve() }));
-const scene = vi.hoisted(() => ({ left: (): number => 0 }));
+const scene = vi.hoisted(() => ({ left: (): number => 0, throws: false }));
 vi.mock("./eve-show", () => ({
   default: function Scene({ zero, now = Date.now, onDone, onShown }: { zero: number; now?: () => number; onDone: () => void; onShown?: () => void }) {
     useEffect(() => onShown?.(), [onShown]);
+    if (scene.throws) throw new Error("no canvas");
     scene.left = () => zero - now();
     return (
       <div data-eve-scene>
@@ -262,4 +263,14 @@ it("ends a replay for good once the person has left the home page", async () => 
   await open();
   expect(playing()).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("gives the card when the replay throws", async () => {
+  scene.throws = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await open();
+  await answer(() => fireEvent.click(button("Xem pháo hoa")));
+  scene.throws = false;
+  expect(playing()).toBeNull();
+  expect(greeting()).not.toBeNull();
 });

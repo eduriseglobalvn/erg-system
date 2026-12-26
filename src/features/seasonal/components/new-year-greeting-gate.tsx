@@ -17,6 +17,7 @@ import { greetingOwed, greetingShown, softImport } from "@/domain/seasonal/new-y
 import { activePreview } from "@/domain/seasonal/season-preview";
 import { serverNow } from "@/lib/server-clock";
 
+import { EveBoundary } from "./eve-boundary";
 import type EveShow from "./eve-show";
 
 type Props = { accountId: string | undefined; role: GreetingRole; name?: string };
@@ -127,18 +128,20 @@ function Gate({ accountId, ...props }: Props) {
     setStep(next);
   };
   return (
-    <Suspense fallback={null}>
-      {step === "ask" ? (
-        <Ask
-          onFail={() => setStep("card")}
-          onNo={() => (spend(), setStep("card"))}
-          onYes={() => (setShow(startReplay(accountId!, eve)), setStep("show"))}
-          stillWanted={() => !eveSeen(eve.id, accountId!)}
-        />
-      ) : (
-        <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={() => leave("card")} onShown={spend} zero={show!.zero} />
-      )}
-    </Suspense>
+    <EveBoundary onError={() => leave("card")}>
+      <Suspense fallback={null}>
+        {step === "ask" ? (
+          <Ask
+            onFail={() => setStep("card")}
+            onNo={() => (spend(), setStep("card"))}
+            onYes={() => (setShow(startReplay(accountId!, eve)), setStep("show"))}
+            stillWanted={() => !eveSeen(eve.id, accountId!)}
+          />
+        ) : (
+          <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={() => leave("card")} onShown={spend} zero={show!.zero} />
+        )}
+      </Suspense>
+    </EveBoundary>
   );
 }
 
