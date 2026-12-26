@@ -12,7 +12,8 @@ import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "
 import { PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
 import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
-import { PetChooseDialog, PetRevealDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
+import { hatchSummary, isRetired, PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
+import { PetHatchStage } from "@/features/elearning/student-pet/components/pet-hatch-stage";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
@@ -212,7 +213,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
         ) : null}
       </Box> : null}
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
-      {!left && data.hatched && !data.species ? (
+      {!left && unchosen && data.firstPick ? (
         <PetChooseDialog
           open={!chooseDismissed}
           pet={data}
@@ -227,7 +228,18 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           <Box sx={{ display: "flex", justifyContent: "center" }}><PetFigure hatched={false} species={null} stage={1} size={96} /></Box>
         </ErgDialog>
       ) : null}
-      {revealed ? <PetRevealDialog pet={revealed} onClose={() => setRevealed(null)} /> : null}
+      {revealed || (!left && unchosen && !data.firstPick && !chooseDismissed) ? (
+        <PetHatchStage
+          egg={eggArt(data)}
+          name={data.name}
+          title={isRetired(data) ? "PET có hình mới, mở trứng nhé" : undefined}
+          note={isRetired(data) ? "Tên, EXP, cấp và hạt giữ nguyên." : hatchSummary(data)}
+          saving={choose.isPending}
+          pet={revealed}
+          onOpen={(name) => choose.mutate({ species: null, name })}
+          onClose={() => (revealed ? setRevealed(null) : setChooseDismissed(true))}
+        />
+      ) : null}
     </>
   );
 }

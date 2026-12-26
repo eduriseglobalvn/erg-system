@@ -848,6 +848,13 @@ export type ElearningStudentRankHistoryQueryVariables = Exact<{
 
 export type ElearningStudentRankHistoryQuery = { readonly elearning: { readonly studentRankHistory: { readonly studentId: string, readonly name: string | null, readonly tierKey: string | null, readonly division: number | null, readonly lp: number, readonly placementRemaining: number, readonly placementWins: number, readonly season: { readonly key: string, readonly label: string, readonly startsOn: string, readonly endsOn: string }, readonly changes: ReadonlyArray<{ readonly id: string, readonly delta: number, readonly assignmentId: string | null, readonly assignmentTitle: string | null, readonly at: string, readonly lpAfter: number, readonly tierKey: string | null, readonly division: number | null, readonly kind: string, readonly run: number | null, readonly correctCount: number | null, readonly questionCount: number | null, readonly retryPct: number | null, readonly tierPct: number | null, readonly note: string | null, readonly actorName: string | null, readonly reasons: ReadonlyArray<{ readonly reason: string, readonly delta: number }> }>, readonly moves: ReadonlyArray<{ readonly id: string, readonly kind: string, readonly fromKey: string | null, readonly fromDivision: number | null, readonly toKey: string, readonly toDivision: number | null, readonly at: string }> } } };
 
+export type ElearningPetRosterQueryVariables = Exact<{
+  classId?: string | null | undefined;
+}>;
+
+
+export type ElearningPetRosterQuery = { readonly elearning: { readonly petRoster: ReadonlyArray<{ readonly studentId: string, readonly name: string | null, readonly classId: string, readonly companion: string | null, readonly resting: string | null, readonly species: ReadonlyArray<{ readonly species: string, readonly firstAt: string }> }> } };
+
 export type ElearningRankSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
