@@ -50,7 +50,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 const t = ergEnterpriseTokens;
 /** "detail" is for teachers, "settings" for admins. */
 type View = "xp" | "rank" | "detail" | "pet" | "settings";
-const RULE = "Bảng xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên. Từ 23/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, bài được giao đạt từ 90% được cộng full thêm một lần; Tự ôn tính lại theo tuần và từ 28/12/2026 được cộng full thêm một lần khi đạt 100% đầu tiên trong tuần. Từ 28/12/2026: sai quá nửa số câu hoặc nộp bừa (dưới 3 giây mỗi câu và dưới 5 điểm) được 0 XP; bỏ bài bị trừ theo bậc, từ 100 XP ở Gỗ đến 200 XP ở Kim cương và Cao thủ. Nộp trễ bị trừ 40 XP. Học sinh chưa có XP đứng cuối, không có hạng.";
+const RULE = "Bảng xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên. Từ 23/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, bài được giao đạt từ 90% được cộng full thêm một lần; Tự ôn tính lại theo tuần và từ 28/12/2026 được cộng full thêm một lần khi đạt 100% đầu tiên trong tuần. Từ 27/12/2026: sai quá nửa số câu hoặc nộp bừa (dưới 3 giây mỗi câu và dưới 5 điểm) được 0 XP; bỏ bài bị trừ theo bậc, từ 100 XP ở Gỗ đến 200 XP ở Kim cương và Cao thủ. Nộp trễ bị trừ 40 XP. Học sinh chưa có XP đứng cuối, không có hạng.";
 
 /**
  * "Thi đua" (XP board) for Teacher (classes of the selected school) and Admin (every class of the tenant): view and switch on/off for students.
