@@ -134,17 +134,3 @@ export const weekNotStarted = (week: { from?: string }, today: string) => (week.
 
 /** "09:30:00" -> "9h30", as the sample sheet writes lesson times. */
 export const hmVi = (time: string | undefined) => (time ? hhmm(time).replace(/^0/, "").replace(":", "h") : "");
-
-/** Month sheet: `span` on the first row of each run of the same school (the «Trường liên kết» cell is merged), 0 on the rest. */
-export function schoolSpans(rows: readonly { schoolName?: string }[]): number[] {
-  const spans = rows.map(() => 0);
-  let head = -1;
-  rows.forEach((row, i) => {
-    if (head >= 0 && rows[head].schoolName === row.schoolName) spans[head] += 1;
-    else {
-      head = i;
-      spans[i] = 1;
-    }
-  });
-  return spans;
-}

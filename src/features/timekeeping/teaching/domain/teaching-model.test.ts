@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hmVi, schoolCount, schoolSpans, weekCaptionVi, weekLabelVi, weekNotStarted, groupTeachingRows, hasTeaching, missingCells, mondayOf, monthEnded, myMonthState, periodRangeLabel, yearMonths, teachingErrorText, teachingTabPatch, weekIndexOf } from "./teaching-model";
+import { hmVi, schoolCount, weekCaptionVi, weekLabelVi, weekNotStarted, groupTeachingRows, hasTeaching, missingCells, mondayOf, monthEnded, myMonthState, periodRangeLabel, yearMonths, teachingErrorText, teachingTabPatch, weekIndexOf } from "./teaching-model";
 
 describe("teaching-model", () => {
   it("finds the week of a date and flags missing-report cells", () => {
@@ -64,8 +64,7 @@ describe("teaching-model", () => {
     expect(hmVi(undefined)).toBe("");
   });
 
-  it("merges school cells and greys weeks not started", () => {
-    expect(schoolSpans([{ schoolName: "A" }, { schoolName: "A" }, { schoolName: "B" }, { schoolName: "A" }])).toEqual([2, 0, 1, 1]);
+  it("greys weeks not started and counts schools once", () => {
     expect(weekNotStarted({ from: "2026-11-09" }, "2026-11-05")).toBe(true);
     expect(weekNotStarted({ from: "2026-11-02" }, "2026-11-05")).toBe(false);
     expect(schoolCount([{ schoolName: "A" }, { schoolName: "A" }, { schoolName: "B" }, {}])).toBe(2);

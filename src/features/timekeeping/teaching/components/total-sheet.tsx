@@ -13,7 +13,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { teachingSheetTokens as sheet } from "@/themes/teaching-sheet-tokens";
 import type { TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { teachingTitle } from "../domain/teaching-copy";
-import { distinctValues, filterByColumns, TOTAL_COLUMNS, type ColumnFilters } from "../domain/total-columns";
+import { distinctValues, filterByColumns, sortPeriods, TOTAL_COLUMNS, type ColumnFilters } from "../domain/total-columns";
 import { ColumnFilter } from "./column-filter";
 
 const PAGE_SIZE = 100;
@@ -51,7 +51,8 @@ export function TotalSheet({ role, rows }: Props) {
   // The page number belongs to one list of rows: other rows or filters start again at page 1.
   const [position, setPosition] = useState<{ of: readonly TeachingPeriodRow[]; page: number }>({ of: rows, page: 0 });
   const printing = usePrinting();
-  const filtered = useMemo(() => filterByColumns(rows, filters), [rows, filters]);
+  const sorted = useMemo(() => sortPeriods(rows), [rows]);
+  const filtered = useMemo(() => filterByColumns(sorted, filters), [sorted, filters]);
   const page = position.of === filtered ? position.page : 0;
   const shown = printing ? filtered : filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const isFiltered = Object.values(filters).some((off) => off.size > 0);
@@ -92,14 +93,12 @@ export function TotalSheet({ role, rows }: Props) {
                 ))}
               </TableRow>
             ))}
-            <TableRow>
-              <TableCell colSpan={TOTAL_COLUMNS.length} sx={{ ...cell, fontWeight: "fontWeightBold" }}>
-                {filtered.length === 0 && isFiltered ? "Không có tiết nào khớp bộ lọc cột" : `Tổng cộng · ${filtered.length} tiết`}
-              </TableCell>
-            </TableRow>
           </TableBody>
         </Table>
       </TableContainer>
+      <Box sx={{ color: "text.secondary", px: 1, py: 1, textAlign: "right", typography: "body2", "@media print": { display: "none" } }}>
+        {filtered.length === 0 && isFiltered ? "Không có tiết nào khớp bộ lọc cột" : `${filtered.length} tiết`}
+      </Box>
       {filtered.length > PAGE_SIZE ? (
         <TablePagination
           component="div"
