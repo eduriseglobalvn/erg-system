@@ -178,7 +178,8 @@ function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
       else if (r === 4) Object.assign(cell, { font: { ...font, size: 12, italic: true, color: navy }, alignment: center });
       else if (r >= MONTH_HEAD && r <= MONTH_HEAD + 1) {
         Object.assign(cell, { font: { ...font, bold: true }, alignment: { ...center, wrapText: true }, border: box });
-        if (r === MONTH_HEAD + 1) cell.numFmt = "@";
+        // Week labels are text («07-11» is not a date). Merged cells share their style, so only the week columns.
+        if (r === MONTH_HEAD + 1 && c > MONTH_COLUMNS.length && c <= MONTH_COLUMNS.length + weekCount) cell.numFmt = "@";
       } else if (r > MONTH_HEAD + 1 && r <= lastData) {
         const text = (c > 1 && c <= MONTH_COLUMNS.length) || c === width;
         Object.assign(cell, { font: { ...font, size: 13 }, alignment: { horizontal: text ? "left" : "center", vertical: "middle", wrapText: c === MONTH_COLUMNS.length || c === width }, border: box });

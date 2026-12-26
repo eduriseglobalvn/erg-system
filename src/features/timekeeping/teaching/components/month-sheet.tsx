@@ -19,7 +19,7 @@ const edge = `1px solid ${sheet.line}`;
 const cell = { borderBottom: edge, borderRight: edge, "&:first-of-type": { borderLeft: edge }, color: "text.primary", typography: "body1", fontFamily: sheet.fontFamily, px: 1, py: 0.5 } as const;
 const headCell = { ...cell, borderTop: edge, fontWeight: "fontWeightBold", textAlign: "center" } as const;
 // The second header row starts under a merged cell, so its first cell has no neighbour on the left to borrow a border from.
-const weekCell = { ...headCell, "&:first-of-type": { borderLeft: 0 } } as const;
+const weekCell = { ...headCell, "&:first-of-type": { borderLeft: 0 }, whiteSpace: "nowrap" } as const;
 const center = { textAlign: "center" } as const;
 const line = { typography: "body1", fontFamily: sheet.fontFamily, textAlign: "center" } as const;
 const titleLine = { ...line, color: sheet.title, fontWeight: "fontWeightBold" } as const;
