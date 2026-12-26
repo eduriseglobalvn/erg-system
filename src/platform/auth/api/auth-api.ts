@@ -1,3 +1,5 @@
+import { oweGreeting } from "@/domain/seasonal/new-year-season";
+import { keepPreview } from "@/domain/seasonal/season-preview";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
 import { hasAdminLikeClaims } from "@/platform/auth/permissions/admin-like";
 import { getApiBase } from "@/lib/platform";
@@ -169,13 +171,15 @@ export const authApi = {
   startOidcLogin(portal: LoginRequestDTO["portal"], returnTo?: string) {
     const apiBase = getApiBase();
     if (!apiBase) throw new Error("API base URL is not configured.");
-    const safeReturnTo = sanitizeLocalRedirect(returnTo) ?? "/";
+    const safeReturnTo = keepPreview(sanitizeLocalRedirect(returnTo) ?? "/");
+    // The sign-in finishes on the server and comes back to this tab.
+    oweGreeting();
     if (typeof window !== "undefined" && window.location.hostname.endsWith(".erg.edu.vn") && window.location.hostname !== AUTH_PORTAL_HOST) {
       const authUrl = new URL(getSharedAuthUrl());
       authUrl.searchParams.set("portal", portal ?? "lms");
       authUrl.searchParams.set("returnTo", safeReturnTo);
       authUrl.searchParams.set("redirect", safeReturnTo);
-      window.location.assign(authUrl.toString());
+      window.location.assign(keepPreview(authUrl.toString()));
       return;
     }
     const query = new URLSearchParams({ portal: portal ?? "lms", returnTo: safeReturnTo });

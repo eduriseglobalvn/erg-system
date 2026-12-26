@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { activeNoelPhase } from "@/domain/seasonal/noel-season";
-import { useNoelPhase } from "./use-noel-phase";
+import { activeSeason } from "@/domain/seasonal/new-year-season";
+import { activePreview } from "@/domain/seasonal/season-preview";
+import { subscribeSeasonClock } from "./use-noel-phase";
 import { ERG_SCHEME_IDS, type ErgActiveScheme, type ErgSchemeId } from "./erg-color-schemes";
 
 /** What a student picks on "Tài khoản": one scheme, or "system" to follow the device's light/dark setting. */
@@ -10,7 +11,7 @@ export type StudentThemeChoice = ErgSchemeId | "system";
 // (useAccountStudentTheme) is the source of truth and follows the student to another device.
 const KEY_PREFIX = "erg.student-theme.";
 
-/** Christmas weeks only: follow the clock, or hold the day or the evening art. Kept on this device, per account. */
+/** Seasonal weeks only: follow the clock, or hold the day or the evening art. Kept on this device, per account. */
 export type NoelLook = "auto" | "day" | "evening";
 const NOEL_KEY_PREFIX = "erg.student-noel-look.";
 
@@ -23,9 +24,9 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-function storage() {
+function recall(prefix: string, accountId: string | undefined) {
   try {
-    return typeof window === "undefined" ? null : window.localStorage;
+    return accountId ? localStorage.getItem(prefix + accountId) : null;
   } catch {
     return null;
   }
@@ -34,7 +35,7 @@ function storage() {
 /** Storage full or blocked: the choice still applies until the page reloads. */
 function remember(key: string, value: string) {
   try {
-    storage()?.setItem(key, value);
+    localStorage.setItem(key, value);
   } catch {
     // Kept in memory only.
   }
@@ -43,12 +44,13 @@ function remember(key: string, value: string) {
 export const isStudentThemeChoice = (value: unknown): value is StudentThemeChoice => value === "system" || ERG_SCHEME_IDS.includes(value as ErgSchemeId);
 
 export function readStudentThemeChoice(accountId: string | undefined): StudentThemeChoice {
-  const stored = accountId ? storage()?.getItem(KEY_PREFIX + accountId) : null;
+  // A preview never reads or writes what the account or the device stored.
+  const stored = activePreview ? activePreview.scheme : recall(KEY_PREFIX, accountId);
   return isStudentThemeChoice(stored) ? stored : "light";
 }
 
 export function readNoelLook(accountId: string | undefined): NoelLook {
-  const stored = accountId ? storage()?.getItem(NOEL_KEY_PREFIX + accountId) : null;
+  const stored = activePreview ? activePreview.time : recall(NOEL_KEY_PREFIX, accountId);
   return stored === "day" || stored === "evening" ? stored : "auto";
 }
 
@@ -58,8 +60,8 @@ export function resolveStudentTheme(choice: StudentThemeChoice): ErgSchemeId {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "warm" : "light";
 }
 
-/** Christmas repaints the default look only: a student who chose another scheme keeps it. */
-const seasonal = (id: ErgSchemeId): ErgActiveScheme => (id === "light" && activeNoelPhase() ? "noel" : id);
+/** A season repaints the default look only: a student who chose another scheme keeps it. */
+const seasonal = (id: ErgSchemeId): ErgActiveScheme => (id === "light" && activeSeason()) || id;
 
 function setActiveScheme(next: ErgActiveScheme) {
   if (next === active) return;
@@ -88,17 +90,17 @@ export function useActiveErgScheme() {
  * picker its value and setter . No account (guest, teacher preview) means light.
  */
 export function useStudentTheme(accountId: string | undefined) {
-  const choice = useSyncExternalStore(subscribe, () => readStudentThemeChoice(accountId), () => "light" as StudentThemeChoice);
+  const choice = useSyncExternalStore(subscribe, () => readStudentThemeChoice(accountId));
 
-  const noelLook = useSyncExternalStore(subscribe, () => readNoelLook(accountId), () => "auto" as NoelLook);
+  const noelLook = useSyncExternalStore(subscribe, () => readNoelLook(accountId));
 
-  const phase = useNoelPhase();
+  const season = useSyncExternalStore(subscribeSeasonClock, activeSeason);
 
-  // `phase` repaints a portal left open when the season starts its next part or ends.
+  // `season` repaints a portal left open when a season starts, ends or gives way to the next one.
   useEffect(() => {
     setActiveScheme(seasonal(accountId ? resolveStudentTheme(choice) : "light"));
     return () => setActiveScheme("light");
-  }, [accountId, choice, phase]);
+  }, [accountId, choice, season]);
 
   useEffect(() => {
     setActiveLook(readNoelLook(accountId));
@@ -108,8 +110,10 @@ export function useStudentTheme(accountId: string | undefined) {
   const onNoelLookChange = useCallback(
     (next: NoelLook) => {
       if (!accountId) return;
-      remember(NOEL_KEY_PREFIX + accountId, next);
-      setActiveLook(next);
+      if (activePreview) activePreview.setTime(next);
+      else remember(NOEL_KEY_PREFIX + accountId, next);
+      // One emit: it repaints the look and the picker's stored value together.
+      activeLook = next;
       emit();
     },
     [accountId],
@@ -118,8 +122,9 @@ export function useStudentTheme(accountId: string | undefined) {
   const setChoice = useCallback(
     (next: StudentThemeChoice) => {
       if (!accountId) return;
-      remember(KEY_PREFIX + accountId, next);
-      setActiveScheme(seasonal(resolveStudentTheme(next)));
+      if (activePreview) activePreview.scheme = next;
+      else remember(KEY_PREFIX + accountId, next);
+      active = seasonal(resolveStudentTheme(next));
       emit();
     },
     [accountId],

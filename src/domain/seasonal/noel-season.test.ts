@@ -9,16 +9,10 @@ describe("noelPhase", () => {
     expect([21, 22, 24, 25, 26, 27].map((day) => noelPhase(at(12, day)))).toEqual([null, "countdown", "countdown", "day", "day", null]);
     expect(noelPhase(at(11, 25))).toBeNull();
   });
-
-  it("lets ?noel= force a phase for testing and ignores junk", () => {
-    expect(noelPhase(at(6, 1), "countdown")).toBe("countdown");
-    expect(noelPhase(at(12, 23), "off")).toBeNull();
-    expect(noelPhase(at(6, 1), "1")).toBeNull();
-  });
 });
 
 describe("noelTime", () => {
-  it("is day from 06:00 to 17:59 and lets ?noelTime= force it", () => {
+  it("is day from 06:00 to 17:59 and lets a preview force it", () => {
     const hour = (h: number, m = 0) => new Date(2026, 11, 22, h, m);
     expect([hour(5, 59), hour(6), hour(17, 59), hour(18)].map((date) => noelTime(date))).toEqual(["evening", "day", "day", "evening"]);
     expect(noelTime(hour(12), "evening")).toBe("evening");

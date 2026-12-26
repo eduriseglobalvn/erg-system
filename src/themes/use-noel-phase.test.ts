@@ -19,3 +19,14 @@ it("moves a page left open to the greeting on the 25th and back to normal on the
   act(() => vi.advanceTimersByTime(60_000));
   expect(page.result.current).toEqual([null, "light"]);
 });
+
+it("starts Christmas on a page opened on the 21st", () => {
+  vi.setSystemTime(new Date(2026, 11, 21, 23, 59, 30));
+  const page = renderHook(() => {
+    useStudentTheme("s1");
+    return [useNoelPhase(), useActiveErgScheme()];
+  });
+  expect(page.result.current).toEqual([null, "light"]);
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(page.result.current).toEqual(["countdown", "noel"]);
+});

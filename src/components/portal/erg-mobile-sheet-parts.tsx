@@ -6,9 +6,7 @@ import Typography from "@mui/material/Typography";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 
-import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
-import { noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
-import { noelTileSx } from "@/themes/erg-seasonal-noel-sidebar";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { color, radius, statusTint } = ergEnterpriseTokens;
@@ -42,7 +40,7 @@ export function ErgSheetOverline({ children }: { children: ReactNode }) {
 
 function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () => void }) {
   const tone = TILE_TONE[item.tone ?? "primary"];
-  const noelOn = useNoelStaff();
+  const season = useStaffSeasonIcons();
   return (
     <ButtonBase
       aria-label={item.badge ? `${item.label}, ${item.badge} mới` : item.label}
@@ -50,9 +48,9 @@ function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () =
       sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "flex", flexDirection: "column", gap: 0.75, justifyContent: "flex-start", minHeight: 84, position: "relative", pb: 1.25, pt: 1.5, px: 0.5, textAlign: "center" }}
     >
       {item.badge ? (
-        <Box aria-hidden sx={{ bgcolor: "error.main", borderRadius: `${radius.chip}px`, color: "error.contrastText", minWidth: 20, position: "absolute", px: 0.75, right: 6, top: 6, typography: "caption", fontWeight: "fontWeightBold", lineHeight: "20px", ...(noelOn ? noelTileSx.badge : {}) }}>{item.badge}</Box>
+        <Box aria-hidden sx={{ bgcolor: "error.main", borderRadius: `${radius.chip}px`, color: "error.contrastText", minWidth: 20, position: "absolute", px: 0.75, right: 6, top: 6, typography: "caption", fontWeight: "fontWeightBold", lineHeight: "20px", ...season?.tileSx.badge }}>{item.badge}</Box>
       ) : null}
-      <Box sx={{ alignItems: "center", bgcolor: tone.bg, borderRadius: `${radius.control}px`, color: tone.fg, display: "flex", height: 40, justifyContent: "center", width: 40, ...(noelOn ? noelTileSx.icon : {}) }}>{(noelOn ? noelMobileIcon(item.label) : undefined) ?? item.icon}</Box>
+      <Box sx={{ alignItems: "center", bgcolor: tone.bg, borderRadius: `${radius.control}px`, color: tone.fg, display: "flex", height: 40, justifyContent: "center", width: 40, ...season?.tileSx.icon }}>{season?.mobileIcon(item.label) ?? item.icon}</Box>
       <Typography component="span" sx={{ lineHeight: 1.25 }} variant="caption">{item.label}</Typography>
       {item.tag ? <Typography color="text.secondary" component="span" sx={{ bgcolor: statusTint.neutral.bg, borderRadius: `${radius.xs}px`, px: 0.625, typography: "caption" }}>{item.tag}</Typography> : null}
     </ButtonBase>

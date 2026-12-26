@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { activePreview } from "@/domain/seasonal/season-preview";
 import { loadMyTheme, saveMyTheme, studentThemeKeys } from "@/features/elearning/student-dashboard/api/student-theme-api";
 import { isStudentThemeChoice, useStudentTheme, type StudentThemeChoice } from "@/themes/student-theme-store";
 
@@ -20,14 +21,14 @@ export function useAccountStudentTheme(accountId: string | undefined) {
   const save = useMutation({ mutationFn: saveMyTheme, meta: { silent: true } });
 
   useEffect(() => {
-    if (isStudentThemeChoice(server.data)) setLocal(server.data);
+    if (!activePreview && isStudentThemeChoice(server.data)) setLocal(server.data);
   }, [server.data, setLocal]);
 
   const { mutate } = save;
   const onChange = useCallback(
     (next: StudentThemeChoice) => {
       setLocal(next);
-      if (accountId) mutate(next);
+      if (accountId && !activePreview) mutate(next);
     },
     [accountId, setLocal, mutate],
   );

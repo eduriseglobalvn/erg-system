@@ -1,3 +1,4 @@
+import { keepPreview } from "@/domain/seasonal/season-preview";
 import { sanitizeLocalRedirect } from "@/platform/auth/utils/auth-redirects";
 
 function runtimeHost(host: string) {
@@ -18,5 +19,5 @@ export function buildPortalHostUrl(targetHost: string, requestedPath: string, fa
   if (typeof window !== "undefined" && isLocalRuntimeHost(window.location.hostname) && window.location.protocol !== "https:") {
     targetUrl.protocol = window.location.protocol;
   }
-  return targetUrl.toString();
+  return keepPreview(targetUrl.toString());
 }

@@ -1,4 +1,5 @@
 import type { QuizJourney, QuizStop } from "@/domain/seasonal/quiz-season";
+import { assignmentOrder } from "@/features/elearning/student-dashboard/utils/assignment-order";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 
 const TRAIN_STOPS = 8;
@@ -12,9 +13,7 @@ export type NoelJourney = Omit<QuizJourney, "stops"> & { stops: (QuizStop & { as
  * the total is unknown, so Ga Noel stays empty and nothing claims to have reached it.
  */
 export function noelJourney(completed: StudentDashboardAssignment[], open: StudentDashboardAssignment[], more = false): NoelJourney {
-  const passed = [...completed].sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""));
-  // Overdue work is the next stop, as in the list under the picture.
-  const next = [...open].sort((a, b) => Number(b.status === "overdue") - Number(a.status === "overdue"));
+  const { passed, next } = assignmentOrder(completed, open);
   const all = [...passed, ...next];
   const done = passed.length;
   const total = all.length;

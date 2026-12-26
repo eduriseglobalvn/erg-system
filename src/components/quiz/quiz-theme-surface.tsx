@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { playerTemplateToSurfaceVars } from "@/components/quiz/player-template-surface";
 import { getQuizThemeStyle, resolveQuizTheme } from "@/domain/quiz/quiz-themes";
 import type { Quiz, Theme } from "@/domain/quiz/types";
+import { ERG_SCHEME_IDS } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { useActiveErgScheme } from "@/themes/student-theme-store";
 
@@ -41,8 +42,8 @@ export function QuizThemeSurface({
   children: ReactNode;
 }) {
   const scheme = useActiveErgScheme();
-  // The Christmas look is light too: the teacher's own quiz colours stay.
-  const studentScheme = scheme !== "light" && scheme !== "noel";
+  // The seasonal looks are not student schemes and are light too: the teacher's own quiz colours stay.
+  const studentScheme = scheme !== "light" && (ERG_SCHEME_IDS as readonly string[]).includes(scheme);
   const resolvedTheme = { ...resolveQuizTheme(quiz.themeId, quiz.theme), ...(studentScheme ? schemeSurfaces : {}) };
   // The teacher's player template wins over settings.theme wherever both set the same thing.
   const { "--quiz-page-bg": templatePageBackground, ...templateVars } = playerTemplateToSurfaceVars(quiz.playerTemplate);

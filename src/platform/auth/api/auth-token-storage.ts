@@ -96,14 +96,15 @@ export function endPreviewStudent() {
   if (canUseStorage()) window.sessionStorage.removeItem(PREVIEW_STUDENT_KEY);
 }
 
-export function readStoredAuthSession(portal?: StoredAuthSession["portal"]): StoredAuthSession | null {
+/** `own` reads the sign-in under "Xem như học sinh": the tab's real one. */
+export function readStoredAuthSession(portal?: StoredAuthSession["portal"], own?: boolean): StoredAuthSession | null {
   if (!canUseStorage()) return null;
 
   if (!portal) {
-    return readStoredAuthSession(resolveCurrentPortal());
+    return readStoredAuthSession(resolveCurrentPortal(), own);
   }
 
-  const preview = readPreviewStudentState();
+  const preview = !own && readPreviewStudentState();
   if (preview) return hasStoredAuthCredential(preview.session) ? preview.session : null;
 
   const teacherSessions = [
@@ -252,8 +253,8 @@ export function currentTabAccountId(): string | undefined {
   return staff?.accountId ?? student?.id ?? student?.email ?? undefined;
 }
 
-export function readStoredAuthIdentity(portal?: StoredAuthSession["portal"]) {
-  return readRawStoredAuthSession(portal);
+export function readStoredAuthIdentity(portal?: StoredAuthSession["portal"], own?: boolean) {
+  return readRawStoredAuthSession(portal, own);
 }
 
 export function writeStoredAuthIdentity(session: StoredAuthIdentity) {
@@ -319,10 +320,10 @@ function isSharedStudentPath() {
   return pathname.startsWith("/student") && !host.startsWith("elearning.");
 }
 
-function readRawStoredAuthSession(portal?: StoredAuthSession["portal"]): StoredAuthIdentity | null {
+function readRawStoredAuthSession(portal?: StoredAuthSession["portal"], own?: boolean): StoredAuthIdentity | null {
   if (!canUseStorage()) return null;
 
-  const preview = readPreviewStudentState();
+  const preview = !own && readPreviewStudentState();
   if (preview) return preview.session ?? null;
 
   const targetPortal = portal ?? resolveCurrentPortal();
