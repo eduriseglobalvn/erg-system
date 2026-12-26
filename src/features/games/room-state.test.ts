@@ -57,7 +57,7 @@ describe("room state machine", () => {
 
   it("tells a player who guessed wrong at their vault, without touching the screen", () => {
     const before = { ...initialRoomViewState, screen: "QUESTION" as const, lastSeq: 4 };
-    const after = applyServerMessage(before, { type: "hack.warned", seq: 5, data: { by: "Chi" } });
+    const after = applyServerMessage(before, { type: "hack.warned", seq: 5, data: { by: "Chi" } }, 0);
     expect(after).toMatchObject({ screen: "QUESTION", hacked: { by: "Chi", amount: 0, seq: 5 } });
   });
 

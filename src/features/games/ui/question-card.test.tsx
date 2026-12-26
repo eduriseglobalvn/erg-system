@@ -59,4 +59,28 @@ describe("a game question in the homework player", () => {
     expect(onNext).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
+
+  it("waits with moving on until the teacher lets the game go on", () => {
+    vi.useFakeTimers();
+    const onNext = vi.fn();
+    const props = { kind: "START" as const, copy, total: 1, question, marks: [false], outcome: { correct: false, known: true, solution: "" }, onSubmit: vi.fn(), onNext, quick: true };
+    const { rerender } = render(<QuestionCard {...props} locked />);
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(onNext).not.toHaveBeenCalled();
+    rerender(<QuestionCard {...props} locked={false} />);
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(onNext).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("leaves the keyboard to an alert that is already up", () => {
+    const props = { kind: "START" as const, copy, total: 1, question, marks: [], outcome: null, locked: false, onSubmit: vi.fn(), onNext: vi.fn() };
+    const alert = <div role="alertdialog"><input aria-label="Mã" /></div>;
+    const { rerender } = render(<>{alert}</>);
+    const field = screen.getByRole("textbox", { name: "Mã" });
+    field.focus();
+    rerender(<>{alert}<QuestionCard {...props} /></>);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(document.activeElement).toBe(field);
+  });
 });
