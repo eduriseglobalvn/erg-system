@@ -128,6 +128,8 @@ function TeacherGameCreate() {
   return <Suspense fallback={null}><CreateRoomPage quizId={quizId} classId={classId} game={game} /></Suspense>;
 }
 
+const GAME_TYPES: readonly GameType[] = ["HACK", "CLIMB", "SWING", "TOWN", "DIG", "POP", "SEA"];
+
 const teacherGameCreateRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: "/teacher/games/new",
@@ -135,7 +137,7 @@ const teacherGameCreateRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { quizId?: string; classId?: string; game?: GameType } => ({
     ...(typeof search.quizId === "string" && search.quizId ? { quizId: search.quizId } : {}),
     ...(typeof search.classId === "string" && search.classId ? { classId: search.classId } : {}),
-    ...(search.game === "CLIMB" || search.game === "SWING" || search.game === "TOWN" || search.game === "DIG" || search.game === "POP" || search.game === "SEA" || search.game === "HACK" ? { game: search.game } : {}),
+    ...(GAME_TYPES.includes(search.game as GameType) ? { game: search.game as GameType } : {}),
   }),
   component: TeacherGameCreate,
 });
