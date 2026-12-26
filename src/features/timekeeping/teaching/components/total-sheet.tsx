@@ -68,7 +68,7 @@ export function TotalSheet({ role, rows }: Props) {
         </Box>
       ) : null}
       <TableContainer sx={{ maxHeight: "60vh", "@media print": { maxHeight: "none", overflow: "visible" } }}>
-        <Table aria-label="Bảng chi tiết tiết dạy" stickyHeader sx={{ borderCollapse: "separate", borderSpacing: 0, fontVariantNumeric: "tabular-nums", minWidth: 1400, "@media print": { minWidth: 0, "& th, & td": { typography: "caption", fontFamily: sheet.fontFamily, px: 0.25 } } }}>
+        <Table aria-label="Bảng chi tiết tiết dạy" stickyHeader sx={{ borderCollapse: "separate", borderSpacing: 0, fontVariantNumeric: "tabular-nums", minWidth: 1400, "@media print": { minWidth: 0, "& th, & td": { typography: "caption", fontFamily: sheet.fontFamily, px: 0.25 }, "& th": { fontWeight: "fontWeightBold" } } }}>
           <TableHead>
             <TableRow>
               {TOTAL_COLUMNS.map((column) => (

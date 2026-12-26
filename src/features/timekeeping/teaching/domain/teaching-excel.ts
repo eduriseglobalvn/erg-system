@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { teachingSheetTokens as sheetStyle } from "@/themes/teaching-sheet-tokens";
+import { saveBlob } from "@/utils/save-blob";
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { confirmationText, teachingTitle } from "./teaching-copy";
 import { monthRange } from "./teaching-model";
@@ -147,12 +148,7 @@ export async function buildTeachingWorkbook(data: TeachingExport): Promise<Workb
 /** Builds the workbook in the browser and downloads it. */
 export async function saveTeachingExcel(data: TeachingExport, year: number) {
   const buffer = await (await buildTeachingWorkbook(data)).xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `cong-tiet-day-${year}.xlsx`;
-  link.click();
-  URL.revokeObjectURL(url);
+  saveBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `cong-tiet-day-${year}.xlsx`);
 }
 
 /** Fetches the year's JSON then downloads the workbook; any failure shows one toast. */
