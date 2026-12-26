@@ -62,6 +62,9 @@ function replayOf(accountId: string) {
 /** A preview stores nothing, so this is what keeps it to one question per page load. */
 let previewAnswered = false;
 
+/** The show or the question broke: no more asking until a reload, which may well succeed. Nothing is stored. */
+let broken = false;
+
 /** Stands in for a chunk that did not arrive: on to the greeting card. */
 function Failed({ onFail }: { onFail: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once
@@ -84,6 +87,7 @@ function Popup({ role, name }: Omit<Props, "accountId">) {
 
 /** The fireworks to ask about: midnight has passed, the days are not over, this account has not watched. */
 function missedEve(accountId: string) {
+  if (broken) return null;
   if (activePreview?.event === "tet" && activePreview.phase === "day") return previewAnswered ? null : previewEve();
   const eve = eveAt(serverNow());
   return eve?.state === "after" && !eveSeen(eve.id, accountId) ? eve : null;
@@ -127,18 +131,22 @@ function Gate({ accountId, ...props }: Props) {
     show?.end();
     setStep(next);
   };
+  const toCard = () => {
+    broken = true;
+    leave("card");
+  };
   return (
-    <EveBoundary onError={() => leave("card")}>
+    <EveBoundary onError={toCard}>
       <Suspense fallback={null}>
         {step === "ask" ? (
           <Ask
-            onFail={() => setStep("card")}
+            onFail={toCard}
             onNo={() => (spend(), setStep("card"))}
             onYes={() => (setShow(startReplay(accountId!, eve)), setStep("show"))}
             stillWanted={() => !eveSeen(eve.id, accountId!)}
           />
         ) : (
-          <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={() => leave("card")} onShown={spend} zero={show!.zero} />
+          <Show eve={eve} now={show!.now} onDone={() => (greetingShown(), leave(null))} onFail={toCard} onShown={spend} zero={show!.zero} />
         )}
       </Suspense>
     </EveBoundary>

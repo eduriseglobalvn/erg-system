@@ -178,6 +178,13 @@ it.each([
   else await wait(700);
   expect(greeting()).not.toBeNull();
   expect(localStorage.getItem("erg-eve-2027-01-01")).toBeNull();
+  // back on the home page before a reload: the card was given, nothing more
+  cleanup();
+  greetingShown();
+  render(<Gate accountId="hs1" role="student" />);
+  await wait(0);
+  await wait(1400);
+  expect(screen.queryByRole("dialog")).toBeNull();
   vi.doUnmock(chunk);
 });
 
@@ -266,9 +273,13 @@ it("ends a replay for good once the person has left the home page", async () => 
 });
 
 it("gives the card when the replay throws", async () => {
+  vi.resetModules();
+  const { NewYearGreetingGate: Gate } = await import("./new-year-greeting-gate");
   scene.throws = true;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  await open();
+  render(<Gate accountId="hs1" role="student" />);
+  await wait(0);
+  await wait(700);
   await answer(() => fireEvent.click(button("Xem pháo hoa")));
   scene.throws = false;
   expect(playing()).toBeNull();
