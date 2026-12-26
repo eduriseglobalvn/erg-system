@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
 import { useCurriculumTeachingPlanQuery } from "@/features/lms/api/curriculum-teaching-plan-query";
 import { useCurriculumTreeQuery } from "@/features/lms/api/curriculum-tree-api";
@@ -25,7 +26,6 @@ import {
   buildAttendanceColumns,
   clampInputDateToToday,
   countLessonsThroughDate,
-  createAttendanceStudentDraft,
   curriculumProgramFromTree,
   getCurriculumTopicSpans,
   getMockAttendanceStatus,
@@ -33,7 +33,6 @@ import {
   nextAttendanceStatus,
   type AttendanceColumn,
   type AttendanceStatus,
-  type AttendanceStudentDraft,
 } from "./attendance-sheet-model";
 
 export type AttendancePanelProps = {
@@ -51,7 +50,6 @@ export function useAttendanceSheetController({ selectedClass, students }: Attend
   const [selectedDate, setSelectedDate] = useState(getTodayInputDate());
   const [contextMenu, setContextMenu] = useState<AttendanceContextMenu>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
-  const [studentDrafts, setStudentDrafts] = useState<Record<string, AttendanceStudentDraft>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const tableScrollRef = useRef<HTMLDivElement>(null);
   const debouncedSearchQuery = useDebouncedValue(searchQuery);
@@ -112,8 +110,8 @@ export function useAttendanceSheetController({ selectedClass, students }: Attend
   const curriculumTopicSpans = useMemo(() => getCurriculumTopicSpans(canonicalCurriculumProgram), [canonicalCurriculumProgram]);
   const filteredStudents = useMemo(() => {
     if (!debouncedSearchQuery) return students;
-    const query = debouncedSearchQuery.toLowerCase();
-    return students.filter((student) => student.name.toLowerCase().includes(query));
+    const query = foldSearchText(debouncedSearchQuery);
+    return students.filter((student) => foldSearchText(student.name).includes(query));
   }, [debouncedSearchQuery, students]);
 
   const rowVirtualizer = useVirtualList({
@@ -193,10 +191,6 @@ export function useAttendanceSheetController({ selectedClass, students }: Attend
 
   function openStudentDetail(student: ClassroomStudent) {
     setSelectedStudentId(student.id);
-    setStudentDrafts((current) => ({
-      ...current,
-      [student.id]: current[student.id] ?? createAttendanceStudentDraft(student),
-    }));
   }
 
   async function exportXlsx() {
@@ -244,10 +238,8 @@ export function useAttendanceSheetController({ selectedClass, students }: Attend
     setSearchQuery,
     setSelectedStudentId,
     setSelectedSubject,
-    setStudentDrafts,
     showAction,
     statusFor,
-    studentDrafts,
     subjectOptions: canonicalSubjects.length ? canonicalSubjects.map((item) => item.subject.name) : lmsSubjectOptions,
     tableScrollRef,
     teachingPlan: teachingPlanQuery.data,

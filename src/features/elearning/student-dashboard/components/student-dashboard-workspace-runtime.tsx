@@ -10,6 +10,7 @@ import { studentPath } from "@/platform/workspaces/workspace-paths";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { StudentTabReplaced } from "@/features/elearning/student-dashboard/components/student-tab-replaced";
 import { useSingleStudentTab } from "@/features/elearning/student-dashboard/hooks/use-single-student-tab";
+import { initialStudentPage } from "@/features/elearning/student-dashboard/utils/initial-student-page";
 import { useStudentPushRefresh } from "@/features/elearning/student-dashboard/hooks/use-student-push-refresh";
 import { usePageTitle } from "@/components/seo/app-seo";
 import { useStudentViewState } from "@/features/elearning/student-dashboard/hooks/use-student-view-state";
@@ -25,7 +26,10 @@ import { StudentRankingSurface, type TierView } from "@/features/elearning/stude
 import { RankMoveGate } from "@/features/elearning/student-tier/components/rank-move-dialog";
 // Own chunk: the PET art sprite stays out of the dashboard bundle.
 // Needs the network, so it stays out of the offline precache.
-const DiscussionView = lazy(() => import("@/features/elearning/student-dashboard/components/student-dashboard-discussion-view").then((m) => ({ default: m.DiscussionView })));
+const loadDiscussionView = () => import("@/features/elearning/student-dashboard/components/student-dashboard-discussion-view").then((m) => ({ default: m.DiscussionView }));
+// Opened straight on its own link, the chunk loads beside the dashboard's first request instead of after it.
+const openedOnDiscussion = typeof window !== "undefined" && initialStudentPage(window.location.search) === "discussion" ? loadDiscussionView() : null;
+const DiscussionView = lazy(() => openedOnDiscussion ?? loadDiscussionView());
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 const PetShopPage = lazy(() => import("@/features/elearning/student-pet/components/pet-shop-page"));
 import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
@@ -50,6 +54,7 @@ import {
 import { AnnouncementToast } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 import { AccountView } from "@/features/elearning/student-dashboard/components/student-account-view";
 import { AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
+import { isHandedIn } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { AssignmentsView, filterAssignments, owedCount, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import {
   StudentQuizAssignmentMissing,
@@ -153,7 +158,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const quizRuntimePortal = account?.viewerKind === "teacher" ? "lms" : "elearning";
   const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted");
   const overdueAssignments = assignments.filter((assignment) => assignment.status === "overdue");
-  const completedAssignments = assignments.filter((assignment) => assignment.status === "submitted");
+  const completedAssignments = assignments.filter(isHandedIn);
   const priorityAssignment = pickPriorityAssignment(openAssignments) ?? assignments[0];
   const pinnedAnnouncement = teacherAnnouncements.find((announcement) => announcement.isPinned) ?? teacherAnnouncements[0];
   const latestAnnouncement = teacherAnnouncements[0];
@@ -282,7 +287,7 @@ export function StudentDashboardWorkspaceRuntime() {
     />
   ) : null;
   // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
-  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} onOpen={handlePageChange} /> : null;
+  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} urgentOnly={surface === "mobile-web" && activePage !== "overview"} onOpen={handlePageChange} /> : null;
   const dashboardViews = (
     <>
       {importantNotifications}
@@ -302,7 +307,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <AssignmentsView
           key={assignmentsFilter} initialFilter={assignmentsFilter} assignments={assignments} copy={copy} mobile={surface === "mobile-web"}
           onAskTeacher={() => handlePageChange("announcements")} onOpenAssignment={openAssignment}
-          hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loadingMore={studentDashboardQuery.isPlaceholderData} onLoadMore={loadMoreAssignments} failed={studentDashboardQuery.isError}
+          hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loading={studentDashboardQuery.isLoading} loadingMore={studentDashboardQuery.isPlaceholderData} onLoadMore={loadMoreAssignments} failed={studentDashboardQuery.isError}
         />
       ) : null}
       {activePage === "practice" && account ? <PracticeView accountId={account.id ?? ""} mobile={surface === "mobile-web"} onStart={setPracticeQuiz} /> : null}
@@ -312,7 +317,7 @@ export function StudentDashboardWorkspaceRuntime() {
           <DiscussionView
             copy={copy}
             chat={chat.discussion} mentionPeople={chat.mentionPeople}
-            posts={discussion.discussionPosts}
+            loading={discussion.discussionLoading} posts={discussion.discussionPosts}
             studentClass={sidebarData.className || dashboardProfile.className}
             viewerName={account?.name || dashboardProfile.name}
             onLoadMore={discussion.loadMoreDiscussionComments}
@@ -342,6 +347,7 @@ export function StudentDashboardWorkspaceRuntime() {
           account={account}
           className={boardClass} copy={copy}
           profile={dashboardProfile} sidebar={sidebarData} theme={studentTheme}
+          onGamesOpen={surface === "mobile-web" && account ? () => void navigate({ href: studentPath("/games") }) : undefined}
           onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
         />
       ) : null}
@@ -391,9 +397,4 @@ export function StudentDashboardWorkspaceRuntime() {
       </TopMenuShell>
     </Box>
   );
-}
-
-function initialStudentPage(search: string): StudentPageKey {
-  const page = new URLSearchParams(search).get("tab");
-  return page === "assignments" || page === "practice" || page === "scores" || page === "discussion" || page === "messages" || page === "ranking" || page === "shop" || page === "announcements" || page === "account" ? page : "overview";
 }

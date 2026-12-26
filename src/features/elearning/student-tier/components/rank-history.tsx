@@ -58,9 +58,9 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
   {
     title: "Khi nào bị trừ XP?",
     lines: [
-      "Bỏ bài thầy cô giao, không nộp.",
-      "Nộp trễ hạn.",
-      "Nộp vội: làm chưa tới 3 giây mỗi câu và được dưới 5 điểm.",
+      "Bỏ bài thầy cô giao, không nộp: trừ 100 XP.",
+      "Nộp trễ hạn: trừ 40 XP.",
+      "Nộp vội, làm chưa tới 3 giây mỗi câu và được dưới 5 điểm: trừ 20 XP.",
     ],
   },
   {
@@ -125,6 +125,8 @@ const monthOf = (change: RankLpChange) => formatDateVi(change.at).slice(3);
 
 /** How one amount came about: the server's calculation for a hand-in, the reasons for anything else. */
 export function XpBreakdown({ change }: { change: RankLpChange }) {
+  // The server holds the details of a test back until its result is released.
+  if (change.kind === "SUBMIT" && !change.reasons.length) return <Typography variant="body2" sx={{ color: "text.secondary" }}>Phép tính hiện khi bài kiểm tra có kết quả.</Typography>;
   const formula = xpFormula(change);
   if (formula) return <Typography variant="body2" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>{formula}</Typography>;
   return <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>{change.reasons.map((reason, i) => <ReasonChip key={`${reason.reason}-${i}`} reason={reason} />)}</Box>;

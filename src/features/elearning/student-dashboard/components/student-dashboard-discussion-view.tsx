@@ -7,6 +7,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ChatPresenceBar } from "@/features/elearning/chat/components/chat-presence-bar";
 import type { StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -49,6 +50,7 @@ function Stat({ label, tint, value }: { label: string; tint: { bg: string; color
 export function DiscussionView({
   copy,
   chat,
+  loading = false,
   mentionPeople = [],
   posts,
   studentClass,
@@ -61,6 +63,8 @@ export function DiscussionView({
   onToggleFollow,
 }: {
   copy: DashboardCopy;
+  /** The feed is still on its way: no "no discussion yet" panel. */
+  loading?: boolean;
   /** Signed-in students only: who is online, and «Nhắn tin». */
   chat?: { classId: string; onOpened: (conversationId: string) => void };
   /** Classmates and teachers the student may tag with "@". */
@@ -127,7 +131,9 @@ export function DiscussionView({
             <ThreadFilters filter={filter} subject={subject} subjects={subjects} unansweredCount={unansweredCount} onFilter={setFilter} onSubject={setSubject} />
           </Box>
 
-          {posts.length === 0 ? (
+          {posts.length === 0 && loading ? (
+            <ErgLoadingSkeleton rows={4} />
+          ) : posts.length === 0 ? (
             <EmptyPanel title={copy.discussionEmptyTitle} description={copy.discussionEmptyDescription} />
           ) : visible.length ? (
             visible.map((post) => (

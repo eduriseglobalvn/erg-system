@@ -1,5 +1,6 @@
 import { CHAT_ENTRY_LABEL } from "@/features/elearning/chat/chat-flags";
 import type { ReactNode } from "react";
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import { NoelSidebarAccount, NoelSidebarGround, useNoelSidebar } from "@/features/elearning/student-dashboard/components/student-noel-sidebar";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
@@ -15,6 +16,7 @@ import { ErgTierCrest } from "@/components/erg-mui/erg-tier-crest";
 import { NAV_ACTIVE_BG, NAV_ICON_SIZE, navRowSx } from "@/components/portal/portal-sidebar-styles";
 import { tierLabel } from "@/domain/student-tier/tiers";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
+import { useMoreBelow } from "@/features/elearning/student-dashboard/hooks/use-more-below";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { useStudentExtraIcons, useStudentNavIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
@@ -22,6 +24,9 @@ import { viNumber } from "@/features/elearning/student-pet/pet-model";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
+/** The menu fades out where it goes on below. */
+const MORE_FADE = "linear-gradient(to bottom, black calc(100% - 48px), transparent)";
 
 type Item = { key: StudentPageKey; label: string; badge?: string; badgeTone?: "info" | "error" };
 
@@ -110,6 +115,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
   ];
   const noelTime = useNoelSidebar();
   const newYear = useNewYearSidebar();
+  const { content, look, more, scroller, showMore } = useMoreBelow();
   const { Games: GamesIcon, Help: HelpIcon, Settings: SettingsIcon, SignOut: SignOutIcon } = useStudentExtraIcons();
   const avatar = <Avatar alt={name} src={avatarUrl} sx={{ bgcolor: "primary.main", color: "primary.contrastText", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>{initials}</Avatar>;
   const classLabel = data.className ? (/^lớp\s/i.test(data.className) ? data.className : `Lớp ${data.className}`) : "";
@@ -156,22 +162,31 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
           </ButtonBase>
         </>
       )}
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
-        <NavGroup activePage={activePage} items={classItems} label="Lớp của tôi" onPageChange={onPageChange} />
-        {shopCoins === undefined ? null : <NavGroup activePage={activePage} items={[{ key: "shop", label: "Cửa hàng", badge: `${viNumber(shopCoins)} xu` }]} label="PET" onPageChange={onPageChange} />}
-        {signedIn ? (
-          // A plain link: the games page is full screen, outside this shell.
-          <ListItemButton component="a" disableRipple href={studentPath("/games")} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, mt: 1.5, px: 1.25 }}>
-            <GamesIcon sx={{ fontSize: NAV_ICON_SIZE }} />
-            <Typography color="inherit" component="span" variant="subtitle2">Trò chơi</Typography>
-          </ListItemButton>
-        ) : null}
-        {onHelpOpen ? (
-          <ListItemButton disableRipple onClick={onHelpOpen} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, px: 1.25 }}>
-            <HelpIcon sx={{ fontSize: NAV_ICON_SIZE }} />
-            <Typography color="inherit" component="span" variant="subtitle2">Hướng dẫn</Typography>
-          </ListItemButton>
+      <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, position: "relative" }}>
+        <Box ref={scroller} onScroll={look} sx={{ flex: 1, minHeight: 0, overflowY: "auto", ...(more ? { maskImage: MORE_FADE, WebkitMaskImage: MORE_FADE } : {}) }}>
+          <Box ref={content}>
+            <NavGroup activePage={activePage} items={study} label="Học tập" onPageChange={onPageChange} />
+            <NavGroup activePage={activePage} items={classItems} label="Lớp của tôi" onPageChange={onPageChange} />
+            {shopCoins === undefined ? null : <NavGroup activePage={activePage} items={[{ key: "shop", label: "Cửa hàng", badge: `${viNumber(shopCoins)} xu` }]} label="PET" onPageChange={onPageChange} />}
+            {signedIn ? (
+              // A plain link: the games page is full screen, outside this shell.
+              <ListItemButton component="a" disableRipple href={studentPath("/games")} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, mt: 1.5, px: 1.25 }}>
+                <GamesIcon sx={{ fontSize: NAV_ICON_SIZE }} />
+                <Typography color="inherit" component="span" variant="subtitle2">Trò chơi</Typography>
+              </ListItemButton>
+            ) : null}
+            {onHelpOpen ? (
+              <ListItemButton disableRipple onClick={onHelpOpen} sx={{ ...navRowSx(false, { height: 40 }), gap: 1.25, px: 1.25 }}>
+                <HelpIcon sx={{ fontSize: NAV_ICON_SIZE }} />
+                <Typography color="inherit" component="span" variant="subtitle2">Hướng dẫn</Typography>
+              </ListItemButton>
+            ) : null}
+          </Box>
+        </Box>
+        {more ? (
+          <IconButton aria-label="Xem thêm mục bên dưới" onClick={showMore} size="small" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", bottom: 0, boxShadow: t.shadow.xs, height: 28, left: "50%", position: "absolute", transform: "translateX(-50%)", width: 28, "&:hover": { bgcolor: "action.hover" } }}>
+            <KeyboardArrowDownRoundedIcon fontSize="small" />
+          </IconButton>
         ) : null}
       </Box>
       {data.streakNudge ? (

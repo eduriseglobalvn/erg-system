@@ -15,7 +15,9 @@ import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback"
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { AssignmentRun } from "@/domain/school/classroom-types";
+import { runLabel } from "@/features/lms/components/assignment-run-label";
 import { ProgressRing } from "@/features/lms/components/assignment-progress-mobile/progress-ring";
 import { type ProgressMobileRow, ProgressStudentRow } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import type { LiveRemind } from "@/features/lms/components/live-progress/use-live-remind";
@@ -64,10 +66,10 @@ export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAct
   const pending = rows.filter((row) => row.status !== "completed");
   const inProgress = rows.filter((row) => row.status === "inprogress");
   const completed = rows.filter((row) => row.status === "completed");
-  const term = search.trim().toLowerCase();
+  const term = foldSearchText(search);
   // Search narrows the list only: tab counts and "Nhắc" keep covering the whole class.
   const visible = (segment === "pending" ? pending : segment === "inprogress" ? inProgress : completed)
-    .filter((row) => !term || row.name.toLowerCase().includes(term));
+    .filter((row) => !term || foldSearchText(row.name).includes(term));
   const showQuestions = Boolean(questionsView) && view === "questions";
   const showFooter = status === "ready" && Boolean(run) && pending.length > 0;
   const percent = counts.total ? Math.round((counts.completed / counts.total) * 100) : 0;
@@ -146,9 +148,10 @@ export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAct
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pb: showFooter ? `${FOOTER_RESERVE}px` : 2, pt: 0.5, px: 2 }}>
-        {onSelectRun && runs.length > 1 && run ? (
-          <AppSelect aria-label="Chọn bài đã giao" onChange={(event) => onSelectRun(event.target.value)} style={{ width: "100%" }} value={run.id}>
-            {runs.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+        {onSelectRun && runs.length && (runs.length > 1 || !run) ? (
+          <AppSelect aria-label="Chọn bài đã giao" onChange={(event) => onSelectRun(event.target.value)} style={{ width: "100%" }} value={run?.id ?? ""}>
+            {run ? null : <option disabled value="">Chọn bài đã giao</option>}
+            {runs.map((item) => <option key={item.id} value={item.id}>{runLabel(item, runs)}</option>)}
           </AppSelect>
         ) : null}
         {body}

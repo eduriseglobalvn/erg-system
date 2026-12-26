@@ -1,3 +1,5 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
+
 /** Someone the writer may tag with "@": a classmate, a teacher, or a student of the class. */
 export type MentionPerson = {
   id: string;
@@ -18,8 +20,8 @@ export function trailingMentionQuery(text: string) {
 export function suggestMentions(text: string, people: readonly MentionPerson[]) {
   const query = trailingMentionQuery(text);
   if (query === null) return [];
-  const needle = query.trim().toLowerCase();
-  return people.filter((person) => !person.self && person.name.toLowerCase().includes(needle)).slice(0, MAX_SUGGESTIONS);
+  const needle = foldSearchText(query);
+  return people.filter((person) => !person.self && foldSearchText(person.name).includes(needle)).slice(0, MAX_SUGGESTIONS);
 }
 
 /** Replaces the trailing "@text" with the person's full name. */

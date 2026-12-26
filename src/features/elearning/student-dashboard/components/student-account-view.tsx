@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import GamesIcon from "@mui/icons-material/SportsEsportsOutlined";
 import GradeIcon from "@mui/icons-material/GradeOutlined";
 import HelpIcon from "@mui/icons-material/HelpOutlineRounded";
 import KeyIcon from "@mui/icons-material/KeyRounded";
@@ -66,7 +67,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 /** Student account: identity card with the rank crest, school-issued facts, theme grid, sign-in options. A student may change the password (never forced to). */
-export function AccountView({ account, className, copy, profile, sidebar, theme, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: {
+export function AccountView({ account, className, copy, profile, sidebar, theme, onGamesOpen, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: {
   account: ElearningViewerSession | null;
   /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */
   className: string;
@@ -76,6 +77,8 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   sidebar?: StudentSidebarData;
   /** "Giao diện" picker. */
   theme?: StudentThemeControls;
+  /** Phones reach "Trò chơi" from here (the side menu that holds it is desktop only). */
+  onGamesOpen?: () => void;
   /** Phones reach the help guide from here (the bottom nav stays as it is). */
   onHelpOpen?: () => void;
   /** Phones reach "Tự ôn" from here (no dock slot). */
@@ -94,8 +97,8 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   const initials = nameInitials(account?.name ?? profile.name) || "HS";
   const isStudentSession = account?.viewerKind === "student";
   const canChangePassword = isStudentSession || Boolean(account?.learnerPortal);
-  const classPart = className || (isStudentSession ? profile.className : "");
-  const school = isStudentSession ? (account?.schoolName ?? "") : "";
+  const classPart = className || profile.className;
+  const school = (isStudentSession ? account?.schoolName : "") || profile.schoolName;
   const lastLogin = account ? formatDateTimeVi(account.loggedInAt) : "";
   const facts = [
     { label: "Họ và tên", value: name },
@@ -126,6 +129,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
     onTierOpen ? { icon: <StairsIcon />, label: "Rank của tôi", onClick: onTierOpen } : null,
     onScoresOpen ? { icon: <GradeIcon />, label: "Điểm số", onClick: onScoresOpen } : null,
     onPracticeOpen ? { icon: <PracticeIcon />, label: "Tự ôn", onClick: onPracticeOpen } : null,
+    onGamesOpen ? { icon: <GamesIcon />, label: "Trò chơi", onClick: onGamesOpen } : null,
     onHelpOpen ? { icon: <HelpIcon />, label: "Hướng dẫn sử dụng", onClick: onHelpOpen } : null,
   ].filter((l): l is { icon: ReactElement; label: string; onClick: () => void } => l !== null);
 

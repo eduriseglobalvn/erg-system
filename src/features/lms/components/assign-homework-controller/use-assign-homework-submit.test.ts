@@ -12,7 +12,7 @@ describe("useAssignHomeworkSubmit", () => {
         assignmentClass: { id: "class-1" },
         classStudentIds: ["s1"],
         createAssignmentMutation: { mutateAsync } as never,
-        endDate: "2026-12-10 23:59:59",
+        endDate: "2099-12-10 23:59:59",
         gradeStudentIdsByClass: {},
         kind: "training",
         maxDurationMinutes: 0,

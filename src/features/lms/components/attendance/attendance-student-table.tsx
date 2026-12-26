@@ -59,7 +59,7 @@ export function AttendanceStudentTable({ controller }: { controller: AttendanceS
                     }}
                     style={{ background: "none", border: "none", padding: 0, fontSize: 13, fontWeight: 600, color: ergEnterpriseTokens.color.primary, cursor: "pointer", textAlign: "left" }}
                   >
-                    {controller.studentDrafts[student.id]?.name ?? student.name}
+                    {student.name}
                   </button>
                 </td>
                 <td style={tdStyle(56, "center")}>

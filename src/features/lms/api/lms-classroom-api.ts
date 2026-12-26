@@ -106,6 +106,7 @@ query LmsClassWorkspace($input: ClassWorkspaceInput!) {
           averagePercent
           completedAssignmentCount
           currentAssignmentTitle
+          currentAttemptStatus
           loginDisabled
         }
         page
@@ -179,8 +180,8 @@ export function mapClassWorkspaceToStudents(
   const className = classInfo.name || selectedClass?.className || classInfo.id;
   const gradeLabel = gradeLabelFor(classInfo.grade, selectedClass?.gradeLabel);
 
-  return sortByStudentName(workspace.students.items.map((student, index) => {
-    const status = mapStudentStatus(student.status, index);
+  return sortByStudentName(workspace.students.items.map((student) => {
+    const status = mapStudentStatus(student.status);
     return {
       id: student.id,
       name: student.fullName || student.username || student.studentCode || student.id,
@@ -194,7 +195,7 @@ export function mapClassWorkspaceToStudents(
       avatarSeed: initials(student.fullName || student.username || student.studentCode || student.id),
       // Per student: the assignment of their newest attempt (BUG-C-013), not the class list.
       currentAssignment: student.currentAssignmentTitle?.trim() || "Chưa làm bài nào",
-      currentStage: student.updatedAt ? `Cập nhật ${formatDateLabel(student.updatedAt)}` : "Sẵn sàng học tập",
+      currentStage: attemptStage(student.currentAttemptStatus),
       // The API has no per-student progress; this is a status-based placeholder, so the UI shows "—" (hasProgressData=false).
       progressRate: status === "ahead" ? 88 : status === "steady" ? 62 : 28,
       hasProgressData: false,
@@ -226,11 +227,18 @@ function initials(value: string) {
   return nameInitials(value);
 }
 
-function mapStudentStatus(status: string | null | undefined, index: number): StudentStatus {
+/** Where the student is with their newest attempt; the roster's own updatedAt only says when the profile was edited. */
+function attemptStage(status?: string | null) {
+  const normalized = status?.toLowerCase();
+  if (!normalized) return "Chưa có lượt làm";
+  return normalized === "in_progress" || normalized === "started" ? "Đang làm" : "Đã nộp";
+}
+
+function mapStudentStatus(status: string | null | undefined): StudentStatus {
   const normalized = status?.toLowerCase();
   if (normalized === "inactive" || normalized === "blocked" || normalized === "pending") return "support";
   if (normalized === "excellent" || normalized === "ahead") return "ahead";
   if (normalized === "active" || normalized === "steady") return "steady";
-  return index % 5 === 0 ? "support" : index % 3 === 0 ? "ahead" : "steady";
+  return "steady";
 }
 

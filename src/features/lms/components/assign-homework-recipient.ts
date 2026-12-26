@@ -100,6 +100,15 @@ export function futureStartHint(value: string, now = Date.now()): string {
   return `Học sinh chỉ làm được từ ${formatTimeVi(iso)} ${formatDateVi(iso)}. Muốn làm ngay thì chọn giờ hiện tại.`;
 }
 
+/** Why this open/due pair cannot be assigned; "" when it can. */
+export function assignScheduleError(startDate: string, endDate: string, now = Date.now()): string {
+  const due = parseAssignDateTime(endDate);
+  if (!due) return "";
+  if (Date.parse(due) <= now) return "Hạn nộp đã qua. Hãy chọn hạn nộp trong tương lai.";
+  const start = parseAssignDateTime(startDate);
+  return start && Date.parse(start) >= Date.parse(due) ? "Giờ mở bài phải trước hạn nộp." : "";
+}
+
 /** A fresh value per opened assign form, mixed into the idempotency key (see createAssignmentIdempotencyKey). */
 export function createAssignFormNonce() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

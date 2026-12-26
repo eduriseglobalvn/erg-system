@@ -16,6 +16,8 @@ export type PlayerShellProps = {
   portableOffline?: boolean;
   /** Question-only artifacts bypass the course welcome surface. */
   startImmediately?: boolean;
+  /** The student goes on with, or was granted, an attempt after a hand-in: open it instead of the last hand-in's result. */
+  resumeAttempt?: boolean;
   /** Self-practice part (BUG-035): only these questions are played and the server grades only them. */
   practicePart?: { part: number; questionIds: readonly string[] };
   runtimePortal?: QuizRuntimePortal;

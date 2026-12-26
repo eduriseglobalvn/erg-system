@@ -6,6 +6,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { ErgTextField } from "@/components/erg-mui/erg-form";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { TeachingSlotOptions } from "@/features/teaching-calendar/api/teaching-calendar-slot-options-api";
 import { minutes } from "@/features/teaching-calendar/domain/schedule-copy";
 import { formatDateVi } from "@/domain/formatters/format-date";
@@ -73,7 +74,7 @@ export function TeacherPick({ className, inDialog = false, mainTeacher, mode = "
   const assistant = mode === "assistant";
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
-  const visible = useMemo(() => teachers.filter((teacher) => teacher.teacherName.toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi"))), [query, teachers]);
+  const visible = useMemo(() => teachers.filter((teacher) => foldSearchText(teacher.teacherName).includes(foldSearchText(query))), [query, teachers]);
   const isMain = (teacher: Teacher) => assistant && Boolean(mainTeacher?.id) && teacher.teacherId === mainTeacher?.id;
   const selectable = visible.filter((teacher) => !isMain(teacher));
   const free = visible.filter((teacher) => !isMain(teacher) && FREE.has(teacher.state));

@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { SelfPracticeTopic } from "./api/self-practice-topics-api";
 
 export interface TopicGroup {
@@ -38,6 +39,6 @@ export function visibleCount(topics: readonly SelfPracticeTopic[]) {
 
 /** Topics whose name contains the search text; an empty search keeps them all. */
 export function filterSelfPracticeTopics(topics: readonly SelfPracticeTopic[], search: string) {
-  const needle = search.trim().toLocaleLowerCase("vi");
-  return needle ? topics.filter((topic) => (topic.topicName ?? "").toLocaleLowerCase("vi").includes(needle)) : topics;
+  const needle = foldSearchText(search);
+  return needle ? topics.filter((topic) => foldSearchText(topic.topicName ?? "").includes(needle)) : topics;
 }

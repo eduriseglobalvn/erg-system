@@ -44,7 +44,8 @@ export const ergSegmentedTabsSx = {
     px: 1.25,
     gap: 0.75,
     borderRadius: `${t.radius.sm}px`,
-    color: "text.secondary",
+    // Darker than text.secondary: that grey on the grey track is 4.3:1, under the 4.5 small text needs.
+    color: t.color.textSecondary,
     whiteSpace: "nowrap",
   },
   "& .MuiTab-root.Mui-selected": { bgcolor: "background.paper", color: "text.primary", boxShadow: t.shadow.xs },

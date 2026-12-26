@@ -49,7 +49,7 @@ export function ChatMobileList({ children, contacts, onCompose, onGroup, onRepor
       <IosPushBanner />
       {supportOnly ? null : (
         <Box aria-label="Đang hoạt động" role="group" sx={{ display: "flex", gap: 1, overflowX: "auto", py: 0.5 }}>
-          {uniqueContacts(contacts).map((contact) => <OnlinePerson contact={contact} key={contact.userId} />)}
+          {uniqueContacts(contacts).slice(0, 30).map((contact) => <OnlinePerson contact={contact} key={contact.userId} />)}
         </Box>
       )}
       {children}

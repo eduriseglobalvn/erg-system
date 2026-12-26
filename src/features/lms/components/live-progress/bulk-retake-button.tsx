@@ -7,6 +7,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import { toast } from "sonner";
 
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
+import { retakeRefusal } from "@/features/lms/components/live-progress/retake-refusal";
 import { useGrantRetake } from "@/features/lms/api/lms-live-progress-api";
 import type { StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 
@@ -34,12 +35,15 @@ export function BulkRetakeButton({ assignmentId, rows, size }: { assignmentId: s
     const ids = [...picked];
     const results = await Promise.allSettled(ids.map((id) => retake.mutateAsync(id)));
     setBusy(false);
-    const failed = ids.filter((_, index) => results[index].status === "rejected");
-    const granted = ids.length - failed.length;
+    const refused = ids.flatMap((id, index) => {
+      const result = results[index];
+      return result.status === "rejected" ? [{ id, reason: retakeRefusal(result.reason) }] : [];
+    });
+    const granted = ids.length - refused.length;
     if (granted) toast.success(`${granted} em được làm thêm 1 lần. Lần nộp mới sẽ tính điểm.`);
-    if (failed.length) {
-      const names = failed.map((id) => handedIn.find((row) => row.id === id)?.name ?? id).join(", ");
-      toast.error(`Không cho làm lại được: ${names} (còn lượt hoặc đang làm bài).`);
+    for (const reason of new Set(refused.map((item) => item.reason))) {
+      const names = refused.filter((item) => item.reason === reason).map(({ id }) => handedIn.find((row) => row.id === id)?.name ?? id).join(", ");
+      toast.error(`Không cho làm lại được: ${names}. ${reason}`);
     }
     close();
   };

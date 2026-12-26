@@ -58,13 +58,13 @@ export function PetShopHero({ pet, wallet, eating, mobile, onHistory, onDoAssign
           </Box>
         </Box>
         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-          {pet.hatched ? (
+          {pet.hatched && pet.species ? (
             <Box>
               <Typography variant="h6" component="h1" sx={{ overflowWrap: "anywhere" }}>{petName(pet)}</Typography>
               <Typography sx={{ ...tokens.type.small, color: shop.heroMuted }}>{speciesName(pet.species)} · cấp {pet.stage} trên 6</Typography>
             </Box>
-          ) : <Typography variant="h6" component="h1">Trứng đang ấp</Typography>}
-          <Typography sx={{ ...tokens.type.smallStrong, color: shop.heroMuted }}>{pet.hatched ? `Ví của ${petName(pet)}` : "Ví của bạn"}</Typography>
+          ) : <Typography variant="h6" component="h1">{pet.hatched ? "Trứng đã nở, hãy chọn thú" : "Trứng đang ấp"}</Typography>}
+          <Typography sx={{ ...tokens.type.smallStrong, color: shop.heroMuted }}>{pet.hatched && pet.species ? `Ví của ${petName(pet)}` : "Ví của bạn"}</Typography>
           <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
             <Typography component="span" aria-live="polite" sx={{ ...tokens.type.display, color: shop.coinText, textShadow: shop.coinShadow }}>
               {viNumber(coins)}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SearchIcon from "@mui/icons-material/Search";
@@ -48,7 +49,7 @@ import {
   StudentPasswordResetFlow,
   type StudentPasswordResetTarget,
 } from "@/features/lms/student-credentials/student-password-reset-flow";
-import { StudentProfileDetailDrawer, type StudentProfileDetailDraft } from "./student-profile-detail-drawer";
+import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
 import { assignmentCatalog, assignmentSubjects } from "./class-students-workspace.constants";
 import { enCopy, viCopy } from "./class-students-workspace.copy";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
@@ -91,8 +92,6 @@ export function ClassStudentsWorkspace({
   const [focusedStudentId, setFocusedStudentId] = useState<string | null>(null);
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
   const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
-  const [studentDrafts, setStudentDrafts] = useState<Record<string, StudentProfileDetailDraft>>({});
-  const [studentStatusDrafts, setStudentStatusDrafts] = useState<Record<string, "ahead" | "steady" | "support">>({});
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const auth = useAuthSession("lms");
@@ -169,7 +168,7 @@ export function ClassStudentsWorkspace({
   );
 
   const visibleStudents = useMemo(() => {
-    const keyword = debouncedSearchValue.trim().toLowerCase();
+    const keyword = foldSearchText(debouncedSearchValue);
 
     return schoolStudents.filter((student) => {
       const currentAssignmentSubject = getStudentAssignmentSubject(student);
@@ -182,7 +181,7 @@ export function ClassStudentsWorkspace({
         (progressFilter === "in-progress" && student.progressRate > 0 && student.progressRate < 100) ||
         (progressFilter === "completed" && student.progressRate === 100);
       const haystack =
-        `${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`.toLowerCase();
+        foldSearchText(`${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`);
       const matchesKeyword = !keyword || haystack.includes(keyword);
 
       return matchesClass && matchesSubject && matchesStatus && matchesProgress && matchesKeyword;
@@ -224,24 +223,8 @@ export function ClassStudentsWorkspace({
     if (!student) return;
     setFocusedStudentId(studentId);
     setDetailStudentId(studentId);
-    setStudentDrafts((current) => ({
-      ...current,
-      [studentId]: current[studentId] ?? createStudentProfileDraft(student),
-    }));
-    setStudentStatusDrafts((current) => ({
-      ...current,
-      [studentId]: current[studentId] ?? student.status,
-    }));
   }
 
-  function updateStudentDraft(studentId: string, patch: Partial<StudentProfileDetailDraft>) {
-    const student = schoolStudents.find((item) => item.id === studentId);
-    if (!student) return;
-    setStudentDrafts((current) => ({
-      ...current,
-      [studentId]: { ...(current[studentId] ?? createStudentProfileDraft(student)), ...patch },
-    }));
-  }
 
   function toggleVisibleStudents() {
     if (allVisibleSelected) {
@@ -469,16 +452,7 @@ export function ClassStudentsWorkspace({
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lms" target={resetTarget} />
       {detailStudent ? (
         <StudentProfileDetailDrawer
-          draft={studentDrafts[detailStudent.id] ?? createStudentProfileDraft(detailStudent)}
           onClose={() => setDetailStudentId(null)}
-          onUpdate={(patch) => updateStudentDraft(detailStudent.id, patch)}
-          onStatusChange={(status) => setStudentStatusDrafts((current) => ({ ...current, [detailStudent.id]: status }))}
-          statusOptions={[
-            { label: copy.status.ahead, value: "ahead" },
-            { label: copy.status.steady, value: "steady" },
-            { label: copy.status.support, value: "support" },
-          ]}
-          statusValue={studentStatusDrafts[detailStudent.id] ?? detailStudent.status}
           student={detailStudent}
         />
       ) : null}
@@ -524,13 +498,4 @@ function mapClassWorkspaceToSnapshot(
 
 function formatClassWorkspaceDate(value: string) {
   return formatShortDateTimeVi(value) || "Mới cập nhật";
-}
-
-function createStudentProfileDraft(student: { id: string; mentorNote: string; name: string }) {
-  return {
-    name: student.name,
-    username: student.id,
-    password: "",
-    note: student.mentorNote,
-  };
 }

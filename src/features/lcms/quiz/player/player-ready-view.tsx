@@ -80,7 +80,7 @@ export function PlayerReadyView({
   });
   // Keyless test without per-question server results: no right/wrong (BUG-070, BUG-074).
   const serverResults = Boolean(readySession.serverResults);
-  const hasRealResults = serverResults || canGradeLocally(questions);
+  const hasRealResults = serverResults || (canGradeLocally(questions) && !readyAttempt.resultsUnknown);
   const resultDisplay: QuizResultDisplay = { ...defaultResultDisplay, ...(readyQuiz.result ?? {}) };
   // Keyless package: local grading would show wrong data, so review needs the server's per-question results.
   resultDisplay.showReviewButton &&= hasRealResults;
@@ -92,7 +92,7 @@ export function PlayerReadyView({
   const answeredCount = answeredIndexes.size;
   // -1 before the quiz starts: no question is current on the welcome page.
   // Practice shows right/wrong as soon as a question is checked; a test only once it is handed in.
-  const graded = isTrainingMode || attemptCompleted ? gradedCellStates(questions, readyAttempt, serverResults) : undefined;
+  const graded = isTrainingMode || attemptCompleted ? (readyAttempt.resultsUnknown ? undefined : gradedCellStates(questions, readyAttempt, serverResults)) : undefined;
   const cells = buildTakingCells(questions.length, answeredIndexes, flaggedIndexes, started ? currentIndex : -1, graded);
   // After hand-in the grid sits next to the result: a tapped question opens it in review, not behind the result.
   // Keyless: review would show the same all-wrong local results, so a tap does nothing.
@@ -123,7 +123,7 @@ export function PlayerReadyView({
   const startedAt = readySession.serverStartedAt ?? readySession.startedAt;
   const rankResult = rankTarget || selfPractice ? (
     <>
-      {rankTarget ? <QuizRankResult target={rankTarget} startedAt={startedAt} /> : <QuizSelfPracticeXpNote />}
+      {rankTarget ? <QuizRankResult target={rankTarget} startedAt={startedAt} /> : <QuizSelfPracticeXpNote accountId={rt.attemptScope.accountId ?? ""} startedAt={startedAt} />}
       <QuizPetResult accountId={rt.attemptScope.accountId ?? ""} assignmentId={rankTarget?.assignmentId ?? null} startedAt={startedAt} />
     </>
   ) : null;

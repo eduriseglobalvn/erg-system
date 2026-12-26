@@ -48,7 +48,6 @@ export function ScoreSheetPanel({ selectedClass, selectedSchoolName, students }:
           selectedSchoolName={selectedSchoolName}
           selectedSubject={controller.selectedSubject}
           sortedStudents={controller.filteredStudents}
-          studentNameFor={controller.studentNameFor}
           subjectOptions={controller.subjectOptions}
         />
         {overlays}

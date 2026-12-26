@@ -50,7 +50,7 @@ export async function loadStudentDashboardData({
     ElearningStudentDashboardQueryVariables & Record<string, unknown>
   >({
     operationName: "ElearningStudentDashboard",
-    optionalFields: ["startAt"],
+    optionalFields: ["startAt", "retakeGranted", "className", "schoolName"],
     portal: "elearning",
     query: ElearningStudentDashboardDocument,
     signal,
@@ -132,10 +132,11 @@ function mergeProfileSession(
     ...baseProfile,
     id: session.id ?? baseProfile.id,
     name: session.name ?? baseProfile.name,
-    className: session.className || baseProfile.className,
-    schoolName: session.schoolName || baseProfile.schoolName,
+    // A student who signed in on the staff page has a job title there, not a class: the dashboard names the class and school itself.
+    className: isTeacherViewer ? baseProfile.className : session.className || baseProfile.className,
+    schoolName: (isTeacherViewer ? "" : session.schoolName) || baseProfile.schoolName,
     // Only ever the grade scope of the ranking: a job title here became the «Giáo viên» scope tab (BUG-G-018). Empty lets the board name the grade.
-    gradeLabel: gradeLabelFromClassName(session.className),
+    gradeLabel: gradeLabelFromClassName(isTeacherViewer ? baseProfile.className : session.className || baseProfile.className),
     homeroomTeacher: isTeacherViewer ? "Tự truy cập Elearning" : baseProfile.homeroomTeacher,
   };
 }
@@ -153,8 +154,8 @@ function mapProfile(
     id: profile?.studentId || profile?.userId || dashboard.viewer.userId || "",
     name: profile?.fullName || "",
     studentCode: profile?.studentCode || undefined,
-    className: profile?.academicClassId || "",
-    schoolName: profile?.schoolId || "",
+    className: profile?.className || "",
+    schoolName: profile?.schoolName || "",
     gradeLabel: "",
     homeroomTeacher: "",
     averageScore: scoreSummary ? Math.round(scoreSummary.averagePercent ?? 0) : null,
@@ -199,6 +200,7 @@ function mapAssignment(
     minutesBeforeDue: assignment.minutesBeforeDue ?? null,
     xpReward: assignment.xpReward,
     closed: assignment.closed,
+    ...(assignment.retakeGranted ? { retakeGranted: true } : {}),
     ...(assignment.dueAt ? { dueAt: assignment.dueAt } : {}),
     ...(assignment.assignedAt ? { assignedAt: assignment.assignedAt } : {}),
     ...(assignment.startAt ? { startAt: assignment.startAt } : {}),
@@ -230,15 +232,15 @@ function hasId<TValue extends { id?: string | null }>(value: TValue): value is T
 }
 
 function normalizeStatus(
-  assignment: Pick<NonNullable<ElearningStudentDashboardDTO["assignments"]>[number], "status" | "dueAt" | "handedIn">,
+  assignment: Pick<NonNullable<ElearningStudentDashboardDTO["assignments"]>[number], "status" | "dueAt" | "handedIn" | "retakeGranted" | "submittedAt">,
   nowValue?: string | null,
 ): StudentAssignmentStatus {
   // The server decides "handed in" from its own state policy; never classify attempt state strings here.
-  if (assignment.handedIn) return "submitted";
+  if (assignment.handedIn) return assignment.retakeGranted ? "not_started" : "submitted";
   const normalized = assignment.status?.toLowerCase() ?? "";
   const nowMs = nowValue ? Date.parse(nowValue) : Number.NaN;
   const dueMs = assignment.dueAt ? Date.parse(assignment.dueAt) : Number.NaN;
-  if (Number.isFinite(dueMs) && Number.isFinite(nowMs) && dueMs < nowMs) return "overdue";
+  if (Number.isFinite(dueMs) && Number.isFinite(nowMs) && dueMs < nowMs) return assignment.submittedAt ? "submitted" : "overdue"; // an unfinished redo is not missed work
   if (normalized === "in_progress" || normalized === "doing" || normalized === "started") return "in_progress";
   if (normalized === "overdue") return "overdue";
   return "not_started";

@@ -31,6 +31,7 @@ import {
 } from "@/components/dashboard/dashboard-page-shell";
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { ClassroomSchool, ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import type { DashboardLeaf } from "@/layouts/dashboard/types/dashboard-types";
@@ -85,7 +86,7 @@ export function ClassListWorkspace({
   const schoolClasses = useMemo(() => snapshots.filter((snapshot) => snapshot.schoolId === selectedSchoolId), [selectedSchoolId, snapshots]);
   const rows: ClassRow[] = mode === "active" ? schoolClasses : NO_ENDED_CLASSES;
   const gradeOptions = Array.from(new Set(rows.map((item) => item.gradeLabel)));
-  const normalizedSearch = debouncedSearchValue.trim().toLowerCase();
+  const normalizedSearch = foldSearchText(debouncedSearchValue);
   // Memoized so TanStack only resets the page index when the filtered rows really change.
   const filteredRows = useMemo(
     () =>
@@ -93,8 +94,8 @@ export function ClassListWorkspace({
         const matchesGrade = gradeFilter === "all" || item.gradeLabel === gradeFilter;
         const matchesSearch =
           !normalizedSearch ||
-          item.className.toLowerCase().includes(normalizedSearch) ||
-          item.homeroomTeacher.toLowerCase().includes(normalizedSearch);
+          foldSearchText(item.className).includes(normalizedSearch) ||
+          foldSearchText(item.homeroomTeacher).includes(normalizedSearch);
 
         return matchesGrade && matchesSearch;
       }),

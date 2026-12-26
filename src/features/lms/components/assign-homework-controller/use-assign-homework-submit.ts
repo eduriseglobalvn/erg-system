@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { useCreateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import type { AssignmentKind } from "@/features/lms/components/assignment-kind";
 import {
+  assignScheduleError,
   buildAssignmentRecipientInput,
   createAssignFormNonce,
   createAssignmentIdempotencyKey,
@@ -71,6 +72,12 @@ export function useAssignHomeworkSubmit(params: {
   const handleFinish = async () => {
     if (selectedResourceIds.size === 0) {
       setValidationError("Vui lòng chọn ít nhất một bài tập.");
+      return;
+    }
+
+    const scheduleError = assignScheduleError(startDate, endDate);
+    if (scheduleError) {
+      setValidationError(scheduleError);
       return;
     }
 

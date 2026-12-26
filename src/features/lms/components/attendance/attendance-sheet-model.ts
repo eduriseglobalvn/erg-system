@@ -1,4 +1,3 @@
-import type { ClassroomStudent } from "@/domain/school/classroom-types";
 import type { CurriculumTreeSubject } from "@/features/lms/api/curriculum-tree-api";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -17,14 +16,6 @@ export type AttendanceColumn = {
 
 export type CurriculumItem = { topic: string; period: number; title: string };
 export type CurriculumTeachingPlan = { startDate: string; teachingDays: number[]; sessionsPerDay: number };
-
-export type AttendanceStudentDraft = {
-  name: string;
-  username: string;
-  password: string;
-  status: string;
-  note: string;
-};
 
 export const DEFAULT_TEACHING_PLAN: CurriculumTeachingPlan = {
   startDate: "2026-05-29",
@@ -166,16 +157,6 @@ export function attendanceSummary(statuses: AttendanceStatus[]) {
   const absent = statuses.filter((status) => status === "absent").length;
   const present = statuses.filter((status) => status === "present" || status === "late").length;
   return { absent, present, total: statuses.length };
-}
-
-export function createAttendanceStudentDraft(student: ClassroomStudent): AttendanceStudentDraft {
-  return {
-    name: student.name,
-    username: student.name.toLowerCase().replace(/[^a-z0-9]+/g, "."),
-    password: `${student.avatarSeed.toLowerCase()}@2026`,
-    status: student.status,
-    note: student.mentorNote,
-  };
 }
 
 function parseDateInput(value: string) {

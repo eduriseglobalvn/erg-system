@@ -15,6 +15,7 @@ import SendIcon from "@mui/icons-material/Send";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
 import {
   difficultyLabels,
@@ -76,20 +77,22 @@ export function ExerciseQuestionDetailDialog({
 
   const filteredQuestions = useMemo(() => {
     if (!searchTerm.trim()) return questions;
-    const term = searchTerm.toLowerCase();
+    const term = foldSearchText(searchTerm);
     return questions.filter((q) => {
       const typeLabel = getQuestionTypeConfig(q.type).label.toLowerCase();
       return (
-        q.stem.toLowerCase().includes(term) ||
-        q.categoryLabel.toLowerCase().includes(term) ||
-        (q.objective && q.objective.toLowerCase().includes(term)) ||
+        foldSearchText(q.stem).includes(term) ||
+        foldSearchText(q.categoryLabel).includes(term) ||
+        (q.objective && foldSearchText(q.objective).includes(term)) ||
         typeLabel.includes(term) ||
-        q.tags?.some((t) => t.toLowerCase().includes(term))
+        q.tags?.some((t) => foldSearchText(t).includes(term))
       );
     });
   }, [questions, searchTerm]);
 
   if (!exercise) return null;
+  // A quiz written in the editor keeps its questions in itself, so none are listed here; its count is still known.
+  const questionTotal = questions.length || exercise.questionCount;
 
   return (
     <Dialog
@@ -147,7 +150,7 @@ export function ExerciseQuestionDetailDialog({
               <ErgStatusChip dot={false} label={`${exercise.subject} • ${exercise.level}`} tone="info" />
             </Box>
             <Typography variant="caption" component="p" sx={{ color: "text.secondary", mt: 0.25 }}>
-              {typeLabels[exercise.type]} • {difficultyLabels[exercise.difficulty]} • {questions.length} câu hỏi
+              {typeLabels[exercise.type]} • {difficultyLabels[exercise.difficulty]} • {questionTotal} câu hỏi
             </Typography>
           </Box>
         </Box>
@@ -176,7 +179,7 @@ export function ExerciseQuestionDetailDialog({
         />
 
         <Typography variant="caption" sx={{ flexShrink: 0, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
-          Hiển thị <Box component="strong" sx={{ color: "text.primary" }}>{filteredQuestions.length}</Box> / {questions.length} câu hỏi
+          Hiển thị <Box component="strong" sx={{ color: "text.primary" }}>{filteredQuestions.length}</Box> / {questionTotal} câu hỏi
         </Typography>
       </Box>
 
@@ -253,7 +256,11 @@ export function ExerciseQuestionDetailDialog({
             })}
           </Stack>
         ) : (
-          <ErgEmptyState icon={<HelpOutlineIcon />} title="Không tìm thấy câu hỏi phù hợp với từ khóa." />
+          <ErgEmptyState
+            description={questions.length ? undefined : "Bài này được soạn sẵn trong trình soạn nên câu hỏi không liệt kê ở đây. Giao bài vẫn đủ câu cho học sinh."}
+            icon={<HelpOutlineIcon />}
+            title={questions.length ? "Không tìm thấy câu hỏi phù hợp với từ khóa." : `Bài có ${questionTotal} câu hỏi`}
+          />
         )}
       </DialogContent>
 
@@ -271,7 +278,7 @@ export function ExerciseQuestionDetailDialog({
         }}
       >
         <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: "fontWeightMedium" }}>
-          Tổng cộng: <Box component="strong" sx={{ color: "text.primary" }}>{questions.length} câu hỏi</Box> • Ước lượng ~{Math.max(15, Math.round(questions.length * 2))} phút
+          Tổng cộng: <Box component="strong" sx={{ color: "text.primary" }}>{questionTotal} câu hỏi</Box> • Ước lượng ~{Math.max(15, Math.round(questionTotal * 2))} phút
         </Typography>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>

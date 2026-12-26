@@ -18,6 +18,7 @@ export type LmsStudent = {
   completedAssignmentCount?: number | null;
   /** Title of the assignment of the student's newest attempt in this class; null when none. */
   currentAssignmentTitle?: string | null;
+  currentAttemptStatus?: string | null;
   loginDisabled?: boolean | null;
 };
 
