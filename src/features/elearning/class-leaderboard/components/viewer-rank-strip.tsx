@@ -24,7 +24,7 @@ export function xpToNextRank(entries: readonly ClassLeaderboardEntry[]): number 
   const me = entries.find((entry) => entry.isViewer && entry.rank != null);
   if (!me || me.rank == null || me.rank <= 1) return null;
   const above = entries.find((entry) => entry.rank === me.rank! - 1);
-  return above ? Math.max(1, above.xp - me.xp) : null;
+  return above ? Math.max(1, above.standing - me.standing) : null;
 }
 
 type Grade = { label: string; rank: number | null; size: number };
@@ -65,7 +65,7 @@ export function ViewerRankStrip({ entries, label, grade }: { entries: readonly C
   if (!me || me.rank == null) return null;
   const size = entries.filter((entry) => entry.rank != null).length;
   const third = entries.find((entry) => entry.rank === 3);
-  const toPodium = me.rank > 3 && third ? Math.max(1, third.xp - me.xp) : null;
+  const toPodium = me.rank > 3 && third ? Math.max(1, third.standing - me.standing) : null;
   const tier = asTier(me.tierKey);
   const sx = {
     alignItems: "center",

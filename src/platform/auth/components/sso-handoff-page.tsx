@@ -4,6 +4,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import { useLocation } from "@tanstack/react-router";
 
+import { keepPreview } from "@/domain/seasonal/season-preview";
+
 import { normalizeSsoReturnTo } from "@/platform/auth/utils/sso-return-to";
 import { getSharedAuthUrl } from "@/config/portal-urls";
 
@@ -32,7 +34,7 @@ export function SsoHandoffPage() {
     const authUrl = new URL(getSharedAuthUrl());
     authUrl.searchParams.set("redirect", normalizedReturnTo);
     authUrl.searchParams.set("returnTo", normalizedReturnTo);
-    window.location.replace(authUrl.toString());
+    window.location.replace(keepPreview(authUrl.toString()));
   }, [returnTo]);
 
   return (

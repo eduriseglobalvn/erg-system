@@ -1,0 +1,26 @@
+/*
+ * Preview of a season from the URL (season-preview-url). Only its result lives here: the shell has no room for
+ * more, and nobody without the params downloads the rest. Cookie (BFF) sign-in never previews.
+ */
+export type SeasonPreview = {
+  event: "tet" | "noel" | "off";
+  phase: "countdown" | "day";
+  /** Tet only: the day of the month shown. */
+  date: number;
+  /** The URL's `time`, then the student picker's last choice. */
+  time: "day" | "evening" | null;
+  /** The student picker's choices while previewing: the scheme until reload, the look written to the URL. */
+  scheme?: string;
+  setTime: (look: "auto" | "day" | "evening") => void;
+};
+
+/** Null without the params, for a signed-in user who is not an admin, or with cookie (BFF) sign-in. */
+export let activePreview: SeasonPreview | null = null;
+
+/** `url` with the current preview params, for full-page moves that build a new address. */
+export let keepPreview = (url: string) => url;
+
+export function setSeasonPreview(preview: SeasonPreview | null, keep: (url: string) => string) {
+  activePreview = preview;
+  keepPreview = keep;
+}

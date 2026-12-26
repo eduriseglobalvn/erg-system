@@ -13,7 +13,7 @@ const adminKeys = {
   timesheet: (params: AdminTimesheetParams) => [...timekeepingKeys.root, "admin", "timesheet", params] as const,
   timesheetAll: (params: AdminTimesheetAllParams) => [...timekeepingKeys.root, "admin", "timesheet", "all", params] as const,
   todayRoot: [...timekeepingKeys.root, "admin", "today"] as const,
-  timesheetRoot: [...timekeepingKeys.root, "admin", "timesheet"] as const,
+  timesheetRoot: timekeepingKeys.adminTimesheets,
 };
 
 export const TODAY_REFRESH_MS = 60_000;

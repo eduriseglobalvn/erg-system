@@ -14,7 +14,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { ErgRankRing } from "@/components/erg-mui/erg-tier-crest";
 import { formatViNumber } from "@/domain/student-tier/tiers";
-import { emblemOf } from "@/features/elearning/student-tier/tier-format";
+import { emblemOf, rankNameOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassLeaderboardEntry } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
@@ -52,7 +52,18 @@ export function RankChange({ change }: { change: number | null | undefined }) {
   );
 }
 
-const COLUMNS = "36px 44px 64px minmax(0,1.2fr) minmax(0,1.6fr) 64px";
+/** Rank over the XP in the division: what the board is ordered by. A student without a visible tier keeps the season's XP. */
+export function RankCell({ entry }: { entry: ClassLeaderboardEntry }) {
+  const name = rankNameOf(entry);
+  return (
+    <Box sx={{ minWidth: 0, textAlign: "right" }}>
+      {name ? <Typography noWrap variant="subtitle2">{name}</Typography> : null}
+      <Typography noWrap variant="caption" sx={{ color: "text.secondary", display: "block", fontVariantNumeric: "tabular-nums" }}>{`${formatViNumber(name ? entry.lp ?? 0 : entry.xp)} XP`}</Typography>
+    </Box>
+  );
+}
+
+const COLUMNS = "36px 44px 64px minmax(0,1.2fr) minmax(0,1.6fr) 96px";
 const PHONE_ROWS = 5;
 const WEB_ROWS = 10;
 
@@ -60,7 +71,7 @@ const WEB_ROWS = 10;
 function TopThreeLine({ xp }: { xp: number }) {
   return (
     <Box aria-hidden sx={{ alignItems: "center", borderTop: 1, borderColor: t.color.divider, color: "text.secondary", display: "flex", gap: 1.25, px: 2.5, py: 0.75, typography: "caption" }}>
-      <span>{`Cần ${formatViNumber(xp)} XP để vào top 3`}</span>
+      <span>{`Còn ${formatViNumber(xp)} XP để vào top 3`}</span>
       <Box sx={{ borderTop: `1px dashed ${t.color.borderStrong}`, flex: 1 }} />
     </Box>
   );
@@ -97,19 +108,14 @@ function BoardRow({ entry, top, vivid }: { entry: ClassLeaderboardEntry; top: nu
         <StreakDays days={entry.streakDays} />
       </Box>
       <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, height: vivid ? 10 : 8, overflow: "hidden" }}>
-        <Box sx={{ background: entry.isViewer ? t.color.primary : vivid ? medal ?? XP_BAR : t.color.primarySoft, borderRadius: "inherit", height: "100%", transition: `width ${t.motion.duration.slow}ms`, width: `${top > 0 ? Math.max(2, Math.round((entry.xp / top) * 100)) : 0}%` }} />
+        <Box sx={{ background: entry.isViewer ? t.color.primary : vivid ? medal ?? XP_BAR : t.color.primarySoft, borderRadius: "inherit", height: "100%", transition: `width ${t.motion.duration.slow}ms`, width: `${top > 0 ? Math.max(2, Math.round((entry.standing / top) * 100)) : 0}%` }} />
       </Box>
-      {vivid ? (
-        <Box sx={{ textAlign: "right" }}>
-          <Typography component="span" variant="subtitle1" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightBold" }}>{formatViNumber(entry.xp)}</Typography>
-          <Typography component="span" variant="caption" sx={{ color: "text.secondary", ml: 0.25 }}>XP</Typography>
-        </Box>
-      ) : <Typography variant="subtitle2" sx={{ textAlign: "right" }}>{formatViNumber(entry.xp)}</Typography>}
+      <RankCell entry={entry} />
     </Box>
   );
 }
 
-/** Phone row (design H03b): rank, avatar in its rank frame, name with streak, XP and the change arrow. */
+/** Phone row (design H03b): rank, avatar in its rank frame, name with streak, tier with XP and the change arrow. */
 function PhoneRow({ entry }: { entry: ClassLeaderboardEntry }) {
   const name = `${entry.studentName || "Học sinh"}${entry.isViewer ? " (bạn)" : ""}`;
   const change = entry.rankChange ?? 0;
@@ -128,7 +134,7 @@ function PhoneRow({ entry }: { entry: ClassLeaderboardEntry }) {
         </Box>
         <StreakDays days={entry.streakDays} />
       </Box>
-      <Typography component="span" variant="subtitle2" sx={{ fontVariantNumeric: "tabular-nums" }}>{formatViNumber(entry.xp)}</Typography>
+      <RankCell entry={entry} />
       <Arrow aria-label={change > 0 ? `Lên ${change} hạng` : change < 0 ? `Xuống ${-change} hạng` : "Giữ hạng"} role="img" sx={{ color: change > 0 ? "success.main" : change < 0 ? "error.main" : "text.secondary", fontSize: t.size.iconMd }} />
     </Box>
   );
@@ -146,12 +152,13 @@ type TableProps = {
   all?: boolean;
 };
 
-/** XP board (design H08 / H03b): rank, change, avatar, name with streak, XP bar relative to rank 1, XP; the phone gets the compact list. */
+/** XP board (design H08 / H03b): rank, change, avatar, name with streak, XP bar relative to rank 1, tier and XP; the phone gets the compact list. */
 export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOpenAll, all = false }: TableProps) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
-  const top = entries.reduce((max, entry) => Math.max(max, entry.xp), 0);
-  const viewerRank = entries.find((entry) => entry.isViewer)?.rank;
-  const thirdXp = entries.find((entry) => entry.rank === 3)?.xp;
+  const top = entries.reduce((max, entry) => Math.max(max, entry.standing), 0);
+  const me = entries.find((entry) => entry.isViewer);
+  const third = entries.find((entry) => entry.rank === 3);
+  const toPodium = me?.rank != null && me.rank > 3 && third ? Math.max(1, third.standing - me.standing) : null;
   const hasPodium = skipPodium && entries.some((entry) => entry.rank != null && entry.rank <= 3);
   // Top ten of the class; the viewer's own row stays visible when they rank lower.
   const page = skipPodium && !all ? entries.slice(0, WEB_ROWS) : entries;
@@ -159,7 +166,7 @@ export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOp
   const withViewer = viewer && !page.includes(viewer) ? [...page, viewer] : page;
   const shown = hasPodium ? withViewer.filter((entry) => entry.rank == null || entry.rank > 3) : withViewer;
   const rows = phone && !all ? shown.slice(0, PHONE_ROWS) : shown;
-  const lineAt = !phone && viewerRank != null && viewerRank > 3 && thirdXp != null ? rows.findIndex((entry) => entry.rank != null && entry.rank > 3) : -1;
+  const lineAt = !phone && toPodium != null ? rows.findIndex((entry) => entry.rank != null && entry.rank > 3) : -1;
   return (
     <Box aria-label="Bảng thi đua" sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, overflow: "hidden" }}>
       {skipPodium && !phone ? (
@@ -171,7 +178,7 @@ export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOp
       <Box role="list">
         {rows.map((entry, index) => (
           <div key={entry.studentId || index}>
-            {index === lineAt && thirdXp != null ? <TopThreeLine xp={thirdXp} /> : null}
+            {index === lineAt && toPodium != null ? <TopThreeLine xp={toPodium} /> : null}
             {phone ? <PhoneRow entry={entry} /> : <BoardRow entry={entry} top={top} vivid={all} />}
           </div>
         ))}

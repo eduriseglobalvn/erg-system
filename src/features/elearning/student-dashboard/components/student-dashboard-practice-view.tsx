@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
+import { formatViNumber } from "@/domain/student-tier/tiers";
 import { StudentQuizSession } from "@/features/elearning/student-dashboard/components/student-dashboard-quiz-session";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { practiceQuizTitle, practiceTopicLabel } from "@/features/elearning/student-dashboard/utils/practice-topic";
@@ -29,6 +30,25 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string) {
   return [...groups.entries()];
 }
 
+type PracticePart = SelfPracticeQuiz["parts"][number];
+
+/** One part: its button, the runs and best score of this week, and the XP it still gives before Monday. */
+export function PracticePartRow({ part, total, onStart }: { part: PracticePart; total: number; onStart: () => void }) {
+  const done = part.weekXpLeft <= 0;
+  const best = part.bestPercent == null ? "" : ` · cao nhất ${Math.round(part.bestPercent)}%`;
+  return (
+    <Box sx={{ alignItems: { sm: "center" }, display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: { xs: 0.5, sm: 1.5 } }}>
+      <ErgButton aria-label={`Ôn phần ${part.part}/${total}, ${part.questionCount} câu`} onClick={onStart} size="small" sx={{ alignSelf: { xs: "flex-start", sm: "center" }, flexShrink: 0 }} variant="outlined">{`Phần ${part.part}/${total}`}</ErgButton>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography component="p" sx={{ color: done ? "text.secondary" : t.color.success, fontWeight: "fontWeightMedium" }} variant="body2">
+          {done ? `Đã nhận đủ ${formatViNumber(part.weekXpMax)} XP tuần này. Thứ Hai có XP lại.` : `Còn ${formatViNumber(part.weekXpLeft)} / ${formatViNumber(part.weekXpMax)} XP tuần này`}
+        </Typography>
+        <Typography color="text.secondary" component="p" variant="caption">{part.runsThisWeek ? `Đã ôn ${part.runsThisWeek} lần tuần này${best}` : "Tuần này chưa ôn"}</Typography>
+      </Box>
+    </Box>
+  );
+}
+
 /** "Tự ôn" (BUG-035): the curriculum quizzes of the student's class, by Module and topic, each split into parts of at most 30 questions. */
 export function PracticeView({ accountId, mobile, onStart }: { accountId: string; mobile: boolean; onStart: (selection: PracticeSelection) => void }) {
   const catalog = useSelfPracticeCatalog(accountId);
@@ -44,7 +64,7 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
       <Box>
         <Typography component="h1" sx={mobile ? undefined : t.type.pageTitle} variant="h1">Tự ôn</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>
-          {data ? `Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất. Mỗi Module có 1.500 XP, chia cho các chủ đề theo số câu; XP = % câu đúng × XP chủ đề, làm lại chỉ cộng phần cao hơn. Từ 28/12/2026, lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Số % trên nút là điểm cao nhất tuần này; thứ Hai hằng tuần tính lại từ đầu.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
+          {data ? `Ôn theo Module và chủ đề, giữ điểm cao nhất. Mỗi Module có 1.500 XP, chia cho các chủ đề theo số câu; XP = % câu đúng × XP chủ đề, làm lại chỉ cộng phần cao hơn. Từ 28/12/2026, lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Ôn bao nhiêu lần cũng được, mỗi phần ghi rõ còn bao nhiêu XP trong tuần; thứ Hai hằng tuần tính lại từ đầu.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
         </Typography>
       </Box>
       {data ? (
@@ -84,20 +104,9 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
                       <Box key={quiz.quizId} sx={{ borderTop: 1, borderColor: "divider", px: 2, py: 1.5 }}>
                         {practiceQuizTitle(quiz) ? <Typography noWrap variant="body2">{practiceQuizTitle(quiz)}</Typography> : null}
                         <Typography color="text.secondary" component="p" variant="caption">{`${quiz.questionCount} câu`}</Typography>
-                        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
-                          {quiz.parts.map((part) => (
-                            <ErgButton
-                              aria-label={`Ôn phần ${part.part}/${quiz.parts.length}, ${part.questionCount} câu`}
-                              key={part.part}
-                              onClick={() => onStart({ part: part.part, quiz })}
-                              size="small"
-                              variant="outlined"
-                            >
-                              {`Phần ${part.part}/${quiz.parts.length}`}
-                              {part.bestPercent == null ? null : <Box component="span" sx={{ color: "text.secondary", ml: 0.75 }}>{`${Math.round(part.bestPercent)}%`}</Box>}
-                            </ErgButton>
-                          ))}
-                        </Box>
+                        <Stack spacing={1} sx={{ mt: 1 }}>
+                          {quiz.parts.map((part) => <PracticePartRow key={part.part} part={part} total={quiz.parts.length} onStart={() => onStart({ part: part.part, quiz })} />)}
+                        </Stack>
                       </Box>
                     ))}
                   </Box>

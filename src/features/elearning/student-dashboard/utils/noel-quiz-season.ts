@@ -1,3 +1,4 @@
+import type { NewYearPhase, Season } from "@/domain/seasonal/new-year-season";
 import type { NoelPhase } from "@/domain/seasonal/noel-season";
 import type { QuizStation } from "@/domain/seasonal/quiz-season";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -10,7 +11,7 @@ import type { ElearningViewerSession } from "@/platform/auth/api/elearning-viewe
  * Games, portable packages, the desktop exam player and the editor never ask: they pass no decoration.
  */
 export function isNoelQuizDecorated({ phase, viewer, preview, assignment }: {
-  phase: NoelPhase | null;
+  phase: NoelPhase | NewYearPhase | Season | null;
   viewer: Pick<ElearningViewerSession, "viewerKind" | "learnerPortal"> | null;
   preview: boolean;
   assignment: { id?: string; kind?: StudentDashboardAssignment["kind"] };

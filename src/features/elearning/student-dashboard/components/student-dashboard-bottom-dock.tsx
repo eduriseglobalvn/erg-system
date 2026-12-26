@@ -4,6 +4,7 @@ import type { TierKey } from "@/domain/student-tier/tiers";
 import { useStudentNavIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 import Box from "@mui/material/Box";
+import { useNewYearSidebar } from "@/features/elearning/student-dashboard/hooks/use-new-year-sidebar";
 import { useNoelPhase } from "@/themes/use-noel-phase";
 import { noelStudentSx } from "@/themes/erg-seasonal-noel-student";
 
@@ -26,9 +27,10 @@ export function StudentDashboardBottomDock({
 }) {
   const season = useNoelPhase() !== null;
   const navIcons = useStudentNavIcons();
+  const newYear = useNewYearSidebar();
   return (
     // No box of its own: it only hands the dock the colour of the icons' soft layer.
-    <Box sx={season ? noelStudentSx.dock : { display: "contents" }}>
+    <Box sx={newYear ? newYear.dockSx : season ? noelStudentSx.dock : { display: "contents" }}>
       <ErgMobileDock
         // Phone chat lives under Hộp thư.
         activeId={activePage === "messages" ? "announcements" : activePage}

@@ -9,6 +9,7 @@ import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tan
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TimesheetRow } from "../api/timekeeping-types";
+import { unitsVi } from "../components/my-timesheet/timesheet-summary";
 import { codeMeta } from "../model/day-codes";
 
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -63,7 +64,7 @@ export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGrid
       header: String(i + 1),
       cell: ({ row }) => codeOf(row.original, i + 1),
     })),
-    ...TOTALS.map(({ header, id }): ColumnDef<TimesheetRow> => ({ id, header, cell: ({ row }) => String(row.original[id] ?? 0) })),
+    ...TOTALS.map(({ header, id }): ColumnDef<TimesheetRow> => ({ id, header, cell: ({ row }) => (id === "work" ? unitsVi(row.original.work) : String(row.original[id] ?? 0)) })),
   ];
   const table = useReactTable({ columns, data: rows as TimesheetRow[], getCoreRowModel: getCoreRowModel() });
   const dayOf = (id: string) => (/^d\d+$/.test(id) ? Number(id.slice(1)) : 0);

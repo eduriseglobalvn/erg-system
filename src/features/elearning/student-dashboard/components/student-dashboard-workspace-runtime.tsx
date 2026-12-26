@@ -302,7 +302,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <AssignmentsView
           key={assignmentsFilter} initialFilter={assignmentsFilter} assignments={assignments} copy={copy} mobile={surface === "mobile-web"}
           onAskTeacher={() => handlePageChange("announcements")} onOpenAssignment={openAssignment}
-          hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loadingMore={studentDashboardQuery.isPlaceholderData} onLoadMore={loadMoreAssignments}
+          hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loadingMore={studentDashboardQuery.isPlaceholderData} onLoadMore={loadMoreAssignments} failed={studentDashboardQuery.isError}
         />
       ) : null}
       {activePage === "practice" && account ? <PracticeView accountId={account.id ?? ""} mobile={surface === "mobile-web"} onStart={setPracticeQuiz} /> : null}
@@ -329,7 +329,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
-      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop" && activePage !== "messages"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
       {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
@@ -350,7 +350,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   if (surface === "mobile-web") {
     return (
-      <Box sx={{ bgcolor: MUI_BG, color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
+      <Box className="erg-student-ground" sx={{ bgcolor: MUI_BG, color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
         {announcementToast}
         <StudentDashboardMobileShell
           activePage={activePage} announcementUnreadCount={unreadInboxCount} avatarTier={sidebarData.tier}

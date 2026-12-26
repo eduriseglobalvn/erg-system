@@ -33,7 +33,7 @@ function Harness({ initial = siteToForm(SITE) }: { initial?: SiteForm }) {
 }
 
 const renderForm = () =>
-  render(<SettingsForm onSelect={vi.fn()} schoolFilter={null} schoolId="sc1" selectedId="s1" sites={[SITE]} versions={VERSIONS} />);
+  render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} versions={VERSIONS} view="sites" />);
 const saveButton = () => screen.getByRole("button", { name: "Lưu thay đổi" });
 
 describe("SiteEditor", () => {
@@ -61,7 +61,7 @@ describe("SiteEditor", () => {
   });
 });
 
-describe("SettingsForm header", () => {
+describe("SettingsForm (per school)", () => {
   it("keeps Lưu thay đổi disabled until something changes", () => {
     renderForm();
     expect(saveButton()).toBeDisabled();
@@ -91,6 +91,5 @@ describe("SettingsForm header", () => {
   it("shows neither QR nor overtime anywhere in the first tab", () => {
     const { container } = renderForm();
     expect(container.textContent).not.toMatch(/\bQR\b|Làm thêm|\bOT\b/);
-    expect(screen.getByText("Áp dụng theo cơ sở · thay đổi có hiệu lực từ kỳ công tiếp theo")).toBeInTheDocument();
   });
 });

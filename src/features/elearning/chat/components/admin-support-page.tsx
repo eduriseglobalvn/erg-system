@@ -20,23 +20,25 @@ import { AdminReportDetail } from "./admin-report-detail";
 import { AdminSupportDetail } from "./admin-support-detail";
 import { requester, requesterNote } from "./admin-support-requester";
 import { ChatAvatar } from "./chat-avatar";
+import { AdminChatLocks } from "./chat-peer-locks";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 
 // shortcut: nothing pushes new tickets or reports to staff; poll until a support topic exists.
 const POLL_MS = 30_000;
 const ALL = "ALL";
 
-/** Admin/IT «Hỗ trợ»: the bug report queue and the reported messages. */
+/** Admin/IT «Hỗ trợ»: the bug report queue, the reported messages and the chat locks. */
 export function AdminSupportPage() {
-  const [tab, setTab] = useState<"tickets" | "reports">("tickets");
+  const [tab, setTab] = useState<"tickets" | "reports" | "locks">("tickets");
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader description="Báo lỗi gửi cho IT và tin nhắn bị báo cáo." title="Hỗ trợ" />
-      <Tabs onChange={(_, next: "tickets" | "reports") => setTab(next)} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab}>
+      <ErgPageHeader description="Báo lỗi gửi cho IT, tin nhắn bị báo cáo và khoá chat giữa học sinh." title="Hỗ trợ" />
+      <Tabs onChange={(_, next: "tickets" | "reports" | "locks") => setTab(next)} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab}>
         <Tab label="Báo lỗi" value="tickets" />
         <Tab label="Tin bị báo cáo" value="reports" />
+        <Tab label="Khoá chat" value="locks" />
       </Tabs>
-      {tab === "tickets" ? <TicketsTab /> : <ReportsTab />}
+      {tab === "tickets" ? <TicketsTab /> : tab === "reports" ? <ReportsTab /> : <AdminChatLocks />}
     </Box>
   );
 }

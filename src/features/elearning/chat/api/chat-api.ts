@@ -14,6 +14,7 @@ export type ChatReport = Omit<Gql.ElearningChatReportFieldsFragment, "message"> 
 export type ChatReportDetail = { report: ChatReport; context: ChatMessage[] };
 export type ChatContact = Gql.ElearningChatContactsQuery["elearning"]["chatContacts"][number];
 export type ChatSupportStaff = Gql.ElearningChatSupportStaffQuery["elearning"]["chatSupportStaff"][number];
+export type ChatPeerLock = Gql.ElearningChatPeerLocksQuery["elearning"]["chatPeerLocks"][number];
 export type ChatSupportFilter = { status?: string; assigneeUserId?: string; cursor?: string };
 
 export const chatKeys = {
@@ -24,6 +25,7 @@ export const chatKeys = {
   supportQueue: (filter: ChatSupportFilter) => ["chat", "support", filter] as const,
   supportStaff: ["chat", "supportStaff"] as const,
   reports: ["chat", "reports"] as const,
+  peerLocks: (admin: boolean) => ["chat", "peerLocks", admin] as const,
 };
 
 type Call = { operationName: string; variables: Record<string, unknown>; signal?: AbortSignal };
@@ -117,6 +119,17 @@ export function loadSupportStaff(portal: GraphQlPortal, signal?: AbortSignal) {
 export function loadMyPresenceHidden(portal: GraphQlPortal, signal?: AbortSignal) {
   return request<boolean>(portal,
     { operationName: "ElearningChatMyPresenceHidden", signal, variables: tenant() }, ["elearning", "chatMyPresenceHidden"], isBoolean);
+}
+
+/** Where students may not message each other: the teacher's own classes, or (admin) the system, its schools and the locked classes. */
+export function loadPeerLocks(portal: GraphQlPortal, admin: boolean, signal?: AbortSignal) {
+  return request<ChatPeerLock[]>(portal,
+    { operationName: "ElearningChatPeerLocks", signal, variables: { ...tenant(), admin } }, ["elearning", "chatPeerLocks"], isList);
+}
+
+export function setPeerLock(portal: GraphQlPortal, scope: string, scopeId: string, locked: boolean) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatSetPeerLock", variables: { input: { ...tenant(), scope, scopeId, locked } } }, ["chatSetPeerLock"], isBoolean);
 }
 
 export async function openDirect(portal: GraphQlPortal, userId: string) {

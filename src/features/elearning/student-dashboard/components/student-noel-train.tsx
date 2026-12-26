@@ -7,7 +7,7 @@ import { NoelScriptFont } from "@/components/seasonal/noel-script-font";
 import { NoelTrainArt } from "@/components/seasonal/noel-train-art";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { givenName } from "@/domain/formatters/format-initials";
-import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
+import type { SeasonHomeworkProps } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { journeyAt, journeyCaption, noelJourney } from "@/features/elearning/student-dashboard/utils/noel-journey";
 import { useNoelProgress } from "@/features/elearning/student-dashboard/hooks/use-noel-progress";
 import { NoelCheckIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
@@ -32,17 +32,7 @@ export function NoelGreeting({ name }: { name: string }) {
 }
 
 /** Christmas train: every handed-in assignment lights a stop on the way to "Ga Noel". */
-export function StudentNoelTrain({ accountId, completed, more, open, mobile = false, name, state }: {
-  accountId: string;
-  completed: StudentDashboardAssignment[];
-  /** Older assignments are still on the server. */
-  more: boolean;
-  open: StudentDashboardAssignment[];
-  mobile?: boolean;
-  name: string;
-  /** Until the assignments are loaded the picture shows without any count. */
-  state: "ready" | "loading" | "failed";
-}) {
+export function StudentNoelTrain({ accountId, completed, more, open, mobile = false, name, state }: SeasonHomeworkProps) {
   const time = useNoelTime();
   const ready = state === "ready";
   const target = noelJourney(completed, open, more);

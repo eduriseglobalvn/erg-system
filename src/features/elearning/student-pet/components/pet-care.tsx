@@ -31,15 +31,15 @@ const Caption = ({ children }: { children: string }) => <Typography sx={{ ...tok
 function eventText(e: PetEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
   if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25%"];
-  if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, "Chuỗi"];
+  if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, e.warmthDelta !== 0 ? signed(e.warmthDelta, "°") : "Chuỗi"];
   if (e.kind === "GIFT") return [`${day} · Quà mừng bạn quay lại`, "+1 trứng"];
   if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "Trứng mới"];
-  if (e.kind === "PRACFIX") return [`${day} · Bù trứng Tự ôn`, signed(e.warmthDelta, " câu đúng")];
-  if (e.kind === "PRACTICE") return [`${day} · Tự ôn`, e.growthDelta !== 0 ? signed(e.growthDelta, " EXP") : `${signed(e.warmthDelta)} câu đúng`];
+  if (e.kind === "PRACFIX") return [`${day} · Bù trứng Tự ôn`, signed(e.warmthDelta, "°")];
+  if (e.kind === "PRACTICE") return [`${day} · Tự ôn`, e.growthDelta !== 0 ? signed(e.growthDelta, " EXP") : signed(e.warmthDelta, "°")];
   const what = `${day} · ${e.assignmentTitle ?? "Bài tập"}${e.kind === "MISSED" ? " · bỏ bài" : ""}`;
-  if (e.warmthDelta !== 0) return [what, `${signed(e.warmthDelta)} câu đúng`];
+  if (e.warmthDelta !== 0) return [what, signed(e.warmthDelta, "°")];
   if (e.growthDelta !== 0) return [what, signed(e.growthDelta, " EXP")];
-  return [what, e.kind === "MISSED" ? "Không trừ" : "0 câu đúng"];
+  return [what, e.kind === "MISSED" ? "Không trừ" : "0°"];
 }
 
 /** One card a day while fullness sits at 0%; from day 3 the PET sleeps until the next hand-in (owner 24/12/2026: it no longer leaves). */
@@ -83,9 +83,10 @@ function EggBody({ pet }: { pet: StudentPet }) {
         </Stack>
       </Stack>
       <Stack spacing={0.75}>
-        <Caption>Câu làm đúng làm trứng ấm lên</Caption>
-        <Row left="Mỗi câu đúng trong bài tập (lần nộp đầu)" right="+1" />
-        <Row left="Mỗi câu đúng khi tự ôn (làm lại trong tuần chỉ tính phần hơn)" right="+1" />
+        <Caption>Làm bài làm trứng ấm lên</Caption>
+        <Row left="Mỗi bài tập, lần nộp đầu, đúng ít nhất 1 câu" right="+1°" />
+        <Row left="Mỗi phần tự ôn, lần đầu trong tuần (tối đa 3° mỗi ngày)" right="+1°" />
+        <Row left="Mỗi ngày giữ được chuỗi nộp bài" right="+1°" />
         <Row left="Bỏ bài hoặc làm sai: không trừ" right="0" />
       </Stack>
     </>
@@ -122,9 +123,9 @@ export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollectio
       ) : (
         <Stack spacing={1.25} sx={card}>
           <Caption>Ấp trứng</Caption>
-          <Typography sx={tokens.type.stat}>{pet.warmth}<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{pet.hatchWarmth} câu đúng</Box></Typography>
+          <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{pet.hatchWarmth}°</Box></Typography>
           <Bar value={(pet.warmth / pet.hatchWarmth) * 100} label="Độ ấm của trứng" />
-          <Typography variant="body2" color="text.secondary">Làm đúng đủ {pet.hatchWarmth} câu là trứng nở, không phải chờ.</Typography>
+          <Typography variant="body2" color="text.secondary">Mỗi bài làm trứng ấm thêm 1°, giữ chuỗi thêm 1° mỗi ngày. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
           <EggBody pet={pet} />
           <ErgButton onClick={onDoAssignments}>Làm bài để ấp trứng</ErgButton>
         </Stack>
@@ -147,7 +148,7 @@ export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollectio
           <Row left="Cho ăn không cộng EXP" right="0" />
           {incubating ? (
             <>
-              <Row left={`Trứng ${TIER_LABELS[eggTier(incubating.rarity)]} đang ấp`} right={incubating.warmth >= incubating.need ? (pet.restingPet ? "Đủ câu, chờ ô nuôi trống" : "Đủ câu, mở ở kệ Trứng") : `${incubating.warmth} / ${incubating.need} câu đúng`} strong />
+              <Row left={`Trứng ${TIER_LABELS[eggTier(incubating.rarity)]} đang ấp`} right={incubating.warmth >= incubating.need ? (pet.restingPet ? "Đủ ấm, chờ ô nuôi trống" : "Đủ ấm, mở ở kệ Trứng") : `${incubating.warmth}° / ${incubating.need}°`} strong />
               <Bar value={(incubating.warmth / incubating.need) * 100} label="Độ ấm của trứng đang ấp" />
             </>
           ) : null}

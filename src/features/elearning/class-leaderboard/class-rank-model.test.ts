@@ -5,7 +5,7 @@ import { classRankRows, tierDistribution } from "@/features/elearning/class-lead
 
 const student = (over: Partial<ClassRankStudent>): ClassRankStudent => ({
   studentId: "s", name: "A", tierKey: "bac", division: 2, lp: 50, challenger: false, grandmaster: false, gradeRank: 1, gradeSize: 10,
-  weekXp: 0, weekReasons: [], weekMove: null, inSeries: false, seriesWins: 0, seriesLosses: 0, ...over,
+  weekXp: 0, weekReasons: [], weekMove: null, inSeries: false, seriesWins: 0, seriesLosses: 0, seriesGames: 3, ...over,
 });
 
 describe("classRankRows", () => {
@@ -35,5 +35,13 @@ describe("classRankRows", () => {
     expect(rows[2]).toMatchObject({ submitted: true, penalties: ["Nộp trễ −40 (2 lần)"] });
     expect(rows[3]).toMatchObject({ rankName: "Chưa xếp bậc", submitted: false });
     expect(tierDistribution(rows)).toEqual([{ emblem: "td", count: 1 }, { emblem: "ct", count: 1 }, { emblem: "bac", count: 1 }, { emblem: null, count: 1 }]);
+  });
+
+  it("leaves out rushed penalties a rule change paid back, and counts only the rest", () => {
+    const penalties = (rushed: [number, number], refund: [number, number]) => classRankRows([student({
+      weekReasons: [{ reason: "RUSHED", count: rushed[0], delta: rushed[1] }, { reason: "RUSHED_REFUND", count: refund[0], delta: refund[1] }],
+    })], new Map())[0].penalties;
+    expect(penalties([4, -80], [4, 80])).toEqual([]);
+    expect(penalties([5, -100], [4, 100])).toEqual(["Nộp vội −20"]);
   });
 });

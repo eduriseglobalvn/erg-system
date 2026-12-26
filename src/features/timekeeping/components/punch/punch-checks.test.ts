@@ -28,8 +28,8 @@ describe("buildPunchChecks", () => {
     expect(row("face", rows)).toMatchObject({ state: "ok", detail: "Ảnh được lưu làm bằng chứng, người duyệt đối chiếu khi cần" });
   });
 
-  it("drops both location rows on a remote day", () => {
-    const rows = buildPunchChecks({ ...base, today: { ...TODAY, remote: true }, geo: null });
+  it("drops both location rows when no location is required", () => {
+    const rows = buildPunchChecks({ ...base, today: { ...TODAY, locationRequired: false }, geo: null });
     expect(rows.map((r) => r.id)).toEqual(["face", "serverTime"]);
   });
 });

@@ -12,7 +12,8 @@ import { DeleteConfirm } from "../settings/delete-confirm";
 import { holidayErrorText } from "./add-holiday-form";
 import { AffectedNotice, HolidayFields } from "./days-off-fields";
 import { DaysOffPastWarningDialog, usePastConfirm } from "./days-off-past-warning-dialog";
-import { affectedNotice, errorCodeOf, holidayCardSubtitle, holidayCardTitle, isPayLocked } from "./days-off-model";
+import { timekeepingErrorCode } from "../../api/timekeeping-types";
+import { affectedNotice, holidayCardSubtitle, holidayCardTitle, isPayLocked } from "./days-off-model";
 
 type Props = {
   holiday: HolidayConfig;
@@ -41,8 +42,8 @@ export function SelectedHolidayCard({ bare = false, holiday }: Props) {
     const nextKind = (patch.kind ?? kind) as HolidayKind;
     run({ from: date, to: date, name: holiday.name ?? "", kind, payMode: payMode ?? "PAID", teachingAction, ...patch, ...(isPayLocked(nextKind) ? { payMode: "PAID" } : {}) });
   };
-  const failed = update.isError && errorCodeOf(update.error) !== "HOLIDAY_AFFECTS_PAST_PERIODS";
-  const exists = failed && errorCodeOf(update.error) === "HOLIDAY_EXISTS";
+  const failed = update.isError && timekeepingErrorCode(update.error) !== "HOLIDAY_AFFECTS_PAST_PERIODS";
+  const exists = failed && timekeepingErrorCode(update.error) === "HOLIDAY_EXISTS";
 
   return (
     <Box
@@ -59,7 +60,7 @@ export function SelectedHolidayCard({ bare = false, holiday }: Props) {
       {exists ? <AffectedNotice>{holidayErrorText(update.error)}</AffectedNotice> : null}
       {failed && !exists ? (
         <Box role="alert" sx={{ alignItems: "center", bgcolor: ergEnterpriseTokens.schedule.clash.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: ergEnterpriseTokens.schedule.clash.text, display: "flex", gap: 1, px: 1.25, py: 1 }}>
-          <Typography sx={{ flex: 1, fontSize: "0.8125rem" }} variant="body2">{errorCodeOf(update.error) === "PERIOD_LOCKED" ? `Chưa lưu được. ${holidayErrorText(update.error)}` : "Chưa lưu được."}</Typography>
+          <Typography sx={{ flex: 1, fontSize: "0.8125rem" }} variant="body2">{timekeepingErrorCode(update.error) === "PERIOD_LOCKED" ? `Chưa lưu được. ${holidayErrorText(update.error)}` : "Chưa lưu được."}</Typography>
           <Link component="button" onClick={() => run((update.variables as { body: HolidayCommand }).body)} type="button" underline="none" variant="subtitle2">Thử lại</Link>
         </Box>
       ) : null}

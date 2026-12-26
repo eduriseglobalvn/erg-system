@@ -10,6 +10,7 @@ import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date"
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { speciesName } from "@/features/elearning/student-pet/pet-model";
 import { loadMyRank, studentRankKeys, type MyRank } from "@/features/elearning/student-tier/api/student-tier-api";
+import { seriesNeedText, seriesProgress } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
@@ -30,16 +31,29 @@ const times = (n: number) => `×${n.toLocaleString("vi-VN")}`;
 function eventParts(event: GameEvent): Pick<GameNotice, "badge" | "fact" | "cta" | "species"> & { tone: GameNoticeTone | null; kind: string } {
   const m = event.multiplier;
   if (event.kind === "EGG_LEGEND") return { tone: "eggLegend", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "HIẾM"], fact: `Trứng ngẫu nhiên ra Huyền thoại: ${LEGEND_PCT}% → ${(LEGEND_PCT * m).toLocaleString("vi-VN")}%`, cta: "shop" };
-  if (event.kind === "EGG_SPEED") return { tone: "eggSpeed", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "ẤP"], fact: `Mỗi câu đúng tính thành ${m.toLocaleString("vi-VN")} câu cho trứng đang ấp`, cta: "work" };
+  if (event.kind === "EGG_SPEED") return { tone: "eggSpeed", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "ẤP"], fact: `Mỗi bài làm trứng ấm thêm ${Math.round(m)}° thay vì 1°`, cta: "work" };
   if (event.kind === "EGG_SPECIES") return { tone: "eggSpecies", kind: "SỰ KIỆN TRỨNG", badge: [times(m), "LOÀI"], fact: `${speciesName(event.species)} dễ gặp hơn ${times(m)} trong trứng mua dịp này`, cta: "shop", species: event.species ?? undefined };
   // An XP event of ×1 only announces something.
   return { tone: null, kind: "SỰ KIỆN", badge: m > 1 ? [times(m), "XP"] : ["TIN", "MỚI"], fact: m > 1 ? `XP rank ${times(m)} cho bài nộp trong sự kiện` : undefined, cta: "work" };
 }
 
-/** What the admin set for the games that a student should see on every page: a rank pause, running and coming events (XP and egg), the next reset. */
-export function gameNotices(me: { paused: boolean; nextReset?: MyRank["nextReset"]; events?: readonly GameEvent[] | null }, now: number): GameNotice[] {
+type SeriesRank = Pick<MyRank, "tierKey" | "division" | "lp" | "inSeries" | "seriesWins" | "seriesLosses" | "seriesGames">;
+
+/** The promotion series the student is in; shown again after each game, because the id carries the score. */
+function seriesNotice(rank: SeriesRank): GameNotice {
+  const { target, games, needed } = seriesProgress(rank);
+  return {
+    id: `series:${rank.tierKey}:${games}:${rank.seriesWins}-${rank.seriesLosses}`, tone: "running", tag: "CHUỖI THĂNG HẠNG",
+    title: `Thắng ${needed} trong ${games} bài để lên ${target}`, text: seriesNeedText(rank), badge: [`${rank.seriesWins}–${rank.seriesLosses}`, "CHUỖI"],
+    fact: "Thắng: từ 8 điểm. Thua: dưới 8 điểm hoặc bỏ bài. Tính lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất tuần.", cta: "work",
+  };
+}
+
+/** What a student should see on every page: their promotion series, and what the admin set for the games: a rank pause, running and coming events (XP and egg), the next reset. */
+export function gameNotices(me: { paused: boolean; nextReset?: MyRank["nextReset"]; events?: readonly GameEvent[] | null; series?: SeriesRank | null }, now: number): GameNotice[] {
   const notices: GameNotice[] = [];
   if (me.paused) notices.push({ id: "paused", tone: "paused", tag: "RANK TẠM ĐÓNG", title: "Xếp hạng đang tạm đóng", text: "Bảng xếp hạng tạm ẩn, không cộng cũng không trừ XP. Mở lại sẽ không truy thu.", badge: ["TẠM", "ĐÓNG"], cta: "rank" });
+  else if (me.series?.inSeries) notices.push(seriesNotice(me.series));
   for (const event of me.events ?? []) {
     if (Date.parse(event.endsAt) <= now) continue;
     const running = Date.parse(event.startsAt) <= now;
@@ -152,7 +166,7 @@ export function StudentGameBanner({ accountId, petSpecies, onViewRank, onDoAssig
     setClosed(next);
   };
   const go = { work: onDoAssignments, rank: onViewRank, shop: onOpenShop };
-  return gameNotices(mine.data, now)
+  return gameNotices({ ...mine.data, series: mine.data }, now)
     .filter((notice) => !closed.includes(notice.id))
     .map((notice) => <EventBanner key={notice.id} notice={notice} now={now} petSpecies={petSpecies} onAction={() => { close(notice.id); go[notice.cta](); }} onClose={() => close(notice.id)} />);
 }

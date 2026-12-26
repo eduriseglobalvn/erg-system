@@ -122,7 +122,11 @@ export default defineConfig(({ command, mode }) => {
           // code-splitting on mobile/PWA cold starts.
           // Exception: the student portal is the cold-start path for whole school labs, so its
           // dependencies are fetched in parallel when the route loads instead of as a waterfall.
-          if (context.hostType !== "html") return /(^|\/)student-page-/.test(filename) ? deps : [];
+          // Same for the Tet chunks: each hop waited for the one before while the sign-in wall stood bare.
+          if (context.hostType !== "html") {
+            const parallel = /(^|\/)(student-page|login-slot|pack|student-new-year-banner)-/.test(filename) || deps.some((dep) => dep.includes("erg-seasonal-new-year-"));
+            return parallel ? deps : [];
+          }
           return deps.filter(
             (dep) =>
               !/^(assets\/)?(pdfjs|pdf\.worker|dnd|radix|portal-brand-mark|learning-resource-library-page|teaching-schedule-panel|assign-homework-page)/.test(dep),

@@ -23,6 +23,10 @@ export const ALLOWED_OUTSIDE_CONTRACT = new Map([
   ["/api/v1/lms/games/rooms/${encodeApiPathSegment(roomId)}", "classroom games: see above"],
   ["/api/v1/lms/games/sources", "classroom games: see above"],
   ["/api/v1/ams", "routing root: base of the AMS paths (operations live below it)"],
+  ["/api/v1/lms", "root constant: base of the LMS paths (operations below it are still checked)"],
+  ["/api/v1/lcms", "root constant: base of the LCMS paths (operations below it are still checked)"],
+  ["/api/v1/crm", "root constant: base of the CRM paths (operations below it are still checked)"],
+  ["/api/v1/learning-outcomes", "root constant: base of the learning outcomes paths (operations below it are still checked)"],
 ]);
 
 /** Every `/api/...` string literal in the registry, with `${ROOT_CONST}` prefixes resolved from same-file constants. */

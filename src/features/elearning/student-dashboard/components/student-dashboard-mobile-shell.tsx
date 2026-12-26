@@ -39,6 +39,7 @@ export function StudentDashboardMobileShell({
 
   return (
     <Box
+      className="erg-student-ground"
       sx={{
         bgcolor: "background.default",
         color: "text.primary",

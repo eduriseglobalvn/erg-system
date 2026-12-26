@@ -22,10 +22,7 @@ import {
 } from "./portal-sidebar-styles";
 import { PortalSidebarWorkspaceHeader } from "./portal-sidebar-workspace-header";
 import { SidebarNavigationLayer } from "./portal-sidebar-nav-layer";
-import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
-import { NoelSnowLedge } from "@/components/seasonal/noel-decor";
-import { withNoelIcons } from "@/components/seasonal/noel-menu-icons";
-import { noelSidebarSx } from "@/themes/erg-seasonal-noel-sidebar";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -54,8 +51,8 @@ export default function ErgPortalSidebar({
   open = true,
 }: SidebarProps) {
   const currentPath = useLocation().pathname;
-  const noelActive = useNoelStaff(currentPath);
-  const groups = useMemo(() => (noelActive ? withNoelIcons(menuGroups) : menuGroups), [noelActive, menuGroups]);
+  const season = useStaffSeasonIcons(currentPath);
+  const groups = useMemo(() => (season ? season.withIcons(menuGroups) : menuGroups), [season, menuGroups]);
 
   return (
     <Drawer
@@ -88,7 +85,7 @@ export default function ErgPortalSidebar({
                 width: `calc(100% - ${SIDEBAR_GUTTER * 2}px)`,
                 zIndex: 1,
               }),
-          ...(noelActive ? noelSidebarSx : {}),
+          ...season?.sidebarSx,
         },
       }}
     >
@@ -134,7 +131,7 @@ export default function ErgPortalSidebar({
       ) : null}
 
       <Box sx={{ borderRadius: "inherit", display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflow: "hidden", position: "relative" }}>
-        {noelActive ? <NoelSnowLedge /> : null}
+        {season?.Top ? <season.Top /> : null}
         <PortalSidebarWorkspaceHeader collapsed={collapsed} onNavigate={onNavigate} portalInfo={portalInfo} />
         <SidebarNavigationLayer
           collapsed={collapsed}
@@ -145,6 +142,7 @@ export default function ErgPortalSidebar({
           onSignOut={onSignOut}
           portalInfo={portalInfo}
         />
+        {season?.Foot ? <season.Foot collapsed={collapsed} /> : null}
       </Box>
     </Drawer>
   );

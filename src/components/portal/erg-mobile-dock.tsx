@@ -5,9 +5,7 @@ import type { Breakpoint } from "@mui/material/styles";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 import Typography from "@mui/material/Typography";
 import { ErgTierFrame } from "@/components/erg-mui/erg-tier";
-import { useNoelStaff } from "@/components/seasonal/use-noel-staff";
-import { noelMobileIcon } from "@/components/seasonal/noel-menu-icons";
-import { noelDockSx } from "@/themes/erg-seasonal-noel-sidebar";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 import type { TierKey } from "@/domain/student-tier/tiers";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { useDockAutohide } from "./use-dock-autohide";
@@ -77,7 +75,7 @@ export function ErgMobileDock<TId extends string>({
   hideAt: Breakpoint | "never";
 }) {
   const hidden = useDockAutohide(activeId);
-  const noelOn = useNoelStaff();
+  const season = useStaffSeasonIcons();
   useEffect(() => {
     const root = document.documentElement;
     if (hidden) root.style.setProperty("--erg-dock-lift", `max(0px, env(safe-area-inset-bottom, 0px) - ${DOCK_BOTTOM})`);
@@ -134,7 +132,7 @@ export function ErgMobileDock<TId extends string>({
           visibility: hidden ? "hidden" : "visible",
           width: "fit-content",
           zIndex: (theme) => theme.zIndex.appBar,
-          ...(noelOn ? noelDockSx : {}),
+          ...season?.dockSx,
         }}
       >
         {items.map((item) => (
@@ -142,7 +140,7 @@ export function ErgMobileDock<TId extends string>({
             active={activeId === item.id}
             item={item}
             key={item.id}
-            noelIcon={noelOn ? noelMobileIcon(item.label, true) : undefined}
+            seasonIcon={season?.mobileIcon(item.label, true)}
             onClick={() => (item.opensSheet ? onOpenSheet?.() : onNavigate(item.path))}
           />
         ))}
@@ -154,12 +152,12 @@ export function ErgMobileDock<TId extends string>({
 function DockButton<TId extends string>({
   active,
   item: { activeIcon, avatarInitials, avatarTier, badgeCount, icon, label, opensSheet },
-  noelIcon,
+  seasonIcon,
   onClick,
 }: {
   active: boolean;
   item: ErgMobileDockItem<TId>;
-  noelIcon?: ReactNode;
+  seasonIcon?: ReactNode;
   onClick: () => void;
 }) {
   const badge = formatDockBadge(badgeCount);
@@ -199,7 +197,7 @@ function DockButton<TId extends string>({
             <Box className="erg-dock-avatar" sx={{ alignItems: "center", bgcolor: color.primarySofter, borderRadius: "50%", color: "primary.main", display: "flex", height: 32, justifyContent: "center", typography: "caption", width: 32 }}>{avatarInitials}</Box>
           )
         ) : (
-          noelIcon ?? <Icon sx={{ fontSize: size.iconLg }} />
+          seasonIcon ?? <Icon sx={{ fontSize: size.iconLg }} />
         )}
         {badge ? (
           <Box

@@ -9,6 +9,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
+import { useRequestsNav } from "../requests/use-requests-nav";
 import { useTimekeepingMonth } from "../../api/timekeeping-query";
 import { MyCongTabs } from "../../teaching/components/my-cong-tabs";
 import { PunchCard } from "../punch/punch-card";
@@ -36,6 +37,7 @@ export function MyTimesheetPage({ period, currentPeriod }: MyTimesheetPageProps)
   const navigate = useNavigate();
   const toPath = useTimekeepingPath();
   const { data, isLoading, isError, refetch } = useTimekeepingMonth(period);
+  const nav = useRequestsNav();
   const go = (path: string, replace = false) => void navigate({ href: toPath(path), replace });
   const setPeriod = (next: string) => go(`/timekeeping/timesheet?period=${next}`, true);
 
@@ -76,7 +78,7 @@ export function MyTimesheetPage({ period, currentPeriod }: MyTimesheetPageProps)
           <PunchCard sx={{ p: 1.5 }}>
             <MonthCalendarGrid days={days} onSelect={(date) => go(`/timekeeping/timesheet?date=${date}`)} period={period} />
           </PunchCard>
-          {issue ? <MissingDayCard issue={issue} locked={Boolean(data.locked)} onExplain={(date) => go(`/timekeeping/requests?new=explanation&date=${date}`)} onOpenRequest={(id) => go(`/timekeeping/requests?id=${encodeURIComponent(id)}`)} /> : null}
+          {issue ? <MissingDayCard issue={issue} locked={Boolean(data.locked)} onExplain={(date) => nav.toForm("explanation", date)} onRequestInstead={(type) => nav.toForm(type, issue.date)} onOpenRequest={(id) => nav.toDetail(id)} /> : null}
         </>
       )}
     </Box>
