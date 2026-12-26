@@ -46,7 +46,7 @@ export function TotalSheet({ data, onPage, role }: Props) {
             {cells.map(({ row }, i) => (
               <TableRow key={`${row.date}-${row.periodNo}-${row.className}-${row.teacherName}-${i}`}>
                 {TOTAL_COLUMNS.map((column) => (
-                  <TableCell key={column.key} sx={{ ...bodyCell, textAlign: column.align, ...(shaded[i] ? { bgcolor: t.color.surfaceMuted } : null), ...(column.key === "content" ? { color: t.color.textSecondary, whiteSpace: "normal", width: "100%", minWidth: 160 } : column.key === "school" || column.key === "teacher" || column.key === "subject" ? { whiteSpace: "normal" } : null) }}>{column.value(row)}</TableCell>
+                  <TableCell key={column.key} sx={{ ...bodyCell, textAlign: column.align, ...(shaded[i] ? { bgcolor: t.color.surfaceMuted } : null), ...(column.key === "content" ? { color: t.color.textSecondary, whiteSpace: "normal", minWidth: 160 } : column.key === "subject" ? { whiteSpace: "normal" } : null) }}>{column.value(row)}</TableCell>
                 ))}
               </TableRow>
             ))}
