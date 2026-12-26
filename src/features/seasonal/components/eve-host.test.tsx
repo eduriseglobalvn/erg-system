@@ -225,3 +225,31 @@ it.each(["/student/games", "/teacher/games/new"])("still opens over %s", async (
   await wait(11_000);
   expect(scene()).not.toBeNull();
 });
+
+it.each([
+  ["fails", () => Promise.reject(new Error("offline"))],
+  ["never arrives", () => new Promise(() => undefined)],
+])("opens five seconds before midnight without art that %s", async (_, art) => {
+  loadArt.mockImplementation(art);
+  await open(20);
+  await wait(14_000);
+  expect(scene()).toBeNull();
+  await wait(1_000);
+  expect(scene()?.textContent).toContain("5");
+});
+
+it("opens a preview without the art after ten seconds of waiting", async () => {
+  vi.resetModules();
+  const { default: Host } = await import("./eve-host");
+  const preview = await import("@/domain/seasonal/season-preview");
+  preview.setSeasonPreview({ event: "tet", phase: "countdown", date: 31, live: true } as SeasonPreview, (url) => url);
+  loadArt.mockImplementation(() => new Promise(() => undefined));
+  vi.setSystemTime(Date.UTC(2026, 11, 26, 3));
+  render(<Host />);
+  await wait(0);
+  await wait(12_000);
+  expect(scene()).toBeNull();
+  await wait(1_000);
+  expect(scene()).not.toBeNull();
+  preview.setSeasonPreview(null, (url) => url);
+});

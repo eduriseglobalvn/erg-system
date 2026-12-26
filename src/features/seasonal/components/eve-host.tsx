@@ -34,6 +34,8 @@ function watch(open: (live: Live | null) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let Show: typeof EveShow | undefined;
   let loading = false;
+  let artLoading = false;
+  let artReady = false;
   let opened = "";
   // Everyone asks the time at their own minute of 23:00-23:10, and fetches the art at their own of 23:45-23:58.
   const askJitter = Math.random() * 10 * MINUTE;
@@ -67,19 +69,31 @@ function watch(open: (live: Live | null) => void) {
     );
   };
 
+  // Nothing of the show is downloaded before this. The code and the art each try again if they fail.
   const load = () => {
-    if (loading) return;
-    loading = true;
-    // Nothing of the show is downloaded before this.
-    const art = softImport(() => import("@/components/seasonal/new-year/eve/art")).then((module) => module.loadEveArt());
-    Promise.all([softImport(() => import("./eve-show")), art]).then(
-      ([module]) => {
-        Show = module.default;
-      },
-      () => {
-        loading = false;
-      },
-    );
+    if (!loading) {
+      loading = true;
+      softImport(() => import("./eve-show")).then(
+        (module) => {
+          Show = module.default;
+        },
+        () => {
+          loading = false;
+        },
+      );
+    }
+    if (artLoading) return;
+    artLoading = true;
+    softImport(() => import("@/components/seasonal/new-year/eve/art"))
+      .then((module) => module.loadEveArt())
+      .then(
+        () => {
+          artReady = true;
+        },
+        () => {
+          artLoading = false;
+        },
+      );
   };
   const later = (ms: number) => {
     timer = setTimeout(look, ms);
@@ -98,7 +112,8 @@ function watch(open: (live: Live | null) => void) {
       load();
       previewAt ||= Date.now() + 3000;
       if (Date.now() < previewAt) return later(previewAt - Date.now());
-      if (document.hidden || !Show || blocked()) return later(1000);
+      // the scene can run without the art: ten seconds is long enough to wait for it
+      if (document.hidden || !Show || (!artReady && Date.now() < previewAt + 10_000) || blocked()) return later(1000);
       previewed = true;
       return show(previewEve(), Date.now() + 10_000, Date.now);
     }
@@ -112,7 +127,8 @@ function watch(open: (live: Live | null) => void) {
     load();
     const wait = eve.at - 10_000 - now;
     if (wait > 0) return later(wait);
-    if (document.hidden || !Show || blocked()) return later(1000);
+    // from five seconds before midnight a missing picture no longer holds the show back
+    if (document.hidden || !Show || (!artReady && now < eve.at - 5_000) || blocked()) return later(1000);
     opened = eve.id;
     show(eve, eve.at, serverNow);
   }
