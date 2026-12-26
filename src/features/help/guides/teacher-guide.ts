@@ -51,7 +51,7 @@ const teacherGuide: HelpGuide = {
         { text: "Vào «Điểm danh». Chọn ngày và tiết đang dạy.", note: "Chỉ hiện tiết có trong thời khoá biểu của bạn." },
         { text: "Mặc định mọi học sinh là «Có mặt». Đổi sang «Vắng P» (có phép), «Vắng K» (không phép) hoặc «Muộn» cho từng em." },
         { text: "Chọn bài dạy theo khung chương trình và ghi nhận xét tiết học." },
-        { text: "Nhấn «Lưu điểm danh & ghi sổ»." },
+        { text: "Nhấn «Lưu điểm danh & ghi sổ».", note: "Dạy nhiều tiết liền cùng lớp, cùng môn: chỉ cần lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Em «Muộn» tính là «Có mặt» ở tiết sau. Có em về giữa chừng thì mở tiết sau để sửa; bài dạy và nhận xét vẫn ghi riêng từng tiết." },
         {
           text: "Mất mạng khi đang lưu? Tiết đó hiện «Offline · chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi.",
           warning: "Đừng xoá dữ liệu trình duyệt hay đăng xuất khi còn tiết đang chờ gửi.",

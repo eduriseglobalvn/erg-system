@@ -7,6 +7,7 @@ import { attendanceRows } from "./attendance-export";
 import { attendanceCommand, attendanceOfflinePolicy, classifyReplayError } from "./attendance-offline";
 import {
   buildSaveInput,
+  carriedMarks,
   countMarks,
   groupPeriods,
   initialMarks,
@@ -147,5 +148,12 @@ describe("attendance offline outbox", () => {
   it("stops queued saves that the server will never accept", () => {
     const mutation = { entityId: "e", entityType: "t", idempotencyKey: "k", operationId: "o" };
     expect(classifyReplayError(new Error("net"), mutation).kind).toBe("retry");
+  });
+});
+
+describe("carriedMarks", () => {
+  it("counts a latecomer as present in the next period and keeps the absentees", () => {
+    expect(carriedMarks({ s1: "late", s2: "absentExcused", s3: "absentUnexcused", s4: "present" }))
+      .toEqual({ s1: "present", s2: "absentExcused", s3: "absentUnexcused", s4: "present" });
   });
 });
