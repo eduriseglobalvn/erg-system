@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import type { AnswerPayload } from "@/domain/quiz/types";
+import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { fetchGameRoom } from "@/features/games/game-api";
 import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { CountdownScreen, ReconnectScreen, TimeUpScreen, WaitingScreen } from "@/features/games/hack/screens/transition-screens";
@@ -13,22 +14,25 @@ import { ResultScreen } from "@/features/games/hack/screens/result-screen";
 import { PlayScreen } from "@/features/games/hack/screens/play-screen";
 import { GAME_EXIT_ROOM, GameExit } from "@/features/games/ui/game-exit";
 import { QuestionCard, type RoundCopy } from "@/features/games/ui/question-card";
-import { useHackPhone, formatClock } from "@/features/games/hack/ui/hack-ui";
+import { MONO, useHackPhone, formatClock, petFor } from "@/features/games/hack/ui/hack-ui";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { roomProblem } from "@/features/games/room-problem";
 import { remainingMs, selectHackScreen, type RoomViewState } from "@/features/games/room-state";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { useGameSocket } from "@/features/games/use-game-socket";
+import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 const SUBMIT_GAP_MS = 1000;
-const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để xâm nhập", hint: "Đúng thì được xâm nhập 1 trong 3 máy" } };
-/** The exit button as a terminal key instead of navy glass. */
-const EXIT_SX = { borderRadius: `${hk.radius.panel}px`, border: `1px solid ${hk.color.dim}`, background: hk.color.panel, boxShadow: "none", color: hk.color.text };
+const QUESTION_COPY: RoundCopy<"ASK"> = { ASK: { title: "Trả lời để mở ô bí mật", hint: "Đúng thì được mở 1 trong 3 ô" } };
+/** The exit button as a game key instead of navy glass. */
+const EXIT_SX = { borderRadius: `${hk.radius.chip}px`, border: `1px solid ${hk.color.dim}`, background: hk.color.panel, boxShadow: "none", color: hk.color.text };
 
 type HackRoomViewProps = {
   state: RoomViewState;
+  /** The student's own PET species; without one their id gives them a PET like everybody else's. */
+  petSpecies?: string;
   room: RoomSummary | undefined;
   send: (message: ClientMessage) => boolean;
   retryNow: () => void;
@@ -38,16 +42,20 @@ type HackRoomViewProps = {
 export function HackRoom({ roomId }: { roomId: string }) {
   const { state, send, retryNow } = useGameSocket(roomId);
   const room = useQuery({ queryKey: ["games", "room", roomId], queryFn: () => fetchGameRoom(roomId), staleTime: 60_000, retry: 1 });
-  return <HackRoomView state={state} room={room.data} send={send} retryNow={retryNow} />;
+  // Same query as the PET pages, so it is usually already in the cache.
+  const { portal, accountId = "" } = getAuthScope();
+  const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: portal === "elearning" && Boolean(accountId), retry: false }).data;
+  const species = pet && !pet.paused && pet.hatched && pet.species ? pet.species : undefined;
+  return <HackRoomView state={state} room={room.data} petSpecies={species} send={send} retryNow={retryNow} />;
 }
 
-/** Teacher paused the room: amber strip over the current screen; answers are locked and the clock is frozen. */
+/** Teacher paused the room: yellow strip over the current screen; answers are locked and the clock is frozen. */
 function PausedBanner({ phone, clock }: { phone: boolean; clock: string }) {
   const c = hk.color;
   return (
     <Box role="status" sx={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", bgcolor: c.amberPanel, borderBottom: `2px solid ${c.yellow}`, color: c.amberSoft, padding: phone ? "8px 14px" : "10px 24px", paddingRight: GAME_EXIT_ROOM, fontSize: phone ? hk.fs[12] : hk.fs[14], fontWeight: hk.font.weightBold }}>
-      <span><Box component="span" sx={{ color: c.yellow }}>[!!]</Box> {phone ? "CÔ GIÁO TẠM DỪNG" : "CÔ GIÁO TẠM DỪNG · đồng hồ đứng yên, chờ cô cho chạy tiếp"}</span>
-      <Box component="span" sx={{ color: c.yellow }}>{clock}</Box>
+      <span>{phone ? "GIÁO VIÊN TẠM DỪNG" : "GIÁO VIÊN TẠM DỪNG · đồng hồ đứng yên, chờ giáo viên cho chạy tiếp"}</span>
+      <Box component="span" sx={{ ...MONO, color: c.yellow }}>{clock}</Box>
     </Box>
   );
 }
@@ -67,7 +75,7 @@ export function HackRoomView(props: HackRoomViewProps) {
   );
 }
 
-function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProps & { leave: () => void }) {
+function HackRoomScreen({ state, room, petSpecies, send, retryNow, leave }: HackRoomViewProps & { leave: () => void }) {
   const phone = useHackPhone();
   const shownAt = useRef(0);
   const questionId = state.question?.question.id;
@@ -100,12 +108,13 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
   const locked = state.connection !== "open" || state.phase === "PAUSED";
   const screen = selectHackScreen(state);
   const { me } = state;
+  const myPet = petSpecies ?? petFor(me?.playerId ?? "");
   const problem = roomProblem(state);
   if (problem && !state.ended) return <Box sx={{ p: 3 }}><ErgErrorState title={problem.title} description={problem.text} action={<Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}><ErgButton onClick={retryNow}>Thử lại</ErgButton><ErgButton variant="outlined" onClick={leave}>Về trang trò chơi</ErgButton></Box>} /></Box>;
 
   switch (screen) {
     case "LOBBY":
-      return <LobbyScreen phone={phone} me={me} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} />;
+      return <LobbyScreen phone={phone} me={me} myPet={myPet} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} />;
     case "COUNTDOWN":
       return <CountdownScreen phone={phone} startsAt={state.countdownStartsAt} clockOffsetMs={state.clockOffsetMs} questionCount={room?.questionCount} durationMinutes={room?.durationMinutes} />;
     case "QUESTION":
@@ -117,7 +126,7 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
       const q = screen === "QUESTION" ? state.question : null;
       const r = state.answerResult;
       return (
-        <PlayScreen phone={phone} me={me} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} targets={state.hackTargets} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onAim={aim} onGuess={guess} onNext={next}>
+        <PlayScreen phone={phone} me={me} myPet={myPet} step={screen} getRemainingMs={getRemainingMs} locked={locked} loot={state.lootResult} targets={state.hackTargets} guess={state.hackGuess} hack={state.hackResult} hacked={state.hacked} board={state.leaderboard} onPick={pick} onAim={aim} onGuess={guess} onNext={next}>
           {q ? (
             <QuestionCard
               key={q.question.id}
@@ -141,7 +150,7 @@ function HackRoomScreen({ state, room, send, retryNow, leave }: HackRoomViewProp
     case "TIME_UP":
       return <TimeUpScreen phone={phone} me={me} questionCount={room?.questionCount} />;
     case "RESULT":
-      return state.ended ? <ResultScreen phone={phone} ended={state.ended} room={room} onLeave={leave} /> : <WaitingScreen phone={phone} />;
+      return state.ended ? <ResultScreen phone={phone} ended={state.ended} myPet={myPet} room={room} onLeave={leave} /> : <WaitingScreen phone={phone} />;
     case "WAITING":
       return <WaitingScreen phone={phone} done />;
     default:

@@ -55,6 +55,12 @@ describe("room state machine", () => {
     expect(state).toMatchObject({ hackTargets: null, hackGuess: { targetName: "Chi" } });
   });
 
+  it("tells a player who guessed wrong at their vault, without touching the screen", () => {
+    const before = { ...initialRoomViewState, screen: "QUESTION" as const, lastSeq: 4 };
+    const after = applyServerMessage(before, { type: "hack.warned", seq: 5, data: { by: "Chi" } });
+    expect(after).toMatchObject({ screen: "QUESTION", hacked: { by: "Chi", amount: 0, seq: 5 } });
+  });
+
   it("shows the right answer only when the server sends the key", () => {
     const choices = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
     const asked = run([{ type: "question", seq: 1, data: { index: 0, total: 3, question: { ...(question as object), choices } as never } }]);
