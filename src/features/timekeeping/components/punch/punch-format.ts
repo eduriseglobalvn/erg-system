@@ -23,9 +23,25 @@ export function hhmm(value: string | null | undefined): string {
   return formatTimeVi(value);
 }
 
-/** "11:30" minus `min` minutes, wrapped inside the day. */
-export function minusMinutes(time: string, min: number): string {
-  const [h, m] = time.split(":").map(Number);
-  const total = (((h * 60 + m - min) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+/** How a punch was made. WEB and REMOTE are current; the GPS and face ones are on older punches. */
+const METHOD_LABEL: Record<string, string> = {
+  WEB: "Trên web",
+  REMOTE: "Từ xa",
+  GPS: "GPS",
+  GPS_FACE: "Khuôn mặt + GPS",
+  REMOTE_FACE: "Từ xa + khuôn mặt",
+};
+export const methodLabel = (method: string | undefined) => (method ? (METHOD_LABEL[method] ?? method) : "");
+
+/** Minutes from midnight to "HH:mm"; 1440 is "24:00". Anything past the day's end is shown as "24:00". */
+export function minutesToTime(minutes: number): string {
+  const value = Math.min(1440, Math.max(0, minutes));
+  return `${pad(Math.floor(value / 60))}:${pad(value % 60)}`;
+}
+
+/** "HH:mm" (up to "24:00") to minutes from midnight; NaN for anything else. */
+export function timeToMinutes(time: string): number {
+  const match = /^(\d{1,2}):([0-5]\d)$/.exec(time.trim());
+  const total = match ? Number(match[1]) * 60 + Number(match[2]) : Number.NaN;
+  return total <= 1440 ? total : Number.NaN;
 }

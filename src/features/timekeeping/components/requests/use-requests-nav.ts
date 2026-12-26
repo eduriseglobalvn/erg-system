@@ -7,11 +7,11 @@ import type { RequestFormType } from "./request-model";
 export function useRequestsNav() {
   const navigate = useNavigate();
   const toPath = useTimekeepingPath();
-  const go = (query: string, replace = false) => void navigate({ href: toPath(`/timekeeping/requests${query}`), replace });
+  const go = (query: string, replace?: boolean) => void navigate({ href: toPath(`/timekeeping/requests${query}`), replace });
   return {
     toList: (replace = false) => go("", replace),
     toPicker: () => go("?new="),
-    toForm: (type: RequestFormType, date?: string) => go(`?new=${type}${date ? `&date=${date}` : ""}`),
+    toForm: (type: RequestFormType, date?: string) => go(`?new=${type}${date ? `&date=${date}` : ""}`, false),
     toEdit: (id: string) => go(`?edit=${encodeURIComponent(id)}`),
     toDetail: (id: string, replace = false) => go(`?id=${encodeURIComponent(id)}`, replace),
   };

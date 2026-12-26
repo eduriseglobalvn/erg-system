@@ -14,11 +14,11 @@ import { useRequestsNav } from "./use-requests-nav";
 type RangeValues = { from: string; to: string; reason: string };
 
 /** Date range plus reason: the whole form of "Làm việc tại nhà" and "Công tác". The server counts the days. */
-export function RangeRequestForm({ type, initial }: { type: Extract<RequestType, "WFH" | "BUSINESS">; initial?: RequestView }) {
+export function RangeRequestForm({ type, date, initial }: { type: Extract<RequestType, "WFH" | "BUSINESS">; date?: string; initial?: RequestView }) {
   const nav = useRequestsNav();
   const submit = useRequestSubmit(initial);
   const today = todayInput();
-  const form = useForm({ defaultValues: { from: initial?.fromDate ?? today, to: initial?.toDate ?? today, reason: initial?.note ?? "" } as RangeValues });
+  const form = useForm({ defaultValues: { from: initial?.fromDate ?? date ?? today, to: initial?.toDate ?? date ?? today, reason: initial?.note ?? "" } as RangeValues });
   const values = useStore(form.store, (state) => state.values);
   const errors = validateLeave({ ...values, part: "FULL" });
   const shown = submit.attempted ? errors : {};

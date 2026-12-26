@@ -2,14 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NEARBY_FIX, TODAY } from "@/test/fixtures/timekeeping-punch-fixtures";
+import { COMPANY_TODAY, NEARBY_FIX, TODAY } from "@/test/fixtures/timekeeping-punch-fixtures";
 import { PunchTodayPage } from "./punch-today-page";
 
 const api = vi.hoisted(() => ({ today: vi.fn(), month: vi.fn() }));
+const requestGps = vi.hoisted(() => vi.fn());
 vi.mock("../../api/timekeeping-api", () => ({ timekeepingApi: api }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("../../hooks/use-server-clock", () => ({ useServerClock: () => ({ now: () => new Date(2026, 10, 6, 7, 30, 0), offsetMs: 0, ready: true }) }));
-vi.mock("../../hooks/use-geolocation", () => ({ useGeolocation: () => ({ reading: NEARBY_FIX, error: null, request: vi.fn() }) }));
+vi.mock("../../hooks/use-geolocation", () => ({ useGeolocation: () => ({ reading: NEARBY_FIX, error: null, request: requestGps }) }));
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,9 +41,34 @@ describe("PunchTodayPage (G01)", () => {
   });
 
   it("offers Chấm ra once there is a check-in", async () => {
-    api.today.mockResolvedValue({ ...TODAY, in: { code: "CC-0001", serverTime: "2026-11-06T07:24:00+07:00" } });
+    api.today.mockResolvedValue({ ...TODAY, nextDirection: "OUT", in: { code: "CC-0001", serverTime: "2026-11-06T07:24:00+07:00" } });
     api.month.mockResolvedValue({});
     renderPage();
     expect(await screen.findByRole("button", { name: "Chấm ra" })).toBeInTheDocument();
+  });
+
+  it("asks for no location and never says Từ xa on a normal punch", async () => {
+    requestGps.mockClear();
+    api.today.mockResolvedValue(COMPANY_TODAY);
+    api.month.mockResolvedValue({});
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Chấm vào" })).toBeEnabled());
+    expect(requestGps).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Từ xa|Trong vùng/)).not.toBeInTheDocument();
+  });
+
+  it("offers Chấm ra to someone who forgot the check-in once the shift is over", async () => {
+    api.today.mockResolvedValue({ ...COMPANY_TODAY, nextDirection: "OUT" });
+    api.month.mockResolvedValue({});
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Chấm ra" })).toBeEnabled());
+  });
+
+  it("disables the button and shows the server's reason when punching is blocked", async () => {
+    api.today.mockResolvedValue({ ...COMPANY_TODAY, blockCode: "NOT_OPEN_YET", blockReason: "Chưa tới giờ chấm vào, mở từ 06:00" });
+    api.month.mockResolvedValue({});
+    renderPage();
+    expect(await screen.findByText("Chưa tới giờ chấm vào, mở từ 06:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Chấm vào" })).toBeDisabled();
   });
 });

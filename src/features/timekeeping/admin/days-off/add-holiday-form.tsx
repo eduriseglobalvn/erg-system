@@ -14,7 +14,8 @@ import { useTeachingDayLoads } from "@/features/teaching-calendar/api/teaching-c
 import { useCreateHoliday } from "../../api/timekeeping-config-query";
 import type { HolidayCommand } from "../../api/timekeeping-types";
 import { AffectedNotice, FieldBlock, HolidayFields, segmentedSx } from "./days-off-fields";
-import { addCommand, addDays, affectedNotice, errorCodeOf, rangeSummary, sumLoads, type AddFormState } from "./days-off-model";
+import { timekeepingErrorCode } from "../../api/timekeeping-types";
+import { addCommand, addDays, affectedNotice, rangeSummary, sumLoads, type AddFormState } from "./days-off-model";
 import { requestErrorText } from "../../components/requests/request-model";
 import { usePastConfirm } from "./days-off-past-warning-dialog";
 
@@ -46,14 +47,14 @@ export function useAddHolidayForm(initialDate: string, onSaved: (from: string) =
     set: (patch: Partial<AddFormState>) => setState((current) => ({ ...current, ...patch })),
     submit: () => { if (command) save(command); },
     errorText: create.isError && !pastIsOpen(create.error) ? holidayErrorText(create.error) : "",
-    exists: create.isError && errorCodeOf(create.error) === "HOLIDAY_EXISTS",
+    exists: create.isError && timekeepingErrorCode(create.error) === "HOLIDAY_EXISTS",
   };
 }
 
-const pastIsOpen = (error: unknown) => errorCodeOf(error) === "HOLIDAY_AFFECTS_PAST_PERIODS";
+const pastIsOpen = (error: unknown) => timekeepingErrorCode(error) === "HOLIDAY_AFFECTS_PAST_PERIODS";
 
 export const holidayErrorText = (error: unknown) =>
-  errorCodeOf(error) === "HOLIDAY_EXISTS" ? "Ngày lễ này đã có. Mở ngày đó trên lịch để sửa." : requestErrorText(error);
+  timekeepingErrorCode(error) === "HOLIDAY_EXISTS" ? "Ngày lễ này đã có. Mở ngày đó trên lịch để sửa." : requestErrorText(error);
 
 type FormApi = ReturnType<typeof useAddHolidayForm>;
 

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ApiClientError } from "@/lib/api-client/errors";
 import type { ExplanationContext } from "../../api/timekeeping-types";
 import { ExplanationForm } from "./explanation-form";
 
@@ -12,12 +13,12 @@ const h = vi.hoisted(() => ({
 vi.mock("../../api/timekeeping-api", () => ({ timekeepingApi: h.api }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => h.navigate }));
 
-const CTX: ExplanationContext = { remaining: 2, suggestedOut: "11:30:00", evidence: [{ kind: "SCHEDULE", label: "Lịch dạy ca sáng · 2 tiết", ref: "s1" }] };
+const CTX: ExplanationContext = { remaining: 5, suggestedOut: "11:30:00", evidence: [{ kind: "SCHEDULE", label: "Lịch dạy ca sáng · 2 tiết", ref: "s1" }] };
 const DAY = { date: "2026-10-14", missing: "OUT", shift: { name: "Ca sáng", start: "07:30:00", end: "11:30:00" } };
 
-function renderForm(ctx: ExplanationContext = CTX) {
+function renderForm(ctx: ExplanationContext = CTX, day: object = DAY) {
   h.api.explanationContext.mockResolvedValue(ctx);
-  h.api.day.mockResolvedValue(DAY);
+  h.api.day.mockResolvedValue(day);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><ExplanationForm date="2026-10-14" /></QueryClientProvider>);
 }
@@ -27,7 +28,7 @@ afterEach(() => vi.clearAllMocks());
 describe("ExplanationForm (G09)", () => {
   it("fills the suggested OUT time, shows the day's context and one contained button", async () => {
     const { container } = renderForm();
-    expect(await screen.findByText("2/3 lượt")).toBeInTheDocument();
+    expect(await screen.findByText("Còn 5 lượt")).toBeInTheDocument();
     expect(await screen.findByText("Thiếu giờ ra")).toBeInTheDocument();
     expect(screen.getByText("Ca sáng 07:30 – 11:30")).toBeInTheDocument();
     expect(screen.getAllByText("Không có")).toHaveLength(2);
@@ -49,9 +50,20 @@ describe("ExplanationForm (G09)", () => {
     expect(h.api.createRequest).toHaveBeenCalledWith({ type: "EXPLANATION", workDate: "2026-10-14", explanationReason: "FORGOT", proposedOut: "11:30" });
   });
 
-  it("blocks sending when the month's explanations are used up", async () => {
-    renderForm({ ...CTX, remaining: 0 });
-    expect(await screen.findByText("Đã dùng hết 3 lượt giải trình tháng này")).toBeInTheDocument();
+  it("explains a missing IN before sending and links to the forms that fit that day", async () => {
+    renderForm(CTX, { ...DAY, missing: "IN" });
+    expect(await screen.findByText(/thiếu giờ vào không giải trình được/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Gửi giải trình" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Đơn công tác" }));
+    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringContaining("?new=business&date=2026-10-14") }));
+  });
+
+  it("leaves the refusal to the server when no explanation is left", async () => {
+    renderForm({ ...CTX, remaining: 0 });
+    h.api.createRequest.mockRejectedValue(new ApiClientError("Bạn đã dùng hết 5 lượt giải trình tháng này", "EXPLANATION_LIMIT", 422));
+    await waitFor(() => expect(screen.getByLabelText("Giờ ra đề nghị")).toHaveValue("11:30"));
+    expect(screen.queryByText(/3 lượt/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
+    expect(await screen.findByText("Bạn đã dùng hết 5 lượt giải trình tháng này")).toBeInTheDocument();
   });
 });

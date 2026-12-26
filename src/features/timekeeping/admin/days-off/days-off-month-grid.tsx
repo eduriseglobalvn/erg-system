@@ -3,9 +3,9 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import type { HolidayConfig, SaturdayMode } from "../../api/timekeeping-types";
-import { LEGEND, holidayTone, saturdayTone, stripeBackground, type Tone } from "./days-off-tones";
-import { SATURDAY_MODE_OPTIONS, holidayCellSub, isSaturday, kindLabel, monthGrid, weekdayIndex, weekdayLabel } from "./days-off-model";
+import type { HolidayConfig, SaturdayModeView } from "../../api/timekeeping-types";
+import { LEGEND, NOT_WORKING_TONE, holidayTone, saturdayTone, stripeBackground, type Tone } from "./days-off-tones";
+import { NOT_WORKING, holidayCellSub, isSaturday, isWeekend, kindLabel, monthGrid, saturdayCell, weekdayIndex, weekdayLabel } from "./days-off-model";
 
 const tokens = ergEnterpriseTokens;
 const HEAD = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
@@ -15,7 +15,7 @@ type Props = {
   today: string;
   selected: string;
   holidays: ReadonlyMap<string, HolidayConfig>;
-  modes: ReadonlyMap<string, SaturdayMode>;
+  modes: ReadonlyMap<string, SaturdayModeView>;
   periods: ReadonlyMap<string, number>;
   onPick: (date: string, holiday: HolidayConfig | undefined) => void;
   /** An empty month has no legend (board AdminDaysOffEmpty). */
@@ -23,8 +23,9 @@ type Props = {
 };
 
 function Pill({ label, tone }: { label: string; tone: Tone }) {
+  // Wraps instead of clipping: a narrow cell cannot hold «Đi làm 08:00–12:00» on one line, and a pill's round corners cut the letters.
   return (
-    <Typography component="span" sx={{ alignItems: "center", alignSelf: "flex-start", bgcolor: tone.bg, borderRadius: `${tokens.radius.chip}px`, color: tone.color, display: "inline-flex", fontSize: "0.75rem", height: 22, maxWidth: "100%", overflow: "hidden", px: 1, textOverflow: "ellipsis", whiteSpace: "nowrap" }} variant="subtitle2">
+    <Typography component="span" sx={{ alignItems: "center", alignSelf: "flex-start", bgcolor: tone.bg, borderRadius: `${tokens.radius.control}px`, color: tone.color, display: "inline-flex", fontSize: "0.75rem", maxWidth: "100%", minHeight: 22, px: 0.75 }} variant="subtitle2">
       {label}
     </Typography>
   );
@@ -41,16 +42,18 @@ export function DaysOffMonthGrid({ holidays, modes, month, onPick, periods, sele
         {monthGrid(month).map((date) => {
           const inMonth = date.startsWith(month);
           const holiday = holidays.get(date);
-          const saturday = inMonth && !holiday && isSaturday(date);
-          const mode = modes.get(date) ?? "OFFICE";
+          const view = inMonth && !holiday && isWeekend(date) ? modes.get(date) : undefined;
           const count = periods.get(date) ?? 0;
-          const sub = holiday ? holidayCellSub(holiday) : saturday ? ((mode === "OFFICE" || mode === "WFH") && count > 0 ? `${count} tiết ở trường` : "") : inMonth && weekdayIndex(date) < 5 && count > 0 ? `${count} tiết` : "";
+          const cell = saturdayCell(view, count);
+          const { mode, office, tag } = cell;
+          const sub = holiday ? holidayCellSub(holiday) : inMonth && isSaturday(date) ? cell.sub : inMonth && weekdayIndex(date) < 5 && count > 0 ? `${count} tiết` : "";
           const isToday = date === today;
           const isSelected = date === selected && Boolean(holiday);
           return (
             <ButtonBase
-              aria-label={`${weekdayLabel(date)}, ${date.slice(8)}/${date.slice(5, 7)}${holiday ? `, ${kindLabel(holiday.kind)} ${holiday.name ?? ""}` : ""}`}
+              aria-label={`${weekdayLabel(date)}, ${date.slice(8)}/${date.slice(5, 7)}${holiday ? `, ${kindLabel(holiday.kind)} ${holiday.name ?? ""}` : office ? `, ${office}` : ""}`}
               key={date}
+              title={office || undefined}
               onClick={() => onPick(date, holiday)}
               sx={{
                 alignItems: "flex-start",
@@ -73,8 +76,9 @@ export function DaysOffMonthGrid({ holidays, modes, month, onPick, periods, sele
                 {Number(date.slice(8))}
               </Typography>
               {inMonth && holiday ? <Pill label={kindLabel(holiday.kind)} tone={holidayTone(holiday.kind)} /> : null}
-              {saturday ? <Pill label={SATURDAY_MODE_OPTIONS.find((option) => option.value === mode)?.tag ?? ""} tone={saturdayTone(mode)} /> : null}
-              {inMonth && sub ? <Typography color={isSelected ? tokens.schedule.clash.text : "text.secondary"} component="span" noWrap sx={{ maxWidth: "100%" }} variant="caption">{sub}</Typography> : null}
+              {mode ? <Pill label={tag || office} tone={saturdayTone(mode)} /> : null}
+              {cell.closed ? <Pill label={NOT_WORKING} tone={NOT_WORKING_TONE} /> : null}
+              {inMonth && sub ? <Typography color={isSelected ? tokens.schedule.clash.text : "text.secondary"} component="span" sx={{ maxWidth: "100%" }} variant="caption">{sub}</Typography> : null}
             </ButtonBase>
           );
         })}
@@ -87,7 +91,7 @@ export function DaysOffMonthGrid({ holidays, modes, month, onPick, periods, sele
               {item.label}
             </Typography>
           ))}
-          <Typography component="span" sx={{ ml: "auto" }} variant="caption">Nghỉ có lương (L) = 1 công</Typography>
+          <Typography component="span" sx={{ ml: "auto" }} variant="caption">Nghỉ có lương (L) = đủ công của ca hôm đó</Typography>
         </Box>
       ) : null}
     </Box>
