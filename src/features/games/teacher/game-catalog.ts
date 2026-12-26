@@ -60,7 +60,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
   POP: {
     name: "Đại Chiến Bóng Nước",
     logo: popLogo,
-    stage: `url(${popBackdrop}) 50% 50% / cover`,
+    stage: `url("${popBackdrop}") 50% 50% / cover`,
     blurb: "Mỗi bàn một mê cung: thả bóng nước để phá hòm, nhặt đồ và nhốt đối thủ vào bong bóng. Trả lời đúng để mạnh lên và thoát bong bóng.",
     facts: [["Cách chơi", "Theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và phản xạ"], ["Thời lượng hợp lý", "8-15 phút"], ["Mê cung", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn lớp và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ. Trò này chơi trên máy tính, bằng bàn phím.",
