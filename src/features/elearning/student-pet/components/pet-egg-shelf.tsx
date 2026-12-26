@@ -136,7 +136,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   return (
     <Stack spacing={2.5}>
       <Stack spacing={1}>
-        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp. Mỗi bài +1° ở lần nộp đầu, làm lại không tính. Giữ chuỗi thêm 1° mỗi ngày."} />
+        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp. Mỗi bài +1° ở lần nộp đầu, tối đa 3 bài mỗi ngày, làm lại không tính. Giữ chuỗi thêm 1° mỗi ngày."} />
         {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank}° (tối đa 100°). Mua trứng là được cộng ngay.</Typography> : null}
         <Box sx={cardGrid}>
           {pet.hatched ? null : <Place active art={<EggFigure egg={eggArt(pet)} size={72} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth}° / ${pet.hatchWarmth}°`}><Warmth warmth={pet.warmth} need={pet.hatchWarmth} /></Place>}
