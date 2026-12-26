@@ -5,7 +5,7 @@ import { PopPlay } from "@/features/games/pop/engine/pop-play";
 import { PET_SHOTS, SHEET, frameOf } from "@/features/games/pop/engine/pop-sheet";
 import { fuse, puffSize } from "@/features/games/pop/engine/pop-view";
 
-const RULES = { stationMs: 25_000, playMs: 75_000, fuseMs: 2500, blastMs: 450, downMs: 8000, stepMs: [250, 215, 185, 160], seats: [[0, 0], [4, 2]] };
+const RULES = { stationMs: 30_000, playMs: 70_000, fuseMs: 2500, blastMs: 450, downMs: 8000, stepMs: [250, 215, 185, 160], seats: [[0, 0], [4, 2]] };
 const pawn = (id: string, seat: number, x: number, y: number) => ({ id, name: id, seat, x, y, kernels: 1, reach: 1, speed: 0, shield: false, down: 0, safe: 0, away: false, gifts: 0, score: 0, look: "" });
 /** A 5 by 3 board: a wall in the middle, a crate right of the first player. */
 const sent = () => ({ table: 1, round: 0, w: 5, h: 3, cells: ".x..." + "..#.." + ".....", pawns: [pawn("me", 0, 0, 0), pawn("ann", 1, 4, 2)], kernels: [], items: [[3, "STAR"]], rules: RULES });
@@ -32,9 +32,9 @@ describe("the table as the server sends it", () => {
   });
 
   it("splits every round into a station of questions and play", () => {
-    expect(phaseAt(RULES, 0)).toEqual({ round: 0, station: true, leftMs: 25_000 });
-    expect(phaseAt(RULES, 25_000)).toMatchObject({ station: false, leftMs: 75_000 });
-    expect(phaseAt(RULES, 100_000 + 24_000)).toEqual({ round: 1, station: true, leftMs: 1000 });
+    expect(phaseAt(RULES, 0)).toEqual({ round: 0, station: true, leftMs: 30_000 });
+    expect(phaseAt(RULES, 30_000)).toMatchObject({ station: false, leftMs: 70_000 });
+    expect(phaseAt(RULES, 100_000 + 29_000)).toEqual({ round: 1, station: true, leftMs: 1000 });
   });
 
   it("lets a player onto floor only: no wall, no crate, no kernel, not off the board", () => {

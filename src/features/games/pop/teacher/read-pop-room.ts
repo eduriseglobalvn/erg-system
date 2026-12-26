@@ -11,7 +11,7 @@ export const POP_HOST_COPY: HostCopy = {
   top: "nhiều điểm nhất",
   now: "Hiệp này",
   best: "Tổng điểm",
-  lives: { label: "Vùi được" },
+  lives: { label: "Nhốt được" },
   playing: "Đang chơi",
   modes: { TEAM: { name: POP_MODE.name, group: POP_MODE.group } },
 };

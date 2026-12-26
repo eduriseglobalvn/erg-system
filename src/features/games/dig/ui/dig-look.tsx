@@ -34,8 +34,8 @@ const LOOK: GameLook = {
   rules: [
     { icon: <LooksThreeIcon />, text: "Mỗi ô số muốn có đúng bấy nhiêu con cua nằm ở 8 ô kề nó. Dòng nhỏ bên dưới cho biết đang có mấy con." },
     { icon: <OpenWithIcon />, text: "Bấm một con cua để nhấc lên, bấm một ô cát trống để đặt xuống. Cua không đứng lên ô số." },
-    { icon: <QuizIcon />, text: "Trả lời đúng 1 câu được 3 lượt dời. Mỗi lần dời cua tốn 1 lượt, dời sai không bị trừ điểm." },
-    { icon: <EmojiEventsIcon />, text: "Mỗi số khớp được 10 điểm. Khớp hết mọi số được thưởng lớn và sang bãi rộng hơn." },
+    { icon: <QuizIcon />, text: "Vào trận chưa có lượt dời nào: trả lời đúng 1 câu được 3 lượt, mỗi lần dời cua tốn 1 lượt." },
+    { icon: <EmojiEventsIcon />, text: "Mỗi số đang khớp được 10 điểm, hết khớp thì mất 10 điểm đó. Khớp hết mọi số được thưởng lớn và sang bãi rộng hơn." },
     { icon: <KeyboardIcon />, text: "Bàn phím: mũi tên chọn ô, Space nhấc cua lên hoặc đặt xuống, Esc trả cua về chỗ, Q lấy câu hỏi." },
   ],
   hero: <DigAvatar size={104} />,

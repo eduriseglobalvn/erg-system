@@ -34,7 +34,7 @@ export function PopSettingsForm({ settings, onChange }: { settings: PopSettings;
           <MinutesInput variant="h3" value={minutes} onChange={setMinutes} />
           <ErgIconButton label="Thêm 1 phút" disabled={minutes >= DURATION_MAX} onClick={() => setMinutes(minutes + 1)} sx={glassIconSx}><AddIcon /></ErgIconButton>
         </Box>
-        <Typography variant="caption" component="p">Mỗi hiệp dài 100 giây: 25 giây trả lời ở trạm, 75 giây trong mê cung. 10 phút là 6 hiệp.</Typography>
+        <Typography variant="caption" component="p">Mỗi hiệp dài 100 giây: 30 giây trả lời ở trạm, 70 giây trong mê cung. 10 phút là 6 hiệp.</Typography>
       </Box>
     </Box>
   );
