@@ -16,13 +16,14 @@ export type SheetSpec = { name: string; rows: Cell[][]; merges: Merge[]; kind: "
 /** Rows above the data of a Total sheet: two company lines, the title, a blank row and the header. */
 const HEAD_ROWS = 5;
 const MONTH_COLUMNS = ["Stt", "Trường liên kết", "Họ và tên giáo viên", "Môn dạy", "Lớp dạy"];
-/** Widths of the sample's month tabs; «Ghi chú» is wider than the sample's 8.8, which hides the text. */
+/** Widths of the sample's month tabs. */
 const MONTH_WIDTHS = [8.7, 24.3, 24.8, 15.3, 30.4];
 const WEEK_WIDTH = 8.7;
-const END_WIDTHS = [12.8, 24];
+const END_WIDTHS = [12.8, 8.8];
 /** Two header rows start on row 6. */
 const MONTH_HEAD = 6;
 const MONTH_ROW_HEIGHT = 20.25;
+const MAX_ROW_HEIGHT = 409;
 
 /** Column widths are counted in the file's default font: the sample's is Calibri 14, exceljs writes Calibri 11, so its numbers need 4/3 to look the same. */
 const WIDTH_SCALE = 4 / 3;
@@ -193,9 +194,9 @@ function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
       else if (r === rows.length) Object.assign(cell, { font: { ...font, size: 12, italic: true }, alignment: center });
     }
     if (r > MONTH_HEAD + 1 && r <= lastData) {
-      // Excel does not grow a row for wrapped text written by a program: about 30 characters fit «Lớp dạy», 22 «Ghi chú».
-      const lines = Math.max(1, Math.ceil(String(rows[r - 1][MONTH_COLUMNS.length - 1]).length / 30), Math.ceil(String(rows[r - 1][width - 1]).length / 22));
-      ws.getRow(r).height = MONTH_ROW_HEIGHT * lines;
+      // Excel does not grow a row for wrapped text written by a program: about 30 characters fit «Lớp dạy», 9 «Ghi chú». A row cannot pass 409.
+      const lines = Math.max(1, Math.ceil(String(rows[r - 1][MONTH_COLUMNS.length - 1]).length / 30), Math.ceil(String(rows[r - 1][width - 1]).length / 9));
+      ws.getRow(r).height = Math.min(MAX_ROW_HEIGHT, MONTH_ROW_HEIGHT * lines);
     }
   }
   ws.views = [{ state: "normal", showGridLines: false }];

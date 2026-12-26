@@ -350,6 +350,7 @@ export const API_ENDPOINTS = {
       confirm: (month: string) => `${timekeepingRoot}/me/teaching/${encodeApiPathSegment(month)}/confirm` as ContractPath,
       issue: (month: string) => `${timekeepingRoot}/me/teaching/${encodeApiPathSegment(month)}/issue` as ContractPath,
       myPeriods: (month: string) => `${timekeepingRoot}/me/teaching/${encodeApiPathSegment(month)}/periods` as ContractPath,
+      adminPeriods: "/api/v1/timekeeping/admin/teaching/periods" satisfies ContractPath,
       adminMonth: (month: string) => `${timekeepingRoot}/admin/teaching/months/${encodeApiPathSegment(month)}` as ContractPath,
       adminMonthClose: (month: string) => `${timekeepingRoot}/admin/teaching/months/${encodeApiPathSegment(month)}/close` as ContractPath,
       adminExport: "/api/v1/timekeeping/admin/teaching/export" satisfies ContractPath,

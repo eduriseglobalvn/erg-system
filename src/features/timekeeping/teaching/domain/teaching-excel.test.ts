@@ -142,7 +142,7 @@ describe("month sheets, laid out as the sample", () => {
     expect(ws.getCell("B8").font).toMatchObject({ size: 13 });
     expect(ws.getCell("B8").border).toMatchObject({ top: { style: "thin" }, bottom: { style: "thin" } });
     expect([ws.getCell("A8").alignment.horizontal, ws.getCell("B8").alignment.horizontal, ws.getCell("E8").alignment.wrapText]).toEqual(["center", "left", true]);
-    expect(Array.from({ length: 12 }, (_, i) => ws.getColumn(i + 1).width)).toEqual([11.6, 32.4, 33.1, 20.4, 40.5, 11.6, 11.6, 11.6, 11.6, 11.6, 17.1, 32]);
+    expect(Array.from({ length: 12 }, (_, i) => ws.getColumn(i + 1).width)).toEqual([11.6, 32.4, 33.1, 20.4, 40.5, 11.6, 11.6, 11.6, 11.6, 11.6, 17.1, 11.7]);
     expect([ws.getRow(1).height, ws.getRow(8).height]).toEqual([20.25, 20.25]);
   });
 
@@ -159,6 +159,13 @@ describe("month sheets, laid out as the sample", () => {
     // Nine classes fit two lines of the widened column, as the sample.
     expect(ws.getRow(8).height).toBe(40.5);
     expect(ws.getCell("C8").value).toBe("'=1+1");
+  });
+
+  it("grows a row for a note in the sample's narrow column, up to what Excel allows", async () => {
+    const noted = (note: string): TeachingMonthSheet => ({ month: "2026-09", weeks: weeks([["01-04", "2026-09-01"]]), rows: [{ teacherId: "t", teacherName: "GV", note, weekTotals: [1], total: 1 }] });
+    const height = async (note: string) => (await open({ mainMonths: [noted(note)] })).getWorksheet("Tháng 09")!.getRow(8).height;
+    expect(await height("8A4; 8A5 (Chỉ tuần đầu)")).toBe(60.75);
+    expect(await height("x".repeat(1000))).toBe(409);
   });
 
   it("has no confirmation column, deadline strip or total row, and signs as assistant on TG sheets", async () => {

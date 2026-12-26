@@ -1,5 +1,3 @@
-import { useEffect, useMemo, useState } from "react";
-import { flushSync } from "react-dom";
 import Box from "@mui/material/Box";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -9,106 +7,81 @@ import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 
-import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { teachingSheetTokens as sheet } from "@/themes/teaching-sheet-tokens";
-import type { TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import type { TeachingPeriodPage, TeachingRole } from "../../api/timekeeping-teaching-api";
+import { dayShading, groupByDay, hmVi, totalSummary, weekdayVi } from "../domain/teaching-model";
 import { teachingTitle } from "../domain/teaching-copy";
-import { distinctValues, filterByColumns, sortPeriods, TOTAL_COLUMNS, type ColumnFilters } from "../domain/total-columns";
-import { ColumnFilter } from "./column-filter";
+import { gridTd, gridTh } from "./teaching-sheet-styles";
 
-const PAGE_SIZE = 100;
-const TABLE_WIDTH = TOTAL_COLUMNS.reduce((sum, c) => sum + c.width, 0);
-const percent = (columns: number) => `${(TOTAL_COLUMNS.slice(0, columns).reduce((sum, c) => sum + c.width, 0) / TABLE_WIDTH) * 100}%`;
-const NONE: ReadonlySet<string> = new Set();
+/** Column label and width in px, as the Total board (identical to the Excel «Total» sheet). Width 0 = the free column. */
+const COLUMNS: ReadonlyArray<readonly [string, number, "center" | "left"]> = [
+  ["Tháng", 52, "center"], ["Ngày", 48, "center"], ["Thứ", 40, "center"], ["Tiết", 40, "center"], ["Trường", 124, "left"], ["Từ", 56, "center"], ["Đến", 56, "center"],
+  ["Lớp", 48, "center"], ["Cấp", 40, "center"], ["Môn", 72, "left"], ["Nội dung giảng dạy", 0, "left"], ["Giáo viên", 168, "left"],
+];
+const num = (value: string | undefined) => (value ? String(Number(value)) : "");
 
-// `typography` sets its own family, so it comes first. Borders on two sides only (plus the first cell), or neighbours double up.
-const edge = `1px solid ${sheet.line}`;
-const cell = { borderBottom: edge, borderRight: edge, "&:first-of-type": { borderLeft: edge }, color: "text.primary", typography: "body1", fontFamily: sheet.fontFamily, px: 1, py: 0.5 } as const;
-const headCell = { ...cell, bgcolor: sheet.headBg, color: sheet.headText, fontWeight: "fontWeightBold", textAlign: "center", whiteSpace: "nowrap", borderTop: edge } as const;
-const titleLine = { color: sheet.title, typography: "body1", fontFamily: sheet.fontFamily, fontWeight: "fontWeightBold", textAlign: "center" } as const;
+type Props = { data: TeachingPeriodPage; onPage: (page: number) => void; role: TeachingRole };
 
-/** Paper wants every filtered row, not the page on screen. */
-function usePrinting() {
-  const [printing, setPrinting] = useState(false);
-  useEffect(() => {
-    const before = () => flushSync(() => setPrinting(true));
-    const after = () => setPrinting(false);
-    window.addEventListener("beforeprint", before);
-    window.addEventListener("afterprint", after);
-    return () => {
-      window.removeEventListener("beforeprint", before);
-      window.removeEventListener("afterprint", after);
-    };
-  }, []);
-  return printing;
-}
-
-type Props = { role: TeachingRole; rows: readonly TeachingPeriodRow[] };
-
-/** «Bảng chi tiết TKB», as the training office's sample sheet (the Excel «Total» sheet is the same): titles, 13 filterable columns, every value on every row. */
-export function TotalSheet({ role, rows }: Props) {
-  const [filters, setFilters] = useState<ColumnFilters>({});
-  // The page number belongs to one list of rows: other rows or filters start again at page 1.
-  const [position, setPosition] = useState<{ of: readonly TeachingPeriodRow[]; page: number }>({ of: rows, page: 0 });
-  const printing = usePrinting();
-  const sorted = useMemo(() => sortPeriods(rows), [rows]);
-  const filtered = useMemo(() => filterByColumns(sorted, filters), [sorted, filters]);
-  const page = position.of === filtered ? position.page : 0;
-  const shown = printing ? filtered : filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const isFiltered = Object.values(filters).some((off) => off.size > 0);
-
+/** «Bảng chi tiết TKB» (Main board): header block, one grid row per period, Tháng/Ngày/Thứ merged over the periods of a day, alternate days shaded. */
+export function TotalSheet({ data, onPage, role }: Props) {
+  const rows = data.rows ?? [];
+  const cells = groupByDay(rows);
+  const shaded = dayShading(cells);
+  const total = data.total ?? 0;
   return (
-    <Box data-teaching-print sx={{ minWidth: 0 }}>
-      <Box component="header" sx={{ pb: 2, pt: 2, px: 1 }}>
-        <Box sx={{ ...titleLine, width: { xs: "100%", md: percent(6) } }}>CTY TNHH EDURISE GLOBAL<br />TRUNG TÂM TIN HỌC ERG</Box>
-        <Box component="h2" sx={{ ...titleLine, m: 0, mt: 1, width: { xs: "100%", md: percent(12) } }}>{teachingTitle("total", role)}</Box>
+    <Box>
+      <Box sx={{ alignItems: "flex-end", display: "flex", justifyContent: "space-between", pb: 1.5, pt: 2, px: 2 }}>
+        <Box sx={{ ...t.type.label, color: t.color.textSecondary, lineHeight: 1.5 }}>CTY TNHH EDURISE GLOBAL<br />TRUNG TÂM TIN HỌC ERG</Box>
+        <Box component="h2" sx={{ fontSize: "1rem", fontWeight: "fontWeightBold", m: 0, textTransform: "uppercase" }}>{teachingTitle("total", role)}</Box>
+        <Box sx={{ ...t.type.note, color: "text.secondary", lineHeight: 1.5, textAlign: "right", width: 180 }}>{totalSummary(rows, total)}</Box>
       </Box>
-      {isFiltered ? (
-        <Box sx={{ px: 1, pb: 1, "@media print": { display: "none" } }}>
-          <ErgButton onClick={() => setFilters({})} size="small" variant="outlined">Bỏ lọc cột</ErgButton>
-        </Box>
-      ) : null}
-      <TableContainer sx={{ maxHeight: "60vh", "@media print": { maxHeight: "none", overflow: "visible" } }}>
-        <Table aria-label="Bảng chi tiết tiết dạy" stickyHeader sx={{ borderCollapse: "separate", borderSpacing: 0, fontVariantNumeric: "tabular-nums", minWidth: 1400, "@media print": { minWidth: 0, "& th, & td": { typography: "caption", fontFamily: sheet.fontFamily, px: 0.25 }, "& th": { fontWeight: "fontWeightBold" } } }}>
+      <TableContainer sx={{ maxHeight: "60vh" }}>
+        <Table aria-label="Bảng chi tiết tiết dạy" stickyHeader sx={{ fontVariantNumeric: "tabular-nums", minWidth: 1100, tableLayout: "auto" }}>
           <TableHead>
             <TableRow>
-              {TOTAL_COLUMNS.map((column) => (
-                <TableCell key={column.key} sx={{ ...headCell, width: `${(column.width / TABLE_WIDTH) * 100}%` }}>
-                  {column.label}
-                  <ColumnFilter
-                    label={column.label}
-                    off={filters[column.key] ?? NONE}
-                    onChange={(off) => setFilters((current) => ({ ...current, [column.key]: off }))}
-                    values={() => distinctValues(rows, column.key)}
-                  />
-                </TableCell>
-              ))}
+              {COLUMNS.map(([name, width, align]) => <TableCell key={name} sx={{ ...gridTh, textAlign: align, ...(width ? { width } : null) }}>{name}</TableCell>)}
             </TableRow>
           </TableHead>
           <TableBody>
-            {shown.map((row, i) => (
-              <TableRow key={`${row.date}-${row.periodNo}-${row.className}-${row.teacherName}-${i}`} sx={{ "&:nth-of-type(even)": { bgcolor: sheet.band } }}>
-                {TOTAL_COLUMNS.map((column) => (
-                  <TableCell key={column.key} sx={{ ...cell, textAlign: column.align, ...(column.key === "content" ? null : { whiteSpace: "nowrap" }), "@media print": { whiteSpace: "normal" } }}>{column.value(row)}</TableCell>
-                ))}
-              </TableRow>
-            ))}
+            {cells.map(({ daySpan, row }, i) => {
+              const bg = shaded[i] ? { bgcolor: t.color.surfaceMuted } : null;
+              return (
+                <TableRow key={`${row.date}-${row.periodNo}-${row.className}-${i}`}>
+                  {daySpan > 0 ? (
+                    <>
+                      <TableCell rowSpan={daySpan} sx={{ ...gridTd, ...bg, textAlign: "center" }}>{num((row.date ?? "").slice(5, 7))}</TableCell>
+                      <TableCell rowSpan={daySpan} sx={{ ...gridTd, ...bg, textAlign: "center" }}>{num((row.date ?? "").slice(8, 10))}</TableCell>
+                      <TableCell rowSpan={daySpan} sx={{ ...gridTd, ...bg, fontWeight: "fontWeightMedium", textAlign: "center" }}>{weekdayVi(row.weekday)}</TableCell>
+                    </>
+                  ) : null}
+                  <TableCell sx={{ ...gridTd, ...bg, textAlign: "center" }}>{row.periodNo}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg }}>{row.schoolName}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg, textAlign: "center" }}>{hmVi(row.from)}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg, textAlign: "center" }}>{hmVi(row.to)}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg, textAlign: "center" }}>{row.className}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg, textAlign: "center" }}>{row.level}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg }}>{row.subjectName}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg, color: t.color.textSecondary }}>{row.lessonContent}</TableCell>
+                  <TableCell sx={{ ...gridTd, ...bg }}>{row.teacherName}</TableCell>
+                </TableRow>
+              );
+            })}
+            <TableRow>
+              <TableCell colSpan={COLUMNS.length - 1} sx={{ ...gridTd, bgcolor: t.color.surfaceSubtle, fontWeight: "fontWeightBold", textAlign: "right" }}>Tổng cộng</TableCell>
+              <TableCell sx={{ ...gridTd, bgcolor: t.color.surfaceSubtle, fontWeight: "fontWeightBold" }}>{total} tiết</TableCell>
+            </TableRow>
           </TableBody>
         </Table>
       </TableContainer>
-      <Box sx={{ color: "text.secondary", px: 1, py: 1, textAlign: "right", typography: "body2", "@media print": { display: "none" } }}>
-        {filtered.length === 0 && isFiltered ? "Không có tiết nào khớp bộ lọc cột" : `${filtered.length} tiết`}
-      </Box>
-      {filtered.length > PAGE_SIZE ? (
+      {total > (data.size ?? 100) ? (
         <TablePagination
           component="div"
-          count={filtered.length}
+          count={total}
           labelDisplayedRows={({ count, from, to }) => `${from}–${to} / ${count}`}
-          onPageChange={(_, next) => setPosition({ of: filtered, page: next })}
-          page={page}
-          rowsPerPage={PAGE_SIZE}
+          onPageChange={(_, next) => onPage(next)}
+          page={data.page ?? 0}
+          rowsPerPage={data.size ?? 100}
           rowsPerPageOptions={[]}
-          sx={{ "@media print": { display: "none" } }}
         />
       ) : null}
     </Box>

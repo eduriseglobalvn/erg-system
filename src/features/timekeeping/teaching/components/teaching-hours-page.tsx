@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -14,13 +14,11 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { useTimekeepingSchools } from "../../api/timekeeping-admin-query";
 import { monthLabel } from "../../components/my-timesheet/timesheet-summary";
 import { timekeepingTeachingApi } from "../../api/timekeeping-teaching-api";
-import { useTeachingExport, useTeachingMonthSheet } from "../api/teaching-hours-query";
+import { useTeachingMonthSheet, useTeachingPeriods } from "../api/teaching-hours-query";
 import { exportTeachingExcel } from "../domain/teaching-excel";
-import { scopePeriods } from "../domain/total-columns";
 import { monthRange, teachingTabPatch, yearMonths, yearRange } from "../domain/teaching-model";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
 import { MonthSheet } from "./month-sheet";
-import { TeachingPrintStyles } from "./teaching-print-styles";
 import { PeriodSelects, RoleSwitch, TeachingToolbar } from "./teaching-toolbar";
 import { TotalSheet } from "./total-sheet";
 import { useTeachingSearch } from "./use-teaching-search";
@@ -41,23 +39,20 @@ export function TeachingHoursPage() {
   const today = todayInput();
   const schools = useTimekeepingSchools();
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
   const debouncedQ = useDebouncedValue(q.trim(), 300);
   const isTotal = search.sheet === "total";
   // The month tab follows the year of its own month, whatever `?year=` says.
   const year = isTotal ? search.year : Number(search.sheet.slice(0, 4));
   const months = yearMonths(year, today);
-  const { from, to } = search.month ? monthRange(search.month) : yearRange(search.year);
-  const periods = useTeachingExport(Number(from.slice(0, 4)), search.schoolId, isTotal);
+  const range = search.month ? monthRange(search.month) : yearRange(search.year);
+  const periods = useTeachingPeriods({ role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, q: debouncedQ || undefined, page }, isTotal);
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
-  const active = isTotal ? periods : month;
-  const roleRows = search.role === "ASSISTANT" ? periods.data?.assistantPeriods : periods.data?.mainPeriods;
-  // The teachers of the loaded year (and school), so the list matches the sheet; there is no teacher list endpoint.
-  const teachers = [...new Map((roleRows ?? []).filter((r) => r.teacherId).map((r) => [r.teacherId as string, r.teacherName ?? ""])).entries()].map(([value, label]) => ({ label, value }));
+  // Teacher options come from the latest month sheet of the year (no separate teacher list endpoint).
+  const roster = useTeachingMonthSheet(months.at(-1) ?? "", search.role, isTotal && months.length > 0);
+  const teachers = [...new Map((roster.data?.rows ?? []).filter((r) => r.teacherId).map((r) => [r.teacherId as string, r.teacherName ?? ""])).entries()].map(([value, label]) => ({ label, value }));
   if (search.teacherId && !teachers.some((x) => x.value === search.teacherId)) teachers.push({ label: "Giáo viên đã chọn", value: search.teacherId });
-  const rows = useMemo(
-    () => scopePeriods(roleRows ?? [], { from, to, teacherId: search.teacherId, q: debouncedQ }),
-    [roleRows, from, to, search.teacherId, debouncedQ],
-  );
+  const active = isTotal ? periods : month;
   const years = [Number(today.slice(0, 4)) - 1, Number(today.slice(0, 4))].filter((y) => y >= 2025);
 
   const [exporting, setExporting] = useState(false);
@@ -66,7 +61,7 @@ export function TeachingHoursPage() {
     await exportTeachingExcel(() => timekeepingTeachingApi.adminExport(search.year, search.schoolId || undefined), search.year);
     setExporting(false);
   };
-  const change = update;
+  const change = (patch: Parameters<typeof update>[0]) => { setPage(0); update(patch); };
   const description = isTotal
     ? "Mỗi dòng là 1 tiết đã dạy, tự lấy từ lịch dạy. Cột «Nội dung giảng dạy» lấy từ sổ đầu bài: bài tra KCT theo tiết thực tế GV ghi."
     : `Thống kê số tiết ${monthLabel(search.sheet).toLowerCase()}: số tiết mỗi tuần cộng từ tab «Chi tiết tiết dạy». Giáo viên xem và bấm xác nhận thay cho ký giấy.`;
@@ -79,11 +74,10 @@ export function TeachingHoursPage() {
       <PeriodSelects month={search.sheet} months={months} onMonth={openMonth} onYear={(next) => openMonth(yearMonths(next, today).at(-1))} year={year} years={years} />
     </Box>
   );
-  const count = periods.data ? `${rows.length.toLocaleString("vi-VN")} tiết` : "";
+  const count = periods.data ? `${periods.data.rows?.length ?? 0} / ${(periods.data.total ?? 0).toLocaleString("vi-VN")} tiết` : "";
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, px: { xs: 2, md: 1 }, py: 1 }}>
-      <TeachingPrintStyles />
       <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, minWidth: 240 }}>
           <Box component="nav" aria-label="Breadcrumb" sx={{ ...t.type.note, color: "text.secondary", ...noPrint }}>Chấm công / Công tiết dạy</Box>
@@ -109,7 +103,7 @@ export function TeachingHoursPage() {
             count={count}
             months={months}
             onChange={change}
-            onQuery={setQ}
+            onQuery={(value) => { setQ(value); setPage(0); }}
             q={q}
             schools={(schools.data ?? []).map((s) => ({ label: s.name, value: s.id }))}
             search={search}
@@ -124,7 +118,7 @@ export function TeachingHoursPage() {
         {active.isError ? (
           <Box sx={{ p: 2 }}><ErgErrorState action={<ErgButton onClick={() => void active.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Có lỗi xảy ra" /></Box>
         ) : isTotal && periods.data ? (
-          rows.length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet role={search.role} rows={rows} />
+          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} />
         ) : !isTotal && month.data ? (
           <MonthSheet data={month.data} month={search.sheet} onOpenTeacher={(teacherId) => change({ sheet: "total", teacherId, month: search.sheet, year: Number(search.sheet.slice(0, 4)) })} role={search.role} />
         ) : (
