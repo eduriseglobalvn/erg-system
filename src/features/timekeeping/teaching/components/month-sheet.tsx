@@ -37,7 +37,7 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
   const today = todayInput();
   const fixed = (label: string, width: number, extra?: object) => <TableCell key={label} rowSpan={2} sx={{ ...headCell, width, ...extra }}>{label}</TableCell>;
   return (
-    <Box sx={{ px: 3, py: 2.5 }}>
+    <Box data-teaching-print sx={{ px: 3, py: 2.5 }}>
       <Box sx={{ ...titleLine, width: { xs: "100%", md: 320 } }}>CTY TNHH EDURISE GLOBAL<br />TRUNG TÂM TIN HỌC ERG</Box>
       <Box component="h2" sx={{ ...titleLine, m: 0, mt: 1 }}>{teachingTitle("month", role)}</Box>
       <Box sx={{ ...line, color: sheet.title, fontStyle: "italic", mb: 2 }}>(Từ ngày {formatDateVi(range.from)} đến {formatDateVi(range.to)})</Box>
@@ -85,7 +85,8 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
           </TableBody>
         </Table>
       </TableContainer>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3, breakInside: "avoid" }}>
+      {/* A signature alone on a page signs nothing: it takes the last row with it. */}
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3, breakInside: "avoid", breakBefore: "avoid", "@media print": { mt: 1 } }}>
         <Box sx={{ ...line, width: 280 }}>
           <Box>{role === "ASSISTANT" ? "Trợ giảng" : "Giáo viên"} thỉnh giảng</Box>
           <Box sx={{ fontStyle: "italic" }}>(Ký tên)</Box>

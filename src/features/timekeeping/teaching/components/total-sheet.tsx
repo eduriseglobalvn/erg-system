@@ -58,7 +58,7 @@ export function TotalSheet({ role, rows }: Props) {
   const isFiltered = Object.values(filters).some((off) => off.size > 0);
 
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box data-teaching-print sx={{ minWidth: 0 }}>
       <Box component="header" sx={{ pb: 2, pt: 2, px: 1 }}>
         <Box sx={{ ...titleLine, width: { xs: "100%", md: percent(6) } }}>CTY TNHH EDURISE GLOBAL<br />TRUNG TÂM TIN HỌC ERG</Box>
         <Box component="h2" sx={{ ...titleLine, m: 0, mt: 1, width: { xs: "100%", md: percent(12) } }}>{teachingTitle("total", role)}</Box>
