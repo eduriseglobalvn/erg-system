@@ -84,7 +84,7 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
             Giao bài
           </ErgButton>
         }
-        title="Danh sách hoạt động"
+        title="Bài đã giao"
       />
       <Box
         sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 2fr) 1fr 1fr" }, mb: 2 }}

@@ -69,9 +69,9 @@ test("Admin and Teacher workspaces keep canonical URLs and fit desktop/mobile vi
       expect(adminMetrics.scrollWidth, `${viewport.name} overflow on ${route}`).toBeLessThanOrEqual(adminMetrics.clientWidth + 2);
     }
 
-    const adminMenuButton = page.getByRole("button", { name: "Mở menu", exact: true });
-    if (viewport.width < 1280) await expect(adminMenuButton).toBeVisible();
-    else await expect(adminMenuButton).toBeHidden();
+    const adminDock = page.getByRole("navigation", { name: "Điều hướng admin" });
+    if (viewport.width < 1280) await expect(adminDock).toBeVisible();
+    else await expect(adminDock).toBeHidden();
   }
 });
 

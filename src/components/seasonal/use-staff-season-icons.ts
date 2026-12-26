@@ -19,9 +19,6 @@ export function SeasonGlyph({ as, ...props }: SvgIconProps & { as: ComponentType
   return createElement(as, props);
 }
 
-/** Dock tabs whose label means something else than in the menus. */
-const IN_DOCK: Record<string, string> = { "Hôm nay": "Trang chủ" };
-
 // The sidebar is on screen before any effect runs: ask for its chrome at once so it does not flash the default look.
 void loadPart("chrome");
 
@@ -39,7 +36,7 @@ export function useStaffSeasonIcons(pathname = window.location.pathname) {
     };
     return {
       ...chrome.staff(time),
-      mobileIcon: (label: string, dock = false) => glyph((dock ? IN_DOCK[label] : undefined) ?? label),
+      mobileIcon: glyph,
       withIcons: (groups: MenuGroup[]) => swapIcons(groups, glyph),
     };
   }, [chrome, time]);

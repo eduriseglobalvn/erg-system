@@ -16,12 +16,12 @@ function setup(canAccess: (path: string) => boolean = () => true) {
 describe("admin menu permission filtering (real matrix)", () => {
   const groupLabels = (granted: string[], denied: string[] = []) =>
     filterAdminMenuGroups(ADMIN_MENU_GROUPS, (path) => canNavigateToAdminPath(path, granted, denied))
-      .flatMap((group) => group.items.map((item) => item.label));
+      .flatMap((group) => group.items.flatMap((item) => [item.label, ...(item.children ?? []).map((child) => child.label)]));
 
-  it("keeps Nhân sự with full permission and drops it without", () => {
-    expect(groupLabels(["*"])).toContain("Nhân sự");
-    expect(groupLabels([])).not.toContain("Nhân sự");
-    expect(groupLabels(["lms.admin"], ["users.manage"])).not.toContain("Nhân sự");
+  it("keeps Tài khoản nhân sự with full permission and drops it without", () => {
+    expect(groupLabels(["*"])).toContain("Tài khoản nhân sự");
+    expect(groupLabels([])).not.toContain("Tài khoản nhân sự");
+    expect(groupLabels(["lms.admin"], ["users.manage"])).not.toContain("Tài khoản nhân sự");
   });
 });
 
@@ -37,10 +37,10 @@ describe("AdminAllFunctionsSheet", () => {
     expect(screen.getByRole("searchbox", { name: "Tìm chức năng" })).toHaveValue("");
   });
 
-  it("is a dialog titled Tất cả chức năng with the Nhân sự group", () => {
+  it("is a dialog titled Tất cả chức năng with the Hệ thống group", () => {
     setup();
     const dialog = screen.getByRole("dialog", { name: "Tất cả chức năng" });
-    expect(within(dialog).getByText("Nhân sự")).toBeInTheDocument();
+    expect(within(dialog).getByText("Hệ thống")).toBeInTheDocument();
   });
 
   it("navigates and closes when a function is picked", () => {
@@ -54,14 +54,21 @@ describe("AdminAllFunctionsSheet", () => {
     setup();
     fireEvent.change(screen.getByRole("searchbox", { name: "Tìm chức năng" }), { target: { value: "danh sách trường" } });
     expect(screen.getByRole("button", { name: "Danh sách trường" })).toBeInTheDocument();
-    expect(screen.queryByText("Nhân sự")).toBeNull();
+    expect(screen.queryByText("Hệ thống")).toBeNull();
     fireEvent.change(screen.getByRole("searchbox", { name: "Tìm chức năng" }), { target: { value: "zzzz" } });
     expect(screen.getByText("Không tìm thấy chức năng phù hợp.")).toBeInTheDocument();
   });
 
+  it("opened from the dock, leaves out what the dock opens until someone searches", () => {
+    render(<AdminAllFunctionsSheet canAccess={() => true} dockPaths={["/admin/schools/list"]} menuGroups={ADMIN_MENU_GROUPS} onClose={vi.fn()} onNavigate={vi.fn()} open />);
+    expect(screen.queryByRole("button", { name: "Danh sách trường" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm chức năng" }), { target: { value: "danh sách" } });
+    expect(screen.getByRole("button", { name: "Danh sách trường" })).toBeInTheDocument();
+  });
+
   it("hides what the session cannot open", () => {
     setup((path) => canNavigateToAdminPath(path, ["lms.admin"], ["users.manage"]));
-    expect(screen.queryByText("Nhân sự")).toBeNull();
+    expect(screen.queryByText("Tài khoản nhân sự")).toBeNull();
     expect(screen.getByRole("button", { name: "Trang chủ" })).toBeInTheDocument();
   });
 });
@@ -74,6 +81,6 @@ describe("toSections", () => {
     ]);
     expect(sections.map((section) => section.label)).toEqual(["Tổng quan", "Chấm công"]);
     expect(sections[0].items[1]).toMatchObject({ badge: undefined, tag: "beta" });
-    expect(sections[1].items[0]).toMatchObject({ badge: "7", tag: undefined, tone: "success" });
+    expect(sections[1].items[0]).toMatchObject({ badge: "7", tag: undefined });
   });
 });

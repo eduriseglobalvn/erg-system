@@ -107,13 +107,16 @@ export default function AdminErgPortalShell() {
     [canAccess, pendingApprovals, unconfirmedTeachers, unreadNotifications],
   );
 
-  const mobileDock = useMemo(() => {
-    return {
-      ariaLabel: "Điều hướng admin",
-      activeId: resolveAdminMobileSection(pathname),
-      items: visibleAdminDockItems(canAccess),
-      renderSheet: (sheet: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }) => (
+  const { mobileDock, searchSheet } = useMemo(() => {
+    const items = visibleAdminDockItems(canAccess).map((item) => {
+      if (item.id === "inbox") return { ...item, badgeCount: unreadNotifications };
+      if (item.id === "timekeeping") return { ...item, badgeCount: pendingApprovals, badgeNoun: "đơn chờ duyệt" };
+      return item;
+    });
+    const dockPaths = items.filter((item) => !item.opensSheet).map((item) => item.path);
+    const renderAll = (sheet: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }, hidden?: string[]) => (
         <AdminAllFunctionsSheet
+          dockPaths={hidden}
           account={{ email: portalInfo.userEmail, name: portalInfo.userName }}
           canAccess={canAccess}
           menuGroups={menuGroups}
@@ -129,9 +132,18 @@ export default function AdminErgPortalShell() {
           ]}
           {...sheet}
         />
-      ),
+    );
+    return {
+      searchSheet: renderAll,
+      mobileDock: {
+        ariaLabel: "Điều hướng admin",
+        activeId: resolveAdminMobileSection(pathname),
+        hideAt: "xl" as const,
+        items,
+        renderSheet: (sheet: Parameters<typeof renderAll>[0]) => renderAll(sheet, dockPaths),
+      },
     };
-  }, [canAccess, menuGroups, pathname, portalInfo.userEmail, portalInfo.userName, session?.workspaces]);
+  }, [canAccess, menuGroups, pathname, pendingApprovals, portalInfo.userEmail, portalInfo.userName, session?.workspaces, unreadNotifications]);
 
   function openLeaf(leafId: string) {
     if (leafId === "admin-learning-structure") {
@@ -182,7 +194,7 @@ export default function AdminErgPortalShell() {
       hideHeaderIdentity
       menuGroups={menuGroups}
       mobileDock={mobileDock}
-      searchSheet={mobileDock.renderSheet}
+      searchSheet={searchSheet}
       portalInfo={portalInfo}
     >
       <AdminShellContext.Provider value={model}>
