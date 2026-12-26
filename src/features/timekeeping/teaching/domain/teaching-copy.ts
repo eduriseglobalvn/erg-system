@@ -3,14 +3,18 @@ import type { TeacherType } from "@/features/employee-management/types/employee-
 import type { MyTeachingMonth, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { dayMonthVi, type MyMonthState } from "./teaching-model";
 
-/** Sheet titles; the assistant table swaps «GIÁO VIÊN» for «TRỢ GIẢNG» (plan 2.8-5). Only regular staff change the sample's «DẠY THỈNH GIẢNG». */
+/** Wording of one teacher type; none when both, or an unknown one, are in the sheet. */
+const TITLE_SUFFIX: Record<TeacherType, string> = { REGULAR: " CHÍNH THỨC", VISITING: " DẠY THỈNH GIẢNG" };
+const SIGNER_SUFFIX: Record<TeacherType, string> = { REGULAR: " chính thức", VISITING: " thỉnh giảng" };
+
+/** Sheet titles; the assistant table swaps «GIÁO VIÊN» for «TRỢ GIẢNG» (plan 2.8-5). */
 export function teachingTitle(sheet: "total" | "month", role: TeachingRole, type?: TeacherType): string {
-  const who = `${role === "ASSISTANT" ? "TRỢ GIẢNG" : "GIÁO VIÊN"} ${type === "REGULAR" ? "CHÍNH THỨC" : "DẠY THỈNH GIẢNG"}`;
+  const who = `${role === "ASSISTANT" ? "TRỢ GIẢNG" : "GIÁO VIÊN"}${type ? TITLE_SUFFIX[type] : ""}`;
   return sheet === "total" ? `BẢNG CHI TIẾT TKB ${who}` : `BẢNG THỐNG KÊ SỐ TIẾT ${who}`;
 }
 
 /** Who signs a month sheet. */
-export const teachingSigner = (role: TeachingRole, type?: TeacherType) => `${role === "ASSISTANT" ? "Trợ giảng" : "Giáo viên"} ${type === "REGULAR" ? "chính thức" : "thỉnh giảng"}`;
+export const teachingSigner = (role: TeachingRole, type?: TeacherType) => `${role === "ASSISTANT" ? "Trợ giảng" : "Giáo viên"}${type ? SIGNER_SUFFIX[type] : ""}`;
 
 /** Status line of the month strip. `ended`: the month is over, so the only thing left to wait for is teachers. */
 export function closeStatusText(status: string | undefined, ended: boolean, confirmed: number, teachers: number, closedAt?: string): string {

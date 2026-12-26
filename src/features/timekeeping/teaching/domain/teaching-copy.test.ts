@@ -29,7 +29,7 @@ describe("teaching-copy", () => {
   });
 
   it("titles the month sheet of both roles", () => {
-    expect(teachingTitle("month", "MAIN")).toBe("BẢNG THỐNG KÊ SỐ TIẾT GIÁO VIÊN DẠY THỈNH GIẢNG");
-    expect(teachingTitle("month", "ASSISTANT")).toBe("BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG DẠY THỈNH GIẢNG");
+    expect(teachingTitle("month", "MAIN")).toBe("BẢNG THỐNG KÊ SỐ TIẾT GIÁO VIÊN");
+    expect(teachingTitle("month", "ASSISTANT")).toBe("BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG");
   });
 });

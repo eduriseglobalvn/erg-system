@@ -70,6 +70,17 @@ describe("TeachingHoursPage teacher filter", () => {
     expect(await screen.findByRole("dialog")).toHaveTextContent("Chính thức");
   });
 
+  it.each([
+    [{}, "BẢNG CHI TIẾT TKB GIÁO VIÊN"],
+    [{ teacherId: "a" }, "BẢNG CHI TIẾT TKB GIÁO VIÊN CHÍNH THỨC"],
+    [{ teacherId: "b" }, "BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG"],
+  ])("titles «Tất cả» with %j after the chosen person, if any", async (chosen, title) => {
+    staff();
+    Object.assign(page.search, chosen);
+    renderPage();
+    expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+  });
+
   it("opening a teacher from the month sheet drops the type filter, which could hide them", () => {
     staff();
     page.search = { sheet: "2026-06", year: 2026, role: "MAIN", teacherType: "VISITING" };

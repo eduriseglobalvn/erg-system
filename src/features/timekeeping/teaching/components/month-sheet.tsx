@@ -11,7 +11,7 @@ import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TeachingMonthSheet, TeachingRole } from "../../api/timekeeping-teaching-api";
-import { confirmationText, teachingTitle } from "../domain/teaching-copy";
+import { confirmationText, teachingSigner, teachingTitle } from "../domain/teaching-copy";
 import { monthRange, schoolSpans, weekLabelVi, weekNotStarted } from "../domain/teaching-model";
 import { classList } from "../domain/total-columns";
 import { printCell, gridTd, gridTh } from "./teaching-sheet-styles";
@@ -21,7 +21,7 @@ const foot = { ...gridTd, bgcolor: t.color.surfaceMuted, fontWeight: "fontWeight
 
 type Props = { data: TeachingMonthSheet; month: string; onOpenTeacher: (teacherId: string) => void; role: TeachingRole };
 
-/** «Bảng thống kê số tiết» (CongThang boards): two header rows, one row per teacher × school × subject, the school cell merged, a total row and the «Giáo viên (Ký tên)» box. */
+/** «Bảng thống kê số tiết» (CongThang boards): two header rows, one row per teacher × school × subject, the school cell merged, a total row and the «(Ký tên)» box. */
 export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
   const weeks = data.weeks ?? [];
   const rows = data.rows ?? [];
@@ -96,7 +96,7 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
       {/* A signature alone on a page signs nothing: it takes the last row with it. */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3, breakInside: "avoid", breakBefore: "avoid", "@media print": { mt: 1 } }}>
         <Box sx={{ ...t.type.small, textAlign: "center", width: 240 }}>
-          <Box sx={{ fontWeight: "fontWeightBold" }}>Giáo viên</Box>
+          <Box sx={{ fontWeight: "fontWeightBold" }}>{teachingSigner(role)}</Box>
           <Box sx={{ color: "text.secondary", fontStyle: "italic" }}>(Ký tên)</Box>
         </Box>
       </Box>

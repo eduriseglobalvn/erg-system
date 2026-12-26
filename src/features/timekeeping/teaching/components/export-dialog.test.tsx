@@ -75,7 +75,7 @@ describe("TeachingExportDialog", () => {
   it.each([
     [["An"], "BẢNG CHI TIẾT TKB GIÁO VIÊN CHÍNH THỨC", "cong-tiet-day-an-2026.xlsx"],
     [["An", "Cúc"], "BẢNG CHI TIẾT TKB GIÁO VIÊN CHÍNH THỨC", "cong-tiet-day-gv-chinh-thuc-2-gv-2026.xlsx"],
-    [["An", "Bình"], "BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG", "cong-tiet-day-2-gv-2026.xlsx"],
+    [["An", "Bình"], "BẢNG CHI TIẾT TKB GIÁO VIÊN", "cong-tiet-day-2-gv-2026.xlsx"],
   ])("under «Tất cả» titles %j after the people", async (names, title, file) => {
     adminExport.mockResolvedValue({ mainPeriods: [row("a"), row("b"), row("c")] });
     open();
@@ -87,7 +87,7 @@ describe("TeachingExportDialog", () => {
   it("does not count a person it cannot name as regular", async () => {
     open({ initialTeacherId: "a", people: [], rosterFailed: true });
     submit();
-    expect((await titleOf())[0]).toBe("BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG");
+    expect((await titleOf())[0]).toBe("BẢNG CHI TIẾT TKB GIÁO VIÊN");
   });
 
   it("still downloads a closed month that has rows but no periods", async () => {

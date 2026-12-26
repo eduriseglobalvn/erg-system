@@ -119,7 +119,7 @@ export function TeachingHoursPage() {
         {active.isError ? (
           <Box sx={{ p: 2 }}><ErgErrorState action={<ErgButton onClick={() => void active.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Có lỗi xảy ra" /></Box>
         ) : isTotal && periods.data ? (
-          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} teacherType={search.teacherType} />
+          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} teacherType={search.teacherType ?? chosen?.type} />
         ) : !isTotal && month.data ? (
           <MonthSheet data={month.data} month={search.sheet} onOpenTeacher={(teacherId) => change({ sheet: "total", teacherId, teacherType: undefined, month: search.sheet, year: Number(search.sheet.slice(0, 4)) })} role={search.role} />
         ) : (

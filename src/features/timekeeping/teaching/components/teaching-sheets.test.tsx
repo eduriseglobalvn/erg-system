@@ -55,7 +55,7 @@ describe("TotalSheet", () => {
       ["2026", "11", "9", "CN", "2", "THCS A", "9h30", "10h15", "6A1", "2", "Tin", "Bài 1", "An"],
     ]);
     expect(document.querySelector("[rowspan]")).toBeNull();
-    expect(screen.getByText("BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG")).toBeInTheDocument();
+    expect(screen.getByText("BẢNG CHI TIẾT TKB GIÁO VIÊN")).toBeInTheDocument();
     expect(screen.getByText("1 buổi dạy · 2 tiết")).toBeInTheDocument();
     expect(screen.getByText("Tổng cộng")).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe("TotalSheet", () => {
 
   it("retitles for the assistant table", () => {
     render(<TotalSheet data={{ rows: [], total: 0 }} onPage={() => undefined} role="ASSISTANT" />);
-    expect(screen.getByText("BẢNG CHI TIẾT TKB TRỢ GIẢNG DẠY THỈNH GIẢNG")).toBeInTheDocument();
+    expect(screen.getByText("BẢNG CHI TIẾT TKB TRỢ GIẢNG")).toBeInTheDocument();
   });
 });
 
@@ -92,6 +92,11 @@ describe("MonthSheet", () => {
 });
 
 describe("MyPeriodsList («Xem từng tiết»)", () => {
+  it("signs as assistant on the assistant table", () => {
+    render(<MonthSheet data={{ weeks: [], rows: [{ teacherId: "t1", teacherName: "An", total: 1 }] }} month="2020-10" onOpenTeacher={() => undefined} role="ASSISTANT" />);
+    expect(screen.getByText("Trợ giảng", { selector: "div" })).toBeInTheDocument();
+  });
+
   it("loads one server page at a time", async () => {
     const spy = vi.spyOn(timekeepingTeachingApi, "myPeriods").mockImplementation(async (_month, _role, page) => ({
       page, size: 1, total: 2, rows: [{ date: "2026-11-09", weekday: 1, periodNo: page + 1, className: `6A${page + 1}` }],

@@ -59,7 +59,7 @@ describe("the downloaded file, opened again", () => {
     const book = await open();
     expect(book.worksheets.map((s) => s.name)).toEqual(["Total", "Tháng 09", "Tháng 10"]);
     const total = book.getWorksheet("Total")!;
-    expect([1, 2, 3].map((r) => total.getCell(r, 1).value)).toEqual(["CTY TNHH EDURISE GLOBAL", "TRUNG TÂM TIN HỌC ERG", "BẢNG CHI TIẾT TKB GIÁO VIÊN DẠY THỈNH GIẢNG"]);
+    expect([1, 2, 3].map((r) => total.getCell(r, 1).value)).toEqual(["CTY TNHH EDURISE GLOBAL", "TRUNG TÂM TIN HỌC ERG", "BẢNG CHI TIẾT TKB GIÁO VIÊN"]);
     expect(total.model.merges).toEqual(expect.arrayContaining(["A1:F1", "A2:F2", "A3:L3"]));
     expect(total.getCell("A1").font).toMatchObject({ bold: true, name: "Cambria" });
   });
@@ -122,8 +122,8 @@ describe("month sheets, laid out as the sample", () => {
     const book = await open({ mainMonths: [sep, oct] });
     const [first, second] = [book.getWorksheet("Tháng 09")!, book.getWorksheet("Tháng 10")!];
     expect(["A1", "A2", "A3", "A4", "A6", "F6", "F7", "K6", "L6", "J10", "J11"].map((a) => first.getCell(a).value)).toEqual([
-      "CTY TNHH EDURISE GLOBAL", "TRUNG TÂM TIN HỌC ERG", "BẢNG THỐNG KÊ SỐ TIẾT GIÁO VIÊN DẠY THỈNH GIẢNG", "(Từ ngày 01/09/2026 đến 30/09/2026)",
-      "Stt", "Tháng 09", "01-04", "Tổng số tiết", "Ghi chú", "Giáo viên thỉnh giảng", "(Ký tên)",
+      "CTY TNHH EDURISE GLOBAL", "TRUNG TÂM TIN HỌC ERG", "BẢNG THỐNG KÊ SỐ TIẾT GIÁO VIÊN", "(Từ ngày 01/09/2026 đến 30/09/2026)",
+      "Stt", "Tháng 09", "01-04", "Tổng số tiết", "Ghi chú", "Giáo viên", "(Ký tên)",
     ]);
     expect(first.model.merges).toEqual(expect.arrayContaining(["A1:C1", "A2:C2", "A3:L3", "A4:L4", "A6:A7", "F6:J6", "K6:K7", "L6:L7", "J10:L10", "J11:L11"]));
     expect(first.getCell("K8").value).toEqual({ formula: "SUM(F8:J8)", result: 10 });
@@ -191,7 +191,7 @@ describe("month sheets, laid out as the sample", () => {
     const text = book.worksheets.map((s) => JSON.stringify(s.getSheetValues())).join();
     for (const gone of ["GV xác nhận", "Quyền Trưởng phòng", "Tổng cộng"]) expect(text).not.toContain(gone);
     const tg = book.getWorksheet("Trợ giảng Tháng 09")!;
-    expect([tg.getCell("A3").value, tg.getCell("J10").value]).toEqual(["BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"]);
+    expect([tg.getCell("A3").value, tg.getCell("J10").value]).toEqual(["BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG", "Trợ giảng"]);
   });
 });
 
@@ -229,7 +229,7 @@ describe("choosing whom to export", () => {
   });
 
   it.each([
-    [undefined, "GIÁO VIÊN DẠY THỈNH GIẢNG", "Giáo viên thỉnh giảng", "TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"],
+    [undefined, "GIÁO VIÊN", "Giáo viên", "TRỢ GIẢNG", "Trợ giảng"],
     ["VISITING", "GIÁO VIÊN DẠY THỈNH GIẢNG", "Giáo viên thỉnh giảng", "TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"],
     ["REGULAR", "GIÁO VIÊN CHÍNH THỨC", "Giáo viên chính thức", "TRỢ GIẢNG CHÍNH THỨC", "Trợ giảng chính thức"],
   ] as const)("titles and signs for %s", (type, main, signer, assistant, assistantSigner) => {
