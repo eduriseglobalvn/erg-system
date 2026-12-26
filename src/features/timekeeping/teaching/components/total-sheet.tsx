@@ -7,6 +7,7 @@ import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 
+import type { TeacherType } from "@/features/employee-management/types/employee-management";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TeachingPeriodPage, TeachingRole } from "../../api/timekeeping-teaching-api";
 import { dayShading, totalSummary } from "../domain/teaching-model";
@@ -23,10 +24,10 @@ const columnCell: Partial<Record<ColumnKey, object>> = {
   subject: { whiteSpace: "normal" },
 };
 
-type Props = { data: TeachingPeriodPage; onPage: (page: number) => void; role: TeachingRole };
+type Props = { data: TeachingPeriodPage; onPage: (page: number) => void; role: TeachingRole; teacherType?: TeacherType };
 
 /** «Bảng chi tiết TKB»: header block and one grid row per period of the server page, the 13 columns of the Excel «Total» sheet with every value on every row, alternate days shaded. */
-export function TotalSheet({ data, onPage, role }: Props) {
+export function TotalSheet({ data, onPage, role, teacherType }: Props) {
   const rows = data.rows ?? [];
   const shaded = dayShading(rows);
   const total = data.total ?? 0;
@@ -34,7 +35,7 @@ export function TotalSheet({ data, onPage, role }: Props) {
     <Box data-teaching-print sx={{ minWidth: 0 }}>
       <Box sx={{ alignItems: "flex-end", display: "flex", justifyContent: "space-between", pb: 1.5, pt: 2, px: 2 }}>
         <Box sx={{ ...t.type.label, color: t.color.textSecondary, lineHeight: 1.5 }}>CTY TNHH EDURISE GLOBAL<br />TRUNG TÂM TIN HỌC ERG</Box>
-        <Box component="h2" sx={{ fontSize: "1rem", fontWeight: "fontWeightBold", m: 0, textTransform: "uppercase" }}>{teachingTitle("total", role)}</Box>
+        <Box component="h2" sx={{ fontSize: "1rem", fontWeight: "fontWeightBold", m: 0, textTransform: "uppercase" }}>{teachingTitle("total", role, teacherType)}</Box>
         <Box sx={{ ...t.type.note, color: "text.secondary", lineHeight: 1.5, textAlign: "right", width: 180 }}>{totalSummary(rows, total)}</Box>
       </Box>
       <TableContainer sx={{ maxHeight: "60vh", "@media print": { maxHeight: "none", overflow: "visible" } }}>

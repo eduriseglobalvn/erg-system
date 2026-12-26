@@ -61,6 +61,15 @@ describe("TeachingHoursPage teacher filter", () => {
     expect(page.update).toHaveBeenCalledWith({ teacherType: "VISITING", teacherId: kept });
   });
 
+  it("titles the table by the chosen type and opens the export dialog with it", async () => {
+    staff();
+    page.search.teacherType = "REGULAR";
+    renderPage();
+    expect(screen.getByRole("heading", { name: "BẢNG CHI TIẾT TKB GIÁO VIÊN CHÍNH THỨC" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xuất Excel (chi tiết + từng tháng)" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Chính thức");
+  });
+
   it("opening a teacher from the month sheet drops the type filter, which could hide them", () => {
     staff();
     page.search = { sheet: "2026-06", year: 2026, role: "MAIN", teacherType: "VISITING" };

@@ -1,7 +1,7 @@
 export type EmployeeStatus = "ACTIVE" | "INVITED" | "PENDING" | "BLOCKED" | "BANNED" | "INACTIVE" | "UNKNOWN";
 export type EmployeeStatusInput = Exclude<EmployeeStatus, "UNKNOWN">;
 
-/** Cơ hữu / thỉnh giảng; not the role of one lesson. */
+/** Chính thức / thỉnh giảng; not the role of one lesson. */
 export type TeacherType = "REGULAR" | "VISITING";
 
 export type EmployeeListFilters = {

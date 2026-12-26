@@ -11,12 +11,12 @@ import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ALL_SCHOOLS_LABEL } from "@/features/timekeeping/admin/school-filter";
 import { useTimekeepingSchools } from "../../api/timekeeping-admin-query";
 import { monthLabel } from "../../components/my-timesheet/timesheet-summary";
-import { timekeepingTeachingApi } from "../../api/timekeeping-teaching-api";
 import { useTeachingMonthSheet, useTeachingPeriods, useTeachingTeachers } from "../api/teaching-hours-query";
-import { exportTeachingExcel } from "../domain/teaching-excel";
 import { monthRange, teachingTabPatch, yearMonths, yearRange } from "../domain/teaching-model";
+import { TeachingExportDialog } from "./export-dialog";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
 import { MonthSheet } from "./month-sheet";
 import { TeachingPrintStyles } from "./teaching-print-styles";
@@ -59,11 +59,6 @@ export function TeachingHoursPage() {
   const years = [Number(today.slice(0, 4)) - 1, Number(today.slice(0, 4))].filter((y) => y >= 2025);
 
   const [exporting, setExporting] = useState(false);
-  const runExport = async () => {
-    setExporting(true);
-    await exportTeachingExcel(() => timekeepingTeachingApi.adminExport(search.year, search.schoolId || undefined), search.year);
-    setExporting(false);
-  };
   const change = (patch: Parameters<typeof update>[0]) => { setPage(0); update(patch); };
   const changeTeacherType = (teacherType: string) => change({ teacherType, teacherId: !teacherType || chosen?.type === teacherType ? search.teacherId : undefined });
   const description = isTotal
@@ -92,7 +87,7 @@ export function TeachingHoursPage() {
         <Box sx={{ display: "flex", gap: 1.5, ...noPrint }}>
           <ErgButton onClick={() => window.print()} sx={bar} variant="outlined">{isTotal ? "In" : "In bảng ký"}</ErgButton>
           {isTotal ? (
-            <ErgButton loading={exporting} onClick={() => void runExport()} sx={{ px: "18px" }} variant="contained">Xuất Excel (chi tiết + từng tháng)</ErgButton>
+            <ErgButton onClick={() => setExporting(true)} sx={{ px: "18px" }} variant="contained">Xuất Excel (chi tiết + từng tháng)</ErgButton>
           ) : (
             month.data ? <MonthCloseButton canClose={canCloseMonth()} data={month.data} month={search.sheet} /> : null
           )}
@@ -124,13 +119,25 @@ export function TeachingHoursPage() {
         {active.isError ? (
           <Box sx={{ p: 2 }}><ErgErrorState action={<ErgButton onClick={() => void active.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Có lỗi xảy ra" /></Box>
         ) : isTotal && periods.data ? (
-          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} />
+          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} teacherType={search.teacherType} />
         ) : !isTotal && month.data ? (
           <MonthSheet data={month.data} month={search.sheet} onOpenTeacher={(teacherId) => change({ sheet: "total", teacherId, teacherType: undefined, month: search.sheet, year: Number(search.sheet.slice(0, 4)) })} role={search.role} />
         ) : (
           <Box sx={{ p: 2 }}><ErgSkeleton height={360} /></Box>
         )}
       </Box>
+      {exporting ? (
+        <TeachingExportDialog
+          initialTeacherId={search.teacherId}
+          initialType={search.teacherType}
+          onClose={() => setExporting(false)}
+          people={people}
+          rosterFailed={roster.isError}
+          schoolId={search.schoolId || undefined}
+          schoolName={search.schoolId ? schools.data?.find((s) => s.id === search.schoolId)?.name ?? "trường đang lọc" : ALL_SCHOOLS_LABEL}
+          year={search.year}
+        />
+      ) : null}
     </Box>
   );
 }

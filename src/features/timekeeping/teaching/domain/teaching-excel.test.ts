@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
 import type { TeachingExport, TeachingMonthSheet } from "../../api/timekeeping-teaching-api";
-import { buildTeachingWorkbook } from "./teaching-excel";
+import { buildTeachingWorkbook, filterTeachers, teachingFileName } from "./teaching-excel";
 import { teachingSheets } from "./teaching-excel-sheets";
 
 const period = (date: string, periodNo: number) => ({ date, weekday: 1, periodNo, sessionPeriod: periodNo, schoolName: "A", from: "07:00:00", to: "07:45:00", className: "10A", level: "THPT", subjectName: "Tin", teacherName: "GV" });
@@ -25,9 +25,9 @@ describe("teachingSheets", () => {
     expect(teachingSheets(base, TODAY).map((s) => s.name)).toEqual(["Total", "Tháng 09", "Tháng 10"]);
   });
 
-  it("adds Total TG and TG Tháng MM when assistant periods exist", () => {
+  it("adds the assistant sheets when assistant periods exist", () => {
     const names = teachingSheets({ ...base, assistantPeriods: [period("2026-09-08", 1)] }, TODAY).map((s) => s.name);
-    expect(names).toEqual(["Total", "Tháng 09", "Tháng 10", "Total TG", "TG Tháng 09"]);
+    expect(names).toEqual(["Total", "Tháng 09", "Tháng 10", "Total Trợ giảng", "Trợ giảng Tháng 09"]);
   });
 
   it("writes all 13 columns on every period row without merging (BUG-117)", () => {
@@ -186,11 +186,55 @@ describe("month sheets, laid out as the sample", () => {
     expect(total.getCell("A5").border.top).toEqual({ style: "thin", color: { argb: "FF626E7A" } });
   });
 
-  it("has no confirmation column, deadline strip or total row, and signs as assistant on TG sheets", async () => {
+  it("has no confirmation column, deadline strip or total row, and signs as assistant on assistant sheets", async () => {
     const book = await open({ mainMonths: [sep], assistantPeriods: [period("2026-09-08", 1)], assistantMonths: [sep] });
     const text = book.worksheets.map((s) => JSON.stringify(s.getSheetValues())).join();
     for (const gone of ["GV xác nhận", "Quyền Trưởng phòng", "Tổng cộng"]) expect(text).not.toContain(gone);
-    const tg = book.getWorksheet("TG Tháng 09")!;
+    const tg = book.getWorksheet("Trợ giảng Tháng 09")!;
     expect([tg.getCell("A3").value, tg.getCell("J10").value]).toEqual(["BẢNG THỐNG KÊ SỐ TIẾT TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"]);
+  });
+});
+
+describe("choosing whom to export", () => {
+  const of = (teacherId: string, date: string) => ({ ...period(date, 1), teacherId, teacherName: teacherId });
+  const sheetOf = (m: string, ids: string[]): TeachingMonthSheet => ({ ...month(m, 2), rows: ids.map((teacherId) => ({ teacherId, teacherName: teacherId, weekTotals: [1, 2], total: 3 })) });
+  const both: TeachingExport = {
+    mainPeriods: [of("a", "2026-09-07"), of("b", "2026-09-08"), of("b", "2026-10-05")],
+    assistantPeriods: [of("a", "2026-09-09")],
+    mainMonths: [sheetOf("2026-09", ["a", "b"]), sheetOf("2026-10", ["b"])],
+    assistantMonths: [sheetOf("2026-09", ["a"])],
+  };
+
+  it("keeps only the chosen people in periods and months of both roles, numbered again", () => {
+    const sheets = teachingSheets(filterTeachers(both, ["b"]), TODAY);
+    expect(sheets.map((s) => s.name)).toEqual(["Total", "Tháng 09", "Tháng 10"]);
+    expect(sheets[0].rows).toHaveLength(5 + 2);
+    expect(sheets[1].rows[7].slice(0, 3)).toEqual([1, "", "b"]);
+    expect(sheets[1].rows[7][7]).toEqual({ formula: "SUM(F8:G8)", result: 3 });
+    expect(teachingSheets(filterTeachers(both, ["a"]), TODAY).map((s) => s.name)).toEqual(["Total", "Tháng 09", "Total Trợ giảng", "Trợ giảng Tháng 09"]);
+  });
+
+  it("leaves everything when nobody is chosen", () => {
+    expect(filterTeachers(both, [])).toEqual(both);
+  });
+
+  it.each([
+    [undefined, ["Thỉnh Giảng", "Đỗ An"], "cong-tiet-day-tat-ca-gv-2-gv-2026.xlsx"],
+    [undefined, [], "cong-tiet-day-tat-ca-gv-2026.xlsx"],
+    ["REGULAR", [], "cong-tiet-day-gv-chinh-thuc-2026.xlsx"],
+    ["VISITING", [], "cong-tiet-day-gv-thinh-giang-2026.xlsx"],
+    ["VISITING", ["Đỗ Thị Ánh (Đà Nẵng)"], "cong-tiet-day-do-thi-anh-da-nang-2026.xlsx"],
+  ] as const)("names the file for %s %j", (type, names, expected) => {
+    expect(teachingFileName(2026, type, names)).toBe(expected);
+  });
+
+  it.each([
+    [undefined, "GIÁO VIÊN DẠY THỈNH GIẢNG", "Giáo viên thỉnh giảng", "TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"],
+    ["VISITING", "GIÁO VIÊN DẠY THỈNH GIẢNG", "Giáo viên thỉnh giảng", "TRỢ GIẢNG DẠY THỈNH GIẢNG", "Trợ giảng thỉnh giảng"],
+    ["REGULAR", "GIÁO VIÊN CHÍNH THỨC", "Giáo viên chính thức", "TRỢ GIẢNG CHÍNH THỨC", "Trợ giảng chính thức"],
+  ] as const)("titles and signs for %s", (type, main, signer, assistant, assistantSigner) => {
+    const sheets = teachingSheets(filterTeachers(both, ["a"]), TODAY, type);
+    expect(sheets.map((s) => s.rows[2][0])).toEqual([`BẢNG CHI TIẾT TKB ${main}`, `BẢNG THỐNG KÊ SỐ TIẾT ${main}`, `BẢNG CHI TIẾT TKB ${assistant}`, `BẢNG THỐNG KÊ SỐ TIẾT ${assistant}`]);
+    expect([sheets[1], sheets[3]].map((s) => s.rows.at(-2)!.find(Boolean))).toEqual([signer, assistantSigner]);
   });
 });

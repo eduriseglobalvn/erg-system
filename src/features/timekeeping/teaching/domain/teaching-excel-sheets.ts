@@ -1,6 +1,7 @@
 import { formatDateVi } from "@/domain/formatters/format-date";
+import type { TeacherType } from "@/features/employee-management/types/employee-management";
 import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
-import { teachingTitle } from "./teaching-copy";
+import { teachingSigner, teachingTitle } from "./teaching-copy";
 import { monthRange, weekNotStarted } from "./teaching-model";
 import { classList, sortPeriods, TOTAL_COLUMNS } from "./total-columns";
 
@@ -24,13 +25,13 @@ const safeText = (value: string | undefined): string => {
 const pad = (row: Cell[], length: number): Cell[] => [...row, ...Array.from({ length: Math.max(0, length - row.length) }, () => "")];
 const across = (r: number, c: number, last: number): Merge => ({ s: { r, c }, e: { r, c: last } });
 
-/** «Total» / «Total TG», laid out as the sample: titles, header on row 5, one full row per period (no merged days, so filters work: BUG-117). */
-function totalSheet(periods: readonly TeachingPeriodRow[], role: TeachingRole): SheetSpec {
+/** «Total» / «Total Trợ giảng», laid out as the sample: titles, header on row 5, one full row per period (no merged days, so filters work: BUG-117). */
+function totalSheet(periods: readonly TeachingPeriodRow[], role: TeachingRole, type?: TeacherType): SheetSpec {
   const width = TOTAL_COLUMNS.length;
   const rows: Cell[][] = [
     pad(["CTY TNHH EDURISE GLOBAL"], width),
     pad(["TRUNG TÂM TIN HỌC ERG"], width),
-    pad([teachingTitle("total", role)], width),
+    pad([teachingTitle("total", role, type)], width),
     pad([], width),
     TOTAL_COLUMNS.map((c) => c.label),
     ...sortPeriods(periods).map((row) => TOTAL_COLUMNS.map((c) => {
@@ -40,14 +41,14 @@ function totalSheet(periods: readonly TeachingPeriodRow[], role: TeachingRole): 
   ];
   // The sample centres the company lines over A:F and the title over A:L.
   const merges: Merge[] = [across(0, 0, 5), across(1, 0, 5), across(2, 0, width - 2)];
-  return { name: role === "ASSISTANT" ? "Total TG" : "Total", rows, merges, kind: "total" };
+  return { name: role === "ASSISTANT" ? "Total Trợ giảng" : "Total", rows, merges, kind: "total" };
 }
 
 /** Excel column letter of a 0-based index; a month sheet never passes Z. */
 export const letter = (index: number) => String.fromCharCode(65 + index);
 
-/** «Tháng MM» / «TG Tháng MM», laid out as the sample: titles, a two-row header, one column per week and the signature. */
-function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string): SheetSpec {
+/** «Tháng MM» / «Trợ giảng Tháng MM», laid out as the sample: titles, a two-row header, one column per week and the signature. */
+function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string, type?: TeacherType): SheetSpec {
   const month = sheet.month ?? "";
   const weeks = sheet.weeks ?? [];
   const items = sheet.rows ?? [];
@@ -58,7 +59,7 @@ function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string
   const rows: Cell[][] = [
     pad(["CTY TNHH EDURISE GLOBAL"], width),
     pad(["TRUNG TÂM TIN HỌC ERG"], width),
-    pad([teachingTitle("month", role)], width),
+    pad([teachingTitle("month", role, type)], width),
     pad([`(Từ ngày ${formatDateVi(range.from)} đến ${formatDateVi(range.to)})`], width),
     pad([], width),
     pad([...MONTH_COLUMNS, `Tháng ${month.slice(5, 7)}`, ...weeks.slice(1).map(() => ""), ...END_COLUMNS], width),
@@ -80,12 +81,12 @@ function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string
   });
   rows.push(pad([], width));
   const sign = width - 3;
-  const signer = role === "ASSISTANT" ? "Trợ giảng thỉnh giảng" : "Giáo viên thỉnh giảng";
+  const signer = teachingSigner(role, type);
   rows.push(pad([...pad([], sign), signer], width), pad([...pad([], sign), "(Ký tên)"], width));
   const top = MONTH_HEAD - 1;
   const tall = (c: number): Merge => ({ s: { r: top, c }, e: { r: top + 1, c } });
   return {
-    name: `${role === "ASSISTANT" ? "TG " : ""}Tháng ${month.slice(5, 7)}`,
+    name: `${role === "ASSISTANT" ? "Trợ giảng " : ""}Tháng ${month.slice(5, 7)}`,
     rows,
     merges: [
       across(0, 0, 2),
@@ -103,14 +104,14 @@ function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole, today: string
   };
 }
 
-/** Sheet order: Total, Tháng MM…, then (only when there are assistant periods) Total TG, TG Tháng MM…. Months without rows are skipped. */
-export function teachingSheets(data: TeachingExport, today: string): SheetSpec[] {
+/** Sheet order: Total, Tháng MM…, then (only when there are assistant periods) Total Trợ giảng, Trợ giảng Tháng MM…. Months without rows are skipped. */
+export function teachingSheets(data: TeachingExport, today: string, type?: TeacherType): SheetSpec[] {
   const months = (list: readonly TeachingMonthSheet[] | undefined, role: TeachingRole) =>
-    [...(list ?? [])].filter((m) => m.rows?.length).sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((m) => monthSheet(m, role, today));
+    [...(list ?? [])].filter((m) => m.rows?.length).sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((m) => monthSheet(m, role, today, type));
   const assistant = data.assistantPeriods ?? [];
   return [
-    totalSheet(data.mainPeriods ?? [], "MAIN"),
+    totalSheet(data.mainPeriods ?? [], "MAIN", type),
     ...months(data.mainMonths, "MAIN"),
-    ...(assistant.length ? [totalSheet(assistant, "ASSISTANT"), ...months(data.assistantMonths, "ASSISTANT")] : []),
+    ...(assistant.length ? [totalSheet(assistant, "ASSISTANT", type), ...months(data.assistantMonths, "ASSISTANT")] : []),
   ];
 }

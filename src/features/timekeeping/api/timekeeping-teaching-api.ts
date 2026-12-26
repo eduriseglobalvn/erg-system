@@ -39,8 +39,8 @@ export const timekeepingTeachingApi = {
   adminMonth: (month: string, role: TeachingRole | undefined, signal?: AbortSignal) =>
     client().request<TeachingMonthSheet>(withQuery(endpoints.adminMonth(month), { role }), { signal, cache: "no-store" }),
   closeMonth: (month: string) => client().request<TeachingMonthSheet>(endpoints.adminMonthClose(month), { method: "POST" }),
-  adminExport: (year: number, schoolId?: string, signal?: AbortSignal) =>
-    client().request<TeachingExport>(withQuery(endpoints.adminExport, { year, schoolId }), { signal, cache: "no-store" }),
+  adminExport: (year: number, schoolId?: string, teacherType?: TeacherType, signal?: AbortSignal) =>
+    client().request<TeachingExport>(withQuery(endpoints.adminExport, { year, schoolId, teacherType }), { signal, cache: "no-store" }),
 };
 
 export const teachingKeys = {

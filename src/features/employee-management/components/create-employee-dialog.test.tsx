@@ -57,7 +57,7 @@ describe("CreateEmployeeDialog", () => {
 
     fill(true);
     const select = screen.getByRole("combobox", { name: "Loại giáo viên", hidden: true });
-    expect(select).toHaveTextContent("Cơ hữu");
+    expect(select).toHaveTextContent("Chính thức");
     fireEvent.mouseDown(select);
     fireEvent.click(screen.getByRole("option", { name: "Thỉnh giảng" }));
     fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản", hidden: true }));
