@@ -123,7 +123,7 @@ export function PlayerReadyView({
   const startedAt = readySession.serverStartedAt ?? readySession.startedAt;
   const rankResult = rankTarget || selfPractice ? (
     <>
-      {rankTarget ? <QuizRankResult target={rankTarget} startedAt={startedAt} /> : <QuizSelfPracticeXpNote />}
+      {rankTarget ? <QuizRankResult target={rankTarget} startedAt={startedAt} /> : <QuizSelfPracticeXpNote accountId={rt.attemptScope.accountId ?? ""} startedAt={startedAt} />}
       <QuizPetResult accountId={rt.attemptScope.accountId ?? ""} assignmentId={rankTarget?.assignmentId ?? null} startedAt={startedAt} />
     </>
   ) : null;

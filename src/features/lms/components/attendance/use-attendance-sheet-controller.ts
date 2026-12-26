@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
 import { useCurriculumTeachingPlanQuery } from "@/features/lms/api/curriculum-teaching-plan-query";
 import { useCurriculumTreeQuery } from "@/features/lms/api/curriculum-tree-api";
@@ -109,8 +110,8 @@ export function useAttendanceSheetController({ selectedClass, students }: Attend
   const curriculumTopicSpans = useMemo(() => getCurriculumTopicSpans(canonicalCurriculumProgram), [canonicalCurriculumProgram]);
   const filteredStudents = useMemo(() => {
     if (!debouncedSearchQuery) return students;
-    const query = debouncedSearchQuery.toLowerCase();
-    return students.filter((student) => student.name.toLowerCase().includes(query));
+    const query = foldSearchText(debouncedSearchQuery);
+    return students.filter((student) => foldSearchText(student.name).includes(query));
   }, [debouncedSearchQuery, students]);
 
   const rowVirtualizer = useVirtualList({

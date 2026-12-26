@@ -19,3 +19,6 @@ export function dueInputToIso(input: string): string | null {
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 0);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+/** Whether a due time has already gone by. */
+export const isPastDue = (dueAt: string | null) => Boolean(dueAt && Date.parse(dueAt) <= Date.now());

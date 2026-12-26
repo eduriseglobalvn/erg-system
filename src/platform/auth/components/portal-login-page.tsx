@@ -43,7 +43,9 @@ export function PortalLoginPage({ badge, description, portal, title }: PortalLog
     applySharedDeviceParam(location.searchStr);
     return isSharedDevice();
   });
-  const requestedRedirect = new URLSearchParams(location.searchStr).get("redirect");
+  // Read once: this page stays mounted while the destination chunk loads, and by then the address is already the
+  // destination's, so a second read found no redirect and sent the student to Tổng quan instead of the tab they opened.
+  const [requestedRedirect] = useState(() => new URLSearchParams(location.searchStr).get("redirect"));
   const hasExplicitRedirect = Boolean(requestedRedirect && sanitizeLocalRedirect(requestedRedirect));
   const redirect = sanitizeRedirect(
     requestedRedirect,

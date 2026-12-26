@@ -17,7 +17,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
-import { defaultQuickAssignDueInput, dueInputToIso } from "./quick-assign-defaults";
+import { defaultQuickAssignDueInput, dueInputToIso, isPastDue } from "./quick-assign-defaults";
 import type { Exercise } from "./exercise-bank-model";
 
 const LAST_CLASS_KEY = "erg:quick-assign:last-class:v1";
@@ -59,7 +59,8 @@ export function QuickAssignDialog({
   const parsedMinutes = minutes.trim() === "" ? 0 : Number(minutes);
   const minutesValid = kind === "training" || (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240);
   const dueAt = dueInputToIso(due);
-  const canSubmit = Boolean((classId || !apiBacked) && dueAt) && minutesValid && !mutation.isPending;
+  const duePast = isPastDue(dueAt);
+  const canSubmit = Boolean((classId || !apiBacked) && dueAt) && !duePast && minutesValid && !mutation.isPending;
 
   async function submit() {
     if (!canSubmit || !dueAt) return;
@@ -118,6 +119,8 @@ export function QuickAssignDialog({
         value={classId}
       />
       <ErgTextField
+        error={duePast}
+        helperText={duePast ? "Hạn nộp đã qua. Hãy chọn ngày hôm nay hoặc sau đó." : undefined}
         label="Hạn nộp (23:59)"
         onChange={(event) => setDue(event.target.value)}
         slotProps={{ inputLabel: { shrink: true } }}

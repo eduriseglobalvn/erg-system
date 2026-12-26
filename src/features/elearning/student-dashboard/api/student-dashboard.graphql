@@ -19,6 +19,8 @@ query ElearningStudentDashboard($input: StudentDashboardInput) {
         status
         updatedAt
         leaderboardEnabled
+        className
+        schoolName
       }
       summary {
         enrolledCourseCount

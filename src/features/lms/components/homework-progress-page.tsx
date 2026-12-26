@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
@@ -39,6 +41,7 @@ import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { reviewAttemptsByStudent } from "@/features/lms/api/lms-manual-grading-api";
 import { AssignmentDeleteButton } from "@/features/lms/components/assignment-delete-button";
+import { runLabel } from "@/features/lms/components/assignment-run-label";
 import { AssignmentTimingDialog } from "@/features/lms/components/assignment-timing-dialog";
 import { BulkRetakeButton } from "@/features/lms/components/live-progress/bulk-retake-button";
 import { AssignmentProgressMobile } from "@/features/lms/components/assignment-progress-mobile";
@@ -94,7 +97,9 @@ export function HomeworkProgressPage({
   frameTitle?: string;
   frameDescription?: ReactNode;
 }) {
-  const [selectedRunId, setSelectedRunId] = useState(initialRunId || runs[0]?.id || "");
+  const [selectedRunId, setSelectedRunId] = useState(
+    initialRunId && runs.length && !runs.some((run) => run.id === initialRunId) ? "" : initialRunId || runs[0]?.id || "",
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<ProgressFilter>("all");
   const apiBacked = hasApiBase();
@@ -102,8 +107,9 @@ export function HomeworkProgressPage({
   const tenantId = getDefaultTenantId();
 
   useEffect(() => {
-    const nextRunId = initialRunId && runs.some((run) => run.id === initialRunId) ? initialRunId : runs[0]?.id || "";
-    if (!nextRunId) return;
+    // A link to an assignment this class does not have: show none and say so, never another one under its buttons.
+    const nextRunId = initialRunId && runs.length ? (runs.some((run) => run.id === initialRunId) ? initialRunId : "") : runs[0]?.id || "";
+    if (!nextRunId && !runs.length) return;
     setSelectedRunId((current) => (runs.some((run) => run.id === current) ? current : nextRunId));
   }, [initialRunId, runs]);
 
@@ -124,7 +130,8 @@ export function HomeworkProgressPage({
   useInvalidateOnLiveAnswers(apiBacked && selectedRunId ? selectedRunId : null, live.rows);
   const packageIndex = useMemo(() => packageIndexOf(answersQuery.data), [answersQuery.data]);
 
-  const selectedRun = runs.find((run) => run.id === selectedRunId) ?? runs[0];
+  const selectedRun = runs.find((run) => run.id === selectedRunId);
+  const linkMissing = Boolean(initialRunId && runs.length && !selectedRunId);
   const selectedQuizVersionId = resolveSelectedQuizVersionId(selectedRun, progressQuery.data);
   const questionAnalyticsQuery = useQuizQuestionAnalyticsQuery(apiBacked ? selectedQuizVersionId : "");
   const questionAnalyticsSummary = useMemo(
@@ -189,9 +196,9 @@ export function HomeworkProgressPage({
   const canViewQuestions = hasMarks || questionSummaries.length > 0;
   const attentionCount = progressRows.filter(needsAttention).length;
   const filteredRows = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const normalizedSearch = foldSearchText(searchTerm);
     return byAttention(progressRows.filter((row) =>
-      (!normalizedSearch || row.name.toLowerCase().includes(normalizedSearch) || row.className.toLowerCase().includes(normalizedSearch))
+      (!normalizedSearch || foldSearchText(row.name).includes(normalizedSearch) || foldSearchText(row.className).includes(normalizedSearch))
       && matchesFilter(row, statusFilter)));
   }, [progressRows, searchTerm, statusFilter]);
   const pendingRows = useMemo(() => progressRows.filter((row) => row.status !== "completed"), [progressRows]);
@@ -247,6 +254,11 @@ export function HomeworkProgressPage({
       Đổi thời gian
     </Button>
   ) : null;
+  const missingNotice = (
+    <Alert severity="warning">
+      {`Bài trong đường dẫn này không thuộc ${selectedClass?.className ? `lớp ${selectedClass.className.replace(/^Lớp\s+/i, "")}` : "lớp đang chọn"} hoặc đã bị thu hồi. Hãy chọn một bài khác trong danh sách, hoặc đổi sang lớp được giao bài đó.`}
+    </Alert>
+  );
   const manageButtons = (size: "small" | "medium") => apiBacked && selectedRunId ? (
     <>
       {assignmentKindOf(selectedRun?.kind) === "testing" ? <BulkRetakeButton assignmentId={selectedRunId} key={`retake-${selectedRunId}`} rows={progressRows} size={size} /> : null}
@@ -264,6 +276,7 @@ export function HomeworkProgressPage({
         <ManualGradingDialog attemptId={grading.attemptId} key={grading.attemptId} onClose={() => setGrading(null)} onGraded={() => refresh?.()} studentName={grading.studentName} />
       ) : null}
       {timingDialog}
+      {linkMissing ? missingNotice : null}
       <AssignmentProgressMobile
         actions={timingButton ? (
           <>
@@ -346,6 +359,7 @@ export function HomeworkProgressPage({
         />
       ) : null}
       {drawer}
+      {linkMissing ? missingNotice : null}
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, typography: "body2", color: "text.secondary" }}>
         <Button onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} variant="text">Danh sách hoạt động</Button>
         {runs.length ? (
@@ -354,9 +368,11 @@ export function HomeworkProgressPage({
             onChange={(event) => setSelectedRunId(String(event.target.value))}
             size="small"
             sx={{ bgcolor: "background.paper", borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: "text.primary", fontWeight: "fontWeightBold", maxWidth: 420, minWidth: 220 }}
+            displayEmpty={linkMissing}
             value={selectedRun?.id ?? ""}
           >
-            {runs.map((run) => <MenuItem key={run.id} value={run.id}>{run.title}</MenuItem>)}
+            {linkMissing ? <MenuItem disabled value="">Chọn bài đã giao</MenuItem> : null}
+            {runs.map((run) => <MenuItem key={run.id} value={run.id}>{runLabel(run, runs)}</MenuItem>)}
           </Select>
         ) : <Typography variant="body2">Chưa giao bài nào.</Typography>}
         {selectedRun ? <AssignmentKindChip kind={selectedRun.kind} /> : null}
@@ -499,7 +515,7 @@ export function mapAssignmentProgressRows(
       userId: recipient.authUserId || undefined,
       className: selectedClass?.className || recipient.academicClassId || workspace.assignment.academicClassId || "Lớp học",
       progress: progressPercentFromAttempt(attempt, status),
-      ...rawScoreOf(attempt),
+      ...(status === "completed" ? rawScoreOf(attempt) : { score: null }),
       status,
       timestamp: formatProgressTimestamp(attempt?.submittedAt || attempt?.updatedAt || recipient.updatedAt),
     } satisfies StudentProgressRow;
@@ -515,7 +531,7 @@ export function mapAssignmentProgressRows(
       name: attempt.studentId || `Học sinh ${index + 1}`,
       className: selectedClass?.className || workspace.assignment.academicClassId || "Lớp học",
       progress: progressPercentFromAttempt(attempt, status),
-      ...rawScoreOf(attempt),
+      ...(status === "completed" ? rawScoreOf(attempt) : { score: null }),
       status,
       timestamp: formatProgressTimestamp(attempt.submittedAt || attempt.updatedAt || attempt.startedAt),
     } satisfies StudentProgressRow;

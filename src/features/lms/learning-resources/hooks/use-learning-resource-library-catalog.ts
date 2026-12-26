@@ -12,6 +12,7 @@ import {
   learningResourceLibraryProgressQueryOptions,
   learningResourceLibraryQueryKeys,
 } from "@/features/lms/learning-resources/api/learning-resource-query";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { LearningResourceResource } from "@/features/lms/learning-resources/api/learning-resource-data";
 import { getCurrentAcademicYear } from "@/features/lms/learning-resources/api/teacher-resource-dashboard-api";
 import { useLearningResourceDashboardScope } from "@/features/lms/learning-resources/hooks/learning-resource-dashboard-scope-context";
@@ -181,23 +182,20 @@ export function useLearningResourceLibraryCatalog() {
   const filteredSections = useMemo(() => {
     if (!activeSubject) return [] as LearningResourceLibrarySection[];
 
-    const query = debouncedSearchValue.trim().toLowerCase();
+    const query = foldSearchText(debouncedSearchValue);
     if (!query) {
       return activeSubject.sections;
     }
 
     return activeSubject.sections
       .map((section) => {
-        const sectionMatches = section.title.toLowerCase().includes(query);
+        const sectionMatches = foldSearchText(section.title).includes(query);
         const lessons = section.lessons
           .map((lesson) => {
-            const lessonMatches = lesson.title.toLowerCase().includes(query);
+            const lessonMatches = foldSearchText(lesson.title).includes(query);
             const resources = lesson.resources.filter((resource) => {
-              const haystacks = [resource.title, resource.subtitle, resource.viewer.description, resource.formatBadge]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase();
-              return haystacks.includes(query);
+              const haystack = [resource.title, resource.subtitle, resource.viewer.description, resource.formatBadge].filter(Boolean).join(" ");
+              return foldSearchText(haystack).includes(query);
             });
 
             if (lessonMatches) {

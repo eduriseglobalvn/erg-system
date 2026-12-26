@@ -28,7 +28,7 @@ interface CreateExerciseDialogProps {
   open: boolean;
   onClose: () => void;
   /** Resolves false when saving failed: the form then stays as the teacher left it. */
-  onSubmit: (data: Omit<Exercise, "id" | "updatedAt" | "assignedCount">) => Promise<boolean> | void;
+  onSubmit: (data: Omit<Exercise, "id" | "updatedAt">) => Promise<boolean> | void;
   initialExercise?: Exercise | null;
   onUpdate?: (updated: Exercise) => Promise<boolean> | void;
 }

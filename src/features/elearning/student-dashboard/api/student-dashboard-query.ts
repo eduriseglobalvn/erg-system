@@ -29,9 +29,9 @@ export function createStudentDashboardLoadingProfile(
   return {
     id: viewer?.id ?? "",
     name: viewer?.name ?? "",
-    className: viewer?.className ?? "",
+    className: viewer?.viewerKind === "teacher" ? "" : (viewer?.className ?? ""),
     gradeLabel: gradeLabelFromClassName(viewer?.className),
-    schoolName: viewer?.schoolName ?? "",
+    schoolName: viewer?.viewerKind === "teacher" ? "" : (viewer?.schoolName ?? ""),
     homeroomTeacher: "",
     averageScore: 0,
     completedAssignments: 0,

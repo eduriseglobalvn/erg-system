@@ -98,7 +98,6 @@ describe("CreateExerciseDialog", () => {
       status: "published",
       questionCount: 4,
       updatedAt: "2026-11-01",
-      assignedCount: 0,
       tags: ["IC3"],
       questionIds: ["q-01", "q-02"],
     };

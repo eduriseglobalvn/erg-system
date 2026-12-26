@@ -17,6 +17,7 @@ import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-l
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { ACT_GAP_MS, RECENT_LINES, chatAct, fedAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
+import { usePetClearSpot } from "@/features/elearning/student-pet/pet-clear-spot";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
 import { usePetRoam } from "@/features/elearning/student-pet/use-pet-roam";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -27,6 +28,9 @@ type Props = { accountId: string; studentName: string; mobile: boolean; floating
 const CHIP = 26; // the chip under an egg or a hungry PET
 const EAT_MS = 2000;
 
+/** Which way the bubble grows so it stays on screen, from the middle of the PET. */
+const bubbleSide = (middle: number) => (middle < 140 ? "left" : middle > window.innerWidth - 140 ? "right" : "center");
+
 /** Mount once in the student shell: the floating PET (egg until the hatch) that plays, talks and roams by itself, the speech bubble it answers in, the species choice and the "đã rời đi" notice. Its care screen is the shop's first shelf. */
 export default function PetGate({ accountId, studentName, mobile, floating, assignments, onDoAssignments, onOpenShop }: Props) {
   const queryClient = useQueryClient();
@@ -34,6 +38,12 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   // The student tapped the PET: its bubble stays open with the answers to pick.
   const [chat, setChat] = useState(false);
   const [chooseDismissed, setChooseDismissed] = useState(false);
+  // Entering the shop offers the choice again: its page has no egg button to bring the dialog back.
+  const [inShop, setInShop] = useState(!floating);
+  if (inShop === floating) {
+    setInShop(!floating);
+    if (!floating) setChooseDismissed(false);
+  }
   const [leftClosed, setLeftClosed] = useState(false);
   const [giftClosed, setGiftClosed] = useState(false);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
@@ -77,7 +87,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
     if (next.text) recent.current = [...recent.current.slice(-(RECENT_LINES - 1)), next.text];
     const r = box.current?.getBoundingClientRect();
     const middle = r ? r.left + r.width / 2 : window.innerWidth / 2;
-    setAct({ ...next, align: middle < 140 ? "left" : middle > window.innerWidth - 140 ? "right" : "center" });
+    setAct({ ...next, align: bubbleSide(middle) });
   };
   useEffect(() => {
     if (!act || chat) return;
@@ -101,6 +111,8 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   // From level 2 a happy PET runs around by itself between its acts.
   const canRoam = alive && data!.stage >= ROAM_FROM_STAGE;
   const [roam, clearRoam] = usePetRoam(canRoam && roamOn(accountId) && lively && mood === "happy", box, mobile ? 96 : 24);
+  // Nobody placed it and it does not roam: it waits where it hides no button.
+  const waiting = usePetClearSpot(floating && Boolean(data) && !roam && !position && !chat, box, mobile ? 96 : 24, mobile ? 8 : 24);
   if (hidden || !data || data.paused) return null;
   const close = () => { setChat(false); setAct(null); };
   const doAssignments = () => { close(); onDoAssignments(); };
@@ -110,8 +122,10 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const gift = giftAt && !giftClosed && !giftSeen(accountId, giftAt) ? giftAt : null;
   const closeGift = () => { if (giftAt) markGiftSeen(accountId, giftAt); setGiftClosed(true); };
   const closeLeft = () => { if (data.leftPet) markLeftSeen(accountId, data.leftPet.at); setLeftClosed(true); };
-  const hungry = data.hatched && data.fullness < HUNGRY_BELOW;
-  const headTop = petHeadTop(size, data.stage, data.species, data.hatched);
+  // Hatched, but the student closed the choice: the button stays an egg and says what it waits for.
+  const unchosen = data.hatched && !data.species;
+  const hungry = data.hatched && !unchosen && data.fullness < HUNGRY_BELOW;
+  const headTop = petHeadTop(size, data.stage, data.species, data.hatched && !unchosen);
 
   return (
     <>
@@ -131,13 +145,14 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           touchAction: "none",
           // Only the PET's body, its bubble and nothing around them take clicks, so the page under the box stays usable.
           pointerEvents: "none",
-          ...(roam ? { left: roam.spot.x, top: roam.spot.y, transition: roam.ms ? `left ${roam.ms}ms linear, top ${roam.ms}ms linear` : "none" } : position ? { left: position.x, top: position.y } : { right: { xs: 8, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
+          ...(roam ? { left: roam.spot.x, top: roam.spot.y, transition: roam.ms ? `left ${roam.ms}ms linear, top ${roam.ms}ms linear` : "none" } : position ?? waiting ? { left: (position ?? waiting)!.x, top: (position ?? waiting)!.y, transition: position ? "none" : `left ${tokens.motion.duration.slow}ms, top ${tokens.motion.duration.slow}ms` } : { right: { xs: 8, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
         }}
       >
         {act?.text ? (
           <ClickAwayListener onClickAway={() => { if (chat) close(); }}>
             <Box>
-              <PetBubble name={alive ? petName(data) : undefined} text={act.text} tier={tierOf(data.species)} mood={alive ? petMood(data) : undefined} top={headTop} align={act.align} tail={size / 2}>
+              {/* It may have moved to its waiting place since the bubble opened, so the side is worked out again there. */}
+              <PetBubble name={alive ? petName(data) : undefined} text={act.text} tier={tierOf(data.species)} mood={alive ? petMood(data) : undefined} top={headTop} align={waiting && !roam && !position ? bubbleSide(waiting.x + size / 2) : act.align} tail={size / 2}>
                 {chat ? (
                   <>
                     {alive ? <Button variant="outlined" size="small" onClick={() => { if (talk.current) perform(chatAct(talk.current, recent.current)); }}>Nói tiếp</Button> : null}
@@ -164,19 +179,19 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={size} mood={mood} clip={eating ? "eat" : roam?.moving ? "run" : act?.clip} turn={roam?.moving ? roam.facing : 0} worn={wallet.data?.worn} egg={eggArt(data)} />
         </Box>
         <ButtonBase
-          aria-label={data.hatched ? `${petName(data)}, PET của bạn. Bấm để trò chuyện, giữ và kéo để đổi chỗ` : `Trứng đang ấp, ${warmthText(data)}`}
+          aria-label={unchosen ? "Trứng đã nở. Bấm để chọn thú" : data.hatched ? `${petName(data)}, PET của bạn. Bấm để trò chuyện, giữ và kéo để đổi chỗ` : `Trứng đang ấp, ${warmthText(data)}`}
           aria-expanded={chat}
           onClick={() => {
             if (consumeDrag()) return;
             // Until a species is chosen the button brings the choice back.
-            if (data.hatched && !data.species) { setChooseDismissed(false); return; }
+            if (unchosen) { setChooseDismissed(false); return; }
             if (chat) { close(); return; }
             perform(alive && talk.current ? tapAct(talk.current, Math.random, recent.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi bài làm trứng ấm thêm 1°.` });
             setChat(true);
           }}
           sx={{ position: "absolute", top: headTop, left: "22%", right: "22%", height: size - headTop, borderRadius: `${tokens.radius.card}px`, cursor: "grab", pointerEvents: "auto" }}
         />
-        {hungry || !data.hatched ? (
+        {hungry || unchosen || !data.hatched ? (
           <Box
             component="span"
             sx={{
@@ -192,7 +207,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
               whiteSpace: "nowrap",
             }}
           >
-            {data.hatched ? `Đói · no ${data.fullness}%` : warmthText(data)}
+            {unchosen ? "Chọn thú" : data.hatched ? `Đói · no ${data.fullness}%` : warmthText(data)}
           </Box>
         ) : null}
       </Box> : null}

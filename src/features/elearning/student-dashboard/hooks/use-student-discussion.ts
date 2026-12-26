@@ -73,7 +73,7 @@ export function useStudentDiscussion({
   // Bumped on every feed reset: a page requested before it is stale and must not merge or move a cursor.
   const feedGeneration = useRef(0);
   const loadingKeys = useRef(new Set<string>());
-  const justNow = locale === "vi" ? "Vua xong" : "Just now";
+  const justNow = locale === "vi" ? "Vừa xong" : "Just now";
 
   useEffect(() => {
     if (!(import.meta.env.DEV && fixtureMode)) return;
@@ -280,6 +280,7 @@ export function useStudentDiscussion({
   return {
     addDiscussionComment,
     createDiscussionPost,
+    discussionLoading: discussionFeedQuery.isLoading,
     discussionNotifications,
     discussionPosts: viewerPosts,
     loadMoreDiscussionComments,

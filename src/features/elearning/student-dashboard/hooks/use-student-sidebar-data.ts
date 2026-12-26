@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { TierKey } from "@/domain/student-tier/tiers";
+import { todayInput } from "@/domain/formatters/format-date";
 import { classLeaderboardKeys, loadStudentClassLeaderboard } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { loadMyRank, studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
@@ -23,9 +24,9 @@ export type StudentSidebarData = {
   streakNudge: number | null;
 };
 
-/** Reminder is for a live streak (>= 1) with no XP earned yet today. */
-export function streakNudge(streakDays: number | null, xpToday: number | null): number | null {
-  return streakDays !== null && streakDays >= 1 && xpToday === 0 ? streakDays + 1 : null;
+/** Reminder is for a live streak (>= 1) with nothing handed in yet today; a hand-in can leave the day's XP at 0. */
+export function streakNudge(streakDays: number | null, handedInToday: boolean | null): number | null {
+  return streakDays !== null && streakDays >= 1 && handedInToday === false ? streakDays + 1 : null;
 }
 
 /** Rank, XP, streak and class for the student sidebar and dock. Every part degrades to null when its query is off or fails. */
@@ -42,6 +43,8 @@ export function useStudentSidebarData({ accountId, classId, leaderboardEnabled }
   const viewer = board.data?.enabled ? board.data.entries.find((entry) => entry.isViewer) : undefined;
   const me = mine.data;
   const streakDays = pet.data ? pet.data.streak : viewer ? viewer.streakDays : null;
+  // The PET lists the days with a hand-in; without it, XP earned today is the only sign.
+  const handedInToday = pet.data?.streakDays ? pet.data.streakDays.includes(todayInput()) : viewer ? (viewer.xpToday ?? 0) > 0 : null;
   return {
     className: board.data?.enabled ? (board.data.className ?? "") : "",
     challenger: me?.challenger ?? false,
@@ -51,7 +54,7 @@ export function useStudentSidebarData({ accountId, classId, leaderboardEnabled }
     rank: me ? (me.gradeRank ?? null) : null,
     rankLabel: me ? rankStatusLabel(me) : null,
     streakDays,
-    streakNudge: streakNudge(streakDays, viewer ? viewer.xpToday : null),
+    streakNudge: streakNudge(streakDays, handedInToday),
     tier: me ? (asTier(me.tierKey) ?? "go") : null,
   };
 }

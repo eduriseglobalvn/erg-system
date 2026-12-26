@@ -167,7 +167,7 @@ export function ElearningFooter() {
   return (
     <Box className="ny-onground" component="footer" sx={{ alignItems: "center", borderTop: `1px solid ${MUI_BORDER}`, display: "flex", justifyContent: "space-between", mt: 4, pt: 2, pb: 1 }}>
       <Typography variant="caption" color="text.secondary">© {new Date().getFullYear()} ERG Edurise Global</Typography>
-      <Typography variant="caption" color="text.disabled">Cổng học sinh</Typography>
+      <Typography variant="caption" color="text.secondary">Cổng học sinh</Typography>
     </Box>
   );
 }

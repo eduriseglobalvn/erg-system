@@ -15,6 +15,7 @@ import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui/erg-feedback"
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ErgDataTableShell } from "@/components/erg-mui/erg-table";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ClassroomSnapshot, AssignmentRun } from "@/domain/school/classroom-types";
@@ -65,10 +66,10 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
   ];
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = foldSearchText(query);
     return runs.filter(
       (run) =>
-        (!needle || run.title.toLowerCase().includes(needle)) &&
+        (!needle || foldSearchText(run.title).includes(needle)) &&
         (subject === ALL || run.subjectLabel === subject) &&
         (status === ALL || getRunStatus(run) === status),
     );

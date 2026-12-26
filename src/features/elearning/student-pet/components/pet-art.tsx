@@ -74,9 +74,9 @@ function PetCanvas({ state, size, onShown }: { state: PetFigureState; size: numb
  */
 export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, clip, turn = 0, worn = [], egg = null, view = "live" }: Props) {
   const [shown, setShown] = useState(false);
-  if (!hatched) return <EggFigure egg={egg} size={size} />;
-  // An unknown or not yet chosen species shows as the common owl.
-  const kind = PET_SPECIES.find((s) => s.key === species) ?? PET_SPECIES[0];
+  const kind = PET_SPECIES.find((s) => s.key === species);
+  // Hatched but not chosen yet: still the egg, cracked open where its art has that frame, never a species the student does not own (#328).
+  if (!hatched || !kind) return <EggFigure egg={egg} size={size} hatching={hatched} />;
   const step = Math.min(STAGE_COUNT, Math.max(1, stage));
   const still = view === "still" || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
   return (

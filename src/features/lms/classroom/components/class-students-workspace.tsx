@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SearchIcon from "@mui/icons-material/Search";
@@ -167,7 +168,7 @@ export function ClassStudentsWorkspace({
   );
 
   const visibleStudents = useMemo(() => {
-    const keyword = debouncedSearchValue.trim().toLowerCase();
+    const keyword = foldSearchText(debouncedSearchValue);
 
     return schoolStudents.filter((student) => {
       const currentAssignmentSubject = getStudentAssignmentSubject(student);
@@ -180,7 +181,7 @@ export function ClassStudentsWorkspace({
         (progressFilter === "in-progress" && student.progressRate > 0 && student.progressRate < 100) ||
         (progressFilter === "completed" && student.progressRate === 100);
       const haystack =
-        `${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`.toLowerCase();
+        foldSearchText(`${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`);
       const matchesKeyword = !keyword || haystack.includes(keyword);
 
       return matchesClass && matchesSubject && matchesStatus && matchesProgress && matchesKeyword;

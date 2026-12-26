@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { StudentDevices } from "@/features/lms/student-credentials/student-devices";
@@ -166,13 +167,13 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   }, [resolvedScopeId, schoolClasses, scopeGroups, scopeMode, students]);
 
   const visibleStudents = useMemo(() => {
-    const keyword = debouncedSearchValue.trim().toLowerCase();
+    const keyword = foldSearchText(debouncedSearchValue);
 
     return scopeStudents.filter((student) => {
       const classification = getStudentClassification(student, manualClassifications);
       const matchesKeyword =
         !keyword ||
-        `${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`.toLowerCase().includes(keyword);
+        foldSearchText(`${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`).includes(keyword);
       const matchesClassification = classificationFilter === "all" || classification === classificationFilter;
       const matchesProgress =
         progressFilter === "all" ||

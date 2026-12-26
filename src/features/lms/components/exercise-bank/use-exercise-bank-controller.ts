@@ -28,10 +28,9 @@ export function quizToExercise(quiz: QuizBankItem, viewerId = getAuthScope().acc
     type: quiz.kind === "test" ? "exam" : "quiz",
     difficulty: "easy",
     status: quiz.status === "ready" ? "published" : quiz.status === "draft" ? "draft" : "archived",
-    questionCount: quiz.questionCount || quiz.questionIds?.length || 10,
+    questionCount: quiz.questionCount || quiz.questionIds?.length || 0,
     // The bank mapper already turned the timestamp into a dd/MM/yyyy label.
     updatedAt: viDateToInput(quiz.updatedAt),
-    assignedCount: 0,
     tags: [quiz.subjectLabel, quiz.levelLabel, ...(quiz.topicLabels || [])].filter(Boolean),
     source,
     authorName: source === "teacher" ? "Của tôi" : quiz.ownerLabel || "Hệ thống ERG",
@@ -161,7 +160,7 @@ export function useExerciseBankController() {
     setExerciseToEdit(null);
   }
 
-  async function addExercise(newExercise: Omit<Exercise, "id" | "updatedAt" | "assignedCount">) {
+  async function addExercise(newExercise: Omit<Exercise, "id" | "updatedAt">) {
     const id = await persist(newExercise);
     if (!id) return false;
     toast.success("Đã lưu bài vào kho của bạn.");

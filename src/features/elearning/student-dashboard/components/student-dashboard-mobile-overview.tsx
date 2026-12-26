@@ -124,7 +124,8 @@ export function StudentDashboardMobileOverview({
         <Typography className="ny-onground" component="h2" id="student-upcoming" variant="h6">Bài sắp hết hạn</Typography>
         <Box sx={panelSx}>
           {assignmentsLoading
-            ? Array.from({ length: 2 }).map((_, index) => <Skeleton height={56} key={index} sx={{ mx: 2, my: 1 }} variant="rounded" />)
+            // As tall as three real rows, so the list does not push the page down when it arrives.
+            ? Array.from({ length: 3 }).map((_, index) => <Box key={index} sx={{ px: 2, py: 1 }}><Skeleton height={48} variant="rounded" /></Box>)
             : upcoming.map((assignment, index) => (
               <UpcomingRow assignment={assignment} divider={index > 0} key={assignment.id} onOpenAssignment={onOpenAssignment} />
             ))}

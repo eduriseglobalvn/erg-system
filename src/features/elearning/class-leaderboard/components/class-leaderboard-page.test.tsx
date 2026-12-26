@@ -8,7 +8,7 @@ import { ClassLeaderboardPage } from "./class-leaderboard-page";
 
 vi.mock("@tanstack/react-router", () => ({ useLocation: () => ({ pathname: "/admin/leaderboard", searchStr: "" }), useNavigate: () => vi.fn() }));
 const api = vi.hoisted(() => ({ classes: vi.fn(), board: vi.fn() }));
-vi.mock("@/features/elearning/class-leaderboard/api/class-leaderboard-api", async (original) => ({ ...(await original<object>()), loadLeaderboardClasses: api.classes, loadClassLeaderboard: api.board }));
+vi.mock("@/features/elearning/class-leaderboard/api/class-leaderboard-api", async (original) => ({ ...(await original<object>()), loadLeaderboardClasses: api.classes, loadRankSettings: async () => ({ rankPaused: false, resets: [], events: [] }), loadClassLeaderboard: api.board }));
 
 const all = [{ id: "a1", name: "Lớp 7A", leaderboardEnabled: true }, { id: "b1", name: "Lớp 8B", leaderboardEnabled: true }];
 const shell = (selectedSchoolId: string) => ({ selectedSchoolId, classes: [{ id: "a1", schoolId: "s1" }, { id: "b1", schoolId: "s2" }] }) as unknown as LmsTeacherShellController;

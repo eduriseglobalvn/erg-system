@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { ClassroomStudent } from "@/domain/school/classroom-types";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { OfflineTeachingCommandError } from "@/features/lms/offline-teaching";
@@ -108,8 +109,8 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const filteredStudents = useMemo(() => {
     let result = [...students];
     if (debouncedSearchQuery) {
-      const query = debouncedSearchQuery.toLowerCase();
-      result = result.filter((student) => student.name.toLowerCase().includes(query));
+      const query = foldSearchText(debouncedSearchQuery);
+      result = result.filter((student) => foldSearchText(student.name).includes(query));
     }
     result = result.filter((student) => classificationFilter.includes(getStudentClassification(student, manualClassifications)));
     if (classificationSort) {

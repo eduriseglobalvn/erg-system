@@ -50,7 +50,7 @@ export async function loadStudentDashboardData({
     ElearningStudentDashboardQueryVariables & Record<string, unknown>
   >({
     operationName: "ElearningStudentDashboard",
-    optionalFields: ["startAt", "retakeGranted"],
+    optionalFields: ["startAt", "retakeGranted", "className", "schoolName"],
     portal: "elearning",
     query: ElearningStudentDashboardDocument,
     signal,
@@ -132,10 +132,11 @@ function mergeProfileSession(
     ...baseProfile,
     id: session.id ?? baseProfile.id,
     name: session.name ?? baseProfile.name,
-    className: session.className || baseProfile.className,
-    schoolName: session.schoolName || baseProfile.schoolName,
+    // A student who signed in on the staff page has a job title there, not a class: the dashboard names the class and school itself.
+    className: isTeacherViewer ? baseProfile.className : session.className || baseProfile.className,
+    schoolName: (isTeacherViewer ? "" : session.schoolName) || baseProfile.schoolName,
     // Only ever the grade scope of the ranking: a job title here became the «Giáo viên» scope tab (BUG-G-018). Empty lets the board name the grade.
-    gradeLabel: gradeLabelFromClassName(session.className),
+    gradeLabel: gradeLabelFromClassName(isTeacherViewer ? baseProfile.className : session.className || baseProfile.className),
     homeroomTeacher: isTeacherViewer ? "Tự truy cập Elearning" : baseProfile.homeroomTeacher,
   };
 }
@@ -153,8 +154,8 @@ function mapProfile(
     id: profile?.studentId || profile?.userId || dashboard.viewer.userId || "",
     name: profile?.fullName || "",
     studentCode: profile?.studentCode || undefined,
-    className: profile?.academicClassId || "",
-    schoolName: profile?.schoolId || "",
+    className: profile?.className || "",
+    schoolName: profile?.schoolName || "",
     gradeLabel: "",
     homeroomTeacher: "",
     averageScore: scoreSummary ? Math.round(scoreSummary.averagePercent ?? 0) : null,

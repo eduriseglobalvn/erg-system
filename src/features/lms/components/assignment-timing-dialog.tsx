@@ -11,7 +11,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useUpdateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
-import { dueInputToIso, toLocalDateInput } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
+import { dueInputToIso, isPastDue, toLocalDateInput } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
 import { opensLater } from "@/features/lms/components/homework-panel";
 import { formatDateTimeVi, formatTimeVi } from "@/domain/formatters/format-date";
 
@@ -31,7 +31,10 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }
   const nextDueAt = dueChanged ? dueInputToIso(due) : null;
   const nextStartAt = start && start !== initialStart ? new Date(start).toISOString() : null;
   const effectiveDue = nextDueAt ?? dueAt;
-  const startAfterDue = Boolean(nextStartAt && effectiveDue && Date.parse(nextStartAt) >= Date.parse(effectiveDue));
+  const effectiveStart = nextStartAt ?? startAt;
+  const startAfterDue = Boolean((nextStartAt || nextDueAt) && effectiveStart && effectiveDue && Date.parse(effectiveStart) >= Date.parse(effectiveDue));
+  // Allowed: it closes the assignment early.
+  const duePast = isPastDue(nextDueAt);
   const parsedMinutes = minutes.trim() === "" ? null : Number(minutes);
   const minutesValid = parsedMinutes === null || (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240);
   const canSubmit = minutesValid && !startAfterDue && (parsedMinutes !== null || Boolean(nextDueAt) || Boolean(nextStartAt)) && !mutation.isPending;
@@ -97,6 +100,7 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }
         />
       </LocalizationProvider>
       <ErgTextField
+        helperText={duePast ? "Hạn này đã qua: lưu xong, học sinh chưa làm sẽ không bắt đầu được nữa." : undefined}
         label="Hạn nộp (23:59)"
         onChange={(event) => setDue(event.target.value)}
         slotProps={{ inputLabel: { shrink: true } }}

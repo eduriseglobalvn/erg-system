@@ -58,9 +58,9 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
   {
     title: "Khi nào bị trừ XP?",
     lines: [
-      "Bỏ bài thầy cô giao, không nộp.",
-      "Nộp trễ hạn.",
-      "Nộp vội: làm chưa tới 3 giây mỗi câu và được dưới 5 điểm.",
+      "Bỏ bài thầy cô giao, không nộp: trừ 100 XP.",
+      "Nộp trễ hạn: trừ 40 XP.",
+      "Nộp vội, làm chưa tới 3 giây mỗi câu và được dưới 5 điểm: trừ 20 XP.",
     ],
   },
   {

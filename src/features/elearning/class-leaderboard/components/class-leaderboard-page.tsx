@@ -40,6 +40,7 @@ import { ClassRankSummary } from "@/features/elearning/class-leaderboard/compone
 import { RankRunningEvents } from "@/features/elearning/class-leaderboard/components/rank-running-events";
 import { RankSeasonSettings } from "@/features/elearning/class-leaderboard/components/rank-season-settings";
 import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
+import { useRankSettings } from "@/features/elearning/class-leaderboard/use-rank-settings";
 import { studentPreviewHref } from "@/features/elearning/student-dashboard/utils/student-preview-class";
 import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -103,9 +104,11 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
 
   const updatedAt = useLiveRefresh([["class-leaderboard", portal]]);
   const entries = board.data?.entries ?? [];
-  const loading = allClasses.isPending || (Boolean(classId) && board.isPending);
+  // The running events sit above the board, so the board waits for them instead of being pushed down when they arrive.
+  const events = useRankSettings(portal, portal === "lms");
+  const loading = allClasses.isPending || (Boolean(classId) && board.isPending) || events.isLoading;
   const totalXp = entries.reduce((sum, entry) => sum + entry.xp, 0);
-  const withXp = entries.filter((entry) => entry.xp > 0).length;
+  const notHandedIn = entries.filter((entry) => !entry.submittedInPeriod).length;
   const onStreak = entries.filter((entry) => entry.streakDays > 0).length;
   // A podium for one or two ranked students is mostly empty steps: they stay in the table instead.
   const hasPodium = entries.filter((entry) => entry.rank != null && entry.rank <= 3).length >= 3;
@@ -125,6 +128,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
           </Box>
         )}
       />
+      {allClasses.isPending ? <ErgSkeleton sx={{ borderRadius: `${t.radius.card}px`, height: { md: 74, xs: 210 }, mb: 2 }} /> : null}
       {classes?.length ? (
         <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, mb: 2, p: 2 }}>
           <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { md: "center" } }}>
@@ -178,13 +182,13 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
           </Stack>
         </Box>
       ) : null}
-      {portal === "lcms" ? null : <RankRunningEvents portal={portal} />}
+      {portal === "lcms" || loading ? null : <RankRunningEvents portal={portal} />}
       {view === "settings" ? (
         <RankSeasonSettings portal={portal} />
       ) : loading ? (
         <Stack spacing={1}>
-          <ErgSkeleton height={48} />
-          <ErgSkeleton height={240} />
+          <ErgSkeleton height={128} />
+          <ErgSkeleton height={360} />
         </Stack>
       ) : !classId ? (
         <ErgEmptyState icon={<LeaderboardRoundedIcon />} title="Chưa có lớp nào" description="Bạn chưa phụ trách lớp nào." />
@@ -196,7 +200,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
             <ErgStatTile icon={<BoltRoundedIcon />} label="Tổng XP lớp" value={formatViNumber(totalXp)} />
             <ErgStatTile icon={<GroupsRoundedIcon />} label="XP trung bình / bạn" value={formatViNumber(Math.round(totalXp / entries.length))} tone="success" />
             <ErgStatTile icon={<LocalFireDepartmentRoundedIcon />} label="Đang giữ chuỗi" value={`${onStreak} / ${entries.length}`} progress={(onStreak / entries.length) * 100} tone="warning" />
-            <ErgStatTile icon={<HourglassEmptyRoundedIcon />} label="Chưa có XP" value={entries.length - withXp} hint="Chưa nộp bài nào trong năm học" tone={withXp === entries.length ? "success" : "danger"} />
+            <ErgStatTile icon={<HourglassEmptyRoundedIcon />} label="Chưa nộp bài nào" value={notHandedIn} hint="Trong năm học này" tone={notHandedIn ? "danger" : "success"} />
           </Box>
           {hasPodium ? <PodiumArena entries={entries} subtitle={`Xếp theo rank · ${leaderboardSeasonLabel().toLowerCase()}`} title={className ? `Top 3 lớp ${className}` : "Top 3 của lớp"} /> : null}
           <ClassLeaderboardTable all entries={entries} skipPodium={hasPodium} total={entries.length} />
