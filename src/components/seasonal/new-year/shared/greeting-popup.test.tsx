@@ -1,9 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { GreetingPopup } from "./greeting-popup";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 it("waits while someone is typing and leaves the focus in the field", async () => {
   vi.useFakeTimers();
@@ -46,4 +49,18 @@ it("never opens once it is no longer wanted", async () => {
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(onShown).not.toHaveBeenCalled();
+});
+
+it("sends Shift+Tab from outside the card to its last button", async () => {
+  vi.useFakeTimers();
+  render(
+    <GreetingPopup autoClose={false} onShown={vi.fn()}>
+      {() => ["Một", "Hai", "Ba"].map((name) => <button className="tet-close" key={name} type="button">{name}</button>)}
+    </GreetingPopup>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(700));
+  await act(() => vi.advanceTimersByTimeAsync(700));
+  (document.activeElement as HTMLElement).blur();
+  fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+  expect(document.activeElement?.textContent).toBe("Ba");
 });

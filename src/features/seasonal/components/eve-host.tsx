@@ -5,7 +5,6 @@
 import { useEffect, useState, type ComponentProps } from "react";
 
 import { loadEveArt } from "@/components/seasonal/new-year/eve/art";
-import { isPhone } from "@/components/seasonal/new-year/eve/stage";
 import { blocked, EVE_LIVE } from "@/components/seasonal/new-year/shared/blocked";
 import { eveAt, markEveSeen, previewEve, type Eve } from "@/domain/seasonal/new-year-eve";
 import { greetingShown, softImport } from "@/domain/seasonal/new-year-season";
@@ -41,8 +40,8 @@ function watch(open: (live: Live | null) => void) {
   const askJitter = Math.random() * 10 * MINUTE;
   const artJitter = Math.random() * 13 * MINUTE;
   const openedAt = Date.now();
+  /** The eve whose time is asked, or being asked. */
   let asked = "";
-  let asking = false;
   let retryAt = 0;
   let off = false;
   let previewAt = 0;
@@ -50,22 +49,19 @@ function watch(open: (live: Live | null) => void) {
   /* By the device clock, early enough that a slow one is still ahead of midnight. */
   const askTime = () => {
     const device = Date.now();
-    // Forty minutes on top of eveAt's twenty: the last hour before midnight.
-    const eve = eveAt(device + 40 * MINUTE);
-    if (!eve || eve.id === asked || asking || device < retryAt || device >= eve.at + 10 * MINUTE) return;
+    const eve = eveAt(device);
+    if (!eve || eve.id === asked || device < retryAt || device >= eve.at + 10 * MINUTE) return;
     const hour = eve.at - 60 * MINUTE;
     if (openedAt <= hour && device < hour + askJitter) return;
-    asking = true;
+    asked = eve.id;
     // A HEAD that no cache answers carries the server's time.
     fetch("/robots.txt", { cache: "no-store", method: "HEAD" }).then(
       (response) => {
-        asking = false;
-        asked = eve.id;
         noteServerDate(response.headers.get("Date"));
         if (!off) look();
       },
       () => {
-        asking = false;
+        asked = "";
         // Under a minute, so the next minute tick is past it.
         retryAt = Date.now() + 0.8 * MINUTE;
       },
@@ -75,7 +71,7 @@ function watch(open: (live: Live | null) => void) {
   const load = () => {
     if (loading) return;
     loading = true;
-    Promise.all([softImport(() => import("./eve-show")), loadEveArt(isPhone(window.innerWidth, window.innerHeight))]).then(
+    Promise.all([softImport(() => import("./eve-show")), loadEveArt()]).then(
       ([module]) => {
         Show = module.default;
       },

@@ -2,6 +2,7 @@
 import { loadDecoded } from "../shared/motion";
 import { art } from "../thuyen/art";
 import type { Point } from "./show";
+import { isPhone } from "./stage";
 
 export const EVE_FONT = '"Be Vietnam Pro", sans-serif';
 
@@ -22,7 +23,8 @@ async function load(phone: boolean): Promise<EveArt> {
 }
 
 /** Cached, so a host may fetch ahead and the scene gets it at once. A failure is retried next time. */
-export function loadEveArt(phone: boolean): Promise<EveArt> {
+export function loadEveArt(): Promise<EveArt> {
+  const phone = isPhone(window.innerWidth, window.innerHeight);
   const key = phone ? "phone" : "wide";
   return (cache[key] ??= load(phone).catch((error: unknown) => {
     delete cache[key];

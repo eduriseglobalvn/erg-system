@@ -6,7 +6,6 @@ import { th } from "@/themes/erg-seasonal-new-year-thuyen";
 
 import { ThPopup } from "../thuyen/popup";
 import { loadEveArt } from "./art";
-import { isPhone } from "./stage";
 
 const sx = {
   "& .th-panel span": { display: "block" },
@@ -26,7 +25,7 @@ export default function AskCard({ onYes, onNo, stillWanted }: Props) {
   const yes = useRef(false);
   // Fetched while the question is read, so a yes starts at once.
   useEffect(() => {
-    loadEveArt(isPhone(window.innerWidth, window.innerHeight)).catch(() => undefined);
+    loadEveArt().catch(() => undefined);
   }, []);
   return (
     <ThPopup autoClose={false} evening onClose={() => (yes.current ? onYes() : onNo())} onShown={() => undefined} staff={false} stillWanted={stillWanted} sx={sx}>

@@ -1,10 +1,11 @@
 /* The nights with fireworks, in Vietnam time whatever the device zone, and who has watched them. */
+import { newYearTarget } from "./new-year-date";
 import { activePreview } from "./season-preview";
 
 export type Eve = { id: string; at: number; until: number; words: string[]; title: string };
 
-/** How long before midnight counts as "before": time to fetch the show. */
-const EARLY = 20 * 60_000;
+/** How long before midnight counts as "before": time to ask the server the time and fetch the show. */
+const EARLY = 60 * 60_000;
 
 /** 00:00 on 1 January in Vietnam is 17:00 UTC on 31 December; people are asked until the end of 3 January. */
 const solar = (year: number): Eve => ({
@@ -23,8 +24,7 @@ export function eveAt(now: number): (Eve & { state: "before" | "after" }) | null
 
 /** For previews on an ordinary day: the New Year coming up (in January, the one just welcomed). */
 export function previewEve() {
-  const today = new Date();
-  return eveAt(solar(today.getFullYear() + (today.getMonth() === 11 ? 1 : 0)).at)!;
+  return eveAt(solar(newYearTarget(new Date())).at)!;
 }
 
 const key = (id: string) => `erg-eve-${id}`;

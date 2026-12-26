@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { ThemeProvider } from "@mui/material/styles";
 
 import { EveScene } from "@/components/seasonal/new-year/eve/eve-scene";
+import { QUIZ_ACTIVE_ATTRIBUTE } from "@/features/notifications/push/push-floating-model";
 import { createErgTheme } from "@/themes/erg-enterprise-theme";
 
 export default function EveShow(props: ComponentProps<typeof EveScene> & { onShown?: () => void }) {
@@ -18,10 +19,10 @@ export default function EveShow(props: ComponentProps<typeof EveScene> & { onSho
   // A quiz takes the screen at once, without the fade.
   useEffect(() => {
     const look = () => {
-      if (document.documentElement.hasAttribute("data-erg-quiz-active")) done.current();
+      if (document.documentElement.hasAttribute(QUIZ_ACTIVE_ATTRIBUTE)) done.current();
     };
     const watch = new MutationObserver(look);
-    watch.observe(document.documentElement, { attributeFilter: ["data-erg-quiz-active"] });
+    watch.observe(document.documentElement, { attributeFilter: [QUIZ_ACTIVE_ATTRIBUTE] });
     look();
     return () => watch.disconnect();
   }, []);

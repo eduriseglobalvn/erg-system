@@ -30,11 +30,18 @@ export const SHOW_END = 90;
 /** Seconds before midnight that the countdown starts. */
 export const COUNT = 10;
 
-// drag, gravity, late droop, droop starts, life, radial ray, analytic tail (s), line width
-const KIND: Record<Exclude<Kind, "digit">, number[]> = {
-  opener: [1.7, 0.15, 0.04, 0.8, 3.6, 0.2, 0.3, 2.4], peony: [2.4, 0.2, 0.025, 1.2, 2.9, 0, 0, 2.0],
-  mai: [3.6, 0.03, 0.08, 1.5, 3.3, 0.32, 0, 2.0], ring: [3.0, 0.1, 0.02, 1.4, 2.8, 0, 0, 1.3],
-  willow: [1.6, 0.24, 0.03, 0.9, 4.0, 0, 1.4, 1.3], far: [3.0, 0.2, 0.06, 1, 2.8, 0, 0, 1.2],
+type Look = {
+  /** Drag, gravity, late droop and when it starts. */
+  k: number; g: number; droop: number; droopAt: number;
+  life: number; /** Radial stroke. */ ray: number; /** Analytic tail, seconds. */ tail: number; /** Line width. */ width: number;
+};
+const KIND: Record<Exclude<Kind, "digit">, Look> = {
+  opener: { k: 1.7, g: 0.15, droop: 0.04, droopAt: 0.8, life: 3.6, ray: 0.2, tail: 0.3, width: 2.4 },
+  peony: { k: 2.4, g: 0.2, droop: 0.025, droopAt: 1.2, life: 2.9, ray: 0, tail: 0, width: 2.0 },
+  mai: { k: 3.6, g: 0.03, droop: 0.08, droopAt: 1.5, life: 3.3, ray: 0.32, tail: 0, width: 2.0 },
+  ring: { k: 3.0, g: 0.1, droop: 0.02, droopAt: 1.4, life: 2.8, ray: 0, tail: 0, width: 1.3 },
+  willow: { k: 1.6, g: 0.24, droop: 0.03, droopAt: 0.9, life: 4.0, ray: 0, tail: 1.4, width: 1.3 },
+  far: { k: 3.0, g: 0.2, droop: 0.06, droopAt: 1, life: 2.8, ray: 0, tail: 0, width: 1.2 },
 };
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -83,7 +90,7 @@ export function buildShow(size: Size, textPoints: Point[], { digit = [], step = 
   function add(o: Shot) {
     const n = Math.round(o.n * (phone && o.kind === "mai" ? 0.95 : q));
     const parts: Part[] = [];
-    const [k, g, droop, droopAt, life, ray, tail, width] = KIND[o.kind] as [number, number, number, number, number, number, number, number];
+    const { k, g, droop, droopAt, life, ray, tail, width } = KIND[o.kind];
     const part = (a: number, sp: number, c: Paint, l: number, glit?: boolean) => parts.push({ dx: Math.cos(a) * sp, dy: Math.sin(a) * sp, c, l, ph: r() * 7, g: glit });
     const glitter = (count: number) => {
       for (let j = 0; j < count; j++) part(r() * 6.283, 0.2 + 0.85 * r(), j % 3 ? Paint.Cream : o.c, 1.05 + r() * 0.3, true);
@@ -163,7 +170,17 @@ export function buildShow(size: Size, textPoints: Point[], { digit = [], step = 
   shot(11.6, 0.6, 0.45, 1.1, 170, "peony", Amber, Red);
   shot(12.2, 0.1, 0.6, 0.45, 60, "far", Rose);
   // act 3: nine large starts, 0.34 s apart (never more than 3 in a second), across the whole width
-  const finale: [number, number, number, Shot["kind"], Paint, Paint?][] = [[0.2, 0.52, 1.0, "peony", Gold, Red], [0.8, 0.5, 1.0, "peony", Gold, Cream], [0.48, 0.42, 1.1, "willow", Gold], [0.1, 0.64, 0.75, "peony", Red, Gold], [0.67, 0.62, 0.85, "mai", Gold], [0.34, 0.6, 0.85, "peony", Cream, Rose], [0.9, 0.56, 0.85, "willow", Gold], [0.56, 0.54, 1.05, "peony", Gold, Red], [0.22, 0.4, 1.0, "willow", Amber]];
+  const finale: [number, number, number, Shot["kind"], Paint, Paint?][] = [
+    [0.2, 0.52, 1.0, "peony", Gold, Red],
+    [0.8, 0.5, 1.0, "peony", Gold, Cream],
+    [0.48, 0.42, 1.1, "willow", Gold],
+    [0.1, 0.64, 0.75, "peony", Red, Gold],
+    [0.67, 0.62, 0.85, "mai", Gold],
+    [0.34, 0.6, 0.85, "peony", Cream, Rose],
+    [0.9, 0.56, 0.85, "willow", Gold],
+    [0.56, 0.54, 1.05, "peony", Gold, Red],
+    [0.22, 0.4, 1.0, "willow", Amber],
+  ];
   finale.forEach(([x, y, Rk, kind, c, c2], i) => shot(13 + i * 0.34, x, y, Rk, kind === "willow" ? 70 : 100, kind, c, c2));
   const fill: [number, number, number, Paint][] = [[13.2, 0.62, 0.3, Red], [13.9, 0.04, 0.4, Jade], [14.5, 0.96, 0.7, Rose], [15.1, 0.42, 0.75, Cream], [15.6, 0.76, 0.3, Amber]];
   fill.forEach(([t, x, y, c]) => shot(t, x, y, 0.42, 50, "far", c));

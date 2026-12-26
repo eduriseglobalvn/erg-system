@@ -47,6 +47,20 @@ export function createStage() {
   };
 }
 
+/** Closing a layer: focus returns to where it was, or leaves the layer for the body. */
+export function giveFocusBack(el: Element | null) {
+  if (el instanceof HTMLElement && el !== document.body && el.isConnected) el.focus({ preventScroll: true });
+  else (document.activeElement as HTMLElement | null)?.blur?.();
+}
+
+/** Tab and Shift+Tab go round `items`; from outside them, to the first or the last. */
+export function tabWithin(event: KeyboardEvent, items: HTMLElement[]) {
+  event.preventDefault();
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const next = at < 0 ? (event.shiftKey ? items.length - 1 : 0) : (at + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+  items[next]?.focus();
+}
+
 /** False while the tab is hidden or the element is off screen: pause looping motion then. */
 export function useOnScreen(ref: RefObject<Element | null>) {
   const [shown, setShown] = useState(true);

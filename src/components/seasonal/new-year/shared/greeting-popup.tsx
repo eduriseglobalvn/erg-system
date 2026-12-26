@@ -6,7 +6,7 @@ import Button from "@mui/material/Button";
 import type { SxProps, Theme } from "@mui/material/styles";
 
 import { blocked } from "./blocked";
-import { canMove, createStage, loadDecoded } from "./motion";
+import { canMove, createStage, giveFocusBack, loadDecoded, tabWithin } from "./motion";
 
 const SECONDS = 5;
 
@@ -108,11 +108,7 @@ export function GreetingPopup({ onShown, autoClose = true, onClose, stillWanted,
       if (event.key === "Escape") {
         event.preventDefault();
         close();
-      } else if (event.key === "Tab") {
-        event.preventDefault();
-        const items = [...card.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, [tabindex]:not([tabindex='-1'])")];
-        items[(items.indexOf(document.activeElement as HTMLElement) + (event.shiftKey ? -1 : 1) + items.length) % items.length]?.focus();
-      }
+      } else if (event.key === "Tab") tabWithin(event, [...card.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, [tabindex]:not([tabindex='-1'])")]);
     };
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
@@ -145,9 +141,7 @@ export function GreetingPopup({ onShown, autoClose = true, onClose, stillWanted,
   useLayoutEffect(() => {
     if (view !== "closing") return;
     const box = root.current!;
-    const back = before.current;
-    if (back instanceof HTMLElement && back !== document.body && back.isConnected) back.focus({ preventScroll: true });
-    else (document.activeElement as HTMLElement | null)?.blur?.();
+    giveFocusBack(before.current);
     const card = box.querySelector<HTMLElement>("[data-tet-card]")!;
     const stage = createStage();
     let ms = canMove() && leave ? Math.min(900, leave(card) || 0) : 0;

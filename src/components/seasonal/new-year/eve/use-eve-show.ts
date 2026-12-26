@@ -1,11 +1,12 @@
 /* The life of one show: painter, clock, sound, focus and keys, from mount to unmount. */
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
+import { giveFocusBack, tabWithin } from "../shared/motion";
 import { loadEveArt } from "./art";
 import { createPainter } from "./paint";
 import { COUNT, GREET, SHOW_END } from "./show";
 import { createSound, type Sound } from "./sound";
-import { isPhone, type Stage } from "./stage";
+import type { Stage } from "./stage";
 
 type Args = {
   root: RefObject<HTMLElement | null>;
@@ -95,13 +96,7 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
         event.preventDefault();
         event.stopPropagation();
         latest.current.onEscape();
-      } else if (event.key === "Tab") {
-        event.preventDefault();
-        const items = [...box.querySelectorAll<HTMLButtonElement>("button:not([tabindex='-1'])")];
-        const at = items.indexOf(document.activeElement as HTMLButtonElement);
-        const next = at < 0 ? (event.shiftKey ? items.length - 1 : 0) : (at + (event.shiftKey ? -1 : 1) + items.length) % items.length;
-        items[next]?.focus();
-      }
+      } else if (event.key === "Tab") tabWithin(event, [...box.querySelectorAll<HTMLButtonElement>("button:not([tabindex='-1'])")]);
     };
 
     // Hands keys and focus back to the page, once: at unmount, or earlier while the scene fades out.
@@ -112,13 +107,12 @@ export function useEveShow({ root, drawing, zero, now, words, still, onEscape }:
       document.removeEventListener("keydown", onKey, true);
       sound.current?.close();
       sound.current = null;
-      if (before instanceof HTMLElement && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
-      else (document.activeElement as HTMLElement | null)?.blur?.();
+      giveFocusBack(before);
     };
 
     redraw();
     // until the art is here (or if it never is) the show runs over a bare night sky
-    loadEveArt(isPhone(window.innerWidth, window.innerHeight)).then(
+    loadEveArt().then(
       (art) => {
         if (!live) return;
         painter.setArt(art);

@@ -20,6 +20,8 @@ const step = (ms: number) =>
     await vi.advanceTimersByTimeAsync(ms);
   });
 
+const reduceMotion = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+
 beforeEach(() => {
   clock = ZERO - 10_000;
   vi.useFakeTimers();
@@ -27,6 +29,7 @@ beforeEach(() => {
   loadArt.mockResolvedValue({});
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -81,7 +84,7 @@ it("makes no sound until asked", async () => {
 });
 
 it("runs no drawing loop under reduced motion", async () => {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  reduceMotion();
   const frames = vi.spyOn(window, "requestAnimationFrame");
   open();
   await step(15_000);
@@ -89,7 +92,6 @@ it("runs no drawing loop under reduced motion", async () => {
   // one picture per counted second and the final still
   expect(painter.render.mock.calls.length).toBeLessThanOrEqual(13);
   expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeTruthy();
-  vi.unstubAllGlobals();
 });
 
 it("still runs when the art cannot be fetched", async () => {
@@ -116,12 +118,11 @@ it("fades for half a second before it is done, once however often it is asked", 
 });
 
 it("is done at once under reduced motion", () => {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  reduceMotion();
   const onDone = vi.fn();
   open(onDone);
   fireEvent.click(screen.getByRole("button", { name: "Bỏ qua" }));
   expect(onDone).toHaveBeenCalledOnce();
-  vi.unstubAllGlobals();
 });
 
 it("tells a screen reader the seconds really left", async () => {
@@ -132,9 +133,8 @@ it("tells a screen reader the seconds really left", async () => {
 });
 
 it("offers no sound button under reduced motion, where it would do nothing", () => {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  reduceMotion();
   open();
   expect(screen.queryByRole("button", { name: "Bật tiếng" })).toBeNull();
   expect(screen.getByRole("button", { name: "Bỏ qua" })).toBeTruthy();
-  vi.unstubAllGlobals();
 });

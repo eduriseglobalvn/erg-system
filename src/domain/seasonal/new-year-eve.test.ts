@@ -19,7 +19,8 @@ describe("eveAt", () => {
   it.each(["Asia/Ho_Chi_Minh", "America/New_York"])("reads Vietnam time whatever the device zone (%s)", (zone) => {
     vi.stubEnv("TZ", zone);
     expect(eveAt(ZERO - 10_000)).toMatchObject({ id: ID, at: ZERO, state: "before", words: ["2027"], title: "Chúc mừng năm mới 2027" });
-    expect(eveAt(ZERO - 30 * 60_000)).toBeNull();
+    expect(eveAt(ZERO - 61 * 60_000)).toBeNull();
+    expect(eveAt(ZERO - 60 * 60_000)?.state).toBe("before");
     expect(eveAt(ZERO)?.state).toBe("after");
     expect(eveAt(Date.UTC(2027, 0, 3, 16, 59))?.state).toBe("after");
     expect(eveAt(Date.UTC(2027, 0, 3, 17))).toBeNull();
