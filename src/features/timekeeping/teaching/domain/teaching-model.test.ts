@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { TeachingPeriodRow } from "../../api/timekeeping-teaching-api";
-import { dayShading, groupByDay, hmVi, schoolCount, schoolSpans, totalSummary, weekCaptionVi, weekLabelVi, weekNotStarted, groupTeachingRows, hasTeaching, missingCells, mondayOf, monthEnded, myMonthState, periodRangeLabel, yearMonths, teachingErrorText, teachingTabPatch, weekIndexOf } from "./teaching-model";
+import { dayShading, hmVi, schoolCount, schoolSpans, totalSummary, weekCaptionVi, weekLabelVi, weekNotStarted, groupTeachingRows, hasTeaching, missingCells, mondayOf, monthEnded, myMonthState, periodRangeLabel, yearMonths, teachingErrorText, teachingTabPatch, weekIndexOf } from "./teaching-model";
 
 describe("teaching-model", () => {
-  it("merges consecutive periods of the same day", () => {
-    const rows = [{ date: "2026-11-09" }, { date: "2026-11-09" }, { date: "2026-11-10" }, { date: "2026-11-09" }] as TeachingPeriodRow[];
-    expect(groupByDay(rows).map((c) => c.daySpan)).toEqual([2, 0, 1, 1]);
-  });
-
   it("finds the week of a date and flags missing-report cells", () => {
     const weeks = [{ from: "2026-10-01", to: "2026-10-02" }, { from: "2026-10-05", to: "2026-10-09" }];
     expect(weekIndexOf(weeks, "2026-10-08")).toBe(1);
@@ -72,7 +66,7 @@ describe("teaching-model", () => {
 
   it("merges school cells, shades alternate days and greys weeks not started", () => {
     expect(schoolSpans([{ schoolName: "A" }, { schoolName: "A" }, { schoolName: "B" }, { schoolName: "A" }])).toEqual([2, 0, 1, 1]);
-    expect(dayShading([{ daySpan: 2 }, { daySpan: 0 }, { daySpan: 1 }, { daySpan: 1 }])).toEqual([false, false, true, false]);
+    expect(dayShading([{ date: "2026-10-05" }, { date: "2026-10-05" }, { date: "2026-10-06" }, { date: "2026-10-07" }])).toEqual([false, false, true, false]);
     expect(weekNotStarted({ from: "2026-11-09" }, "2026-11-05")).toBe(true);
     expect(weekNotStarted({ from: "2026-11-02" }, "2026-11-05")).toBe(false);
     expect(schoolCount([{ schoolName: "A" }, { schoolName: "A" }, { schoolName: "B" }, {}])).toBe(2);

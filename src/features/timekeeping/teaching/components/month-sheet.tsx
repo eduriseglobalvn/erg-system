@@ -14,7 +14,7 @@ import type { TeachingMonthSheet, TeachingRole } from "../../api/timekeeping-tea
 import { confirmationText, teachingTitle } from "../domain/teaching-copy";
 import { monthRange, schoolSpans, weekLabelVi, weekNotStarted } from "../domain/teaching-model";
 import { classList } from "../domain/total-columns";
-import { gridTd, gridTh } from "./teaching-sheet-styles";
+import { printCell, gridTd, gridTh } from "./teaching-sheet-styles";
 
 const center = { textAlign: "center" } as const;
 const foot = { ...gridTd, bgcolor: t.color.surfaceMuted, fontWeight: "fontWeightBold" } as const;
@@ -42,7 +42,7 @@ export function MonthSheet({ data, month, onOpenTeacher, role }: Props) {
         <Box component="span" sx={{ color: t.color.textSecondary, ml: "auto" }}>{weeks.length} tuần</Box>
       </Box>
       <TableContainer sx={{ "@media print": { overflow: "visible" } }}>
-        <Table aria-label="Bảng thống kê số tiết" sx={{ fontVariantNumeric: "tabular-nums", minWidth: 960, "@media print": { minWidth: 0, "& th, & td": { typography: "caption", px: 0.25 } } }}>
+        <Table aria-label="Bảng thống kê số tiết" sx={{ fontVariantNumeric: "tabular-nums", minWidth: 960, "@media print": { minWidth: 0, "& th, & td": printCell } }}>
           <TableHead>
             <TableRow>
               {fixed("Stt", 40)}

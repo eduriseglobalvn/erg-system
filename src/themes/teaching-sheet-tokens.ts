@@ -1,5 +1,5 @@
 /**
- * Colours and font of the «Bảng chi tiết TKB» sample sheet (#501), shared by the page and the Excel file.
+ * Colours and font of the «Bảng chi tiết TKB» sample sheet (#501), for the Excel file (the page keeps the app theme).
  * Own file: `erg-enterprise-tokens` ships in the app shell, which is at its size budget.
  */
 export const teachingSheetTokens = {
@@ -9,5 +9,4 @@ export const teachingSheetTokens = {
   band: "#F6F8F9",
   line: "#000000",
   fontName: "Cambria",
-  fontFamily: "Cambria, 'Times New Roman', serif",
 } as const;

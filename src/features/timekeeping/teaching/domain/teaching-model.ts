@@ -1,4 +1,4 @@
-import type { MyTeachingMonth, TeachingPeriodRow, TeachingRow } from "../../api/timekeeping-teaching-api";
+import type { MyTeachingMonth, TeachingRow } from "../../api/timekeeping-teaching-api";
 import { requestErrorText } from "../../components/requests/request-model";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -41,28 +41,8 @@ export function mondayOf(date: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-const WEEKDAY = ["", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "CN"];
-/** ISO weekday 1..7 as the board writes it: Hai ... Bảy, CN. */
-export const weekdayVi = (weekday: number | undefined) => WEEKDAY[weekday ?? 0] ?? "";
-
 /** "Thứ 5" style heading used by the missing-report card. */
 export const weekdayLong = (weekday: number) => (weekday === 7 ? "Chủ nhật" : `Thứ ${weekday + 1}`);
-
-export type DayCell = { row: TeachingPeriodRow; daySpan: number };
-
-/** Total-sheet rows with the Tháng/Ngày/Thứ merge: `daySpan` on the first row of a day, 0 on the rest (same date, consecutive). */
-export function groupByDay(rows: readonly TeachingPeriodRow[]): DayCell[] {
-  const cells: DayCell[] = rows.map((row) => ({ row, daySpan: 0 }));
-  let head = -1;
-  cells.forEach((cell, i) => {
-    if (head >= 0 && cells[head].row.date === cell.row.date) cells[head].daySpan += 1;
-    else {
-      head = i;
-      cell.daySpan = 1;
-    }
-  });
-  return cells;
-}
 
 export type RowGroup = { key: string; title: string; rows: TeachingRow[] };
 
@@ -170,10 +150,10 @@ export function schoolSpans(rows: readonly { schoolName?: string }[]): number[] 
 }
 
 /** Total sheet: the board shades alternate DAYS (not rows). `true` for every row of an even-numbered day. */
-export function dayShading(cells: readonly { daySpan: number }[]): boolean[] {
+export function dayShading(rows: readonly { date?: string }[]): boolean[] {
   let day = 0;
-  return cells.map((cell) => {
-    if (cell.daySpan > 0) day += 1;
+  return rows.map((row, i) => {
+    if (i === 0 || row.date !== rows[i - 1].date) day += 1;
     return day % 2 === 0;
   });
 }

@@ -2,7 +2,8 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
 import type { TeachingExport, TeachingMonthSheet } from "../../api/timekeeping-teaching-api";
-import { buildTeachingWorkbook, teachingSheets } from "./teaching-excel";
+import { buildTeachingWorkbook } from "./teaching-excel";
+import { teachingSheets } from "./teaching-excel-sheets";
 
 const period = (date: string, periodNo: number) => ({ date, weekday: 1, periodNo, sessionPeriod: periodNo, schoolName: "A", from: "07:00:00", to: "07:45:00", className: "10A", level: "THPT", subjectName: "Tin", teacherName: "GV" });
 const TODAY = "2026-10-15";
