@@ -540,6 +540,17 @@ test("copies the Retry-After header into error details for lockout messages", as
   });
 });
 
+test("keeps the Retry-After seconds when the envelope carries only a bare error code", async () => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ statusCode: 423, message: "locked", data: null, errors: "ACCOUNT_TEMPORARILY_LOCKED" }), { status: 423, headers: { "Content-Type": "application/json", "Retry-After": "241" } })));
+
+  await expect(apiRequest("/api/v1/auth/login", { auth: "public", method: "POST", body: "{}" })).rejects.toMatchObject({
+    code: "ACCOUNT_TEMPORARILY_LOCKED",
+    status: 423,
+    details: { code: "ACCOUNT_TEMPORARILY_LOCKED", retryAfterSeconds: 241 },
+  });
+});
+
 test("keeps the entries of a 422 envelope whose errors is an array as ApiClientError details", async () => {
   vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
   const errors = [{ field: "questions[2].answerKey", tag: "required", actual_tag: "required", message: "Câu 3 thiếu đáp án" }];
