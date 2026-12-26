@@ -17,7 +17,7 @@ import { TodoBoard } from "@/features/elearning/student-dashboard/components/stu
 import { StudentNewYearListSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
-import { todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { isHandedIn, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { useServerNow } from "@/lib/server-clock";
 
@@ -32,7 +32,7 @@ const ALL_SUBJECTS = "";
 const SUBMITTED_SUBTITLE = "Điểm của từng bài là lần nộp gần nhất. Bấm “Xem bài làm” để xem từng câu đúng, sai.";
 
 export function filterAssignments(assignments: StudentDashboardAssignment[], filter: AssignmentFilter) {
-  if (filter === "submitted") return assignments.filter((a) => a.status === "submitted");
+  if (filter === "submitted") return assignments.filter(isHandedIn);
   if (filter === "overdue") return assignments.filter((a) => a.status === "overdue");
   // Submitted practice can be redone freely (best score counts), so it stays in "Cần làm" after the unstarted work.
   return [...assignments.filter((a) => a.status === "not_started" || a.status === "in_progress"), ...assignments.filter(isRedoablePractice)];

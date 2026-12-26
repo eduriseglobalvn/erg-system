@@ -33,7 +33,7 @@ import { sortByStudentName } from "@/domain/school/student-name-order";
 import { assignmentGroups } from "@/features/lms/components/assign-homework-groups";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
-import { StudentProfileDetailDrawer, type StudentProfileDetailDraft } from "./student-profile-detail-drawer";
+import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
 
 type Classification = GradeBand;
 type ProgressFilter = "all" | "not-started" | "in-progress" | "completed";
@@ -85,7 +85,6 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   const [classificationFilter, setClassificationFilter] = useState<Classification | "all">("all");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
-  const [studentDrafts, setStudentDrafts] = useState<Record<string, StudentProfileDetailDraft>>({});
   const [manualClassifications, setManualClassifications] = useState<Record<string, Classification>>({});
   const debouncedSearchValue = useDebouncedValue(searchValue);
   const apiBacked = hasApiBase();
@@ -191,19 +190,6 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
   function openStudentDetail(student: ClassroomStudent) {
     setDetailStudentId(student.id);
-    setStudentDrafts((current) => ({
-      ...current,
-      [student.id]: current[student.id] ?? createStudentProfileDraft(student),
-    }));
-  }
-
-  function updateStudentDraft(studentId: string, patch: Partial<StudentProfileDetailDraft>) {
-    const student = students.find((item) => item.id === studentId);
-    if (!student) return;
-    setStudentDrafts((current) => ({
-      ...current,
-      [studentId]: { ...(current[studentId] ?? createStudentProfileDraft(student)), ...patch },
-    }));
   }
 
   // Same control in the table (≥1200px) and in the list rows below it.
@@ -315,7 +301,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                 <Stack component="span" direction="row" spacing={1} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
                   <Box component="span" sx={{ minWidth: 0 }}>
                     <Typography component="span" variant="subtitle2" noWrap sx={{ color: "primary.main", display: "block", fontWeight: "fontWeightBold" }}>
-                      {studentDrafts[student.id]?.name ?? student.name}
+                      {student.name}
                     </Typography>
                     <Typography component="span" variant="caption" color="text.secondary" noWrap sx={{ display: "block", fontWeight: "fontWeightMedium" }}>
                       {student.className} · {student.currentAssignment}
@@ -372,7 +358,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                         sx={{ display: "block", fontWeight: "fontWeightBold", maxWidth: "100%", textAlign: "left", typography: "body2", whiteSpace: "normal" }}
                         onClick={() => openStudentDetail(student)}
                       >
-                        {studentDrafts[student.id]?.name ?? student.name}
+                        {student.name}
                       </Link>
                     </TableCell>
                     <TableCell sx={[stickyBodySx(304, 96), { color: "text.secondary", fontWeight: "fontWeightMedium" }]}>
@@ -420,10 +406,8 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
               <StudentDevices classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
             </>
           ) : null}
-          draft={studentDrafts[detailStudent.id] ?? createStudentProfileDraft(detailStudent)}
           onClose={() => setDetailStudentId(null)}
           onResetPassword={() => setResetTarget({ classId: detailStudent.classId, studentId: detailStudent.id, studentName: detailStudent.name })}
-          onUpdate={(patch) => updateStudentDraft(detailStudent.id, patch)}
           student={detailStudent}
         />
       ) : null}
@@ -539,22 +523,4 @@ function statusSx(status: ClassroomStudent["status"]) {
   if (status === "ahead") return toneSx("success");
   if (status === "support") return toneSx("warning");
   return toneSx("primary");
-}
-
-function createStudentProfileDraft(student: ClassroomStudent) {
-  const baseUsername = removeVietnameseMarks(student.name).toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "");
-  return {
-    name: student.name,
-    username: student.username ?? (baseUsername || student.id),
-    password: "",
-    note: student.mentorNote,
-  };
-}
-
-function removeVietnameseMarks(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D");
 }

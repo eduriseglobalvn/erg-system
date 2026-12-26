@@ -19,14 +19,6 @@ export type Classification = GradeBand;
 export type ClassificationSort = "asc" | "desc" | null;
 export type StudentState = "active" | "disabled";
 
-export type StudentScoreDraft = {
-  name: string;
-  username: string;
-  password: string;
-  state: StudentState;
-  note: string;
-};
-
 export const baseScoreColumns: ScoreColumn[] = [
   { id: "topic-tech", label: "Căn bản CN", maxScore: 1000, kind: "topic" },
   { id: "topic-citizen", label: "Công dân số", maxScore: 1000, kind: "topic" },
@@ -126,12 +118,3 @@ export function getScoreBg(score: number | undefined, maxScore: number) {
   return "white";
 }
 
-export function createScoreStudentDraft(student: ClassroomStudent, state: StudentState): StudentScoreDraft {
-  return {
-    name: student.name,
-    username: student.name.toLowerCase().replace(/[^a-z0-9]+/g, "."),
-    password: `${student.avatarSeed.toLowerCase()}@2026`,
-    state,
-    note: student.mentorNote,
-  };
-}

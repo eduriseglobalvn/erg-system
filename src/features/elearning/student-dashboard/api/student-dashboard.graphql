@@ -68,6 +68,7 @@ query ElearningStudentDashboard($input: StudentDashboardInput) {
         xpReward
         closed
         handedIn
+        retakeGranted
       }
       nextActions {
         id

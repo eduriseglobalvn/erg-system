@@ -81,11 +81,13 @@ export function withSubmittedAnswerKey(quizPackage: QuizPackage, submission: Lat
 
 /**
  * The attempt the server already graded, rebuilt for the result/review screens. Per-question results are the
- * server's (nothing is re-graded, with or without an answer key); an answer the student never gave stays empty.
+ * server's; an answer the student never gave stays empty. An old hand-in has no per-question rows: with the key in the
+ * package its answers are graded here, but only when that gives the server's score; otherwise they stay unknown.
  */
 export function buildAttemptFromLatestSubmitted(quizPackage: QuizPackage, submission: LatestSubmittedAttempt): Attempt {
   const questions = getAllQuestions(quizPackage.quiz);
-  const answers = Object.fromEntries(
+  const regraded = hasServerResults(quizPackage, submission) ? null : regradeLikeServer(quizPackage, submission);
+  const answers = regraded ?? Object.fromEntries(
     questions.map((question) => {
       const result = submission.results[question.id];
       return [
@@ -124,7 +126,16 @@ export function buildAttemptFromLatestSubmitted(quizPackage: QuizPackage, submis
     percent: totalScore == null ? null : submission.percent ?? (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0),
     passed: Boolean(submission.passed),
     resultsAvailableAt: submission.resultsAvailableAt ?? null,
+    ...(regraded || hasServerResults(quizPackage, submission) ? {} : { resultsUnknown: true }),
   };
+}
+
+function regradeLikeServer(quizPackage: QuizPackage, submission: LatestSubmittedAttempt): Attempt["answers"] | null {
+  const questions = getAllQuestions(quizPackage.quiz);
+  if (typeof submission.percent !== "number" || !canGradeLocally(questions)) return null;
+  const inputs = Object.fromEntries(questions.map((question) => [question.id, normalizeAnswerForSubmission(question, submission.answers[question.id])]));
+  const local = gradeFinalAttemptLocally(quizPackage, submission.attemptId, inputs);
+  return Math.abs((local.percent ?? 0) - submission.percent) <= 1 ? local.answers : null;
 }
 
 export function normalizeSubmitResponse(response: BackendSubmitAttemptResponse, input: SubmitAttemptInput): Attempt {

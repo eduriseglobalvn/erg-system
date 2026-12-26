@@ -8,15 +8,8 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
 import type { ClassroomStudent, StudentStatus } from "@/domain/school/classroom-types";
-
-export type StudentProfileDetailDraft = {
-  name: string;
-  username: string;
-  password: string;
-  note: string;
-};
 
 export type StudentProfileStatusOption<TValue extends string = string> = {
   label: string;
@@ -26,12 +19,11 @@ export type StudentProfileStatusOption<TValue extends string = string> = {
 type StudentProfileDetailDrawerProps<TValue extends string = StudentStatus> = {
   /** Login controls under «Tài khoản học sinh» (e.g. «Mở khóa đăng nhập»); shown only when the student has a login. */
   accountActions?: ReactNode;
-  draft: StudentProfileDetailDraft;
   onClose: () => void;
   /** Shown as «Cấp lại mật khẩu» in the footer when given. */
   onResetPassword?: () => void;
+  /** Takes effect at once (a login lock); the profile itself has no save on the server, so nothing else is editable. */
   onStatusChange?: (value: TValue) => void;
-  onUpdate: (patch: Partial<StudentProfileDetailDraft>) => void;
   statusLabel?: string;
   statusOptions?: Array<StudentProfileStatusOption<TValue>>;
   statusValue?: TValue;
@@ -42,11 +34,9 @@ const twoColumnGrid = { display: "grid", gap: 1.5, gridTemplateColumns: { sm: "r
 
 export function StudentProfileDetailDrawer<TValue extends string = StudentStatus>({
   accountActions,
-  draft,
   onClose,
   onResetPassword,
   onStatusChange,
-  onUpdate,
   statusLabel = "Trạng thái học tập",
   statusOptions,
   statusValue,
@@ -91,9 +81,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
         <Stack spacing={2}>
           <DetailSection title="Thông tin định danh">
             <Box sx={twoColumnGrid}>
-              <Field label="Họ tên">
-                <ErgTextField compact value={draft.name} onChange={(event) => onUpdate({ name: event.target.value })} />
-              </Field>
+              <ReadOnlyField label="Họ tên" value={student.name} />
               <ReadOnlyField label="Mã học sinh" value={profile.code} />
               <ReadOnlyField label="Ngày sinh" value={profile.birthDate} />
               <ReadOnlyField label="Giới tính" value={profile.gender} />
@@ -150,9 +138,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
                 </Field>
               ) : null}
               <ReadOnlyField label="Lịch sử chăm sóc" value={profile.careHistory} />
-              <Field label="Ghi chú giáo viên">
-                <ErgTextField compact multiline minRows={4} value={draft.note} onChange={(event) => onUpdate({ note: event.target.value })} />
-              </Field>
+              <ReadOnlyField label="Gợi ý cho giáo viên" value={student.mentorNote || "Chưa có dữ liệu"} />
             </Stack>
           </DetailSection>
         </Stack>
@@ -167,7 +153,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
           </ErgButton>
         ) : null}
         <ErgButton type="button" variant="contained" onClick={onClose} sx={{ height: 36, px: 1.5 }}>
-          Lưu thông tin
+          Đóng
         </ErgButton>
       </Stack>
     </Drawer>

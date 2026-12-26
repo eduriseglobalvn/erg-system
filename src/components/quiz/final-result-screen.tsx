@@ -86,7 +86,7 @@ function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQue
   // Likert is answered but not scored: it is neither Đúng, Sai nor Chưa làm.
   const surveyCount = rows.filter((row) => row.state === "survey").length;
   // Keyless (server-authoritative) package: the submit returns only score/percent/passed, so no per-question claims.
-  const gradable = canGradeLocally(questions);
+  const gradable = canGradeLocally(questions) && !attempt.resultsUnknown;
   const showReview = gradable && resultDisplay.showReviewButton;
   const letter = letterGradeFromPercent(percent);
   const answeredCount =results.filter((r) => !r.skipped).length;

@@ -22,13 +22,11 @@ import { describePaste, isBlockPaste, parseClipboardGrid, parseScoreInput, planS
 import {
   baseScoreColumns,
   classificationOptions,
-  createScoreStudentDraft,
   getMockAttempts,
   getStudentClassification,
   type Classification,
   type ClassificationSort,
   type ScoreColumn,
-  type StudentScoreDraft,
   type StudentState,
 } from "./score-sheet-model";
 
@@ -57,7 +55,6 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const [pendingClassification, setPendingClassification] = useState<PendingClassification>(null);
   const [classificationComment, setClassificationComment] = useState("");
   const [studentStates, setStudentStates] = useState<Record<string, StudentState>>({});
-  const [studentDrafts, setStudentDrafts] = useState<Record<string, StudentScoreDraft>>({});
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ScoreContextMenu>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -313,10 +310,6 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
 
   function openStudentDetail(student: ClassroomStudent) {
     setSelectedStudentId(student.id);
-    setStudentDrafts((current) => ({
-      ...current,
-      [student.id]: current[student.id] ?? createScoreStudentDraft(student, studentStateOf(studentStates, student)),
-    }));
   }
 
   function enableStudent(student: ClassroomStudent) {
@@ -385,9 +378,6 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     setSearchQuery,
     setSelectedStudentId,
     setSelectedSubject,
-    setStudentDrafts,
-    studentDrafts,
-    studentNameFor: (student: ClassroomStudent) => studentDrafts[student.id]?.name ?? student.name,
     studentStates,
     subjectOptions,
     tableScrollRef,

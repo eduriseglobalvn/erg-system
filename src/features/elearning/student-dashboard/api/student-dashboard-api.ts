@@ -50,7 +50,7 @@ export async function loadStudentDashboardData({
     ElearningStudentDashboardQueryVariables & Record<string, unknown>
   >({
     operationName: "ElearningStudentDashboard",
-    optionalFields: ["startAt"],
+    optionalFields: ["startAt", "retakeGranted"],
     portal: "elearning",
     query: ElearningStudentDashboardDocument,
     signal,
@@ -199,6 +199,7 @@ function mapAssignment(
     minutesBeforeDue: assignment.minutesBeforeDue ?? null,
     xpReward: assignment.xpReward,
     closed: assignment.closed,
+    ...(assignment.retakeGranted ? { retakeGranted: true } : {}),
     ...(assignment.dueAt ? { dueAt: assignment.dueAt } : {}),
     ...(assignment.assignedAt ? { assignedAt: assignment.assignedAt } : {}),
     ...(assignment.startAt ? { startAt: assignment.startAt } : {}),
@@ -230,15 +231,15 @@ function hasId<TValue extends { id?: string | null }>(value: TValue): value is T
 }
 
 function normalizeStatus(
-  assignment: Pick<NonNullable<ElearningStudentDashboardDTO["assignments"]>[number], "status" | "dueAt" | "handedIn">,
+  assignment: Pick<NonNullable<ElearningStudentDashboardDTO["assignments"]>[number], "status" | "dueAt" | "handedIn" | "retakeGranted" | "submittedAt">,
   nowValue?: string | null,
 ): StudentAssignmentStatus {
   // The server decides "handed in" from its own state policy; never classify attempt state strings here.
-  if (assignment.handedIn) return "submitted";
+  if (assignment.handedIn) return assignment.retakeGranted ? "not_started" : "submitted";
   const normalized = assignment.status?.toLowerCase() ?? "";
   const nowMs = nowValue ? Date.parse(nowValue) : Number.NaN;
   const dueMs = assignment.dueAt ? Date.parse(assignment.dueAt) : Number.NaN;
-  if (Number.isFinite(dueMs) && Number.isFinite(nowMs) && dueMs < nowMs) return "overdue";
+  if (Number.isFinite(dueMs) && Number.isFinite(nowMs) && dueMs < nowMs) return assignment.submittedAt ? "submitted" : "overdue"; // an unfinished redo is not missed work
   if (normalized === "in_progress" || normalized === "doing" || normalized === "started") return "in_progress";
   if (normalized === "overdue") return "overdue";
   return "not_started";

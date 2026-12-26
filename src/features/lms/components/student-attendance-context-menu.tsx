@@ -1,7 +1,4 @@
-import AddCommentIcon from "@mui/icons-material/AddComment";
 import DescriptionIcon from "@mui/icons-material/Description";
-import HowToRegIcon from "@mui/icons-material/HowToReg";
-import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Paper from "@mui/material/Paper";
@@ -11,28 +8,19 @@ import type { ClassroomStudent } from "@/domain/school/classroom-types";
 
 type StudentAttendanceContextMenuProps = {
   menu: { x: number; y: number; student: ClassroomStudent } | null;
-  onAddStudent: () => void;
-  onAddNote: (student: ClassroomStudent) => void;
-  onChangeStatus: (student: ClassroomStudent) => void;
   onClose: () => void;
-  onOpenNote: (student: ClassroomStudent) => void;
+  onOpenProfile: (student: ClassroomStudent) => void;
 };
 
 export function StudentAttendanceContextMenu({
   menu,
-  onAddStudent,
-  onAddNote,
-  onChangeStatus,
   onClose,
-  onOpenNote,
+  onOpenProfile,
 }: StudentAttendanceContextMenuProps) {
   if (!menu) return null;
 
   const actions = [
-    { label: "Thêm HS mới", icon: <PersonAddAlt1Icon fontSize="small" />, onClick: onAddStudent },
-    { label: "Thay đổi trạng thái HS", icon: <HowToRegIcon fontSize="small" />, onClick: () => onChangeStatus(menu.student) },
-    { label: "Note nhanh", icon: <AddCommentIcon fontSize="small" />, onClick: () => onAddNote(menu.student) },
-    { label: "Ghi chú với HS này", icon: <DescriptionIcon fontSize="small" />, onClick: () => onOpenNote(menu.student) },
+    { label: "Xem hồ sơ học sinh", icon: <DescriptionIcon fontSize="small" />, onClick: () => onOpenProfile(menu.student) },
   ];
 
   return (

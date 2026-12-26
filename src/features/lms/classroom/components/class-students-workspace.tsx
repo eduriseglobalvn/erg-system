@@ -48,7 +48,7 @@ import {
   StudentPasswordResetFlow,
   type StudentPasswordResetTarget,
 } from "@/features/lms/student-credentials/student-password-reset-flow";
-import { StudentProfileDetailDrawer, type StudentProfileDetailDraft } from "./student-profile-detail-drawer";
+import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
 import { assignmentCatalog, assignmentSubjects } from "./class-students-workspace.constants";
 import { enCopy, viCopy } from "./class-students-workspace.copy";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
@@ -91,8 +91,6 @@ export function ClassStudentsWorkspace({
   const [focusedStudentId, setFocusedStudentId] = useState<string | null>(null);
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
   const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
-  const [studentDrafts, setStudentDrafts] = useState<Record<string, StudentProfileDetailDraft>>({});
-  const [studentStatusDrafts, setStudentStatusDrafts] = useState<Record<string, "ahead" | "steady" | "support">>({});
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const auth = useAuthSession("lms");
@@ -224,24 +222,8 @@ export function ClassStudentsWorkspace({
     if (!student) return;
     setFocusedStudentId(studentId);
     setDetailStudentId(studentId);
-    setStudentDrafts((current) => ({
-      ...current,
-      [studentId]: current[studentId] ?? createStudentProfileDraft(student),
-    }));
-    setStudentStatusDrafts((current) => ({
-      ...current,
-      [studentId]: current[studentId] ?? student.status,
-    }));
   }
 
-  function updateStudentDraft(studentId: string, patch: Partial<StudentProfileDetailDraft>) {
-    const student = schoolStudents.find((item) => item.id === studentId);
-    if (!student) return;
-    setStudentDrafts((current) => ({
-      ...current,
-      [studentId]: { ...(current[studentId] ?? createStudentProfileDraft(student)), ...patch },
-    }));
-  }
 
   function toggleVisibleStudents() {
     if (allVisibleSelected) {
@@ -469,16 +451,7 @@ export function ClassStudentsWorkspace({
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lms" target={resetTarget} />
       {detailStudent ? (
         <StudentProfileDetailDrawer
-          draft={studentDrafts[detailStudent.id] ?? createStudentProfileDraft(detailStudent)}
           onClose={() => setDetailStudentId(null)}
-          onUpdate={(patch) => updateStudentDraft(detailStudent.id, patch)}
-          onStatusChange={(status) => setStudentStatusDrafts((current) => ({ ...current, [detailStudent.id]: status }))}
-          statusOptions={[
-            { label: copy.status.ahead, value: "ahead" },
-            { label: copy.status.steady, value: "steady" },
-            { label: copy.status.support, value: "support" },
-          ]}
-          statusValue={studentStatusDrafts[detailStudent.id] ?? detailStudent.status}
           student={detailStudent}
         />
       ) : null}
@@ -524,13 +497,4 @@ function mapClassWorkspaceToSnapshot(
 
 function formatClassWorkspaceDate(value: string) {
   return formatShortDateTimeVi(value) || "Mới cập nhật";
-}
-
-function createStudentProfileDraft(student: { id: string; mentorNote: string; name: string }) {
-  return {
-    name: student.name,
-    username: student.id,
-    password: "",
-    note: student.mentorNote,
-  };
 }

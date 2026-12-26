@@ -8,9 +8,7 @@ import type { CSSProperties } from "react";
 
 import { StudentProfileDetailDrawer } from "@/features/lms/classroom/components/student-profile-detail-drawer";
 import {
-  createScoreStudentDraft,
   getClassificationChipSx,
-  type StudentState,
 } from "./score-sheet-model";
 import type { PendingClassification, ScoreSheetController } from "./use-score-sheet-controller";
 
@@ -64,33 +62,17 @@ export function ScoreSheetOverlays({ controller }: { controller: ScoreSheetContr
 
       {selectedStudent && (
         <StudentProfileDetailDrawer
-          draft={controller.studentDrafts[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))}
           onClose={() => controller.setSelectedStudentId(null)}
-          onUpdate={(patch) => controller.setStudentDrafts((current) => ({
-            ...current,
-            [selectedStudent.id]: {
-              ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))),
-              ...patch,
-            },
-          }))}
           onStatusChange={(state) => {
-            // The drawer's save button only closes it, so the lock is applied right here.
             if (state === "disabled") controller.disableStudent(selectedStudent);
             else controller.enableStudent(selectedStudent);
-            controller.setStudentDrafts((current) => ({
-              ...current,
-              [selectedStudent.id]: {
-                ...(current[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))),
-                state: state as StudentState,
-              },
-            }));
           }}
           statusLabel="Trạng thái"
           statusOptions={[
             { label: "Đang học", value: "active" },
             { label: "Nghỉ học", value: "disabled" },
           ]}
-          statusValue={(controller.studentDrafts[selectedStudent.id] ?? createScoreStudentDraft(selectedStudent, controller.getStudentState(selectedStudent))).state}
+          statusValue={controller.getStudentState(selectedStudent)}
           student={selectedStudent}
         />
       )}

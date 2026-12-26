@@ -13,6 +13,7 @@ import { loadAttemptLog } from "@/features/lms/api/lms-class-score-board-api";
 import { liveProgressKeys, useGrantRetake, useLiveStudentActivity, type LiveActivityEntry } from "@/features/lms/api/lms-live-progress-api";
 import { assignmentKindOf } from "@/features/lms/components/assignment-kind";
 import { scoreLabel } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
+import { retakeRefusal } from "@/features/lms/components/live-progress/retake-refusal";
 import { reviewsOfAttempt, type AnswerReview } from "@/features/lms/components/live-progress/live-answer-review";
 import { fastAnswerNote, integrityNote, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
 import { AnswerReviewDetail, ReviewChip } from "@/features/lms/components/live-progress/review-chip";
@@ -125,7 +126,7 @@ export function StudentProgressDrawer({
 
   const grantRetake = () =>
     retake.mutate(row.id, {
-      onError: () => toast.error("Không cho làm lại được. Tải lại trang rồi thử lại."),
+      onError: (error) => toast.error(`Không cho làm lại được. ${retakeRefusal(error)}`),
       onSuccess: () => {
         setConfirmRetake(false);
         toast.success(`${row.name} được làm thêm 1 lần. Lần nộp mới sẽ tính điểm.`);

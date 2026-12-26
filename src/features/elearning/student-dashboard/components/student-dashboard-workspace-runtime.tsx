@@ -50,6 +50,7 @@ import {
 import { AnnouncementToast } from "@/features/elearning/student-dashboard/components/student-dashboard-view-primitives";
 import { AccountView } from "@/features/elearning/student-dashboard/components/student-account-view";
 import { AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
+import { isHandedIn } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { AssignmentsView, filterAssignments, owedCount, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import {
   StudentQuizAssignmentMissing,
@@ -153,7 +154,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const quizRuntimePortal = account?.viewerKind === "teacher" ? "lms" : "elearning";
   const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted");
   const overdueAssignments = assignments.filter((assignment) => assignment.status === "overdue");
-  const completedAssignments = assignments.filter((assignment) => assignment.status === "submitted");
+  const completedAssignments = assignments.filter(isHandedIn);
   const priorityAssignment = pickPriorityAssignment(openAssignments) ?? assignments[0];
   const pinnedAnnouncement = teacherAnnouncements.find((announcement) => announcement.isPinned) ?? teacherAnnouncements[0];
   const latestAnnouncement = teacherAnnouncements[0];

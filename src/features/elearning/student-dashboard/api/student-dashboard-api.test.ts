@@ -275,6 +275,19 @@ describe("student dashboard API", () => {
     expect(dashboard.assignments[0]?.lastActivityLabel).toBe("Chưa có hoạt động");
   });
 
+  test("a granted retake can be started, and a redo left open past its deadline stays handed in (#528, #537)", async () => {
+    hasApiBaseMock.mockReturnValue(true);
+    graphQlRequestMock.mockResolvedValue(dashboardResponse({
+      assignments: [
+        { id: "granted", title: "A", status: "submitted", handedIn: true, retakeGranted: true, dueAt: "2099-01-01T00:00:00Z", submittedAt: "2026-07-20T03:00:00Z" },
+        { id: "redo", title: "B", status: "in_progress", handedIn: false, dueAt: "2026-07-27T00:00:00Z", submittedAt: "2026-07-20T03:00:00Z" },
+        { id: "missed", title: "C", status: "in_progress", handedIn: false, dueAt: "2026-07-27T00:00:00Z", submittedAt: null },
+      ],
+    }));
+    const { assignments } = await loadStudentDashboardData();
+    expect(assignments.map((a) => [a.id, a.status, a.retakeGranted ?? false])).toEqual([["granted", "not_started", true], ["redo", "submitted", false], ["missed", "overdue", false]]);
+  });
+
   test("files an assignment under Đã nộp only from the server handedIn flag, never from the status string", async () => {
     hasApiBaseMock.mockReturnValue(true);
     graphQlRequestMock.mockResolvedValueOnce(dashboardResponse({
