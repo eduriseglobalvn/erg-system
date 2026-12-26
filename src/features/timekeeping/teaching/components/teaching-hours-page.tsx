@@ -14,7 +14,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { useTimekeepingSchools } from "../../api/timekeeping-admin-query";
 import { monthLabel } from "../../components/my-timesheet/timesheet-summary";
 import { timekeepingTeachingApi } from "../../api/timekeeping-teaching-api";
-import { useTeachingMonthSheet, useTeachingPeriods } from "../api/teaching-hours-query";
+import { useTeachingMonthSheet, useTeachingPeriods, useTeachingTeachers } from "../api/teaching-hours-query";
 import { exportTeachingExcel } from "../domain/teaching-excel";
 import { monthRange, teachingTabPatch, yearMonths, yearRange } from "../domain/teaching-model";
 import { MonthCloseButton, MonthStatusStrip } from "./month-close-card";
@@ -49,10 +49,9 @@ export function TeachingHoursPage() {
   const range = search.month ? monthRange(search.month) : yearRange(search.year);
   const periods = useTeachingPeriods({ role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, q: debouncedQ || undefined, page }, isTotal);
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
-  // Teacher options come from the latest month sheet of the year (no separate teacher list endpoint).
-  const roster = useTeachingMonthSheet(months.at(-1) ?? "", search.role, isTotal && months.length > 0);
-  const teachers = [...new Map((roster.data?.rows ?? []).filter((r) => r.teacherId).map((r) => [r.teacherId as string, r.teacherName ?? ""])).entries()].map(([value, label]) => ({ label, value }));
-  if (search.teacherId && !teachers.some((x) => x.value === search.teacherId)) teachers.push({ label: "Giáo viên đã chọn", value: search.teacherId });
+  const roster = useTeachingTeachers(isTotal);
+  const teachers = (roster.data ?? []).map((u) => ({ label: u.fullName.trim() || u.email, value: u.id })).sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  if (search.teacherId && !teachers.some((x) => x.value === search.teacherId)) teachers.push({ label: roster.isLoading ? "Đang tải…" : "Giáo viên đã chọn", value: search.teacherId });
   const active = isTotal ? periods : month;
   const years = [Number(today.slice(0, 4)) - 1, Number(today.slice(0, 4))].filter((y) => y >= 2025);
 
