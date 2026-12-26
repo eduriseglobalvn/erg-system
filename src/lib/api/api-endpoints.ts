@@ -191,7 +191,6 @@ export const API_ENDPOINTS = {
     attemptSubmit: (attemptId: string) => `${lmsRoot}/attempts/${encodeApiPathSegment(attemptId)}/submit` as ContractPath,
     attemptDraft: (attemptId: string) => `${lmsRoot}/attempts/${encodeApiPathSegment(attemptId)}/draft` as ContractPath,
     attemptSync: (attemptId: string) => `${lmsRoot}/attempts/${encodeApiPathSegment(attemptId)}/sync` as ContractPath,
-    quiz: (quizId: string) => `${lmsRoot}/quizzes/${encodeApiPathSegment(quizId)}` as ContractPath,
     // assignmentId pins the quiz version of that assignment (without it the latest version is served).
     quizPackage: (quizId: string, assignmentId?: string) => {
       const packagePath = `${lmsRoot}/quizzes/${encodeApiPathSegment(quizId)}/package` as ContractPath;
@@ -292,8 +291,6 @@ export const API_ENDPOINTS = {
       return `${lcmsRoot}/quiz-packages/updates?${params.toString()}` as ContractPath;
     },
     quizPackageRevoke: (packageId: string) => `${lcmsRoot}/quiz-packages/${encodeApiPathSegment(packageId)}/revoke` as ContractPath,
-    questions: "/api/v1/lcms/questions" satisfies ContractPath,
-    question: (questionId: string) => `${lcmsRoot}/questions/${encodeApiPathSegment(questionId)}` as ContractPath,
     schools: "/api/v1/lcms/schools" satisfies ContractPath,
     school: (schoolId: string) => `${lcmsRoot}/schools/${encodeApiPathSegment(schoolId)}` as ContractPath,
     schoolStudentsImport: (schoolId: string) => `${lcmsRoot}/schools/${encodeApiPathSegment(schoolId)}/students/import` as ContractPath,
