@@ -1,14 +1,12 @@
 import { CHAT_ENTRY_LABEL } from "@/features/elearning/chat/chat-flags";
 import { type ElementType } from "react";
-import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
+import AddTaskRoundedIcon from "@mui/icons-material/AddTaskRounded";
+import AppsRoundedIcon from "@mui/icons-material/AppsRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
-import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
-import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
 import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
@@ -17,6 +15,7 @@ import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import InboxRoundedIcon from "@mui/icons-material/InboxRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
+import LibraryBooksRoundedIcon from "@mui/icons-material/LibraryBooksRounded";
 import SportsEsportsRoundedIcon from "@mui/icons-material/SportsEsportsRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
@@ -27,11 +26,11 @@ import FileText from "@mui/icons-material/Description";
 import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
 import type { ErgMobileDockItem } from "@/components/portal/erg-mobile-dock";
 import type { ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-parts";
-import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_COMING_SOON_BADGE, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "messages" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
-export type LmsMobileSection = "home" | "calendar" | "learning" | "inbox" | "timekeeping" | "account";
+export type LmsMobileSection = "home" | "calendar" | "learning" | "inbox" | "timekeeping" | "all";
 
 
 type NavItem = {
@@ -42,96 +41,61 @@ type NavItem = {
 };
 
 export const lmsNavItems: NavItem[] = [
-  { id: "home", label: "Trang chủ", path: teacherPath("/home"), icon: DashboardRoundedIcon },
-  { id: "homework", label: "Hoạt động học tập", path: teacherPath("/homework"), icon: AssignmentRoundedIcon },
+  { id: "home", label: "Hôm nay", path: teacherPath("/home"), icon: TodayRoundedIcon },
+  { id: "homework", label: "Bài tập", path: teacherPath("/homework"), icon: AssignmentRoundedIcon },
   { id: "score", label: "Bảng điểm", path: teacherPath("/score"), icon: BarChartRoundedIcon },
-  { id: "attendance", label: "Điểm danh & KCT", path: teacherPath("/attendance"), icon: EventAvailableRoundedIcon },
+  { id: "attendance", label: "Điểm danh", path: teacherPath("/attendance"), icon: EventAvailableRoundedIcon },
   { id: "schedule", label: "Lịch dạy", path: teacherPath("/calendar"), icon: CalendarMonthRoundedIcon },
   { id: "classLog", label: "Sổ đầu bài", path: teacherPath("/class-log"), icon: MenuBookRoundedIcon },
   { id: "discussion", label: "Thảo luận", path: teacherPath("/discussion"), icon: ForumRoundedIcon },
   { id: "messages", label: CHAT_ENTRY_LABEL, path: teacherPath("/messages"), icon: ChatRoundedIcon },
   { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), icon: FolderRoundedIcon },
-  { id: "reports", label: "Báo cáo", path: teacherPath("/reports"), icon: FileText },
+  { id: "reports", label: "Báo cáo lớp", path: teacherPath("/reports"), icon: FileText },
   { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard"), icon: LeaderboardRoundedIcon },
   { id: "timekeeping", label: "Chấm công", path: teacherPath("/timekeeping"), icon: FingerprintRoundedIcon },
   { id: "help", label: "Hướng dẫn", path: teacherPath("/help"), icon: HelpOutlineRoundedIcon },
 ];
 
+const resourcesEntry = RESOURCES_ENABLED ? [{ id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources") }] : [];
+
+/** One flat list: daily screens on top, then three branches. "Hướng dẫn" sits in the account menu under the sidebar. */
 export const LMS_MENU_GROUPS: MenuGroup[] = [
   {
     label: "",
     items: [
-      {
-        id: "lms-home",
-        label: "Trang chủ",
-        icon: <DashboardRoundedIcon sx={{ fontSize: 24 }} />,
-        path: teacherPath("/home"),
-      },
-    ],
-  },
-  {
-    label: "Giảng dạy",
-    items: [
+      { id: "lms-home", label: "Hôm nay", icon: <TodayRoundedIcon />, path: teacherPath("/home") },
       { id: "schedule", label: "Lịch dạy", icon: <CalendarMonthRoundedIcon />, path: teacherPath("/calendar") },
-      { id: "attendance", label: "Điểm danh & KCT", icon: <EventAvailableRoundedIcon />, path: teacherPath("/attendance") },
+      { id: "attendance", label: "Điểm danh", icon: <EventAvailableRoundedIcon />, path: teacherPath("/attendance") },
       { id: "class-log", label: "Sổ đầu bài", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
-    ],
-  },
-  {
-    label: "Học tập",
-    items: [
+      // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
+      { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
       {
         id: "learning-activities",
-        label: "Hoạt động học tập",
+        label: "Bài tập",
         icon: <AssignmentRoundedIcon />,
         // The progress of one activity opens from its row in the list, so it has no entry of its own.
         children: [
-          { id: "homework-list", label: "Danh sách hoạt động", path: teacherPath("/homework") },
-          { id: "assign-homework", label: "Giao bài tập", path: teacherPath("/homework/assign") },
+          { id: "assign-homework", label: "Giao bài", path: teacherPath("/homework/assign") },
+          { id: "homework-list", label: "Bài đã giao", path: teacherPath("/homework") },
           { id: "exercise-bank", label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
+          { id: "games", label: "Trò chơi", path: teacherPath("/games") },
+          ...resourcesEntry,
         ],
       },
       {
         id: "classes",
-        label: "Lớp & nhóm",
+        label: "Lớp học",
         icon: <GroupsRoundedIcon />,
         children: [
-          { id: "class-management", label: "Lớp học", path: teacherPath("/homework/class") },
+          { id: "class-management", label: "Học sinh", path: teacherPath("/homework/class") },
           { id: "student-groups", label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
+          { id: "score", label: "Bảng điểm", path: teacherPath("/score") },
+          { id: "reports", label: "Báo cáo lớp", path: teacherPath("/reports") },
+          { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard") },
+          { id: "discussion", label: "Thảo luận", path: teacherPath("/discussion") },
+          { id: "messages", label: CHAT_ENTRY_LABEL, path: teacherPath("/messages") },
         ],
       },
-      { id: "games", label: "Trò chơi", icon: <SportsEsportsRoundedIcon />, path: teacherPath("/games") },
-      { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, icon: <FolderRoundedIcon />, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { badge: RESOURCES_COMING_SOON_BADGE }) },
-    ],
-  },
-  {
-    label: "Kết quả",
-    items: [
-      { id: "score", label: "Bảng điểm", icon: <BarChartRoundedIcon />, path: teacherPath("/score") },
-      { id: "reports", label: "Báo cáo lớp học", icon: <FileText />, path: teacherPath("/reports") },
-      {
-        id: "competition",
-        label: "Thi đua",
-        icon: <LeaderboardRoundedIcon />,
-        children: [
-          { id: "leaderboard", label: "Bảng xếp hạng", path: teacherPath("/leaderboard") },
-          { id: "xp-detail", label: "Chi tiết XP", path: teacherPath("/xp-detail") },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Trao đổi",
-    items: [
-      // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
-      { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
-      { id: "messages", label: CHAT_ENTRY_LABEL, icon: <ChatRoundedIcon />, path: teacherPath("/messages") },
-      { id: "discussion", label: "Thảo luận", icon: <ForumRoundedIcon />, path: teacherPath("/discussion") },
-    ],
-  },
-  {
-    label: "Cá nhân",
-    items: [
       {
         id: "timekeeping",
         label: "Chấm công",
@@ -142,7 +106,6 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
           { id: "timekeeping-requests", label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
         ],
       },
-      { id: "help", label: "Hướng dẫn", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") },
     ],
   },
 ];
@@ -153,34 +116,34 @@ const lmsMobileDockItems: Array<ErgMobileDockItem<LmsMobileSection>> = [
   { id: "learning", label: "Học tập", path: teacherPath("/learning"), icon: SchoolRoundedIcon },
   { id: "inbox", label: "Hộp thư", path: teacherPath("/notifications"), icon: InboxRoundedIcon },
   { id: "timekeeping", label: "Chấm công", path: teacherPath("/timekeeping"), icon: FingerprintRoundedIcon },
-  // Opens the account sheet in LmsMobileShell; never permission-gated here, the sheet carries other screens too.
-  { id: "account", label: "Tài khoản", path: teacherPath("/account"), icon: AccountCircleRoundedIcon, opensSheet: true },
+  // Opens the function sheet in LmsMobileShell; never permission-gated here, the sheet filters its own entries.
+  { id: "all", label: "Tất cả", path: teacherPath("/account"), icon: AppsRoundedIcon, opensSheet: true },
 ];
 
 export function visibleLmsDockItems(canAccess: (path: string) => boolean): Array<ErgMobileDockItem<LmsMobileSection>> {
   return lmsMobileDockItems.filter((item) => item.opensSheet || canAccess(item.path));
 }
 
-export type LmsMobileMoreItem = ErgSheetTileItem & { group: "Giảng dạy" | "Chấm công" | "Trợ giúp" };
+export type LmsMobileMoreItem = ErgSheetTileItem & { group: "Hằng ngày" | "Bài tập" | "Lớp học" };
 
-/** Account-sheet tiles (design N2), grouped; keeps screens off the dock reachable on mobile. */
+/** "Tất cả" tiles: every screen the dock does not already open. */
 export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
-  { group: "Giảng dạy", icon: <AssignmentRoundedIcon />, label: "Danh sách hoạt động", path: teacherPath("/homework") },
-  { group: "Giảng dạy", icon: <CalendarMonthRoundedIcon />, label: "Lịch dạy", path: teacherPath("/calendar") },
-  { group: "Giảng dạy", icon: <EventAvailableRoundedIcon />, label: "Điểm danh", path: teacherPath("/attendance") },
-  { group: "Giảng dạy", icon: <MenuBookRoundedIcon />, label: "Sổ đầu bài", path: teacherPath("/class-log") },
-  { group: "Giảng dạy", icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
-  { group: "Giảng dạy", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
-  { group: "Giảng dạy", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
-  { group: "Giảng dạy", icon: <ChatRoundedIcon />, label: CHAT_ENTRY_LABEL, path: teacherPath("/messages") },
-  { group: "Giảng dạy", icon: <CampaignRoundedIcon />, label: "Gửi thông báo", path: teacherPath("/notifications/compose") },
-  { group: "Giảng dạy", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
-  { group: "Giảng dạy", icon: <BoltRoundedIcon />, label: "Chi tiết XP", path: teacherPath("/xp-detail") },
-  { group: "Giảng dạy", icon: <SportsEsportsRoundedIcon />, label: "Trò chơi", path: teacherPath("/games") },
-  { group: "Giảng dạy", icon: <FolderRoundedIcon />, label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { tag: RESOURCES_COMING_SOON_BADGE }) },
-  { group: "Chấm công", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests"), tone: "success" },
-  { group: "Chấm công", icon: <CalendarViewMonthRoundedIcon />, label: "Công của tôi", path: teacherPath("/timekeeping/timesheet"), tone: "success" },
-  { group: "Trợ giúp", icon: <HelpOutlineRoundedIcon />, label: "Hướng dẫn", path: teacherPath("/help") },
+  { group: "Hằng ngày", icon: <EventAvailableRoundedIcon />, label: "Điểm danh", path: teacherPath("/attendance") },
+  { group: "Hằng ngày", icon: <MenuBookRoundedIcon />, label: "Sổ đầu bài", path: teacherPath("/class-log") },
+  { group: "Hằng ngày", icon: <CalendarViewMonthRoundedIcon />, label: "Công của tôi", path: teacherPath("/timekeeping/timesheet") },
+  { group: "Hằng ngày", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
+  { group: "Bài tập", icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign") },
+  { group: "Bài tập", icon: <AssignmentRoundedIcon />, label: "Bài đã giao", path: teacherPath("/homework") },
+  { group: "Bài tập", icon: <LibraryBooksRoundedIcon />, label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
+  { group: "Bài tập", icon: <SportsEsportsRoundedIcon />, label: "Trò chơi", path: teacherPath("/games") },
+  ...resourcesEntry.map(({ label, path }) => ({ group: "Bài tập" as const, icon: <FolderRoundedIcon />, label, path })),
+  { group: "Lớp học", icon: <SchoolRoundedIcon />, label: "Học sinh", path: teacherPath("/homework/class") },
+  { group: "Lớp học", icon: <GroupsRoundedIcon />, label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
+  { group: "Lớp học", icon: <FactCheckRoundedIcon />, label: "Bảng điểm", path: teacherPath("/score") },
+  { group: "Lớp học", icon: <BarChartRoundedIcon />, label: "Báo cáo lớp", path: teacherPath("/reports") },
+  { group: "Lớp học", icon: <LeaderboardRoundedIcon />, label: "Thi đua", path: teacherPath("/leaderboard") },
+  { group: "Lớp học", icon: <ForumRoundedIcon />, label: "Thảo luận", path: teacherPath("/discussion") },
+  { group: "Lớp học", icon: <ChatRoundedIcon />, label: CHAT_ENTRY_LABEL, path: teacherPath("/messages") },
 ];
 
 function matchesWorkspacePath(pathname: string, canonicalPath: string) {
@@ -193,14 +156,15 @@ export function resolveSection(pathname: string): LmsSection {
   return lmsNavItems.find((item) => matchesWorkspacePath(pathname, item.path))?.id ?? "homework";
 }
 
+/** Dock tab to light: every screen lights the tab it belongs to, the ones only the sheet opens light "Tất cả". */
 export function resolveLmsMobileSection(pathname: string): LmsMobileSection | null {
   if (["/", "/home", "/dashboard", teacherPath("/"), teacherPath("/home"), teacherPath("/dashboard")].includes(pathname)) return "home";
   const sections: Array<[LmsMobileSection, string[]]> = [
-    ["calendar", ["/calendar"]],
-    ["learning", ["/learning", "/homework", "/reports"]],
-    ["inbox", ["/notifications"]],
+    ["calendar", ["/calendar", "/attendance", "/class-log"]],
+    ["learning", ["/learning", "/homework", "/games", "/score", "/reports", "/leaderboard", "/xp-detail", "/resources"]],
+    ["inbox", ["/notifications", "/messages", "/discussion"]],
     ["timekeeping", ["/timekeeping"]],
-    ["account", ["/account"]],
+    ["all", ["/account", "/profile", "/help"]],
   ];
   return sections.find(([, paths]) => paths.some((path) => matchesWorkspacePath(pathname, teacherPath(path))))?.[0] ?? null;
 }
@@ -212,21 +176,22 @@ const MOBILE_TITLES: Array<[string, string]> = [
   ["/messages", CHAT_ENTRY_LABEL],
   ["/homework/progress", "Tiến độ học tập"],
   ["/homework/student-groups", "Nhóm học sinh"],
-  ["/homework/class", "Lớp học"],
+  ["/homework/class", "Học sinh"],
   ["/attendance", "Điểm danh"],
   ["/timekeeping/timesheet", "Công của tôi"],
-  ["/reports", "Báo cáo lớp học"],
+  ["/reports", "Báo cáo lớp"],
   ["/notifications/compose", "Gửi thông báo"],
-  ["/notifications", "Thông báo"],
+  ["/notifications", "Hộp thư"],
   ["/account", "Tài khoản"],
+  ["/profile", "Hồ sơ"],
   ["/help", "Hướng dẫn"],
   // Last: it prefixes the /homework/* screens above.
-  ["/homework", "Danh sách hoạt động"],
+  ["/homework", "Bài đã giao"],
 ];
 
-/** Top-bar title on mobile: specific screen name first, then the dock label, then the desktop section label. */
+/** Top-bar title on mobile: specific screen name first, then the dock label on the tab's own page, then the menu label. */
 export function resolveMobileTitle(pathname: string, section: LmsMobileSection | null, sectionLabel: string) {
   const specific = MOBILE_TITLES.find(([path]) => matchesWorkspacePath(pathname, teacherPath(path)));
   if (specific) return specific[1];
-  return lmsMobileDockItems.find((item) => item.id === section)?.label ?? sectionLabel;
+  return lmsMobileDockItems.find((item) => item.id === section && item.path === pathname)?.label ?? sectionLabel;
 }

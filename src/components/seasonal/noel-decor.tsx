@@ -42,7 +42,7 @@ function NoelSnowCap() {
 }
 
 /** Burgundy ring with a cap of snow around an avatar on staff pages in the Christmas weeks; renders the avatar untouched everywhere else. */
-export function NoelAvatarFrame({ children, size }: { children: ReactNode; size: number }) {
+export function NoelAvatarFrame({ children, size, snow = true }: { children: ReactNode; size: number; /** Off on a white bar, where the white cap reads as a cropped ring. */ snow?: boolean }) {
   const pathname = useLocation()?.pathname ?? "";
   if (!useNoelStaff(pathname)) return <>{children}</>;
   const ring = size * 0.15;
@@ -51,7 +51,7 @@ export function NoelAvatarFrame({ children, size }: { children: ReactNode; size:
       <Box aria-hidden sx={{ bgcolor: noel.ring, borderRadius: "50%", inset: -ring, pointerEvents: "none", position: "absolute" }} />
       <Box aria-hidden sx={{ bgcolor: noel.white, borderRadius: "50%", inset: -size * 0.05, pointerEvents: "none", position: "absolute" }} />
       <Box sx={{ display: "inline-flex", position: "relative", zIndex: 1 }}>{children}</Box>
-      <NoelSnowCap />
+      {snow ? <NoelSnowCap /> : null}
     </Box>
   );
 }

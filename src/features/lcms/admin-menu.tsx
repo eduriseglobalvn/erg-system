@@ -1,17 +1,30 @@
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
-import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
+import ApartmentRoundedIcon from "@mui/icons-material/ApartmentRounded";
 import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
+import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
+import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
+import CoPresentRoundedIcon from "@mui/icons-material/CoPresentRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
+import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
 import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
-import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
-import HowToRegRoundedIcon from "@mui/icons-material/HowToRegRounded";
+import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
+import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
+import InboxRoundedIcon from "@mui/icons-material/InboxRounded";
+import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
-import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
+import LockRoundedIcon from "@mui/icons-material/LockRounded";
+import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
+import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
+import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
-import SupportAgentRoundedIcon from "@mui/icons-material/SupportAgentRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
+import SupportAgentRoundedIcon from "@mui/icons-material/SupportAgentRounded";
+import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 
 const defaultDescription =
   "Không gian Admin được tổ chức theo các nhóm vận hành, nội dung và phân quyền.";
@@ -19,20 +32,6 @@ const defaultDescription =
 function item(input: MenuItem): MenuItem {
   return input;
 }
-
-const schoolManagementMenuItem = item({
-  id: "school-management",
-  label: "Quản lý trường học",
-  icon: <SchoolRoundedIcon sx={{ fontSize: 24 }} />,
-  description: "Quản lý trường liên kết, khối lớp, môn học, học sinh, đánh giá và dữ liệu nhập hàng loạt.",
-  children: [
-    { label: "Danh sách trường", path: "/schools/list" },
-    { label: "Giáo viên phụ trách", path: "/schools/class-teachers" },
-    { label: "Người học theo khối/lớp", path: "/schools/students" },
-    { label: "Giám sát đào tạo", path: "/schools/reports" },
-    { label: "Bảng điểm lớp", path: "/schools/scores" },
-  ],
-});
 
 export function flattenMenuItems(groups: MenuGroup[]) {
   const output: MenuItem[] = [];
@@ -49,7 +48,7 @@ export function flattenMenuItems(groups: MenuGroup[]) {
   return output;
 }
 
-/** Compatibility menu definition. Admin presentation is composed in admin-content-menu.ts. */
+/** Paths are workspace-relative; admin-content-menu.ts adds the content screens to "Học tập" and the /admin prefix. */
 export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
   {
     label: "",
@@ -57,112 +56,66 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       item({
         id: "admin-overview",
         label: "Trang chủ",
-        icon: <DashboardRoundedIcon sx={{ fontSize: 24 }} />,
+        icon: <DashboardRoundedIcon />,
         path: "/",
         description: "Theo dõi nhanh dữ liệu hệ thống, lớp học, học viên và các việc quản trị cần xử lý.",
         section: "Tổng quan",
         variant: "admin-overview",
       }),
-      item({
-        label: "Lịch giảng dạy",
-        icon: <EventAvailableRoundedIcon sx={{ fontSize: 24 }} />,
-        path: "/calendar",
-      }),
+      item({ label: "Lịch giảng dạy", icon: <EventAvailableRoundedIcon />, path: "/calendar" }),
       item({
         id: "admin-notifications",
         // Same name as the page title, the phone dock and the teacher menu.
         label: "Hộp thư",
-        icon: <NotificationsRoundedIcon />,
+        icon: <InboxRoundedIcon />,
         path: "/notifications",
         description: "Hộp thư thông báo; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
       }),
-    ],
-  },
-  {
-    label: "",
-    items: [schoolManagementMenuItem],
-  },
-  {
-    label: "Giảng dạy",
-    items: [
       item({
-        label: "Bài tập & tài liệu",
-        icon: <FolderRoundedIcon sx={{ fontSize: 24 }} />,
+        id: "school-management",
+        label: "Trường & lớp",
+        icon: <SchoolRoundedIcon />,
+        description: "Quản lý trường liên kết, khối lớp, môn học, học sinh, đánh giá và dữ liệu nhập hàng loạt.",
         children: [
-          {
-            id: "quiz-bank",
-            label: "Ngân hàng bài tập",
-            path: "/quiz-bank",
-            description: "Quản lý quiz Train/Test đã đóng gói để giáo viên giao lại trong LMS.",
-            variant: "quiz-bank",
-          },
+          { label: "Danh sách trường", icon: <ApartmentRoundedIcon />, path: "/schools/list" },
+          { label: "Người học", icon: <GroupsRoundedIcon />, path: "/schools/students" },
+          { label: "Giáo viên phụ trách", icon: <CoPresentRoundedIcon />, path: "/schools/class-teachers" },
+          { label: "Giám sát đào tạo", icon: <InsightsRoundedIcon />, path: "/schools/reports" },
+          { label: "Bảng điểm lớp", icon: <FactCheckRoundedIcon />, path: "/schools/scores" },
         ],
       }),
       item({
-        id: "course-modules",
-        label: "Ngân hàng câu hỏi",
-        icon: <ArticleRoundedIcon sx={{ fontSize: 24 }} />,
-        path: "/quiz-editor",
-        description: "Soạn, nhập và quản lý câu hỏi theo chủ đề; bốc ngẫu nhiên và tạo gói bài tập.",
-        variant: "quiz-editor",
-      }),
-      item({
-        id: "admin-learning-resources",
-        label: "Tài nguyên",
-        icon: <FolderRoundedIcon sx={{ fontSize: 24 }} />,
-        path: "/resources",
-        description: "Tra cứu, mở và quản lý tài nguyên học tập dùng chung cho các lớp học.",
-        variant: "admin-internal-docs",
-      }),
-      item({
-        id: "admin-lesson-reports",
-        label: "Sổ đầu bài",
-        icon: <ArticleRoundedIcon />,
-        path: "/training/lesson-reports",
-        description: "Theo dõi giáo viên đã và chưa ghi sổ đầu bài theo tuần.",
-        section: "Giảng dạy",
-      }),
-      item({
-        id: "admin-discussion",
-        label: "Thảo luận",
-        icon: <ForumRoundedIcon />,
-        path: "/discussion",
-        description: "Xem bài viết và bình luận của học viên theo lớp; ẩn hoặc xoá nội dung không phù hợp.",
-      }),
-      item({
-        id: "admin-leaderboard",
-        label: "Thi đua",
-        icon: <LeaderboardRoundedIcon />,
-        path: "/leaderboard",
-        description: "Xem bảng xếp hạng từng lớp và bật hoặc tắt xếp hạng với học sinh.",
-      }),
-      item({
-        id: "admin-self-practice",
-        label: "Tự ôn",
+        id: "admin-learning",
+        label: "Học tập",
         icon: <AutoStoriesRoundedIcon />,
-        path: "/self-practice",
-        description: "Chọn chủ đề của khung chương trình mà học sinh được tự ôn.",
-      }),
-    ],
-  },
-  {
-    label: "Vận hành",
-    items: [
-      item({
-        label: "Nhân sự",
-        icon: <HowToRegRoundedIcon sx={{ fontSize: 24 }} />,
         children: [
           {
-            id: "employee-accounts",
-            label: "Tài khoản nhân sự",
-            path: "/employees",
-            description: "Quản lý hồ sơ, tài khoản, trạng thái và nhóm quyền của nhân sự.",
+            id: "admin-self-practice",
+            label: "Chủ đề tự ôn",
+            icon: <TaskAltRoundedIcon />,
+            path: "/self-practice",
+            description: "Chọn chủ đề của khung chương trình mà học sinh được tự ôn.",
           },
           {
-            id: "employee-access-logs",
-            label: "Nhật ký truy cập",
-            path: "/employees/access-logs",
-            description: "Theo dõi đăng nhập, phiên thiết bị và cảnh báo bảo mật của nhân sự.",
+            id: "admin-lesson-reports",
+            label: "Sổ đầu bài",
+            icon: <MenuBookRoundedIcon />,
+            path: "/training/lesson-reports",
+            description: "Theo dõi giáo viên đã và chưa ghi sổ đầu bài theo tuần.",
+          },
+          {
+            id: "admin-discussion",
+            label: "Thảo luận",
+            icon: <ForumRoundedIcon />,
+            path: "/discussion",
+            description: "Xem bài viết và bình luận của học viên theo lớp; ẩn hoặc xoá nội dung không phù hợp.",
+          },
+          {
+            id: "admin-leaderboard",
+            label: "Thi đua",
+            icon: <LeaderboardRoundedIcon />,
+            path: "/leaderboard",
+            description: "Xem bảng xếp hạng từng lớp, bật hoặc tắt xếp hạng với học sinh; mùa và sự kiện là một tab trong trang.",
           },
         ],
       }),
@@ -171,32 +124,43 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         label: "Chấm công",
         icon: <FingerprintRoundedIcon />,
         children: [
-          { id: "timekeeping-today", label: "Hôm nay", path: "/employees/timekeeping", description: "Ai đã chấm, ai chưa chấm và các trường hợp cần xử lý." },
-          { id: "timekeeping-timesheet", label: "Bảng công", path: "/employees/timesheet", description: "Bảng công tháng của nhân sự, chốt kỳ và xuất Excel." },
-          { id: "timekeeping-teaching-hours", label: "Công tiết dạy", path: "/employees/teaching-hours", description: "Bảng công tiết dạy theo tháng, theo dõi giáo viên đã xác nhận và chốt tháng." },
-          { id: "timekeeping-approvals", label: "Duyệt đơn", path: "/employees/teacher-absence", description: "Duyệt đơn nghỉ phép, giải trình, làm việc tại nhà và công tác." },
-          { id: "timekeeping-settings", label: "Cấu hình chấm công", path: "/employees/timekeeping-settings", description: "Địa điểm, ca làm, chính sách và ngày lễ." },
+          { id: "timekeeping-today", label: "Chấm công hôm nay", icon: <FingerprintRoundedIcon />, path: "/employees/timekeeping", description: "Ai đã chấm, ai chưa chấm và các trường hợp cần xử lý." },
+          { id: "timekeeping-approvals", label: "Duyệt đơn", icon: <RuleRoundedIcon />, path: "/employees/teacher-absence", description: "Duyệt đơn nghỉ phép, giải trình, làm việc tại nhà và công tác." },
+          { id: "timekeeping-timesheet", label: "Bảng công", icon: <CalendarViewMonthRoundedIcon />, path: "/employees/timesheet", description: "Bảng công tháng của nhân sự, chốt kỳ và xuất Excel." },
+          { id: "timekeeping-teaching-hours", label: "Công tiết dạy", icon: <ScheduleRoundedIcon />, path: "/employees/teaching-hours", description: "Bảng công tiết dạy theo tháng, theo dõi giáo viên đã xác nhận và chốt tháng." },
+          { id: "timekeeping-settings", label: "Cấu hình chấm công", icon: <TuneRoundedIcon />, path: "/employees/timekeeping-settings", description: "Địa điểm, ca làm, chính sách và ngày lễ." },
         ],
       }),
-    ],
-  },
-  {
-    label: "Hệ thống",
-    items: [
       item({
-        label: "Quyền & nhật ký",
-        icon: <SettingsRoundedIcon sx={{ fontSize: 24 }} />,
+        id: "admin-system",
+        label: "Hệ thống",
+        icon: <SettingsRoundedIcon />,
         children: [
-          { label: "Vai trò & quyền", path: "/settings/roles" },
-          { label: "Nhật ký hệ thống", path: "/settings/audit-log" },
+          {
+            id: "employee-accounts",
+            label: "Tài khoản nhân sự",
+            icon: <BadgeRoundedIcon />,
+            path: "/employees",
+            description: "Quản lý hồ sơ, tài khoản, trạng thái và nhóm quyền của nhân sự.",
+          },
+          { label: "Vai trò & quyền", icon: <LockRoundedIcon />, path: "/settings/roles" },
+          {
+            id: "employee-access-logs",
+            label: "Nhật ký đăng nhập",
+            icon: <LoginRoundedIcon />,
+            path: "/employees/access-logs",
+            description: "Theo dõi đăng nhập, phiên thiết bị và cảnh báo bảo mật của nhân sự.",
+          },
+          { label: "Nhật ký hệ thống", icon: <HistoryRoundedIcon />, path: "/settings/audit-log" },
+          {
+            id: "admin-support",
+            label: "Hỗ trợ",
+            icon: <SupportAgentRoundedIcon />,
+            path: "/support",
+            description: "Xử lý báo lỗi gửi cho IT và tin nhắn bị báo cáo.",
+          },
+          { id: "admin-help", label: "Hướng dẫn", icon: <HelpOutlineRoundedIcon />, path: "/help" },
         ],
-      }),
-      item({
-        id: "admin-support",
-        label: "Hỗ trợ",
-        icon: <SupportAgentRoundedIcon />,
-        path: "/support",
-        description: "Xử lý báo lỗi gửi cho IT và tin nhắn bị báo cáo.",
       }),
     ],
   },
@@ -228,7 +192,6 @@ export function withNotificationBadge(groups: MenuGroup[], unread = 0): MenuGrou
 
 // Báo cáo (7 màn), Tổng đài, Zalo và API key bị ẩn: backend chưa có API đọc/ghi tương ứng (KE_HOACH 7.6). Chỉ thêm lại khi có endpoint thật.
 // Ẩn tiếp (#391, route và màn vẫn còn): Tích hợp (chưa có gói/connector nào), "Kiểm tra & câu hỏi" của trường (chờ API khảo thí), "Nhật ký hoạt động" của trường (trùng "Nhật ký hệ thống").
-export const LCMS_MENU_GROUPS = ADMIN_BASE_MENU_GROUPS;
 
 export function getMenuItemDescription(menuItem: MenuItem) {
   return menuItem.description ?? defaultDescription;

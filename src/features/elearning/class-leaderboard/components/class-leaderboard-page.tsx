@@ -37,6 +37,7 @@ import {
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
+import { ClassXpDetail } from "@/features/elearning/class-leaderboard/components/class-xp-detail";
 import { RankRunningEvents } from "@/features/elearning/class-leaderboard/components/rank-running-events";
 import { RankSeasonSettings } from "@/features/elearning/class-leaderboard/components/rank-season-settings";
 import { leaderboardSeasonLabel } from "@/features/elearning/class-leaderboard/leaderboard-period";
@@ -45,6 +46,8 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
+/** "detail" is for teachers, "settings" for admins. */
+type BoardView = "xp" | "rank" | "detail" | "settings";
 const RULE = "Bảng xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên. Từ 23/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, bài được giao đạt từ 90% được cộng full thêm một lần; Tự ôn tính lại theo tuần và từ 28/12/2026 được cộng full thêm một lần khi đạt 100% đầu tiên trong tuần. Nộp trễ, nộp vội (dưới 3 giây mỗi câu và dưới 5 điểm), bỏ bài bị trừ. Học sinh chưa có XP đứng cuối, không có hạng.";
 
 /**
@@ -64,8 +67,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const location = useLocation();
   const navigate = useNavigate();
   const asked = new URLSearchParams(location.searchStr).get("view");
-  const view: "xp" | "rank" | "settings" = asked === "rank" || (asked === "settings" && portal === "lcms") ? asked : "xp";
-  const setView = (next: "xp" | "rank" | "settings") => {
+  const view: BoardView = asked === "rank" || (asked === "settings" && portal === "lcms") || (asked === "detail" && portal === "lms") ? asked : "xp";
+  const setView = (next: BoardView) => {
     const search = new URLSearchParams(location.searchStr);
     if (next === "xp") search.delete("view");
     else search.set("view", next);
@@ -150,9 +153,10 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
                 value={classId}
               />
             )}
-            <Tabs aria-label="Bảng" value={view} onChange={(_, value: "xp" | "rank" | "settings") => setView(value)} sx={ergSegmentedTabsSx}>
+            <Tabs aria-label="Bảng" value={view} onChange={(_, value: BoardView) => setView(value)} sx={ergSegmentedTabsSx}>
               <Tab value="xp" label="XP thi đua" />
               <Tab value="rank" label="Bậc xếp hạng" />
+              {portal === "lms" ? <Tab value="detail" label="Chi tiết XP" /> : null}
               {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
             </Tabs>
             {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Rank ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
@@ -188,6 +192,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
         </Stack>
       ) : !classId ? (
         <ErgEmptyState icon={<LeaderboardRoundedIcon />} title="Chưa có lớp nào" description="Bạn chưa phụ trách lớp nào." />
+      ) : view === "detail" ? (
+        <ClassXpDetail key={classId} classId={classId} schoolId={schoolId} />
       ) : view === "rank" ? (
         <ClassRankSummary portal={portal} classId={classId} schoolId={schoolId} />
       ) : entries.length ? (

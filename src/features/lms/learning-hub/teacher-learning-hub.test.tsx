@@ -58,7 +58,7 @@ describe("TeacherLearningHub", () => {
 
   it("navigates in-app instead of reloading", () => {
     renderHub(ALL);
-    fireEvent.click(screen.getByRole("link", { name: /Danh sách hoạt động/ }));
+    fireEvent.click(screen.getByRole("link", { name: /Bài đã giao/ }));
     expect(navigate).toHaveBeenCalledWith({ href: "/teacher/homework" });
   });
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
 import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
@@ -57,6 +58,11 @@ function notificationSettingsPath(pathname: string) {
   return pathname === "/teacher" || pathname.startsWith("/teacher/") ? teacherPath("/account") : undefined;
 }
 
+/** Teachers open the guide from here; the admin menu lists it under "Hệ thống". */
+function helpPath(pathname: string) {
+  return pathname === "/teacher" || pathname.startsWith("/teacher/") ? teacherPath("/help") : undefined;
+}
+
 export function SidebarBottom({
   collapsed,
   notificationCount: notificationCountProp = 0,
@@ -81,6 +87,7 @@ export function SidebarBottom({
   const avatarUrl = useMyAvatarUrl();
   const profile = profilePath(pathname);
   const notificationSettings = notificationSettingsPath(pathname);
+  const help = helpPath(pathname);
 
   const notifications = usePortalNotifications(notificationPortalFromPath(pathname), Boolean(notificationAnchor));
   const notificationCount = notifications.unreadCount ?? notificationCountProp;
@@ -194,6 +201,12 @@ export function SidebarBottom({
           <MenuItem onClick={() => { closeMenu(); onNavigate(notificationSettings); }} sx={{ borderRadius: NAV_ITEM_RADIUS, gap: "12px" }}>
             <NotificationsActiveOutlinedIcon fontSize="small" />
             Cài đặt thông báo
+          </MenuItem>
+        ) : null}
+        {help && onNavigate ? (
+          <MenuItem onClick={() => { closeMenu(); onNavigate(help); }} sx={{ borderRadius: NAV_ITEM_RADIUS, gap: "12px" }}>
+            <HelpOutlineRoundedIcon fontSize="small" />
+            Hướng dẫn
           </MenuItem>
         ) : null}
         {!installed && canInstall ? (

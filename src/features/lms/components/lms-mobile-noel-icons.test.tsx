@@ -21,7 +21,7 @@ describe("teacher phone icons", () => {
         <ErgSheetTileGroup items={lmsMobileMoreItems} label="Giảng dạy" onNavigate={() => undefined} />
       </>,
     );
-    // Every tile and every dock tab but the account one.
+    // Every tile and every dock tab but "Tất cả".
     expect(document.querySelectorAll(".noel-icon")).toHaveLength(on ? lmsMobileMoreItems.length + items.length - 1 : 0);
     expect(screen.getByRole("button", { name: "Lịch" }).querySelector(on ? ".noel-icon" : '[data-testid="CalendarMonthRoundedIcon"]')).toBeTruthy();
   });

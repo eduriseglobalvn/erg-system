@@ -38,17 +38,17 @@ const SECTION_PREFIXES: ReadonlyArray<readonly [Exclude<AdminMobileSection, "hom
   ["calendar", ["/calendar"]],
   ["schools", ["/schools"]],
   ["inbox", ["/notifications"]],
-  ["timekeeping", ["/employees/timekeeping", "/employees/timesheet"]],
+  ["timekeeping", ["/employees/timekeeping", "/employees/timekeeping-settings", "/employees/timesheet", "/employees/teaching-hours", "/employees/teacher-absence"]],
 ];
 
-/** Dock tab to light for a pathname; other admin screens light no tab. */
-export function resolveAdminMobileSection(pathname: string): AdminMobileSection | null {
+/** Dock tab to light for a pathname; screens only the sheet opens light "Tất cả". */
+export function resolveAdminMobileSection(pathname: string): AdminMobileSection {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/" || path === adminPath("/")) return "home";
   const section = SECTION_PREFIXES.find(([, prefixes]) =>
     prefixes.some((prefix) => path === adminPath(prefix) || path.startsWith(`${adminPath(prefix)}/`)),
   );
-  return section?.[0] ?? null;
+  return section?.[0] ?? "all";
 }
 
 /** Same pruning the LMS sidebar uses: drop leaves the session cannot open and groups left empty. */

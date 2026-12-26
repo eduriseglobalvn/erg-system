@@ -2,8 +2,8 @@ import { nameInitials } from "@/domain/formatters/format-initials";
 import { useState, type ReactNode } from "react";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import InstallMobileRoundedIcon from "@mui/icons-material/InstallMobileRounded";
-import SecurityRoundedIcon from "@mui/icons-material/SecurityRounded";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
@@ -13,7 +13,7 @@ import { LmsScopeSheet, type LmsMobileClassOption, type LmsMobileSchoolOption } 
 import { MobileBottomSheet } from "./mobile-bottom-sheet";
 import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
 import { OfflineShellStatus } from "@/components/erg-mui/offline";
-import { ErgSheetIdentity, ErgSheetOverline, ErgSheetSignOut, ErgSheetTileGroup, ErgWorkspaceSwitch, type ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-parts";
+import { ErgSheetIdentity, ErgSheetSignOut, ErgSheetTileGroup, ErgWorkspaceSwitch, type ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-parts";
 import { ERG_FULL_VIEWPORT_FALLBACK, ErgMobileDock, ergMobileDockClearance, type ErgMobileDockItem } from "@/components/portal/erg-mobile-dock";
 import { useOfflineShellStatus } from "@/hooks/use-offline-shell-status";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
@@ -77,7 +77,7 @@ export function LmsMobileShell<TSection extends string>({
         activeId={activeSection}
         ariaLabel="Điều hướng giáo viên"
         hideAt="xl"
-        items={dockItems.map((item) => (item.opensSheet ? { ...item, avatarInitials: nameInitials(teacherName) || "GV" } : item))}
+        items={dockItems}
         onNavigate={navigate}
         onOpenSheet={() => setAccountOpen(true)}
       />
@@ -93,18 +93,11 @@ export function LmsMobileShell<TSection extends string>({
           {[...new Set(moreItems.map((item) => item.group))].map((group) => (
             <ErgSheetTileGroup items={moreItems.filter((item) => item.group === group)} key={group} label={group} onNavigate={navigate} />
           ))}
-          <Box component="section" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <ErgSheetOverline>Tài khoản giáo viên</ErgSheetOverline>
-            <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
-              <AccountRow icon={<BadgeRoundedIcon />} label="Hồ sơ giáo viên" onClick={() => navigate(teacherPath("/account"))} />
-              <AccountRow icon={<SecurityRoundedIcon />} label="Lịch sử đăng nhập" onClick={() => navigate(teacherPath("/account/login-logs"))} />
-              <AccountRow
-                hint={installPrompt.installed ? "Đã cài ứng dụng" : "Chưa cài ứng dụng"}
-                icon={<InstallMobileRoundedIcon />}
-                label="Ứng dụng & thông báo"
-                onClick={() => { setAccountOpen(false); setPwaOpen(true); }}
-              />
-            </Box>
+          <Box component="section" aria-label="Tài khoản" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
+            {/* "Lịch sử đăng nhập" opens from the profile page. */}
+            <AccountRow icon={<BadgeRoundedIcon />} label="Hồ sơ" onClick={() => navigate(teacherPath("/account"))} />
+            <AccountRow icon={<InstallMobileRoundedIcon />} label="Ứng dụng & thông báo" onClick={() => { setAccountOpen(false); setPwaOpen(true); }} />
+            <AccountRow icon={<HelpOutlineRoundedIcon />} label="Hướng dẫn" onClick={() => navigate(teacherPath("/help"))} />
           </Box>
           <ErgWorkspaceSwitch
             onNavigate={navigate}
@@ -123,14 +116,11 @@ export function LmsMobileShell<TSection extends string>({
   );
 }
 
-function AccountRow({ hint, icon, label, onClick }: { hint?: string; icon: ReactNode; label: string; onClick: () => void }) {
+function AccountRow({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (
-    <ButtonBase onClick={onClick} sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", display: "flex", gap: 1.5, justifyContent: "flex-start", minHeight: 60, px: 2, py: 1.5, textAlign: "left", width: "100%", "&:first-of-type": { borderTop: 0 }, "& > .MuiSvgIcon-root:first-of-type": { color: "text.secondary" } }}>
+    <ButtonBase onClick={onClick} sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", display: "flex", gap: 1.5, justifyContent: "flex-start", minHeight: 52, px: 2, py: 1, textAlign: "left", width: "100%", "&:first-of-type": { borderTop: 0 }, "& > .MuiSvgIcon-root:first-of-type": { color: "text.secondary" } }}>
       {icon}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="subtitle2">{label}</Typography>
-        {hint ? <Typography color="text.secondary" component="div" variant="caption">{hint}</Typography> : null}
-      </Box>
+      <Typography sx={{ flex: 1, minWidth: 0 }} variant="subtitle2">{label}</Typography>
       <ChevronRightRoundedIcon sx={{ color: "text.secondary", fontSize: size.iconMd }} />
     </ButtonBase>
   );

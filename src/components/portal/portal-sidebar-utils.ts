@@ -31,6 +31,7 @@ const ROOT_WORKSPACE_PATHS = new Set([
 const MENU_PATH_OF_PAGE: Record<string, string> = {
   "/teacher": "/teacher/home",
   "/teacher/dashboard": "/teacher/home",
+  "/teacher/xp-detail": "/teacher/leaderboard",
   "/teacher/homework/progress": "/teacher/homework",
   "/admin/content/quiz-editor": "/admin/content/quiz-bank",
 };

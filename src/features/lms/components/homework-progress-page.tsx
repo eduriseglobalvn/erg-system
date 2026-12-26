@@ -347,7 +347,7 @@ export function HomeworkProgressPage({
       ) : null}
       {drawer}
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, typography: "body2", color: "text.secondary" }}>
-        <Button onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} variant="text">Danh sách hoạt động</Button>
+        <Button onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} variant="text">Bài đã giao</Button>
         {runs.length ? (
           <Select
             inputProps={{ "aria-label": "Bài đã giao" }}

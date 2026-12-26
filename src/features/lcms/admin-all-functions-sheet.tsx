@@ -13,7 +13,6 @@ import {
   ErgSheetTileGroup,
   ErgWorkspaceSwitch,
   type ErgSheetTileItem,
-  type ErgSheetTileTone,
   type ErgWorkspaceOption,
 } from "@/components/portal/erg-mobile-sheet-parts";
 import { filterAdminMenuGroups } from "@/features/lcms/admin-mobile-dock-config";
@@ -22,26 +21,18 @@ import { nameInitials } from "@/domain/formatters/format-initials";
 
 const { radius, size } = ergEnterpriseTokens;
 
-// Tile tint per section, as in design N5 (staff/timekeeping green, system grey).
-const SECTION_TONE: Record<string, ErgSheetTileTone> = {
-  "Nhân sự": "success",
-  "Chấm công": "success",
-  "Quyền & nhóm quyền": "neutral",
-  "Tích hợp": "neutral",
-};
-
 type Section = { label: string; items: ErgSheetTileItem[] };
 
 /** Leaves under an item, each carrying the nearest icon above it. */
-function leaves(item: MenuItem, icon: ReactNode, tone?: ErgSheetTileTone): ErgSheetTileItem[] {
+function leaves(item: MenuItem, icon: ReactNode): ErgSheetTileItem[] {
   const ownIcon = item.icon ?? icon;
   if (!item.children?.length) {
     if (!item.path) return [];
     // Menu badges are counts ("7") or labels ("beta"); labels render as a tag under the tile name.
     const count = item.badge && /^\d+$/.test(item.badge) ? item.badge : undefined;
-    return [{ badge: count, icon: ownIcon, label: item.label, path: item.path, tag: count ? undefined : item.badge, tone }];
+    return [{ badge: count, icon: ownIcon, label: item.label, path: item.path, tag: count ? undefined : item.badge }];
   }
-  return item.children.flatMap((child) => leaves(child, ownIcon, tone));
+  return item.children.flatMap((child) => leaves(child, ownIcon));
 }
 
 /** Top-level leaves group under their menu group ("Tổng quan" when unnamed); each branch becomes its own section. */
@@ -55,7 +46,7 @@ export function toSections(groups: MenuGroup[]): Section[] {
   };
   for (const group of groups) {
     add(group.label || "Tổng quan", group.items.filter((item) => !item.children?.length).flatMap((item) => leaves(item, null)));
-    for (const item of group.items.filter((entry) => entry.children?.length)) add(item.label, leaves(item, null, SECTION_TONE[item.label]));
+    for (const item of group.items.filter((entry) => entry.children?.length)) add(item.label, leaves(item, null));
   }
   return sections;
 }
@@ -73,6 +64,7 @@ function searchSections(sections: Section[], query: string): Section[] {
 export function AdminAllFunctionsSheet({
   account,
   canAccess,
+  dockPaths,
   menuGroups,
   onClose,
   onNavigate,
@@ -82,6 +74,8 @@ export function AdminAllFunctionsSheet({
 }: {
   account?: { email: string; name: string };
   canAccess: (path: string) => boolean;
+  /** Opened from the dock: screens the dock already opens are left out until someone searches. */
+  dockPaths?: readonly string[];
   menuGroups: MenuGroup[];
   onClose: () => void;
   onNavigate: (path: string) => void;
@@ -93,7 +87,11 @@ export function AdminAllFunctionsSheet({
   // Phone: full-screen sheet from the dock. Wider screens: a dialog opened by Ctrl/⌘+K, typing starts at once.
   const isPhone = useMediaQuery("(max-width:899px)");
   const sections = useMemo(() => toSections(filterAdminMenuGroups(menuGroups, canAccess)), [canAccess, menuGroups]);
-  const visible = useMemo(() => searchSections(sections, search.trim().toLocaleLowerCase("vi-VN")), [sections, search]);
+  const visible = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("vi-VN");
+    if (query || !dockPaths) return searchSections(sections, query);
+    return sections.map((section) => ({ ...section, items: section.items.filter((item) => !dockPaths.includes(item.path)) }));
+  }, [dockPaths, sections, search]);
 
   function close() {
     setSearch("");

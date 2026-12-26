@@ -3,12 +3,10 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
-import AddTaskRoundedIcon from "@mui/icons-material/AddTaskRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import HowToRegRoundedIcon from "@mui/icons-material/HowToRegRounded";
-import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import SupportRoundedIcon from "@mui/icons-material/SupportRounded";
 
 import { ErgStatusChip, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
@@ -20,6 +18,7 @@ import { buildLessonLinks, sortTodayLessons, useTodayLessons } from "@/features/
 import { useTimekeepingToday } from "@/features/timekeeping/api/timekeeping-query";
 import type { TodayView } from "@/features/timekeeping/api/timekeeping-types";
 import { hhmm, weekdayDateVi } from "@/features/timekeeping/components/punch/punch-format";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { color, radius, size } = ergEnterpriseTokens;
@@ -84,9 +83,10 @@ export function LmsHomeMobile({
         <StatTile icon={<SupportRoundedIcon />} label="Học sinh cần hỗ trợ" onClick={onOpenProgress} tone="error" value={supportCount} />
       </Box>
 
-      <Box sx={{ display: "flex", gap: 1.5 }}>
-        <Button onClick={onAssign} startIcon={<AddTaskRoundedIcon />} sx={{ flex: 1, minHeight: 44 }} variant="outlined">Giao bài tập</Button>
-        <Button onClick={onOpenClassLog} startIcon={<MenuBookRoundedIcon />} sx={{ flex: 1, minHeight: 44 }} variant="outlined">Sổ đầu bài</Button>
+      <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        <Button onClick={() => onNavigate(teacherPath("/attendance"))} sx={{ minHeight: 44, px: 1, whiteSpace: "nowrap" }} variant="outlined">Điểm danh</Button>
+        <Button onClick={onOpenClassLog} sx={{ minHeight: 44, px: 1, whiteSpace: "nowrap" }} variant="outlined">Sổ đầu bài</Button>
+        <Button onClick={onAssign} sx={{ minHeight: 44, px: 1, whiteSpace: "nowrap" }} variant="outlined">Giao bài</Button>
       </Box>
     </Box>
   );
