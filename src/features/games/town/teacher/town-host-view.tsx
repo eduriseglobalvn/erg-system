@@ -44,7 +44,7 @@ export function TownHostView({ room, joinUrl, timeUp, getRemainingMs, getCountdo
   const index = ranked.findIndex(({ id }) => id === picked);
   const inLobby = room.phase === "LOBBY";
   const over = room.phase === "ENDED" || room.phase === "CANCELLED";
-  const settings: TownSettings = { mode: room.mode === "TEAM" ? "TEAM" : "SOLO", teamSize: room.teamSize, minutes: room.minutes };
+  const settings: TownSettings = { teamSize: room.teamSize, minutes: room.minutes };
 
   return (
     <>

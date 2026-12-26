@@ -17,6 +17,7 @@ import { PanelState } from "./class-log-ui";
 import type { CurriculumTarget } from "./curriculum-drawer";
 import { LagChip } from "./lag-chip";
 import { TeacherWeekTable } from "./teacher-week-table";
+import { WeekLockNotice } from "./week-lock-notice";
 
 const SATURDAY_OFFSET = 5;
 
@@ -68,6 +69,7 @@ export function TeacherWeekPanel({ weekStart, onWeek, onCurriculum }: Props) {
       <PanelState isError={query.isError} isPending={query.isPending} onRetry={() => void query.refetch()}>
         {week && stats ? (
           <>
+            <WeekLockNotice week={week} />
             <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, color: t.color.textSecondary, display: "flex", flexWrap: "wrap", fontSize: t.type.small.fontSize, gap: 2.5, px: 2, py: 1.25 }}>
               {[
                 [stats.taught, "tiết đã dạy", t.classLog.placeholder], [stats.confirmed, "đã xác nhận", t.classLog.present.color], [stats.pending, "chờ xác nhận", t.color.primary],

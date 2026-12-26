@@ -106,7 +106,10 @@ export function ChoiceOption(props: ChoiceOptionProps) {
         borderColor: tag ? theme.palette[tone].main : selected ? `var(--quiz-accent, ${theme.palette.primary.main})` : ergEnterpriseTokens.color.border,
         borderRadius: `var(--quiz-radius, ${ergEnterpriseTokens.radius.card}px)`,
         display: "flex",
-        gap: 1.5,
+        // On a phone the review label goes under the answer: beside it, a long answer is left one word per line.
+        flexWrap: tag ? { xs: "wrap", sm: "nowrap" } : "nowrap",
+        columnGap: 1.5,
+        rowGap: 0.5,
         justifyContent: "flex-start",
         minHeight: qp("optionHeight", 56),
         px: qp("optionPadX", 14),
@@ -148,7 +151,7 @@ export function ChoiceOption(props: ChoiceOptionProps) {
         {image ? <ZoomableImage src={image.url} alt={image.alt ?? ""} sx={{ borderRadius: `${ergEnterpriseTokens.radius.xs}px`, display: "block", maxHeight: `min(160px, calc(${qp("imageHeight", "420px")} / 2))`, maxWidth: "100%", mb: 1, objectFit: "contain" }} /> : null}
         {children}
       </Box>
-      {tag ? <Box component="span" sx={{ typography: "caption", color: tag.color, flex: "none", fontWeight: "fontWeightBold", ml: "auto" }}>{tag.label}</Box> : null}
+      {tag ? <Box component="span" sx={{ typography: "caption", color: tag.color, flex: { xs: "0 0 100%", sm: "none" }, fontWeight: "fontWeightBold", ml: { sm: "auto" }, pl: { xs: `calc(${qp("optionKey", 30)} + 12px)`, sm: 0 } }}>{tag.label}</Box> : null}
       {shortcutKey && !tag && !disabled ? <Box component="span" sx={{ display: { xs: "none", md: "inline-flex" }, flex: "none" }}><KeyHint>{shortcutKey}</KeyHint></Box> : null}
     </ButtonBase>
   );

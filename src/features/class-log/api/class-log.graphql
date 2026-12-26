@@ -11,6 +11,7 @@ fragment ClassLogPeriodFields on LessonLogPeriod {
   actualPeriod
   lessonTitle
   absentees { studentId shortName excused }
+  lateStudents { studentId shortName }
   comment
   status
   late
@@ -20,6 +21,7 @@ fragment ClassLogPeriodFields on LessonLogPeriod {
   curriculumPeriodCount
   extraPeriods
   backfilled
+  locked
 }
 
 fragment ClassLogWeekFields on LessonLogWeek {
@@ -29,6 +31,15 @@ fragment ClassLogWeekFields on LessonLogWeek {
   days { date session holiday holidayAction periods { ...ClassLogPeriodFields } }
   stats { taught confirmed pending }
   lagChip { classId className lag }
+  approvals { ...ClassLogApprovalFields }
+}
+
+fragment ClassLogApprovalFields on LessonLogWeekApproval {
+  schoolId
+  schoolName
+  locked
+  reopenRequested
+  events { id action actorName note at }
 }
 
 query ClassLogTeacherWeek($weekStart: Date!, $session: String, $status: LessonLogStatus) {
@@ -79,4 +90,47 @@ query ClassLogClassYear($classId: ID!, $date: Date!, $subjectId: ID) {
       periods { ...ClassLogPeriodFields }
     }
   }
+}
+
+mutation ClassLogRequestReopen($weekStart: Date!, $schoolId: ID!, $reason: String!) {
+  requestLessonLogReopen(weekStart: $weekStart, schoolId: $schoolId, reason: $reason) { ...ClassLogApprovalFields }
+}
+
+query ClassLogReview($weekStart: Date!, $schoolId: ID, $teacherId: ID) {
+  lms {
+    lessonLogReview(weekStart: $weekStart, schoolId: $schoolId, teacherId: $teacherId) {
+      teacherId
+      teacherName
+      upcoming
+      stats { taught confirmed pending }
+      periods { ...ClassLogPeriodFields }
+      approval { ...ClassLogApprovalFields }
+    }
+  }
+}
+
+query ClassLogReviewChanges($weekStart: Date!, $schoolId: ID!, $teacherId: ID!) {
+  lms {
+    lessonLogReviewChanges(weekStart: $weekStart, schoolId: $schoolId, teacherId: $teacherId) {
+      id at actorId actorName classId className date periodNo field oldValue newValue
+    }
+  }
+}
+
+query ClassLogReopenRequests {
+  lms {
+    lessonLogReopenRequests { teacherId teacherName schoolId schoolName weekStart reason at }
+  }
+}
+
+mutation ClassLogApproveWeek($input: LessonLogWeekInput!) {
+  approveLessonLogWeek(input: $input) { ...ClassLogApprovalFields }
+}
+
+mutation ClassLogReopenWeek($input: LessonLogWeekInput!, $note: String) {
+  reopenLessonLogWeek(input: $input, note: $note) { ...ClassLogApprovalFields }
+}
+
+mutation ClassLogDeclineReopen($input: LessonLogWeekInput!, $note: String) {
+  declineLessonLogReopen(input: $input, note: $note) { ...ClassLogApprovalFields }
 }

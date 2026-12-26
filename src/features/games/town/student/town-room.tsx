@@ -1,22 +1,21 @@
 import Box from "@mui/material/Box";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
 import type { RoomSummary } from "@/features/games/game-types";
 import { roomProblem } from "@/features/games/room-problem";
-import { TownMatch, type TownMailbox } from "@/features/games/town/student/town-match";
+import { TownMatch } from "@/features/games/town/student/town-match";
 import { TownCountdown, TownLobby, TownNotice, TownResult } from "@/features/games/town/student/town-screens";
-import { TOWN_NAME } from "@/features/games/town/ui/town-copy";
+import { TOWN_NAME, TOWN_REFUSALS } from "@/features/games/town/ui/town-copy";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 /** Phố Tri Thức of one student, from the waiting room to the result. Loaded only for this game: the board brings three.js. */
 export default function TownRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
-  const mailbox = useRef<TownMailbox>(null);
-  const { state, send, retryNow } = useGameSocket(roomId, (from, message) => mailbox.current?.receive(from, message));
+  const { state, send, retryNow } = useGameSocket(roomId);
   const navigate = useNavigate();
   const leave = () => void navigate({ href: studentPath("/games") });
   const toGames = { label: "Về trang trò chơi", onClick: leave };
@@ -24,7 +23,8 @@ export default function TownRoom({ roomId, room }: { roomId: string; room: RoomS
 
   useEffect(() => preloadDragQuestionKinds(), []);
   useEffect(() => {
-    if (state.error) toast.error(state.error.message);
+    const text = state.error && (TOWN_REFUSALS[state.error.code] ?? state.error.message);
+    if (text) toast.error(text);
   }, [state.error]);
 
   const playing = (phase === "RUNNING" || phase === "PAUSED") && me !== null;
@@ -36,7 +36,7 @@ export default function TownRoom({ roomId, room }: { roomId: string; room: RoomS
   else if (playing) {
     screen = (
       <>
-        <TownMatch ref={mailbox} roomId={roomId} state={state} me={me} send={send} />
+        <TownMatch state={state} me={me} send={send} />
         {phase === "PAUSED" && !lost && <TownNotice title="Thầy cô tạm dừng" text="Đồng hồ cũng dừng. Chờ một chút nhé." />}
       </>
     );

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent, Navigate } from "@tanstack/react-router";
 
 import { lmsPaths } from "@/app/portal-route-registry";
 import { enforcePermissionRoute } from "@/app/router/route-guards";
@@ -54,10 +54,6 @@ const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "TeacherClassLeaderboardRoute",
 );
-const xpDetailPage = lazyRouteComponent(
-  () => import("@/features/elearning/class-leaderboard/components/xp-detail-page"),
-  "TeacherXpDetailRoute",
-);
 const timekeepingPages = () => import("@/features/timekeeping/components/timekeeping-route-pages");
 const timekeepingPage = (name: keyof Awaited<ReturnType<typeof timekeepingPages>>) => lazyRouteComponent(timekeepingPages, name);
 
@@ -85,7 +81,8 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   discussion: discussionPage,
   messages: messagesPage,
   leaderboard: leaderboardPage,
-  "xp-detail": xpDetailPage,
+  // Now a tab of Thi đua; old links keep working.
+  "xp-detail": () => <Navigate to={`${teacherPath("/leaderboard")}?view=detail` as string} replace />,
   timekeeping: timekeepingPage("TeacherTimekeepingHomeRoute"),
   "timekeeping/punch": timekeepingPage("TeacherTimekeepingPunchRoute"),
   "timekeeping/timesheet": timekeepingPage("TeacherTimekeepingTimesheetRoute"),
@@ -128,6 +125,8 @@ function TeacherGameCreate() {
   return <Suspense fallback={null}><CreateRoomPage quizId={quizId} classId={classId} game={game} /></Suspense>;
 }
 
+const GAME_TYPES: readonly GameType[] = ["HACK", "CLIMB", "SWING", "TOWN", "DIG", "POP", "SEA"];
+
 const teacherGameCreateRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: "/teacher/games/new",
@@ -135,7 +134,7 @@ const teacherGameCreateRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { quizId?: string; classId?: string; game?: GameType } => ({
     ...(typeof search.quizId === "string" && search.quizId ? { quizId: search.quizId } : {}),
     ...(typeof search.classId === "string" && search.classId ? { classId: search.classId } : {}),
-    ...(search.game === "CLIMB" || search.game === "SWING" || search.game === "TOWN" || search.game === "HACK" ? { game: search.game } : {}),
+    ...(GAME_TYPES.includes(search.game as GameType) ? { game: search.game as GameType } : {}),
   }),
   component: TeacherGameCreate,
 });

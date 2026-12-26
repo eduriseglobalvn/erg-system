@@ -43,7 +43,7 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
     <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: t.color.divider, borderStyle: "solid", borderWidth: { xs: "1px 0 0", md: "0 0 0 1px" }, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
       {classId ? (
         <CompareCard
-          title={`Trong lớp ${className ?? ""}`.trim()}
+          title={`Trong lớp ${klass.data?.className || className || ""}`.trim()}
           value={classMe?.rank ? `#${classMe.rank} / ${classMe.size} bạn` : "—"}
           note="XP năm học này"
           action="Mở tab Thi đua lớp"

@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { ChipProps } from "@mui/material/Chip";
 
 export type ExerciseStatus = "published" | "draft" | "archived";
@@ -23,7 +24,6 @@ export type Exercise = {
   status: ExerciseStatus;
   questionCount: number;
   updatedAt: string;
-  assignedCount: number;
   tags: string[];
   source?: ExerciseSource;
   authorName?: string;
@@ -92,13 +92,13 @@ export function uniqueExerciseValues(items: Exercise[], key: "subject" | "level"
 }
 
 export function filterExercises(filters: ExerciseFilters, sourceList: Exercise[]) {
-  const normalizedSearch = filters.searchTerm.trim().toLowerCase();
+  const normalizedSearch = foldSearchText(filters.searchTerm);
   return sourceList.filter((exercise) => {
     const matchesSearch = !normalizedSearch
-      || exercise.title.toLowerCase().includes(normalizedSearch)
-      || exercise.subject.toLowerCase().includes(normalizedSearch)
-      || exercise.level.toLowerCase().includes(normalizedSearch)
-      || exercise.tags.some((tag) => tag.toLowerCase().includes(normalizedSearch));
+      || foldSearchText(exercise.title).includes(normalizedSearch)
+      || foldSearchText(exercise.subject).includes(normalizedSearch)
+      || foldSearchText(exercise.level).includes(normalizedSearch)
+      || exercise.tags.some((tag) => foldSearchText(tag).includes(normalizedSearch));
     return matchesSearch
       && (filters.subject === allExerciseFilter || exercise.subject === filters.subject)
       && (filters.level === allExerciseFilter || exercise.level === filters.level)

@@ -10,7 +10,9 @@ import { LOOKS, type TownLook, type TownSeason } from "@/features/games/town/eng
 
 /** Wooden rim around the squares, where the houses stand. */
 export const RIM = 0.6;
-const EDGE = SIDE / 2 + RIM;
+/** The neighbourhood below was laid out around a board of 7 squares a side; town() scales it to the board there is. */
+const EDGE = 3.5 + RIM;
+const GROWN = (SIDE / 2 + RIM + 0.6) / (EDGE + 0.6);
 
 export const lambert = (color: string | number | Color) => new MeshLambertMaterial({ color, flatShading: true });
 export const tint = (color: string, toWhite: number) => new Color(color).lerp(new Color("#ffffff"), toWhite);
@@ -27,6 +29,19 @@ export function house(color: string, roofColor?: string) {
   roof.rotation.y = Math.PI / 4;
   const group = new Group();
   group.add(part(new BoxGeometry(0.36, 0.24, 0.36), lambert(color), 0, 0.12), roof, part(new BoxGeometry(0.1, 0.14, 0.02), lambert("#fffaf0"), 0, 0.07, 0.185));
+  return group;
+}
+
+/** What stands on a bought square: a stall, a classroom with an upper floor, then a tower with a flag. */
+export function building(color: string, level: number) {
+  if (level <= 1) return house(color);
+  const group = new Group();
+  const [width, height] = level === 2 ? [0.4, 0.44] : [0.42, 0.82];
+  const roof = part(new ConeGeometry(width * 0.82, 0.22, 4), lambert(shade(color, 0.6)), 0, height + 0.11);
+  roof.rotation.y = Math.PI / 4;
+  group.add(part(new BoxGeometry(width, height, width), lambert(color), 0, height / 2), roof, part(new BoxGeometry(0.1, 0.14, 0.02), lambert("#fffaf0"), 0, 0.07, width / 2 + 0.005));
+  for (let floor = 1; floor * 0.26 < height - 0.1; floor += 1) group.add(part(new BoxGeometry(width * 0.7, 0.09, 0.02), lambert("#3d6fa8"), 0, floor * 0.26 + 0.04, width / 2 + 0.005));
+  if (level >= 3) group.add(part(new CylinderGeometry(0.012, 0.012, 0.3, 5), lambert("#c9ced6"), 0, height + 0.36), part(new BoxGeometry(0.14, 0.09, 0.012), lambert("#ffd95a"), 0.07, height + 0.46));
   return group;
 }
 
@@ -55,7 +70,11 @@ function scatter(seed: number) {
 type Spot = { x: number; y: number; z: number; size: number; color?: string };
 
 /** Many copies of one shape in a single draw call. */
-function copies(geometry: BufferGeometry, color: string, spots: readonly Spot[]) {
+/** In front of the board as the camera sees it, over the gate's corner: whatever stands there would hide squares. */
+const inFront = ({ x, z }: { x: number; z: number }) => x > EDGE - 0.4 || z > EDGE - 0.4;
+
+function copies(geometry: BufferGeometry, color: string, all: readonly Spot[]) {
+  const spots = all.filter((spot) => !inFront(spot));
   const mesh = new InstancedMesh(geometry, lambert(color), spots.length);
   const place = new Matrix4();
   spots.forEach(({ x, y, z, size, color: own }, index) => {
@@ -160,7 +179,8 @@ function garden(ground: number) {
 }
 
 /** The neighbourhood around the board: lawn, a paved square, trees, bushes, flowers, a pond, a few houses, the season. */
-export function town(ground: number, season: TownSeason) {
+export function town(level: number, season: TownSeason) {
+  const ground = level / GROWN;
   const look = LOOKS[season];
   const group = new Group();
   const random = scatter(2026);
@@ -221,5 +241,14 @@ export function town(ground: number, season: TownSeason) {
   if (season === "garden") group.add(garden(ground));
   if (season === "noel") group.add(noel(ground));
   if (season === "tet") group.add(tet(ground));
+  // The same for the single pieces: a house, a lamp post, the season's big tree.
+  const clear = (parent: Group) => {
+    for (const child of [...parent.children]) {
+      if (child instanceof Group && child.position.lengthSq() === 0) clear(child);
+      else if (!(child instanceof InstancedMesh) && inFront(child.position)) parent.remove(child);
+    }
+  };
+  clear(group);
+  group.scale.setScalar(GROWN);
   return group;
 }

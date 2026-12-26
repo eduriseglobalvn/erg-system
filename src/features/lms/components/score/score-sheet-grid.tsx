@@ -98,7 +98,7 @@ export function ScoreSheetGrid({ controller }: { controller: ScoreSheetControlle
             if (!student) return null;
             const classification = controller.getClassification(student);
             const isDisabled = controller.getStudentState(student) === "disabled";
-            const studentName = controller.studentNameFor(student);
+            const studentName = student.name;
 
             return (
               <Box component="tr" key={student.id} sx={{ height: virtualRow.end - virtualRow.start, opacity: isDisabled ? 0.5 : 1 }}>

@@ -12,6 +12,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { describeIpAddress, describeUserAgent } from "@/features/lms/components/lms-user-agent";
 import { queryKeys } from "@/lib/query-keys";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
@@ -131,12 +132,12 @@ export function LmsLoginLogsPage({ onManageAccount }: { onManageAccount: () => v
       : log,
   );
   const filteredLogs = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = foldSearchText(searchQuery);
     if (!query) return logs;
     return logs.filter((log) =>
       [describeUserAgent(log.userAgent), describeIpAddress(log.ipAddress), log.deviceName, log.deviceType, log.location]
         .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(query)),
+        .some((value) => foldSearchText(String(value)).includes(query)),
     );
   }, [logs, searchQuery]);
   const revoke = (sessionId: string) => setRevokedSessionIds((current) => new Set(current).add(sessionId));

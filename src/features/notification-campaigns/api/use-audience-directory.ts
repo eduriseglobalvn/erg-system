@@ -5,7 +5,9 @@ import { getSchoolDirectory, getSchoolOperations, schoolManagementQueryKeys } fr
 import { isWorkingSchool, type PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { lmsAssignmentReadQueryKeys, useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
 import { loadLmsTeacherHomeworkWorkspace } from "@/features/lms/api/lms-teacher-homework-api";
+import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
 import { getDefaultTenantId } from "@/lib/graphql-client";
+import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
@@ -89,10 +91,22 @@ function useTeacherClasses(enabled: boolean) {
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
     refetchOnWindowFocus: false,
   });
-  const classes = useMemo(
-    () => (workspace.data?.classOptions ?? []).map((c) => ({ id: c.id, label: c.name || c.id })).sort(byLabel),
-    [workspace.data],
-  );
+  // The same bootstrap as the teacher shell's class switcher (shared cache); classOptions has no school name.
+  const bootstrap = useQuery({
+    queryKey: queryKeys.lmsTeacherShell.bootstrap(tenantId, account?.id),
+    queryFn: ({ signal }) => loadLmsDashboardBootstrap(signal),
+    enabled: enabled && Boolean(tenantId),
+    staleTime: QUERY_POLICIES.reference.staleTime,
+    gcTime: QUERY_POLICIES.reference.gcTime,
+    refetchOnWindowFocus: false,
+  });
+  const classes = useMemo(() => {
+    const options = workspace.data?.classOptions ?? [];
+    const manySchools = new Set(options.map((c) => c.schoolId)).size > 1;
+    const schoolOf = new Map((bootstrap.data?.classes ?? []).map((c) => [c.id, c.schoolName]));
+    // Two schools can both have a "9A1": the school tells them apart.
+    return distinctOptions(options.map((c) => ({ id: c.id, label: [c.name || c.id, manySchools ? schoolOf.get(c.id) : ""].filter(Boolean).join(" · ") }))).sort(byLabel);
+  }, [bootstrap.data, workspace.data]);
   return { classes, loading: workspace.isFetching, error: workspace.error };
 }
 

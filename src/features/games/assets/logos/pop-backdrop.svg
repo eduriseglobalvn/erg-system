@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#3fb0e6"/><stop offset="1" stop-color="#123a7a"/></radialGradient>
+    <pattern id="waves" width="160" height="60" patternUnits="userSpaceOnUse">
+      <path d="M0 30q40-24 80 0t80 0" fill="none" stroke="#ffffff" stroke-width="4" opacity=".07"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#waves)"/>
+  <g fill="#ffffff" opacity=".14">
+    <circle cx="150" cy="170" r="46"/><circle cx="1430" cy="140" r="60"/><circle cx="270" cy="730" r="70"/><circle cx="1350" cy="760" r="44"/>
+    <circle cx="820" cy="90" r="30"/><circle cx="70" cy="470" r="36"/><circle cx="1540" cy="470" r="52"/><circle cx="640" cy="810" r="26"/><circle cx="1080" cy="200" r="22"/>
+  </g>
+  <g fill="#ffffff" opacity=".3">
+    <circle cx="134" cy="152" r="10"/><circle cx="1408" cy="116" r="13"/><circle cx="244" cy="702" r="15"/><circle cx="1334" cy="744" r="9"/><circle cx="1520" cy="448" r="11"/>
+  </g>
+</svg>

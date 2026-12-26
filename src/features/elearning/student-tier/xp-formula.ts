@@ -25,6 +25,10 @@ export function xpFormula(change: RankLpChange): string | null {
   const practice = change.kind === "PRACTICE";
   const answers = change.questionCount ? `${practice ? "Tự ôn đúng" : "Đúng"} ${change.correctCount ?? 0}/${change.questionCount}` : practice ? "Tự ôn" : "Làm đúng";
   if (of("NOT_BETTER") !== undefined) return `${answers}: không cao hơn lần tốt nhất${practice ? (Date.parse(change.at) >= V3_START ? " trong tuần" : " trong ngày") : ""} nên không cộng XP`;
+  if (of("LOW_ACCURACY") !== undefined) {
+    const late = of("LATE");
+    return `${answers}: sai quá nửa số câu nên được 0 XP${late === undefined ? "" : ` → ${PART_NAMES.LATE} ${formatLpDelta(late)} = ${formatLpDelta(late)} XP`}`;
+  }
   const main = of("ACCURACY") ?? of("PRACTICE") ?? of("PRACTICE_REST");
   if (main === undefined) return null;
   // A hand-graded or partly right answer counts by its points, so the XP can be above the share of right answers.

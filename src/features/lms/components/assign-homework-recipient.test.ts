@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAssignmentRecipientInput, createAssignFormNonce, createAssignmentIdempotencyKey, futureStartHint } from "./assign-homework-recipient";
+import { assignScheduleError, buildAssignmentRecipientInput, createAssignFormNonce, createAssignmentIdempotencyKey, futureStartHint } from "./assign-homework-recipient";
 
 describe("futureStartHint", () => {
   const now = new Date(2026, 11, 8, 6, 30).getTime();
@@ -70,5 +70,14 @@ describe("buildAssignmentRecipientInput", () => {
       .toEqual({ classId: "c1", recipientMode: "class" });
     expect(buildAssignmentRecipientInput({ ...empty, classStudentIds, selectedStudentIds: new Set(["s1", "s2"]) }))
       .toEqual({ classId: "c1", recipientMode: "students", studentIds: ["s1", "s2"] });
+  });
+});
+
+describe("assignScheduleError", () => {
+  const now = new Date(2026, 11, 8, 6, 30).getTime();
+  it("refuses a due time in the past and a start that is not before it", () => {
+    expect(assignScheduleError("07/12/2026 08:00:00", "08/12/2026 06:00:00", now)).toContain("Hạn nộp đã qua");
+    expect(assignScheduleError("10/12/2026 08:00:00", "09/12/2026 08:00:00", now)).toContain("trước hạn nộp");
+    expect(assignScheduleError("08/12/2026 08:00:00", "09/12/2026 08:00:00", now)).toBe("");
   });
 });

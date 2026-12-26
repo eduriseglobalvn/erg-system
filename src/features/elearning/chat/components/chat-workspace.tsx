@@ -106,7 +106,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const listHeader = (
     <Box sx={{ p: 1.5, pb: 1.25 }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-        <Typography component="h1" sx={{ flex: 1 }} variant="h5">{supportOnly ? CHAT_ENTRY_LABEL : "Đoạn chat"}</Typography>
+        <Typography component="h1" sx={{ flex: 1 }} variant="h5">{CHAT_ENTRY_LABEL}</Typography>
         <Tooltip title="Báo lỗi cho IT"><IconButton aria-label="Báo lỗi cho IT" onClick={() => setReporting(true)} sx={roundSx}><BugReportOutlinedIcon fontSize="small" /></IconButton></Tooltip>
         {supportOnly ? null : <>
         <Tooltip title="Tạo nhóm"><IconButton aria-label="Tạo nhóm" onClick={() => setGrouping("create")} sx={roundSx}><GroupAddOutlinedIcon fontSize="small" /></IconButton></Tooltip>

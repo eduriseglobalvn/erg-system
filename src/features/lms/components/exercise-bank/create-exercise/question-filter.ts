@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { BankQuestion, BankSubject } from "./types";
 
 export interface QuestionFilterState {
@@ -28,10 +29,10 @@ export function filterBankQuestions(
       selectedDifficulty === "all" || q.difficulty === selectedDifficulty;
     const matchSearch =
       !questionSearch.trim() ||
-      q.stem.toLowerCase().includes(questionSearch.toLowerCase()) ||
-      q.categoryLabel.toLowerCase().includes(questionSearch.toLowerCase()) ||
-      q.levelLabel.toLowerCase().includes(questionSearch.toLowerCase()) ||
-      q.tags?.some((t) => t.toLowerCase().includes(questionSearch.toLowerCase()));
+      foldSearchText(q.stem).includes(foldSearchText(questionSearch)) ||
+      foldSearchText(q.categoryLabel).includes(foldSearchText(questionSearch)) ||
+      foldSearchText(q.levelLabel).includes(foldSearchText(questionSearch)) ||
+      q.tags?.some((t) => foldSearchText(t).includes(foldSearchText(questionSearch)));
 
     return matchSubject && matchLevel && matchTopic && matchDifficulty && matchSearch;
   });

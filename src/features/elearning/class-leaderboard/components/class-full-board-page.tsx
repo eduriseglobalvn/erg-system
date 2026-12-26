@@ -17,12 +17,12 @@ import {
   classLeaderboardKeys,
   loadStudentClassLeaderboard,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
+import { matchesStudentName } from "@/domain/school/student-name-order";
 import { COLUMNS, Row } from "@/features/elearning/class-leaderboard/components/class-full-board-rows";
 import { TierError, TierHeader, TierLoading, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
-const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export type ClassFullBoardPageProps = {
   accountId: string;
@@ -43,7 +43,7 @@ export function ClassFullBoardPage({ accountId, classId, seasonLabel = "Mùa 1",
   const me = board.data?.me;
   const className = board.data?.className || "lớp";
   const all = board.data?.enabled ? board.data.entries : [];
-  const matched = query.trim() ? all.filter((e) => strip(e.studentName ?? "").includes(strip(query.trim()))) : all;
+  const matched = all.filter((e) => matchesStudentName(e.studentName, query));
   const shown = matched.slice(0, pages * pageSize);
   const total = Math.max(board.data?.me?.size ?? 0, matched.length);
   const viewer = all.find((e) => e.isViewer);

@@ -49,7 +49,7 @@ export function ExerciseInspector({
   // Empty bank: nothing to inspect.
   if (!exercise) return null;
   return (
-    <Paper component="aside" variant="outlined" sx={{ display: "flex", minHeight: 0, flexDirection: "column", overflow: "hidden", borderRadius: 1.5 }}>
+    <Paper component="aside" variant="outlined" sx={{ display: { xs: "none", xl: "flex" }, minHeight: 0, flexDirection: "column", overflow: "hidden", borderRadius: 1.5 }}>
       <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", px: 1.75, py: 1.25, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="caption" component="h2" sx={{ color: "text.secondary", textTransform: "uppercase", letterSpacing: "0.06em" }}>
           Chi tiết bài tập
@@ -91,7 +91,6 @@ export function ExerciseInspector({
             <DifficultyBadge difficulty={exercise.difficulty} />
           </InfoRow>
           <InfoRow label="Số câu">{`${exercise.questionCount} câu`}</InfoRow>
-          <InfoRow label="Lượt đã giao">{`${exercise.assignedCount} lần`}</InfoRow>
         </Stack>
 
         <Box>

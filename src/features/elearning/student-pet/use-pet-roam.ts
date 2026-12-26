@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
+import { clearest, visibleControls } from "@/features/elearning/student-pet/pet-clear-spot";
+
 type Point = { x: number; y: number };
 export type Roam = { spot: Point; moving: boolean; facing: 1 | -1; ms: number };
 
 const SPEED = 2.2; // its own widths a second, so the feet keep up with the ground at any size
 const REST_MS: [number, number] = [5_000, 11_000];
 const EDGE = 8;
+const ROAM_CHOICES = 6;
 
 /** Part of the free width it crosses at least, and how far up or down it drifts for every pixel across: a run reads as sideways. */
 const MIN_RUN = 0.3;
@@ -45,7 +48,10 @@ export function usePetRoam(enabled: boolean, box: RefObject<HTMLElement | null>,
       if (!el || document.hidden) { timer.current = window.setTimeout(step, rest()); return; }
       const rect = el.getBoundingClientRect();
       const from = { x: rect.left, y: rect.top };
-      const to = roamTarget(Math.random, from, { width: window.innerWidth, height: window.innerHeight }, { width: rect.width, height: rect.height }, bottomGap);
+      // A few places it could run to; it takes the one that hides the fewest buttons.
+      const size = { width: rect.width, height: rect.height };
+      const targets = Array.from({ length: ROAM_CHOICES }, () => roamTarget(Math.random, from, { width: window.innerWidth, height: window.innerHeight }, size, bottomGap));
+      const to = clearest(targets, size, visibleControls(el));
       const ms = roamMs(from, to, rect.width);
       // Pin it where it stands first (it may be anchored by right/bottom, which cannot animate to left/top), then run.
       setRoam({ spot: from, moving: false, facing: to.x < from.x ? -1 : 1, ms: 0 });

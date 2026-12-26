@@ -122,7 +122,7 @@ describe("warning dialog", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByText("Huỷ 14 tiết đã dạy?")).toBeInTheDocument();
     expect(screen.getByText("THCS Kết Đoàn")).toBeInTheDocument();
-    expect(screen.getByText("9 báo giảng đã nộp không còn được tính công.")).toBeInTheDocument();
+    expect(screen.getByText("9 tiết đã ghi sổ đầu bài không còn được tính công.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Vẫn huỷ 14 tiết" }));
     expect(confirm).toHaveBeenCalledTimes(1);
   });

@@ -45,9 +45,9 @@ describe("reports data helpers", () => {
     expect([completionBand(80), completionBand(79), completionBand(49)]).toEqual(["good", "fair", "low"]);
   });
 
-  it("lists support students weakest first", () => {
-    const make = (id: string, status: ClassroomStudent["status"], progressRate: number) => ({ id, name: id, progressRate, status }) as ClassroomStudent;
-    const list = studentsNeedingSupport([make("x", "support", 40), make("y", "steady", 10), make("z", "support", 20)]);
+  it("lists students who average under 50% weakest first, without those who handed nothing in", () => {
+    const make = (id: string, completedAssignments: number, averageScore: number) => ({ id, name: id, averageScore, completedAssignments }) as ClassroomStudent;
+    const list = studentsNeedingSupport([make("x", 2, 40), make("new", 0, 0), make("y", 3, 80), make("z", 1, 20)]);
     expect(list.map((s) => s.id)).toEqual(["z", "x"]);
   });
 });

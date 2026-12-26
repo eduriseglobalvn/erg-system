@@ -74,6 +74,8 @@ export type StudentDashboardAssignment = {
   xpReward?: number;
   /** Past the due date: new attempts are blocked. */
   closed?: boolean;
+  /** A teacher opened one more attempt of a handed-in test; it can be started now. */
+  retakeGranted?: boolean;
   /** Submitted but the teacher has not released the correct-answer count. */
   correctCount?: number | null;
   /** When the latest attempt was handed in (ISO). */

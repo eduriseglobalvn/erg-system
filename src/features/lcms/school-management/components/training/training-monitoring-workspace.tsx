@@ -30,7 +30,7 @@ import { runtimeFixturesEnabled } from "@/lib/runtime-fixtures";
 
 const emptyTrainingMonitoringData: TrainingMonitoringData = { assignments: [], classLogs: [], classSummaries: [], practiceTopics: [], students: [], teachers: [], weeklyMetrics: [] };
 
-const logStatus = { submitted: { label: "Đã báo giảng", color: "success" }, late: { label: "Nộp muộn", color: "warning" }, missing: { label: "Chưa báo", color: "error" } } as const;
+const logStatus = { submitted: { label: "Đã ghi sổ", color: "success" }, late: { label: "Nộp muộn", color: "warning" }, missing: { label: "Chưa ghi sổ", color: "error" } } as const;
 
 export function TrainingMonitoringWorkspace({ school }: { school: PartnerSchool }) {
   const [tab, setTab] = useState(0);

@@ -3,7 +3,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 
 import type { ClassStats, LeaderboardData, RoomStatus } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
-import { formatClock, formatNumber, HackScreen, Panel, toHandle } from "@/features/games/hack/ui/hack-ui";
+import { formatClock, formatNumber, HackScreen, Panel } from "@/features/games/hack/ui/hack-ui";
 import { HostBar } from "@/features/games/teacher/host-bar";
 import { useNow } from "@/features/games/use-now";
 
@@ -24,7 +24,7 @@ type LiveViewProps = {
   /** Game clock of a feed line (mm:ss left), or null. */
   feedClock: (at: string) => string | null;
   stats: ClassStats | null;
-  /** room.rules.allowHack: the "lần hack thắng" tile only exists when hacking is on. */
+  /** room.rules.allowHack: the "lần đột nhập thành công" tile only exists when hacking is on. */
   allowHack: boolean;
   busy: boolean;
   onPause: () => void;
@@ -89,17 +89,17 @@ export function LiveView({ roomCode, teacherLabel, phase, getRemainingMs, getCou
 
   return (
     <HackScreen phone={false} label="Màn chiếu giáo viên">
-      <HostBar cells={[`${teacherLabel} · PHÒNG ${roomCode}`, `${online} MÁY ĐANG CHẠY`, stats ? `TỈ LỆ ĐÚNG CẢ LỚP ${Math.round(stats.accuracy * 100)}%` : "CHƯA CÓ LƯỢT TRẢ LỜI"]}>
+      <HostBar cells={[`${teacherLabel} · PHÒNG ${roomCode}`, `${online} BẠN ĐANG CHƠI`, stats ? `TỈ LỆ ĐÚNG CẢ LỚP ${Math.round(stats.accuracy * 100)}%` : "CHƯA CÓ LƯỢT TRẢ LỜI"]}>
         {phase === "COUNTDOWN" ? <Countdown getCountdownMs={getCountdownMs} /> : null}
         {phase === "RUNNING" || paused ? <ControlButton disabled={busy} onClick={paused ? onResume : onPause}>{paused ? "TIẾP TỤC" : "TẠM DỪNG"}</ControlButton> : null}
-        {phase === "ENDING" ? null : <ControlButton disabled={busy} onClick={onEnd} color={c.pink}>[X] KẾT THÚC SỚM</ControlButton>}
+        {phase === "ENDING" ? null : <ControlButton disabled={busy} onClick={onEnd} color={c.pink}>KẾT THÚC SỚM</ControlButton>}
         <Clock getRemainingMs={getRemainingMs} paused={paused} />
       </HostBar>
       <Box sx={{ position: "relative", flex: 1, display: "flex", gap: "20px", padding: "20px 24px 24px", minHeight: 0 }}>
         <Panel sx={{ flex: 1, display: "flex", flexDirection: "column", gap: "18px", padding: "18px 22px", minWidth: 0 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", color: c.dim, fontSize: hk.fs[12], fontWeight: hk.font.weightBold }}>
             <span>BẢNG XẾP HẠNG TRỰC TIẾP</span>
-            <span><Box component="span" sx={{ color: c.cyan }}>■ sao (thuộc bài)</Box>{"  "}<Box component="span" sx={{ color: c.yellow }}>■ xu (may mắn)</Box></span>
+            <Box component="span" sx={{ color: c.yellow }}>■ điểm trong két</Box>
           </Box>
           <Box sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {leaderboard?.teams?.map((team, index) => (
@@ -108,10 +108,10 @@ export function LiveView({ roomCode, teacherLabel, phase, getRemainingMs, getCou
               </Box>
             ))}
             {top.length === 0 ? <Box sx={{ color: c.dim, fontSize: hk.fs[14] }}>Chưa có ai ghi điểm.</Box> : null}
-            {top.map((entry) => <BarRow key={entry.playerId} rank={entry.rank} name={toHandle(entry.displayName)} stars={entry.stars} coins={entry.coins} total={entry.total} max={max} first={entry.rank === 1} />)}
+            {top.map((entry) => <BarRow key={entry.playerId} rank={entry.rank} name={entry.displayName} stars={entry.stars} coins={entry.coins} total={entry.total} max={max} first={entry.rank === 1} />)}
           </Box>
           <Box sx={{ marginTop: "auto", borderTop: `1px solid ${c.border}`, paddingTop: "12px", fontSize: hk.fs[13], lineHeight: 1.9 }}>
-            <Box sx={{ color: c.dim, fontSize: hk.fs[11], fontWeight: hk.font.weightBold }}>TIN TRÊN MẠNG</Box>
+            <Box sx={{ color: c.dim, fontSize: hk.fs[11], fontWeight: hk.font.weightBold }}>DIỄN BIẾN</Box>
             {feed.slice(0, FEED_SHOWN).map((item, index) => (
               <Box key={`${item.at}-${index}`} sx={{ color: feedTone(item.tone) }}>{feedClock(item.at) ?? ""} {item.text}</Box>
             ))}
@@ -119,19 +119,19 @@ export function LiveView({ roomCode, teacherLabel, phase, getRemainingMs, getCou
         </Panel>
         <Box sx={{ width: "430px", display: "flex", flexDirection: "column", gap: "16px", flexShrink: 0 }}>
           <Panel sx={{ flex: 1, display: "flex", flexDirection: "column", gap: "12px", padding: "16px 20px", borderColor: c.weakBorder, bgcolor: c.weakPanel }}>
-            <Box sx={{ color: c.pink, fontSize: hk.fs[12], fontWeight: hk.font.weightBold }}>LỖ HỔNG CỦA LỚP · CÂU SAI NHIỀU NHẤT</Box>
+            <Box sx={{ color: c.pink, fontSize: hk.fs[12], fontWeight: hk.font.weightBold }}>CÂU CẢ LỚP SAI NHIỀU NHẤT</Box>
             {worst.length === 0 ? <Box sx={{ color: c.dim, fontSize: hk.fs[13] }}>Chưa có câu nào bị sai nhiều.</Box> : null}
             {worst.map((question) => (
               <Box key={question.questionId} sx={{ border: `1px solid ${c.weakBorder}`, borderRadius: `${hk.radius.panel}px`, padding: "10px 12px", fontSize: hk.fs[14], fontWeight: hk.font.weightBold }}>
                 {question.title}
-                <Box sx={{ color: c.pink, fontSize: hk.fs[12], fontWeight: hk.font.weightMedium }}>{question.wrongPlayers}/{stats?.playerCount ?? 0} máy sai · {Math.round(question.wrongRate * 100)}%</Box>
+                <Box sx={{ color: c.pink, fontSize: hk.fs[12], fontWeight: hk.font.weightMedium }}>{question.wrongPlayers}/{stats?.playerCount ?? 0} bạn sai · {Math.round(question.wrongRate * 100)}%</Box>
               </Box>
             ))}
             <Box sx={{ marginTop: "auto", color: c.dim, fontSize: hk.fs[12] }}>Danh sách này được lưu vào LMS để cô giảng lại sau trận.</Box>
           </Panel>
           <Panel sx={{ display: "grid", gridTemplateColumns: `repeat(${allowHack ? 2 : 1}, minmax(0, 1fr))`, gap: "8px", padding: "14px 18px", textAlign: "center" }}>
-            <Stat value={`${formatProgress(stats?.avgProgress ?? 0)}/${stats?.questionTotal ?? 0}`} label="tiến độ trung bình" color={c.white} />
-            {allowHack ? <Stat value={formatNumber(stats?.hackWins ?? 0)} label="lần hack thắng" color={c.green} /> : null}
+            <Stat value={formatProgress(stats?.avgProgress ?? 0)} label="câu đúng trung bình mỗi bạn" color={c.white} />
+            {allowHack ? <Stat value={formatNumber(stats?.hackWins ?? 0)} label="lần đột nhập thành công" color={c.green} /> : null}
           </Panel>
         </Box>
       </Box>

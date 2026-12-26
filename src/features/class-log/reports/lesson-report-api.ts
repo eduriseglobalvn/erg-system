@@ -11,9 +11,9 @@ function request<TData>({ operationName }: { operationName: string }, portal: "l
   return graphQlRequest<TData, Record<string, unknown>>({ operationName, portal, query: ReportDocument, signal, tenantId: getDefaultTenantId(), variables });
 }
 
-/** Admin portal (ADMIN workspace): the matrix of every teacher; `schoolId` narrows it on the server. */
-export async function loadLessonReportMatrix(vars: { weekStart: string; schoolId?: string }, signal?: AbortSignal) {
-  const data = await request<ClassLogLessonReportMatrixQuery>({ operationName: "ClassLogLessonReportMatrix" }, "lcms", { weekStart: vars.weekStart, schoolId: vars.schoolId || null, subjectId: null }, signal);
+/** Admin portal (ADMIN workspace): one row per teacher and school of every school in the caller's scope. */
+export async function loadLessonReportMatrix(weekStart: string, signal?: AbortSignal) {
+  const data = await request<ClassLogLessonReportMatrixQuery>({ operationName: "ClassLogLessonReportMatrix" }, "lcms", { weekStart, schoolId: null, subjectId: null }, signal);
   return data.lms.lessonReportMatrix;
 }
 

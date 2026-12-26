@@ -57,7 +57,7 @@ export function validateSettings(settings: RoomSettings, source: GameSource | un
   return null;
 }
 
-/** Wave 1 has no hack: allowHack and emergencyPatch are always sent as false, whatever the form holds. */
+/** Attacks between students are the hacking game's own; no other game has them. emergencyPatch is not used. */
 export function buildCreateRoomBody(settings: RoomSettings, source: GameSource, gameType: GameType): CreateRoomBody {
   return {
     gameType,
@@ -66,7 +66,7 @@ export function buildCreateRoomBody(settings: RoomSettings, source: GameSource, 
     durationMinutes: settings.durationMinutes,
     questionSet: settings.questionSet,
     rules: {
-      allowHack: false,
+      allowHack: gameType === "HACK",
       emergencyPatch: false,
       showLeaderboard: settings.showLeaderboard,
       showSolution: settings.showSolution,

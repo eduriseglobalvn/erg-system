@@ -42,7 +42,6 @@ type MobileScoreSheetPanelProps = {
   selectedSchoolName: string;
   selectedSubject: string;
   sortedStudents: ClassroomStudent[];
-  studentNameFor: (student: ClassroomStudent) => string;
   onSearchQueryChange: (value: string) => void;
   onSelectedSubjectChange: (value: string) => void;
   subjectOptions: { id: string; name: string }[];
@@ -89,7 +88,6 @@ export function MobileScoreSheetPanel({
   selectedSchoolName,
   selectedSubject,
   sortedStudents,
-  studentNameFor,
   subjectOptions,
 }: MobileScoreSheetPanelProps) {
   const [mode, setMode] = useState<MobileScoreMode>("student");
@@ -179,7 +177,7 @@ export function MobileScoreSheetPanel({
                 >
                   <Box sx={{ display: "flex", minWidth: 0, alignItems: "flex-start", gap: 1.5 }}>
                     <ErgIconButton
-                      label={`Mở hồ sơ ${studentNameFor(student)}`}
+                      label={`Mở hồ sơ ${student.name}`}
                       onClick={() => onOpenStudentDetail(student)}
                       sx={{ width: 44, height: 44, flexShrink: 0, bgcolor: primaryTint, color: "primary.main" }}
                     >
@@ -190,7 +188,7 @@ export function MobileScoreSheetPanel({
                         onClick={() => onOpenStudentDetail(student)}
                         sx={{ display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", typography: "subtitle1", fontWeight: "fontWeightBold", color: "inherit" }}
                       >
-                        {studentNameFor(student)}
+                        {student.name}
                       </ButtonBase>
                       <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>
                         <Typography
@@ -206,7 +204,7 @@ export function MobileScoreSheetPanel({
                           onBlur={() => onSaveBonusScore(student.id)}
                           onChange={(event: ChangeEvent<HTMLInputElement>) => onUpdateBonusScore(student.id, event.target.value)}
                           inputMode="decimal"
-                          aria-label={`Điểm cộng trừ của ${studentNameFor(student)}`}
+                          aria-label={`Điểm cộng trừ của ${student.name}`}
                           placeholder="+/-"
                           sx={{ ...nativeInputSx, height: 40, width: 80, textAlign: "center", typography: "body2", fontWeight: "fontWeightBold" }}
                         />
@@ -263,7 +261,7 @@ export function MobileScoreSheetPanel({
                     sx={{ ...cardSx, display: "grid", minHeight: 58, gridTemplateColumns: "minmax(0,1fr) 96px", alignItems: "center", gap: 1, borderRadius: 1.75, px: 1.5, py: 1 }}
                   >
                     <ButtonBase onClick={() => onOpenStudentDetail(student)} sx={{ minWidth: 0, display: "block", textAlign: "left" }}>
-                      <Typography variant="body2" component="span" noWrap sx={{ display: "block", fontWeight: "fontWeightBold" }}>{studentNameFor(student)}</Typography>
+                      <Typography variant="body2" component="span" noWrap sx={{ display: "block", fontWeight: "fontWeightBold" }}>{student.name}</Typography>
                       <Typography variant="caption" component="span" sx={{ mt: 0.25, display: "block", fontWeight: "fontWeightMedium", color: "text.secondary" }}>{activeColumn.label}</Typography>
                     </ButtonBase>
                     <Box
@@ -275,7 +273,7 @@ export function MobileScoreSheetPanel({
                         if (event.key === "Enter") event.currentTarget.blur();
                       }}
                       inputMode="decimal"
-                      aria-label={`${studentNameFor(student)} ${activeColumn.label}`}
+                      aria-label={`${student.name} ${activeColumn.label}`}
                       sx={{ ...nativeInputSx, minWidth: 0, textAlign: "center", typography: "subtitle1", fontWeight: "fontWeightBold" }}
                     />
                   </Box>
@@ -308,7 +306,7 @@ export function MobileScoreSheetPanel({
                   onClick={() => onOpenStudentDetail(student)}
                   sx={{ ...gridCellSx, position: "sticky", left: 0, zIndex: 10, minHeight: 48, bgcolor: "background.paper", px: 1, justifyContent: "flex-start", textAlign: "left", typography: "caption", fontWeight: "fontWeightBold", color: "primary.main" }}
                 >
-                  <Box component="span" sx={lineClamp2}>{studentNameFor(student)}</Box>
+                  <Box component="span" sx={lineClamp2}>{student.name}</Box>
                 </ButtonBase>
                 {scoreColumns.map((column, columnIndex) => (
                   <ButtonBase
@@ -362,7 +360,7 @@ export function MobileScoreSheetPanel({
           >
             <Box sx={{ mx: "auto", mb: 1.5, height: 4, width: 48, borderRadius: 9999, bgcolor: "divider" }} />
             <Typography variant="body2" sx={{ fontWeight: "fontWeightBold", color: "text.secondary" }}>{editor.column.label}</Typography>
-            <Typography variant="h6" noWrap sx={{ mt: 0.5, fontWeight: "fontWeightBold" }}>{studentNameFor(editor.student)}</Typography>
+            <Typography variant="h6" noWrap sx={{ mt: 0.5, fontWeight: "fontWeightBold" }}>{editor.student.name}</Typography>
             <Box component="label" sx={{ mt: 2, display: "block" }}>
               <Typography variant="body2" component="span" sx={{ mb: 0.5, display: "block", fontWeight: "fontWeightBold", color: "text.secondary" }}>Điểm</Typography>
               <Box

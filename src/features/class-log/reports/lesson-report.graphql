@@ -4,7 +4,8 @@ query ClassLogLessonReportMatrix($weekStart: Date!, $schoolId: ID, $subjectId: I
       weekStart
       days
       stats { periods teachers schools onTime late missing }
-      rows { teacherId teacherName schoolName cells { date state periods } }
+      rows { teacherId teacherName schoolId schoolName approved cells { date state periods } }
+      teachers { teacherId teacherName }
     }
   }
 }

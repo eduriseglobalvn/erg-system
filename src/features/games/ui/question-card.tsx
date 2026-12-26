@@ -84,10 +84,11 @@ export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, m
   };
   const wrong = outcome !== null && !outcome.correct;
   useEffect(() => {
-    if (!quick || !wrong) return;
+    // Not while the teacher holds the game: the server would drop it and the card would stay for good.
+    if (!quick || !wrong || locked) return;
     const timer = setTimeout(onNext, WRONG_SHOWN_MS);
     return () => clearTimeout(timer);
-  }, [quick, wrong, onNext]);
+  }, [quick, wrong, locked, onNext]);
   const check = async () => {
     if (!closed && complete) onSubmit(normalizeAnswerForSubmission(question, value));
   };
@@ -112,6 +113,8 @@ export function QuestionCard<K extends string>({ kind, copy: roundCopy, total, m
 
   // Moves the keyboard into the player: to the text field of a typed answer, otherwise to the player itself.
   const focusOnMount = (node: HTMLElement | null) => {
+    // An alert over the game is being answered: it keeps the keyboard.
+    if (document.querySelector('[role="alertdialog"]')) return;
     const field = TYPED.includes(question.kind) ? node?.querySelector<HTMLElement>("input, textarea") : null;
     (field ?? node)?.focus();
   };

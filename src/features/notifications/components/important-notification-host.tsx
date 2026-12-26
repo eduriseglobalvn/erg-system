@@ -59,9 +59,9 @@ export function useQuizActive() {
 
 /**
  * What the student has not read yet, one at a time: a banner at the top of the page (red for "Khẩn", amber for "Quan trọng", blue otherwise),
- * or a popup that cannot be skipped when the sender asked for "Đã đọc". Waits while a quiz is open. Mount inside NoticeStack.
+ * or a popup that cannot be skipped when the sender asked for "Đã đọc". `urgentOnly` leaves out the banners below "Khẩn". Waits while a quiz is open. Mount inside NoticeStack.
  */
-export function ImportantNotificationHost({ portal }: { portal: NotificationPortal }) {
+export function ImportantNotificationHost({ portal, urgentOnly = false }: { portal: NotificationPortal; urgentOnly?: boolean }) {
   const queryClient = useQueryClient();
   const scope = resolveNotificationQueryScope(portal);
   const quizActive = useQuizActive();
@@ -78,7 +78,8 @@ export function ImportantNotificationHost({ portal }: { portal: NotificationPort
     refetchInterval: UNREAD_POLL_MS,
     refetchOnWindowFocus: true,
   });
-  const queue = importantNotificationQueue(feed.data?.items ?? [], new Set([...snoozed, ...done]), feed.dataUpdatedAt);
+  const queue = importantNotificationQueue(feed.data?.items ?? [], new Set([...snoozed, ...done]), feed.dataUpdatedAt)
+    .filter((entry) => !urgentOnly || needsAck(entry) || entry.priorityLevel === "URGENT");
   const item = queue[0];
   const detail = useQuery({
     queryKey: notificationQueryKeys.detail(portal, item?.id ?? "", scope),
@@ -127,7 +128,7 @@ export function ImportantNotificationHost({ portal }: { portal: NotificationPort
           </>
         }
       >
-        <Typography variant="body2" sx={{ mt: 0.5, overflowWrap: "anywhere", whiteSpace: "pre-line", ...(full ? { maxHeight: "40dvh", overflowY: "auto" } : { display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 3 }) }}>
+        <Typography variant="body2" sx={{ mt: 0.5, overflowWrap: "anywhere", whiteSpace: "pre-line", ...(full ? { maxHeight: "40dvh", overflowY: "auto" } : { display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: { xs: 1, md: 3 } }) }}>
           {full ? body : item.description}
         </Typography>
       </NoticeStrip>

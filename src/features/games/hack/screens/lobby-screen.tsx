@@ -2,161 +2,115 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 
 import type { LobbyData, PlayerState, RoomSummary } from "@/features/games/game-types";
-import { hk } from "@/features/games/hack/hack-tokens";
-import { Cursor, HackScreen, Panel, TermLine, WindowTitle, formatNumber, toHandle } from "@/features/games/hack/ui/hack-ui";
+import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
+import { HackButton, HackScreen, MONO, Panel, PetAvatar, glow, petFor } from "@/features/games/hack/ui/hack-ui";
 
 const c = hk.color;
+/** Faces shown in the lobby before "+N bạn khác". */
+const SHOWN = 14;
+const SHOWN_PHONE = 5;
 
 type LobbyScreenProps = {
   phone: boolean;
   me: PlayerState | null;
+  /** The student's own PET, or the one their id gives when they have none. */
+  myPet: string;
   lobby: LobbyData | null;
   room: RoomSummary | undefined;
-  /** Words to choose a password from; the server gives a random one to who chose none. */
+  /** Vault passwords to choose from; the server gives a random one to who chose none. */
   passwords: string[];
   onPassword: (word: string) => void;
   onLeave: () => void;
 };
 
-function LeaveButton({ phone, onLeave }: { phone: boolean; onLeave: () => void }) {
-  return (
-    <ButtonBase
-      type="button"
-      onClick={onLeave}
-      sx={{ border: 0, borderLeft: `1px solid ${c.border}`, bgcolor: "transparent", color: c.pink, fontFamily: "inherit", fontSize: phone ? hk.fs[12] : hk.fs[14], fontWeight: hk.font.weightBold, padding: phone ? "0 12px" : "0 18px", minHeight: "44px" }}
-    >
-      {phone ? "[X] THOÁT" : "[X] NGẮT KẾT NỐI"}
-    </ButtonBase>
-  );
-}
+const RULES: [string, string][] = [
+  [c.cyan, "Trả lời đúng thì được mở 1 trong 3 ô bí mật."],
+  [c.yellow, "Trong ô có điểm, nhân đôi, nhân ba, lượt đột nhập hoặc trống."],
+  [c.red, "Đột nhập: đoán đúng mật mã của một bạn là trộm 25% điểm."],
+  [c.green, "Hết giờ, két ai nhiều điểm nhất thì thắng."],
+];
 
-function PlayerTile({ name, you, phone }: { name: string; you?: boolean; phone: boolean }) {
+function Face({ name, species, you }: { name: string; species: string; you?: boolean }) {
   return (
-    <Box
-      sx={{
-        border: you ? `2px solid ${c.green}` : `1px solid ${c.border}`,
-        bgcolor: you ? c.selected : c.panel,
-        borderRadius: `${hk.radius.panel}px`,
-        padding: phone ? (you ? "9px 10px" : "10px") : "12px",
-        color: you ? c.white : undefined,
-        overflowWrap: "anywhere",
-      }}
-    >
-      {phone && you ? `${name} · bạn` : name}
-      {phone ? null : <Box sx={{ fontSize: hk.fs[12], color: you ? c.green : c.dim }}>{you ? "bạn" : "sẵn sàng"}</Box>}
+    <Box sx={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0, padding: "8px 10px", bgcolor: you ? c.selected : c.panel, border: `1px solid ${you ? c.green : c.border}`, borderRadius: `${hk.radius.chip}px` }}>
+      <PetAvatar species={species} size={36} ring={you ? c.green : c.border} />
+      <Box sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: hk.font.weightBold, color: you ? c.white : c.text }}>{you ? `${name} (bạn)` : name}</Box>
     </Box>
   );
 }
 
-function HowToPlay({ phone }: { phone: boolean }) {
-  const rows: [string, string, string][] = [
-    ["1", c.cyan, "trả lời đúng là được xâm nhập 1 trong 3 máy"],
-    ["2", c.yellow, phone ? "máy có: xu, x2, x3, lệnh hack" : "trong máy có: thêm xu, nhân đôi, nhân ba, lệnh hack hoặc trống"],
-    ["3", c.red, phone ? "hack: đoán mật khẩu 1 bạn" : "lệnh hack: đoán đúng mật khẩu của 1 bạn là lấy 25% xu"],
-    ["4", c.green, "hết giờ ai nhiều xu nhất thắng"],
-  ];
-  return (
-    <>
-      <Box sx={{ marginTop: phone ? 0 : "18px", color: c.dim, fontSize: phone ? hk.fs[11] : hk.fs[12], fontWeight: hk.font.weightBold }}>CÁCH CHƠI</Box>
-      {rows.map(([label, color, text]) => (
-        <Box key={label}><Box component="span" sx={{ color, fontWeight: hk.font.weightBold }}>{label}</Box> · {text}</Box>
-      ))}
-    </>
-  );
-}
-
-/** 02 · Phòng chờ (HLobby / HPLobby). */
-export function LobbyScreen({ phone, me, lobby, room, passwords, onPassword, onLeave }: LobbyScreenProps) {
-  const myId = me?.playerId;
+/** Lobby: the student is in, picks the password of their vault and waits for the teacher (plan S1 + S2). */
+export function LobbyScreen({ phone, me, myPet, lobby, room, passwords, onPassword, onLeave }: LobbyScreenProps) {
   const count = lobby?.count ?? room?.playerCount ?? 0;
-  const others = (lobby?.players ?? []).filter((player) => player.playerId !== myId);
-  const shown = others.slice(0, phone ? 4 : 10);
+  const others = (lobby?.players ?? []).filter((player) => player.playerId !== me?.playerId);
+  const shown = others.slice(0, phone ? SHOWN_PHONE : SHOWN);
   const hidden = Math.max(0, count - shown.length - (me ? 1 : 0));
-  const classSize = Math.max(lobby?.classSize ?? 0, count);
-  const waiting = classSize - count;
-  const countLine = `${classSize > count ? `${formatNumber(count)} / ${formatNumber(classSize)}` : formatNumber(count)} MÁY ĐÃ VÀO MẠNG`;
-  const handle = me ? toHandle(me.displayName) : "";
-  const taskLine = room ? `tải ${room.questionCount} nhiệm vụ: ${room.quizTitle}` : "tải nhiệm vụ";
 
-  const tiles = (
-    <Box sx={{ display: "grid", gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: phone ? "8px" : "10px", fontSize: phone ? hk.fs[13] : hk.fs[14], fontWeight: hk.font.weightBold }}>
-      {me ? <PlayerTile name={handle} you phone={phone} /> : null}
-      {shown.map((player) => <PlayerTile key={player.playerId} name={toHandle(player.displayName)} phone={phone} />)}
-      {hidden > 0 ? (
-        <Box sx={{ border: `1px dashed ${c.border}`, borderRadius: `${hk.radius.panel}px`, padding: phone ? "10px" : "12px", color: c.dim }}>
-          +{hidden} máy khác
-          {phone ? null : <Box sx={{ fontSize: hk.fs[12] }}>đã vào</Box>}
-        </Box>
-      ) : null}
-    </Box>
-  );
-
-  const noteBox = (
-    <Panel sx={{ marginTop: "auto", borderColor: c.yellow, padding: phone ? "12px 14px" : "16px 20px", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: phone ? 1.6 : 1.7 }}>
-      <Box sx={{ color: c.yellow, fontWeight: hk.font.weightBold }}>CHỌN MẬT KHẨU CỦA BẠN{me?.password ? "" : " (không chọn thì máy chọn giúp)"}</Box>
-      <Box role="group" aria-label="Mật khẩu" sx={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
+  const vault = (
+    <Panel component="section" sx={{ padding: phone ? "16px" : "22px 24px", display: "flex", flexDirection: "column", gap: "14px" }}>
+      <Box component="h2" sx={{ margin: 0, fontSize: phone ? hk.fs[18] : hk.fs[24], fontWeight: hk.font.weightBold, color: c.white }}>CHỌN MẬT MÃ KÉT SẮT</Box>
+      <Box role="group" aria-label="Mật mã két sắt" sx={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: "10px" }}>
         {passwords.map((word) => {
           const mine = word === me?.password;
           return (
-            <ButtonBase key={word} type="button" aria-pressed={mine} onClick={() => onPassword(word)} sx={{ minHeight: "40px", padding: "0 12px", border: `1px solid ${mine ? c.green : c.border}`, borderRadius: `${hk.radius.chip}px`, bgcolor: mine ? c.green : "transparent", color: mine ? c.bg : c.text, fontFamily: "inherit", fontSize: "inherit", fontWeight: hk.font.weightBold }}>
+            <ButtonBase
+              key={word}
+              type="button"
+              aria-pressed={mine}
+              onClick={() => onPassword(word)}
+              sx={{ ...MONO, minHeight: "56px", justifyContent: "space-between", gap: "8px", padding: "0 16px", fontSize: hk.fs[18], fontWeight: hk.font.weightBold, color: mine ? c.green : c.cyan, bgcolor: mine ? c.selected : c.bg, border: `2px solid ${mine ? c.green : c.border}`, borderRadius: `${hk.radius.chip}px`, boxShadow: mine ? glow(c.green) : "none", transition: "box-shadow .15s, border-color .15s", "&:hover": { borderColor: mine ? c.green : c.cyan, boxShadow: glow(mine ? c.green : c.cyan) }, "&.Mui-focusVisible": { outline: `2px solid ${c.white}`, outlineOffset: "2px" } }}
+            >
               {word}
+              <Box component="span" aria-hidden sx={{ visibility: mine ? "visible" : "hidden" }}>✓</Box>
             </ButtonBase>
           );
         })}
       </Box>
-      <Box sx={{ marginTop: "8px", color: c.dim }}>Giữ kín nhé: ai đoán đúng mật khẩu này sẽ lấy được xu của bạn.</Box>
+      <Box sx={{ color: c.yellow, fontSize: phone ? hk.fs[13] : hk.fs[15] }}>Nhớ kỹ! Người khác có thể đoán để trộm điểm của bạn.{me?.password ? "" : " Không chọn thì máy chọn giúp."}</Box>
     </Panel>
   );
 
-  if (phone) {
-    return (
-      <HackScreen phone label="Phòng chờ">
-        <Box sx={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", bgcolor: c.panel, borderBottom: `1px solid ${c.border}`, fontSize: hk.fs[12], fontWeight: hk.font.weightBold, padding: "0 0 0 14px" }}>
-          <Box component="span" sx={{ color: c.green }}>root@{handle.toLowerCase()} · phòng {room?.code ?? ""}</Box>
-          <LeaveButton phone onLeave={onLeave} />
+  const rules = (
+    <Panel component="section" sx={{ padding: phone ? "14px 16px" : "16px 20px", display: "flex", flexDirection: "column", gap: "8px", fontSize: phone ? hk.fs[13] : hk.fs[15] }}>
+      <Box sx={{ color: c.dim, fontSize: hk.fs[12], fontWeight: hk.font.weightBold, letterSpacing: "0.08em" }}>CÁCH CHƠI</Box>
+      {RULES.map(([color, text], index) => (
+        <Box key={text} sx={{ display: "flex", gap: "10px" }}>
+          <Box component="span" sx={{ ...MONO, color, fontWeight: hk.font.weightBold }}>{index + 1}</Box>
+          <span>{text}</span>
         </Box>
-        <Box sx={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", gap: "12px", padding: "14px 14px 16px" }}>
-          <Panel sx={{ padding: "12px 14px", fontSize: hk.fs[13], lineHeight: 1.85 }}>
-            <TermLine tag="[OK]">mật danh: <Box component="span" sx={{ color: c.white, fontWeight: hk.font.weightBold }}>{handle}</Box></TermLine>
-            <TermLine tag="[OK]">{taskLine}</TermLine>
-            <Box sx={{ color: c.yellow }}>[..] chờ cô giáo phát lệnh <Cursor color={c.yellow} /></Box>
-          </Panel>
-          <Box sx={{ fontSize: hk.fs[20], fontWeight: hk.font.weightBold, color: c.green }}>{countLine}</Box>
-          {tiles}
-          <Panel sx={{ padding: "12px 14px", fontSize: hk.fs[13], lineHeight: 1.9 }}><HowToPlay phone /></Panel>
-          {noteBox}
-        </Box>
-      </HackScreen>
-    );
-  }
+      ))}
+    </Panel>
+  );
 
   return (
-    <HackScreen phone={false} label="Phòng chờ">
-      <Box sx={{ position: "relative", display: "flex", alignItems: "stretch", bgcolor: c.panel, borderBottom: `1px solid ${c.border}`, fontSize: hk.fs[14], fontWeight: hk.font.weightBold }}>
-        <Box sx={{ padding: "12px 18px", borderRight: `1px solid ${c.border}`, color: c.green }}>root@{handle.toLowerCase()}</Box>
-        <Box sx={{ padding: "12px 18px", borderRight: `1px solid ${c.border}` }}>PHÒNG {room?.code ?? ""}{room ? ` · ${room.quizTitle.toUpperCase()}` : ""}</Box>
-        <Box sx={{ flex: 1 }} />
-        <LeaveButton phone={false} onLeave={onLeave} />
+    <HackScreen phone={phone} label="Phòng chờ">
+      <Box component="header" sx={{ display: "flex", alignItems: "center", gap: phone ? "10px" : "18px", padding: phone ? "10px 14px" : "14px 24px", borderBottom: `1px solid ${c.border}`, bgcolor: c.panel }}>
+        <Box sx={{ ...MONO, fontSize: phone ? hk.fs[16] : hk.fs[20], fontWeight: hk.font.weightBold, color: c.green, textShadow: glow(c.green, 12) }}>{HACK_GAME_DISPLAY_NAME.toUpperCase()}</Box>
+        {room ? <Box sx={{ color: c.dim, fontSize: hk.fs[14] }}>Phòng <Box component="span" sx={{ ...MONO, color: c.cyan, fontWeight: hk.font.weightBold, fontSize: hk.fs[18] }}>{room.code}</Box>{phone ? "" : ` · ${room.quizTitle}`}</Box> : null}
+        <HackButton outline tone="red" onClick={onLeave} minHeight={44} fontSize={hk.fs[14]} paddingX={16} sx={{ marginLeft: "auto" }}>Thoát</HackButton>
       </Box>
-      <Box sx={{ position: "relative", flex: 1, display: "flex", gap: "20px", padding: "20px 24px 24px" }}>
-        <Panel sx={{ width: "520px", display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
-          <WindowTitle>terminal — ket_noi.sh</WindowTitle>
-          <Box sx={{ padding: "18px", fontSize: hk.fs[15], lineHeight: 1.9, flex: 1 }}>
-            <Box><Box component="span" sx={{ color: c.green }}>$</Box> ./ket_noi.sh --phong {room?.code ?? ""}</Box>
-            <TermLine tag="[OK]">xác thực tài khoản LMS</TermLine>
-            <TermLine tag="[OK]">mật danh: <Box component="span" sx={{ color: c.white, fontWeight: hk.font.weightBold }}>{handle}</Box></TermLine>
-            <TermLine tag="[OK]">{taskLine}</TermLine>
-            <Box sx={{ color: c.yellow }}>[..] chờ cô giáo phát lệnh bắt đầu <Cursor color={c.yellow} /></Box>
-            <HowToPlay phone={false} />
-          </Box>
-        </Panel>
-        <Box sx={{ flex: 1, display: "flex", flexDirection: "column", gap: "14px" }}>
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <Box sx={{ fontSize: hk.fs[26], fontWeight: hk.font.weightBold, color: c.green }}>{countLine}</Box>
-            {waiting > 0 ? <Box sx={{ fontSize: hk.fs[13], color: c.dim }}>còn chờ {waiting} máy</Box> : null}
-          </Box>
-          {tiles}
-          {noteBox}
+      <Box sx={{ flex: 1, display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)", alignContent: "start", gap: phone ? "14px" : "20px", padding: phone ? "14px" : "24px", maxWidth: "1280px", width: "100%", boxSizing: "border-box", alignSelf: "center" }}>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: phone ? "14px" : "20px" }}>
+          <Panel component="section" sx={{ padding: phone ? "16px" : "22px 24px", display: "flex", alignItems: "center", gap: phone ? "14px" : "20px", borderColor: c.green }}>
+            <PetAvatar species={myPet} size={phone ? 72 : 104} ring={c.green} />
+            <Box sx={{ minWidth: 0 }}>
+              <Box component="h1" sx={{ margin: 0, fontSize: phone ? hk.fs[20] : hk.fs[28], fontWeight: hk.font.weightBold, color: c.green }}>Bạn đã vào phòng!</Box>
+              <Box sx={{ fontSize: phone ? hk.fs[16] : hk.fs[20], fontWeight: hk.font.weightBold, color: c.white, overflowWrap: "anywhere" }}>{me?.displayName ?? ""}</Box>
+              <Box role="status" sx={{ marginTop: "6px", color: c.dim, fontSize: phone ? hk.fs[13] : hk.fs[15] }}>Chờ giáo viên bắt đầu…</Box>
+            </Box>
+          </Panel>
+          {vault}
+        </Box>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: phone ? "14px" : "20px" }}>
+          <Panel component="section" sx={{ padding: phone ? "14px 16px" : "18px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
+            <Box sx={{ fontSize: phone ? hk.fs[16] : hk.fs[20], fontWeight: hk.font.weightBold }}><Box component="span" sx={{ ...MONO, color: c.green, fontSize: phone ? hk.fs[24] : hk.fs[34] }}>{count}</Box> bạn đã vào phòng</Box>
+            <Box sx={{ display: "grid", gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))", gap: "8px", fontSize: hk.fs[14] }}>
+              {me ? <Face name={me.displayName} species={myPet} you /> : null}
+              {shown.map((player) => <Face key={player.playerId} name={player.displayName} species={petFor(player.playerId)} />)}
+              {hidden > 0 ? <Box sx={{ display: "grid", placeItems: "center", padding: "8px 10px", border: `1px dashed ${c.border}`, borderRadius: `${hk.radius.chip}px`, color: c.dim }}>+{hidden} bạn khác</Box> : null}
+            </Box>
+          </Panel>
+          {rules}
         </Box>
       </Box>
     </HackScreen>

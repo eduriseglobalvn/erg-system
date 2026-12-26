@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 
 import type { GameTeam, LobbyData, RoomSummary } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
-import { HackButton, HackScreen, Panel, formatNumber, toHandle } from "@/features/games/hack/ui/hack-ui";
+import { HackButton, HackScreen, Panel, formatNumber } from "@/features/games/hack/ui/hack-ui";
 import { HostBar } from "@/features/games/teacher/host-bar";
 
 const c = hk.color;
@@ -37,11 +37,11 @@ export function LobbyView({ room, lobby, teams, teacherLabel, joinUrl, busy, gro
   const missingNames = missing.slice(0, MISSING_SHOWN).map((student) => student.displayName).join(", ");
   const shown = players.slice(0, SHOWN);
   const hidden = Math.max(0, count - shown.length);
-  const countLine = `${classSize > count ? `${formatNumber(count)} / ${formatNumber(classSize)}` : formatNumber(count)} MÁY ĐÃ VÀO MẠNG`;
+  const countLine = `${classSize > count ? `${formatNumber(count)} / ${formatNumber(classSize)}` : formatNumber(count)} BẠN ĐÃ VÀO PHÒNG`;
 
   return (
     <HackScreen phone={false} label="Phòng chờ giáo viên">
-      <HostBar cells={[teacherLabel, `${room?.quizTitle.toUpperCase() ?? ""}`, room ? `${room.questionCount} nhiệm vụ · ${room.durationMinutes} phút · lớp ${room.className}` : ""]} />
+      <HostBar cells={[teacherLabel, `${room?.quizTitle.toUpperCase() ?? ""}`, room ? `${room.questionCount} câu hỏi · ${room.durationMinutes} phút · lớp ${room.className}` : ""]} />
       <Box sx={{ position: "relative", flex: 1, display: "flex", gap: "20px", padding: "20px 24px 24px" }}>
         <Panel sx={{ width: "470px", display: "flex", flexDirection: "column", alignItems: "center", gap: "18px", padding: "28px 24px", boxSizing: "border-box", textAlign: "center" }}>
           <Box sx={{ color: c.dim, fontSize: hk.fs[13], fontWeight: hk.font.weightBold }}>MÃ PHÒNG</Box>
@@ -55,7 +55,7 @@ export function LobbyView({ room, lobby, teams, teacherLabel, joinUrl, busy, gro
             ))}
           </Box>
           <Box sx={{ color: c.dim, fontSize: hk.fs[13], lineHeight: 1.6 }}>
-            {groupSize > 0 ? `Máy chia lớp thành đội ${groupSize} bạn, cộng xu theo đội; không hack được bạn cùng đội.` : "Mỗi bạn tự kiếm xu và hack bất kỳ ai."}
+            {groupSize > 0 ? `Máy chia lớp thành đội ${groupSize} bạn, cộng điểm theo đội; không đột nhập được két của bạn cùng đội.` : "Mỗi bạn tự kiếm điểm và đột nhập két của bất kỳ ai."}
           </Box>
           <Box sx={{ marginTop: "auto", color: c.dim, fontSize: hk.fs[13], lineHeight: 1.7 }}>
             Học sinh đã đăng nhập LMS chỉ cần nhập mã phòng. Phòng không tự đóng khi đang chờ.
@@ -66,31 +66,31 @@ export function LobbyView({ room, lobby, teams, teacherLabel, joinUrl, busy, gro
             <Box sx={{ fontSize: hk.fs[26], fontWeight: hk.font.weightBold, color: c.green }}>{countLine}</Box>
             {missing.length > 0 ? (
               <Box sx={{ fontSize: hk.fs[14], color: c.yellow, textAlign: "right" }}>chưa vào: {missingNames}{missing.length > MISSING_SHOWN ? ` +${missing.length - MISSING_SHOWN}` : ""}</Box>
-            ) : waiting > 0 ? <Box sx={{ fontSize: hk.fs[13], color: c.dim }}>còn chờ {waiting} máy</Box> : null}
+            ) : waiting > 0 ? <Box sx={{ fontSize: hk.fs[13], color: c.dim }}>còn chờ {waiting} bạn</Box> : null}
           </Box>
           {groupSize > 0 && teams.length > 0 ? (
             <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "10px", fontSize: hk.fs[14], fontWeight: hk.font.weightBold }}>
               {teams.map((team) => (
                 <Box key={team.no} sx={{ border: `1px solid ${c.border}`, bgcolor: c.panel, borderRadius: `${hk.radius.panel}px`, padding: "12px", display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
                   <Box sx={{ color: c.cyan, fontSize: hk.fs[12] }}>ĐỘI {team.no} · {team.members.length}</Box>
-                  {team.members.map((member) => <Box key={member.playerId} sx={{ overflowWrap: "anywhere", color: member.online ? undefined : c.dim }}>{toHandle(member.displayName)}</Box>)}
+                  {team.members.map((member) => <Box key={member.playerId} sx={{ overflowWrap: "anywhere", color: member.online ? undefined : c.dim }}>{member.displayName}</Box>)}
                 </Box>
               ))}
             </Box>
           ) : (
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "10px", fontSize: hk.fs[14], fontWeight: hk.font.weightBold }}>
             {shown.map((player) => (
-              <Box key={player.playerId} sx={{ border: `1px solid ${c.border}`, bgcolor: c.panel, borderRadius: `${hk.radius.panel}px`, padding: "12px", overflowWrap: "anywhere" }}>{toHandle(player.displayName)}</Box>
+              <Box key={player.playerId} sx={{ border: `1px solid ${c.border}`, bgcolor: c.panel, borderRadius: `${hk.radius.panel}px`, padding: "12px", overflowWrap: "anywhere" }}>{player.displayName}</Box>
             ))}
-            {hidden > 0 ? <Box sx={{ border: `1px dashed ${c.border}`, borderRadius: `${hk.radius.panel}px`, padding: "12px", color: c.dim }}>+{hidden} máy khác</Box> : null}
+            {hidden > 0 ? <Box sx={{ border: `1px dashed ${c.border}`, borderRadius: `${hk.radius.panel}px`, padding: "12px", color: c.dim }}>+{hidden} bạn khác</Box> : null}
           </Box>
           )}
           <Box sx={{ marginTop: "auto", display: "flex", alignItems: "center", gap: "16px" }}>
             <Box sx={{ flex: 1, color: c.dim, fontSize: hk.fs[13], lineHeight: 1.7 }}>
-              {room?.rules.allowLateJoin ? "Học sinh vào muộn vẫn tham gia được, bắt đầu từ nhiệm vụ 1." : "Phòng khóa cửa sau khi bắt đầu."}
+              {room?.rules.allowLateJoin ? "Học sinh vào muộn vẫn tham gia được, bắt đầu từ câu 1." : "Phòng khóa cửa sau khi bắt đầu."}
             </Box>
             <HackButton outline disabled={busy} onClick={onChangeQuestions} fontSize={hk.fs[15]} minHeight={52} paddingX={20}>ĐỔI BỘ CÂU HỎI</HackButton>
-            <HackButton disabled={busy || count === 0} onClick={onStart} fontSize={hk.fs[22]} minHeight={64} paddingX={40}>&gt; PHÁT LỆNH BẮT ĐẦU</HackButton>
+            <HackButton disabled={busy || count === 0} onClick={onStart} fontSize={hk.fs[22]} minHeight={64} paddingX={40}>BẮT ĐẦU</HackButton>
           </Box>
         </Box>
       </Box>

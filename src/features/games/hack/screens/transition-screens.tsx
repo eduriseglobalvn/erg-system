@@ -2,128 +2,75 @@ import Box from "@mui/material/Box";
 
 import type { PlayerState } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
-import { Cursor, HackButton, HackScreen, Panel, TermLine, formatClock, formatNumber } from "@/features/games/hack/ui/hack-ui";
+import { HackButton, HackScreen, MONO, Panel, formatNumber, glow } from "@/features/games/hack/ui/hack-ui";
 import { REALTIME_MAX_RETRIES } from "@/lib/realtime/realtime-client";
 import { useNow } from "@/features/games/use-now";
 
 const c = hk.color;
 
-/** 03 · Đếm ngược 3 giây (HCount / HPCount). */
+/** The three seconds between the teacher's start and the first question. */
 export function CountdownScreen({ phone, startsAt, clockOffsetMs, questionCount, durationMinutes }: { phone: boolean; startsAt: number | null; clockOffsetMs: number; questionCount?: number; durationMinutes?: number }) {
   const now = useNow(200);
   const left = startsAt === null ? 3 : Math.min(3, Math.max(1, Math.ceil((startsAt - (now + clockOffsetMs)) / 1000)));
-  const clock = durationMinutes ? `${String(durationMinutes).padStart(2, "0")}:00` : "";
+  const size = phone ? 200 : 260;
   return (
-    <HackScreen phone={phone} tone="bright" center label="Đếm ngược" sx={{ gap: phone ? "12px" : "10px", padding: phone ? "0 14px" : 0 }}>
-      <Box sx={{ position: "relative", fontSize: phone ? hk.fs[13] : hk.fs[18], fontWeight: hk.font.weightBold, color: c.yellow, letterSpacing: phone ? "0.16em" : "0.2em" }}>CÔ GIÁO ĐÃ PHÁT LỆNH</Box>
-      <Box sx={{ position: "relative", fontSize: phone ? hk.fs[24] : hk.fs[44], fontWeight: hk.font.weightBold, color: c.green, textAlign: "center", lineHeight: phone ? 1.3 : undefined }}>
-        {phone ? <>CHIẾN DỊCH<br />BẮT ĐẦU SAU</> : "CHIẾN DỊCH BẮT ĐẦU SAU"}
+    <HackScreen phone={phone} center label="Đếm ngược" sx={{ gap: phone ? "14px" : "18px", padding: "0 14px" }}>
+      <Box sx={{ fontSize: phone ? hk.fs[20] : hk.fs[34], fontWeight: hk.font.weightBold, color: c.white, textAlign: "center" }}>Giáo viên đã bắt đầu!</Box>
+      <Box role="timer" aria-live="polite" sx={{ ...MONO, width: size, height: size, display: "grid", placeItems: "center", borderRadius: "50%", border: `4px solid ${c.green}`, bgcolor: c.panel, boxShadow: glow(c.green, 40), color: c.green, fontSize: phone ? hk.fs[120] : hk.fs[160], fontWeight: hk.font.weightBold, lineHeight: 1 }}>{left}</Box>
+      <Box sx={{ color: c.dim, fontSize: phone ? hk.fs[14] : hk.fs[18], textAlign: "center" }}>
+        {questionCount ? `${questionCount} câu hỏi` : "Sẵn sàng"}{durationMinutes ? ` · ${durationMinutes} phút` : ""} · mỗi bạn làm theo tốc độ của mình
       </Box>
-      <Box
-        role="timer"
-        aria-live="polite"
-        sx={{ position: "relative", width: phone ? "210px" : "260px", height: phone ? "210px" : "260px", border: `6px solid ${c.green}`, bgcolor: c.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: phone ? hk.fs[160] : hk.fs[200], fontWeight: hk.font.weightBold, color: c.white, lineHeight: 1, marginTop: phone ? 0 : "8px" }}
-      >
-        {left}
-      </Box>
-      <Panel sx={{ alignSelf: phone ? "stretch" : undefined, marginTop: phone ? "14px" : "16px", padding: phone ? "12px 14px" : "14px 22px", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: 1.9 }}>
-        <TermLine tag="[OK]">{questionCount ?? ""} nhiệm vụ đã tải{phone ? "" : " · thứ tự mỗi máy khác nhau"}</TermLine>
-        <TermLine tag="[OK]">đồng hồ chung {clock}{phone ? "" : " · mọi máy cùng dừng một lúc"}</TermLine>
-        <TermLine tag="[OK]">mỗi máy làm theo tốc độ riêng{phone ? "" : ", không chờ nhau"}</TermLine>
-      </Panel>
     </HackScreen>
   );
 }
 
-/** 13 · Mất kết nối (HReconnect / HPReconnect): amber, answer buttons are not rendered at all. */
+/** The connection dropped: amber, nothing to answer; the server keeps the vault. */
 export function ReconnectScreen({ phone, attempt, failed, droppedClock, me, onRetry, onLeave }: { phone: boolean; attempt: number; failed: boolean; droppedClock: string | null; me: PlayerState | null; onRetry: () => void; onLeave: () => void }) {
   return (
-    <HackScreen phone={phone} amber tone="amber" center={!phone} label="Mất kết nối" sx={phone ? { alignItems: "center", gap: "12px", padding: "120px 14px 16px" } : { gap: "12px" }}>
-      <Box sx={{ position: "relative", fontSize: phone ? hk.fs[12] : hk.fs[16], fontWeight: hk.font.weightBold, color: c.yellow, letterSpacing: phone ? "0.16em" : "0.2em" }}>TÍN HIỆU YẾU</Box>
-      <Box sx={{ position: "relative", fontSize: phone ? hk.fs[34] : hk.fs[68], fontWeight: hk.font.weightBold, color: c.yellow, lineHeight: phone ? 1.2 : 1.1, border: `${phone ? 3 : 4}px solid ${c.yellow}`, padding: phone ? "4px 16px" : "4px 36px", bgcolor: c.amberBg }}>MẤT KẾT NỐI</Box>
-      <Box sx={{ position: "relative", alignSelf: phone ? "stretch" : undefined, width: phone ? undefined : "700px", maxWidth: "100%", marginTop: phone ? "14px" : "18px", bgcolor: c.amberPanel, border: `1px solid ${c.amberBorder}`, borderRadius: `${hk.radius.panel}px`, padding: phone ? "14px" : "18px 22px", boxSizing: "border-box", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: 1.9 }}>
-        {droppedClock ? <TermLine tag="[!!]" color={c.red}>rớt mạng lúc {droppedClock}</TermLine> : null}
-        {failed ? (
-          <TermLine tag="[!!]" color={c.red}>đã thử {REALTIME_MAX_RETRIES} lần, chưa nối lại được</TermLine>
-        ) : (
-          <TermLine tag="[..]" color={c.yellow}>đang nối lại · lần {Math.max(1, attempt)}/{REALTIME_MAX_RETRIES} <Cursor color={c.yellow} fg={c.amberBg} /></TermLine>
-        )}
-        {me ? <TermLine tag="[OK]">{phone ? `sao ${formatNumber(me.stars)}, xu ${formatNumber(me.coins)} đã lưu` : `sao ${formatNumber(me.stars)} và xu ${formatNumber(me.coins)} đã lưu trên máy chủ`}</TermLine> : null}
-        <TermLine tag="[OK]">{phone ? "nhiệm vụ dở được giữ nguyên" : "nhiệm vụ đang làm dở được giữ nguyên"}</TermLine>
-        {phone ? null : <Box sx={{ color: c.amberSoft }}>Đồng hồ chung vẫn chạy. Khi mất mạng, không ai hack được máy bạn.</Box>}
+    <HackScreen phone={phone} amber center label="Mất kết nối" sx={{ gap: "14px", padding: "0 14px" }}>
+      <Box role="status" sx={{ fontSize: phone ? hk.fs[26] : hk.fs[44], fontWeight: hk.font.weightBold, color: c.yellow, textAlign: "center", textShadow: glow(c.yellow, 18) }}>{failed ? "Chưa kết nối lại được" : "Đang kết nối lại…"}</Box>
+      <Box sx={{ width: "100%", maxWidth: "640px", boxSizing: "border-box", padding: phone ? "14px" : "18px 22px", bgcolor: c.amberPanel, border: `1px solid ${c.amberBorder}`, borderRadius: `${hk.radius.panel}px`, fontSize: phone ? hk.fs[14] : hk.fs[16], lineHeight: 1.8 }}>
+        {droppedClock ? <Box>Rớt mạng lúc đồng hồ còn <Box component="span" sx={{ ...MONO, color: c.yellow }}>{droppedClock}</Box>.</Box> : null}
+        <Box>{failed ? `Đã thử ${REALTIME_MAX_RETRIES} lần.` : `Đang thử lần ${Math.max(1, attempt)}/${REALTIME_MAX_RETRIES}.`}</Box>
+        {me ? <Box>Két của bạn vẫn còn <Box component="span" sx={{ ...MONO, color: c.yellow, fontWeight: hk.font.weightBold }}>{formatNumber(me.coins)}</Box> điểm trên máy chủ.</Box> : null}
+        <Box sx={{ color: c.amberSoft }}>Đồng hồ chung vẫn chạy. Kết nối lại được thì bạn chơi tiếp câu đang dở.</Box>
       </Box>
-      {phone ? <Box sx={{ position: "relative", alignSelf: "stretch", fontSize: hk.fs[13], lineHeight: 1.7, color: c.amberSoft }}>Đồng hồ chung vẫn chạy. Khi mất mạng, không ai hack được máy bạn.</Box> : null}
-      <Box sx={{ position: "relative", display: "flex", flexDirection: phone ? "column" : "row", alignSelf: phone ? "stretch" : undefined, gap: "12px", marginTop: phone ? "auto" : "10px" }}>
-        <HackButton tone="amber" onClick={onRetry} fullWidth={phone} fontSize={phone ? hk.fs[17] : hk.fs[18]} paddingX={32}>&gt; THỬ LẠI NGAY</HackButton>
-        <HackButton tone="amber" outline onClick={onLeave} fullWidth={phone} fontSize={phone ? hk.fs[14] : hk.fs[15]} minHeight={phone ? 48 : 56} paddingX={22}>THOÁT VỀ LMS</HackButton>
+      <Box sx={{ display: "flex", flexDirection: phone ? "column" : "row", alignSelf: phone ? "stretch" : undefined, gap: "12px" }}>
+        <HackButton tone="amber" onClick={onRetry} fullWidth={phone}>THỬ LẠI NGAY</HackButton>
+        <HackButton tone="amber" outline onClick={onLeave} fullWidth={phone} fontSize={hk.fs[16]}>THOÁT VỀ LMS</HackButton>
       </Box>
-      {phone ? null : <Box sx={{ position: "relative", fontSize: hk.fs[13], color: c.amberSoft }}>Nối lại được: quay về đúng nhiệm vụ đang dở. Quá 5 lần: giữ điểm hiện có, vào lại bằng mã phòng.</Box>}
     </HackScreen>
   );
 }
 
-function Stat({ label, value, color, phone }: { label: string; value: number; color: string; phone: boolean }) {
+/** The clock is at zero and the server is closing the books. */
+export function TimeUpScreen({ phone, me }: { phone: boolean; me: PlayerState | null; questionCount?: number }) {
   return (
-    <Box sx={{ flex: phone ? 1 : undefined, width: phone ? undefined : "240px", bgcolor: c.panel, border: `2px solid ${color}`, borderRadius: `${hk.radius.panel}px`, padding: phone ? "10px 12px" : "12px 16px", boxSizing: "border-box" }}>
-      <Box sx={{ fontSize: phone ? hk.fs[10] : hk.fs[12], fontWeight: hk.font.weightBold, color: c.dim }}>{label}</Box>
-      <Box sx={{ fontSize: phone ? hk.fs[24] : hk.fs[34], fontWeight: hk.font.weightBold, color: color === c.green ? c.white : color }}>{formatNumber(value)}</Box>
-    </Box>
-  );
-}
-
-/** 14 · Hết giờ (HTimeUp / HPTimeUp). */
-export function TimeUpScreen({ phone, me, questionCount }: { phone: boolean; me: PlayerState | null; questionCount?: number }) {
-  const total = me ? me.stars + me.coins : 0;
-  return (
-    <HackScreen phone={phone} center={!phone} label="Hết giờ" sx={phone ? { alignItems: "center", gap: "12px", padding: "110px 14px 16px" } : { gap: "12px" }}>
-      <Box sx={{ position: "relative", fontSize: phone ? hk.fs[12] : hk.fs[16], fontWeight: hk.font.weightBold, color: c.dim, letterSpacing: phone ? "0.12em" : "0.2em" }}>ĐỒNG HỒ VỀ {formatClock(0)} · MỌI MÁY DỪNG</Box>
-      <Box sx={{ position: "relative", fontSize: phone ? hk.fs[58] : hk.fs[96], fontWeight: hk.font.weightBold, color: c.white, lineHeight: phone ? 1.15 : 1.1, border: `4px solid ${c.white}`, padding: phone ? "0 22px" : "0 40px", bgcolor: c.bg }}>HẾT GIỜ</Box>
-      <Panel sx={{ alignSelf: phone ? "stretch" : undefined, width: phone ? undefined : "760px", maxWidth: "100%", marginTop: phone ? "12px" : "18px", padding: phone ? "14px" : "18px 22px", boxSizing: "border-box", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: 1.9 }}>
-        <TermLine tag="[OK]">{phone ? "khóa nhiệm vụ đang làm dở" : "khóa mọi nhiệm vụ đang làm dở (câu chưa nộp không tính)"}</TermLine>
-        <TermLine tag="[OK]">{phone ? "hủy lệnh hack chưa dùng" : "hủy lệnh hack chưa dùng và vụ hack đang dở"}</TermLine>
-        <TermLine tag="[..]" color={c.yellow}>{phone ? "đang chốt sổ" : "máy chủ đang chốt sổ"}{me ? ` ${me.playerCount} máy` : ""} <Cursor color={c.yellow} /></TermLine>
-      </Panel>
+    <HackScreen phone={phone} center label="Hết giờ" sx={{ gap: "14px", padding: "0 14px" }}>
+      <Box sx={{ fontSize: phone ? hk.fs[58] : hk.fs[96], fontWeight: hk.font.weightBold, color: c.white, lineHeight: 1.1, textShadow: glow(c.cyan, 26) }}>HẾT GIỜ!</Box>
       {me ? (
-        phone ? (
-          <>
-            <Box sx={{ position: "relative", alignSelf: "stretch", display: "flex", gap: "8px" }}>
-              <Stat label="KÉT SAO" value={me.stars} color={c.cyan} phone />
-              <Stat label="KHO XU" value={me.coins} color={c.yellow} phone />
-            </Box>
-            <Box sx={{ position: "relative", alignSelf: "stretch", bgcolor: c.panel, border: `2px solid ${c.green}`, borderRadius: `${hk.radius.panel}px`, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <Box component="span" sx={{ fontSize: hk.fs[11], fontWeight: hk.font.weightBold, color: c.dim }}>TỔNG TẠM TÍNH</Box>
-              <Box component="span" sx={{ fontSize: hk.fs[28], fontWeight: hk.font.weightBold, color: c.white }}>{formatNumber(total)}</Box>
-            </Box>
-          </>
-        ) : (
-          <Box sx={{ position: "relative", display: "flex", gap: "16px", marginTop: "6px" }}>
-            <Stat label="KÉT SAO" value={me.stars} color={c.cyan} phone={false} />
-            <Stat label="KHO XU" value={me.coins} color={c.yellow} phone={false} />
-            <Stat label="TỔNG TẠM TÍNH" value={total} color={c.green} phone={false} />
-          </Box>
-        )
+        <Panel sx={{ padding: phone ? "14px 22px" : "18px 36px", textAlign: "center", borderColor: c.green }}>
+          <Box sx={{ color: c.dim, fontSize: hk.fs[14] }}>Két sắt của bạn</Box>
+          <Box sx={{ ...MONO, fontSize: phone ? hk.fs[40] : hk.fs[64], fontWeight: hk.font.weightBold, color: c.green, lineHeight: 1.1 }}>{formatNumber(me.coins)}</Box>
+        </Panel>
       ) : null}
-      {questionCount ? (
-        <Box sx={{ position: "relative", alignSelf: phone ? "stretch" : undefined, fontSize: phone ? hk.fs[12] : hk.fs[13], lineHeight: phone ? 1.6 : undefined, color: c.mint }}>
-          Xong {questionCount} nhiệm vụ trước giờ: {phone ? "" : "bạn "}được làm lại các câu từng sai để lấy thêm sao{phone ? "." : " cho đến khi hết giờ."}
-        </Box>
-      ) : null}
+      <Box role="status" sx={{ color: c.yellow, fontSize: phone ? hk.fs[14] : hk.fs[18] }}>Máy chủ đang chốt kết quả…</Box>
     </HackScreen>
   );
 }
 
-/** Shown while the first room.state is on its way, and for server screens this batch does not draw yet (08-12). */
+/** Shown while the first room.state is on its way, and when a student ran out of questions before the clock did. */
 export function WaitingScreen({ phone, done }: { phone: boolean; done?: boolean }) {
   return (
-    <HackScreen phone={phone} center label={done ? "Đã xong nhiệm vụ" : "Đang kết nối"} sx={{ gap: "12px", padding: "0 14px" }}>
-      <Panel sx={{ padding: phone ? "14px" : "18px 22px", fontSize: phone ? hk.fs[13] : hk.fs[15], lineHeight: 1.9 }}>
+    <HackScreen phone={phone} center label={done ? "Đã hết câu hỏi" : "Đang kết nối"} sx={{ gap: "12px", padding: "0 14px" }}>
+      <Panel sx={{ padding: phone ? "16px" : "20px 28px", fontSize: phone ? hk.fs[16] : hk.fs[20], textAlign: "center" }}>
         {done ? (
           <>
-            <TermLine tag="[OK]">đã xong mọi nhiệm vụ</TermLine>
-            <TermLine tag="[..]" color={c.yellow}>chờ đồng hồ chung về 00:00 <Cursor color={c.yellow} /></TermLine>
+            <Box sx={{ color: c.green, fontWeight: hk.font.weightBold }}>Bạn đã trả lời hết câu hỏi!</Box>
+            <Box role="status" sx={{ color: c.dim }}>Chờ đồng hồ chung về 00:00…</Box>
           </>
         ) : (
-          <TermLine tag="[..]" color={c.yellow}>đang kết nối máy chủ <Cursor color={c.yellow} /></TermLine>
+          <Box role="status" sx={{ color: c.yellow }}>Đang kết nối…</Box>
         )}
       </Panel>
     </HackScreen>

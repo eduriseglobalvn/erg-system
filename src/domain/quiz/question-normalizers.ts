@@ -1,3 +1,4 @@
+import { questionText } from "@/domain/quiz/question-text";
 import {
   booleanValue,
   isRecord,
@@ -33,10 +34,10 @@ export function normalizeBackendQuestion(
   return {
     id,
     kind,
-    title: stringValue(value.title ?? value.question, `Câu ${questionIndex + 1}`),
+    title: questionText(stringValue(value.title ?? value.question, "")) || `Câu ${questionIndex + 1}`,
     instructions: Array.isArray(value.instructions)
       ? value.instructions.filter((item): item is string => typeof item === "string").join("\n")
-      : stringValue(value.description ?? value.instructions, ""),
+      : questionText(stringValue(value.description ?? value.instructions, "")),
     points: numberValue(value.points, 1),
     feedback,
     contentImage: normalizeQuestionImage(value.contentImage ?? value.image),
@@ -74,7 +75,7 @@ function normalizeChoices(value: unknown, key?: Record<string, unknown>): Choice
     const id = stringValue(record.id, `choice-${index + 1}`);
     return {
       id,
-      label: stringValue(record.label ?? record.text, `Đáp án ${index + 1}`),
+      label: questionText(stringValue(record.label ?? record.text, "")) || `Đáp án ${index + 1}`,
       correct: booleanValue(record.correct ?? record.isCorrect, correctIds.has(id)),
       ...imageField(record),
     };

@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import type { ClassroomClusterId, ClassroomSchool, ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { apiRequest, hasApiBase } from "@/lib/api-client";
@@ -173,12 +174,12 @@ export async function listEducationUnits(
 
 function filterEducationUnits(units: LmsEducationUnitDTO[], params: Record<string, string | number | undefined>) {
   const limit = Number(params.limit ?? 100);
-  const keyword = String(params.keyword ?? params.search ?? "").trim().toLowerCase();
+  const keyword = foldSearchText(String(params.keyword ?? params.search ?? ""));
   const typeFilter = String(params.type ?? "").trim();
 
   return units
     .filter((unit) => !typeFilter || unit.type === typeFilter)
-    .filter((unit) => !keyword || unit.name.toLowerCase().includes(keyword) || unit.code?.toLowerCase().includes(keyword))
+    .filter((unit) => !keyword || foldSearchText(unit.name).includes(keyword) || foldSearchText(unit.code ?? "").includes(keyword))
     .slice(0, Number.isFinite(limit) && limit > 0 ? limit : undefined);
 }
 

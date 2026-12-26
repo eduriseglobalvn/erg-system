@@ -92,6 +92,18 @@ it("keeps the hamburger and no dock on a tablet", () => {
   expect(screen.getByRole("button", { name: "Mở menu" })).toBeInTheDocument();
 });
 
+it("keeps the dock on a tablet when it asks for xl", () => {
+  mockViewport(1000);
+  render(
+    <ErgPortalLayout menuGroups={[]} mobileDock={{ ...dock, hideAt: "xl" }} portalInfo={{ name: "Admin" }}>
+      <div>Nội dung</div>
+    </ErgPortalLayout>,
+  );
+
+  expect(screen.getByRole("navigation", { name: "Điều hướng admin" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Mở menu" })).toBeNull();
+});
+
 it("closes the open sheet when the viewport leaves phone width", () => {
   mockViewport(375);
   // A new element each time, so React does not bail out of the re-render.

@@ -99,6 +99,10 @@ export function LogSidePanel({
   );
   const lesson = lessonTitle ?? attendanceCopy.noCurriculum;
 
+  const saveButton = period.locked
+    ? <Typography role="status" sx={{ color: "text.secondary" }} variant="caption">{attendanceCopy.locked}</Typography>
+    : <ErgButton loading={saving} onClick={onSave} sx={{ minHeight: compact ? 46 : 44 }} variant="contained">{attendanceCopy.save}</ErgButton>;
+
   if (compact) {
     return (
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -111,7 +115,7 @@ export function LogSidePanel({
           <Box sx={{ flex: 1, minWidth: 0 }}><Field label="Bài dạy"><ReadOnly>{lesson}</ReadOnly></Field></Box>
         </Box>
         {commentField}
-        <ErgButton loading={saving} onClick={onSave} sx={{ minHeight: 46 }} variant="contained">{attendanceCopy.save}</ErgButton>
+        {saveButton}
       </Box>
     );
   }
@@ -142,7 +146,7 @@ export function LogSidePanel({
           Đã lưu nháp {formatTimeVi(draftAt)} · mất mạng vẫn lưu, có mạng tự đồng bộ
         </Typography>
       ) : null}
-      <ErgButton loading={saving} onClick={onSave} sx={{ minHeight: 44 }} variant="contained">{attendanceCopy.save}</ErgButton>
+      {saveButton}
       <ErgButton onClick={onOpenLog} variant="text">Mở sổ đầu bài tuần này ›</ErgButton>
     </Box>
   );
