@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ADMIN_MENU_GROUPS } from "@/features/lcms/admin-content/admin-content-menu";
-import { AdminAllFunctionsSheet, toSections } from "@/features/lcms/admin-all-functions-sheet";
+import { toSections } from "@/components/portal/all-functions-sheet";
+import { AdminAllFunctionsSheet } from "@/features/lcms/admin-all-functions-sheet";
 import { canNavigateToAdminPath, filterAdminMenuGroups } from "@/features/lcms/admin-mobile-dock-config";
 
 function setup(canAccess: (path: string) => boolean = () => true) {
