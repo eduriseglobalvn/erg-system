@@ -94,7 +94,8 @@ describe("the downloaded file, opened again", () => {
     expect(total.getCell("A5").fill).toMatchObject({ fgColor: { argb: "FF626E7A" } });
     expect(total.getCell("A6").font).toMatchObject({ size: 14 });
     expect(total.getCell("A7").fill).toMatchObject({ fgColor: { argb: "FFF6F8F9" } });
-    expect([1, 6, 12, 13].map((i) => total.getColumn(i).width)).toEqual([8.9, 17.9, 47.9, 22.3]);
+    expect([1, 6, 12, 13].map((i) => total.getColumn(i).width)).toEqual([11.9, 23.9, 63.9, 29.7]);
+    expect([1, 2, 3, 4].map((r) => total.getRow(r).height)).toEqual([20.25, 20.25, 20.25, 20.25]);
   });
 });
 
@@ -127,7 +128,7 @@ describe("month sheets, laid out as the sample", () => {
     expect(first.getCell("K8").value).toEqual({ formula: "SUM(F8:J8)", result: 10 });
     expect([first.getCell("F8").value, second.getCell("J8").value, second.getCell("G8").value]).toEqual([0, null, 0]);
     expect(first.getCell("E8").value).toBe("6A1; 6A2");
-    expect(first.pageSetup).toMatchObject({ orientation: "landscape", scale: 62, margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75 } });
+    expect(first.pageSetup).toMatchObject({ orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75 } });
   });
 
   it("styles it as the sample", async () => {
@@ -141,7 +142,7 @@ describe("month sheets, laid out as the sample", () => {
     expect(ws.getCell("B8").font).toMatchObject({ size: 13 });
     expect(ws.getCell("B8").border).toMatchObject({ top: { style: "thin" }, bottom: { style: "thin" } });
     expect([ws.getCell("A8").alignment.horizontal, ws.getCell("B8").alignment.horizontal, ws.getCell("E8").alignment.wrapText]).toEqual(["center", "left", true]);
-    expect(Array.from({ length: 12 }, (_, i) => ws.getColumn(i + 1).width)).toEqual([8.7, 24.3, 24.8, 15.3, 30.4, 8.7, 8.7, 8.7, 8.7, 8.7, 12.8, 24]);
+    expect(Array.from({ length: 12 }, (_, i) => ws.getColumn(i + 1).width)).toEqual([11.6, 32.4, 33.1, 20.4, 40.5, 11.6, 11.6, 11.6, 11.6, 11.6, 17.1, 32]);
     expect([ws.getRow(1).height, ws.getRow(8).height]).toEqual([20.25, 20.25]);
   });
 
@@ -149,13 +150,14 @@ describe("month sheets, laid out as the sample", () => {
     const feb: TeachingMonthSheet = {
       month: "2027-02",
       weeks: weeks([["01-05", "2027-02-01"], ["08-12", "2027-02-08"], ["15-19", "2027-02-15"], ["22-26", "2027-02-22"]]),
-      rows: [{ teacherId: "t", teacherName: "=1+1", classNames: Array.from({ length: 9 }, (_, i) => `11A1${i}`).join(", "), weekTotals: [1, 1, 1, 1], total: 4 }],
+      rows: [{ teacherId: "t", teacherName: "=1+1", classNames: "10A4, 10A6, 10A8, 10A9, 10A10, 10A11, 10A12, 10A13, 10A14", weekTotals: [1, 1, 1, 1], total: 4 }],
     };
     const ws = (await open({ mainMonths: [feb] })).getWorksheet("Tháng 02")!;
     expect(ws.model.merges).toEqual(expect.arrayContaining(["F6:I6", "A3:K3", "I10:K10"]));
     expect(ws.getCell("J8").value).toEqual({ formula: "SUM(F8:I8)", result: 4 });
     expect(ws.getCell("K6").value).toBe("Ghi chú");
-    expect(ws.getRow(8).height).toBeGreaterThan(20.25);
+    // Nine classes fit two lines of the widened column, as the sample.
+    expect(ws.getRow(8).height).toBe(40.5);
     expect(ws.getCell("C8").value).toBe("'=1+1");
   });
 

@@ -24,6 +24,10 @@ const END_WIDTHS = [12.8, 24];
 const MONTH_HEAD = 6;
 const MONTH_ROW_HEIGHT = 20.25;
 
+/** Column widths are counted in the file's default font: the sample's is Calibri 14, exceljs writes Calibri 11, so its numbers need 4/3 to look the same. */
+const WIDTH_SCALE = 4 / 3;
+const columnWidth = (sample: number) => Math.round(sample * WIDTH_SCALE * 10) / 10;
+
 /** Spreadsheet apps run text starting with = + - @ as a formula. */
 const safeText = (value: string | undefined): string => {
   const text = value ?? "";
@@ -135,8 +139,10 @@ const bigFont = { ...font, size: 16, bold: true };
 /** Looks of the sample: navy titles, slate header with filter buttons and frozen, bordered and banded rows, no gridlines. */
 function styleTotal(ws: Worksheet, rowCount: number) {
   ws.columns.forEach((column, i) => {
-    column.width = TOTAL_COLUMNS[i].excelWidth;
+    column.width = columnWidth(TOTAL_COLUMNS[i].excelWidth);
   });
+  // 27px title rows, as the sample.
+  for (let r = 1; r < HEAD_ROWS; r += 1) ws.getRow(r).height = 20.25;
   for (let r = 1; r <= 3; r += 1) {
     const cell = ws.getCell(r, 1);
     cell.font = { ...bigFont, color: { argb: argb(sheetStyle.title) } };
@@ -159,12 +165,12 @@ function styleTotal(ws: Worksheet, rowCount: number) {
   ws.autoFilter = `A${HEAD_ROWS}:M${rowCount}`;
 }
 
-/** Looks of the sample's month tabs: navy titles, plain bordered table, signature below, landscape at 62%. */
+/** Looks of the sample's month tabs: navy titles, plain bordered table, signature below, one A4 landscape page wide. */
 function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
   const width = rows[0].length;
   const weekCount = width - MONTH_COLUMNS.length - END_WIDTHS.length;
   [...MONTH_WIDTHS, ...Array.from({ length: weekCount }, () => WEEK_WIDTH), ...END_WIDTHS].forEach((w, i) => {
-    ws.getColumn(i + 1).width = w;
+    ws.getColumn(i + 1).width = columnWidth(w);
   });
   const center = { horizontal: "center", vertical: "middle" } as const;
   const navy = { argb: argb(sheetStyle.title) };
@@ -187,13 +193,13 @@ function styleMonth(ws: Worksheet, rows: readonly Cell[][]) {
       else if (r === rows.length) Object.assign(cell, { font: { ...font, size: 12, italic: true }, alignment: center });
     }
     if (r > MONTH_HEAD + 1 && r <= lastData) {
-      // Excel does not grow a row for wrapped text written by a program: about 26 characters fit «Lớp dạy», 20 «Ghi chú».
-      const lines = Math.max(1, Math.ceil(String(rows[r - 1][MONTH_COLUMNS.length - 1]).length / 26), Math.ceil(String(rows[r - 1][width - 1]).length / 20));
+      // Excel does not grow a row for wrapped text written by a program: about 30 characters fit «Lớp dạy», 22 «Ghi chú».
+      const lines = Math.max(1, Math.ceil(String(rows[r - 1][MONTH_COLUMNS.length - 1]).length / 30), Math.ceil(String(rows[r - 1][width - 1]).length / 22));
       ws.getRow(r).height = MONTH_ROW_HEIGHT * lines;
     }
   }
   ws.views = [{ state: "normal", showGridLines: false }];
-  Object.assign(ws.pageSetup, { orientation: "landscape", scale: 62, fitToPage: false, margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0, footer: 0 } });
+  Object.assign(ws.pageSetup, { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0, footer: 0 } });
 }
 
 /** The workbook of the sheet specs. exceljs (the community `xlsx` cannot write styles or frozen rows) is loaded on click. */
