@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HackRoomView } from "@/features/games/hack/hack-room";
+import { PlayScreen } from "@/features/games/hack/screens/play-screen";
 import { ResultScreen } from "@/features/games/hack/screens/result-screen";
 import { initialRoomViewState, type RoomViewState } from "@/features/games/room-state";
 
@@ -52,5 +53,47 @@ describe("ResultScreen on a phone", () => {
     expect(exit).toHaveProperty("disabled", false);
     fireEvent.click(exit);
     expect(onLeave).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ResultScreen", () => {
+  it("does not praise a student who answered nothing", () => {
+    const idle = { playerId: "p1", displayName: "An", stars: 0, coins: 0, total: 0, rank: 1, correctCount: 0, answeredCount: 0, longestStreak: 0 };
+    render(<ResultScreen phone={false} ended={{ final: [idle], me: { ...idle, weakQuestions: [] } }} room={undefined} onLeave={vi.fn()} />);
+    expect(screen.getByText("BẠN CHƯA TRẢ LỜI CÂU NÀO")).toBeTruthy();
+    expect(screen.queryByText(/LÀM ĐÚNG HẾT/)).toBeNull();
+  });
+});
+
+describe("PlayScreen", () => {
+  const me = { playerId: "me", displayName: "Minh Anh", stars: 0, coins: 630, password: "RỒNG-XANH-3", streak: 0, rank: 2, playerCount: 4, answeredCount: 3, correctCount: 2 };
+  const base = { phone: false, me, myPet: "cu", getRemainingMs: () => 120_000, locked: false, loot: null, targets: null, guess: null, hack: null, hacked: null, board: null, onPick: vi.fn(), onAim: vi.fn(), onGuess: vi.fn(), onNext: vi.fn() };
+  const words = ["SAO-BĂNG-07", "RỒNG-XANH-3", "BÃO-TỐ-21", "MÃNG-XÀ-9", "SẤM-SÉT-42"];
+
+  it("opens the chosen secret box once, by click or by number key", () => {
+    const onPick = vi.fn();
+    render(<PlayScreen {...base} step="LOOT" onPick={onPick} />);
+    fireEvent.keyDown(window, { key: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Mở ô 3" }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith(1);
+  });
+
+  it("breaks in only after a password is chosen and confirmed", () => {
+    const onGuess = vi.fn();
+    render(<PlayScreen {...base} step="HACK_GUESS" guess={{ targetId: "p1", targetName: "Thu Khánh", coins: 400, options: words }} onGuess={onGuess} />);
+    const go = screen.getByRole("button", { name: "ĐỘT NHẬP" });
+    expect(go).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: /BÃO-TỐ-21/ }));
+    expect(onGuess).not.toHaveBeenCalled();
+    fireEvent.click(go);
+    expect(onGuess).toHaveBeenCalledWith(2);
+  });
+
+  it("tells a watched vault from a robbed one, without hiding the game", () => {
+    const { rerender } = render(<PlayScreen {...base} step="QUESTION" hacked={{ by: "Thu Khánh", amount: 0, seq: 1 }} />);
+    expect(screen.getByRole("alert").textContent).toContain("Thu Khánh đang rình két của bạn");
+    rerender(<PlayScreen {...base} step="QUESTION" hacked={{ by: "Thu Khánh", amount: 157, seq: 2 }} />);
+    expect(screen.getByRole("alert").textContent).toContain("mất 157 điểm");
   });
 });
