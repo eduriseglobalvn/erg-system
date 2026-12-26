@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
@@ -15,7 +15,8 @@ import { getAuthScope } from "@/platform/auth/api/auth-storage";
 const SIZE = 112;
 const THUMB = 44;
 
-export function ClimbHero() {
+/** `plain`: the character of a student without a PET, in a game where that is not the knight. */
+export function ClimbHero({ plain = (size: number, big: boolean) => <Knight size={size} pose={big ? "jump" : "idle"} /> }: { plain?: (size: number, big: boolean) => ReactNode }) {
   const { portal, accountId = "" } = getAuthScope();
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: portal === "elearning" && Boolean(accountId), retry: false }).data;
   const [chosen, setChosen] = useState(chosenPet);
@@ -35,7 +36,7 @@ export function ClimbHero() {
     keepPet(look);
     setChosen(look ?? undefined);
   };
-  const choice = (label: string, look: string | null, picture: React.ReactNode) => {
+  const choice = (label: string, look: string | null, picture: ReactNode) => {
     const on = (worn?.look ?? null) === look;
     return (
       <ButtonBase
@@ -53,12 +54,12 @@ export function ClimbHero() {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
-      {worn ? <PetFigure hatched species={worn.species} stage={worn.stage} size={SIZE} view="poster" /> : <Knight size={SIZE} pose="jump" />}
+      {worn ? <PetFigure hatched species={worn.species} stage={worn.stage} size={SIZE} view="poster" /> : plain(SIZE, true)}
       {owned.length > 0 && (
         <Box role="group" aria-label="Chọn nhân vật" sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5 }}>
           <Typography variant="caption" sx={{ opacity: 0.85 }}>{worn ? worn.name : "Chọn nhân vật"}</Typography>
           <Box sx={{ display: "flex", gap: 0.75 }}>
-            {choice("Nhân vật mặc định", null, <Knight size={THUMB - 8} />)}
+            {choice("Nhân vật mặc định", null, plain(THUMB - 8, false))}
             {owned.map((one) => choice(`PET ${one.name}`, one.look, <PetFigure hatched species={one.species} stage={one.stage} size={THUMB - 4} view="poster" />))}
           </Box>
         </Box>

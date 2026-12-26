@@ -23,14 +23,17 @@ export type GameLook = {
   /** CSS background of the art behind the cards. */
   backdrop: string;
   rules: readonly { icon: ReactNode; text: string }[];
-  /** The player's character, beside the result. */
+  /** The player's character: beside the result, and on the waiting screen where it may offer a choice. */
   hero?: ReactNode;
-  /** A game that does not climb words its own waiting room and result; `mine` comes before the score, `unit` after it. */
-  words?: { hint: string; mine: string; unit: string; top: string };
+  /** A game with one way to play of its own names it here; otherwise the room's mode is read as the climbing games do. */
+  mode?: { name: string; hint: string; group: string };
+  /** What the score counts; the climbing games count meters. */
+  score?: { mine: string; unit: string; top: string };
   /** For a game whose stage is fixed above the page: notices go over it. */
   overlayZ?: number;
 };
 
+const METERS = { mine: "Bạn leo được", unit: "m", top: "leo cao nhất" };
 const TOP = 5;
 const REVIEW = 3;
 const GOLD = "hsl(44, 100%, 62%)";
@@ -75,7 +78,7 @@ function Backdrop({ look, label, children }: { look: GameLook; label: string; ch
 }
 
 export function GameLobby({ look, state, room, onLeave }: { look: GameLook; state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) {
-  const mode = MODES[state.settings?.mode as ClimbMode] ?? MODES.SOLO;
+  const mode = look.mode ?? MODES[state.settings?.mode as ClimbMode] ?? MODES.SOLO;
   const team = myTeam(state.teams, state.me?.playerId);
   return (
     <Backdrop look={look} label={`Phòng chờ ${look.name}`}>
@@ -91,9 +94,10 @@ export function GameLobby({ look, state, room, onLeave }: { look: GameLook; stat
               <Box sx={chipSx}><GroupsIcon fontSize="small" />{state.lobby?.count ?? 0} bạn đã vào</Box>
             </Box>
           </Box>
+          {look.hero && <Box sx={{ flex: "none" }}>{look.hero}</Box>}
         </Box>
         <Box>
-          <Typography variant="body1">{look.words?.hint ?? mode.hint}</Typography>
+          <Typography variant="body1">{mode.hint}</Typography>
           {team && <Typography variant="subtitle1" component="p" sx={{ mt: 0.5, color: GOLD }}>{mode.group} {team.no}: {team.members.map(({ displayName }) => displayName).join(", ")}</Typography>}
         </Box>
         <Box>
@@ -162,14 +166,14 @@ export function GameResult({ look, ended, onLeave }: { look: GameLook; ended: Ro
   const top = final.slice(0, TOP);
   const mine = (playerId: string) => playerId === me?.playerId;
   const score = useCountUp(me?.score ?? 0);
-  const { mine: mineWord, unit, top: topWord } = look.words ?? { mine: "Bạn leo được", unit: "m", top: "leo cao nhất" };
+  const words = look.score ?? METERS;
   return (
     <Backdrop look={look} label={`Kết quả ${look.name}`}>
       <Box sx={cardSx}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2.5 }}>
           <Box sx={{ flex: "none", animation: `${float} 2.8s ease-in-out infinite`, ...still }}>{look.hero}</Box>
           <Box sx={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography variant="h1" component="h1" sx={{ "& b": { color: GOLD } }}>{me ? <>{mineWord} <Box component="b" sx={{ fontVariantNumeric: "tabular-nums" }}>{score} {unit}</Box></> : "Trò chơi đã kết thúc"}</Typography>
+            <Typography variant="h1" component="h1" sx={{ "& b": { color: GOLD } }}>{me ? <>{words.mine} <Box component="b" sx={{ fontVariantNumeric: "tabular-nums" }}>{score} {words.unit}</Box></> : "Trò chơi đã kết thúc"}</Typography>
             {me && (
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                 <Box sx={chipSx}>Hạng {me.rank} / {final.length}</Box>
@@ -179,13 +183,13 @@ export function GameResult({ look, ended, onLeave }: { look: GameLook; ended: Ro
           </Box>
         </Box>
         <Box sx={{ borderTop: glassLine, pt: 2 }}>
-          <Typography variant="overline" component="h2" sx={{ opacity: 0.75 }}>Top {top.length} {topWord}</Typography>
+          <Typography variant="overline" component="h2" sx={{ opacity: 0.75 }}>Top {top.length} {words.top}</Typography>
           <Box component="ol" sx={{ m: 0, mt: 1, p: 0, listStyle: "none", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", alignItems: "end", gap: 1.5 }}>
             {top.slice(0, MEDALS.length).map(({ playerId, displayName, score }, place) => (
               // First place stands in the middle.
               <Box component="li" key={playerId} sx={{ order: place === 0 ? 2 : place === 1 ? 1 : 3, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5, textAlign: "center" }}>
                 <Typography variant="subtitle1" component="span" sx={{ ...oneLine, maxWidth: "100%", ...(mine(playerId) && { color: GOLD }) }}>{displayName}</Typography>
-                <Typography variant="body2" component="span" sx={{ fontVariantNumeric: "tabular-nums", opacity: 0.9 }}>{score ?? 0} {unit}</Typography>
+                <Typography variant="body2" component="span" sx={{ fontVariantNumeric: "tabular-nums", opacity: 0.9 }}>{score ?? 0} {words.unit}</Typography>
                 <Box sx={{ width: "100%", height: STEPS[place], borderRadius: "14px 14px 6px 6px", display: "grid", placeItems: "center", color: "rgba(20,30,70,1)", background: `linear-gradient(${MEDALS[place]}, rgba(255,255,255,.2))`, border: mine(playerId) ? `3px solid ${GOLD}` : glassLine, boxShadow: "inset 0 3px 0 rgba(255,255,255,.6), inset 0 -8px 0 rgba(10,16,40,.2), 0 10px 18px rgba(10,16,40,.35)", typography: "h2", transformOrigin: "50% 100%", animation: `${grow} 520ms ${(2 - place) * 180}ms cubic-bezier(.2,.9,.3,1.2) both`, ...still }}>{place + 1}</Box>
               </Box>
             ))}
@@ -196,7 +200,7 @@ export function GameResult({ look, ended, onLeave }: { look: GameLook; ended: Ro
                 <Box component="li" key={playerId} sx={{ display: "flex", gap: 1.5, px: 1.5, py: 0.5, borderRadius: "10px", typography: "subtitle1", ...(mine(playerId) && { bgcolor: "rgba(255,255,255,.16)", color: GOLD }) }}>
                   <span>{rank}</span>
                   <Box component="span" sx={{ ...oneLine, flex: 1 }}>{displayName}</Box>
-                  <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{score ?? 0} {unit}</Box>
+                  <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{score ?? 0} {words.unit}</Box>
                 </Box>
               ))}
             </Box>

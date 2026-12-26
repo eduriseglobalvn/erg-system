@@ -2,7 +2,7 @@ import type { Question } from "@/domain/quiz/types";
 
 // Contract: wayground/HOP_DONG_API.md. Keep names in step with the backend.
 
-export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN" | "DIG";
+export type GameType = "HACK" | "CLIMB" | "SWING" | "TOWN" | "DIG" | "POP";
 export type RoomStatus = "LOBBY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "ENDING" | "ENDED" | "CANCELLED";
 export type GameScreen = "LOBBY" | "COUNTDOWN" | "QUESTION" | "EXPLAIN" | "LOOT_PICK" | "LOOT_RESULT" | "HACK_TARGET" | "HACK_GUESS" | "DONE_WAITING" | "PLAYING" | "ENDED";
 
@@ -22,11 +22,7 @@ export type QuestionSet = "ALL" | "CLASS_WRONG";
 /** How a room is played: the modes, group sizes and option values of a game are in the backend's games/<TYPE>.json. */
 export type GameSettings = { mode: string; /** 0 when everybody plays alone. */ groupSize: number; minutes: number; options: Record<string, string> };
 
-/**
- * DIG: what a player may know of their beach. `cells` row by row: -1 covered, -2 flagged, 0 to 8 crabs around a dug
- * square, 9 a crab dug up. Where the crabs hide is never sent.
- */
-/** `cells`: -1 plain sand, 9 a crab, otherwise the number of crabs that square wants around it. */
+/** DIG: a player's own beach, row by row. `cells`: -1 plain sand, 9 a crab, otherwise the number of crabs that square wants around it. */
 export type DigData = { level: number; side: number; cells: number[]; moves: number; matched: number; numbers: number; done: boolean; score: number };
 
 /** A set of questions the client asked for; `marks` holds the answers so far. Games without rounds never get one. */
@@ -250,6 +246,10 @@ export type ClientMessage =
   | { type: "team"; data: unknown }
   | { type: "dig.move"; data: { from: number; to: number } }
   | { type: "dig.next"; data: Record<string, never> }
+  /** Đại Chiến Bóng Nước: one step to a square, a water balloon under the player, the PET to be drawn as, the whole table again. */
+  | { type: "pop.move"; data: { x: number; y: number } }
+  | { type: "pop.pet"; data: { look: string } }
+  | { type: "pop.drop" | "pop.sync"; data: Record<string, never> }
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }
   | { type: "host.time"; data: { minutes: 1 | -1 } }

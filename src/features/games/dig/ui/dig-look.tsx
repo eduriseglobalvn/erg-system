@@ -39,7 +39,8 @@ const LOOK: GameLook = {
     { icon: <KeyboardIcon />, text: "Bàn phím: mũi tên chọn ô, Space nhấc cua lên hoặc đặt xuống, Esc trả cua về chỗ, Q lấy câu hỏi." },
   ],
   hero: <DigAvatar size={104} />,
-  words: { hint: "Mỗi bạn xếp cua trên một bãi cát riêng. Xếp hạng cả lớp theo điểm.", mine: "Bạn được", unit: "điểm", top: "điểm cao nhất" },
+  mode: { name: "Đơn", hint: "Mỗi bạn xếp cua trên một bãi cát riêng. Xếp hạng cả lớp theo điểm.", group: "Nhóm" },
+  score: { mine: "Bạn được", unit: "điểm", top: "điểm cao nhất" },
   overlayZ: DIG_STAGE_Z + 1,
 };
 
