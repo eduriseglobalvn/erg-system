@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import Box from "@mui/material/Box";
 import { Outlet } from "@tanstack/react-router";
 
@@ -12,6 +12,9 @@ import { headerClassPickerApplies, knownStudentCount } from "@/features/lms/comp
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import { useLmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 import { LmsMobileShell } from "@/features/lms/mobile";
+
+// Loaded on the first search.
+const AllFunctionsSheet = lazy(() => import("@/components/portal/all-functions-sheet").then((module) => ({ default: module.AllFunctionsSheet })));
 
 /** Teacher workspace layout: owns school/class state and chrome; each page is a child route rendered in <Outlet />. */
 export function LmsTeacherShell() {
@@ -77,6 +80,8 @@ function LmsTeacherShellFrame({ model }: { model: ReturnType<typeof useLmsTeache
       menuGroups={model.filteredMenuGroups}
       notificationCount={model.unreadNotificationCount}
       portalInfo={model.lmsPortalInfo}
+      // The menu groups are already cut to what the teacher may open.
+      searchSheet={(sheet) => (sheet.open ? <Suspense fallback={null}><AllFunctionsSheet menuGroups={model.filteredMenuGroups} {...sheet} /></Suspense> : null)}
     >
       <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, bgcolor: "background.paper" }}>
         <Box

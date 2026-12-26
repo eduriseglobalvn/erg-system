@@ -11,12 +11,13 @@ const source = (over: Partial<GameSource> = {}): GameSource => ({
 const ready = { ...DEFAULT_SETTINGS, classId: "c1", quizVersionId: "v2" };
 
 describe("room settings", () => {
-  it("builds the create-room body with hack and emergency patch forced off", () => {
+  it("builds the create-room body with the attacks of ERG Hack on and off everywhere else", () => {
     const body = buildCreateRoomBody({ ...ready, durationMinutes: 8, showSolution: false, questionOrder: "WRONG_FIRST" }, source(), "CLIMB");
     expect(body).toEqual({
       gameType: "CLIMB", quizVersionId: "v2", classId: "c1", durationMinutes: 8, questionSet: "ALL",
       rules: { allowHack: false, emergencyPatch: false, showLeaderboard: true, showSolution: false, allowLateJoin: true, questionOrder: "WRONG_FIRST" },
     });
+    expect(buildCreateRoomBody(ready, source(), "HACK").rules).toMatchObject({ allowHack: true, emergencyPatch: false });
   });
 
   it("validates class, source, playable questions and the 5-30 minute range", () => {

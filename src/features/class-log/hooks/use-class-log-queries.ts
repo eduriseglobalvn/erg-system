@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { todayInput } from "@/domain/formatters/format-date";
 
 import { classLogQueryKeys } from "../api/class-log-query-keys";
-import { confirmLessonLogWeek, loadChanges, loadClassWeek, loadCurriculum, loadSchoolWeekNo, loadTeacherWeek } from "../api/class-log-api";
+import { confirmLessonLogWeek, loadChanges, loadClassWeek, loadCurriculum, loadSchoolWeekNo, loadTeacherWeek, requestLessonLogReopen } from "../api/class-log-api";
 import { lessonLogErrorText } from "../domain/class-log-copy";
 
 export const useTeacherWeek = (weekStart: string, session: string, status: string) =>
@@ -62,5 +62,14 @@ export function useConfirmWeek(weekStart: string) {
       toast.error(lessonLogErrorText(error));
       void queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all });
     },
+  });
+}
+
+export function useRequestReopen() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: requestLessonLogReopen,
+    onError: (error) => { toast.error(lessonLogErrorText(error)); },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all }),
   });
 }

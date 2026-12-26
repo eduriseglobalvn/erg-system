@@ -9,7 +9,7 @@ let shown = 0;
 /** Server time now; the device clock until the first answer arrives. */
 export const serverNow = () => Date.now() + offsetMs;
 
-/** Call only for answers no cache can hold (never a GET): a stored one carries an old Date. */
+/** Call only for answers no cache can hold (not a plain GET; a HEAD with cache "no-store" is fine): a stored one carries an old Date. */
 export function noteServerDate(date: string | null) {
   const at = date ? Date.parse(date) : Number.NaN;
   if (Number.isNaN(at)) return;

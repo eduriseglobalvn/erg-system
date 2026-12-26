@@ -9,15 +9,18 @@ import { realtimeClient, type RealtimeStatus, type TopicSubscription } from "@/l
  * Realtime room state: topic `game:<roomId>` on the shared socket in, TanStack Store out (no Query for the live stream).
  * Every (re)subscribe gets a fresh `room.state` from the server, so no resume message is needed.
  * `onTeam` gets what a player of the same group sent; that never becomes room state.
+ * `onFrame` sees every other message as it comes, for a game with messages of its own that move too fast for React state.
  */
-export function useGameSocket(roomId: string, onTeam?: (from: string, data: unknown) => void) {
+export function useGameSocket(roomId: string, onTeam?: (from: string, data: unknown) => void, onFrame?: (type: string, data: unknown) => void) {
   // One store per mounted room; the page remounts (key=roomId) when the room changes.
   const [store] = useState(() => new Store<RoomViewState>(initialRoomViewState));
   const subRef = useRef<TopicSubscription | null>(null);
   const joinRef = useRef<() => void>(() => {});
   const teamRef = useRef(onTeam);
+  const frameRef = useRef(onFrame);
   useEffect(() => {
     teamRef.current = onTeam;
+    frameRef.current = onFrame;
   });
 
   useEffect(() => {
@@ -34,7 +37,10 @@ export function useGameSocket(roomId: string, onTeam?: (from: string, data: unkn
         onFrame: (frame) => {
           const message = frame as ServerMessage;
           if (message.type === "team") teamRef.current?.(message.data.from, message.data.data);
-          else store.setState((prev) => applyServerMessage(prev, message, Date.now()));
+          else {
+            frameRef.current?.(message.type, message.data);
+            store.setState((prev) => applyServerMessage(prev, message, Date.now()));
+          }
         },
         onStatus: setConnection,
         // The same account opened this room on another device: stop here instead of kicking it back.

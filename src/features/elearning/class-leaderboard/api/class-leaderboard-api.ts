@@ -10,6 +10,8 @@ import type {
   ElearningDeleteRankResetMutation,
   ElearningDeleteRankResetMutationVariables,
   ElearningLeaderboardClassesQuery,
+  ElearningPetRosterQuery,
+  ElearningPetRosterQueryVariables,
   ElearningRankSettingsQuery,
   ElearningSetRankPauseMutation,
   ElearningSetRankPauseMutationVariables,
@@ -40,6 +42,7 @@ export type ClassLeaderboardEntry = TeacherBoardEntry & Partial<Omit<StudentBoar
 export type ClassRankStudent = ElearningClassRanksQuery["elearning"]["classRanks"][number];
 export type LeaderboardClass =ElearningLeaderboardClassesQuery["elearning"]["leaderboardClasses"][number];
 export type StudentRankHistory = ElearningStudentRankHistoryQuery["elearning"]["studentRankHistory"];
+export type PetRosterStudent = ElearningPetRosterQuery["elearning"]["petRoster"][number];
 export type RankSettings = ElearningRankSettingsQuery["elearning"]["rankSettings"];
 export type LeaderboardPeriod = "WEEK" | "MONTH" | "TERM" | "COURSE";
 export type LeaderboardScope = "CLASS" | "GRADE";
@@ -52,6 +55,7 @@ export const classLeaderboardKeys = {
     ["class-leaderboard", "student", accountId, classId, period, scope] as const,
   ranks: (portal: GraphQlPortal, classId: string, schoolId = "") => ["class-leaderboard", portal, "ranks", classId, schoolId] as const,
   history: (portal: GraphQlPortal, classId: string, studentId: string) => ["class-leaderboard", portal, "history", classId, studentId] as const,
+  pets: (portal: GraphQlPortal, classId: string | null, schoolId = "") => ["class-leaderboard", portal, "pets", classId, schoolId] as const,
   settings: (portal: GraphQlPortal) => ["class-leaderboard", portal, "rank-settings"] as const,
 };
 
@@ -148,6 +152,20 @@ export async function loadStudentRankHistory(portal: GraphQlPortal, classId: str
   return validateResponse(response, (value): value is ElearningStudentRankHistoryQuery =>
     isObject(value) && isObject(value.elearning) && isObject(value.elearning.studentRankHistory) && Array.isArray(value.elearning.studentRankHistory.changes),
   "elearning.student-rank-history").elearning.studentRankHistory;
+}
+
+/** PETs hatched by the students of one class, or (null) by every student who has one in the classes the caller manages. */
+export async function loadPetRoster(portal: GraphQlPortal, classId: string | null, signal?: AbortSignal) {
+  const response = await graphQlRequest<ElearningPetRosterQuery, ElearningPetRosterQueryVariables & Record<string, unknown>>({
+    operationName: "ElearningPetRoster",
+    portal,
+    query: ClassLeaderboardDocument,
+    signal,
+    variables: { classId },
+  });
+  return validateResponse(response, (value): value is ElearningPetRosterQuery =>
+    isObject(value) && isObject(value.elearning) && Array.isArray(value.elearning.petRoster),
+  "elearning.pet-roster").elearning.petRoster;
 }
 
 /** Season resets (with their announcement) and XP events set by the admin. */

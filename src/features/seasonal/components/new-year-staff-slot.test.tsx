@@ -38,6 +38,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2027, 0, 1, 9) });
   season.phase = "day";
   season.maySend = true;
+  // Watched already: these are about the greeting card (the question has its own tests with the gate).
+  localStorage.setItem("erg-eve-2027-01-01", '["gv1"]');
 });
 afterEach(() => {
   cleanup();

@@ -16,7 +16,7 @@ type Props = { row: LessonReportRow | undefined; date: string | undefined; now: 
 export function LessonReportDetailPanel({ row, date, now, reminding, onRemind, onOpenTimesheet }: Props) {
   const cell = row?.cells.find((c) => c.date === date);
   return (
-    <Box component="aside" aria-label="Chi tiết ô báo giảng" sx={{ bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flex: "none", flexDirection: "column", gap: 1.5, p: 2, width: { xs: "100%", lg: 340 } }}>
+    <Box component="aside" aria-label="Chi tiết ô sổ đầu bài" sx={{ bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flex: "none", flexDirection: "column", gap: 1.5, p: 2, width: { xs: "100%", lg: 340 } }}>
       {row && cell && date ? (
         <>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>

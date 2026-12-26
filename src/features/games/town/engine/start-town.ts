@@ -1,7 +1,7 @@
 // The only door between the LMS and the board: three.js is fetched here, and only when the machine can draw it.
 import { startFlatTown } from "@/features/games/town/engine/town-stage-2d";
 import { townSeason } from "@/features/games/town/engine/town-season";
-import type { StageView, TownStage } from "@/features/games/town/engine/town-stage";
+import { EMPTY_VIEW, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
 
 function hasWebGL(): boolean {
   try {
@@ -17,7 +17,7 @@ function hasWebGL(): boolean {
  * when the graphics context is lost in the middle of a game. `?flat` in the address asks for the flat board.
  */
 export async function startTown(parent: HTMLElement): Promise<TownStage> {
-  let view: StageView = { tokens: [], owners: {} };
+  let view: StageView = EMPTY_VIEW;
   let stage: TownStage = startFlatTown(parent);
   let gone = false;
   const flat = () => {
@@ -47,7 +47,6 @@ export async function startTown(parent: HTMLElement): Promise<TownStage> {
       stage.setView(next);
     },
     roll: (dice) => stage.roll(dice),
-    settled: () => stage.settled(),
     destroy: () => {
       gone = true;
       stage.destroy();

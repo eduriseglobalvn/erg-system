@@ -5,7 +5,6 @@ import Typography from "@mui/material/Typography";
 
 import { rankGroups, type ClimbMode, type RoomClimber } from "@/features/games/teacher/host/host-room";
 import { groupColor } from "@/features/games/teacher/host/host-styles";
-import { SEAT_COLORS } from "@/features/games/town/engine/town-board";
 import { chartTop } from "@/features/games/town/teacher/read-town-room";
 
 /** Names under the columns are staggered over this many rows, so a whole class fits. */
@@ -16,7 +15,7 @@ type TownFieldProps = { mode: ClimbMode; players: readonly RoomClimber[]; onPick
 
 /** Places from left to right never change, so a teacher finds a student where they were a minute ago. */
 export function TownField({ mode, players, onPick }: TownFieldProps) {
-  const places = mode === "SOLO" ? [...players].sort(byName) : rankGroups(mode, players).sort((a, b) => a.no - b.no).flatMap(({ members }) => [...members].sort(byName));
+  const places = rankGroups(mode, players).sort((a, b) => a.no - b.no).flatMap(({ members }) => [...members].sort(byName));
   const top = chartTop(Math.max(0, ...players.map(({ height }) => height)));
   const ticks = [0.25, 0.5, 0.75, 1].map((share) => Math.round(top * share));
 
@@ -34,10 +33,10 @@ export function TownField({ mode, players, onPick }: TownFieldProps) {
             aria-label={`${player.name}, ${player.height} xu`}
             title={`${player.name} · ${player.height} xu · ${player.hearts} ô đất`}
             onClick={() => onPick(player.id)}
-            sx={{ position: "relative", flex: 1, minWidth: 0, maxWidth: 72, height: `${Math.max(1.5, (Math.min(player.height, top) / top) * 100)}%`, borderRadius: "6px 6px 0 0", bgcolor: mode === "SOLO" ? SEAT_COLORS[2] : groupColor(player.group), opacity: player.status === "offline" ? 0.4 : 1, transition: "height .5s ease-out", "&:hover, &.Mui-focusVisible": { outline: "2px solid white" }, "@media (prefers-reduced-motion: reduce)": { transition: "none" } }}
+            sx={{ position: "relative", flex: 1, minWidth: 0, maxWidth: 72, height: `${Math.max(1.5, (Math.min(player.height, top) / top) * 100)}%`, borderRadius: "6px 6px 0 0", bgcolor: groupColor(player.group), opacity: player.status === "offline" ? 0.4 : 1, transition: "height .5s ease-out", "&:hover, &.Mui-focusVisible": { outline: "2px solid white" }, "@media (prefers-reduced-motion: reduce)": { transition: "none" } }}
           >
             {places.length <= 24 && <Typography variant="caption" component="span" sx={{ position: "absolute", bottom: "100%", left: "50%", transform: "translateX(-50%)", whiteSpace: "nowrap" }}>{player.height}</Typography>}
-            <Typography variant="caption" component="span" noWrap sx={{ position: "absolute", top: `calc(100% + ${4 + (place % NAME_ROWS) * 18}px)`, left: "50%", transform: "translateX(-50%)", maxWidth: 120, color: mode === "SOLO" ? undefined : groupColor(player.group) }}>{player.name}</Typography>
+            <Typography variant="caption" component="span" noWrap sx={{ position: "absolute", top: `calc(100% + ${4 + (place % NAME_ROWS) * 18}px)`, left: "50%", transform: "translateX(-50%)", maxWidth: 120, color: groupColor(player.group) }}>{player.name}</Typography>
           </ButtonBase>
         ))}
       </Box>

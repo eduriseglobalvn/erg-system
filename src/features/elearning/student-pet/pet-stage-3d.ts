@@ -251,9 +251,10 @@ const BAKE_FILL = 0.8;
 
 /**
  * One picture with a frame for every shot (`at`: 0..1 through the clip), `columns` frames a row, for games that draw
- * a PET as a flat sprite. null without WebGL; rejects when the model does not load.
+ * a PET as a flat sprite. A shot may say which way the PET looks (`turn`, radians: 0 at the viewer, π away); without
+ * it the PET runs to the right. null without WebGL; rejects when the model does not load.
  */
-export async function bakePetSheet(species: string, level: number, box: PetFrameBox, shots: readonly { clip: string; at: number }[], columns: number): Promise<HTMLCanvasElement | null> {
+export async function bakePetSheet(species: string, level: number, box: PetFrameBox, shots: readonly { clip: string; at: number; turn?: number }[], columns: number): Promise<HTMLCanvasElement | null> {
   const gl = getShared();
   if (!gl || box.w > MAX || box.h > MAX) return null;
   const model = await loadModel(species);
@@ -267,7 +268,6 @@ export async function bakePetSheet(species: string, level: number, box: PetFrame
     if (name === "pet") body.push(object as Mesh);
   });
   const pivot = pivotOf(root, model);
-  pivot.rotation.y = SIDE_TURN; // to the right, so a sprite of it reads as running sideways
   const scene = new Scene();
   scene.environment = gl.env;
   scene.environmentIntensity = ENV_LIGHT;
@@ -285,7 +285,8 @@ export async function bakePetSheet(species: string, level: number, box: PetFrame
   const reach = new Box3();
   gl.renderer.setViewport(0, 0, box.w, box.h);
   gl.renderer.setScissor(0, 0, box.w, box.h);
-  shots.forEach(({ clip: name, at }, index) => {
+  shots.forEach(({ clip: name, at, turn }, index) => {
+    pivot.rotation.y = turn ?? SIDE_TURN; // to the right by default, so a sprite of it reads as running sideways
     const clip = model.gltf.animations.find((c) => c.name === name) ?? model.gltf.animations.find((c) => c.name === "idle");
     mixer.stopAllAction();
     if (clip) {

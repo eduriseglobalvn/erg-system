@@ -46,7 +46,7 @@ export default function TownHostRoom({ roomId, room: summary }: { roomId: string
         timeUp={!stopped}
         getRemainingMs={() => remainingMs(state, Date.now())}
         getCountdownMs={() => (state.countdownStartsAt ?? 0) - (Date.now() + state.clockOffsetMs)}
-        onSettings={({ mode, teamSize, minutes }) => command({ type: "host.settings", data: { mode, groupSize: mode === "TEAM" ? teamSize : 0, minutes, options: {} } })}
+        onSettings={({ teamSize, minutes }) => command({ type: "host.settings", data: { mode: "TEAM", groupSize: teamSize, minutes, options: {} } })}
         onShuffle={() => command({ type: "host.shuffle", data: {} })}
         onMove={(playerId, team) => command({ type: "host.move", data: { playerId, team } })}
         onStart={() => command({ type: "host.start", data: {} })}

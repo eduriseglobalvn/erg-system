@@ -5,6 +5,7 @@ import type { AttendanceMark } from "./attendance-model";
 export const attendanceCopy = {
   commentPlaceholder: "Nhận xét tiết học…",
   empty: "Bạn không có tiết nào theo thời khoá biểu trong ngày này. Đổi ngày ở ô phía trên để mở tiết khác.",
+  locked: "Phòng đào tạo đã xác nhận sổ tuần này nên không sửa được. Muốn sửa, mở sổ đầu bài và bấm «Xin sửa sổ».",
   loadError: "Không tải được dữ liệu.",
   noCurriculum: "Chưa có trong KCT",
   offlinePending: "Offline · chờ đồng bộ",
@@ -24,6 +25,7 @@ export const markLabels: Record<AttendanceMark, string> = {
 
 const ERROR_MESSAGES: Record<string, string> = {
   ACTUAL_PERIOD_OUT_OF_RANGE: "Tiết thực tế vượt quá khung chương trình.",
+  WEEK_LOCKED: "Phòng đào tạo đã xác nhận nên sổ đã khoá. Bấm «Xin sửa sổ» ở trang Sổ đầu bài.",
   MONTH_CLOSED: "Tháng đã chốt, không sửa được.",
   PERIOD_NOT_HAPPENED: "Tiết này chưa bắt đầu nên chưa điểm danh, chưa ghi sổ được.",
   NOT_TEACHER_OF_PERIOD: "Bạn không phải giáo viên của tiết này.",

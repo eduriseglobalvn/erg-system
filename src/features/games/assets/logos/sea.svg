@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Hải Chiến Tri Thức">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd8ff"/><stop offset="1" stop-color="#dff5ff"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa3e6"/><stop offset="1" stop-color="#0d4f9e"/></linearGradient>
+    <clipPath id="disc"><circle cx="256" cy="256" r="226"/></clipPath>
+  </defs>
+  <circle cx="256" cy="256" r="244" fill="#16244a"/>
+  <g clip-path="url(#disc)">
+    <rect x="0" y="0" width="512" height="300" fill="url(#sky)"/>
+    <circle cx="372" cy="128" r="46" fill="#ffd95a"/>
+    <rect x="0" y="286" width="512" height="230" fill="url(#sea)"/>
+    <g stroke="#ffffff" stroke-opacity=".45" stroke-width="3">
+      <path d="M96 330V482M176 330V482M256 330V482M336 330V482M416 330V482M30 368H482M30 418H482M30 468H482" fill="none"/>
+    </g>
+    <g transform="translate(92 196)">
+      <path d="M0 78h300l-34 46H30z" fill="#5d7391"/>
+      <path d="M22 110h256l-12 14H30z" fill="#d6483b"/>
+      <rect x="92" y="34" width="96" height="44" rx="6" fill="#eef3f8"/>
+      <rect x="100" y="46" width="80" height="12" rx="3" fill="#24324d"/>
+      <rect x="120" y="-6" width="26" height="42" rx="5" fill="#f58a2b"/>
+      <rect x="205" y="56" width="34" height="22" rx="6" fill="#24324d"/>
+      <rect x="232" y="62" width="50" height="8" rx="4" fill="#24324d"/>
+      <rect x="150" y="-30" width="5" height="66" fill="#24324d"/>
+      <path d="M155-30l40 13-40 13z" fill="#d6483b"/>
+    </g>
+    <path d="M0 322q32-22 64 0t64 0 64 0 64 0 64 0 64 0 64 0 64 0v20H0z" fill="#ffffff" fill-opacity=".55"/>
+    <g transform="translate(378 404)" fill="none" stroke="#ffd95a" stroke-width="9" stroke-linecap="round">
+      <circle r="34"/>
+      <path d="M0-52v26M0 26v26M-52 0h26M26 0h26"/>
+      <circle r="7" fill="#ffd95a" stroke="none"/>
+    </g>
+    <g transform="translate(136 430)" fill="#ffffff">
+      <circle r="13" fill-opacity=".9"/>
+      <circle r="26" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity=".7"/>
+    </g>
+  </g>
+  <circle cx="256" cy="256" r="230" fill="none" stroke="#ffd95a" stroke-width="8"/>
+</svg>

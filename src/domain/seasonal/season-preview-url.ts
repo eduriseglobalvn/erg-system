@@ -1,5 +1,5 @@
 /*
- * ?event=tet|noel|off&preview=countdown|greeting&day=1..3&time=day|morning|evening|night
+ * ?event=tet|noel|off&preview=countdown|greeting|fireworks&day=1..3&time=day|morning|evening|night
  * For anyone with the link while signed out; signed in, only for an admin (season-preview-access decides).
  * Loaded before the first render, only for a URL with the params or right after a page that had them.
  */
@@ -16,11 +16,13 @@ export function parsePreview(search: string): Omit<SeasonPreview, "setTime"> | n
   const query = new URLSearchParams(search);
   const event = (query.get("event") ?? "") as SeasonPreview["event"];
   if (!/^(tet|noel|off)$/.test(event)) return null;
-  const phase = query.get("preview")?.endsWith("countdown") ? "countdown" : "day";
+  // The fireworks: 31/12 as it looks, and the show on top of it.
+  const live = event === "tet" && query.get("preview") === "fireworks";
+  const phase = live || query.get("preview")?.endsWith("countdown") ? "countdown" : "day";
   const day = Number(query.get("day"));
   // The January date of a greeting, the days left of a countdown.
-  const n = day === 1 || day === 2 || day === 3 ? day : phase === "day" ? 1 : 2;
-  return { event, phase, date: event === "tet" ? (phase === "day" ? n : 32 - n) : 0, time: timeOf(query) };
+  const n = live ? 1 : day === 1 || day === 2 || day === 3 ? day : phase === "day" ? 1 : 2;
+  return { event, phase, date: event === "tet" ? (phase === "day" ? n : 32 - n) : 0, time: timeOf(query), ...(live && { live }) };
 }
 
 /** The preview params of the current URL, "" without `event`. */
