@@ -5,7 +5,11 @@ export type LessonLogErrorKind =
   | "MONTH_CLOSED"
   | "NOT_TEACHER_OF_PERIOD"
   | "ACTUAL_PERIOD_OUT_OF_RANGE"
-  | "PERIOD_NOT_HAPPENED";
+  | "PERIOD_NOT_HAPPENED"
+  | "WEEK_LOCKED"
+  | "WEEK_NOT_COMPLETE"
+  | "WEEK_NOT_LOCKED"
+  | "NO_REOPEN_REQUEST";
 
 export const classLogText = {
   title: "Sổ đầu bài",
@@ -26,6 +30,7 @@ export const classLogText = {
   pending: "Chờ xác nhận",
   notTaught: "Chưa dạy",
   notStarted: "Chưa đến giờ tiết",
+  locked: "Sổ đã khoá",
   backfilled: "Nhập bù · không tính nợ",
   unsigned: "Chưa kí",
   noAbsent: "—",
@@ -74,7 +79,7 @@ export function dayMeta(session: string | null | undefined, count: number, holid
 
 export const confirmLabel = (pending: number) => `Xác nhận ${pending} tiết`;
 
-const fieldLabels: Record<string, string> = { actualPeriod: "Tiết thực tế", extraPeriods: "Tiết dạy thêm", comment: "Nhận xét" };
+const fieldLabels: Record<string, string> = { absentees: "Vắng / đi trễ", actualPeriod: "Tiết thực tế", extraPeriods: "Tiết dạy thêm", comment: "Nhận xét" };
 
 /** "Tiết thực tế 10 → 8"; empty values print as "—". */
 export function changeText(change: { field: string; oldValue?: string | null; newValue?: string | null }) {
@@ -89,6 +94,10 @@ const errorMarkers: ReadonlyArray<[LessonLogErrorKind, RegExp]> = [
   ["NOT_TEACHER_OF_PERIOD", /NOT_TEACHER_OF_PERIOD|do not teach/i],
   ["ACTUAL_PERIOD_OUT_OF_RANGE", /ACTUAL_PERIOD_OUT_OF_RANGE|actual period must be between/i],
   ["PERIOD_NOT_HAPPENED", /PERIOD_NOT_HAPPENED/i],
+  ["WEEK_LOCKED", /WEEK_LOCKED/i],
+  ["WEEK_NOT_COMPLETE", /WEEK_NOT_COMPLETE/i],
+  ["WEEK_NOT_LOCKED", /WEEK_NOT_LOCKED/i],
+  ["NO_REOPEN_REQUEST", /NO_REOPEN_REQUEST/i],
 ];
 
 /** The GraphQL client keeps only `code` and the joined messages, so the backend code is matched in either. */
@@ -104,6 +113,10 @@ const errorTexts: Record<LessonLogErrorKind, string> = {
   NOT_TEACHER_OF_PERIOD: "Bạn không dạy tiết này nên không sửa được.",
   ACTUAL_PERIOD_OUT_OF_RANGE: "Tiết thực tế nằm ngoài khung chương trình.",
   PERIOD_NOT_HAPPENED: "Tiết này chưa bắt đầu nên chưa điểm danh, chưa ghi sổ được.",
+  WEEK_LOCKED: "Phòng đào tạo đã xác nhận nên sổ đã khoá. Bấm «Xin sửa sổ» ở trang Sổ đầu bài.",
+  WEEK_NOT_COMPLETE: "Tuần này còn tiết chưa dạy hoặc chưa ghi sổ nên chưa xác nhận được.",
+  WEEK_NOT_LOCKED: "Sổ tuần này không còn khoá, đã tải lại.",
+  NO_REOPEN_REQUEST: "Yêu cầu này đã được xử lý, đã tải lại.",
 };
 
 export function lessonLogErrorText(error: unknown) {

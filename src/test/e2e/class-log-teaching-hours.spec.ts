@@ -225,9 +225,10 @@ test.describe("Admin: theo doi bao giang", () => {
     return {
       weekStart, days, stats: { periods: 14, teachers: 2, schools: 1, onTime: 8, late: 2, missing: 4 },
       rows: [
-        { teacherId: "t1", teacherName: "Thắm", schoolName: "THCS Vân Đồn", cells: cells(["ON_TIME", "ON_TIME", "LATE", "MISSING", "MISSING"]) },
-        { teacherId: "t2", teacherName: "Hồng Thị Nguyệt", schoolName: "THPT Long Trường", cells: cells(["ON_TIME", "ON_TIME", "ON_TIME", "NONE", "ON_TIME"]) },
+        { teacherId: "t1", teacherName: "Thắm", schoolId: "s1", schoolName: "THCS Vân Đồn", approved: false, cells: cells(["ON_TIME", "ON_TIME", "LATE", "MISSING", "MISSING"]) },
+        { teacherId: "t2", teacherName: "Hồng Thị Nguyệt", schoolId: "s2", schoolName: "THPT Long Trường", approved: true, cells: cells(["ON_TIME", "ON_TIME", "ON_TIME", "NONE", "ON_TIME"]) },
       ],
+      teachers: [{ teacherId: "t2", teacherName: "Hồng Thị Nguyệt" }, { teacherId: "t1", teacherName: "Thắm" }],
     };
   };
 
@@ -241,7 +242,8 @@ test.describe("Admin: theo doi bao giang", () => {
       });
       await page.goto(`${portalHost("lcms")}/admin/training/lesson-reports`, { timeout: 20_000, waitUntil: "domcontentloaded" });
 
-      await expect(page.getByRole("heading", { name: /^Theo dõi sổ đầu bài · Tuần / })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("heading", { name: /^Sổ đầu bài · / })).toBeVisible({ timeout: 30_000 });
+      await page.getByRole("button", { name: "Theo dõi", exact: true }).click();
       await expect(page.getByText("2 giáo viên · 2 trường")).toBeVisible();
       await expect(page.getByText("12 / 18 buổi")).toBeVisible();
 
@@ -251,6 +253,48 @@ test.describe("Admin: theo doi bao giang", () => {
       await page.getByRole("button", { name: "Nhắc 1 giáo viên" }).click();
       await expect.poll(() => calls.ClassLogRemindLessonReport?.[0]?.variables).toEqual({ teacherIds: ["t1"] });
       await expect(page.getByText("Đã nhắc 1 giáo viên.")).toBeVisible();
+      await noHorizontalScroll(page, viewport.width);
+    });
+  }
+
+  for (const viewport of [DESKTOP, PHONE]) {
+    test(`noi dung so: mot bang theo giao vien, popup vang va tre (${viewport.width}px)`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await seed(page, "lcms");
+      const approval = (schoolId: string, schoolName: string, locked: boolean) => ({
+        schoolId, schoolName, locked, reopenRequested: false,
+        events: locked ? [{ id: "1", action: "APPROVED", actorName: "Trưởng phòng A", note: null, at: "2026-12-25T09:55:00Z" }] : [],
+      });
+      const student = (i: number) => ({ studentId: `h${i}`, shortName: `HS${i}` });
+      const absentees = Array.from({ length: 10 }, (_, i) => ({ ...student(i + 1), excused: i < 5 }));
+      const calls = await mockGraphQl(page, {
+        ClassLogLessonReportMatrix: ({ variables }) => ({ lms: { lessonReportMatrix: matrix(String(variables.weekStart)) } }),
+        ClassLogReopenRequests: () => ({ lms: { lessonLogReopenRequests: [{ teacherId: "t1", teacherName: "Thắm", schoolId: "s1", schoolName: "THCS Vân Đồn", weekStart: "2026-12-21", reason: "Ghi nhầm tiết", at: "2026-12-25T10:00:00Z" }] } }),
+        ClassLogReview: ({ variables }) => {
+          const date = String(variables.weekStart);
+          const row = (over: Record<string, unknown>) => period({ date, lateStudents: [], locked: false, status: "CONFIRMED", subjectId: "sub1", teacherName: null, ...over });
+          return { lms: { lessonLogReview: [
+            { teacherId: "t1", teacherName: "Thắm", upcoming: 0, stats: { taught: 1, confirmed: 1, pending: 0 }, approval: approval("s1", "THCS Vân Đồn", true), periods: [row({ absentees, lateStudents: [11, 12, 13].map(student), comment: "Lớp ngoan" })] },
+            { teacherId: "t1", teacherName: "Thắm", upcoming: 0, stats: { taught: 1, confirmed: 0, pending: 1 }, approval: approval("s2", "THPT Long Trường", false), periods: [row({ date: addDays(date, 1), eventId: "e2", className: "10A1", status: "PENDING" })] },
+          ] } };
+        },
+      });
+      await page.goto(`${portalHost("lcms")}/admin/training/lesson-reports`, { timeout: 20_000, waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "Xem sổ" }).click({ timeout: 30_000 });
+
+      await expect(page.getByRole("heading", { name: "Sổ đầu bài · Thắm" })).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(1);
+      await expect(page.getByRole("columnheader", { name: "Trường" })).toBeVisible();
+      await expect(page.getByText(/^Trưởng phòng A đã xác nhận sổ đầu bài của giáo viên Thắm tại trường THCS Vân Đồn/)).toBeVisible();
+      expect(calls.ClassLogReview?.at(-1)?.variables).toEqual({ weekStart: "2026-12-21", schoolId: null, teacherId: "t1" });
+
+      const names = page.getByRole("button", { name: /\+10 em/ });
+      const row = page.getByRole("row").filter({ has: names });
+      await names.scrollIntoViewIfNeeded();
+      const before = (await row.boundingBox())?.height;
+      await names.hover();
+      await expect(page.getByRole("tooltip")).toContainText("Đi trễ (3): HS11, HS12, HS13");
+      expect((await row.boundingBox())?.height).toBe(before);
       await noHorizontalScroll(page, viewport.width);
     });
   }

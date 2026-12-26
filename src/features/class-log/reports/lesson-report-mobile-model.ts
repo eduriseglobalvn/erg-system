@@ -16,6 +16,8 @@ export type PeriodGroup = {
   upcoming: boolean;
   /** The lesson has begun: it can be reported only from then on. */
   started: boolean;
+  /** Phòng đào tạo confirmed the week: nothing of it can change. */
+  locked: boolean;
   /** The timetable received the event only after its day: nothing is owed for it. */
   backfilled: boolean;
 };
@@ -31,7 +33,7 @@ export function groupPeriods(week: ClassLogWeek): PeriodGroup[] {
   for (const day of [...week.days].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const p of [...day.periods].sort((a, b) => a.periodNo - b.periodNo)) {
       const key = `${p.eventId}|${p.date}`;
-      const group = groups.get(key) ?? { key, date: p.date, className: p.className, subjectName: p.subjectName, periods: [], confirmed: true, late: false, upcoming: true, started: p.started, backfilled: true };
+      const group = groups.get(key) ?? { key, date: p.date, className: p.className, subjectName: p.subjectName, periods: [], confirmed: true, late: false, upcoming: true, started: p.started, locked: p.locked, backfilled: true };
       group.upcoming &&= !p.happened;
       group.backfilled &&= p.backfilled;
       group.periods.push(p);

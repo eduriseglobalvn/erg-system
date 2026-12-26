@@ -63,7 +63,7 @@ export function usePeriodAttendance() {
   // Draft of this period left on the device (offline, or the tab was closed before saving).
   const stored = useMemo(() => (key ? readDraft(accountId, key) : null), [accountId, key]);
   const marks = useMemo<MarkMap>(
-    () => edits[key] ?? stored?.marks ?? (period ? initialMarks(students, period.absentees) : {}),
+    () => edits[key] ?? stored?.marks ?? (period ? initialMarks(students, period) : {}),
     [edits, key, period, stored, students],
   );
   const draft = useMemo<LogDraft>(
@@ -92,13 +92,15 @@ export function usePeriodAttendance() {
     setSavedAt((current) => ({ ...current, [key]: at }));
   };
 
+  const locked = period?.locked ?? false;
   const setMark = useCallback((studentId: string, mark: AttendanceMark) => {
+    if (locked) return;
     const next = { ...marks, [studentId]: mark };
     setEdits((current) => ({ ...current, [key]: next }));
     const at = Date.now();
     writeDraft(accountId, key, { at, ...draft, marks: next });
     setSavedAt((current) => ({ ...current, [key]: at }));
-  }, [accountId, draft, key, marks]);
+  }, [accountId, draft, key, locked, marks]);
 
   /** Keys 1-4 mark the active student then move to the next row. */
   const onKeyDown = useCallback((event: { key: string; preventDefault: () => void; target: EventTarget }) => {
@@ -120,7 +122,7 @@ export function usePeriodAttendance() {
   /** "Áp dụng cho tiết 2": copy these marks onto the next period of the same block. */
   const nextPeriod = group?.periods.find((item) => period && item.periodNo === period.periodNo + 1) ?? null;
   const applyToNext = () => {
-    if (!nextPeriod) return;
+    if (!nextPeriod || nextPeriod.locked) return;
     const nextKey = periodKey(nextPeriod);
     setEdits((current) => ({ ...current, [nextKey]: { ...marks } }));
     writeDraft(accountId, nextKey, { at: Date.now(), marks: { ...marks } });
@@ -128,16 +130,17 @@ export function usePeriodAttendance() {
   };
 
   const patchLog = (patch: LogDraft) => {
+    if (locked) return;
     const next = { ...draft, ...patch };
     setLogs((current) => ({ ...current, [key]: next }));
     persist({ log: next });
   };
 
   const save = async (): Promise<boolean> => {
-    if (!period || rosterQuery.isPending) return false;
+    if (!period || locked || rosterQuery.isPending) return false;
     try {
       const result = await mutation.mutateAsync(buildSaveInput(period, students, marks, { actualPeriod, comment, extraPeriods }));
-      // Edits stay on screen: the server keeps only absences, so a refetch would forget "Muộn".
+      // Edits stay on screen until the refetch: an offline save has not reached the server yet.
       clearDraft(accountId, key);
       setEdits((current) => ({ ...current, [key]: marks }));
       setLogs((current) => ({ ...current, [key]: { actualPeriod, comment, extraPeriods } }));

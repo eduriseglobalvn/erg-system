@@ -69,6 +69,7 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
   const comment = draft?.comment ?? period.comment ?? "";
   const lag = lagText(period.ppctPeriod, actual);
   const warn = actual !== period.ppctPeriod;
+  const editable = period.started && !period.locked;
   const absent = period.absentees.length > 0;
   const label = `${period.className} · tiết ${period.periodNo}`;
   const cell = { ...bodyCellSx, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
@@ -80,7 +81,7 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
       <TableCell sx={{ ...cell, color: absent ? t.classLog.absentK.color : t.classLog.placeholder }}>{absenteesText(period.absentees)}</TableCell>
       <TableCell sx={{ ...cell, color: t.color.textMuted, textAlign: "center" }}>{period.ppctPeriod}</TableCell>
       <TableCell sx={cell}>
-        <ActualPeriodSelect disabled={!period.started} lessons={lessons} label={`Tiết thực tế · ${label}`} lagging={warn} onChange={(picked) => onEdit(period, splitLessons(picked))} ppct={period.ppctPeriod} curriculumPeriodCount={period.curriculumPeriodCount} />
+        <ActualPeriodSelect disabled={!editable} lessons={lessons} label={`Tiết thực tế · ${label}`} lagging={warn} onChange={(picked) => onEdit(period, splitLessons(picked))} ppct={period.ppctPeriod} curriculumPeriodCount={period.curriculumPeriodCount} />
       </TableCell>
       <TableCell sx={{ ...bodyCellSx, py: 0.5 }}>
         <Typography noWrap sx={{ fontSize: t.type.small.fontSize }}>{period.lessonTitle ?? classLogText.noLesson}</Typography>
@@ -88,11 +89,11 @@ const PeriodRowView = memo(function PeriodRowView({ period, draft, onEdit }: { p
       </TableCell>
       <TableCell sx={cell}>
         <InputBase
-          disabled={!period.started}
+          disabled={!editable}
           fullWidth
           inputProps={{ "aria-label": `Nhận xét · ${label}`, maxLength: 500 }}
           onChange={(event) => onEdit(period, { comment: event.target.value })}
-          placeholder={period.started ? classLogText.commentPlaceholder : classLogText.notStarted}
+          placeholder={period.locked ? classLogText.locked : period.started ? classLogText.commentPlaceholder : classLogText.notStarted}
           sx={{ color: t.color.textSecondary, fontSize: t.type.small.fontSize }}
           value={comment}
         />

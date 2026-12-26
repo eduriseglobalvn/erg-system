@@ -6,7 +6,6 @@ import type { LessonReportMatrix, LessonReportRow } from "./lesson-report-api";
 export type ReportState = LessonReportRow["cells"][number]["state"];
 
 export const reportText = {
-  title: "Theo dõi sổ đầu bài",
   states: { ON_TIME: "Đúng hạn", LATE: "Muộn", MISSING: "Chưa ghi sổ", NONE: "Không có tiết" } satisfies Record<ReportState, string>,
   marks: { ON_TIME: "✓", LATE: "Muộn", MISSING: "Chưa", NONE: "–" } satisfies Record<ReportState, string>,
   pickHint: "Chọn một ô trong bảng để xem chi tiết.",
@@ -16,27 +15,22 @@ export const reportText = {
 
 export const remindLabel = (n: number) => `Nhắc ${n} giáo viên`;
 
-/** "Tuần 09 – 13/11": Monday's day number to the last day of the grid. */
-export function weekTitle(days: ReadonlyArray<string>) {
-  const first = days[0];
-  const last = days[days.length - 1];
-  return first && last ? `Tuần ${first.slice(8, 10)} – ${shortDateVi(last)}` : "";
-}
-
 /** "T2 09/11", "CN 15/11". */
 export function dayHead(iso: string) {
   const name = weekdayVi(iso);
   return `${name === "Chủ nhật" ? "CN" : `T${name.slice(-1)}`} ${shortDateVi(iso)}`;
 }
 
-/** Figures of the rows on screen; periods are counted per cell, as the backend counts them. */
+const teacherCount = (rows: ReadonlyArray<LessonReportRow>) => new Set(rows.map((r) => r.teacherId)).size;
+const withState = (rows: ReadonlyArray<LessonReportRow>, state: ReportState) => rows.filter((r) => r.cells.some((c) => c.state === state));
+
+/** Figures of the rows on screen (one per teacher and school); periods are counted per cell, as the backend counts them. */
 export function summarize(rows: ReadonlyArray<LessonReportRow>) {
-  const sum = { periods: 0, onTime: 0, late: 0, missing: 0, teachers: rows.length, schools: 0, lateTeachers: 0, missingTeachers: 0 };
-  const schools = new Set<string>();
+  const sum = {
+    periods: 0, onTime: 0, late: 0, missing: 0, teachers: teacherCount(rows), schools: new Set(rows.map((r) => r.schoolId)).size,
+    lateTeachers: teacherCount(withState(rows, "LATE")), missingTeachers: teacherCount(withState(rows, "MISSING")),
+  };
   for (const row of rows) {
-    row.schoolName.split(", ").filter(Boolean).forEach((s) => schools.add(s));
-    sum.lateTeachers += row.cells.some((c) => c.state === "LATE") ? 1 : 0;
-    sum.missingTeachers += row.cells.some((c) => c.state === "MISSING") ? 1 : 0;
     for (const cell of row.cells) {
       sum.periods += cell.periods;
       if (cell.state === "ON_TIME") sum.onTime += cell.periods;
@@ -44,7 +38,6 @@ export function summarize(rows: ReadonlyArray<LessonReportRow>) {
       if (cell.state === "MISSING") sum.missing += cell.periods;
     }
   }
-  sum.schools = schools.size;
   return { ...sum, onTimePercent: sum.periods === 0 ? 0 : Math.round((sum.onTime / sum.periods) * 100) };
 }
 
@@ -58,7 +51,7 @@ export function rowRate(row: LessonReportRow) {
 export const rateTone = (percent: number): "good" | "warn" | "bad" => (percent < 70 ? "bad" : percent < 100 ? "warn" : "good");
 
 /** «Nhắc N giáo viên»: the teachers with at least one day not reported. */
-export const remindTargets = (rows: ReadonlyArray<LessonReportRow>) => rows.filter((r) => r.cells.some((c) => c.state === "MISSING")).map((r) => r.teacherId);
+export const remindTargets = (rows: ReadonlyArray<LessonReportRow>) => [...new Set(withState(rows, "MISSING").map((r) => r.teacherId))];
 
 /** "Quá hạn 1 ngày 9 giờ": the deadline of a day is 23:59 of that day. */
 export function overdueText(date: string, now: Date) {
@@ -81,7 +74,9 @@ export function cellNote(state: ReportState, periods: number, date: string, now:
 /** Spreadsheet apps run text starting with = + - @ as a formula. */
 const safe = (value: string) => (/^[=+\-@]/.test(value) ? `'${value}` : value);
 
+export const approvalLabel = (row: LessonReportRow) => (row.approved ? "Đã xác nhận" : "Chưa xác nhận");
+
 export const sheetRows = (matrix: LessonReportMatrix, rows: ReadonlyArray<LessonReportRow>): (string | number)[][] => [
-  ["Giáo viên", "Trường", ...matrix.days.map(dayHead), "Đúng hạn"],
-  ...rows.map((r) => [safe(r.teacherName), safe(r.schoolName), ...r.cells.map((c) => (c.periods ? `${reportText.states[c.state]} (${c.periods})` : reportText.states.NONE)), rowRate(r) === null ? "" : `${rowRate(r)}%`]),
+  ["Giáo viên", "Trường", ...matrix.days.map(dayHead), "Đúng hạn", "Phòng đào tạo"],
+  ...rows.map((r) => [safe(r.teacherName), safe(r.schoolName), ...r.cells.map((c) => (c.periods ? `${reportText.states[c.state]} (${c.periods})` : reportText.states.NONE)), rowRate(r) === null ? "" : `${rowRate(r)}%`, approvalLabel(r)]),
 ];

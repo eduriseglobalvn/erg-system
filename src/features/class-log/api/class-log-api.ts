@@ -1,9 +1,16 @@
 import type {
+  ClassLogApproveWeekMutation,
   ClassLogChangesQuery,
   ClassLogClassYearQuery,
   ClassLogClassWeekQuery,
   ClassLogConfirmWeekMutation,
   ClassLogCurriculumQuery,
+  ClassLogDeclineReopenMutation,
+  ClassLogReopenRequestsQuery,
+  ClassLogReopenWeekMutation,
+  ClassLogRequestReopenMutation,
+  ClassLogReviewChangesQuery,
+  ClassLogReviewQuery,
   ClassLogSchoolWeekNoQuery,
   ClassLogTeacherWeekQuery,
   ClassLogUpdateEntryMutation,
@@ -20,10 +27,14 @@ export type ClassLogChange = ClassLogChangesQuery["lms"]["lessonLogChanges"][num
 export type ClassLogCurriculumRow = ClassLogCurriculumQuery["lms"]["lessonLogCurriculum"][number];
 export type ClassLogStats = ClassLogConfirmWeekMutation["confirmLessonLogWeek"];
 export type ClassLogEntryInput = UpdateLessonLogEntryInput;
+export type ClassLogApproval = ClassLogWeek["approvals"][number];
+export type ClassLogReview = ClassLogReviewQuery["lms"]["lessonLogReview"][number];
+export type ClassLogReopenRequest = ClassLogReopenRequestsQuery["lms"]["lessonLogReopenRequests"][number];
+export type ClassLogWeekKey = { schoolId: string; teacherId: string; weekStart: string };
 
-function request<TData>({ operationName }: { operationName: string }, variables: Record<string, unknown>, signal?: AbortSignal) {
+function request<TData>({ operationName }: { operationName: string }, variables: Record<string, unknown>, signal?: AbortSignal, portal: "lcms" | "lms" = "lms") {
   return graphQlRequest<TData, Record<string, unknown>>({
-    operationName, portal: "lms", query: ClassLogDocument, signal, tenantId: getDefaultTenantId(), variables,
+    operationName, portal, query: ClassLogDocument, signal, tenantId: getDefaultTenantId(), variables,
   });
 }
 
@@ -68,4 +79,41 @@ export async function updateLessonLogEntry(input: ClassLogEntryInput) {
 export async function confirmLessonLogWeek(weekStart: string) {
   const data = await request<ClassLogConfirmWeekMutation>({ operationName: "ClassLogConfirmWeek" }, { weekStart });
   return data.confirmLessonLogWeek;
+}
+
+export async function requestLessonLogReopen(vars: { weekStart: string; schoolId: string; reason: string }) {
+  const data = await request<ClassLogRequestReopenMutation>({ operationName: "ClassLogRequestReopen" }, vars);
+  return data.requestLessonLogReopen;
+}
+
+/** Admin portal: every teacher's log of one school for one week. */
+/** `schoolId` and/or `teacherId`; "" leaves one open, never both. */
+export async function loadReview({ weekStart, schoolId, teacherId }: ClassLogWeekKey, signal?: AbortSignal) {
+  const data = await request<ClassLogReviewQuery>({ operationName: "ClassLogReview" }, { weekStart, schoolId: schoolId || null, teacherId: teacherId || null }, signal, "lcms");
+  return data.lms.lessonLogReview;
+}
+
+export async function loadReviewChanges(vars: ClassLogWeekKey, signal?: AbortSignal) {
+  const data = await request<ClassLogReviewChangesQuery>({ operationName: "ClassLogReviewChanges" }, vars, signal, "lcms");
+  return data.lms.lessonLogReviewChanges;
+}
+
+export async function loadReopenRequests(signal?: AbortSignal) {
+  const data = await request<ClassLogReopenRequestsQuery>({ operationName: "ClassLogReopenRequests" }, {}, signal, "lcms");
+  return data.lms.lessonLogReopenRequests;
+}
+
+export async function approveLessonLogWeek(input: ClassLogWeekKey) {
+  const data = await request<ClassLogApproveWeekMutation>({ operationName: "ClassLogApproveWeek" }, { input }, undefined, "lcms");
+  return data.approveLessonLogWeek;
+}
+
+export async function reopenLessonLogWeek(input: ClassLogWeekKey, note: string) {
+  const data = await request<ClassLogReopenWeekMutation>({ operationName: "ClassLogReopenWeek" }, { input, note: note || null }, undefined, "lcms");
+  return data.reopenLessonLogWeek;
+}
+
+export async function declineLessonLogReopen(input: ClassLogWeekKey, note: string) {
+  const data = await request<ClassLogDeclineReopenMutation>({ operationName: "ClassLogDeclineReopen" }, { input, note: note || null }, undefined, "lcms");
+  return data.declineLessonLogReopen;
 }
