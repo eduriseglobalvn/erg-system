@@ -1219,7 +1219,7 @@ export type ElearningSelfPracticeCatalogQueryVariables = Exact<{
 }>;
 
 
-export type ElearningSelfPracticeCatalogQuery = { readonly elearning: { readonly selfPracticeCatalog: { readonly xpPerCorrect: number, readonly dailyCap: number, readonly earnedToday: number, readonly quizzes: ReadonlyArray<{ readonly quizId: string, readonly title: string | null, readonly subjectName: string | null, readonly levelName: string | null, readonly topicName: string | null, readonly questionCount: number, readonly parts: ReadonlyArray<{ readonly part: number, readonly questionCount: number, readonly bestPercent: number | null, readonly runsThisWeek: number, readonly weekXpMax: number, readonly weekXpLeft: number }> }> } } };
+export type ElearningSelfPracticeCatalogQuery = { readonly elearning: { readonly selfPracticeCatalog: { readonly xpPerCorrect: number, readonly dailyCap: number, readonly earnedToday: number, readonly quizzes: ReadonlyArray<{ readonly quizId: string, readonly title: string | null, readonly subjectName: string | null, readonly levelName: string | null, readonly topicName: string | null, readonly topicNumber: number | null, readonly questionCount: number, readonly parts: ReadonlyArray<{ readonly part: number, readonly questionCount: number, readonly bestPercent: number | null, readonly runsThisWeek: number, readonly weekXpMax: number, readonly weekXpLeft: number }> }> } } };
 
 export type ElearningSelfPracticePartQuestionIdsQueryVariables = Exact<{
   quizId: string;
