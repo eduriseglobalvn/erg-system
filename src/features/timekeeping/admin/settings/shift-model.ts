@@ -15,12 +15,25 @@ export const WEEKDAYS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 7, label: "CN" },
 ];
 
-export const shiftToForm = (s?: ShiftConfig): ShiftForm => ({
+/** The weekday chips of a shift, Monday first. */
+export const daysOf = (shift: ShiftConfig) => WEEKDAYS.filter((day) => shift.weekdays?.includes(day.value));
+
+/** Weekdays held by another switched-on shift, with its name: no two active shifts share a day. */
+export function takenWeekdays(shifts: readonly ShiftConfig[], editingId?: string): Map<number, string> {
+  const taken = new Map<number, string>();
+  for (const shift of shifts) {
+    if (!shift.active || shift.id === editingId) continue;
+    for (const day of shift.weekdays ?? []) taken.set(day, shift.name ?? "ca khác");
+  }
+  return taken;
+}
+
+export const shiftToForm = (s?: ShiftConfig, taken: ReadonlyMap<number, string> = new Map()): ShiftForm => ({
   name: s?.name ?? "",
-  start: hhmm(s?.startTime) || "07:30",
-  end: hhmm(s?.endTime) || "16:30",
+  start: hhmm(s?.startTime) || "08:00",
+  end: hhmm(s?.endTime) || "17:00",
   workUnits: s?.workUnits === 0.5 ? "0.5" : "1",
-  weekdays: s?.weekdays ? [...s.weekdays].sort((a, b) => a - b) : [1, 2, 3, 4, 5],
+  weekdays: s?.weekdays ? [...s.weekdays].sort((a, b) => a - b) : [1, 2, 3, 4, 5].filter((day) => !taken.has(day)),
   active: s?.active ?? true,
 });
 
@@ -35,8 +48,8 @@ export function validateShift(f: ShiftForm): ShiftErrors {
   return errors;
 }
 
-export const formToShiftCommand = (f: ShiftForm, schoolId: string): ShiftCommand => ({
-  schoolId,
+/** No `schoolId`: a company shift, for every school. */
+export const formToShiftCommand = (f: ShiftForm): ShiftCommand => ({
   name: f.name.trim(),
   startTime: f.start,
   endTime: f.end,
@@ -44,3 +57,7 @@ export const formToShiftCommand = (f: ShiftForm, schoolId: string): ShiftCommand
   weekdays: f.weekdays,
   active: f.active,
 });
+
+/** Said before a running shift is switched off, from the list or from the dialog. */
+export const stopShiftWarning = (shift: ShiftConfig) =>
+  `Từ hôm nay, các ngày ${daysOf(shift).map((day) => day.label).join(", ")} không ai chấm công ca này, không ai được nhắc và không ai bị ghi vắng. Công các ngày đã qua không đổi. Nếu hôm nay đã có người chấm ca này thì việc tắt áp dụng từ ngày mai.`;

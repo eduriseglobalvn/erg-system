@@ -117,7 +117,7 @@ const adminGuide: HelpGuide = {
         { text: "Lượt chấm có nhãn như «Chấm ngoài vùng 180 m» cần bạn xem lại và quyết định." },
         { text: "«Duyệt đơn»: mở từng đơn, đọc lý do, rồi nhấn «Duyệt» hoặc «Từ chối»." },
         { text: "«Bảng công» và «Công tiết dạy»: xem tổng công theo tháng. Có thể «Xuất Excel»." },
-        { text: "«Cấu hình chấm công»: ca làm, vùng chấm công, ngày nghỉ (nút «Thêm ngày nghỉ»).", warning: "Sửa cấu hình ảnh hưởng tới cả trung tâm. Chỉ người phụ trách mới nên sửa." },
+        { text: "«Cấu hình chấm công»: ca làm và chính sách công dùng chung cả công ty; địa điểm và quy trình duyệt theo từng cơ sở; ngày nghỉ (nút «Thêm ngày nghỉ»).", warning: "Sửa cấu hình ảnh hưởng tới cả trung tâm. Chỉ người phụ trách mới nên sửa." },
       ],
     },
     installChapter([

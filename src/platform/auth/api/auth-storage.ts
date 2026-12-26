@@ -1,3 +1,4 @@
+import { greetingShown } from "@/domain/seasonal/new-year-season";
 import type {
   AccountRole,
   AuthProvider,
@@ -264,6 +265,7 @@ function decodeJwtPayload(token: string): JwtPayload | null {
 }
 
 export function logoutAccount() {
+  greetingShown();
   clearSession();
   notifyAuthAccountChanged();
 }

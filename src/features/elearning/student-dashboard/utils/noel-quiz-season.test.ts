@@ -14,6 +14,7 @@ describe("who gets the decorated player", () => {
   it("decorates a signed-in student on homework or self-practice, in season", () => {
     expect(isNoelQuizDecorated(base)).toBe(true);
     expect(isNoelQuizDecorated({ ...base, assignment: {} })).toBe(true);
+    expect(isNoelQuizDecorated({ ...base, phase: "new-year" })).toBe(true);
     // A learner who signed in on the staff page is still a student.
     expect(isNoelQuizDecorated({ ...base, viewer: { viewerKind: "teacher", learnerPortal: "lms" } })).toBe(true);
   });
@@ -50,6 +51,12 @@ describe("station numbers", () => {
 
   it("does not advance for a redo", () => {
     expect(noelQuizStation(list, "a")).toMatchObject({ pending: false, before: { done: 2 }, after: { done: 2 } });
+  });
+
+  it("counts none, one and all, with overdue work still open", () => {
+    expect(noelQuizStation([item("a", "overdue")], "a")).toMatchObject({ before: { done: 0, total: 1 }, after: { done: 1, total: 1 } });
+    expect(noelQuizStation([item("a", "submitted"), item("b", "submitted")], "b")).toMatchObject({ pending: false, after: { done: 2, total: 2 } });
+    expect(noelQuizStation(list, "d")).toMatchObject({ before: { done: 2 }, after: { done: 3, total: 4 } });
   });
 
   it("has no numbers for self-practice or an assignment outside the list", () => {

@@ -12,6 +12,7 @@ import { initializeCrossTabAuthSync } from "./platform/auth/api/cross-tab-sessio
 import { isBffAuthEnabled } from "./lib/api-client";
 import App from "./App";
 import { injectFontDisplaySwap } from "./config/fonts";
+import { softChunks, softImport } from "@/domain/seasonal/new-year-season";
 
 // -- Phase 0: Development service worker cleanup to bypass caching --
 if (import.meta.env.DEV && "serviceWorker" in navigator) {
@@ -37,6 +38,8 @@ if (import.meta.env.DEV && "serviceWorker" in navigator) {
 const PRELOAD_RELOAD_KEY = "erg-preload-reloaded";
 const ROUTE_CHUNK_RELOAD_KEY = "erg-chunk-reload"; // owned/cleared by route-feedback.tsx + App.tsx
 window.addEventListener("vite:preloadError", (event) => {
+  // A Tet chunk: the page keeps its normal look instead of reloading (mid-homework included).
+  if (softChunks.loading) return;
   try {
     // Shares a budget with RouteErrorBoundary (ROUTE_CHUNK_RELOAD_KEY): at most one chunk-error reload per window between both.
     if (window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) || window.sessionStorage.getItem(ROUTE_CHUNK_RELOAD_KEY)) return;
@@ -80,6 +83,13 @@ function bootstrapApplication() {
   }, 10_000);
 }
 
+// Season preview: the season must be known before the first render.
+// "erg-event-params": keep in step with PREVIEW_STORE in season-preview-url (not imported: it must stay out of the shell).
+async function loadSeasonPreview() {
+  if (!/[?&]event=/.test(location.search) && !sessionStorage.getItem("erg-event-params")) return;
+  (await softImport(() => import("@/platform/auth/api/season-preview-access"))).startAccountSeasonPreview();
+}
+
 // A remembered student exchanges the refresh token before first render so route gates see the session.
-void restoreRememberedStudentSession().catch(() => undefined).finally(bootstrapApplication);
+void restoreRememberedStudentSession().catch(() => undefined).then(loadSeasonPreview).catch(() => undefined).finally(bootstrapApplication);
 

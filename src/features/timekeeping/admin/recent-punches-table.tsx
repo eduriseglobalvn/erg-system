@@ -7,18 +7,19 @@ import Typography from "@mui/material/Typography";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
 import type { RecentPunch } from "../api/timekeeping-types";
-import { PUNCH_STATUS, punchTimeText, verifyText } from "./punch-status";
+import type { SchoolOption } from "./school-filter";
+import { PUNCH_STATUS, punchPlace, punchTimeText, verifyText } from "./punch-status";
 
-type RecentPunchesTableProps = { punches: readonly RecentPunch[]; updatedAt: string };
+type RecentPunchesTableProps = { punches: readonly RecentPunch[]; schools: readonly SchoolOption[]; updatedAt: string };
 
 /** "Lượt chấm gần nhất". `updatedAt` is the time of the last successful fetch (HH:mm). */
-export function RecentPunchesTable({ punches, updatedAt }: RecentPunchesTableProps) {
+export function RecentPunchesTable({ punches, schools, updatedAt }: RecentPunchesTableProps) {
   return (
     <ErgDataTableShell toolbar={<ErgTableToolbar meta={updatedAt ? `Cập nhật ${updatedAt}, tự làm mới mỗi phút khi tab đang mở` : undefined} title="Lượt chấm gần nhất" />}>
       <ErgTable aria-label="Lượt chấm gần nhất">
         <TableHead>
           <TableRow>
-            {["Nhân sự", "Cơ sở", "Giờ", "Xác thực", "Trạng thái"].map((heading) => (
+            {["Nhân sự", "Cơ sở", "Giờ", "Cách chấm", "Trạng thái"].map((heading) => (
               <TableCell key={heading}>{heading}</TableCell>
             ))}
           </TableRow>
@@ -34,7 +35,7 @@ export function RecentPunchesTable({ punches, updatedAt }: RecentPunchesTablePro
               return (
                 <TableRow key={punch.id}>
                   <TableCell>{punch.userName}</TableCell>
-                  <TableCell>{punch.siteName}</TableCell>
+                  <TableCell>{punchPlace(punch, schools) || "—"}</TableCell>
                   <TableCell>{punchTimeText(punch)}</TableCell>
                   <TableCell>{verifyText(punch)}</TableCell>
                   <TableCell><ErgStatusChip label={status.label} tone={status.tone} /></TableCell>

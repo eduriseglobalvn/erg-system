@@ -61,14 +61,6 @@ const WORKSPACE_TARGETS: readonly AccessDeniedWorkspaceTarget[] = [
   },
 ] as const;
 
-const WORKSPACE_LABELS: Record<Workspace, string> = {
-  ADMIN: "Cổng quản trị",
-  TEACHER: "Cổng giáo viên",
-  STUDENT: "Cổng học sinh",
-  CRM: "Cổng điều hành trung tâm",
-  AMS: "Cổng thiết bị (AMS)",
-};
-
 export function workspaceFromAccessDeniedPortal(value: string | null | undefined): Workspace | undefined {
   const normalized = value?.trim().toUpperCase();
   if (normalized && WORKSPACES.includes(normalized as Workspace)) return normalized as Workspace;
@@ -77,7 +69,7 @@ export function workspaceFromAccessDeniedPortal(value: string | null | undefined
 
 export function accessDeniedWorkspaceLabel(value: string | null | undefined) {
   const workspace = workspaceFromAccessDeniedPortal(value);
-  return workspace ? WORKSPACE_LABELS[workspace] : "khu vực này";
+  return WORKSPACE_TARGETS.find((target) => target.workspace === workspace)?.label ?? "khu vực này";
 }
 
 export function resolveAccessDeniedTargets(claims: AccessDeniedClaims): AccessDeniedWorkspaceTarget[] {

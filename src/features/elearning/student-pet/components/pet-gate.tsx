@@ -37,10 +37,12 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const [leftClosed, setLeftClosed] = useState(false);
   const [giftClosed, setGiftClosed] = useState(false);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
-  // As large as the screen allows: over a quarter of its short side.
-  const size = usePetSize(0.28, 150, 280);
-  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, size, size + CHIP);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
+  // As large as the screen allows: over a quarter of its short side. An egg only waits, so it stays small.
+  const petSize = usePetSize(0.28, 150, 280);
+  const eggSize = usePetSize(0.11, 88, 104);
+  const size = pet.data?.hatched ? petSize : eggSize;
+  const { position, handlers, consumeDrag, place } = usePetPosition(`erg.student-pet.position.${accountId}`, size, size + CHIP);
   const wallet = useQuery({ queryKey: studentWalletKeys.mine(accountId), queryFn: ({ signal }) => loadMyWallet(signal), enabled: !hidden });
   const store = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
   const [eating, setEating] = useState(false);
@@ -169,7 +171,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
             // Until a species is chosen the button brings the choice back.
             if (data.hatched && !data.species) { setChooseDismissed(false); return; }
             if (chat) { close(); return; }
-            perform(alive && talk.current ? tapAct(talk.current, Math.random, recent.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi câu làm đúng làm trứng ấm thêm.` });
+            perform(alive && talk.current ? tapAct(talk.current, Math.random, recent.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi bài làm trứng ấm thêm 1°.` });
             setChat(true);
           }}
           sx={{ position: "absolute", top: headTop, left: "22%", right: "22%", height: size - headTop, borderRadius: `${tokens.radius.card}px`, cursor: "grab", pointerEvents: "auto" }}

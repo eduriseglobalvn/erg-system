@@ -13,8 +13,8 @@ type Slots = {
   pageStyle?: CSSProperties;
 };
 
-/** Turns the optional Christmas decoration into the slots of the player's screens; none of them without it. */
-export function usePlayerSeason(season: QuizSeason | undefined, { answered, total, handedIn }: { answered: number; total: number; handedIn: boolean }): Slots {
+/** Turns the optional seasonal decoration into the slots of the player's screens; none of them without it. */
+export function usePlayerSeason(season: QuizSeason | undefined, { answered, total, handedIn, playing, phone }: { answered: number; total: number; handedIn: boolean; playing: boolean; phone: boolean }): Slots {
   const time = useNoelTime();
   // After a hand-in, "Làm lại" starts from the station already reached: a redo never advances the line.
   const [wasHandedIn, setWasHandedIn] = useState(false);
@@ -22,12 +22,14 @@ export function usePlayerSeason(season: QuizSeason | undefined, { answered, tota
   if (!season) return {};
 
   const reached = wasHandedIn && !handedIn && season.station ? { ...season.station, before: season.station.after, pending: false } : season.station;
-  const scene: QuizSeasonScene = { name: season.name, station: reached, time };
+  const { theme } = season;
+  const scene: QuizSeasonScene = { name: season.name, station: reached, time, ...(theme ? { theme, phone } : {}) };
   return {
     scene,
-    rail: (line) => <QuizSeasonArt answered={answered} fallback={line} part="rail" total={total} />,
-    ground: <QuizSeasonArt part="hills" season={scene} />,
+    rail: (line) => <QuizSeasonArt answered={answered} fallback={line} part="rail" phone={phone} theme={theme} total={total} />,
+    // New Year keeps the ground under the question only.
+    ground: theme && !playing ? undefined : <QuizSeasonArt part="hills" season={scene} />,
     arrival: <QuizSeasonArt part="arrival" season={scene} />,
-    ...(time === "evening" ? { pageStyle: { "--quiz-page-bg": noelQuizSx.nightGround } as CSSProperties } : {}),
+    ...(!theme && time === "evening" ? { pageStyle: { "--quiz-page-bg": noelQuizSx.nightGround } as CSSProperties } : {}),
   };
 }

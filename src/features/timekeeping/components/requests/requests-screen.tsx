@@ -19,10 +19,10 @@ import { useRequestsNav } from "./use-requests-nav";
 
 function RequestForm({ type, date, initial }: { type: RequestFormType; date?: string; initial?: RequestView }) {
   switch (type) {
-    case "leave": return <LeaveRequestForm initial={initial} />;
+    case "leave": return <LeaveRequestForm date={date} initial={initial} />;
     case "explanation": return <ExplanationForm date={date} initial={initial} />;
     case "wfh": return <WfhRequestForm initial={initial} />;
-    case "business": return <BusinessTripForm initial={initial} />;
+    case "business": return <BusinessTripForm date={date} initial={initial} />;
   }
 }
 

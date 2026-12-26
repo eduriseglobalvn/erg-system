@@ -3,6 +3,8 @@ import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { createApiClient } from "@/lib/api/create-api-client";
 import { withQuery } from "./timekeeping-api";
 import type {
+  CompanySettings,
+  CompanySettingsCommand,
   HolidayCommand,
   HolidayConfig,
   HolidayImportPreview,
@@ -56,10 +58,12 @@ export const timekeepingAdminApi = {
   saveSite: (id: string | undefined, body: SiteCommand) =>
     client().request<SiteConfig>(id ? endpoints.site(id) : endpoints.sites, { method: id ? "PUT" : "POST", body: JSON.stringify(body) }),
   deleteSite: (id: string) => client().request<void>(endpoints.site(id), { method: "DELETE" }),
-  shifts: (schoolId: string, signal?: AbortSignal) => client().request<ShiftConfig[]>(withQuery(endpoints.shifts, { schoolId }), { signal, cache: "no-store" }),
   saveShift: (id: string | undefined, body: ShiftCommand) =>
     client().request<ShiftConfig>(id ? endpoints.shift(id) : endpoints.shifts, { method: id ? "PUT" : "POST", body: JSON.stringify(body) }),
-  deleteShift: (id: string) => client().request<void>(endpoints.shift(id), { method: "DELETE" }),
+  // ---- company rule: one policy and one set of shifts for every school
+  companySettings: (signal?: AbortSignal) => client().request<CompanySettings>(endpoints.companySettings, { signal, cache: "no-store" }),
+  saveCompanySettings: (body: CompanySettingsCommand) =>
+    client().request<CompanySettings>(endpoints.companySettings, { method: "PUT", body: JSON.stringify(body) }),
   policy: (schoolId: string, signal?: AbortSignal) => client().request<PolicyVersions>(endpoints.policy(schoolId), { signal, cache: "no-store" }),
   savePolicy: (schoolId: string, body: PolicyCommand) =>
     client().request<PolicyConfig>(endpoints.policy(schoolId), { method: "PUT", body: JSON.stringify(body) }),

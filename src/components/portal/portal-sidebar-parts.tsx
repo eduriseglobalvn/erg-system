@@ -1,13 +1,14 @@
 import { isValidElement, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import type { MenuItem } from "./ErgPortalLayout";
+import { SeasonGlyph } from "@/components/seasonal/use-staff-season-icons";
 import { NoelIcon } from "@/components/seasonal/noel-icons";
 import { ErgPortalReportIcon } from "./portal-sidebar-report-icon";
 import { NAV_FS, NAV_FW, NAV_ON_PRIMARY, NAV_PRIMARY } from "./portal-sidebar-styles";
 import { isReportMenu } from "./portal-sidebar-utils";
 
 export function menuItemIcon(item: MenuItem) {
-  const seasonal = isValidElement(item.icon) && item.icon.type === NoelIcon;
+  const seasonal = isValidElement(item.icon) && (item.icon.type === NoelIcon || item.icon.type === SeasonGlyph);
   return isReportMenu(item.label) && !seasonal ? <ErgPortalReportIcon /> : item.icon;
 }
 

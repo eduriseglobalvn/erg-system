@@ -4,8 +4,8 @@ import { alpha } from "@mui/material/styles";
 
 export const ERG_SCHEME_IDS = ["light", "sepia", "mint", "dim", "warm", "night", "forest", "plum"] as const;
 export type ErgSchemeId = (typeof ERG_SCHEME_IDS)[number];
-/** What can be painted: a scheme the student picks, or "noel", which stands in for "light" at Christmas and is never offered. */
-export type ErgActiveScheme = ErgSchemeId | "noel";
+/** What can be painted: a scheme the student picks, or a seasonal one that stands in for "light" and is never offered. */
+export type ErgActiveScheme = ErgSchemeId | "noel" | "new-year";
 
 type Tint = { bg: string; color: string; dot: string };
 
@@ -194,6 +194,14 @@ export const ergSchemes: Record<ErgActiveScheme, ErgScheme> = {
     danger: ["#B23A48", "#FBE9EB", "#7A2330", "#8F2C38"],
     info: ["#1B6F7A", "#E6FAFB", "#0F4C5C"],
   }),
+  // The Tet themes: the light scheme with a lacquer red accent on a cream page.
+  "new-year": {
+    ...light,
+    label: "Năm mới",
+    hint: "",
+    color: { ...lightColor, primary: "#A8322A", primaryHover: "#7E211D", primarySoft: "#EFCFC0", primarySofter: "#F6E3DA", surfaceSubtle: "#FDF7EE", surfaceMuted: "#FDF7EE" },
+    statusTint: { ...light.statusTint, info: { bg: "#F6E3DA", color: "#7E211D", dot: "#A8322A" } },
+  },
   sepia: scheme({
     label: "Giấy ấm", hint: "Sáng dịu, nền kem", dark: false,
     page: "#F1EBE0", muted: "#F8F3EA", card: "#FFFCF6", raised: "#FFFCF6",

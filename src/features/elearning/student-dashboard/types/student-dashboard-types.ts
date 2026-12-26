@@ -118,3 +118,16 @@ export type StudentTeacherAnnouncement = {
   createdAtLabel: string;
   isPinned?: boolean;
 };
+
+/** What a season's homework art (Noel train, Tet banner) is given. */
+export type SeasonHomeworkProps = {
+  accountId: string;
+  completed: StudentDashboardAssignment[];
+  /** Older assignments are still on the server. */
+  more: boolean;
+  open: StudentDashboardAssignment[];
+  mobile?: boolean;
+  name: string;
+  /** Until the assignments are loaded the picture shows without any count. */
+  state: "ready" | "loading" | "failed";
+};

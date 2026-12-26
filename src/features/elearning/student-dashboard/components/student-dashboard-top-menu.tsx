@@ -2,9 +2,9 @@ import { nameInitials } from "@/domain/formatters/format-initials";
 import type { ReactNode } from "react";
 import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import MessageSquare from "@mui/icons-material/ForumOutlined";
-import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
+import { useNewYearSidebar } from "@/features/elearning/student-dashboard/hooks/use-new-year-sidebar";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
@@ -23,8 +23,7 @@ import { MUI_TEXT, MUI_MUTED, MUI_BORDER, MUI_DIVIDER } from "@/features/elearni
 import { NoelSidebarHead, useNoelSidebar } from "@/features/elearning/student-dashboard/components/student-noel-sidebar";
 import { StudentSidebar } from "@/features/elearning/student-dashboard/components/student-sidebar";
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
-import { NoelBellIcon } from "@/features/elearning/student-dashboard/utils/student-noel-icons";
-import { useNoelPhase } from "@/themes/use-noel-phase";
+import { useStudentExtraIcons } from "@/features/elearning/student-dashboard/utils/student-nav-icons";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { noelStudentSx } from "@/themes/erg-seasonal-noel-student";
 
@@ -71,12 +70,13 @@ export function TopMenuShell({
   const workspaces = getAuthScope().session?.workspaces ?? [];
   const avatarUrl = useMyAvatarUrl(viewerAccountPortal(account), Boolean(account));
   const noelTime = useNoelSidebar();
+  const newYear = useNewYearSidebar();
   // A plain student has nowhere to switch to, so the switcher only shows for accounts with another workspace (e.g. teacher).
   const hasSwitcher = workspaces.some((workspace) => workspace !== "STUDENT");
-  const BellIcon = useNoelPhase() ? NoelBellIcon : NotificationsNoneRoundedIcon;
+  const { Bell: BellIcon } = useStudentExtraIcons();
 
   return (
-    <Box sx={{
+    <Box className="erg-student-ground" sx={{
       bgcolor: ergEnterpriseTokens.color.surfaceMuted,
       color: MUI_TEXT, display: "flex", flexDirection: { xs: "column", md: "row" }, minHeight: "100vh", position: "relative",
     }}>
@@ -87,6 +87,7 @@ export function TopMenuShell({
         m: { xs: 1.5, md: `${DESK_GAP}px` }, mr: { md: 0 }, p: { xs: 1.25, md: "14px 10px 10px" }, position: { md: "sticky" },
         top: { md: DESK_GAP }, width: { xs: "calc(100% - 24px)", md: SIDEBAR_CARD_WIDTH }, zIndex: 12,
         ...(noelTime ? noelStudentSx.sidebar(noelTime) : {}),
+        ...(newYear ? newYear.sidebarSx : {}),
       }}>
         {noelTime ? <NoelSidebarHead time={noelTime} /> : null}
         {hasSwitcher ? (
@@ -164,7 +165,7 @@ export function TopMenuShell({
 
 export function ElearningFooter() {
   return (
-    <Box component="footer" sx={{ alignItems: "center", borderTop: `1px solid ${MUI_BORDER}`, display: "flex", justifyContent: "space-between", mt: 4, pt: 2, pb: 1 }}>
+    <Box className="ny-onground" component="footer" sx={{ alignItems: "center", borderTop: `1px solid ${MUI_BORDER}`, display: "flex", justifyContent: "space-between", mt: 4, pt: 2, pb: 1 }}>
       <Typography variant="caption" color="text.secondary">© {new Date().getFullYear()} ERG Edurise Global</Typography>
       <Typography variant="caption" color="text.disabled">Cổng học sinh</Typography>
     </Box>

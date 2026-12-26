@@ -7,6 +7,8 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { useNoelPhase } from "@/themes/use-noel-phase";
+import { useNewYearPhase } from "@/themes/use-new-year-phase";
+import { StudentNewYearGoalSlot, StudentNewYearSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import { NoelGreeting, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { OverviewHeroActions } from "@/features/elearning/student-dashboard/components/student-dashboard-overview-shared";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
@@ -16,7 +18,7 @@ import type {
   StudentTeacherAnnouncement,
 } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { resolveOverviewHero } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
-import { opensLabel, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { opensLabel, todoHeadline, seasonHomework } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { useServerNow } from "@/lib/server-clock";
 
@@ -100,22 +102,26 @@ export function StudentDashboardMobileOverview({
       ? copy.todayEmptyDescription
       : copy.greetingOpen(openAssignments.length);
   const noelNow = useNoelPhase() !== null;
+  const newYear = useNewYearPhase() !== null;
   const empty = !assignmentsLoading && !assignmentsFailed && openAssignments.length === 0;
+  const homework = seasonHomework({ assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, openAssignments, profile });
 
   return (
     <Stack spacing={2.5}>
-      <Stack spacing={0.5}>
+      <Stack className="ny-onground" spacing={0.5}>
         {noelNow ? <NoelGreeting name={profile.name} /> : null}
         <Typography component="h1" variant="h1">Việc cần làm</Typography>
         <Typography color="textSecondary" variant="body2">{[profile.className, todoHeadline([], now)].filter(Boolean).join(" · ")}</Typography>
-        {/* The train caption already says how many are left. */}
-        {noelNow ? null : <Typography color="textSecondary" variant="body2">{greetingLine}</Typography>}
+        {/* The seasonal pictures already say how many are left. */}
+        {noelNow || newYear ? null : <Typography color="textSecondary" variant="body2">{greetingLine}</Typography>}
       </Stack>
 
-      {noelNow ? <StudentNoelTrain accountId={profile.id} completed={completedAssignments} mobile more={assignmentsHasMore} name={profile.name} open={openAssignments} state={assignmentsLoading ? "loading" : assignmentsFailed ? "failed" : "ready"} /> : null}
+      {noelNow ? <StudentNoelTrain {...homework} mobile /> : null}
+
+      {newYear ? <StudentNewYearSlot {...homework} mobile /> : null}
 
       <Stack component="section" aria-labelledby="student-upcoming" spacing={1.5}>
-        <Typography component="h2" id="student-upcoming" variant="h6">Bài sắp hết hạn</Typography>
+        <Typography className="ny-onground" component="h2" id="student-upcoming" variant="h6">Bài sắp hết hạn</Typography>
         <Box sx={panelSx}>
           {assignmentsLoading
             ? Array.from({ length: 2 }).map((_, index) => <Skeleton height={56} key={index} sx={{ mx: 2, my: 1 }} variant="rounded" />)
@@ -129,7 +135,9 @@ export function StudentDashboardMobileOverview({
         </Box>
       </Stack>
 
-      <OverviewHeroActions copy={copy} fullWidth hero={hero} onOpenAssignment={onOpenAssignment} onPageChange={onPageChange} />
+      <Box className="ny-onground"><OverviewHeroActions copy={copy} fullWidth hero={hero} onOpenAssignment={onOpenAssignment} onPageChange={onPageChange} /></Box>
+
+      <StudentNewYearGoalSlot accountId={profile.id} />
 
       {announcement ? (
         <Box component="section" aria-label={copy.announcementTitle} sx={{ ...panelSx, p: 2 }}>
@@ -140,7 +148,7 @@ export function StudentDashboardMobileOverview({
       ) : null}
 
       {/* The phone dock has no discussion tab: this is its entry point. */}
-      <Button onClick={() => onPageChange("discussion")} size="small" sx={{ alignSelf: "flex-start" }} variant="text">Mở diễn đàn</Button>
+      <Button className="ny-onground" onClick={() => onPageChange("discussion")} size="small" sx={{ alignSelf: "flex-start" }} variant="text">Mở diễn đàn</Button>
     </Stack>
   );
 }
