@@ -5,6 +5,8 @@
 export type SeasonPreview = {
   event: "tet" | "noel" | "off";
   phase: "countdown" | "day";
+  /** preview=fireworks: the New Year's Eve show plays by itself. */
+  live?: true;
   /** Tet only: the day of the month shown. */
   date: number;
   /** The URL's `time`, then the student picker's last choice. */

@@ -5,12 +5,19 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import type { SxProps, Theme } from "@mui/material/styles";
 
-import { canMove, createStage, loadDecoded } from "./motion";
+import { blocked } from "./blocked";
+import { canMove, createStage, giveFocusBack, loadDecoded, tabWithin } from "./motion";
 
 const SECONDS = 5;
 
 type Props = {
   onShown: () => void;
+  /** false: no countdown, it stays until answered. */
+  autoClose?: boolean;
+  /** Once closed and gone. */
+  onClose?: () => void;
+  /** Asked right before opening; false: it never opens. */
+  stillWanted?: () => boolean;
   /** Fetched and decoded before the popup opens; one that fails means no popup (still owed). */
   images?: string[];
   /** Styles of the whole layer: ".tet-scrim", "[data-tet-card]" (give it a width), ".tet-close" (the button). */
@@ -25,19 +32,7 @@ type Props = {
   children: (slots: { titleId: string; close: ReactNode; left: number }) => ReactNode;
 };
 
-const TYPING = "textarea, select, [contenteditable]:not([contenteditable='false']), input:not([type='button'], [type='submit'], [type='reset'], [type='image'], [type='checkbox'], [type='radio'])";
-
-/** A quiz or another modal has the screen, or someone is typing: opening would take the focus. */
-function blocked() {
-  if (document.documentElement.hasAttribute("data-erg-quiz-active")) return true;
-  const focus = document.activeElement;
-  if (focus?.matches(TYPING) && !focus.closest("[data-tet-greeting]")) return true;
-  return [...document.querySelectorAll('[role="dialog"][aria-modal="true"], .MuiDialog-root, .MuiDrawer-modal')].some(
-    (el) => !el.closest("[data-tet-greeting], .MuiModal-hidden"),
-  );
-}
-
-export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, children }: Props) {
+export function GreetingPopup({ onShown, autoClose = true, onClose, stillWanted, images = [], sx, enter, tick, leave, children }: Props) {
   const [view, setView] = useState<"waiting" | "open" | "closing" | "done">("waiting");
   const [ready, setReady] = useState(false);
   const [left, setLeft] = useState(SECONDS);
@@ -57,10 +52,11 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
     let id: ReturnType<typeof setTimeout>;
     const look = () => {
       if (blocked()) id = setTimeout(look, 1000);
-      else setView("open");
+      else setView(stillWanted?.() === false ? "done" : "open");
     };
     id = setTimeout(look, 600);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked at the moment of opening
   }, [view, ready]);
 
   useLayoutEffect(() => {
@@ -83,7 +79,7 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
     };
     // The clock runs only once the card is fully shown and while the tab is visible.
     const start = () => {
-      if (timer !== undefined || !shown || document.hidden) return;
+      if (!autoClose || timer !== undefined || !shown || document.hidden) return;
       since = Date.now();
       timer = setTimeout(() => {
         timer = undefined;
@@ -112,11 +108,7 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
       if (event.key === "Escape") {
         event.preventDefault();
         close();
-      } else if (event.key === "Tab") {
-        event.preventDefault();
-        const items = [...card.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, [tabindex]:not([tabindex='-1'])")];
-        items[(items.indexOf(document.activeElement as HTMLElement) + (event.shiftKey ? -1 : 1) + items.length) % items.length]?.focus();
-      }
+      } else if (event.key === "Tab") tabWithin(event, [...card.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, [tabindex]:not([tabindex='-1'])")]);
     };
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
@@ -149,9 +141,7 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
   useLayoutEffect(() => {
     if (view !== "closing") return;
     const box = root.current!;
-    const back = before.current;
-    if (back instanceof HTMLElement && back !== document.body && back.isConnected) back.focus({ preventScroll: true });
-    else (document.activeElement as HTMLElement | null)?.blur?.();
+    giveFocusBack(before.current);
     const card = box.querySelector<HTMLElement>("[data-tet-card]")!;
     const stage = createStage();
     let ms = canMove() && leave ? Math.min(900, leave(card) || 0) : 0;
@@ -160,7 +150,10 @@ export function GreetingPopup({ onShown, images = [], sx, enter, tick, leave, ch
       ms = 200;
       stage.run(box, [{ opacity: 1 }, { opacity: 0 }], ms);
     }
-    const gone = setTimeout(() => setView("done"), ms);
+    const gone = setTimeout(() => {
+      setView("done");
+      onClose?.();
+    }, ms);
     return () => {
       clearTimeout(gone);
       stage.finish();
