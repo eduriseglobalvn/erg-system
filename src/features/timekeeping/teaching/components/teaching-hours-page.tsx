@@ -22,6 +22,7 @@ import { MonthSheet } from "./month-sheet";
 import { TeachingPrintStyles } from "./teaching-print-styles";
 import { PeriodSelects, RoleSwitch, TeachingToolbar } from "./teaching-toolbar";
 import { TotalSheet } from "./total-sheet";
+import { usePrintPeriods } from "./use-print-periods";
 import { useTeachingSearch } from "./use-teaching-search";
 
 /** Closing a month is `timekeeping.manage` (HR); the page itself is `timekeeping.approve`. */
@@ -47,7 +48,9 @@ export function TeachingHoursPage() {
   const year = isTotal ? search.year : Number(search.sheet.slice(0, 4));
   const months = yearMonths(year, today);
   const range = search.month ? monthRange(search.month) : yearRange(search.year);
-  const periods = useTeachingPeriods({ role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, teacherType: search.teacherType, q: debouncedQ || undefined, page }, isTotal);
+  const filters = { role: search.role, ...range, schoolId: search.schoolId, teacherId: search.teacherId, teacherType: search.teacherType, q: debouncedQ || undefined };
+  const periods = useTeachingPeriods({ ...filters, page }, isTotal);
+  const printing = usePrintPeriods(filters, periods.data, JSON.stringify([filters, q, search.sheet]));
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
   const roster = useTeachingTeachers(isTotal);
   const people = (roster.data ?? []).map((u) => ({ label: u.fullName.trim() || u.email, value: u.id, type: u.teacherType })).sort((a, b) => a.label.localeCompare(b.label, "vi"));
@@ -85,7 +88,7 @@ export function TeachingHoursPage() {
           <Box component="span" sx={{ ...t.type.small, color: "text.secondary" }}>{description}</Box>
         </Box>
         <Box sx={{ display: "flex", gap: 1.5, ...noPrint }}>
-          <ErgButton onClick={() => window.print()} sx={bar} variant="outlined">{isTotal ? "In" : "In bảng ký"}</ErgButton>
+          <ErgButton disabled={isTotal && periods.isPlaceholderData} loading={isTotal && printing.loading} onClick={() => (isTotal ? void printing.print() : window.print())} sx={bar} variant="outlined">{isTotal ? "In" : "In bảng ký"}</ErgButton>
           {isTotal ? (
             <ErgButton onClick={() => setExporting(true)} sx={{ px: "18px" }} variant="contained">Xuất Excel (chi tiết + từng tháng)</ErgButton>
           ) : (
@@ -119,7 +122,7 @@ export function TeachingHoursPage() {
         {active.isError ? (
           <Box sx={{ p: 2 }}><ErgErrorState action={<ErgButton onClick={() => void active.refetch()} variant="outlined">Thử lại</ErgButton>} description="Không tải được dữ liệu." title="Có lỗi xảy ra" /></Box>
         ) : isTotal && periods.data ? (
-          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={periods.data} onPage={setPage} role={search.role} teacherType={search.teacherType ?? chosen?.type} />
+          (periods.data.rows ?? []).length === 0 ? <ErgEmptyState description="Thử đổi bộ lọc hoặc từ khoá." title="Không có tiết nào" /> : <TotalSheet data={printing.data ?? periods.data} onPage={setPage} role={search.role} teacherType={search.teacherType ?? chosen?.type} />
         ) : !isTotal && month.data ? (
           <MonthSheet data={month.data} month={search.sheet} onOpenTeacher={(teacherId) => change({ sheet: "total", teacherId, teacherType: undefined, month: search.sheet, year: Number(search.sheet.slice(0, 4)) })} role={search.role} />
         ) : (
