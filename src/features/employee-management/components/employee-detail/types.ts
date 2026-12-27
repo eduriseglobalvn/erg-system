@@ -15,5 +15,6 @@ export type EmployeeEditForm = {
   jobTitle: string;
   managerId: string;
   phone: string;
+  teacherType: string;
   workLocation: string;
 };

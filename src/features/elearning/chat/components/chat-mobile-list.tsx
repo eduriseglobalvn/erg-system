@@ -4,7 +4,10 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
+
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ChatContact } from "../api/chat-api";
 import { usePresence } from "../realtime/presence-store";
@@ -24,6 +27,8 @@ function OnlinePerson({ contact }: { contact: ChatContact }) {
   );
 }
 
+const roundSx = { bgcolor: t.color.surface };
+
 /** Phone list screen (artifact «Mobile: Hộp thư › Tin nhắn»); `children` is the conversation list or its loading state. */
 export function ChatMobileList({ children, contacts, onCompose, onGroup, onReport, onShowNotices, supportOnly = false }: {
   children: ReactNode;
@@ -37,12 +42,13 @@ export function ChatMobileList({ children, contacts, onCompose, onGroup, onRepor
 }) {
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Typography component="h1" sx={{ flex: 1 }} variant="h1">Hộp thư</Typography>
-        <Button aria-label="Báo lỗi cho IT" onClick={onReport} size="small" startIcon={<BugReportOutlinedIcon />} variant={supportOnly ? "contained" : "outlined"}>{supportOnly ? "Nhắn cho IT" : "Báo lỗi"}</Button>
-        {supportOnly ? null : <>
-        <Button aria-label="Tạo nhóm" onClick={onGroup} size="small" startIcon={<GroupAddOutlinedIcon />} variant="outlined">Nhóm</Button>
-        <Button onClick={onCompose} size="small" startIcon={<EditOutlinedIcon />} variant="contained">Tin nhắn mới</Button>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+        <Typography component="h1" noWrap sx={{ flex: 1 }} variant="h1">Hộp thư</Typography>
+        {supportOnly ? <Button aria-label="Báo lỗi cho IT" onClick={onReport} size="small" startIcon={<BugReportOutlinedIcon />} variant="contained">Nhắn cho IT</Button> : <>
+        {/* Icons, as on the desktop list: three labelled buttons do not fit one line of a phone. */}
+        <IconButton aria-label="Báo lỗi cho IT" onClick={onReport} sx={roundSx}><BugReportOutlinedIcon fontSize="small" /></IconButton>
+        <IconButton aria-label="Tạo nhóm" onClick={onGroup} sx={roundSx}><GroupAddOutlinedIcon fontSize="small" /></IconButton>
+        <Button aria-label="Tin nhắn mới" onClick={onCompose} size="small" startIcon={<EditOutlinedIcon />} sx={{ flexShrink: 0 }} variant="contained">Tin mới</Button>
         </>}
       </Box>
       <InboxSegment onChange={(value) => { if (value === "notes") onShowNotices(); }} value="messages" />

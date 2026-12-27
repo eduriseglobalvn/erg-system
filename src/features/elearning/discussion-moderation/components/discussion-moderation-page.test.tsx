@@ -105,12 +105,33 @@ describe("DiscussionModerationPage threads, replies and deleted comments (BUG-05
 
   it("sends a teacher reply under the student comment", async () => {
     await openThread();
-    // replies render before the comment's own box: the last "Trả lời" belongs to c1
+    // the comment's own actions sit right under it, before its replies
     const replyButtons = await screen.findAllByRole("button", { name: "Trả lời" });
-    fireEvent.click(replyButtons[replyButtons.length - 1]);
+    fireEvent.click(replyButtons[0]);
     fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "  Em xem lại bước 2 nhé " } });
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
     await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", "c1", "Em xem lại bước 2 nhé", []));
+  });
+
+  it("keeps one answer box, and what is typed, when another comment is picked or the feed reloads", async () => {
+    await openThread();
+    const replyButtons = await screen.findAllByRole("button", { name: "Trả lời" });
+    fireEvent.click(replyButtons[0]);
+    fireEvent.change(screen.getByLabelText("Câu trả lời của giáo viên"), { target: { value: "Đang viết dở" } });
+    fireEvent.click(replyButtons[1]);
+    expect(screen.getAllByLabelText("Câu trả lời của giáo viên")).toHaveLength(1);
+    // posting a question reloads the feed, which rebuilds the open thread
+    fireEvent.click(screen.getByRole("button", { name: "Tạo câu hỏi" }));
+    fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: "A" } });
+    fireEvent.change(screen.getByLabelText("Nội dung"), { target: { value: "B" } });
+    const loads = api.feed.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Đăng câu hỏi" }));
+    await waitFor(() => expect(api.feed.mock.calls.length).toBeGreaterThan(loads));
+    await waitFor(() => expect(screen.getByLabelText("Câu trả lời của giáo viên")).toHaveValue("Đang viết dở"));
+    fireEvent.click(screen.getByLabelText("Câu trả lời của giáo viên"));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi", hidden: true }));
+    await waitFor(() => expect(api.reply).toHaveBeenCalledWith("lms", "p1", "c1-r1", "Đang viết dở", []));
+    await waitFor(() => expect(screen.queryByLabelText("Câu trả lời của giáo viên")).toBeNull());
   });
 
   it("answers the question itself without a parent comment", async () => {

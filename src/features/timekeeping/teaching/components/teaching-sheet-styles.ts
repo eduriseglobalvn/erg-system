@@ -24,3 +24,6 @@ export const gridTd = {
   verticalAlign: "middle",
   whiteSpace: "nowrap",
 } as const;
+
+/** The cells of a sheet table on paper. */
+export const printCell = { typography: "caption", px: 0.25 } as const;

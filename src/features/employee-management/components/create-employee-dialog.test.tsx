@@ -47,6 +47,25 @@ describe("CreateEmployeeDialog", () => {
     expect(payload.profile.jobTitle).toBe("Giáo viên");
   });
 
+  test("asks for the teacher type only of a teacher, and sends it", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({ account: {} });
+    hooks.useAssignableRoles.mockReturnValue({ data: roles, isPending: false });
+    hooks.useEmployeeCommands.mockReturnValue({ create: { mutateAsync, isPending: false } });
+    render(<CreateEmployeeDialog tenantId="tenant-1" open onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Thông tin thêm/ }));
+    expect(screen.queryByText("Loại giáo viên")).not.toBeInTheDocument();
+
+    fill(true);
+    const select = screen.getByRole("combobox", { name: "Loại giáo viên", hidden: true });
+    expect(select).toHaveTextContent("Chính thức");
+    fireEvent.mouseDown(select);
+    fireEvent.click(screen.getByRole("option", { name: "Thỉnh giảng" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản", hidden: true }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync.mock.calls[0]![0].profile.teacherType).toBe("VISITING");
+  });
+
   test("create button stays disabled until name, email and a role are all set", () => {
     hooks.useAssignableRoles.mockReturnValue({ data: roles, isPending: false });
     render(<CreateEmployeeDialog tenantId="tenant-1" open onClose={vi.fn()} />);

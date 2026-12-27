@@ -339,7 +339,7 @@ export function StudentDashboardWorkspaceRuntime() {
       {activePage === "announcements" ? (
         <>
           {/* Signed-in viewers only: a guest has no inbox. Same portal as the quiz runtime (teacher preview reads lms). */}
-          {account ? <StudentInboxView portal={quizRuntimePortal} assignments={assignments} onOpenAssignment={openAssignment} /> : <AnnouncementsView announcements={teacherAnnouncements} copy={copy} selectedAnnouncementId={selectedAnnouncementId} />}
+          {account ? <StudentInboxView chat={chat.unreadCount !== undefined} portal={quizRuntimePortal} assignments={assignments} onOpenAssignment={openAssignment} /> : <AnnouncementsView announcements={teacherAnnouncements} copy={copy} selectedAnnouncementId={selectedAnnouncementId} />}
         </>
       ) : null}
       {activePage === "account" ? (
@@ -359,7 +359,7 @@ export function StudentDashboardWorkspaceRuntime() {
       <Box className="erg-student-ground" sx={{ bgcolor: MUI_BG, color: MUI_TEXT, fontFamily: "var(--font-app)", minHeight: "100vh" }}>
         {announcementToast}
         <StudentDashboardMobileShell
-          activePage={activePage} announcementUnreadCount={unreadInboxCount} avatarTier={sidebarData.tier}
+          activePage={activePage} announcementUnreadCount={unreadInboxCount + (chat.unreadCount ?? 0)} avatarTier={sidebarData.tier}
           dockItems={mobileDockItems} onPageChange={handlePageChange}
         >
           {/* Inside the scroll area: above the 100dvh shell it pushed the page past the viewport. */}

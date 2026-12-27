@@ -130,6 +130,9 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
     </>
   );
 
+  // The phone thread is full screen for every role: inside the page, the shell bars left it a short, narrow box.
+  const mobileThread = mobile && thread ? <ChatMobileThread key={thread.conversation.id} {...thread} /> : null;
+
   if (mobile && role === "STUDENT") {
     return (
       <>
@@ -139,7 +142,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
             <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list(false)}</Box>
           )}
         </ChatMobileList>
-        {thread ? <ChatMobileThread key={thread.conversation.id} {...thread} /> : null}
+        {mobileThread}
         {dialogs}
       </>
     );
@@ -151,15 +154,15 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
       {conversations.isLoading ? <ContentPendingSkeleton /> : (
         <Box sx={{
           display: "grid", gap: 1.5,
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen && !supportOnly ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen && !supportOnly ? "300px minmax(0, 1fr) 260px" : "360px minmax(0, 1fr)", xl: infoOpen && !supportOnly ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
           gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: "calc(100vh - 168px)" }, minHeight: 420,
         }}>
-          {/* Phones show one pane at a time. */}
-          <Box sx={{ ...paneSx, display: { xs: selected ? "none" : "grid", md: "grid" }, gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
+          {/* Phones show the list; the thread opens over the page. */}
+          <Box sx={{ ...paneSx, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             {list(true)}
           </Box>
-          <Box sx={{ ...paneSx, display: { xs: selected ? "grid" : "none", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, minWidth: 0 }}>
-            {thread ? (
+          <Box sx={{ ...paneSx, display: { xs: "none", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, minWidth: 0 }}>
+            {thread && !mobile ? (
               <ChatThread key={thread.conversation.id} {...thread} />
             ) : (
               <Box sx={{ alignItems: "center", background: chatSoftGradient, color: "text.secondary", display: "flex", flexDirection: "column", gap: 1, justifyContent: "center", p: 2, textAlign: "center" }}>
@@ -178,6 +181,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
           </Box>
         </Box>
       )}
+      {mobileThread}
       {dialogs}
     </Box>
   );

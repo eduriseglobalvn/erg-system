@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { readTeacherScope } from "@/features/lms/components/lms-teacher-shell-utils";
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
-import { getPersistedJsonValue } from "@/stores/persisted-store";
 
 /**
  * The classes in this teacher's scope: the same bootstrap the teacher shell's class switcher reads (shared cache).
@@ -34,5 +34,5 @@ export function useTeacherClasses() {
 
 /** The class picked in the teacher shell's switcher, "" when none was stored. */
 export function shellSelectedClassId(): string {
-  return getPersistedJsonValue<{ classId?: string }>("erg:lms-teacher-scope:v1", {}).classId ?? "";
+  return readTeacherScope().classId ?? "";
 }

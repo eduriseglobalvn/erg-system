@@ -160,9 +160,17 @@ describe("StudentInboxView", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
-  test("segmentSwitchesToMessagesOnMobile", async () => {
+  test("phone: a viewer who cannot chat gets no Tin nhắn tab", async () => {
     mocks.mobile = true;
     renderView();
+    await screen.findByText("Bài mới: Kiểm tra 15 phút");
+    expect(screen.queryByRole("tab", { name: /Tin nhắn/ })).toBeNull();
+  });
+
+  // "lms": the inbox portal of a student signed in at the shared /login.
+  test.each(["elearning", "lms"] as const)("segmentSwitchesToMessagesOnMobile (%s inbox)", async (portal) => {
+    mocks.mobile = true;
+    renderView({ chat: true, portal });
     fireEvent.click(await screen.findByRole("tab", { name: /Tin nhắn\s*3/ }));
     expect(screen.queryByRole("heading", { name: "Hộp thư" })).toBeNull();
     fireEvent.click(await screen.findByText("chat-workspace"));

@@ -79,7 +79,7 @@ describe("Teacher workspace navigation state", () => {
 
   it("lists the daily screens, then one section per kind of work", () => {
     expect(LMS_MENU_GROUPS.map((group) => group.label)).toEqual(["", "Giảng dạy", "Trợ giúp"]);
-    expect(LMS_MENU_GROUPS.flatMap((group) => group.items).map((item) => item.label)).toEqual(["Hôm nay", "Lịch dạy", "Điểm danh", "Sổ đầu bài", "Hộp thư", "Bài tập", "Lớp học", "Thi đua & PET", "Trao đổi", "Chấm công", "Hướng dẫn"]);
+    expect(LMS_MENU_GROUPS.flatMap((group) => group.items).map((item) => item.label)).toEqual(["Hôm nay", "Lịch dạy", "Điểm danh", "Sổ đầu bài", "Hộp thư", "Xem như học sinh", "Bài tập", "Lớp học", "Thi đua & PET", "Trao đổi", "Chấm công", "Hướng dẫn"]);
   });
 
   it("reaches every sidebar screen on the phone, from the dock or from Tất cả, never from both", () => {

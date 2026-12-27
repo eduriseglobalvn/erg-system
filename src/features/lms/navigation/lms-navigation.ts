@@ -1,5 +1,6 @@
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
 import { LMS_ROUTE_PERMISSIONS, type LmsRoutePermission } from "@/platform/auth/permissions/lms-permission-catalog";
+import { STUDENT_PREVIEW_PERMISSION } from "@/platform/auth/permissions/workspace-capability-projection";
 
 type NavigationItem = {
   path?: string;
@@ -10,11 +11,12 @@ type NavigationGroup<Item extends NavigationItem> = {
   items: Item[];
 };
 
-/** Teacher pages routed outside the LMS shell (own row in ROUTE_PERMISSION_MATRIX) that still need a sidebar entry. */
-const STANDALONE_ROUTE_PERMISSIONS = { games: "lms.games.host" } as const;
-const NAVIGATION_PERMISSIONS: Record<string, LmsRoutePermission | "lms.games.host"> = { ...LMS_ROUTE_PERMISSIONS, ...STANDALONE_ROUTE_PERMISSIONS };
+/** Pages routed outside the LMS shell (own row in ROUTE_PERMISSION_MATRIX) that still need a sidebar entry. */
+const STANDALONE_ROUTE_PERMISSIONS = { games: "lms.games.host", student: STUDENT_PREVIEW_PERMISSION } as const;
+type NavigationPermission = LmsRoutePermission | (typeof STANDALONE_ROUTE_PERMISSIONS)[keyof typeof STANDALONE_ROUTE_PERMISSIONS];
+const NAVIGATION_PERMISSIONS: Record<string, NavigationPermission> = { ...LMS_ROUTE_PERMISSIONS, ...STANDALONE_ROUTE_PERMISSIONS };
 
-export function permissionForLmsPath(path: string): LmsRoutePermission | "lms.games.host" | null {
+export function permissionForLmsPath(path: string): NavigationPermission | null {
   const normalized = normalizeLmsPath(path);
   const route = Object.keys(NAVIGATION_PERMISSIONS)
     .sort((left, right) => right.length - left.length)

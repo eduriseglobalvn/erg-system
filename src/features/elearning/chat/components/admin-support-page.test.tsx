@@ -11,6 +11,7 @@ import {
 import { AdminSupportPage } from "./admin-support-page";
 
 const holder = vi.hoisted(() => ({ fake: null as unknown }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/lib/realtime/realtime-client", () => ({ realtimeClient: () => (holder.fake as { client: unknown }).client }));
 vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actual<object>()), getAuthScope: () => ({ accountId: "it1" }) }));
 vi.mock("../api/chat-api", async (actual) => ({
