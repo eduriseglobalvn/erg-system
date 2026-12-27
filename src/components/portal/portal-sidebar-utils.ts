@@ -53,6 +53,14 @@ export function pathMatches(
   return normalizedCurrent.startsWith(`${normalizedPath}/`);
 }
 
+/** The menu path of the current page: a tab with an entry of its own ("/leaderboard?view=pet") lights that entry, not the page's. */
+export function currentMenuPath(groups: readonly { items: readonly MenuItem[] }[], pathname: string, search: string | undefined) {
+  const view = new URLSearchParams(search).get("view");
+  const tab = `${pathname}?view=${view}`;
+  const has = (items: readonly MenuItem[]): boolean => items.some((item) => item.path === tab || has(item.children ?? []));
+  return view && groups.some((group) => has(group.items)) ? tab : pathname;
+}
+
 export function isChildBranchActive(item: MenuItem, currentPath: string) {
   return Boolean(
     item.children?.some((child) => {

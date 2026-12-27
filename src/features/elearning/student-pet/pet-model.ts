@@ -129,6 +129,12 @@ export const eggOdds = (legend = 1): Record<PetTier, number> => {
   const s = Math.round(EGG_ODDS.S * legend * 100) / 100;
   return { ...EGG_ODDS, S: s, C: Math.round((EGG_ODDS.C - (s - EGG_ODDS.S)) * 100) / 100 };
 };
+/** PetEngine.draw: the share of one species among the eggs of its rarity, in percent; factor is an EGG_SPECIES event's. Null for an unknown species. */
+export function speciesShare(key: string | null | undefined, factor = 1): number | null {
+  const tier = PET_SPECIES.find((s) => s.key === key)?.tier;
+  if (!tier) return null;
+  return (100 * factor) / (PET_SPECIES.filter((s) => s.tier === tier).length - 1 + factor);
+}
 export const EGG_SLOTS = 3;
 export const PET_PLACES = 2;
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
