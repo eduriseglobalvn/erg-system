@@ -28,15 +28,18 @@ export function useChatConversation(conversationId: string | null): { typingUser
     patchQuery(queryClient, queryKey, apply);
   }
 
+  function hideTyping(userId: string) {
+    clearTimeout(timers.current.get(userId));
+    setTyping((prev) => ({ ...prev, userIds: prev.userIds.filter((other) => other !== userId) }));
+  }
+
   function showTyping(id: string, userId: string) {
     clearTimeout(timers.current.get(userId));
     setTyping((prev) => {
       const userIds = prev.conversationId === id ? prev.userIds : [];
       return { conversationId: id, userIds: userIds.includes(userId) ? userIds : [...userIds, userId] };
     });
-    timers.current.set(userId, setTimeout(() => {
-      setTyping((prev) => ({ ...prev, userIds: prev.userIds.filter((other) => other !== userId) }));
-    }, TYPING_SHOWN_MS));
+    timers.current.set(userId, setTimeout(() => hideTyping(userId), TYPING_SHOWN_MS));
   }
 
   const { send, status } = useRealtimeTopic(conversationId ? `chat:${conversationId}` : null, ({ type, data }) => {
@@ -45,6 +48,7 @@ export function useChatConversation(conversationId: string | null): { typingUser
     if (type === "message") {
       // Unlike GraphQL, the socket carries `link` as a JSON object already.
       const message = data as ChatMessage;
+      hideTyping(message.senderId);
       patchMessages(id, (messages) => (messages.some((m) => m.id === message.id) ? messages : [...messages, message]));
     } else if (type === "reaction") {
       const { messageId, userId, on, reactions, emoji } = data as { messageId: string; userId: string; on: boolean; reactions?: ChatMessage["reactions"]; emoji?: string };

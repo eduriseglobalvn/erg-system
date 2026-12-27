@@ -6,16 +6,17 @@ import { useLmsTeacherNavigation } from "@/features/lms/components/use-lms-teach
 const preview = vi.hoisted(() => ({ on: true }));
 vi.mock("@/platform/auth/hooks/use-student-preview", () => ({ useIsStudentPreview: () => preview.on }));
 
-function navigation({ permissions = ["*"], denied = [] as string[], previewClassId = "c1", unread = 0 } = {}) {
+function navigation({ permissions = ["*"], denied = [] as string[], previewClassId = "c1", unread = 0, unreadMessages = 0 } = {}) {
   const { result } = renderHook(() => useLmsTeacherNavigation({
     bootstrapPermissions: { grantedPermissions: permissions, deniedPermissions: denied },
     previewClassId,
     session: null,
+    unreadMessageCount: unreadMessages,
     unreadNotificationCount: unread,
   }));
   const menu = result.current.filteredMenuGroups.flatMap((group) => group.items);
   const daily = result.current.mobileMoreItems.filter((item) => item.group === "Hằng ngày");
-  return { menu, daily, dock: result.current.mobileDockItems, entry: menu.find((item) => item.id === "student-preview"), tile: daily.find((item) => item.label === "Xem như học sinh") };
+  return { menu, daily, more: result.current.mobileMoreItems, dock: result.current.mobileDockItems, entry: menu.find((item) => item.id === "student-preview"), tile: daily.find((item) => item.label === "Xem như học sinh") };
 }
 
 describe("«Xem như học sinh» in the teacher navigation", () => {
@@ -31,6 +32,15 @@ describe("«Xem như học sinh» in the teacher navigation", () => {
     const { menu, dock } = navigation({ unread: 120 });
     expect(menu.find((item) => item.id === "notifications-inbox")?.badge).toBe("99+");
     expect(dock.find((item) => item.id === "inbox")?.badgeCount).toBe(120);
+  });
+
+  it("shows unread messages on Tin nhắn and on the closed branch, the tile and Tất cả that lead to it", () => {
+    const { menu, more, dock } = navigation({ unreadMessages: 120 });
+    const talk = menu.find((item) => item.id === "talk");
+    expect([talk?.badge, talk?.children?.find((item) => item.id === "messages")?.badge]).toEqual(["99+", "99+"]);
+    expect(more.find((item) => item.path === "/teacher/messages")?.badge).toBe("99+");
+    expect(dock.find((item) => item.id === "all")?.badgeCount).toBe(120);
+    expect(menu.find((item) => item.id === "notifications-inbox")?.badge).toBeUndefined();
   });
 
   it("opens the picked class, or the picker without one", () => {

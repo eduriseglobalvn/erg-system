@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
+import { chatKeys, loadUnreadCount } from "@/features/elearning/chat/api/chat-api";
 import { useInboxRealtime } from "@/features/elearning/chat/realtime/use-inbox-realtime";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
@@ -61,6 +62,12 @@ export function useLmsTeacherShellController() {
     gcTime: QUERY_POLICIES.reference.gcTime,
     refetchOnWindowFocus: false,
   });
+  // Kept up to date by useInboxRealtime above. The server sends no push while the teacher is online, so this is how they learn of a message.
+  const unreadMessageCount = useQuery({
+    queryKey: chatKeys.unread,
+    queryFn: ({ signal }) => loadUnreadCount("lms", signal),
+    enabled: apiBacked && Boolean(account?.id),
+  }).data ?? 0;
   const schools = useMemo(
     () => bootstrapQuery.data?.schools.length ? bootstrapQuery.data.schools : apiBacked ? [] : classroomSchools,
     [apiBacked, bootstrapQuery.data?.schools],
@@ -150,6 +157,7 @@ export function useLmsTeacherShellController() {
     bootstrapPermissions: bootstrapQuery.data?.permissions,
     previewClassId: selectedClass?.id,
     session,
+    unreadMessageCount,
     unreadNotificationCount,
   });
 
