@@ -37,7 +37,7 @@ export function DiscussionThreadCard({ onOpen, post }: { onOpen: () => void; pos
     >
       <PostTypeBadge teacher={post.authorIsTeacher} />
       <Typography noWrap variant="subtitle1" sx={{ mt: 0.5 }}>{threadTitle(post)}</Typography>
-      <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", mt: 0.5, rowGap: 0.5 }}>
+      <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", mt: 0.5, rowGap: 0.5 }}>
         <Box sx={{ minWidth: 0 }}>
           <AuthorLine name={post.authorName} createdAt={null} hidden={post.hidden} teacher={post.authorIsTeacher} variant="caption" />
         </Box>

@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import InputAdornment from "@mui/material/InputAdornment";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import { TEACHER_TYPES } from "@/features/employee-management/lib/teacher-type";
 import { ALL_SCHOOLS_LABEL } from "@/features/timekeeping/admin/school-filter";
 
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
@@ -22,6 +23,7 @@ type Props = {
   months: readonly string[];
   onChange: (patch: Partial<Record<keyof TeachingSearch, string | number | undefined>>) => void;
   onQuery: (q: string) => void;
+  onTeacherType: (type: string) => void;
   q: string;
   schools: readonly Option[];
   search: TeachingSearch;
@@ -54,14 +56,15 @@ export function PeriodSelects({ allowAll = false, month, months, onMonth, onYear
   );
 }
 
-/** Filter row of the Total sheet (Main board): Năm · Tháng · Trường · Giáo viên, search 220 wide, the count on the right; plus the «Giáo viên chính | Trợ giảng» switch (plan 2.8-5). */
-export function TeachingToolbar({ count, months, onChange, onQuery, q, schools, search, teachers, years }: Props) {
+/** Filter row of the Total sheet (Main board): Năm · Tháng · Trường · Loại GV · Giáo viên, search 220 wide, the count on the right; plus the «Giáo viên chính | Trợ giảng» switch (plan 2.8-5). */
+export function TeachingToolbar({ count, months, onChange, onQuery, onTeacherType, q, schools, search, teachers, years }: Props) {
   const all: Option = { label: "Tất cả", value: "" };
   return (
     <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1.5, "@media print": { display: "none" } }}>
       <RoleSwitch onChange={(role) => onChange({ role })} value={search.role} />
       <PeriodSelects allowAll month={search.month} months={months} onMonth={(month) => onChange({ month })} onYear={(year) => onChange({ year, month: undefined })} year={search.year} years={years} />
       <ErgSelect slotProps={chip("Trường")} onChange={(event) => onChange({ schoolId: event.target.value })} options={[{ label: ALL_SCHOOLS_LABEL, value: "" }, ...schools]} size="small" sx={{ ...field, width: { xs: "100%", sm: 220 } }} value={search.schoolId ?? ""} />
+      <ErgSelect slotProps={chip("Loại GV")} onChange={(event) => onTeacherType(event.target.value)} options={[all, ...TEACHER_TYPES]} size="small" sx={{ ...field, width: { xs: "100%", sm: 190 } }} value={search.teacherType ?? ""} />
       <ErgSelect slotProps={chip("Giáo viên")} onChange={(event) => onChange({ teacherId: event.target.value })} options={[all, ...teachers]} size="small" sx={{ ...field, width: { xs: "100%", sm: 220 } }} value={search.teacherId ?? ""} />
       <ErgSearchField onChange={(event) => onQuery(event.target.value)} placeholder="Tìm lớp, nội dung…" slotProps={{ htmlInput: { "aria-label": "Tìm lớp, nội dung" } }} sx={{ ...field, width: { xs: "100%", sm: 220 } }} value={q} />
       <Box component="span" sx={{ ...t.type.small, color: "text.secondary", ml: { sm: "auto" } }}>{count}</Box>

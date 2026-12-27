@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,6 +75,26 @@ describe("chat", () => {
     renderWithClient(<ChatWorkspace role="STUDENT" />);
     expect(await screen.findByText("Đã xem")).toBeInTheDocument();
     expect(markRead).not.toHaveBeenCalled();
+  });
+
+  // jsdom has no layout, so this pins the styles that keep the text inside its pane.
+  it("aLongMessageWithoutSpacesIsCutInTheListAndWrapsInTheBubble", async () => {
+    const long = "x".repeat(500);
+    window.history.replaceState(null, "", "/student?tab=messages&conversation=c1");
+    vi.mocked(loadConversations).mockResolvedValue([conversation({ lastMessage: message("m2", "u2", long) })]);
+    vi.mocked(loadMessages).mockResolvedValue([message("m1", "me", long), message("m2", "u2", long)]);
+    renderWithClient(<ChatWorkspace role="STUDENT" />);
+
+    const preview = within(await screen.findByRole("region", { name: "Cuộc trò chuyện" })).getByText(long);
+    expect(preview).toHaveStyle({ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+    expect(preview.parentElement!.parentElement).toHaveStyle({ minWidth: "0" });
+
+    const bubbles = await within(screen.getByRole("region", { name: "Hội thoại" })).findAllByText(long);
+    expect(bubbles).toHaveLength(2);
+    for (const bubble of bubbles) {
+      expect(getComputedStyle(bubble).getPropertyValue("overflow-wrap")).toBe("anywhere");
+      expect(bubble.parentElement).toHaveStyle({ maxWidth: "70%", minWidth: "0" });
+    }
   });
 
   it("readOnlyConversationDisablesComposer", () => {

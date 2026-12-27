@@ -14,12 +14,15 @@ import {
   appleInputSx,
 } from "@/features/employee-management/components/apple-ui-tokens";
 import type { EmployeeEditForm } from "@/features/employee-management/components/employee-detail/types";
+import { TEACHER_TYPES } from "@/features/employee-management/lib/teacher-type";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const EMPLOYMENT_TYPES = ["FULL_TIME", "PART_TIME", "CONTRACTOR"];
 
 export function EmployeeEditDialog({
   form,
+  hasProfile,
+  isTeacher,
   onChange,
   onClose,
   onSave,
@@ -27,6 +30,8 @@ export function EmployeeEditDialog({
   saving,
 }: {
   form: EmployeeEditForm;
+  hasProfile: boolean;
+  isTeacher: boolean;
   onChange: (name: keyof EmployeeEditForm, value: string) => void;
   onClose: () => void;
   onSave: () => void | Promise<void>;
@@ -132,6 +137,7 @@ export function EmployeeEditDialog({
             value={form.employeeCode}
             onChange={(event) => onChange("employeeCode", event.target.value)}
             placeholder="Ví dụ: NV-001"
+            helperText={hasProfile ? undefined : "Chưa có hồ sơ: nhập mã nhân viên thì mới lưu được."}
             slotProps={{ inputLabel: { shrink: true } }}
             sx={appleInputSx}
           />
@@ -167,6 +173,18 @@ export function EmployeeEditDialog({
               <MenuItem value={form.employmentType}>Khác</MenuItem>
             ) : null}
           </TextField>
+          {isTeacher ? (
+            <TextField
+              select
+              label="Loại giáo viên"
+              value={form.teacherType}
+              onChange={(event) => onChange("teacherType", event.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={appleInputSx}
+            >
+              {TEACHER_TYPES.map((type) => <MenuItem key={type.value} value={type.value}>{type.label}</MenuItem>)}
+            </TextField>
+          ) : null}
           <TextField
             label="Nơi làm việc"
             value={form.workLocation}

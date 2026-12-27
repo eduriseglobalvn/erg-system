@@ -15,6 +15,7 @@ import {
 } from "@/features/employee-management/api/employee-management-api";
 import type { CreateEmployeeRequest, EmployeeListFilters, EmployeeStatusInput, SecurityFeedFilters, UpdateEmployeeRequest } from "@/features/employee-management/types/employee-management";
 import { listAssignableRoles, rbacQueryKeys } from "@/features/rbac/api/rbac-api";
+import { teachingKeys } from "@/features/timekeeping/api/timekeeping-teaching-api";
 import { listRoles } from "@/features/access-management/api/access-management-api";
 import {
   getSchoolDirectory,
@@ -106,7 +107,8 @@ export function useEmployeeCommands(tenantId: string) {
   const queryClient = useQueryClient();
   return {
     create: useMutation({ mutationFn: (payload: CreateEmployeeRequest) => createEmployee(payload), onSuccess: () => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.create(tenantId)) }),
-    update: useMutation({ mutationFn: ({ userId, payload }: { userId: string; payload: UpdateEmployeeRequest }) => updateEmployee(userId, payload), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
+    update: useMutation({ mutationFn: ({ userId, payload }: { userId: string; payload: UpdateEmployeeRequest }) => updateEmployee(userId, payload), // The teacher type filters the teaching periods too.
+      onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, [...employeeMutationInvalidationKeys.account(tenantId, userId), teachingKeys.root]) }),
     status: useMutation({ mutationFn: ({ userId, status }: { userId: string; status: EmployeeStatusInput }) => updateEmployeeStatus(userId, status), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
     roles: useMutation({ mutationFn: ({ userId, roles }: { userId: string; roles: string[] }) => assignEmployeeRoles(userId, roles), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),
     resetCredential: useMutation({ mutationFn: ({ userId, delivery }: { userId: string; delivery: "EMAIL_INVITE" | "ONE_TIME_PASSWORD" }) => resetEmployeeCredential(userId, delivery), onSuccess: (_result, { userId }) => invalidateEmployeeQueries(queryClient, employeeMutationInvalidationKeys.account(tenantId, userId)) }),

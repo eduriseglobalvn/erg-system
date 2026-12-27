@@ -14,7 +14,7 @@ const school = (patch: Partial<PartnerSchool>): PartnerSchool => ({
 const stats = (total: number, assigned: number) => ({ total, assigned, atRisk: 0, studying: total, profileComplete: total });
 
 const person = (id: string, last: string | null): EmployeeItem => ({
-  id, email: `${id}@erg`, fullName: id, status: "ACTIVE", roles: [], isProfileCompleted: true, last_login_at: last, createdAt: "",
+  id, email: `${id}@erg`, fullName: id, status: "ACTIVE", roles: [], isProfileCompleted: true, teacherType: "REGULAR" as const, last_login_at: last, createdAt: "",
 });
 
 describe("buildAdminHomeSummary", () => {

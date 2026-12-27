@@ -29,6 +29,8 @@ const NOTE_SIZE = 50;
 
 type StudentInboxViewProps = {
   portal: NotificationPortal;
+  /** The viewer is a student who can chat. Not read from `portal`: a student signed in at the shared /login reads the lms inbox. */
+  chat?: boolean;
   /** Student assignments, to know which thread belongs to a PRACTICE assignment ("Làm lại câu N"). */
   assignments?: ReadonlyArray<ComposeAssignment & { kind?: "PRACTICE" | "TEST" }>;
   /** Opens an assignment in the dashboard; without it the "Mở câu hỏi" / "Làm lại câu N" shortcuts are hidden. */
@@ -36,7 +38,7 @@ type StudentInboxViewProps = {
 };
 
 /** Hộp thư (H12 web, N14 + H12m phone): question threads with the teacher and notifications in one list; a row opens in place. */
-export function StudentInboxView({ portal, assignments = [], onOpenAssignment }: StudentInboxViewProps) {
+export function StudentInboxView({ portal, chat = false, assignments = [], onOpenAssignment }: StudentInboxViewProps) {
   const mobile = useIsMobile();
   const scope = resolveNotificationQueryScope(portal);
   const accountId = scope.accountId ?? "anonymous";
@@ -103,8 +105,6 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
     />
   );
   if (mobile) {
-    // The teacher preview (lms) has no student chat.
-    const chat = portal === "elearning";
     if (chat && segment === "messages") return <Suspense fallback={<ContentPendingSkeleton />}><ChatWorkspace onShowNotices={() => setSegment("notes")} role="STUDENT" /></Suspense>;
     return selected ? <Box sx={{ minHeight: "70vh" }}>{detail}</Box> : (
       <Box sx={{ display: "grid", gap: 1.5 }}>

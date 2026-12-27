@@ -26,12 +26,14 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 const { radius, size } = ergEnterpriseTokens;
 
 export function LmsMobileShell<TSection extends string>({
-  activeLabel, activeSection, children, classes, dockItems, moreItems = [], schoolName, schools,
+  activeLabel, activeSection, children, classes, dockItems, installBanner = true, moreItems = [], schoolName, schools,
   selectedClassId, selectedClassName, selectedSchoolId, teacherEmail, teacherName,
   onClassChange, onNavigate, onSchoolChange, onSignOut,
 }: {
   activeLabel: string; activeSection: TSection | null; children: ReactNode; classes: LmsMobileClassOption[];
   dockItems: Array<ErgMobileDockItem<TSection>>;
+  /** Off on the chat page, where the floating card covers the composer. */
+  installBanner?: boolean;
   moreItems?: Array<ErgSheetTileItem & { group: string }>; schoolName: string;
   schools: LmsMobileSchoolOption[]; selectedClassId: string; selectedClassName: string; selectedSchoolId: string;
   teacherEmail: string; teacherName: string;
@@ -68,7 +70,7 @@ export function LmsMobileShell<TSection extends string>({
         onScopeOpen={() => setScopeOpen(true)} onUpdate={serviceWorkerUpdate.applyUpdate}
       />
 
-      <PwaInstallBanner />
+      {installBanner ? <PwaInstallBanner /> : null}
 
       <OfflineShellStatus network={network} />
 

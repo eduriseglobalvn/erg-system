@@ -28,7 +28,7 @@ export function TeacherMessagesPage() {
               onChange={(event) => setClassId(String(event.target.value))}
               options={[{ label: "Tất cả lớp", value: "ALL" }, ...classes.map(([value, label]) => ({ label: label ?? "", value: value ?? "" }))]}
               size="small"
-              sx={{ width: 180 }}
+              sx={{ flex: 1, minWidth: 0 }}
               value={classId}
             />
             <Button onClick={() => setLocking(true)} startIcon={<LockOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: "nowrap" }} variant="outlined">Khoá chat</Button>

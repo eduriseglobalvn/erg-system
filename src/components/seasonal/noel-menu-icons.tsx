@@ -25,6 +25,7 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Tài nguyên": "gift",
   "Lớp học": "ginger",
   "Học sinh": "ginger",
+  "Xem như học sinh": "ginger",
   "Nhóm học sinh": "bauble",
   "Bảng điểm": "ribbon",
   "Báo cáo lớp": "chart",

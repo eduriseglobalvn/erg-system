@@ -6,6 +6,7 @@ import TextField from "@mui/material/TextField";
 import { appleCleanInputSx, appleDesign, AppleFormField } from "@/features/employee-management/components/apple-ui-tokens";
 import type { EmployeeForm, SetEmployeeField } from "@/features/employee-management/components/create-employee/constants";
 import { FormGrid } from "@/features/employee-management/components/create-employee/form-grid";
+import { TEACHER_ROLE, TEACHER_TYPES } from "@/features/employee-management/lib/teacher-type";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 export function ProfileStep({ form, set }: { form: EmployeeForm; set: SetEmployeeField }) {
@@ -86,6 +87,19 @@ export function ProfileStep({ form, set }: { form: EmployeeForm; set: SetEmploye
           <MenuItem value="CONTRACTOR">Cộng tác viên</MenuItem>
         </TextField>
       </AppleFormField>
+      {form.roleNames.includes(TEACHER_ROLE) ? (
+        <AppleFormField label="Loại giáo viên">
+          <TextField
+            select
+            value={form.teacherType}
+            onChange={(event) => set("teacherType", event.target.value)}
+            slotProps={{ select: { SelectDisplayProps: { "aria-label": "Loại giáo viên" } } }}
+            sx={appleCleanInputSx}
+          >
+            {TEACHER_TYPES.map((type) => <MenuItem key={type.value} value={type.value}>{type.label}</MenuItem>)}
+          </TextField>
+        </AppleFormField>
+      ) : null}
       <AppleFormField label="Ngày vào làm">
         <TextField
           type="date"

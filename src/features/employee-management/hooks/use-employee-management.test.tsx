@@ -3,11 +3,15 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { teachingKeys } from "@/features/timekeeping/api/timekeeping-teaching-api";
+import { mapEmployeeListDto } from "@/lib/api/mappers/admin-contract-mappers";
+
 const mocks = vi.hoisted(() => ({
   listEmployeeSecurityEvents: vi.fn(),
   listEmployeeSecurityFeed: vi.fn(),
   unlockEmployeeLogin: vi.fn(),
   getEmployee: vi.fn(),
+  updateEmployee: vi.fn(),
 }));
 
 vi.mock("@/features/employee-management/api/employee-management-api", async (importOriginal) => ({
@@ -16,6 +20,7 @@ vi.mock("@/features/employee-management/api/employee-management-api", async (imp
   listEmployeeSecurityFeed: mocks.listEmployeeSecurityFeed,
   unlockEmployeeLogin: mocks.unlockEmployeeLogin,
   getEmployee: mocks.getEmployee,
+  updateEmployee: mocks.updateEmployee,
 }));
 
 beforeEach(() => {
@@ -163,5 +168,26 @@ describe("login lock expiry", () => {
 
     await advance(60 * minute);
     expect(mocks.getEmployee).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("teacher type after an edit", () => {
+  test("drops the cached people and teaching periods", async () => {
+    mocks.updateEmployee.mockResolvedValue({});
+    const { useEmployeeCommands } = await import("@/features/employee-management/hooks/use-employee-management");
+    const client = new QueryClient();
+    const teachers = ["employee-management", "tenant-a", "list", { role: "lms.instructor" }, "all-pages"];
+    const periods = teachingKeys.periods({ teacherType: "VISITING" });
+    client.setQueryData(teachers, []);
+    client.setQueryData(periods, {});
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useEmployeeCommands("tenant-a"), { wrapper });
+    await act(() => result.current.update.mutateAsync({ userId: "user-1", payload: {} }));
+    expect([teachers, periods].map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true]);
+  });
+
+  test("a list row without a type is regular", () => {
+    const list = mapEmployeeListDto({ users: [{ teacherType: "VISITING" }, {}], meta: {} } as Parameters<typeof mapEmployeeListDto>[0]);
+    expect(list.users.map((u) => u.teacherType)).toEqual(["VISITING", "REGULAR"]);
   });
 });

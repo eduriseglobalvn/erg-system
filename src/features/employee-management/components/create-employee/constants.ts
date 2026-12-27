@@ -1,4 +1,4 @@
-import type { CreateEmployeeRequest } from "@/features/employee-management/types/employee-management";
+import type { CreateEmployeeRequest, TeacherType } from "@/features/employee-management/types/employee-management";
 
 export const initialForm = {
   credentialDelivery: "EMAIL_INVITE" as CreateEmployeeRequest["credentialDelivery"],
@@ -18,6 +18,7 @@ export const initialForm = {
   recoveryEmail: "",
   roleName: "",
   roleNames: [] as string[],
+  teacherType: "REGULAR" as TeacherType,
   workLocation: "",
 };
 

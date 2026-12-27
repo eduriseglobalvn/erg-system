@@ -1,6 +1,6 @@
 ﻿import { describe, expect, test } from "vitest";
 
-import { headerClassPickerApplies, isScheduleNotification, knownStudentCount, resolveLmsTeacherRuns } from "@/features/lms/components/lms-teacher-shell-utils";
+import { headerClassPickerApplies, isScheduleNotification, knownStudentCount, resolveLmsTeacherRuns, withUnreadBadges } from "@/features/lms/components/lms-teacher-shell-utils";
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 
 const createdRun = { id: "assignment-local", title: "Local" } as AssignmentRun;
@@ -56,4 +56,13 @@ describe("headerClassPickerApplies", () => {
     expect(headerClassPickerApplies("/teacher/discussion")).toBe(true);
     expect(headerClassPickerApplies("/teacher")).toBe(true);
   });
+});
+
+test("withUnreadBadges marks an item, and the closed branch that holds it", () => {
+  const items = [{ id: "inbox", label: "Hộp thư" }, { id: "classes", label: "Lớp học", children: [{ id: "score", label: "Bảng điểm" }, { id: "messages", label: "Tin nhắn" }] }];
+  const [inbox, classes] = withUnreadBadges(items, { inbox: 0, messages: 120 });
+  expect(inbox.badge).toBeUndefined();
+  expect(classes.badge).toBe("99+");
+  expect(classes.children?.map((child) => child.badge)).toEqual([undefined, "99+"]);
+  expect(withUnreadBadges(items, { inbox: 3, messages: 0 }).map((item) => item.badge)).toEqual(["3", undefined]);
 });

@@ -24,6 +24,7 @@ export function mapEmployeeListDto(dto: EmployeeListDto): EmployeeList {
       departmentId: item.departmentId ?? null,
       jobTitle: item.jobTitle ?? null,
       employmentType: item.employmentType ?? null,
+      teacherType: item.teacherType === "VISITING" ? "VISITING" : "REGULAR",
       scopes: [...(item.scopes ?? [])],
       activeDeviceCount: item.activeDeviceCount ?? 0,
       activePlatforms: [...(item.activePlatforms ?? [])],
