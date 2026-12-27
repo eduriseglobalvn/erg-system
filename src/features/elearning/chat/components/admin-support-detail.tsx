@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
@@ -34,6 +35,7 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
 }) {
   const { id } = ticket;
   const queryClient = useQueryClient();
+  const mobile = useIsMobile();
   const me = getAuthScope().accountId ?? "";
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   // shortcut: only the latest page; older history needs its own "load older" state (not this cache) when threads outgrow it.
@@ -79,7 +81,7 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
           }}
           options={handlers}
           size="small"
-          sx={{ width: 220 }}
+          sx={{ flex: "1 1 150px", maxWidth: 220, minWidth: 0 }}
           value={assignee}
         />
         <Button disabled={update.isPending} onClick={(event) => setMenu(event.currentTarget)} variant="contained">Đổi trạng thái</Button>
@@ -90,7 +92,8 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
         </Menu>
       </Box>
       {context ? (
-        <Box sx={{ borderBottom: 1, borderColor: "divider", color: "text.secondary", overflowWrap: "anywhere", px: 2, py: 1 }}>
+        <Box component="details" open={!mobile} sx={{ borderBottom: 1, borderColor: "divider", color: "text.secondary", overflowWrap: "anywhere", px: 2, py: 1 }}>
+          <Typography component="summary" sx={{ cursor: "pointer" }} variant="caption">Thông tin thiết bị</Typography>
           {Object.entries(CONTEXT_LABELS).map(([key, label]) => (
             <Typography component="p" key={key} variant="caption">{`${label}: ${String(context[key] || "không rõ")}`}</Typography>
           ))}

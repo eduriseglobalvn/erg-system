@@ -1,6 +1,5 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import MoreHorizIcon from "@mui/icons-material/MoreHorizRounded";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -17,7 +16,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { loadModerationComments, setDiscussionReactionAsTeacher } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
 import { MentionField, MentionText } from "@/features/elearning/student-dashboard/components/discussion-mention";
 import { mentionedIds, type MentionPerson } from "@/features/elearning/student-dashboard/utils/discussion-mention";
-import { HeartButton, PostTypeBadge, TeacherBadge, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { HeartButton, PostTypeBadge, TeacherBadge, ThreadAvatar, teacherNameSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { DELETED_COMMENT_LABEL, mergeCommentPage } from "@/features/elearning/student-dashboard/utils/discussion-feed-state";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import type {
@@ -32,37 +31,44 @@ type OnAction = (action: ModerationAction) => void;
 /** Sends a teacher reply to the post (no parentId) or under a comment; resolves when saved (the feed then reloads). */
 export type OnReply = (postId: string, parentId: string | undefined, content: string, mentionUserIds: string[]) => Promise<unknown>;
 
-/** Students of the open class: suggested after "@" and highlighted in the text. */
-const PeopleContext = createContext<readonly MentionPerson[]>([]);
+/** The one open reply box: which post or comment it answers, and what is typed so far. */
+export type ReplyDraft = { targetId: string; text: string };
 
-/** "Trả lời" opens a small box; a reply to a nested reply is posted under its root comment by the server. */
-function TeacherReplyBox({ label = "Trả lời", onReply, parentId, postId }: { label?: string; onReply: OnReply; parentId?: string; postId: string }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const people = useContext(PeopleContext);
-  if (!open) {
-    return <Button size="small" variant="text" onClick={() => setOpen(true)} sx={{ minHeight: 0, minWidth: 0, px: 0.5, typography: "caption" }}>{label}</Button>;
-  }
+type ReplyControl = {
+  draft: ReplyDraft | null;
+  onDraft: (draft: ReplyDraft | null) => void;
+  onReply: OnReply;
+  /** Students of the open class: suggested after "@" and highlighted in the text. */
+  people: readonly MentionPerson[];
+  postId: string;
+  sending: boolean;
+};
+const ReplyContext = createContext<ReplyControl | null>(null);
+function useReplyControl() {
+  const control = useContext(ReplyContext);
+  if (!control) throw new Error("Discussion items render inside ModerationPostCard");
+  return control;
+}
+
+/** The answer box takes the whole line, with its buttons below: beside the text they squeezed it to a few letters on a phone. */
+function TeacherReplyBox({ draft, parentId }: { draft: ReplyDraft; parentId?: string }) {
+  const { onDraft, onReply, people, postId, sending } = useReplyControl();
   async function send() {
-    const content = text.trim();
+    const content = draft.text.trim();
     if (!content || sending) return;
-    setSending(true);
     try {
       await onReply(postId, parentId, content, mentionedIds(content, people));
-      setText("");
-      setOpen(false);
     } catch {
-      // The global mutation toast already reported it; keep the text so the teacher can retry.
-    } finally {
-      setSending(false);
+      // The global mutation toast already reported it; the draft stays so the teacher can retry.
     }
   }
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1 }}>
-      <MentionField autoFocus fullWidth multiline maxRows={6} onChange={setText} people={people} placeholder="Viết câu trả lời... gõ @ để nhắc học viên" size="small" slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={text} />
-      <ErgButton disabled={!text.trim()} loading={sending} onClick={() => void send()} size="small" variant="outlined">Gửi</ErgButton>
-      <Button disabled={sending} size="small" variant="text" onClick={() => setOpen(false)}>Huỷ</Button>
+    <Stack spacing={1} sx={{ mt: 0.5 }}>
+      <MentionField autoFocus fullWidth multiline maxRows={6} onChange={(text) => onDraft({ ...draft, text })} people={people} placeholder="Viết câu trả lời, gõ @ để nhắc học viên" size="small" slotProps={{ htmlInput: { "aria-label": "Câu trả lời của giáo viên", maxLength: 4000 } }} value={draft.text} />
+      <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+        <Button disabled={sending} size="small" variant="text" onClick={() => onDraft(null)}>Huỷ</Button>
+        <ErgButton disabled={!draft.text.trim()} loading={sending} onClick={() => void send()} size="small" variant="outlined">Gửi</ErgButton>
+      </Stack>
     </Stack>
   );
 }
@@ -89,9 +95,21 @@ function ModerationHeart({ item, portal, targetId, targetType }: { item: Reactio
   return <HeartButton active={active} count={loveCount(state)} label={active ? "Bỏ thích" : "Thích"} onClick={() => void toggle()} />;
 }
 
-/** Heart + reply under one item, in one row so both fit a phone screen. */
-function ItemActions({ children, heart }: { children: ReactNode; heart: ReactNode }) {
-  return <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 0.5, pl: 5 }}>{heart}<Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box></Stack>;
+/** Heart, reply and menu in one line right under the item they belong to; the reply box opens below them. */
+function ItemActions({ heart, indent, label = "Trả lời", menu, parentId, targetId }: { heart: ReactNode; indent: number; label?: string; menu?: ReactNode; parentId?: string; targetId: string }) {
+  const { draft, onDraft, sending } = useReplyControl();
+  const open = draft?.targetId === targetId;
+  return (
+    <Box sx={{ mt: 0.5 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", pl: indent }}>
+        {heart}
+        {/* Another target keeps what is typed: only "Huỷ" or a sent answer clears it. */}
+        <Button aria-expanded={open} disabled={sending} size="small" variant="text" onClick={() => onDraft({ targetId, text: draft?.text ?? "" })} sx={{ minWidth: 0, px: 1, typography: "caption" }}>{label}</Button>
+        {menu}
+      </Stack>
+      {open ? <Box sx={{ pl: { xs: 0, sm: indent } }}><TeacherReplyBox draft={draft} parentId={parentId} /></Box> : null}
+    </Box>
+  );
 }
 
 function ItemMenu({ hidden, onAction, targetId, targetType }: { hidden: boolean; onAction: OnAction; targetId: string; targetType: ModerationTargetType }) {
@@ -115,7 +133,7 @@ function ItemMenu({ hidden, onAction, targetId, targetType }: { hidden: boolean;
 
 export function AuthorLine({ name, createdAt, hidden, teacher, variant }: { name: string | null; createdAt: string | null; hidden: boolean; teacher: boolean; variant: "subtitle2" | "caption" }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", minWidth: 0, rowGap: 0.5 }}>
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", minWidth: 0, rowGap: 0.5 }}>
       <Typography variant={variant} sx={teacher ? { ...teacherNameSx, fontWeight: "fontWeightBold" } : { color: "text.primary" }}>{name || (teacher ? "Giáo viên" : "Học viên")}</Typography>
       {teacher ? <TeacherBadge /> : null}
       <Typography variant="caption" sx={{ color: "text.secondary" }}>{formatDateTimeVi(createdAt)}</Typography>
@@ -124,17 +142,16 @@ export function AuthorLine({ name, createdAt, hidden, teacher, variant }: { name
   );
 }
 
-function Entry({ item, menu, nested, children }: {
+function Entry({ item, nested, children }: {
   item: ModerationComment | ModerationReply;
-  menu: ReactNode;
   nested?: boolean;
   children?: ReactNode;
 }) {
-  const people = useContext(PeopleContext);
+  const { people } = useReplyControl();
   return (
     <Box sx={{ pl: nested ? { xs: 3, sm: 5 } : 0 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", opacity: item.hidden ? 0.55 : 1 }}>
-        <Avatar sx={{ height: 32, width: 32, typography: "caption" }}>{item.authorInitials || "HV"}</Avatar>
+        <ThreadAvatar initials={item.authorInitials || "HV"} size={32} tone={item.authorIsTeacher ? "teacher" : "neutral"} />
         <Box sx={{ bgcolor: "action.hover", borderRadius: `${ergEnterpriseTokens.radius.card}px`, flex: 1, minWidth: 0, px: 1.5, py: 1 }}>
           <AuthorLine name={item.authorName} createdAt={item.createdAt} hidden={item.hidden} teacher={item.authorIsTeacher} variant="caption" />
           {item.deleted ? (
@@ -143,7 +160,6 @@ function Entry({ item, menu, nested, children }: {
             <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}><MentionText people={people} text={item.content ?? ""} /></Typography>
           )}
         </Box>
-        {item.deleted ? null : menu}
       </Stack>
       {children}
     </Box>
@@ -157,7 +173,17 @@ function LoadMoreButton({ busy, label, onClick }: { busy: boolean; label: string
 type ReplyPage = { hasMore: boolean; items: Array<ModerationComment | ModerationReply> };
 
 /** One question thread with its two comment levels; hidden items stay visible here, dimmed and flagged "Đã ẩn". Older pages load on demand. */
-export function ModerationPostCard({ people = [], portal, post, onAction, onReply }: { people?: readonly MentionPerson[]; portal: GraphQlPortal; post: ModerationPost; onAction: OnAction; onReply: OnReply }) {
+export function ModerationPostCard({ draft, people = [], portal, post, onAction, onDraft, onReply, sending }: {
+  /** Kept by the page: this card remounts whenever the feed reloads, and a half-written answer must survive that. */
+  draft: ReplyDraft | null;
+  people?: readonly MentionPerson[];
+  portal: GraphQlPortal;
+  post: ModerationPost;
+  onAction: OnAction;
+  onDraft: (draft: ReplyDraft | null) => void;
+  onReply: OnReply;
+  sending: boolean;
+}) {
   const [comments, setComments] = useState<readonly ModerationComment[]>(post.comments);
   const [hasMoreComments, setHasMoreComments] = useState(post.hasMoreComments);
   const [replyPages, setReplyPages] = useState<Record<string, ReplyPage>>({});
@@ -192,11 +218,21 @@ export function ModerationPostCard({ people = [], portal, post, onAction, onRepl
     }
   }
 
+  const actionsOf = (item: ModerationComment | ModerationReply) => (item.deleted ? null : (
+    <ItemActions
+      heart={<ModerationHeart item={item} portal={portal} targetId={item.id} targetType="COMMENT" />}
+      indent={5}
+      menu={<ItemMenu hidden={item.hidden} onAction={onAction} targetId={item.id} targetType="COMMENT" />}
+      parentId={item.id}
+      targetId={item.id}
+    />
+  ));
+
   return (
-    <PeopleContext.Provider value={people}>
+    <ReplyContext.Provider value={{ draft, onDraft, onReply, people, postId: post.id, sending }}>
     <Card variant="outlined" sx={{ borderRadius: `${ergEnterpriseTokens.radius.card}px`, p: { xs: 2, md: 3 } }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", opacity: post.hidden ? 0.55 : 1 }}>
-        <Avatar>{post.authorInitials || "HV"}</Avatar>
+        <ThreadAvatar initials={post.authorInitials || "HV"} size={40} tone={post.authorIsTeacher ? "teacher" : "neutral"} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <AuthorLine name={post.authorName} createdAt={post.createdAt} hidden={post.hidden} teacher={post.authorIsTeacher} variant="subtitle2" />
           {post.title && post.title !== post.content ? <Typography variant="subtitle1" sx={{ mt: 1 }}>{post.title}</Typography> : null}
@@ -205,10 +241,7 @@ export function ModerationPostCard({ people = [], portal, post, onAction, onRepl
         </Box>
         <ItemMenu hidden={post.hidden} onAction={onAction} targetId={post.id} targetType="POST" />
       </Stack>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1 }}>
-        <ModerationHeart item={post} portal={portal} targetId={post.id} targetType="POST" />
-        <Box sx={{ flex: 1, minWidth: 0 }}><TeacherReplyBox label="Trả lời câu hỏi" onReply={onReply} postId={post.id} /></Box>
-      </Stack>
+      <ItemActions heart={<ModerationHeart item={post} portal={portal} targetId={post.id} targetType="POST" />} indent={6.5} label="Trả lời câu hỏi" targetId={post.id} />
       {comments.length || hasMoreComments ? (
         <Stack spacing={1.25} sx={{ mt: 2 }}>
           {hasMoreComments ? <LoadMoreButton busy={busyKey === ""} label="Xem thêm bình luận" onClick={() => void loadMore()} /> : null}
@@ -217,24 +250,20 @@ export function ModerationPostCard({ people = [], portal, post, onAction, onRepl
             const replies = replyPage?.items ?? comment.replies;
             const hasMoreReplies = replyPage ? replyPage.hasMore : comment.hasMoreReplies;
             return (
-              <Entry key={comment.id} item={comment} menu={<ItemMenu hidden={comment.hidden} onAction={onAction} targetId={comment.id} targetType="COMMENT" />}>
+              <Entry key={comment.id} item={comment}>
+                {actionsOf(comment)}
                 {replies.length || hasMoreReplies ? (
                   <Stack spacing={1} sx={{ mt: 1 }}>
                     {hasMoreReplies ? <LoadMoreButton busy={busyKey === comment.id} label="Xem thêm phản hồi" onClick={() => void loadMore(comment.id)} /> : null}
-                    {replies.map((reply) => (
-                      <Entry key={reply.id} item={reply} nested menu={<ItemMenu hidden={reply.hidden} onAction={onAction} targetId={reply.id} targetType="COMMENT" />}>
-                        {reply.deleted ? null : <ItemActions heart={<ModerationHeart item={reply} portal={portal} targetId={reply.id} targetType="COMMENT" />}><TeacherReplyBox onReply={onReply} parentId={reply.id} postId={post.id} /></ItemActions>}
-                      </Entry>
-                    ))}
+                    {replies.map((reply) => <Entry key={reply.id} item={reply} nested>{actionsOf(reply)}</Entry>)}
                   </Stack>
                 ) : null}
-                {comment.deleted ? null : <ItemActions heart={<ModerationHeart item={comment} portal={portal} targetId={comment.id} targetType="COMMENT" />}><TeacherReplyBox onReply={onReply} parentId={comment.id} postId={post.id} /></ItemActions>}
               </Entry>
             );
           })}
         </Stack>
       ) : null}
     </Card>
-    </PeopleContext.Provider>
+    </ReplyContext.Provider>
   );
 }

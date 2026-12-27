@@ -8,11 +8,10 @@ import { ChatThread } from "./chat-thread";
 export function ChatMobileThread(props: ComponentProps<typeof ChatThread>) {
   return (
     <Dialog
-      aria-label={props.conversation.title}
       fullScreen
       onClose={props.onBack}
       open
-      slotProps={{ paper: { sx: { pb: "env(safe-area-inset-bottom, 0px)", pt: "env(safe-area-inset-top, 0px)" } } }}
+      slotProps={{ paper: { "aria-label": props.conversation.title, sx: { border: 0, borderRadius: 0, pb: "env(safe-area-inset-bottom, 0px)", pt: "env(safe-area-inset-top, 0px)" } } }}
     >
       <Box sx={{ display: "grid", flex: 1, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
         <ChatThread {...props} />
