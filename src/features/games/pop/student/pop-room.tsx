@@ -1,9 +1,9 @@
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
+import { useGameSeat } from "@/features/games/game-seat";
 import type { RoomSummary } from "@/features/games/game-types";
 import { PopMatch, type PopMailbox } from "@/features/games/pop/student/pop-match";
 import { PopCountdown, PopLobby, PopNotice, PopResult } from "@/features/games/pop/student/pop-screens";
@@ -11,14 +11,12 @@ import { POP_NAME } from "@/features/games/pop/ui/pop-copy";
 import { roomProblem } from "@/features/games/room-problem";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
-import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 /** Đại Chiến Bóng Nước of one student, from the waiting room to the result. Loaded only for this game: the board brings three.js. */
 export default function PopRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   const mailbox = useRef<PopMailbox>(null);
   const { state, send, retryNow } = useGameSocket(roomId, undefined, (type, data) => mailbox.current?.receive(type, data));
-  const navigate = useNavigate();
-  const leave = () => void navigate({ href: studentPath("/games") });
+  const { leave, start } = useGameSeat(send);
   const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
 
@@ -40,7 +38,7 @@ export default function PopRoom({ roomId, room }: { roomId: string; room: RoomSu
         {phase === "PAUSED" && !lost && <PopNotice over title="Thầy cô tạm dừng" text="Đồng hồ cũng dừng. Chờ một chút nhé." />}
       </>
     );
-  } else if (phase === "LOBBY") screen = <PopLobby state={state} room={room} onLeave={leave} />;
+  } else if (phase === "LOBBY") screen = <PopLobby state={state} room={room} onLeave={leave} onStart={start} />;
   else if (phase === "COUNTDOWN") screen = <PopCountdown state={state} />;
   else if (phase === "ENDING") screen = <PopNotice title="Hết giờ!" text="Đang chốt kết quả…" />;
   else if (!lost) screen = <PopNotice title={POP_NAME} text="Đang vào phòng…" />;

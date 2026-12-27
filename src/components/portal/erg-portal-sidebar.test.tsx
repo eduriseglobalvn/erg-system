@@ -34,40 +34,31 @@ function renderSidebar(collapsed = false) {
 
 describe("ErgPortalSidebar submenu disclosure", () => {
   beforeEach(() => {
+    localStorage.clear();
     routeState.pathname = "/";
   });
 
-  it("opens and closes a submenu with an explicit accessible state", () => {
+  it("keeps a section folded until the user opens it, and remembers that", () => {
+    const view = renderSidebar();
+    const trigger = () => screen.getByRole("button", { name: "Thiết lập" });
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger());
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Phân quyền" })).toBeInTheDocument();
+    view.unmount();
     renderSidebar();
-    const trigger = screen.getByRole("button", { name: "Thiết lập" });
-
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(trigger());
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("starts an active child branch open but still allows manual collapse", () => {
-    routeState.pathname = "/setting/roles";
-    renderSidebar();
-    const trigger = screen.getByRole("button", { name: "Thiết lập" });
-
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("closes a branch opened by hand once the page moves to another one", () => {
+  it("opens the section of the page being shown", () => {
     const tree = () => <ErgPortalSidebar collapsed={false} menuGroups={menuGroups} onCollapsedChange={vi.fn()} onNavigate={vi.fn()} portalInfo={{ name: "Admin" }} />;
     const { rerender } = render(tree());
-    fireEvent.click(screen.getByRole("button", { name: "Thiết lập" }));
+    expect(screen.getByRole("button", { name: "Thiết lập" })).toHaveAttribute("aria-expanded", "false");
     routeState.pathname = "/setting/roles";
     rerender(tree());
     expect(screen.getByRole("button", { name: "Thiết lập" })).toHaveAttribute("aria-expanded", "true");
-    routeState.pathname = "/calendar";
-    rerender(tree());
-    expect(screen.getByRole("button", { name: "Thiết lập" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("collapsed mode shows icon buttons with accessible names and no truncated label text", () => {

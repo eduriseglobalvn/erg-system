@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { myTeam } from "@/features/games/climb/student/climb-run";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import { PRACTICE_HINT } from "@/features/games/game-seat";
 import type { RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 import { MODES, type ClimbMode } from "@/features/games/teacher/host/host-room";
@@ -77,7 +78,8 @@ function Backdrop({ look, label, children }: { look: GameLook; label: string; ch
   );
 }
 
-export function GameLobby({ look, state, room, onLeave }: { look: GameLook; state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) {
+/** `onStart` only in a teacher's trial match: there the player starts it. */
+export function GameLobby({ look, state, room, onLeave, onStart }: { look: GameLook; state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void; onStart?: () => void }) {
   const mode = look.mode ?? MODES[state.settings?.mode as ClimbMode] ?? MODES.SOLO;
   const team = myTeam(state.teams, state.me?.playerId);
   return (
@@ -111,14 +113,15 @@ export function GameLobby({ look, state, room, onLeave }: { look: GameLook; stat
             ))}
           </Box>
         </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, borderTop: glassLine, pt: 2 }}>
-          <Typography role="status" variant="subtitle1" component="p" sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}>
-            Chờ thầy cô bấm bắt đầu
-            <Box component="span" aria-hidden sx={{ display: "inline-flex", gap: 0.5 }}>
+        <Box sx={{ display: "flex", flexWrap: { xs: "wrap", sm: "nowrap" }, alignItems: "center", gap: 2, borderTop: glassLine, pt: 2 }}>
+          <Typography role="status" variant="subtitle1" component="p" sx={{ flex: { xs: onStart ? "1 0 100%" : 1, sm: 1 }, display: "flex", alignItems: "center", gap: 1 }}>
+            {onStart ? PRACTICE_HINT : "Chờ thầy cô bấm bắt đầu"}
+            <Box component="span" aria-hidden sx={{ display: onStart ? "none" : "inline-flex", gap: 0.5 }}>
               {[0, 1, 2].map((dot) => <Box component="span" key={dot} sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: GOLD, animation: `${blink} 1.4s ${dot * 0.2}s infinite`, ...still }} />)}
             </Box>
           </Typography>
           <ErgButton variant="outlined" onClick={onLeave} sx={glassButtonSx}>Rời phòng</ErgButton>
+          {onStart && <ErgButton onClick={onStart}>Bắt đầu chơi thử</ErgButton>}
         </Box>
       </Box>
     </Backdrop>

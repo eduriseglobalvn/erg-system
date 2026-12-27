@@ -1,15 +1,14 @@
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
+import { useGameSeat } from "@/features/games/game-seat";
 import type { RoomSummary } from "@/features/games/game-types";
 import { SwingMatch } from "@/features/games/swing/student/swing-match";
 import { SwingCountdown, SwingLobby, SwingNotice, SwingResult } from "@/features/games/swing/student/swing-screens";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
-import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 const ignore = () => {};
 
@@ -17,8 +16,7 @@ const ignore = () => {};
 export default function SwingRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   // Players never message each other in this game.
   const { state, send, retryNow } = useGameSocket(roomId, ignore);
-  const navigate = useNavigate();
-  const leave = () => void navigate({ href: studentPath("/games") });
+  const { leave, start } = useGameSeat(send);
   const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
 
@@ -39,7 +37,7 @@ export default function SwingRoom({ roomId, room }: { roomId: string; room: Room
         {phase === "PAUSED" && !lost && <SwingNotice title="Thầy cô tạm dừng" text="Đồng hồ cũng dừng. Chờ một chút nhé." />}
       </>
     );
-  } else if (phase === "LOBBY") screen = <SwingLobby state={state} room={room} onLeave={leave} />;
+  } else if (phase === "LOBBY") screen = <SwingLobby state={state} room={room} onLeave={leave} onStart={start} />;
   else if (phase === "COUNTDOWN") screen = <SwingCountdown state={state} />;
   else if (phase === "ENDING") screen = <SwingNotice backdrop title="Hết giờ!" text="Đang chốt kết quả…" />;
   else if (!lost) screen = <SwingNotice backdrop title="Vượt vách" text="Đang vào phòng…" />;

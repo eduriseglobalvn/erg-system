@@ -7,13 +7,12 @@ import Popper from "@mui/material/Popper";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import type { MenuItem } from "./ErgPortalLayout";
-import { menuItemIcon, NavBadge, NavLabel } from "./portal-sidebar-parts";
+import { NavBadge, NavIcon, NavLabel } from "./portal-sidebar-parts";
 import {
   NAV_CHILD_HEIGHT,
   NAV_FS,
   NAV_FW,
   NAV_HOVER_BG,
-  NAV_ICON_SIZE,
   NAV_ON_PRIMARY,
   NAV_PRIMARY,
   navRowSx,
@@ -65,7 +64,7 @@ export function SidebarCompactItem({ item, currentPath, onNavigate }: SidebarCom
             width: COMPACT_SIZE,
           }}
         >
-          <Box sx={{ display: "flex", "& .MuiSvgIcon-root": { fontSize: NAV_ICON_SIZE } }}>{menuItemIcon(item)}</Box>
+          <NavIcon active={active} item={item} />
           {item.badge ? (
             <Box
               aria-hidden
@@ -118,6 +117,7 @@ export function SidebarCompactItem({ item, currentPath, onNavigate }: SidebarCom
                       }}
                       sx={{ ...navRowSx(childActive, { height: NAV_CHILD_HEIGHT }), gap: "12px" }}
                     >
+                      <NavIcon active={childActive} item={child} tone={child.tone ?? item.tone} />
                       <NavLabel>{child.label}</NavLabel>
                       {child.badge ? <NavBadge active={childActive}>{child.badge}</NavBadge> : null}
                     </ListItemButton>

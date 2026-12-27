@@ -44,7 +44,7 @@ const LOOK: GameLook = {
   overlayZ: DIG_STAGE_Z + 1,
 };
 
-export const DigLobby = ({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} />;
+export const DigLobby = ({ state, room, onLeave, onStart }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void; onStart?: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} onStart={onStart} />;
 export const DigCountdown = ({ state }: { state: RoomViewState }) => <GameCountdown look={LOOK} state={state} />;
 /** Over the island backdrop when `backdrop` is set, otherwise over the beach. */
 export const DigNotice = ({ backdrop = false, title, text, action, secondaryAction }: { backdrop?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={LOOK} backdrop={backdrop} title={title} text={text} action={action} secondaryAction={secondaryAction} />;

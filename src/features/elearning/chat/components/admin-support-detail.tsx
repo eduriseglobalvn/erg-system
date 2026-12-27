@@ -57,8 +57,8 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
   const presence = usePresence(from?.userId ?? "");
   const assignee = ticket.assigneeUserId ?? UNASSIGNED;
   const handlers = [{ label: "Chưa giao", value: UNASSIGNED }, ...staff.map((s) => ({ label: s.displayName, value: s.userId }))];
-  // Until the staff list arrives the current handler still needs an option.
-  if (!handlers.some((h) => h.value === assignee)) handlers.push({ label: "Đang tải…", value: assignee });
+  // The current handler needs an option until the staff list arrives, and after they left it.
+  if (!handlers.some((h) => h.value === assignee)) handlers.push({ label: staff.length ? "Không còn trong IT hỗ trợ" : "Đang tải…", value: assignee });
 
   return (
     <Box component="section" aria-label="Chi tiết báo lỗi" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>

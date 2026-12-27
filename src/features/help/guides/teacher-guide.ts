@@ -1,10 +1,12 @@
 import { installChapter } from "@/features/help/guides/install-chapter";
+import { teacherNews } from "@/features/help/guides/teacher-news";
 import type { HelpGuide } from "@/features/help/help-types";
 
 const teacherGuide: HelpGuide = {
   title: "Hướng dẫn cho giáo viên",
   intro: "Các bước đi theo một ngày dạy: xem lịch, chấm công, điểm danh và ghi sổ, giao bài, theo dõi và hỗ trợ học sinh.",
   chapters: [
+    teacherNews,
     {
       id: "bat-dau",
       title: "Bắt đầu",
@@ -14,7 +16,7 @@ const teacherGuide: HelpGuide = {
           text: "Quên mật khẩu: nhấn «Quên mật khẩu?». Bạn cần liên hệ quản trị viên ERG để được cấp lại.",
           note: "Nhập sai liên tục quá nhiều lần trong vài phút thì tài khoản bị tạm khoá khoảng 5 phút.",
         },
-        { text: "Trên máy tính, menu nằm bên trái. Trên điện thoại, dùng thanh dưới cùng: «Hôm nay», «Lịch», «Học tập», «Hộp thư», «Chấm công»." },
+        { text: "Trên máy tính, menu nằm bên trái, xếp theo nhóm; nhấn tên nhóm để thu gọn hoặc mở lại. Trên điện thoại, dùng thanh dưới cùng: «Hôm nay», «Lịch», «Học tập», «Hộp thư», «Chấm công»." },
         { text: "Các mục khác trên điện thoại (Điểm danh, Sổ đầu bài, Bảng điểm…) nằm trong «Tất cả», nút cuối của thanh dưới." },
         { text: "«Hôm nay» cho biết hôm nay bạn dạy tiết nào, lớp nào." },
       ],
@@ -78,9 +80,9 @@ const teacherGuide: HelpGuide = {
       steps: [
         { text: "«Bài tập» → «Bài đã giao»: bấm vào một bài để xem em nào đã làm, chưa làm, nộp muộn." },
         { text: "«Lớp học» → «Bảng điểm»: điểm từng bài của cả lớp." },
-        { text: "«Lớp học» → «Báo cáo lớp» và «Thi đua»: tổng kết theo lớp. Tab «Chi tiết XP» trong «Thi đua» cho biết từng lần học sinh được cộng hay bị trừ XP." },
-        { text: "«Lớp học» → «PET của lớp»: xem PET của học sinh trong lớp." },
-        { text: "«Lớp học» → «Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
+        { text: "«Lớp học» → «Báo cáo lớp» và «Thi đua & PET» → «Bảng xếp hạng»: tổng kết theo lớp. «Chi tiết XP» cho biết từng lần học sinh được cộng hay bị trừ XP." },
+        { text: "«Thi đua & PET» → «PET của lớp»: xem PET của học sinh trong lớp." },
+        { text: "«Trao đổi» → «Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
       ],
     },
     {

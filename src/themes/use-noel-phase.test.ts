@@ -7,7 +7,7 @@ import { useNoelPhase } from "./use-noel-phase";
 beforeEach(() => vi.useFakeTimers({ now: new Date(2026, 11, 24, 23, 58) }));
 afterEach(() => vi.useRealTimers());
 
-it("moves a page left open to the greeting on the 25th and back to normal on the 27th", () => {
+it("moves a page left open to the greeting on the 25th and to the New Year look on the 27th", () => {
   const page = renderHook(() => {
     useStudentTheme("s1");
     return [useNoelPhase(), useActiveErgScheme()];
@@ -17,11 +17,11 @@ it("moves a page left open to the greeting on the 25th and back to normal on the
   expect(page.result.current).toEqual(["day", "noel"]);
   vi.setSystemTime(new Date(2026, 11, 26, 23, 59, 30));
   act(() => vi.advanceTimersByTime(60_000));
-  expect(page.result.current).toEqual([null, "light"]);
+  expect(page.result.current).toEqual([null, "new-year"]);
 });
 
-it("starts Christmas on a page opened on the 21st", () => {
-  vi.setSystemTime(new Date(2026, 11, 21, 23, 59, 30));
+it("starts Christmas on a page opened on the 19th", () => {
+  vi.setSystemTime(new Date(2026, 11, 19, 23, 59, 30));
   const page = renderHook(() => {
     useStudentTheme("s1");
     return [useNoelPhase(), useActiveErgScheme()];

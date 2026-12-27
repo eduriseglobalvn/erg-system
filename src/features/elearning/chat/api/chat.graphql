@@ -48,6 +48,10 @@ query ElearningChatSupportStaff($tenantId: String) {
   elearning { chatSupportStaff(tenantId: $tenantId) { userId displayName } }
 }
 
+query ElearningChatSupportMembers($tenantId: String) {
+  elearning { chatSupportMembers(tenantId: $tenantId) { userId displayName listed } }
+}
+
 query ElearningChatMyPresenceHidden($tenantId: String) {
   elearning { chatMyPresenceHidden(tenantId: $tenantId) }
 }
@@ -58,6 +62,10 @@ query ElearningChatPeerLocks($tenantId: String, $admin: Boolean) {
 
 mutation ElearningChatSetPeerLock($input: ChatSetPeerLockInput!) {
   chatSetPeerLock(input: $input)
+}
+
+mutation ElearningChatSetSupportMember($input: ChatSetSupportMemberInput!) {
+  chatSetSupportMember(input: $input)
 }
 
 mutation ElearningChatOpenDirect($input: ChatOpenDirectInput!) {

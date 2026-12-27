@@ -7,6 +7,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import logoUrl from "@/features/games/assets/logos/town.webp";
 import { myTeam } from "@/features/games/climb/student/climb-run";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import { PRACTICE_HINT } from "@/features/games/game-seat";
 import type { RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import type { RoomViewState } from "@/features/games/room-state";
 import { bigText, glassButtonSx, glassLine } from "@/features/games/teacher/host/host-styles";
@@ -27,7 +28,7 @@ function Backdrop({ label, children }: { label: string; children: ReactNode }) {
 
 const cardSx = { ...gamePanelSx, width: "min(720px, 100%)", p: { xs: 2, md: 3 }, display: "flex", flexDirection: "column", gap: 1.5 } as const;
 
-export function TownLobby({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) {
+export function TownLobby({ state, room, onLeave, onStart }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void; onStart?: () => void }) {
   const mode = TOWN_MODES.TEAM;
   const team = myTeam(state.teams, state.me?.playerId);
   return (
@@ -46,9 +47,10 @@ export function TownLobby({ state, room, onLeave }: { state: RoomViewState; room
           {team && <Typography variant="body1" sx={{ mt: 1 }}>Bàn {team.no}: {team.members.map(({ displayName }) => displayName).join(", ")}</Typography>}
         </Box>
         <Box component="ul" sx={{ m: 0, pl: 2.5, typography: "body2" }}>{TOWN_RULES.map((rule) => <li key={rule}>{rule}</li>)}</Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, borderTop: glassLine, pt: 1.5 }}>
-          <Typography role="status" variant="body1" sx={{ flex: 1 }}>Chờ thầy cô bấm bắt đầu · {state.lobby?.count ?? 0} bạn đã vào</Typography>
+        <Box sx={{ display: "flex", flexWrap: { xs: "wrap", sm: "nowrap" }, alignItems: "center", gap: 2, borderTop: glassLine, pt: 1.5 }}>
+          <Typography role="status" variant="body1" sx={{ flex: { xs: onStart ? "1 0 100%" : 1, sm: 1 } }}>{onStart ? PRACTICE_HINT : `Chờ thầy cô bấm bắt đầu · ${state.lobby?.count ?? 0} bạn đã vào`}</Typography>
           <ErgButton variant="outlined" onClick={onLeave} sx={glassButtonSx}>Rời phòng</ErgButton>
+          {onStart && <ErgButton onClick={onStart}>Bắt đầu chơi thử</ErgButton>}
         </Box>
       </Box>
     </Backdrop>
