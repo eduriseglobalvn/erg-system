@@ -5,8 +5,8 @@ import { noelPhase, noelTime } from "./noel-season";
 const at = (month: number, day: number) => new Date(2026, month - 1, day, 0, 30);
 
 describe("noelPhase", () => {
-  it("counts down 22-24/12, greets 25-26/12 and is off otherwise", () => {
-    expect([21, 22, 24, 25, 26, 27].map((day) => noelPhase(at(12, day)))).toEqual([null, "countdown", "countdown", "day", "day", null]);
+  it("counts down 20-24/12, greets 25-26/12 and is off otherwise", () => {
+    expect([19, 20, 24, 25, 26, 27].map((day) => noelPhase(at(12, day)))).toEqual([null, "countdown", "countdown", "day", "day", null]);
     expect(noelPhase(at(11, 25))).toBeNull();
   });
 });

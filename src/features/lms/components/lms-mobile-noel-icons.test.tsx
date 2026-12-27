@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErgMobileDock } from "@/components/portal/erg-mobile-dock";
 import { ErgSheetTileGroup } from "@/components/portal/erg-mobile-sheet-parts";
@@ -9,7 +9,12 @@ import { lmsMobileMoreItems, visibleLmsDockItems } from "./lms-teacher-shell-con
 vi.mock("@/domain/seasonal/noel-season", async (original) => ({ ...(await original<object>()), activeNoelPhase: vi.fn() }));
 
 describe("teacher phone icons", () => {
-  afterEach(() => window.history.pushState({}, "", "/"));
+  // An ordinary day: the New Year look has icons of its own.
+  beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 10) }));
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.pushState({}, "", "/");
+  });
 
   it.each([["countdown", true], [null, false]] as const)("phase %s: Christmas icons %s", (phase, on) => {
     vi.mocked(activeNoelPhase).mockReturnValue(phase);

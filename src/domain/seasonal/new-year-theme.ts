@@ -4,7 +4,7 @@ import { activePreview } from "./season-preview";
 
 export type NewYearTheme = "thuyen" | "mai" | "san";
 
-/** 29/12-1/1 boats, 2/1 apricot blossom, 3/1 the yard. */
+/** 27/12-1/1 boats, 2/1 apricot blossom, 3/1 the yard. */
 export function newYearTheme(date: Date): NewYearTheme {
   const day = date.getMonth() === 0 ? date.getDate() : 0;
   return day === 2 ? "mai" : day === 3 ? "san" : "thuyen";

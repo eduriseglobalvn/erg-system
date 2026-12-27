@@ -5,8 +5,8 @@ import { activePreview } from "./season-preview";
 /** The year being welcomed: the next one, except in January where it has already begun. */
 export const newYearTarget = (date: Date) => date.getFullYear() + (date.getMonth() === 0 ? 0 : 1);
 
-/** Calendar days to 1 January, for the countdown. Forced outside 29-31/12 it reads as 30/12. */
-export const newYearDaysLeft = (date: Date) => (date.getMonth() === 11 && date.getDate() >= 29 ? 32 - date.getDate() : 2);
+/** Calendar days to 1 January, for the countdown. Forced outside 27-31/12 it reads as 30/12. */
+export const newYearDaysLeft = (date: Date) => (date.getMonth() === 11 && date.getDate() >= 27 ? 32 - date.getDate() : 2);
 
 /** The day the calendar shows: the preview's, else today in season, else the prototype's (30/12, 1/1). */
 export function newYearDate(phase: NewYearPhase, now: Date, shown = activePreview?.date) {
