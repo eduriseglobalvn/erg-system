@@ -4,10 +4,12 @@ import { activePreview } from "./season-preview";
 
 export type NewYearTheme = "thuyen" | "mai" | "san";
 
-/** 27/12-1/1 boats, 2/1 apricot blossom, 3/1 the yard. */
-export function newYearTheme(date: Date): NewYearTheme {
-  const day = date.getMonth() === 0 ? date.getDate() : 0;
-  return day === 2 ? "mai" : day === 3 ? "san" : "thuyen";
+/**
+ * Every day of the season wears the apricot blossom: the owner picked that look on 27/12/2026 over the boats
+ * (27/12-1/1) and the yard (3/1), whose folders stay for the fireworks art and a later year.
+ */
+export function newYearTheme(_date: Date): NewYearTheme {
+  return "mai";
 }
 
 // A preview's `date` 1-3 is January, 29-31 December; the year is not read.

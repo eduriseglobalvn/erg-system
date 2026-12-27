@@ -53,7 +53,7 @@ describe("a page load", () => {
 
   it("follows the params signed out, and today's date without them", async () => {
     expect(await load("/?event=tet&day=2")).toMatchObject({ season: "new-year", noel: null, theme: "mai", date: 2 });
-    expect(await load("/?event=tet&preview=countdown&day=1", { date: new Date(2027, 0, 2) })).toMatchObject({ season: "new-year", theme: "thuyen", date: 31 });
+    expect(await load("/?event=tet&preview=countdown&day=1", { date: new Date(2027, 0, 2) })).toMatchObject({ season: "new-year", theme: "mai", date: 31 });
     expect(await load("/?event=noel&preview=countdown", { date: new Date(2027, 5, 1) })).toMatchObject({ season: "noel", noel: "countdown" });
     expect(await load("/?event=off")).toMatchObject({ season: null });
     expect(await load("/")).toMatchObject({ season: "noel", noel: "countdown" });
@@ -70,7 +70,7 @@ describe("a page load", () => {
 
   it("puts the params back after a full-page move made by the app, not after an outside link", async () => {
     sessionStorage.setItem(PREVIEW_STORE, "event=tet&day=3");
-    expect(await load("/admin?tab=a#x", { referrer: "https://auth.erg.edu.vn/" })).toMatchObject({ season: "new-year", theme: "san" });
+    expect(await load("/admin?tab=a#x", { referrer: "https://auth.erg.edu.vn/" })).toMatchObject({ season: "new-year", theme: "mai" });
     expect(window.location.href.replace(window.location.origin, "")).toBe("/admin?tab=a&event=tet&day=3#x");
     expect(sessionStorage.getItem(PREVIEW_STORE)).toBeNull();
     sessionStorage.setItem(PREVIEW_STORE, "event=tet");

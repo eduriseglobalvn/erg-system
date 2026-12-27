@@ -50,7 +50,7 @@ describe("the train picture on a phone", () => {
 });
 
 // The themes own their art; here only the routing, the rail's meaning and the fallbacks.
-vi.mock("@/components/seasonal/new-year/thuyen/quiz", async () => {
+vi.mock("@/components/seasonal/new-year/mai/quiz", async () => {
   const { QuizRailFrame } = await import("@/components/seasonal/new-year/shared/quiz-rail");
   return {
     default: {

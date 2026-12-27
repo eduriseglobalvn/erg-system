@@ -8,7 +8,7 @@ import StudentNewYearGoal from "./student-new-year-goal";
 
 // The theme draws; this file checks what it is given.
 const given = vi.hoisted(() => ({ props: null as null | import("@/components/seasonal/new-year/types").StudentBannerProps }));
-vi.mock("@/components/seasonal/new-year/thuyen/student-banner", () => ({
+vi.mock("@/components/seasonal/new-year/mai/student-banner", () => ({
   default: (props: import("@/components/seasonal/new-year/types").StudentBannerProps) => {
     given.props = props;
     return <h2>{props.title}</h2>;
