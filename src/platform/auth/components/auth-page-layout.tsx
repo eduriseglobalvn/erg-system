@@ -22,7 +22,7 @@ const NewYearLogin = lazy<ComponentType<{ phase: NewYearPhase; signIn: boolean }
   return softImport(() => import("@/components/seasonal/new-year/shared/login-slot")).catch(() => ({ default: () => null }));
 });
 
-// A preview's day, else the date: 2 and 3 are their own themes, every other day the boats (newYearTheme stays out of the shell).
+// A preview's day, else the date (the CSS only reads its day/evening ending; newYearTheme stays out of the shell).
 const wallDay = () => activeNewYearPhase() && (activePreview?.date ?? new Date().getDate());
 
 /** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */

@@ -30,10 +30,6 @@
   }
 }
 
-/* [data-new-year] = day of the month (or the previewed day) + day|evening. Colours copy the three theme files: boats, then 2/1 blossom, 3/1 house. */
-.erg-auth-backdrop[data-new-year$="day"] { background-color: #a9d3df; }
-.erg-auth-backdrop[data-new-year$="evening"] { background-color: #63475c; }
-.erg-auth-backdrop[data-new-year="2day"] { background-color: #a8322a; }
-.erg-auth-backdrop[data-new-year="2evening"] { background-color: #6e201b; }
-.erg-auth-backdrop[data-new-year="3day"] { background-color: #f6dcc8; }
-.erg-auth-backdrop[data-new-year="3evening"] { background-color: #4a2a26; }
+/* [data-new-year] = day of the month (or the previewed day) + day|evening. Colours copy the blossom theme file, worn on every day. */
+.erg-auth-backdrop[data-new-year$="day"] { background-color: #a8322a; }
+.erg-auth-backdrop[data-new-year$="evening"] { background-color: #6e201b; }

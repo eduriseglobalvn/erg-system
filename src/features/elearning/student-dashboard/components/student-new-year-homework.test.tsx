@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudentNewYearListSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import { usePlayerSeason } from "@/features/lcms/quiz/player/use-player-season";
 
-vi.mock("@/components/seasonal/new-year/thuyen/quiz", () => ({ default: { ListBand: () => <p data-testid="ny-list-band" /> } }));
+vi.mock("@/components/seasonal/new-year/mai/quiz", () => ({ default: { ListBand: () => <p data-testid="ny-list-band" /> } }));
 
 const at = { done: 6, total: 8, more: false, trainSlot: 0, stops: [] };
 const season = { theme: "new-year" as const, name: "An", station: { before: at, after: at, pending: false } };

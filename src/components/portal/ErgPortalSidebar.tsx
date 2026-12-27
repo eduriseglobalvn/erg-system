@@ -134,7 +134,7 @@ export default function ErgPortalSidebar({
 
       <Box sx={{ borderRadius: "inherit", display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflow: "hidden", position: "relative" }}>
         {season?.Top ? <season.Top /> : null}
-        <PortalSidebarWorkspaceHeader collapsed={collapsed} onNavigate={onNavigate} portalInfo={portalInfo} />
+        <PortalSidebarWorkspaceHeader collapsed={collapsed} onNavigate={onNavigate} plain={Boolean(season)} portalInfo={portalInfo} />
         <SidebarNavigationLayer
           collapsed={collapsed}
           currentPath={currentMenuPath(menuGroups, currentPath, location.searchStr)}

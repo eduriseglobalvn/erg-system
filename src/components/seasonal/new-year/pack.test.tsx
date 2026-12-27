@@ -7,12 +7,11 @@ import { softChunks, softImport } from "@/domain/seasonal/new-year-season";
 import { loadPart, peekPart, usePart } from "./pack";
 import { splitGreeting, GreetingLine } from "./shared/greeting-line";
 
-vi.mock("./thuyen/login", () => ({ default: "thuyen login" }));
 vi.mock("./mai/login", () => ({ default: "mai login" }));
 vi.mock("./san/login", () => {
   throw new Error("chunk gone");
 });
-vi.mock("./thuyen/chrome", () => ({
+vi.mock("./mai/chrome", () => ({
   default: { icons: { home: () => <svg data-testid="tet-home" /> }, staff: (time: string) => ({ sidebarSx: { time }, dockSx: {}, tileSx: { icon: {}, badge: {} } }) },
 }));
 
@@ -23,7 +22,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("hands out today's theme, swaps at midnight and drops a chunk that fails", async () => {
+it("hands out the theme across midnight with no gap, and drops a chunk that fails", async () => {
   const seen: unknown[] = [];
   const hook = renderHook(() => {
     const part = usePart("login");
@@ -31,12 +30,11 @@ it("hands out today's theme, swaps at midnight and drops a chunk that fails", as
     return part;
   });
   await settle();
-  expect(hook.result.current).toBe("thuyen login");
+  expect(hook.result.current).toBe("mai login");
   await act(() => vi.advanceTimersByTimeAsync(61_000));
   await settle();
   expect(hook.result.current).toBe("mai login");
-  // 1/1 -> 2/1: the old scene stays until the new one is here, with no gap.
-  expect(seen.slice(seen.indexOf("thuyen login"))).not.toContain(undefined);
+  expect(seen.slice(seen.indexOf("mai login"))).not.toContain(undefined);
 
   await act(() => loadPart("login", "san"));
   expect(peekPart("login", "san")).toBeNull();
