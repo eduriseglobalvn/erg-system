@@ -14,6 +14,7 @@ export type ChatReport = Omit<Gql.ElearningChatReportFieldsFragment, "message"> 
 export type ChatReportDetail = { report: ChatReport; context: ChatMessage[] };
 export type ChatContact = Gql.ElearningChatContactsQuery["elearning"]["chatContacts"][number];
 export type ChatSupportStaff = Gql.ElearningChatSupportStaffQuery["elearning"]["chatSupportStaff"][number];
+export type ChatSupportMember = Gql.ElearningChatSupportMembersQuery["elearning"]["chatSupportMembers"][number];
 export type ChatPeerLock = Gql.ElearningChatPeerLocksQuery["elearning"]["chatPeerLocks"][number];
 export type ChatSupportFilter = { status?: string; assigneeUserId?: string; cursor?: string };
 
@@ -24,6 +25,7 @@ export const chatKeys = {
   unread: ["chat", "unread"] as const,
   supportQueue: (filter: ChatSupportFilter) => ["chat", "support", filter] as const,
   supportStaff: ["chat", "supportStaff"] as const,
+  supportMembers: ["chat", "supportMembers"] as const,
   reports: ["chat", "reports"] as const,
   peerLocks: (admin: boolean) => ["chat", "peerLocks", admin] as const,
 };
@@ -114,6 +116,17 @@ export async function loadSupportContext(portal: GraphQlPortal, conversationId: 
 export function loadSupportStaff(portal: GraphQlPortal, signal?: AbortSignal) {
   return request<ChatSupportStaff[]>(portal,
     { operationName: "ElearningChatSupportStaff", signal, variables: tenant() }, ["elearning", "chatSupportStaff"], isList);
+}
+
+/** Admins only: everyone whose role allows IT support, and whether they are listed as «IT hỗ trợ». */
+export function loadSupportMembers(portal: GraphQlPortal, signal?: AbortSignal) {
+  return request<ChatSupportMember[]>(portal,
+    { operationName: "ElearningChatSupportMembers", signal, variables: tenant() }, ["elearning", "chatSupportMembers"], isList);
+}
+
+export function setSupportMember(portal: GraphQlPortal, userId: string, listed: boolean) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatSetSupportMember", variables: { input: { ...tenant(), userId, listed } } }, ["chatSetSupportMember"], isBoolean);
 }
 
 export function loadMyPresenceHidden(portal: GraphQlPortal, signal?: AbortSignal) {

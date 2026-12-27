@@ -9,6 +9,7 @@ import { ERG_FULL_VIEWPORT_FALLBACK, ErgMobileDock, ergMobileDockClearance, type
 import { OfflineShellStatus } from "@/components/erg-mui/offline";
 import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
 import ErgPortalHeader from "./ErgPortalHeader";
+import type { NavTone } from "./portal-sidebar-styles";
 import ErgPortalSidebar from "./ErgPortalSidebar";
 import {
   COLLAPSED_SIDEBAR_WIDTH,
@@ -22,6 +23,8 @@ export interface MenuItem {
   id?: string;
   label: string;
   icon?: ReactNode;
+  /** Colour of the icon square in the sidebar; children take their parent's. Without it the icon is plain. */
+  tone?: NavTone;
   path?: string;
   children?: MenuItem[];
   badge?: string;

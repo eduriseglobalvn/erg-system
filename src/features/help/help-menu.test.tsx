@@ -8,6 +8,7 @@ import { filterChapters } from "@/features/help/help-search";
 import { HELP_PATHS } from "@/features/help/help-types";
 import { ADMIN_MENU_GROUPS } from "@/features/lcms/admin-content/admin-content-menu";
 import { flattenMenuItems } from "@/features/lcms/admin-menu";
+import { LMS_MENU_GROUPS } from "@/features/lms/components/lms-teacher-shell-config";
 import { canNavigateToLmsPath } from "@/features/lms/navigation/lms-navigation";
 import { routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
@@ -30,8 +31,9 @@ describe("help guide entry points", () => {
     }
   });
 
-  it("admin and CRM menus link to their guide; teachers may open theirs from the account menu", () => {
+  it("admin, teacher and CRM menus link to their guide", () => {
     expect(menuPaths(ADMIN_MENU_GROUPS)).toContain(HELP_PATHS.ADMIN);
+    expect(menuPaths(LMS_MENU_GROUPS)).toContain(HELP_PATHS.TEACHER);
     expect(canNavigateToLmsPath(HELP_PATHS.TEACHER)).toBe(true);
     expect(menuPaths(CRM_HELP_MENU_GROUP)).toContain(HELP_PATHS.CRM);
   });

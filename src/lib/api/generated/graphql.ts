@@ -89,6 +89,12 @@ export type ChatSetPresenceHiddenInput = {
   readonly tenantId?: string | null | undefined;
 };
 
+export type ChatSetSupportMemberInput = {
+  readonly listed: boolean;
+  readonly tenantId?: string | null | undefined;
+  readonly userId: string | number;
+};
+
 export type ChatUpdateGroupInput = {
   readonly addUserIds?: ReadonlyArray<string | number> | null | undefined;
   readonly conversationId: string | number;
@@ -716,6 +722,13 @@ export type ElearningChatSupportStaffQueryVariables = Exact<{
 
 export type ElearningChatSupportStaffQuery = { readonly elearning: { readonly chatSupportStaff: ReadonlyArray<{ readonly userId: string, readonly displayName: string }> } };
 
+export type ElearningChatSupportMembersQueryVariables = Exact<{
+  tenantId?: string | null | undefined;
+}>;
+
+
+export type ElearningChatSupportMembersQuery = { readonly elearning: { readonly chatSupportMembers: ReadonlyArray<{ readonly userId: string, readonly displayName: string, readonly listed: boolean }> } };
+
 export type ElearningChatMyPresenceHiddenQueryVariables = Exact<{
   tenantId?: string | null | undefined;
 }>;
@@ -737,6 +750,13 @@ export type ElearningChatSetPeerLockMutationVariables = Exact<{
 
 
 export type ElearningChatSetPeerLockMutation = { readonly chatSetPeerLock: boolean };
+
+export type ElearningChatSetSupportMemberMutationVariables = Exact<{
+  input: ChatSetSupportMemberInput;
+}>;
+
+
+export type ElearningChatSetSupportMemberMutation = { readonly chatSetSupportMember: boolean };
 
 export type ElearningChatOpenDirectMutationVariables = Exact<{
   input: ChatOpenDirectInput;

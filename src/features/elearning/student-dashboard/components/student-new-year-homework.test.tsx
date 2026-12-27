@@ -19,7 +19,7 @@ describe("New Year homework slots", () => {
     expect(run(true).pageStyle).toBeUndefined();
   });
 
-  it.each([[new Date(2026, 11, 28), 8, false], [new Date(2026, 11, 30), 8, true], [new Date(2026, 11, 30), 0, false]])("shows the list band on %s with %i assignments: %s", async (today, total, shown) => {
+  it.each([[new Date(2026, 11, 26), 8, false], [new Date(2026, 11, 30), 8, true], [new Date(2026, 11, 30), 0, false]])("shows the list band on %s with %i assignments: %s", async (today, total, shown) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(today);
     render(<StudentNewYearListSlot done={0} more={false} phone={false} total={total} />);

@@ -22,6 +22,7 @@ import {
   canonicalLmsWorkspaceHostForRuntime,
 } from "@/platform/workspaces/workspace-route";
 import { workspaceCapabilities, workspacesFromLegacyPortals } from "@/platform/workspaces/workspace-switcher";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import type { PortalInfo } from "./ErgPortalLayout";
 import {
@@ -33,10 +34,13 @@ import {
   NAV_HOVER_BG,
   NAV_ICON_SIZE,
   NAV_ITEM_RADIUS,
+  NAV_ON_PRIMARY,
   NAV_PADDING,
   NAV_PRIMARY,
   NAV_RAISED_RADIUS,
   NAV_TILE_SIZE,
+  NAV_TONES,
+  type NavTone,
 } from "./portal-sidebar-styles";
 
 function workspaceFromPath(
@@ -68,22 +72,30 @@ function runtimeOriginForWorkspace(workspace: Workspace) {
 
 export const WORKSPACE_META: Record<
   Workspace,
-  { label: string; subtitle: string; icon: ReactNode; localPath: string }
+  { label: string; subtitle: string; icon: ReactNode; localPath: string; tone: NavTone }
 > = {
-  ADMIN: { label: "Admin LMS", subtitle: "Quản trị hệ thống", icon: <AdminPanelSettingsRoundedIcon />, localPath: "/admin" },
-  TEACHER: { label: "Giáo viên", subtitle: "Không gian giảng dạy", icon: <SchoolRoundedIcon />, localPath: "/teacher/home" },
-  STUDENT: { label: "Học sinh", subtitle: "Cổng học tập & bài tập", icon: <MenuBookRoundedIcon />, localPath: "/student" },
-  CRM: { label: "CRM Tuyển sinh", subtitle: "Quản lý khách hàng", icon: <BusinessRoundedIcon />, localPath: "/" },
-  AMS: { label: "Thiết bị (AMS)", subtitle: "Quản lý tài sản CNTT", icon: <DevicesRoundedIcon />, localPath: "/ams" },
+  ADMIN: { label: "Admin LMS", subtitle: "Quản trị hệ thống", icon: <AdminPanelSettingsRoundedIcon />, localPath: "/admin", tone: "indigo" },
+  TEACHER: { label: "Giáo viên", subtitle: "Không gian giảng dạy", icon: <SchoolRoundedIcon />, localPath: "/teacher/home", tone: "blue" },
+  STUDENT: { label: "Học sinh", subtitle: "Cổng học tập & bài tập", icon: <MenuBookRoundedIcon />, localPath: "/student", tone: "green" },
+  CRM: { label: "CRM Tuyển sinh", subtitle: "Quản lý khách hàng", icon: <BusinessRoundedIcon />, localPath: "/", tone: "orange" },
+  AMS: { label: "Thiết bị (AMS)", subtitle: "Quản lý tài sản CNTT", icon: <DevicesRoundedIcon />, localPath: "/ams", tone: "teal" },
 };
 
-function WorkspaceTile({ workspace, size }: { workspace: Workspace; size: number }) {
+const SOFT_BG = ergEnterpriseTokens.color.surfaceSubtle;
+const SURFACE = ergEnterpriseTokens.color.surface;
+
+/** Solid brand square of the current portal; `soft` is the tinted one of a portal to switch to. */
+function WorkspaceTile({ workspace, size, soft = false }: { workspace: Workspace; size: number; soft?: boolean }) {
   // AMS has its own brand mark (same file as its PWA icon).
   if (workspace === "AMS") {
     return <Box alt="" component="img" src="/ams-icon-192.png" sx={{ borderRadius: NAV_ITEM_RADIUS, display: "block", flexShrink: 0, height: size, width: size }} />;
   }
+  const tone = NAV_TONES[WORKSPACE_META[workspace].tone];
   return (
-    <Box className="erg-brand-tile" sx={{ ...brandTileSx(size), "& .MuiSvgIcon-root": { fontSize: NAV_ICON_SIZE } }}>
+    <Box
+      className={soft ? undefined : "erg-brand-tile"}
+      sx={{ ...brandTileSx(size), ...(soft ? { background: tone.background, color: tone.border } : {}), "& .MuiSvgIcon-root": { fontSize: NAV_ICON_SIZE } }}
+    >
       {WORKSPACE_META[workspace].icon}
     </Box>
   );
@@ -160,29 +172,33 @@ export function PortalSidebarWorkspaceHeader({
           {...triggerProps}
           sx={{
             alignItems: "center",
-            bgcolor: anchorEl ? NAV_HOVER_BG : "transparent",
-            border: fluid ? `1px solid ${NAV_BORDER}` : "none",
-            borderRadius: NAV_ITEM_RADIUS,
+            bgcolor: anchorEl ? NAV_HOVER_BG : fluid ? "transparent" : SOFT_BG,
+            border: `1px solid ${anchorEl ? NAV_PRIMARY : NAV_BORDER}`,
+            borderRadius: NAV_RAISED_RADIUS,
             cursor: canSwitch ? "pointer" : "default",
-            gap: "12px",
+            gap: "10px",
             justifyContent: "flex-start",
-            p: fluid ? "6px" : "0 8px 0 0",
+            p: "6px 8px 6px 6px",
             textAlign: "left",
-            transition: "background-color 200ms",
+            transition: "background-color 200ms, border-color 200ms",
             width: "100%",
-            "&:hover": canSwitch ? { bgcolor: NAV_HOVER_BG } : {},
+            "@media (hover: hover)": { "&:hover": canSwitch ? { bgcolor: NAV_HOVER_BG, borderColor: NAV_PRIMARY } : {} },
           }}
         >
-          <WorkspaceTile size={NAV_TILE_SIZE} workspace={current} />
+          <WorkspaceTile size={NAV_TILE_SIZE - 4} workspace={current} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ color: "text.primary", fontSize: NAV_FS.title, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
+            <Typography noWrap sx={{ color: "text.primary", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
               {meta.label}
             </Typography>
             <Typography noWrap sx={{ color: "text.secondary", fontSize: NAV_FS.caption, lineHeight: 1.3 }}>
               {meta.subtitle}
             </Typography>
           </Box>
-          {canSwitch ? <UnfoldMoreRoundedIcon sx={{ color: "text.secondary", flexShrink: 0, fontSize: NAV_ICON_SIZE }} /> : null}
+          {canSwitch ? (
+            <Box sx={{ alignItems: "center", bgcolor: SURFACE, border: `1px solid ${NAV_BORDER}`, borderRadius: "8px", color: "text.secondary", display: "flex", flexShrink: 0, height: 24, justifyContent: "center", width: 24 }}>
+              <UnfoldMoreRoundedIcon sx={{ fontSize: NAV_ICON_SIZE - 4 }} />
+            </Box>
+          ) : null}
         </ButtonBase>
       )}
 
@@ -199,9 +215,10 @@ export function PortalSidebarWorkspaceHeader({
                 borderRadius: NAV_RAISED_RADIUS,
                 boxShadow: NAV_CARD_SHADOW,
                 ml: collapsed ? 1.5 : 0,
-                minWidth: 248,
+                minWidth: 264,
                 mt: collapsed ? 0 : 0.75,
                 p: "6px",
+                "& .MuiList-root": { p: 0 },
               },
             },
             root: { sx: { zIndex: 1400 } },
@@ -222,9 +239,9 @@ export function PortalSidebarWorkspaceHeader({
                 key={cap.workspace}
                 onClick={() => handleSelectWorkspace(cap.workspace, cap.href)}
                 selected={isCurrent}
-                sx={{ borderRadius: NAV_ITEM_RADIUS, gap: "12px", my: "2px", py: "6px" }}
+                sx={{ borderRadius: NAV_ITEM_RADIUS, gap: "12px", my: "2px", px: "8px", py: "8px", "&.Mui-selected, &.Mui-selected:hover": { bgcolor: NAV_HOVER_BG } }}
               >
-                <WorkspaceTile size={32} workspace={cap.workspace} />
+                <WorkspaceTile size={36} soft={!isCurrent} workspace={cap.workspace} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography noWrap sx={{ color: "text.primary", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
                     {target.label}
@@ -233,7 +250,11 @@ export function PortalSidebarWorkspaceHeader({
                     {target.subtitle}
                   </Typography>
                 </Box>
-                {isCurrent ? <CheckRoundedIcon aria-label="Đang chọn" sx={{ color: NAV_PRIMARY, flexShrink: 0, fontSize: NAV_ICON_SIZE }} /> : null}
+                {isCurrent ? (
+                  <Box sx={{ alignItems: "center", bgcolor: NAV_PRIMARY, borderRadius: "50%", color: NAV_ON_PRIMARY, display: "flex", flexShrink: 0, height: 20, justifyContent: "center", width: 20 }}>
+                    <CheckRoundedIcon aria-label="Đang chọn" sx={{ fontSize: NAV_ICON_SIZE - 6 }} />
+                  </Box>
+                ) : null}
               </MenuItem>
             );
           })}
