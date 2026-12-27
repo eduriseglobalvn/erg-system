@@ -28,10 +28,10 @@ describe("«Xem như học sinh» in the teacher navigation", () => {
   });
 
   it("opens the picked class, or the picker without one", () => {
-    expect(navigation().entry?.path).toBe("/student?previewClass=c1");
-    expect(navigation().tile?.path).toBe("/student?previewClass=c1");
-    expect(navigation({ previewClassId: "" }).entry?.path).toBe("/student");
-    expect(navigation({ previewClassId: "" }).tile?.path).toBe("/student");
+    const picked = navigation();
+    expect([picked.entry?.path, picked.tile?.path]).toEqual(["/student?previewClass=c1", "/student?previewClass=c1"]);
+    const none = navigation({ previewClassId: "" });
+    expect([none.entry?.path, none.tile?.path]).toEqual(["/student", "/student"]);
   });
 
   it.each([

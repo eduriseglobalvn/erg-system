@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { isScheduleNotification } from "@/features/lms/components/lms-teacher-shell-utils";
 import { fetchUnreadNotificationCount, notificationQueryKeys } from "@/features/notifications/api/notification-api";
+import { PUSH_MESSAGE_TYPE } from "@/features/notifications/push/push-floating-model";
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-api";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 
@@ -25,7 +26,7 @@ export function useLmsTeacherNotifications({ accountId, apiBacked, tenantId }: {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     const handleNotificationMessage = (event: MessageEvent) => {
-      if (event.data?.type !== "erg:notification-push") return;
+      if (event.data?.type !== PUSH_MESSAGE_TYPE) return;
 
       const portal = typeof event.data.payload?.portal === "string" ? event.data.payload.portal.toLowerCase() : "lms";
       if (portal !== "lms") return;
@@ -40,5 +41,5 @@ export function useLmsTeacherNotifications({ accountId, apiBacked, tenantId }: {
     return () => navigator.serviceWorker.removeEventListener("message", handleNotificationMessage);
   }, [notificationScope, queryClient, tenantId]);
 
-  return { notificationScope, notificationUnreadQuery, unreadNotificationCount: notificationUnreadQuery.data?.unread ?? 0 };
+  return notificationUnreadQuery.data?.unread ?? 0;
 }

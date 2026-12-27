@@ -19,7 +19,7 @@ import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/a
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
 import { getCurrentAcademicYear } from "@/features/lms/learning-resources/api/teacher-resource-dashboard-api";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile";
-import { resolveLmsTeacherRuns } from "@/features/lms/components/lms-teacher-shell-utils";
+import { readTeacherScope, resolveLmsTeacherRuns, saveTeacherScope } from "@/features/lms/components/lms-teacher-shell-utils";
 import {
   lmsNavItems,
   resolveLmsMobileSection,
@@ -32,11 +32,6 @@ import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
-import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
-
-const TEACHER_SCOPE_STORAGE_KEY = "erg:lms-teacher-scope:v1";
-
-type StoredTeacherScope = { schoolId?: string; classId?: string };
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export function useLmsTeacherShellController() {
@@ -48,13 +43,13 @@ export function useLmsTeacherShellController() {
   // Teachers count as online on every page of the portal. The only mount in this portal: a second one would take over the topic.
   useInboxRealtime(apiBacked && Boolean(account?.id));
   const tenantId = session?.tenantId?.trim() || getDefaultTenantId();
-  const { notificationScope, notificationUnreadQuery, unreadNotificationCount } = useLmsTeacherNotifications({ accountId: account?.id, apiBacked, tenantId });
+  const unreadNotificationCount = useLmsTeacherNotifications({ accountId: account?.id, apiBacked, tenantId });
   const pathname = location.pathname;
   const progressAssignmentId = new URLSearchParams(location.searchStr).get("assignmentId");
   const activeSection = resolveSection(pathname);
   const activeMobileSection = resolveLmsMobileSection(pathname);
   const shouldLoadHomeworkWorkspace = activeSection === "home" || activeSection === "homework";
-  const initialScope = useMemo(() => getPersistedJsonValue<StoredTeacherScope>(TEACHER_SCOPE_STORAGE_KEY, {}), []);
+  const initialScope = useMemo(() => readTeacherScope(), []);
   const [requestedSchoolId, setSelectedSchoolId] = useState(initialScope.schoolId ?? "");
   const [requestedClassId, setSelectedClassId] = useState(initialScope.classId ?? "");
   const [createdRuns, setCreatedRuns] = useState<AssignmentRun[]>([]);
@@ -75,7 +70,7 @@ export function useLmsTeacherShellController() {
     [apiBacked, bootstrapQuery.data?.classes],
   );
   const bootstrapSelection = useMemo(() => {
-    const stored = getPersistedJsonValue<StoredTeacherScope>(TEACHER_SCOPE_STORAGE_KEY, {});
+    const stored = readTeacherScope();
     const scope = bootstrapQuery.data?.managementScope;
     const scopedSchoolId =
       stored.schoolId && schools.some((school) => school.id === stored.schoolId)
@@ -181,7 +176,7 @@ export function useLmsTeacherShellController() {
     if (target.id === selectedClassId) return;
     setSelectedSchoolId(target.schoolId);
     setSelectedClassId(target.id);
-    setPersistedJsonValue<StoredTeacherScope>(TEACHER_SCOPE_STORAGE_KEY, { schoolId: target.schoolId, classId: target.id });
+    saveTeacherScope(target.schoolId, target.id);
   }, [classes, selectedClassId, urlClassId]);
 
   function selectSchool(schoolId: string) {
@@ -189,10 +184,7 @@ export function useLmsTeacherShellController() {
     setSelectedSchoolId(schoolId);
     const newClassId = firstClass?.id ?? classes[0]?.id ?? defaultClassId;
     setSelectedClassId(newClassId);
-    setPersistedJsonValue<StoredTeacherScope>(TEACHER_SCOPE_STORAGE_KEY, {
-      schoolId,
-      classId: newClassId,
-    });
+    saveTeacherScope(schoolId, newClassId);
   }
 
   function signOut() {
@@ -208,10 +200,7 @@ export function useLmsTeacherShellController() {
   function handleClassChange(e: { target: { value: string } }) {
     const newClassId = e.target.value;
     setSelectedClassId(newClassId);
-    setPersistedJsonValue<StoredTeacherScope>(TEACHER_SCOPE_STORAGE_KEY, {
-      schoolId: selectedSchoolId,
-      classId: newClassId,
-    });
+    saveTeacherScope(selectedSchoolId, newClassId);
   }
 
   function handleLocalAssignmentCreated(title: string, subject: string, destination: string) {
@@ -254,14 +243,12 @@ export function useLmsTeacherShellController() {
     queryClient,
     apiBacked,
     tenantId,
-    notificationScope,
     pathname,
     progressAssignmentId,
     activeSection,
     activeMobileSection,
     shouldLoadHomeworkWorkspace,
     bootstrapQuery,
-    notificationUnreadQuery,
     homeworkWorkspaceQuery,
     schools,
     classes,

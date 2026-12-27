@@ -49,11 +49,11 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
 const groupSx = { alignItems: { sm: "center" }, display: "flex", flexDirection: { xs: "column", sm: "row" }, flexWrap: { sm: "wrap" }, gap: 2, minWidth: 0 } as const;
-// All tabs stay visible; only the phone swipes them sideways, without a scrollbar (!important beats the inline overflow MUI sets).
+// Tabs that do not fit (the phone) swipe sideways, without a scrollbar (!important beats the inline overflow MUI sets).
 const tabsFitSx = {
   flexShrink: { sm: 0 },
   maxWidth: "100%",
-  "& .MuiTabs-scroller": { overflowX: { xs: "auto !important" }, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } },
+  "& .MuiTabs-scroller": { overflowX: "auto !important", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } },
 } as const;
 /** "detail" is for teachers, "settings" for admins. */
 type View = "xp" | "rank" | "detail" | "pet" | "settings";
@@ -166,8 +166,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
                   // Without a shell (admin) every school is listed at once: the school name tells two "4/1" apart.
                   options={classes.map((item) => ({ label: [item.name || item.id, shell ? null : item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
                   size="small"
-                  // Admin labels carry the school name, so they keep the wider field.
-                  sx={{ flexShrink: 0, maxWidth: 320, width: { xs: "100%", sm: shell ? 200 : 320 } }}
+                  // Admin labels carry the school name, so they get a wider field; 300 still leaves two rows at 1280.
+                  sx={{ flexShrink: 0, maxWidth: 320, width: { xs: "100%", sm: shell ? 200 : 300 } }}
                   value={classId}
                 />
               )}
