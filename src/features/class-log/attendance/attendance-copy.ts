@@ -1,6 +1,6 @@
 import { ApiClientError } from "@/lib/api-client/errors";
 
-import type { AttendanceMark } from "./attendance-model";
+import type { AttendanceMark, LessonLogPeriod } from "./attendance-model";
 
 export const attendanceCopy = {
   commentPlaceholder: "Nhận xét tiết học…",
@@ -31,6 +31,14 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOT_TEACHER_OF_PERIOD: "Bạn không phải giáo viên của tiết này.",
   STALE_VERSION: "Dữ liệu vừa được người khác sửa, đã tải lại.",
 };
+
+/** Names every period the save covered: a double lesson is saved once, its log stays per period. */
+export function attendanceSavedMessage(saved: Pick<LessonLogPeriod, "attendancePeriods" | "className" | "periodNo">): string {
+  const periods = saved.attendancePeriods ?? [];
+  if (periods.length < 2) return "Đã lưu điểm danh và ghi sổ đầu bài.";
+  const list = `${periods.slice(0, -1).join(", ")} và ${periods[periods.length - 1]}`;
+  return `Đã lưu điểm danh tiết ${list} lớp ${saved.className}, ghi sổ đầu bài tiết ${saved.periodNo}.`;
+}
 
 /** `extensions.code` of the first GraphQL error, else the client error code. */
 export function attendanceErrorCode(error: unknown): string | undefined {
