@@ -5,8 +5,8 @@ import type { NoelTime } from "@/domain/seasonal/noel-season";
 export const MAI_ASSETS = `${import.meta.env.BASE_URL}seasonal/new-year/mai/`;
 export const maiUrl = (name: string) => `${MAI_ASSETS}${name}.webp`;
 const url = (name: string) => `url(${maiUrl(name)})`;
-export const MAI_FONT = "ny-title-mai";
-export const maiFontFace = { "@font-face": { fontDisplay: "swap", fontFamily: MAI_FONT, fontWeight: 700, src: `url(${MAI_ASSETS}title.woff2) format("woff2")` } } as const;
+// The owner's sample sets the greeting in the app's own bold type, so the brush face (title.woff2) is no longer loaded and the greeting falls back to it.
+export const maiFontFace = {} as const;
 
 export const maiArt = {
   red: "#A8322A", redDeep: "#7E211D", redHi: "#C24A36", redEve: "#6E201B", cream: "#FFF3E0", paper: "#FFFDF9", sheet: "#FDF7EE", tan: "#FBE3D0",
@@ -66,11 +66,13 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
     ...(staff
       ? {
           "& [aria-current='page']:not([aria-label])::after": flowerMark,
-          "& nav > div > div.MuiTypography-root": { backgroundImage: url("side-spray"), backgroundPosition: "0 -7px", backgroundRepeat: "no-repeat", backgroundSize: "232px auto", color: tone.muted },
+          "& nav > div > div.MuiTypography-root": { backgroundImage: url("side-spray"), backgroundPosition: "0 -7px", backgroundRepeat: "no-repeat", backgroundSize: "232px auto", color: tone.muted, paddingLeft: "26px", paddingTop: "12px" },
           "& .erg-brand-tile": { background: C.sheet, color: C.red },
           // The brand header sits on the red lacquer drawn by Top.
           "& [aria-label^='Không gian làm việc'] .MuiTypography-root, & [aria-label^='Không gian làm việc'] > .MuiSvgIcon-root": { color: C.cream },
           "& [aria-label^='Không gian làm việc']": { position: "relative", zIndex: 3 },
+          // The red cap is taller than the brand block: the first row starts under it.
+          "& nav": { paddingTop: "18px" },
           "& .erg-nav-badge": { backgroundColor: eve ? C.chip : C.red, color: eve ? C.redDeep : C.cream },
           "& .erg-nav-bottom [aria-label='Tìm kiếm']": eve
             ? { backgroundColor: "rgba(32,10,8,.34)", borderColor: "#94665A", color: tone.text, "& .MuiTypography-root": { borderColor: "#94665A" } }
@@ -171,7 +173,7 @@ export const maiStudent = (eve: boolean, phone: boolean) => ({
     ? { display: "flex", flexDirection: "column", p: "0 14px 12px", position: "relative" }
     : { maxWidth: 420, minWidth: 330, p: "22px 16px 16px 28px", position: "relative", width: "37%" }) as ChromeSx,
   spacer: { pt: "33%" },
-  greeting: { color: C.gold, fontSize: phone ? 26 : 38, ...(phone ? { "& .tg": { display: "block" }, m: "0 0 2px" } : { [phoneUp]: { fontSize: 33 } }) },
+  greeting: { color: C.gold, fontSize: phone ? 19 : 26, ...(phone ? { "& .tg": { display: "block" }, m: "0 0 2px" } : { [phoneUp]: { fontSize: 23 } }) },
   title: { fontSize: phone ? 18 : 24, fontWeight: 700, lineHeight: 1.3, m: 0, mt: phone ? 0 : 1, overflowWrap: "anywhere" },
   line: { fontSize: 14, lineHeight: 1.5, m: 0 },
   detail: { color: C.tan, fontSize: phone ? 12 : 13, lineHeight: 1.5, m: 0, mt: phone ? "4px" : 1, overflowWrap: "anywhere" },
@@ -183,7 +185,7 @@ export const maiStaff = (eve: boolean, phone: boolean) => ({
   copy: (phone
     ? { p: "6px 0 0 14px", position: "relative", width: "66%" }
     : { p: "5px 0 0 28px", position: "relative", width: "46%", minWidth: 370, "@media (min-width:1101px)": { pt: "22px" } }) as ChromeSx,
-  greeting: { color: C.gold, fontSize: phone ? 25 : 38, lineHeight: 1.26, ...(phone ? null : { "@media (min-width:1101px)": { whiteSpace: "nowrap" }, "@media (min-width:1200px)": { fontSize: 34 }, [phoneUp]: { fontSize: 33 } }) },
+  greeting: { color: C.gold, fontSize: phone ? 18 : 24, lineHeight: 1.26, ...(phone ? null : { "@media (min-width:1101px)": { whiteSpace: "nowrap" } }) },
   sub: { fontSize: 14, m: 0 },
   wish: { bgcolor: "rgba(80,10,8,.25)", border: "1px solid #FFE9C8", borderRadius: "10px", color: C.cream, fontWeight: 700, minHeight: 44, mt: phone ? "4px" : "10px", px: 2.25, "&:hover": { bgcolor: "rgba(80,10,8,.45)", borderColor: C.gold }, "&.Mui-focusVisible": { outline: "3px solid #FFDD7A", outlineOffset: "2px" } },
 } as const);
@@ -199,7 +201,7 @@ export const maiLogin = (eve: boolean, phone: boolean) => ({
   right: { bottom: 0, position: "absolute", right: 0, top: 0, width: "min(max(100%, 130vh), 176vh)" },
   // Both lines must end above the 92px the wall leaves over the card; only a tall window has room for the large greeting.
   hello: { color: C.cream, left: 0, position: "absolute", px: 2, right: 0, textAlign: "center", top: phone ? 6 : 4, zIndex: 1, ...(phone ? null : { [tall]: { top: 30 } }) },
-  greeting: { color: C.gold, fontSize: phone ? 25 : 34, lineHeight: phone ? 1.15 : 1.3, m: "0 auto", maxWidth: phone ? 300 : "none", ...(phone ? null : { [tall]: { fontSize: 56, maxWidth: 600 } }) },
+  greeting: { color: C.gold, fontSize: phone ? 19 : 26, lineHeight: phone ? 1.15 : 1.3, m: "0 auto", maxWidth: phone ? 300 : "none", ...(phone ? null : { [tall]: { fontSize: 34, maxWidth: 420 } }) },
   sub: { fontSize: 16, lineHeight: 1.3, m: 0, [tall]: { mt: "4px" } },
 } as const);
 
@@ -207,7 +209,7 @@ export const maiLogin = (eve: boolean, phone: boolean) => ({
 export const maiLeave = {
   root: { inset: 0, overflow: "hidden", pointerEvents: "none", position: "fixed" },
   words: { alignContent: "center", color: C.gold, display: "grid", height: "100%", justifyItems: "center", px: 2, textAlign: "center" },
-  greeting: { bgcolor: C.red, borderRadius: "14px", fontSize: 34, px: 3, py: 1 },
+  greeting: { bgcolor: C.red, borderRadius: "14px", fontSize: 26, px: 3, py: 1 },
 } as const;
 
 /* ---------- popup: one five-petal blossom ---------- */

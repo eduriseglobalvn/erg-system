@@ -47,7 +47,13 @@ export function SidebarNavigationLayer({
   const nav = useRef<HTMLElement>(null);
   // The list is longer than a laptop screen: keep the open page's row in sight.
   useEffect(() => {
-    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+    // Only this list scrolls: scrollIntoView would also move the sidebar under a season's art.
+    const list = nav.current;
+    const row = list?.querySelector('[aria-current="page"]');
+    if (!list || !row) return;
+    const [box, at] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (at.top < box.top) list.scrollTop -= box.top - at.top;
+    else if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
   }, [currentPath]);
 
   return (

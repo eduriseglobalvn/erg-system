@@ -189,9 +189,9 @@ export function PortalSidebarWorkspaceHeader({
             ...(plain ? { bgcolor: "transparent", border: "none", borderRadius: NAV_ITEM_RADIUS, p: "0 8px 0 0" } : {}),
           }}
         >
-          <WorkspaceTile size={NAV_TILE_SIZE - 4} workspace={current} />
+          <WorkspaceTile size={plain ? NAV_TILE_SIZE : NAV_TILE_SIZE - 4} workspace={current} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ color: "text.primary", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
+            <Typography noWrap sx={{ color: "text.primary", fontSize: plain ? NAV_FS.title : NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
               {meta.label}
             </Typography>
             <Typography noWrap sx={{ color: "text.secondary", fontSize: NAV_FS.caption, lineHeight: 1.3 }}>
