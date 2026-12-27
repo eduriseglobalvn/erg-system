@@ -1,4 +1,4 @@
-import type { CreateRoomBody, GameSource, RoomSummary } from "@/features/games/game-types";
+import type { CreateRoomBody, GameSource, GameType, RoomSummary } from "@/features/games/game-types";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { apiRequest } from "@/lib/api-client";
 
@@ -36,6 +36,11 @@ export function fetchGameSources(filter: { classId?: string; gameType?: string }
 
 export function createGameRoom(body: CreateRoomBody) {
   return apiRequest<RoomSummary>(API_ENDPOINTS.games.rooms, { ...lms, method: "POST", body: JSON.stringify(body) });
+}
+
+/** A match for the teacher alone, with sample questions and machine players; it takes the place of their last one. */
+export function openPracticeRoom(gameType: GameType) {
+  return apiRequest<RoomSummary>(API_ENDPOINTS.games.practice, { ...lms, method: "POST", body: JSON.stringify({ gameType }) });
 }
 
 /** `status` is a comma list (LOBBY,RUNNING,...); omit for every room. */

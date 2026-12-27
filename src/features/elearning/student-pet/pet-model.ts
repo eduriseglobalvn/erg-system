@@ -129,12 +129,18 @@ export const eggOdds = (legend = 1): Record<PetTier, number> => {
   const s = Math.round(EGG_ODDS.S * legend * 100) / 100;
   return { ...EGG_ODDS, S: s, C: Math.round((EGG_ODDS.C - (s - EGG_ODDS.S)) * 100) / 100 };
 };
+/** PetEngine.draw: the share of one species among the eggs of its rarity, in percent; factor is an EGG_SPECIES event's. Null for an unknown species. */
+export function speciesShare(key: string | null | undefined, factor = 1): number | null {
+  const tier = PET_SPECIES.find((s) => s.key === key)?.tier;
+  if (!tier) return null;
+  return (100 * factor) / (PET_SPECIES.filter((s) => s.tier === tier).length - 1 + factor);
+}
 export const EGG_SLOTS = 3;
 export const PET_PLACES = 2;
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
 export const EGG_OFFERS = {
   random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 150, gems: 0 },
-  common: { key: "egg_c", name: "Trứng Thường", coins: 150, gems: 0 },
+  common: { key: "egg_c", name: "Trứng Thường", coins: 100, gems: 0 },
   rare: { key: "egg_b", name: "Trứng Hiếm", coins: 400, gems: 0 },
   epic: { key: "egg_a", name: "Trứng Sử thi", coins: 0, gems: 3 },
   weekly: { key: "egg_week", name: "Trứng tuần", coins: 400, gems: 0 },

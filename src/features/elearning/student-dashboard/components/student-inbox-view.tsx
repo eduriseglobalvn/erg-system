@@ -5,6 +5,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgEmptyState, ErgSearchField } from "@/components/erg-mui";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { InboxSegment, type InboxSegmentKey } from "@/features/elearning/chat/components/inbox-segment";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { fetchNotificationFeed, notificationQueryKeys, resolveNotificationQueryScope } from "@/features/notifications/api/notification-api";
@@ -59,8 +60,8 @@ export function StudentInboxView({ portal, assignments = [], onOpenAssignment }:
     gcTime: QUERY_POLICIES.realtime.gcTime,
   });
   const all = mergeInboxEntries(threads.data ?? [], notes.data?.items ?? [], seen);
-  const needle = query.trim().toLowerCase();
-  const entries = filterInboxEntries(all, chip).filter((entry) => !needle || `${entry.title} ${entry.preview}`.toLowerCase().includes(needle));
+  const needle = foldSearchText(query);
+  const entries = filterInboxEntries(all, chip).filter((entry) => !needle || foldSearchText(`${entry.title} ${entry.preview}`).includes(needle));
   const threadUnread = all.filter((entry) => entry.kind === "THREAD" && entry.unread).length;
   const unreadCount = all.filter((entry) => entry.unread).length;
   // The web layout always shows a detail: the opened row, else the newest one. The phone shows the list until a row is opened.

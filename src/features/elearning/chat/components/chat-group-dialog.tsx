@@ -11,6 +11,7 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 
 import { chatKeys, createGroup, updateGroup, type ChatContact, type ChatConversation } from "../api/chat-api";
@@ -49,8 +50,8 @@ export function ChatGroupDialog({ contacts, group, open, portal, onClose, onOpen
   const inGroup = new Set(group?.participants.map((p) => p.userId));
   // A teacher of several classes is listed once.
   const people = [...new Map(contacts.map((c) => [c.userId, c])).values()].filter((c) => !inGroup.has(c.userId));
-  const wanted = keyword.trim().toLocaleLowerCase("vi");
-  const shown = people.filter((c) => !wanted || (c.displayName ?? "").toLocaleLowerCase("vi").includes(wanted));
+  const wanted = foldSearchText(keyword);
+  const shown = people.filter((c) => !wanted || foldSearchText(c.displayName ?? "").includes(wanted));
   const close = () => { setTitle(""); setKeyword(""); setPicked([]); onClose(); };
   const save = useMutation({
     mutationFn: () => group ? updateGroup(portal, { conversationId: group.id, addUserIds: picked }) : createGroup(portal, title.trim(), picked),

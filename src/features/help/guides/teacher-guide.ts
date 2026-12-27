@@ -1,10 +1,12 @@
 import { installChapter } from "@/features/help/guides/install-chapter";
+import { teacherNews } from "@/features/help/guides/teacher-news";
 import type { HelpGuide } from "@/features/help/help-types";
 
 const teacherGuide: HelpGuide = {
   title: "Hướng dẫn cho giáo viên",
   intro: "Các bước đi theo một ngày dạy: xem lịch, chấm công, điểm danh và ghi sổ, giao bài, theo dõi và hỗ trợ học sinh.",
   chapters: [
+    teacherNews,
     {
       id: "bat-dau",
       title: "Bắt đầu",
@@ -15,8 +17,8 @@ const teacherGuide: HelpGuide = {
           note: "Nhập sai liên tục quá nhiều lần trong vài phút thì tài khoản bị tạm khoá khoảng 5 phút.",
         },
         { text: "Trên máy tính, menu nằm bên trái. Trên điện thoại, dùng thanh dưới cùng: «Hôm nay», «Lịch», «Học tập», «Hộp thư», «Chấm công»." },
-        { text: "Các mục khác trên điện thoại (Điểm danh, Sổ đầu bài, Bảng điểm…) nằm trong mục xem thêm." },
-        { text: "«Trang chủ» (hoặc «Hôm nay» trên điện thoại) cho biết hôm nay bạn dạy tiết nào, lớp nào." },
+        { text: "Các mục khác trên điện thoại (Điểm danh, Sổ đầu bài, Bảng điểm…) nằm trong «Tất cả», nút cuối của thanh dưới." },
+        { text: "«Hôm nay» cho biết hôm nay bạn dạy tiết nào, lớp nào." },
       ],
     },
     {
@@ -48,10 +50,10 @@ const teacherGuide: HelpGuide = {
       id: "diem-danh",
       title: "Điểm danh và ghi sổ đầu bài",
       steps: [
-        { text: "Vào «Điểm danh & KCT» (trên điện thoại: «Điểm danh»). Chọn ngày và tiết đang dạy.", note: "Chỉ hiện tiết có trong thời khoá biểu của bạn." },
+        { text: "Vào «Điểm danh». Chọn ngày và tiết đang dạy.", note: "Chỉ hiện tiết có trong thời khoá biểu của bạn." },
         { text: "Mặc định mọi học sinh là «Có mặt». Đổi sang «Vắng P» (có phép), «Vắng K» (không phép) hoặc «Muộn» cho từng em." },
         { text: "Chọn bài dạy theo khung chương trình và ghi nhận xét tiết học." },
-        { text: "Nhấn «Lưu điểm danh & ghi sổ»." },
+        { text: "Nhấn «Lưu điểm danh & ghi sổ».", note: "Dạy nhiều tiết liền cùng lớp, cùng môn: chỉ cần lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Em «Muộn» tính là «Có mặt» ở tiết sau. Có em về giữa chừng thì mở tiết sau để sửa; bài dạy và nhận xét vẫn ghi riêng từng tiết." },
         {
           text: "Mất mạng khi đang lưu? Tiết đó hiện «Offline · chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi.",
           warning: "Đừng xoá dữ liệu trình duyệt hay đăng xuất khi còn tiết đang chờ gửi.",
@@ -62,24 +64,25 @@ const teacherGuide: HelpGuide = {
     },
     {
       id: "giao-bai",
-      title: "Giao bài tập",
+      title: "Giao bài",
       steps: [
-        { text: "Vào «Hoạt động học tập» → «Giao bài tập»." },
+        { text: "Vào «Bài tập» → «Giao bài»." },
         { text: "Ở «Chọn bài tập», chọn môn, module và bài muốn giao." },
         { text: "Ở «Đối tượng giao bài», chọn «Giao theo lớp», «Giao theo khối» hoặc «Giao theo nhóm học tập», rồi tick lớp/nhóm." },
         { text: "Đặt «Ngày bắt đầu», «Ngày kết thúc», «Số lần làm» và «Thời gian tối đa»." },
         { text: "Kiểm tra lại rồi nhấn «Giao bài».", note: "Học sinh chỉ thấy bài khi tới «Ngày bắt đầu»." },
-        { text: "Muốn chia lớp thành nhóm nhỏ: vào «Lớp & nhóm» → «Nhóm học sinh» trước khi giao." },
+        { text: "Muốn chia lớp thành nhóm nhỏ: vào «Lớp học» → «Nhóm học sinh» trước khi giao." },
       ],
     },
     {
       id: "theo-doi",
       title: "Theo dõi lớp và điểm",
       steps: [
-        { text: "«Hoạt động học tập» → «Danh sách hoạt động»: bấm vào một bài để xem em nào đã làm, chưa làm, nộp muộn." },
-        { text: "«Bảng điểm»: điểm từng bài của cả lớp." },
-        { text: "«Báo cáo lớp học» và «Thi đua» → «Bảng xếp hạng»: tổng kết theo lớp." },
-        { text: "«Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
+        { text: "«Bài tập» → «Bài đã giao»: bấm vào một bài để xem em nào đã làm, chưa làm, nộp muộn." },
+        { text: "«Lớp học» → «Bảng điểm»: điểm từng bài của cả lớp." },
+        { text: "«Lớp học» → «Báo cáo lớp» và «Thi đua»: tổng kết theo lớp. Tab «Chi tiết XP» trong «Thi đua» cho biết từng lần học sinh được cộng hay bị trừ XP." },
+        { text: "«Lớp học» → «PET của lớp»: xem PET của học sinh trong lớp." },
+        { text: "«Lớp học» → «Thảo luận»: trả lời câu hỏi học sinh gửi qua nút «Hỏi thầy cô»." },
       ],
     },
     {
@@ -87,7 +90,7 @@ const teacherGuide: HelpGuide = {
       title: "Cấp lại mật khẩu cho học sinh",
       intro: "Học sinh quên mật khẩu sẽ hỏi giáo viên. Học sinh không tự lấy lại mật khẩu được.",
       steps: [
-        { text: "Vào «Lớp & nhóm» → «Lớp học» và chọn lớp." },
+        { text: "Vào «Lớp học» → «Học sinh» và chọn lớp." },
         { text: "Tìm tên học sinh, nhấn «Cấp lại mật khẩu»." },
         { text: "Hộp «Cấp lại mật khẩu học sinh?» hiện ra. Xác nhận. Mật khẩu trở về mặc định «erg2026»." },
         { text: "Nhấn «Sao chép» rồi đưa mật khẩu mới cho đúng em đó.", warning: "Không gửi mật khẩu vào nhóm chat chung của lớp." },

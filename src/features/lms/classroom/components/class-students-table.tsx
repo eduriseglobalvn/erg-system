@@ -255,7 +255,7 @@ function StudentTableRow({
           <Box sx={{ minWidth: 0 }}>
             <StudentNameButton name={student.name} noWrap onClick={onFocus} />
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block", mt: 0.5 }}>
-              {student.className} • {student.lastActivity}
+              {student.className}
             </Typography>
           </Box>
         </Stack>
@@ -331,7 +331,7 @@ function StudentMobileCard({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <StudentNameButton name={student.name} onClick={onFocus} />
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            {student.className} • {student.lastActivity}
+            {student.className}
           </Typography>
         </Box>
         <Chip label={student.pendingApproval ? "Chờ PĐT duyệt" : copy.status[student.status]} size="small" color={student.pendingApproval ? "default" : getStatusTone(student.status)} />

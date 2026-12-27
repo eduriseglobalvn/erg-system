@@ -7,6 +7,7 @@ import { alpha } from "@mui/material/styles";
 import CheckIcon from "@mui/icons-material/Check";
 
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { todayInput } from "@/domain/formatters/format-date";
 import { addDaysToDate, weekStartOf } from "@/features/teaching-calendar/domain/schedule-copy";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
@@ -79,7 +80,7 @@ function Square({ checked, tint }: { checked: boolean; tint: string }) {
 
 function Checklist({ maxHeight = 200, onToggle, options, search, selected, title, periodsLink }: { maxHeight?: number; onToggle: (id: string) => void; options: readonly Option[]; periodsLink?: boolean; search?: boolean; selected: readonly string[]; title: string }) {
   const [query, setQuery] = useState("");
-  const visible = options.filter((option) => option.label.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi")));
+  const visible = options.filter((option) => foldSearchText(option.label).includes(foldSearchText(query)));
   return (
     <Box aria-label={title} component="section">
       <Box component="h2" sx={{ typography: "subtitle2", fontSize: "0.8125rem", m: "0 0 6px" }}>{title}</Box>

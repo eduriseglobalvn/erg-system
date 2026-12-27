@@ -1,9 +1,9 @@
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
+import { useGameSeat } from "@/features/games/game-seat";
 import type { RoomSummary } from "@/features/games/game-types";
 import { roomProblem } from "@/features/games/room-problem";
 import { SeaMatch } from "@/features/games/sea/student/sea-match";
@@ -11,7 +11,6 @@ import { SeaCountdown, SeaLobby, SeaNotice, SeaResult } from "@/features/games/s
 import { SEA_NAME } from "@/features/games/sea/ui/sea-copy";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
-import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 /** A shell asked for twice, or after the last one was fired for the player: nothing the player needs to read. */
 const QUIET = ["NO_SHELL", "BAD_CELL", "BAD_TARGET", "NOT_PLACING", "ROOM_PAUSED"];
@@ -19,8 +18,7 @@ const QUIET = ["NO_SHELL", "BAD_CELL", "BAD_TARGET", "NOT_PLACING", "ROOM_PAUSED
 /** Hải Chiến Tri Thức of one student, from the waiting room to the result. Loaded only for this game: the sea brings three.js. */
 export default function SeaRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   const { state, send, retryNow } = useGameSocket(roomId);
-  const navigate = useNavigate();
-  const leave = () => void navigate({ href: studentPath("/games") });
+  const { leave, start } = useGameSeat(send);
   const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
 
@@ -42,7 +40,7 @@ export default function SeaRoom({ roomId, room }: { roomId: string; room: RoomSu
         {phase === "PAUSED" && !lost && <SeaNotice title="Thầy cô tạm dừng" text="Đồng hồ cũng dừng. Chờ một chút nhé." />}
       </>
     );
-  } else if (phase === "LOBBY") screen = <SeaLobby state={state} room={room} onLeave={leave} />;
+  } else if (phase === "LOBBY") screen = <SeaLobby state={state} room={room} onLeave={leave} onStart={start} />;
   else if (phase === "COUNTDOWN") screen = <SeaCountdown state={state} />;
   else if (phase === "ENDING") screen = <SeaNotice backdrop title="Hết giờ!" text="Đang chốt kết quả…" />;
   else if (!lost) screen = <SeaNotice backdrop title={SEA_NAME} text="Đang vào phòng…" />;

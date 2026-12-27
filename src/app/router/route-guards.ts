@@ -104,7 +104,7 @@ export function enforceCanonicalWorkspaceHost(location: { href: string; pathname
   if (isCanonicalLmsWorkspaceHost(window.location)) return;
   // On the student host the dashboard is served at "/".
   if (workspace === "STUDENT" && isPortalHost(ELEARNING_PORTAL_HOSTS) && location.pathname?.replace(/\/+$/, "") === "/student") {
-    throw redirect({ to: "/", replace: true });
+    throw redirect({ href: safeLocationRedirect(location.href).replace(/^\/student\/?/, "/"), replace: true });
   }
   const targetHost = canonicalLmsWorkspaceHostForRuntime();
   if (!shouldRedirectLocalPortal(targetHost)) {

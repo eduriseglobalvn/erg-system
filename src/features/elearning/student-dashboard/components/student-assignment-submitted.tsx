@@ -28,8 +28,14 @@ const BAR_COLOR = { ok: t.color.success, primary: t.color.primary, warning: t.co
 const attemptsLabel = (a: StudentDashboardAssignment) => `${a.attemptCount && a.attemptCount > 0 ? a.attemptCount : 1} lần`;
 // Owner rule 02/12/2026: practice is redone freely and counts the best; a test is one attempt and only reviewed.
 const practice = (a: StudentDashboardAssignment) => a.kind !== "TEST";
-const actionText = (a: StudentDashboardAssignment) => (practice(a) ? "Làm lại" : "Xem lại bài làm");
-const actionNote = (a: StudentDashboardAssignment) => (practice(a) ? "Làm lại bao nhiêu lần cũng được" : "Bài kiểm tra không làm lại được");
+const actionText = (a: StudentDashboardAssignment) =>
+  a.status === "in_progress" ? "Làm tiếp" : a.retakeGranted || (practice(a) && !a.closed) ? "Làm lại" : "Xem lại bài làm";
+function actionNote(a: StudentDashboardAssignment) {
+  if (a.status === "in_progress") return "Bạn đang làm lại dở bài này";
+  if (a.retakeGranted) return "Giáo viên cho bạn làm lại 1 lần";
+  if (!practice(a)) return "Bài kiểm tra không làm lại được";
+  return a.closed ? "Bài đã hết hạn nên chỉ xem lại được" : "Làm lại bao nhiêu lần cũng được";
+}
 const countedBand = (a: StudentDashboardAssignment) => {
   const ten = countedTen(a);
   return ten === null ? null : scoreBand(ten, 10);

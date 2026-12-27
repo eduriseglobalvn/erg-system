@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 type SearchableItem = {
   title: string;
   activityLabel: string;
@@ -8,6 +9,7 @@ type SearchableItem = {
 
 export function filterResourceTopics<T extends { items: SearchableItem[] }>(
   topics: T[] | undefined,
+  /** Already folded (foldSearchText). */
   resourceSearchTerm: string,
 ): T[] {
   return (
@@ -15,10 +17,7 @@ export function filterResourceTopics<T extends { items: SearchableItem[] }>(
       ?.map((topic) => ({
         ...topic,
         items: topic.items.filter((item) =>
-          [item.title, item.activityLabel, item.topicLabel, item.kind, item.durationLabel]
-            .join(" ")
-            .toLowerCase()
-            .includes(resourceSearchTerm),
+          foldSearchText([item.title, item.activityLabel, item.topicLabel, item.kind, item.durationLabel].join(" ")).includes(resourceSearchTerm),
         ) as T["items"],
       }))
       .filter((topic) => topic.items.length > 0) ?? []

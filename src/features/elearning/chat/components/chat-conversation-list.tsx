@@ -6,11 +6,13 @@ import InputBase from "@mui/material/InputBase";
 import ListItemButton from "@mui/material/ListItemButton";
 import Typography from "@mui/material/Typography";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { formatListTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ChatConversation } from "../api/chat-api";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
+import { ChatMorePeople } from "./chat-more-people";
 import { uniqueContacts, type RailPerson } from "./chat-online-panel";
 import { useOnlinePresence, usePresence } from "../realtime/presence-store";
 
@@ -74,9 +76,9 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
     ["GROUP", "Nhóm"],
     ...(role === "STUDENT" ? [["TEACHER", "Giáo viên"], ["SUPPORT", "IT"], ["STUDENT", "Bạn cùng lớp"]] as [Filter, string][] : [["STUDENT", "Học sinh"], ["SUPPORT", "IT"]] as [Filter, string][]),
   ];
-  const wanted = keyword.trim().toLocaleLowerCase("vi");
+  const wanted = foldSearchText(keyword);
   const shown = conversations.filter((c) => {
-    if (wanted && !c.title.toLocaleLowerCase("vi").includes(wanted)) return false;
+    if (wanted && !foldSearchText(c.title).includes(wanted)) return false;
     // A class room nobody has written in yet waits in «Nhóm» (or a search), so it does not bury real conversations.
     if (c.kind === "ROOM" && !c.lastMessage && filter !== "GROUP" && !wanted) return false;
     if (filter === "ALL") return true;
@@ -92,7 +94,7 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
   const isOn = (userId: string) => (presence[userId]?.online ? 1 : 0);
   const others = onOpenPerson && (filter === "TEACHER" || filter === "STUDENT" || filter === "SUPPORT")
     ? uniqueContacts(people).filter((p) => p.role === groupRole && (groupRole === "STAFF" || !talkedTo.has(p.userId))
-      && (!wanted || (p.displayName ?? "").toLocaleLowerCase("vi").includes(wanted)))
+      && (!wanted || foldSearchText(p.displayName ?? "").includes(wanted)))
       // Whoever is online comes first.
       .sort((a, b) => isOn(b.userId) - isOn(a.userId))
     : [];
@@ -144,7 +146,7 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
             {filter === "SUPPORT" ? `Đội IT hỗ trợ · ${others.length}` : `Chưa nhắn tin · ${others.length}`}
           </Typography>
         ) : null}
-        {others.map((person) => <PersonRow key={person.userId} onOpen={onOpenPerson!} person={person} />)}
+        <ChatMorePeople key={filter} people={others} render={(person) => <PersonRow key={person.userId} onOpen={onOpenPerson!} person={person} />} />
       </Box>
     </Box>
   );

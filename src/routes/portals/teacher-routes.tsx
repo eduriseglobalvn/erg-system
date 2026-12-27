@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent, Navigate } from "@tanstack/react-router";
 
 import { lmsPaths } from "@/app/portal-route-registry";
 import { enforcePermissionRoute } from "@/app/router/route-guards";
@@ -17,6 +17,7 @@ import {
 } from "@/routes/portals/route-shared";
 
 const CreateRoomPage = lazy(() => import("@/features/games/teacher/create-room-page").then((module) => ({ default: module.CreateRoomPage })));
+const TeacherGamePracticePage = lazy(() => import("@/app/pages/teacher/teacher-game-practice-page"));
 const TeacherGameRoomPage = lazy(() => import("@/app/pages/teacher/teacher-game-room-page").then((module) => ({ default: module.TeacherGameRoomPage })));
 
 type LmsPath = (typeof lmsPaths)[number];
@@ -54,10 +55,6 @@ const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "TeacherClassLeaderboardRoute",
 );
-const xpDetailPage = lazyRouteComponent(
-  () => import("@/features/elearning/class-leaderboard/components/xp-detail-page"),
-  "TeacherXpDetailRoute",
-);
 const timekeepingPages = () => import("@/features/timekeeping/components/timekeeping-route-pages");
 const timekeepingPage = (name: keyof Awaited<ReturnType<typeof timekeepingPages>>) => lazyRouteComponent(timekeepingPages, name);
 
@@ -85,7 +82,8 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   discussion: discussionPage,
   messages: messagesPage,
   leaderboard: leaderboardPage,
-  "xp-detail": xpDetailPage,
+  // Now a tab of Thi đua; old links keep working.
+  "xp-detail": () => <Navigate to={`${teacherPath("/leaderboard")}?view=detail` as string} replace />,
   timekeeping: timekeepingPage("TeacherTimekeepingHomeRoute"),
   "timekeeping/punch": timekeepingPage("TeacherTimekeepingPunchRoute"),
   "timekeeping/timesheet": timekeepingPage("TeacherTimekeepingTimesheetRoute"),
@@ -154,6 +152,20 @@ const teacherGameRoomRoute = createRoute({
   component: TeacherGameRoom,
 });
 
+function TeacherGamePractice() {
+  const params = teacherGamePracticeRoute.useParams();
+  const game = GAME_TYPES.find((type) => type === params.game);
+  return game ? <Suspense fallback={null}><TeacherGamePracticePage game={game} /></Suspense> : <Navigate to="/teacher/games" replace />;
+}
+
+// The teacher plays a game alone, to get to know it.
+const teacherGamePracticeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: "/teacher/games/practice/$game",
+  staticData: permissionStaticData("/teacher/games", "TEACHER"),
+  component: TeacherGamePractice,
+});
+
 const teacherNotificationDetailRoute = createRoute({
   getParentRoute: () => teacherShellRoute,
   path: "/teacher/notifications/$notificationId",
@@ -219,5 +231,6 @@ export const teacherRoutes = [
   teacherDesktopReleaseRoute,
   teacherGameCreateRoute,
   teacherGameRoomRoute,
+  teacherGamePracticeRoute,
   learningOutcomesTeacherRoute,
 ];

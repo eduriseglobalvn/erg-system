@@ -237,7 +237,8 @@ function preferredWorkspaceForLogin(
 }
 
 function portalForRedirect(redirect: string, fallback: PortalKey): PortalKey {
-  const workspace = canonicalWorkspaceForPath(sanitizeLocalRedirect(redirect) ?? redirect);
+  // Path only: with "?tab=..." attached no workspace matched, and a student was refused their own page.
+  const workspace = canonicalWorkspaceForPath((sanitizeLocalRedirect(redirect) ?? redirect).split(/[?#]/, 1)[0]);
   if (workspace === "ADMIN") return "lcms";
   if (workspace === "TEACHER") return "lms";
   if (workspace === "STUDENT") return "elearning";

@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { LearningResourceCategory, LearningResourceResource } from "@/features/lms/learning-resources/api/learning-resource-data";
 
 export function matchesResource(
@@ -12,13 +13,10 @@ export function matchesResource(
     resource.gradeId === selected.gradeId ||
     ["ic3", "mos", "tin-hoc"].includes(resource.subjectId) ||
     resource.subjectId.startsWith("mock-");
-  const keyword = selected.keyword.trim().toLowerCase();
+  const keyword = foldSearchText(selected.keyword);
   const keywordMatches =
     keyword.length === 0 ||
-    [resource.title, resource.subtitle, resource.formatBadge, resource.viewer.title]
-      .join(" ")
-      .toLowerCase()
-      .includes(keyword);
+    foldSearchText([resource.title, resource.subtitle, resource.formatBadge, resource.viewer.title].join(" ")).includes(keyword);
 
   return categoryMatches && subjectMatches && gradeMatches && keywordMatches;
 }

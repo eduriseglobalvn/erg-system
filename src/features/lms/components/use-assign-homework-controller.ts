@@ -6,6 +6,7 @@ import {
   getClassStudents,
   resolveAssignHomeworkClassStudents,
 } from "@/features/lms/components/assign-homework-student-utils";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { classroomStudents, defaultClassId } from "@/features/lms/classroom/api/classroom-defaults";
 import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
@@ -312,7 +313,7 @@ export function useAssignHomeworkController({
   const selectedLevel = selectedSubject?.levels.find((item) => item.id === selectedLevelId) ?? selectedSubject?.levels[0];
   // The class has a KCT level and the teacher is browsing another one: allowed, but said out loud.
   const levelMismatch = Boolean(classLevelKey && selectedLevel && !classLevelKey.split("|").includes(selectedLevel.id));
-  const resourceSearchTerm = resourceSearch.trim().toLowerCase();
+  const resourceSearchTerm = foldSearchText(resourceSearch);
   const filteredResourceTopics = filterResourceTopics(selectedLevel?.topics, resourceSearchTerm);
   const filteredResourceCount = filteredResourceTopics.reduce((total, topic) => total + topic.items.length, 0);
   const selectedResourceCount = selectedResourceIds.size;

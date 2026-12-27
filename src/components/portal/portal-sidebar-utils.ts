@@ -31,6 +31,7 @@ const ROOT_WORKSPACE_PATHS = new Set([
 const MENU_PATH_OF_PAGE: Record<string, string> = {
   "/teacher": "/teacher/home",
   "/teacher/dashboard": "/teacher/home",
+  "/teacher/xp-detail": "/teacher/leaderboard",
   "/teacher/homework/progress": "/teacher/homework",
   "/admin/content/quiz-editor": "/admin/content/quiz-bank",
 };
@@ -50,6 +51,14 @@ export function pathMatches(
   if (normalizedPath === normalizedCurrent || normalizedPath === MENU_PATH_OF_PAGE[normalizedCurrent]) return true;
   if (!allowPrefix || ROOT_WORKSPACE_PATHS.has(normalizedPath)) return false;
   return normalizedCurrent.startsWith(`${normalizedPath}/`);
+}
+
+/** The menu path of the current page: a tab with an entry of its own ("/leaderboard?view=pet") lights that entry, not the page's. */
+export function currentMenuPath(groups: readonly { items: readonly MenuItem[] }[], pathname: string, search: string | undefined) {
+  const view = new URLSearchParams(search).get("view");
+  const tab = `${pathname}?view=${view}`;
+  const has = (items: readonly MenuItem[]): boolean => items.some((item) => item.path === tab || has(item.children ?? []));
+  return view && groups.some((group) => has(group.items)) ? tab : pathname;
 }
 
 export function isChildBranchActive(item: MenuItem, currentPath: string) {

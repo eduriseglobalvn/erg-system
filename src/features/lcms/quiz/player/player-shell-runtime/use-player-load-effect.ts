@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 
 import { createFreshLocalSession, createReviewSession, isStaleSelfPracticeSession } from "@/features/lcms/quiz/player/player-shell-session";
 import { restoreCheckedAnswers, type PlayerLoadState, type SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
@@ -28,6 +28,8 @@ export type UsePlayerLoadEffectArgs = {
   resolvedAssignmentId: string | undefined;
   /** Real assignment of the student portal; unset for portable/preview/offline players, which never ask the server for a hand-in. */
   reviewAssignmentId?: string;
+  /** Read once, at the first load: the attempt still to do goes before the last hand-in. */
+  resumeAttempt?: boolean;
   startImmediately: boolean;
   quizPackageQuery: ReturnType<typeof useQuizPackageQuery>;
   setLoadState: Dispatch<SetStateAction<PlayerLoadState>>;
@@ -49,6 +51,7 @@ export function usePlayerLoadEffect({
   resolvedQuizId,
   resolvedAssignmentId,
   reviewAssignmentId,
+  resumeAttempt = false,
   startImmediately,
   quizPackageQuery,
   setLoadState,
@@ -61,6 +64,9 @@ export function usePlayerLoadEffect({
   setReviewingSubmittedAttempt,
   setTimeUp,
 }: UsePlayerLoadEffectArgs) {
+  // Only the first load may skip the hand-in: once this attempt is handed in, a reload of the package must show it.
+  const resumeRef = useRef(resumeAttempt);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -124,7 +130,8 @@ export function usePlayerLoadEffect({
           storedSession &&
           storedSession.packageHash === quizPackage.contentHash &&
           storedSession.quizVersion === quizPackage.quizVersion &&
-          !isStaleSelfPracticeSession(storedSession)
+          !isStaleSelfPracticeSession(storedSession) &&
+          !(resumeRef.current && storedSession.status === "submitted")
             ? storedSession
             : null;
 
@@ -132,7 +139,7 @@ export function usePlayerLoadEffect({
         // A failed lookup keeps the old behaviour (start screen).
         // A keyless package cannot be re-graded here: a stored hand-in shows the server's result (possibly locked) instead.
         const keyless = !canGradeLocally(getAllQuestions(quizPackage.quiz));
-        const submission = (!reusableSession || (keyless && reusableSession.status === "submitted")) && reviewAssignmentId
+        const submission = (!reusableSession || (keyless && reusableSession.status === "submitted")) && reviewAssignmentId && !resumeRef.current
           ? await getLatestSubmittedAttempt(reviewAssignmentId, runtimePortal).catch(() => null)
           : null;
         // In memory only, like the review session: the key of a finished test never reaches the cached package.
@@ -157,6 +164,7 @@ export function usePlayerLoadEffect({
           return;
         }
 
+        resumeRef.current = false;
         setDrafts(session.answers);
         setStarted(startImmediately || session.status === "submitted");
         setReviewingSubmittedAttempt(false);

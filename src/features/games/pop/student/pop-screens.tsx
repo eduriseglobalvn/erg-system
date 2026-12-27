@@ -24,7 +24,7 @@ const plain = (size: number) => <PopBuddy size={size} />;
 /** Above the stage of the running game, which is fixed over the page. */
 const LOOK: GameLook = { name: POP_NAME, logo: logoUrl, backdrop: `url("${backdropUrl}") 50% 50% / cover`, rules: RULES, hero: <PopBuddy size={112} />, mode: POP_MODE, score: POP_SCORE };
 
-export const PopLobby = ({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) => <GameLobby look={{ ...LOOK, hero: <ClimbHero plain={plain} /> }} state={state} room={room} onLeave={onLeave} />;
+export const PopLobby = ({ state, room, onLeave, onStart }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void; onStart?: () => void }) => <GameLobby look={{ ...LOOK, hero: <ClimbHero plain={plain} /> }} state={state} room={room} onLeave={onLeave} onStart={onStart} />;
 export const PopCountdown = ({ state }: { state: RoomViewState }) => <GameCountdown look={LOOK} state={state} />;
 /** Over the backdrop, or over the running game when `over` is set. */
 export const PopNotice = ({ over = false, title, text, action, secondaryAction }: { over?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={LOOK} backdrop={!over} title={title} text={text} action={action} secondaryAction={secondaryAction} />;

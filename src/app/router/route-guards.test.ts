@@ -29,9 +29,9 @@ describe("authedBeforeLoad (single guard for converted workspaces)", () => {
     session: { permissions: ["lms.dashboard.read"], portals: ["lms"], workspaces: ["TEACHER"] },
     apiBacked: true,
   });
-  const run = (auth: ReturnType<typeof createAuthRouteState>, pathname: string) => {
+  const run = (auth: ReturnType<typeof createAuthRouteState>, pathname: string, search = "") => {
     try {
-      authedBeforeLoad({ context: { auth }, location: { href: pathname, pathname } });
+      authedBeforeLoad({ context: { auth }, location: { href: `${pathname}${search}`, pathname } });
       return "allow";
     } catch (error) {
       if (!isRedirect(error)) throw error;
@@ -68,7 +68,8 @@ describe("authedBeforeLoad (single guard for converted workspaces)", () => {
       apiBacked: true,
     });
     vi.stubGlobal("location", new URL("https://elearning.erg.edu.local/student"));
-    expect(run(student, "/student")).toMatchObject({ to: "/" });
+    expect(run(student, "/student")).toMatchObject({ href: "/" });
+    expect(run(student, "/student", "?tab=assignments")).toMatchObject({ href: "/?tab=assignments" });
     expect(run(student, "/student/learning-outcomes")).toMatchObject({ href: "https://lms.erg.edu.local/student/learning-outcomes" });
   });
 

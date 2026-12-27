@@ -135,6 +135,24 @@ describe("hasServerResults (BUG-074)", () => {
   });
 });
 
+// #532: hand-ins from before per-question rows existed read "1.000/1.000, Đúng 0".
+describe("an old hand-in without per-question rows", () => {
+  const old = (percent: number): LatestSubmittedAttempt => ({
+    attemptId: "att", assignmentId: "as", quizId: "q", status: "graded", score: percent * 10, maxScore: 1000, percent, passed: true, answers, results: {},
+  });
+
+  it("is graded from its answers when that gives the server's score", () => {
+    const attempt = buildAttemptFromLatestSubmitted(quizPackage, old(40));
+    expect(attempt.resultsUnknown).toBeUndefined();
+    expect([attempt.answers.a.result.correct, attempt.answers.b.result.correct]).toEqual([true, false]);
+    expect(attempt.totalScore).toBe(400);
+  });
+
+  it("claims no right or wrong when the score disagrees (the quiz changed since)", () => {
+    expect(buildAttemptFromLatestSubmitted(quizPackage, old(100)).resultsUnknown).toBe(true);
+  });
+});
+
 // #457: reopening a finished test must show which answers were right, not only the score.
 describe("withSubmittedAnswerKey", () => {
   const keyless = createQuizPackage(stripQuizAnswerKey(quiz));

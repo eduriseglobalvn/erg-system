@@ -24,10 +24,10 @@ type HubEntry = { icon: ReactNode; label: string; path: string; primary?: boolea
 // Design N7: 3 × 2 tiles; "Giao bài" is the page's one solid action.
 const ENTRIES: HubEntry[] = [
   { icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign"), primary: true },
-  { icon: <AssignmentRoundedIcon />, label: "Danh sách hoạt động", path: teacherPath("/homework") },
+  { icon: <AssignmentRoundedIcon />, label: "Bài đã giao", path: teacherPath("/homework") },
   { icon: <LibraryBooksRoundedIcon />, label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
-  { icon: <BarChartRoundedIcon />, label: "Báo cáo lớp học", path: teacherPath("/reports") },
-  { icon: <GroupsRoundedIcon />, label: "Lớp học", path: teacherPath("/homework/class") },
+  { icon: <BarChartRoundedIcon />, label: "Báo cáo lớp", path: teacherPath("/reports") },
+  { icon: <GroupsRoundedIcon />, label: "Học sinh", path: teacherPath("/homework/class") },
   { icon: <Diversity3RoundedIcon />, label: "Nhóm học sinh", path: teacherPath("/homework/student-groups") },
 ];
 

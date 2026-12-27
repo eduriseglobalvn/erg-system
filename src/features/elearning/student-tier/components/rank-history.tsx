@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
 import { ErgSelect } from "@/components/erg-mui/erg-form";
-import { TIER_KEYS, TIER_NAMES, divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
+import { missedXp, TIER_KEYS, TIER_NAMES, divisionXp, formatViNumber, tierLabel, type TierKey } from "@/domain/student-tier/tiers";
 import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
 import type { RankLpChange } from "@/features/elearning/student-tier/api/student-tier-api";
 import { cardSx } from "@/features/elearning/student-tier/components/tier-parts";
@@ -33,6 +33,7 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
     lines: [
       "Mỗi Module có 1.500 XP, chia cho các chủ đề. Chủ đề nhiều câu thì có nhiều XP hơn.",
       "Làm đúng bao nhiêu phần thì nhận bấy nhiêu phần XP của chủ đề.",
+      "Từ ngày 27/12/2026: sai quá nửa số câu thì được 0 XP. Đúng một nửa trở lên mới có XP. Luật này tính cho cả bài thầy cô giao và Tự ôn.",
     ],
     example: "Chủ đề có 200 XP, bạn làm đúng 8 trên 10 câu (80%) thì nhận 160 XP.",
   },
@@ -41,7 +42,8 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
     lines: [
       "Có, khi lần này cao hơn lần tốt nhất của bạn. Bạn được cộng đúng phần hơn đó.",
       "Bài thầy cô giao: đúng từ 90% trở lên được thưởng thêm trọn XP của chủ đề, mỗi bài một lần.",
-      "Lần nộp đầu của bài thầy cô giao còn có thưởng làm nhanh và nộp đúng hạn.",
+      "Lần nộp đầu của bài thầy cô giao, nộp đúng hạn: thêm 20 XP. Đúng từ 80% và làm nhanh: thêm nhiều nhất 30 XP, càng nhanh càng nhiều.",
+      "PET đã nở, đang no và vui: thêm 3% đến 15% XP ở lần nộp đầu của bài thầy cô giao, tùy cấp của PET.",
     ],
     example: "Lần trước bạn được 160 XP. Lần này đúng 9 trên 10 câu (180 XP) thì được cộng thêm 20 XP, và vì đạt 90% nên được thưởng thêm 200 XP.",
   },
@@ -58,9 +60,10 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
   {
     title: "Khi nào bị trừ XP?",
     lines: [
-      "Bỏ bài thầy cô giao, không nộp.",
-      "Nộp trễ hạn.",
-      "Nộp vội: làm chưa tới 3 giây mỗi câu và được dưới 5 điểm.",
+      `Bỏ bài thầy cô giao, không nộp: bậc càng cao trừ càng nhiều. Từ ngày 27/12/2026: ${tierList((tier) => `${missedXp(tier)} XP`)} · ${TIER_NAMES.ct} ${missedXp("ct")} XP (trước đó bậc nào cũng trừ 100 XP).`,
+      "Nộp trễ trong vòng 15 phút sau hạn: trừ 40 XP.",
+      "Trễ quá 15 phút thì bị trừ như bỏ bài. Bạn vẫn nên nộp, vì phần làm đúng vẫn được cộng XP.",
+      "Nộp bừa, làm chưa tới 3 giây mỗi câu và được dưới 5 điểm: được 0 XP, không bị trừ (trước ngày 27/12/2026 bị trừ 20 XP).",
     ],
   },
   {
@@ -75,7 +78,7 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
   },
 ];
 const XP_RARE = [
-  "Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên. Thưởng 100% của Tự ôn tính từ ngày 28/12/2026.",
+  "Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên. Luật sai quá nửa được 0 XP và mức trừ bỏ bài theo bậc tính từ 3 giờ sáng ngày 27/12/2026. Thưởng 100% của Tự ôn tính từ ngày 28/12/2026.",
   "Trận của chuỗi thăng hạng gồm lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất trong tuần (từ 8 điểm là thắng).",
   "Bài cần giáo viên chấm được tính XP khi có điểm.",
   "Thách đấu là các bạn Cao thủ trong top 10 XP của khối, Đại cao thủ là hạng 11–50.",
@@ -125,6 +128,8 @@ const monthOf = (change: RankLpChange) => formatDateVi(change.at).slice(3);
 
 /** How one amount came about: the server's calculation for a hand-in, the reasons for anything else. */
 export function XpBreakdown({ change }: { change: RankLpChange }) {
+  // The server holds the details of a test back until its result is released.
+  if (change.kind === "SUBMIT" && !change.reasons.length) return <Typography variant="body2" sx={{ color: "text.secondary" }}>Phép tính hiện khi bài kiểm tra có kết quả.</Typography>;
   const formula = xpFormula(change);
   if (formula) return <Typography variant="body2" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>{formula}</Typography>;
   return <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>{change.reasons.map((reason, i) => <ReasonChip key={`${reason.reason}-${i}`} reason={reason} />)}</Box>;

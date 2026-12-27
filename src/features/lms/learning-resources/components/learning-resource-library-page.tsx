@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { AUTH_ACCOUNT_CHANGED_EVENT, getCurrentAccount } from "@/platform/auth";
 import {
   loadLearningResourceLibrarySections,
@@ -86,7 +87,7 @@ export function LearningResourceLibraryPage() {
   }, [activeCategoryId, activeGradeId, activeSubjectId, keyword, librarySections]);
 
   const treeResources = useMemo(() => {
-    const keywordValue = keyword.trim().toLowerCase();
+    const keywordValue = foldSearchText(keyword);
     return librarySections.flatMap((section) =>
       section.resources.filter((resource) => {
         const subjectMatches = activeSubjectId === "all" || resource.subjectId === activeSubjectId;
@@ -97,10 +98,7 @@ export function LearningResourceLibraryPage() {
           resource.subjectId.startsWith("mock-");
         const keywordMatches =
           keywordValue.length === 0 ||
-          [resource.title, resource.subtitle, resource.formatBadge, resource.viewer.title]
-            .join(" ")
-            .toLowerCase()
-            .includes(keywordValue);
+          foldSearchText([resource.title, resource.subtitle, resource.formatBadge, resource.viewer.title].join(" ")).includes(keywordValue);
         return subjectMatches && gradeMatches && keywordMatches;
       }),
     );

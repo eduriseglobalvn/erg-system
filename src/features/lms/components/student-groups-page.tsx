@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
@@ -154,14 +155,14 @@ export function StudentGroupsPage({
     () => new Set(groupStudents.map((student) => student.classId)).size,
     [groupStudents],
   );
-  const normalizedSearch = studentSearch.trim().toLowerCase();
+  const normalizedSearch = foldSearchText(studentSearch);
   const visibleStudents = studentRoster.filter((student) => {
     const matchesClass = classFilter === allClassesFilterValue || student.classId === classFilter;
     const matchesSearch =
       !normalizedSearch ||
-      student.name.toLowerCase().includes(normalizedSearch) ||
-      student.className.toLowerCase().includes(normalizedSearch) ||
-      student.gradeLabel.toLowerCase().includes(normalizedSearch);
+      foldSearchText(student.name).includes(normalizedSearch) ||
+      foldSearchText(student.className).includes(normalizedSearch) ||
+      foldSearchText(student.gradeLabel).includes(normalizedSearch);
 
     return matchesClass && matchesSearch;
   });
@@ -247,7 +248,7 @@ export function StudentGroupsPage({
   }
 
   async function deleteGroup() {
-    if (!currentGroup || groups.length <= 1) return;
+    if (!currentGroup) return;
     const deletedGroup = currentGroup;
 
     const nextGroups = groups.filter((group) => group.id !== currentGroup.id);
@@ -314,7 +315,7 @@ export function StudentGroupsPage({
               onBlur={() => void commitCurrentGroup()}
             />
           </Box>
-          <Button variant="outlined" onClick={() => { setGroupSheetOpen(false); void deleteGroup(); }} disabled={groups.length <= 1 || groupMutationPending} sx={{ height: 36, px: 1.5 }}>Xóa nhóm</Button>
+          <Button variant="outlined" onClick={() => { setGroupSheetOpen(false); void deleteGroup(); }} disabled={groupMutationPending} sx={{ height: 36, px: 1.5 }}>Xóa nhóm</Button>
         </Box>
 
         <GroupColorPicker

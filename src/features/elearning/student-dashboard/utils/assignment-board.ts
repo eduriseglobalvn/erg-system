@@ -3,6 +3,9 @@ import { formatViNumber, scoreOutOf10 } from "@/domain/student-tier/tiers";
 import type { SeasonHomeworkProps, StudentDashboardAssignment, StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { serverNow } from "@/lib/server-clock";
 
+/** Handed in at least once, also while a redo is unfinished or a granted retake is not started yet. */
+export const isHandedIn = (a: Pick<StudentDashboardAssignment, "status" | "submittedAt">) => a.status === "submitted" || Boolean(a.submittedAt);
+
 /** "Mở lúc 12:41 08/12/2026" while the teacher's open time is ahead (issue #132); "" once it can be started. */
 export function opensLabel(a: Pick<StudentDashboardAssignment, "startAt" | "status">, now = serverNow()) {
   if (a.status === "in_progress" || !a.startAt || !(Date.parse(a.startAt) > now)) return "";
@@ -213,5 +216,5 @@ export function seasonHomework(from: {
   openAssignments: StudentDashboardAssignment[];
   profile: StudentDashboardProfile;
 }): SeasonHomeworkProps {
-  return { accountId: from.profile.id, completed: from.completedAssignments, more: from.assignmentsHasMore, name: from.profile.name, open: from.openAssignments, state: from.assignmentsLoading ? "loading" : from.assignmentsFailed ? "failed" : "ready" };
+  return { accountId: from.profile.id, completed: from.completedAssignments, more: from.assignmentsHasMore, name: from.profile.name, open: from.openAssignments.filter((a) => !isHandedIn(a)), state: from.assignmentsLoading ? "loading" : from.assignmentsFailed ? "failed" : "ready" };
 }

@@ -123,4 +123,20 @@ describe("post-login workspace redirect", () => {
 
     expect(navigateTo).toHaveBeenCalledWith("/student");
   });
+
+  it("keeps the tab of a student link through sign-in", () => {
+    const navigateTo = vi.fn();
+    redirectAfterAuth(
+      { id: "student", email: "student@example.test", role: "teacher" } as never,
+      "elearning",
+      "/student?tab=assignments",
+      navigateTo,
+      {
+        hasExplicitRedirect: true,
+        session: session({ accountEmail: "student@example.test", permissions: ["elearning.assignment.read_self"], portals: ["elearning"], workspaces: ["STUDENT"] }),
+      },
+    );
+
+    expect(navigateTo).toHaveBeenCalledWith("/student?tab=assignments");
+  });
 });

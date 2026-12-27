@@ -3774,6 +3774,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/games/rooms/practice": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["practice"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/games/sources": {
         readonly parameters: {
             readonly query?: never;
@@ -10364,6 +10380,7 @@ export interface components {
             readonly gameType?: string;
             readonly questionSet?: string;
             readonly quizVersionId?: string;
+            readonly quizVersionIds?: readonly string[];
             readonly rules?: components["schemas"]["RulesRequest"];
         };
         readonly CreateGoogleSlidesLectureRequest: {
@@ -12108,6 +12125,9 @@ export interface components {
             readonly current?: components["schemas"]["PolicyConfig"];
             readonly next?: components["schemas"]["PolicyConfig"];
         };
+        readonly PracticeRoomRequest: {
+            readonly gameType?: string;
+        };
         readonly PreferenceUpdateItemRequest: {
             readonly emailEnabled?: boolean;
             readonly eventType: string;
@@ -12693,7 +12713,9 @@ export interface components {
             readonly questionCount?: number;
             readonly questionSet?: string;
             readonly quizId?: string;
+            readonly quizIds?: readonly string[];
             readonly quizTitle?: string;
+            readonly quizTitles?: readonly string[];
             readonly quizVersionId?: string;
             readonly rules?: components["schemas"]["Rules"];
             readonly startedAt?: string;
@@ -20822,6 +20844,30 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseJoinResponse"];
+                };
+            };
+        };
+    };
+    readonly practice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PracticeRoomRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoomSummary"];
                 };
             };
         };

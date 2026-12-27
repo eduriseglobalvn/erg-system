@@ -47,7 +47,7 @@ export function EmployeeAccessLogWorkspace({ tenantId }: { tenantId: string }) {
     <ErgContentBand>
       <ErgPageHeader
         description="Đăng nhập, phiên làm việc, cảnh báo bảo mật và thay đổi quyền của mọi tài khoản, gồm cả học sinh. Chọn một người ở ô «Nhân sự» để xem riêng."
-        title="Nhật ký truy cập"
+        title="Nhật ký đăng nhập"
       />
       <ErgPageSurface flush>
         <ErgDataTableShell

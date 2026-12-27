@@ -11,6 +11,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { ChatContact } from "../api/chat-api";
 import { useOnlinePresence, usePresence } from "../realtime/presence-store";
 import { ChatAvatar, presenceLabel } from "./chat-avatar";
+import { ChatMorePeople } from "./chat-more-people";
 import { chatBrandGradient } from "./chat-styles";
 
 /** Someone in the rail; IT staff come from their own list and have no class. */
@@ -87,7 +88,7 @@ export function ChatOnlinePanel({ contacts, onOpen, profile, studentLabel = "Báº
             <Typography color="text.secondary" component="h3" sx={{ alignItems: "center", display: "flex", gap: 0.75, pb: 0.25, px: 0.75, textTransform: "uppercase" }} variant="caption">
               {icon}{`${role === "STUDENT" ? studentLabel : label} Â· ${group.length}`}
             </Typography>
-            {group.map((contact) => <ContactRow contact={contact} key={contact.userId} onOpen={onOpen} />)}
+            <ChatMorePeople people={group} render={(contact) => <ContactRow contact={contact} key={contact.userId} onOpen={onOpen} />} />
           </Box>
         ) : null;
       })}

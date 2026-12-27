@@ -17,6 +17,7 @@ import { TodayLessonsPanel } from "@/features/lms/components/lms-home-today-less
 import { TeacherActivityCharts } from "@/features/lms/home-activity/home-activity-panels";
 import { knownStudentCount } from "@/features/lms/components/lms-teacher-shell-utils";
 import { LmsHomeMobile } from "@/features/lms/components/lms-home-mobile";
+import { summarizeRuns } from "@/features/lms/components/reports-panel-data";
 import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { weekdayDateVi } from "@/features/timekeeping/components/punch/punch-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -31,6 +32,7 @@ export function LmsHomeDashboard({
   selectedClass,
   selectedSchoolName,
   teacherName,
+  supportCount,
   unreadNotificationCount,
   onAssign,
   onClassChange,
@@ -50,6 +52,8 @@ export function LmsHomeDashboard({
   selectedClass?: ClassroomSnapshot;
   selectedSchoolName: string;
   teacherName: string;
+  /** Students of the selected class averaging under 50%; null until the class is loaded. */
+  supportCount: number | null;
   unreadNotificationCount: number;
   onAssign: () => void;
   onClassChange?: (classId: string) => void;
@@ -63,13 +67,8 @@ export function LmsHomeDashboard({
 }) {
   const [classMenuAnchor, setClassMenuAnchor] = useState<HTMLElement | null>(null);
   const activeRuns = runs.slice(0, 3);
-  const completionAverage = activeRuns.length
-    ? Math.round(activeRuns.reduce((sum, run) => sum + run.completionRate, 0) / activeRuns.length)
-    : null;
-  // riskStudents is a 0 placeholder until the class metrics exist; count the runs then, as the progress page does (BUG-115).
-  const supportCount = selectedClass && selectedClass.metricsAvailable !== false
-    ? selectedClass.riskStudents
-    : runs.reduce((sum, run) => sum + run.needsReviewCount, 0);
+  // Every open run, not just the three listed below; same helper as the report, so both pages show one number.
+  const completionAverage = summarizeRuns(runs).average;
   const today = weekdayDateVi(new Date());
   const noelNow = useNoelPhase();
   const metricItems: ErgMetricItem[] = [
@@ -84,7 +83,7 @@ export function LmsHomeDashboard({
       <LmsHomeMobile
         canPunch={canPunch}
         runsOpen={runs.length}
-        supportCount={supportCount}
+        supportCount={supportCount ?? 0}
         teacherName={teacherName}
         onAssign={onAssign}
         onNavigate={onNavigate}

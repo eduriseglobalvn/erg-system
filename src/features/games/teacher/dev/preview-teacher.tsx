@@ -65,7 +65,7 @@ function Light({ screen }: { screen: string }) {
   const [settings, setSettings] = useState<RoomSettings>({ ...DEFAULT_SETTINGS, classId: "c1", durationMinutes: 8 });
   const [game, setGame] = useState<GameType>("CLIMB");
   const [step, setStep] = useState(screen === "settings" ? 1 : 0);
-  if (screen === "arena") return <div style={{ padding: 24, maxWidth: 1100 }}><GamesView rooms={rooms} loading={false} onNew={() => undefined} onEnter={() => undefined} onReplay={() => undefined} /></div>;
+  if (screen === "arena") return <div style={{ padding: 24, maxWidth: 1100 }}><GamesView rooms={rooms} loading={false} onNew={() => undefined} onPractice={() => undefined} onEnter={() => undefined} onReplay={() => undefined} /></div>;
   const classes = [{ id: "c1", label: "7A2" }, { id: "c2", label: "7A1" }];
   return step === 0
     ? <PickerStep game={game} onGame={setGame} quizTitle={sources.title} source={sources} loading={false} onBack={() => undefined} onNext={() => setStep(1)} />

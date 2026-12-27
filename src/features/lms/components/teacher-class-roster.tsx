@@ -10,19 +10,10 @@ import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta } from "@/features/lms/a
 import { hasApiBase } from "@/lib/api-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 
-/**
- * Real roster of the selected class. Shares the query key of the "Lớp học" page, so both
- * screens read one cache entry. A load failure is surfaced, never rendered as an empty class.
- */
-export function TeacherClassRoster({
-  children,
-  selectedClass,
-}: {
-  children: (students: ClassroomStudent[]) => ReactNode;
-  selectedClass?: ClassroomSnapshot;
-}) {
+/** The selected class with its students. Shares the query key of the "Lớp học" page, so every screen reads one cache entry. */
+export function useTeacherClassWorkspace(selectedClass?: ClassroomSnapshot) {
   const classId = selectedClass?.id ?? "";
-  const query = useQuery({
+  return useQuery({
     queryKey: lmsAssignmentReadQueryKeys.classWorkspace({
       classId,
       schoolId: selectedClass?.schoolId ?? "",
@@ -45,6 +36,17 @@ export function TeacherClassRoster({
     meta: lmsReadPersistMeta(),
     refetchOnWindowFocus: false,
   });
+}
+
+/** Real roster of the selected class. A load failure is surfaced, never rendered as an empty class. */
+export function TeacherClassRoster({
+  children,
+  selectedClass,
+}: {
+  children: (students: ClassroomStudent[]) => ReactNode;
+  selectedClass?: ClassroomSnapshot;
+}) {
+  const query = useTeacherClassWorkspace(selectedClass);
 
   if (query.isError) {
     return (

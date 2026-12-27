@@ -21,13 +21,13 @@ const WEB_COLUMNS = "minmax(0,1fr) 124px 92px 132px";
 // The overview column is narrower: the XP moves into the text line.
 const COMPACT_COLUMNS = "minmax(0,1fr) 124px 132px";
 const CHIP_TONE: Record<"warn" | "muted" | "error", PillTone> = { error: "error", muted: "muted", warn: "warn" };
-const actionLabel = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? "Làm tiếp" : a.status === "submitted" ? "Làm lại" : a.kind === "TEST" ? "Bắt đầu làm bài" : "Bắt đầu");
+const actionLabel = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? "Làm tiếp" : a.status === "submitted" || a.retakeGranted ? "Làm lại" : a.kind === "TEST" ? "Bắt đầu làm bài" : "Bắt đầu");
 const started = (a: StudentDashboardAssignment) => a.status === "in_progress" && (a.answeredCount ?? 0) > 0 && Boolean(a.totalQuestions);
 
 function metaLine(a: StudentDashboardAssignment, mobile: boolean): string {
   const test = a.kind === "TEST";
   const minutes = a.estimatedMinutes ? (test ? `${a.estimatedMinutes} phút` : `khoảng ${a.estimatedMinutes} phút`) : "";
-  return [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : "", mobile ? "" : minutes, test ? "Chỉ được làm 1 lần" : ""].filter(Boolean).join(" · ");
+  return [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : "", mobile ? "" : minutes, test ? (a.retakeGranted ? "Giáo viên cho làm lại" : "Chỉ được làm 1 lần") : ""].filter(Boolean).join(" · ");
 }
 
 /** Second line of a web row: what it is, where the student stands, when it is due. */
@@ -60,7 +60,7 @@ export function FocusCard({ a, now, mobile, onOpen }: { a: StudentDashboardAssig
   const progress = `${a.answeredCount}/${total} câu`;
   const sub = (doing
     ? [mobile ? progress : `Đã làm ${progress}`, left ? `còn khoảng ${left} phút` : "", clock ? `hạn ${clock}` : "", mobile ? "" : a.teacherName]
-    : [total ? `${total} câu` : "", a.estimatedMinutes ? `khoảng ${a.estimatedMinutes} phút` : "", clock ? `hạn ${clock}` : "", a.kind === "TEST" ? "chỉ làm 1 lần" : ""]
+    : [total ? `${total} câu` : "", a.estimatedMinutes ? `khoảng ${a.estimatedMinutes} phút` : "", clock ? `hạn ${clock}` : "", a.kind === "TEST" ? (a.retakeGranted ? "giáo viên cho làm lại" : "chỉ làm 1 lần") : ""]
   ).filter(Boolean).join(" · ");
   const eyebrow = doing ? "Đang làm dở" : a.kind === "TEST" ? "Bài kiểm tra" : "Làm tiếp theo";
   const xp = a.xpReward ? (mobile || !a.dueAt ? `+${a.xpReward} XP` : `+${a.xpReward} XP nếu nộp trước ${formatTimeVi(a.dueAt)}`) : "";

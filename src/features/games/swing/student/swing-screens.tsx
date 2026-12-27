@@ -28,7 +28,7 @@ const LOOK: GameLook = {
   overlayZ: 100002,
 };
 
-export const SwingLobby = ({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} />;
+export const SwingLobby = ({ state, room, onLeave, onStart }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void; onStart?: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} onStart={onStart} />;
 export const SwingCountdown = ({ state }: { state: RoomViewState }) => <GameCountdown look={LOOK} state={state} />;
 /** Over the dusk backdrop when `backdrop` is set, otherwise over the cliff. */
 export const SwingNotice = ({ backdrop = false, title, text, action, secondaryAction }: { backdrop?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={LOOK} backdrop={backdrop} title={title} text={text} action={action} secondaryAction={secondaryAction} />;

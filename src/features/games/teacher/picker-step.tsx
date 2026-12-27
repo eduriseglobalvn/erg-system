@@ -25,7 +25,7 @@ type PickerStepProps = {
 };
 
 function Tile({ game, chosen, onSelect }: { game: GameType; chosen: boolean; onSelect: () => void }) {
-  const { name, logo, stage } = GAMES[game];
+  const { name, logo, stage, scene } = GAMES[game];
   return (
     <ButtonBase
       role="radio"
@@ -33,11 +33,11 @@ function Tile({ game, chosen, onSelect }: { game: GameType; chosen: boolean; onS
       aria-label={name}
       onClick={onSelect}
       sx={{
-        position: "relative", aspectRatio: "16 / 10", borderRadius: 2, overflow: "hidden", background: stage, p: 2,
+        position: "relative", aspectRatio: "16 / 10", borderRadius: 2, overflow: "hidden", background: scene ? "none" : stage, p: scene ? 0 : 2,
         outline: chosen ? `3px solid ${c.white}` : "none", outlineOffset: 3, transition: "transform 160ms", "&:hover": { transform: "scale(1.02)" }, "&.Mui-focusVisible": { outline: `3px solid ${c.cyan}` },
       }}
     >
-      <Box component="img" src={logo} alt="" sx={{ maxWidth: "88%", maxHeight: "84%", objectFit: "contain", filter: "drop-shadow(0 6px 10px rgba(0,0,0,.35))" }} />
+      <Box component="img" src={logo} alt="" sx={scene ? { width: "100%", height: "100%", objectFit: "cover" } : { maxWidth: "88%", maxHeight: "84%", objectFit: "contain", filter: "drop-shadow(0 6px 10px rgba(0,0,0,.35))" }} />
       {chosen && <Typography variant="caption" component="span" sx={{ position: "absolute", left: 12, bottom: 12, px: 1.25, py: 0.25, borderRadius: 999, bgcolor: "common.white", color: "text.primary", fontWeight: "fontWeightBold" }}>Đang chọn</Typography>}
     </ButtonBase>
   );

@@ -45,6 +45,8 @@ export type ErgMobileDockItem<TId extends string> = {
   path: string;
   /** Shown as a red dot; the number is only announced in the aria-label. */
   badgeCount?: number;
+  /** What the badge counts, for the aria-label; "chưa đọc" when left out. */
+  badgeNoun?: string;
   /** Opens the shell's menu sheet (onOpenSheet) instead of navigating. */
   opensSheet?: boolean;
   /** Renders a 32px initials avatar instead of the icon (account tab). */
@@ -140,7 +142,7 @@ export function ErgMobileDock<TId extends string>({
             active={activeId === item.id}
             item={item}
             key={item.id}
-            seasonIcon={season?.mobileIcon(item.label, true)}
+            seasonIcon={season?.mobileIcon(item.label)}
             onClick={() => (item.opensSheet ? onOpenSheet?.() : onNavigate(item.path))}
           />
         ))}
@@ -151,7 +153,7 @@ export function ErgMobileDock<TId extends string>({
 
 function DockButton<TId extends string>({
   active,
-  item: { activeIcon, avatarInitials, avatarTier, badgeCount, icon, label, opensSheet },
+  item: { activeIcon, avatarInitials, avatarTier, badgeCount, badgeNoun = "chưa đọc", icon, label, opensSheet },
   seasonIcon,
   onClick,
 }: {
@@ -166,7 +168,7 @@ function DockButton<TId extends string>({
     <ButtonBase
       aria-current={active ? "page" : undefined}
       aria-haspopup={opensSheet ? "dialog" : undefined}
-      aria-label={badge ? `${label}, ${badge} chưa đọc` : label}
+      aria-label={badge ? `${label}, ${badge} ${badgeNoun}` : label}
       data-selected={active ? "true" : undefined}
       onClick={onClick}
       sx={{

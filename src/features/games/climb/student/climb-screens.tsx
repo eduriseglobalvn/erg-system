@@ -23,7 +23,7 @@ const HERO = <Knight size={112} pose="jump" />;
 
 const look = (map?: MapId): GameLook => ({ name: "Leo núi", logo: logoUrl, backdrop: map ? `url(${artUrl(map, "backdrop")}) 50% 70% / cover` : "none", rules: RULES, hero: HERO });
 
-export const ClimbLobby = ({ state, room, map, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; map: MapId; onLeave: () => void }) => <GameLobby look={{ ...look(map), hero: <ClimbHero /> }} state={state} room={room} onLeave={onLeave} />;
+export const ClimbLobby = ({ state, room, map, onLeave, onStart }: { state: RoomViewState; room: RoomSummary | undefined; map: MapId; onLeave: () => void; onStart?: () => void }) => <GameLobby look={{ ...look(map), hero: <ClimbHero /> }} state={state} room={room} onLeave={onLeave} onStart={onStart} />;
 export const ClimbCountdown = ({ state, map }: { state: RoomViewState; map: MapId }) => <GameCountdown look={look(map)} state={state} />;
 /** Over the map's backdrop when `map` is given, otherwise over the running game. */
 export const ClimbNotice = ({ map, title, text, action, secondaryAction }: { map?: MapId; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={look(map)} backdrop={Boolean(map)} title={title} text={text} action={action} secondaryAction={secondaryAction} />;

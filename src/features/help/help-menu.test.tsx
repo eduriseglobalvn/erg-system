@@ -8,7 +8,6 @@ import { filterChapters } from "@/features/help/help-search";
 import { HELP_PATHS } from "@/features/help/help-types";
 import { ADMIN_MENU_GROUPS } from "@/features/lcms/admin-content/admin-content-menu";
 import { flattenMenuItems } from "@/features/lcms/admin-menu";
-import { LMS_MENU_GROUPS, lmsMobileMoreItems } from "@/features/lms/components/lms-teacher-shell-config";
 import { canNavigateToLmsPath } from "@/features/lms/navigation/lms-navigation";
 import { routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
@@ -31,10 +30,8 @@ describe("help guide entry points", () => {
     }
   });
 
-  it("admin, teacher and CRM menus link to their guide", () => {
+  it("admin and CRM menus link to their guide; teachers may open theirs from the account menu", () => {
     expect(menuPaths(ADMIN_MENU_GROUPS)).toContain(HELP_PATHS.ADMIN);
-    expect(menuPaths(LMS_MENU_GROUPS)).toContain(HELP_PATHS.TEACHER);
-    expect(lmsMobileMoreItems.map((item) => item.path)).toContain(HELP_PATHS.TEACHER);
     expect(canNavigateToLmsPath(HELP_PATHS.TEACHER)).toBe(true);
     expect(menuPaths(CRM_HELP_MENU_GROUP)).toContain(HELP_PATHS.CRM);
   });
@@ -43,7 +40,7 @@ describe("help guide entry points", () => {
     const text = JSON.stringify(adminGuide);
     const labels = flattenMenuItems(ADMIN_MENU_GROUPS).map((item) => item.label).filter((label) => label !== "Hướng dẫn");
     expect(labels.filter((label) => !text.includes(`«${label}»`))).toEqual([]);
-    for (const gone of ["«Chuẩn đầu ra»", "«Kiểm tra & câu hỏi»", "«Nhật ký hoạt động»", "«Người học»", "«Tích hợp»", "«Ngân hàng bài tập»", "«Ngân hàng câu hỏi»"]) expect(text).not.toContain(gone);
+    for (const gone of ["«Chuẩn đầu ra»", "«Kiểm tra & câu hỏi»", "«Nhật ký hoạt động»", "«Tích hợp»", "«Ngân hàng bài tập»", "«Ngân hàng câu hỏi»", "«Quản lý trường học»", "«Nhân sự»", "«Quyền & nhật ký»"]) expect(text).not.toContain(gone);
   });
 
   it("the student sidebar shows «Hướng dẫn» and opens the guide", () => {

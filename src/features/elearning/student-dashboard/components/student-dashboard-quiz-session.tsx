@@ -57,7 +57,7 @@ export function StudentQuizSession({
   runtimePortal,
 }: {
   /** No id: self-practice ("Tự ôn"), started without an assignment. */
-  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "kind" | "quizId" | "subjectLabel" | "teacherName" | "title"> & { id?: string };
+  assignment: Pick<StudentDashboardAssignment, "dueAt" | "dueLabel" | "estimatedMinutes" | "kind" | "quizId" | "retakeGranted" | "subjectLabel" | "teacherName" | "title"> & { id?: string; status?: StudentDashboardAssignment["status"] };
   copy: DashboardCopy;
   onBack: () => void;
   practicePart?: PlayerShellProps["practicePart"];
@@ -153,6 +153,7 @@ export function StudentQuizSession({
           quizId={assignment.quizId}
           title={assignment.title}
           portableOffline={preview} season={season}
+          resumeAttempt={assignment.status === "in_progress" || assignment.retakeGranted}
           practicePart={practicePart}
           runtimePortal={runtimePortal}
           welcomeMeta={{ preview, dueAt: assignment.dueAt, subjectLabel: assignment.subjectLabel, timeLimitMinutes: assignment.estimatedMinutes }}

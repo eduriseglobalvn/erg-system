@@ -11,23 +11,15 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { color, radius, statusTint } = ergEnterpriseTokens;
 
-export type ErgSheetTileTone = "primary" | "success" | "neutral";
+export type ErgSheetTileItem = { badge?: number | string; icon: ReactNode; label: string; path: string; tag?: string };
 
-const TILE_TONE: Record<ErgSheetTileTone, { bg: string; fg: string }> = {
-  primary: { bg: color.primarySofter, fg: color.primary },
-  success: { bg: statusTint.success.bg, fg: statusTint.success.dot },
-  neutral: { bg: statusTint.neutral.bg, fg: statusTint.neutral.color },
-};
-
-export type ErgSheetTileItem = { badge?: number | string; icon: ReactNode; label: string; path: string; tag?: string; tone?: ErgSheetTileTone };
-
-/** Overline group label + 4-column tile grid (design N2/N5 "Tài khoản và chức năng"). */
+/** Group name above one card that holds its tiles, four to a row; the tiles themselves have no frame. */
 export function ErgSheetTileGroup({ items, label, onNavigate }: { items: ErgSheetTileItem[]; label: string; onNavigate: (path: string) => void }) {
   if (!items.length) return null;
   return (
-    <Box component="section" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-      <ErgSheetOverline>{label}</ErgSheetOverline>
-      <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+    <Box component="section" sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
+      <Typography color="text.secondary" component="h3" sx={{ px: 0.5 }} variant="subtitle2">{label}</Typography>
+      <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", p: 0.5 }}>
         {items.map((item) => <ErgSheetTile item={item} key={item.path} onClick={() => onNavigate(item.path)} />)}
       </Box>
     </Box>
@@ -39,18 +31,17 @@ export function ErgSheetOverline({ children }: { children: ReactNode }) {
 }
 
 function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () => void }) {
-  const tone = TILE_TONE[item.tone ?? "primary"];
   const season = useStaffSeasonIcons();
   return (
     <ButtonBase
       aria-label={item.badge ? `${item.label}, ${item.badge} mới` : item.label}
       onClick={onClick}
-      sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "flex", flexDirection: "column", gap: 0.75, justifyContent: "flex-start", minHeight: 84, position: "relative", pb: 1.25, pt: 1.5, px: 0.5, textAlign: "center" }}
+      sx={{ alignItems: "center", borderRadius: `${radius.control}px`, display: "flex", flexDirection: "column", gap: 0.75, justifyContent: "flex-start", minHeight: 76, position: "relative", pb: 1, pt: 1.25, px: 0.5, textAlign: "center" }}
     >
       {item.badge ? (
         <Box aria-hidden sx={{ bgcolor: "error.main", borderRadius: `${radius.chip}px`, color: "error.contrastText", minWidth: 20, position: "absolute", px: 0.75, right: 6, top: 6, typography: "caption", fontWeight: "fontWeightBold", lineHeight: "20px", ...season?.tileSx.badge }}>{item.badge}</Box>
       ) : null}
-      <Box sx={{ alignItems: "center", bgcolor: tone.bg, borderRadius: `${radius.control}px`, color: tone.fg, display: "flex", height: 40, justifyContent: "center", width: 40, ...season?.tileSx.icon }}>{season?.mobileIcon(item.label) ?? item.icon}</Box>
+      <Box sx={{ alignItems: "center", color: "primary.main", display: "flex", height: 28, justifyContent: "center", width: 28, ...season?.tileSx.icon, bgcolor: "transparent" }}>{season?.mobileIcon(item.label) ?? item.icon}</Box>
       <Typography component="span" sx={{ lineHeight: 1.25 }} variant="caption">{item.label}</Typography>
       {item.tag ? <Typography color="text.secondary" component="span" sx={{ bgcolor: statusTint.neutral.bg, borderRadius: `${radius.xs}px`, px: 0.625, typography: "caption" }}>{item.tag}</Typography> : null}
     </ButtonBase>

@@ -325,6 +325,8 @@ export type Attempt = {
   answers: Record<string, AnswerRecord>;
   /** ISO instant the locked score and answers open; null/absent when shown at once. */
   resultsAvailableAt?: string | null;
+  /** The per-question records are placeholders (an old hand-in kept only its score): never show them as right or wrong. */
+  resultsUnknown?: boolean;
 };
 
 /** Optional roster inside a signed portable package; validates the student identity step. */

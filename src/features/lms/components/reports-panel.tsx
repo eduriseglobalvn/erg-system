@@ -53,6 +53,8 @@ const periodOptions = [
 ];
 const cardSx = { border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, boxShadow: "none", p: 2.5 } as const;
 
+const SUPPORT_LIST_LIMIT = 8;
+
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(-2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
@@ -94,7 +96,7 @@ export function ReportsPanel({ selectedClass, selectedSchoolName, classes = [], 
           value={summary.average == null ? null : `${summary.average}%`}
         />
         <ErgStatTile icon={<EmojiEventsRoundedIcon />} label="Bài lớp làm tốt" value={summary.good} hint="Từ 80% học sinh hoàn thành" tone="success" />
-        <ErgStatTile icon={<SupportAgentRoundedIcon />} label="Học sinh cần hỗ trợ" value={supportList.length} tone={supportList.length ? "danger" : "success"} />
+        <ErgStatTile icon={<SupportAgentRoundedIcon />} label="Học sinh cần hỗ trợ" value={supportList.length} hint="Điểm trung bình dưới 50%" tone={supportList.length ? "danger" : "success"} />
       </Box>
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 2fr) minmax(0, 1fr)" } }}>
         <Paper component="article" sx={cardSx}>
@@ -140,29 +142,24 @@ export function ReportsPanel({ selectedClass, selectedSchoolName, classes = [], 
           <Typography component="h2" variant="subtitle1">Học sinh cần hỗ trợ</Typography>
           {supportList.length === 0 ? (
             <Typography color="text.secondary" sx={{ mt: 1.5 }} variant="body2">
-              Chưa có học sinh nào cần hỗ trợ trong dữ liệu hiện có.
+              Chưa có học sinh nào có điểm trung bình dưới 50%.
             </Typography>
           ) : (
             <Box component="ul" sx={{ display: "grid", gap: 1.25, listStyle: "none", m: 0, mt: 1.5, p: 0 }}>
-              {supportList.map((student) => {
-                const known = student.hasProgressData !== false;
-                return (
-                  <Box component="li" key={student.id} sx={{ alignItems: "center", display: "grid", gap: 1.25, gridTemplateColumns: "32px minmax(0, 1fr) auto" }}>
-                    <Avatar sx={{ bgcolor: t.color.dangerSoft, color: t.color.danger, height: 32, typography: "caption", width: 32 }}>{initials(student.name)}</Avatar>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography noWrap variant="body2">{student.name}</Typography>
-                      {known ? (
-                        <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, height: 4, mt: 0.5, overflow: "hidden" }}>
-                          <Box sx={{ bgcolor: t.color.danger, height: "100%", width: `${Math.max(2, student.progressRate)}%` }} />
-                        </Box>
-                      ) : null}
+              {supportList.slice(0, SUPPORT_LIST_LIMIT).map((student) => (
+                <Box component="li" key={student.id} sx={{ alignItems: "center", display: "grid", gap: 1.25, gridTemplateColumns: "32px minmax(0, 1fr) auto" }}>
+                  <Avatar sx={{ bgcolor: t.color.dangerSoft, color: t.color.danger, height: 32, typography: "caption", width: 32 }}>{initials(student.name)}</Avatar>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography noWrap variant="body2">{student.name}</Typography>
+                    <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, height: 4, mt: 0.5, overflow: "hidden" }}>
+                      <Box sx={{ bgcolor: t.color.danger, height: "100%", width: `${Math.max(2, student.averageScore)}%` }} />
                     </Box>
-                    <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }} variant="body2">
-                      {known ? `${student.progressRate}%` : "—"}
-                    </Typography>
                   </Box>
-                );
-              })}
+                  <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }} variant="body2">
+                    {`${student.averageScore}%`}
+                  </Typography>
+                </Box>
+              ))}
             </Box>
           )}
         </Paper>

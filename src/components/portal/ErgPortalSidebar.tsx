@@ -22,6 +22,7 @@ import {
 } from "./portal-sidebar-styles";
 import { PortalSidebarWorkspaceHeader } from "./portal-sidebar-workspace-header";
 import { SidebarNavigationLayer } from "./portal-sidebar-nav-layer";
+import { currentMenuPath } from "./portal-sidebar-utils";
 import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 
 interface SidebarProps {
@@ -50,7 +51,8 @@ export default function ErgPortalSidebar({
   onSignOut,
   open = true,
 }: SidebarProps) {
-  const currentPath = useLocation().pathname;
+  const location = useLocation();
+  const currentPath = location.pathname;
   const season = useStaffSeasonIcons(currentPath);
   const groups = useMemo(() => (season ? season.withIcons(menuGroups) : menuGroups), [season, menuGroups]);
 
@@ -135,7 +137,7 @@ export default function ErgPortalSidebar({
         <PortalSidebarWorkspaceHeader collapsed={collapsed} onNavigate={onNavigate} portalInfo={portalInfo} />
         <SidebarNavigationLayer
           collapsed={collapsed}
-          currentPath={currentPath}
+          currentPath={currentMenuPath(menuGroups, currentPath, location.searchStr)}
           menuGroups={groups}
           notificationCount={notificationCount}
           onNavigate={onNavigate}

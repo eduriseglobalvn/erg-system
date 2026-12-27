@@ -32,6 +32,8 @@ describe("xpFormula", () => {
     expect(xpFormula(row([["ACCURACY", 250], ["ON_TIME", 20]], { ...v3, correctCount: 10 }))).toBe("Đúng 10/10: 250 (phần chênh lệch so với lần tốt nhất, đạt 100% được cộng full một lần) + đúng hạn 20 = 270 XP");
   });
   it("says why a hand-in earned nothing", () => {
+    expect(xpFormula(row([["ACCURACY", 0], ["LOW_ACCURACY", 0]], { correctCount: 4 }))).toBe("Đúng 4/10: sai quá nửa số câu nên được 0 XP");
+    expect(xpFormula(row([["ACCURACY", 0], ["LATE", -40], ["LOW_ACCURACY", 0]], { correctCount: 4 }))).toBe("Đúng 4/10: sai quá nửa số câu nên được 0 XP → nộp trễ −40 = −40 XP");
     expect(xpFormula(row([["NOT_BETTER", 0]], { kind: "REDO", run: 3 }))).toBe("Đúng 8/10: không cao hơn lần tốt nhất nên không cộng XP");
   });
   it("reads rows written before the answers were kept, and skips rows that are not a hand-in", () => {

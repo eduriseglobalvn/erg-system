@@ -40,10 +40,12 @@ export function summarizeRuns(runs: AssignmentRun[]) {
   };
 }
 
-/** Students flagged "support" with real progress data, weakest first. */
-export function studentsNeedingSupport(students: ClassroomStudent[], limit = 8): ClassroomStudent[] {
+/**
+ * Students whose hand-ins average under 50%, weakest first. Someone who has handed nothing in has no score to judge,
+ * so they are not here; the assignment progress page lists them.
+ */
+export function studentsNeedingSupport(students: ClassroomStudent[]): ClassroomStudent[] {
   return students
-    .filter((student) => student.status === "support")
-    .sort((left, right) => left.progressRate - right.progressRate)
-    .slice(0, limit);
+    .filter((student) => student.completedAssignments > 0 && completionBand(student.averageScore) === "low")
+    .sort((left, right) => left.averageScore - right.averageScore);
 }
