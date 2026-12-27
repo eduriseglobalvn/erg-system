@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pathMatches } from "./portal-sidebar-utils";
+import { currentMenuPath, pathMatches } from "./portal-sidebar-utils";
 
 describe("pathMatches", () => {
   it("matches home path only when on home path", () => {
@@ -39,4 +39,11 @@ describe("pathMatches", () => {
     expect(pathMatches("/admin/content", "/admin/content/quiz-bank", true)).toBe(true);
     expect(pathMatches("/admin/content", "/admin/other", true)).toBe(false);
   });
+});
+
+it("lights the entry of a tab instead of its page", () => {
+  const groups = [{ items: [{ label: "Học tập", children: [{ label: "Thi đua", path: "/admin/leaderboard" }, { label: "PET", path: "/admin/leaderboard?view=pet" }] }] }];
+  expect(currentMenuPath(groups, "/admin/leaderboard", "?view=pet")).toBe("/admin/leaderboard?view=pet");
+  expect(currentMenuPath(groups, "/admin/leaderboard", "?view=rank")).toBe("/admin/leaderboard");
+  expect(currentMenuPath(groups, "/admin/leaderboard", undefined)).toBe("/admin/leaderboard");
 });

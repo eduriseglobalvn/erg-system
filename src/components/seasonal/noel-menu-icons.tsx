@@ -29,6 +29,7 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Bảng điểm": "ribbon",
   "Báo cáo lớp": "chart",
   "Thi đua": "cup",
+  "Sự kiện": "star",
   "PET của lớp": "tree",
   "PET học sinh": "tree",
   "Chấm công": "clock",

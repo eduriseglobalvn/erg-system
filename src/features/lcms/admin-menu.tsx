@@ -3,6 +3,7 @@ import ApartmentRoundedIcon from "@mui/icons-material/ApartmentRounded";
 import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
+import CelebrationRoundedIcon from "@mui/icons-material/CelebrationRounded";
 import CoPresentRoundedIcon from "@mui/icons-material/CoPresentRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
@@ -116,7 +117,14 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
             label: "Thi đua",
             icon: <LeaderboardRoundedIcon />,
             path: "/leaderboard",
-            description: "Xem bảng xếp hạng từng lớp, bật hoặc tắt xếp hạng với học sinh; mùa và sự kiện là một tab trong trang.",
+            description: "Xem bảng xếp hạng từng lớp, bật hoặc tắt xếp hạng với học sinh.",
+          },
+          {
+            id: "admin-game-events",
+            label: "Sự kiện",
+            icon: <CelebrationRoundedIcon />,
+            path: "/leaderboard?view=settings",
+            description: "Mở sự kiện nhân XP, tăng tỷ lệ trứng, ấp nhanh; đặt lại mùa; là tab Mùa & sự kiện của Thi đua.",
           },
           {
             id: "admin-pets",
