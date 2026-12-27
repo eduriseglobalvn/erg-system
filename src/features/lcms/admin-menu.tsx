@@ -75,6 +75,11 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         path: "/notifications",
         description: "Hộp thư thông báo; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
       }),
+    ],
+  },
+  {
+    label: "Quản lý",
+    items: [
       item({
         id: "school-management",
         label: "Trường & lớp",

@@ -13,7 +13,7 @@ import { ADMIN_MENU_GROUPS } from "./admin-content-menu";
 
 describe("Admin information architecture", () => {
   it("lists the authoring screens first under Học tập", () => {
-    const learning = ADMIN_MENU_GROUPS[0]?.items.find((item) => item.id === "admin-learning");
+    const learning = ADMIN_MENU_GROUPS[1]?.items.find((item) => item.id === "admin-learning");
     const paths = flattenMenuItems(ADMIN_MENU_GROUPS).flatMap((item) => (item.path ? [item.path] : []));
 
     expect(learning?.children?.[0]).toMatchObject({ label: COURSE_STRUCTURE_WORKSPACE_LABEL });
@@ -31,10 +31,10 @@ describe("Admin information architecture", () => {
     expect(pathMatches("/admin/content/quiz-bank", "/admin/content/quiz-editor", true)).toBe(true);
   });
 
-  it("lists no screen that is empty or written for developers, and fits in seven rows with no section headings", () => {
+  it("lists no screen that is empty or written for developers, and fits in seven rows under one section heading", () => {
     const paths = flattenMenuItems(ADMIN_MENU_GROUPS).flatMap((item) => (item.path ? [item.path] : []));
     expect(paths.filter((path) => path.startsWith("/admin/integrations") || path === "/admin/schools/assessments" || path === "/admin/schools/audit-log")).toEqual([]);
-    expect(ADMIN_MENU_GROUPS.map((group) => group.label)).toEqual([""]);
-    expect(ADMIN_MENU_GROUPS[0]?.items.map((item) => item.label)).toEqual(["Trang chủ", "Lịch giảng dạy", "Hộp thư", "Trường & lớp", "Học tập", "Chấm công", "Hệ thống"]);
+    expect(ADMIN_MENU_GROUPS.map((group) => group.label)).toEqual(["", "Quản lý"]);
+    expect(ADMIN_MENU_GROUPS.flatMap((group) => group.items).map((item) => item.label)).toEqual(["Trang chủ", "Lịch giảng dạy", "Hộp thư", "Trường & lớp", "Học tập", "Chấm công", "Hệ thống"]);
   });
 });

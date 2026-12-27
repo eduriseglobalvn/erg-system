@@ -12,10 +12,10 @@ vi.mock("@/themes/use-new-year-phase", () => ({ useNewYearPhase: () => season.ph
 vi.mock("@/platform/auth/api/auth-storage", () => ({ getAuthScope: () => ({ accountId: "gv1" }) }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/notification-campaigns/model/can-send-campaigns", () => ({ canSendCampaigns: () => season.maySend }));
-vi.mock("@/components/seasonal/new-year/thuyen/staff-banner", () => ({
+vi.mock("@/components/seasonal/new-year/mai/staff-banner", () => ({
   default: ({ greeting, onWish }: { greeting: string; onWish?: () => void }) => <section>{greeting}{onWish ? <button onClick={onWish} type="button">Gửi lời chúc</button> : null}</section>,
 }));
-vi.mock("@/components/seasonal/new-year/thuyen/greeting", async () => {
+vi.mock("@/components/seasonal/new-year/mai/greeting", async () => {
   const { GreetingPopup } = await import("@/components/seasonal/new-year/shared/greeting-popup");
   return {
     default: ({ onShown, role }: { onShown: () => void; role: string }) => (

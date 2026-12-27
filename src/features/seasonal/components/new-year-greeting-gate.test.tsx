@@ -32,7 +32,6 @@ const card = vi.hoisted(() => async (theme: string) => {
     ),
   };
 });
-vi.mock("@/components/seasonal/new-year/thuyen/greeting", () => card("thuyền"));
 vi.mock("@/components/seasonal/new-year/mai/greeting", () => card("mai"));
 
 const wait = async (ms: number) => {
@@ -46,7 +45,7 @@ async function open() {
   return view;
 }
 const ask = () => screen.queryByRole("dialog", { name: "Xem pháo hoa giao thừa nhé?" });
-const greeting = (theme = "thuyền") => screen.queryByRole("dialog", { name: `Thiệp ${theme}` });
+const greeting = (theme = "mai") => screen.queryByRole("dialog", { name: `Thiệp ${theme}` });
 const button = (name: string) => screen.getByRole("button", { name });
 async function answer(act_: () => unknown) {
   act(() => void act_());

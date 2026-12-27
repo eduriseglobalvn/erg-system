@@ -5,8 +5,8 @@ const reducedMotion = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/platform", async (original) => ({ ...(await original<object>()), prefersReducedMotion: () => reducedMotion.on }));
 
 // The theme draws; this file checks what it is given.
-vi.mock("@/components/seasonal/new-year/thuyen/login", () => ({ default: ({ greeting }: { greeting: string }) => <p data-testid="new-year-scene">{greeting}</p> }));
-vi.mock("@/components/seasonal/new-year/thuyen/leave", () => ({ default: () => <div data-testid="new-year-leave" /> }));
+vi.mock("@/components/seasonal/new-year/mai/login", () => ({ default: ({ greeting }: { greeting: string }) => <p data-testid="new-year-scene">{greeting}</p> }));
+vi.mock("@/components/seasonal/new-year/mai/leave", () => ({ default: () => <div data-testid="new-year-leave" /> }));
 
 // The season is read by module state, so each case loads the modules again on its own date.
 beforeEach(() => vi.resetModules());

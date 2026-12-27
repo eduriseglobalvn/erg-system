@@ -16,30 +16,24 @@ describe("newYearPhase", () => {
 });
 
 it.each([
-  [dec(26), null, "thuyen"],
-  [dec(27), "countdown", "thuyen"],
-  [dec(29), "countdown", "thuyen"],
-  [dec(30), "countdown", "thuyen"],
-  [dec(31), "countdown", "thuyen"],
-  [jan(1), "day", "thuyen"],
-  [jan(2), "day", "mai"],
-  [jan(3), "day", "san"],
-  [jan(4), null, "thuyen"],
-])("picks phase and theme for %s", (date, phase, theme) => {
-  expect([newYearPhase(date), newYearTheme(date)]).toEqual([phase, theme]);
+  [dec(26), null],
+  [dec(27), "countdown"],
+  [dec(31), "countdown"],
+  [jan(1), "day"],
+  [jan(3), "day"],
+  [jan(4), null],
+])("picks the phase for %s", (date, phase) => {
+  expect(newYearPhase(date)).toBe(phase);
 });
 
-it("changes theme at midnight", () => {
-  expect([new Date(2027, 0, 1, 23, 59), jan(2), new Date(2027, 0, 2, 23, 59), jan(3)].map((date) => newYearTheme(date))).toEqual(["thuyen", "mai", "mai", "san"]);
-});
-
-it("wears a previewed January day whatever the date", () => {
+it("wears the apricot blossom on every day, previewed or not", () => {
+  expect([dec(27), dec(31), jan(1), jan(2), jan(3)].map((date) => newYearTheme(date))).toEqual(["mai", "mai", "mai", "mai", "mai"]);
   const worn = [1, 2, 3, 31].map((date) => {
     setSeasonPreview({ event: "tet", phase: date > 3 ? "countdown" : "day", date, time: null, setTime: () => {} }, (url) => url);
     return activeNewYearTheme();
   });
   setSeasonPreview(null, (url) => url);
-  expect(worn).toEqual(["thuyen", "mai", "san", "thuyen"]);
+  expect(worn).toEqual(["mai", "mai", "mai", "mai"]);
 });
 
 it("welcomes the same year on both sides of midnight", () => {

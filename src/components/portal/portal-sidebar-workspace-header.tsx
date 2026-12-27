@@ -110,6 +110,7 @@ export function PortalSidebarWorkspaceHeader({
   collapsed,
   fluid = false,
   onNavigate,
+  plain = false,
   portalInfo,
 }: {
   /** When false the header is hidden from assistive tech and focus. */
@@ -118,6 +119,8 @@ export function PortalSidebarWorkspaceHeader({
   /** Plain bordered block (no sidebar padding), used by the student dashboard menu. */
   fluid?: boolean;
   onNavigate?: (path: string) => void;
+  /** No card around it: a season's theme paints the sidebar head itself. */
+  plain?: boolean;
   portalInfo?: PortalInfo;
 }) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -183,18 +186,20 @@ export function PortalSidebarWorkspaceHeader({
             transition: "background-color 200ms, border-color 200ms",
             width: "100%",
             "@media (hover: hover)": { "&:hover": canSwitch ? { bgcolor: NAV_HOVER_BG, borderColor: NAV_PRIMARY } : {} },
+            ...(plain ? { bgcolor: "transparent", border: "none", borderRadius: NAV_ITEM_RADIUS, p: "0 8px 0 0" } : {}),
           }}
         >
-          <WorkspaceTile size={NAV_TILE_SIZE - 4} workspace={current} />
+          <WorkspaceTile size={plain ? NAV_TILE_SIZE : NAV_TILE_SIZE - 4} workspace={current} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ color: "text.primary", fontSize: NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
+            <Typography noWrap sx={{ color: "text.primary", fontSize: plain ? NAV_FS.title : NAV_FS.label, fontWeight: NAV_FW.semi, lineHeight: 1.3 }}>
               {meta.label}
             </Typography>
             <Typography noWrap sx={{ color: "text.secondary", fontSize: NAV_FS.caption, lineHeight: 1.3 }}>
               {meta.subtitle}
             </Typography>
           </Box>
-          {canSwitch ? (
+          {canSwitch && (plain || fluid) ? <UnfoldMoreRoundedIcon sx={{ color: "text.secondary", flexShrink: 0, fontSize: NAV_ICON_SIZE }} /> : null}
+          {canSwitch && !plain && !fluid ? (
             <Box sx={{ alignItems: "center", bgcolor: SURFACE, border: `1px solid ${NAV_BORDER}`, borderRadius: "8px", color: "text.secondary", display: "flex", flexShrink: 0, height: 24, justifyContent: "center", width: 24 }}>
               <UnfoldMoreRoundedIcon sx={{ fontSize: NAV_ICON_SIZE - 4 }} />
             </Box>

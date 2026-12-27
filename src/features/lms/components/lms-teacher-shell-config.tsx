@@ -74,6 +74,11 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       { id: "class-log", label: "Sổ đầu bài", tone: "blue", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
       // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
       { id: "notifications-inbox", label: "Hộp thư", tone: "blue", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
+    ],
+  },
+  {
+    label: "Giảng dạy",
+    items: [
       {
         id: "learning-activities",
         label: "Bài tập",
@@ -135,7 +140,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       },
     ],
   },
-  { label: "", items: [{ id: "help", label: "Hướng dẫn", tone: "indigo", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") }] },
+  { label: "Trợ giúp", items: [{ id: "help", label: "Hướng dẫn", tone: "indigo", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") }] },
 ];
 
 const lmsMobileDockItems: Array<ErgMobileDockItem<LmsMobileSection>> = [
