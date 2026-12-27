@@ -27,6 +27,8 @@ export type LessonLogAbsentee = { excused: boolean; shortName: string; studentId
 export type LessonLogPeriod = {
   absentees: LessonLogAbsentee[];
   actualPeriod: number;
+  /** Only on the answer of a save: the periods whose attendance it wrote, this one and the later ones it was copied to. */
+  attendancePeriods?: number[];
   /** The timetable received the period only after its day; absent in a cached copy from before the field. */
   backfilled?: boolean;
   classId: string;
@@ -73,6 +75,11 @@ export function countMarks(students: readonly AttendanceStudent[], marks: MarkMa
   const counts: Record<AttendanceMark, number> = { absentExcused: 0, absentUnexcused: 0, late: 0, present: 0 };
   for (const student of students) counts[marks[student.id] ?? "present"] += 1;
   return counts;
+}
+
+/** Marks carried to the next period of a double lesson: a student who came late to the first is present by then. */
+export function carriedMarks(marks: MarkMap): MarkMap {
+  return Object.fromEntries(Object.entries(marks).map(([studentId, mark]) => [studentId, mark === "late" ? "present" : mark]));
 }
 
 export type RailGroup = {
