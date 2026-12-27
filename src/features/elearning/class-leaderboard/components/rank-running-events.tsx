@@ -6,7 +6,7 @@ import { useRankSettings } from "@/features/elearning/class-leaderboard/use-rank
 import { EventBanner, gameNotices, useMinuteClock } from "@/features/elearning/student-tier/components/student-game-banner";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 
-/** For teachers, read-only: the rank pause, XP events and next reset the admin set, exactly as their students see them in the banner. */
+/** For teachers and admins, read-only: the rank pause, XP events and next reset the admin set, exactly as students see them in the banner. */
 export function RankRunningEvents({ portal }: { portal: GraphQlPortal }) {
   const settings = useRankSettings(portal);
   const now = useMinuteClock();

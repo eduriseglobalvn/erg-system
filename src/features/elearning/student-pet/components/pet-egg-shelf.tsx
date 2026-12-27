@@ -100,7 +100,9 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const queryClient = useQueryClient();
   // Same cache entry as the event banner: a running EGG_LEGEND event changes the odds shown here.
   const rank = useQuery({ queryKey: studentRankKeys.mine(accountId), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
-  const legend = rank.data?.events.find((e) => e.kind === "EGG_LEGEND" && Date.parse(e.startsAt) <= rank.dataUpdatedAt && rank.dataUpdatedAt < Date.parse(e.endsAt));
+  const running = (kind: string) => rank.data?.events.find((e) => e.kind === kind && Date.parse(e.startsAt) <= rank.dataUpdatedAt && rank.dataUpdatedAt < Date.parse(e.endsAt));
+  const legend = running("EGG_LEGEND");
+  const speed = running("EGG_SPEED");
   const odds = eggOdds(legend?.multiplier);
   const petKey = studentPetKeys.mine(accountId);
   const [confirm, setConfirm] = useState<EggOffer | null>(null);
@@ -136,7 +138,8 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   return (
     <Stack spacing={2.5}>
       <Stack spacing={1}>
-        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp. Mỗi bài +1° ở lần nộp đầu, tối đa 3 bài mỗi ngày, làm lại không tính. Giữ chuỗi thêm 1° mỗi ngày."} />
+        <Heading title={`Ô trứng của bạn: ${held} / ${EGG_SLOTS}`} note={full ? `${FULL_TEXT}.` : "Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp. Mỗi bài đúng từ nửa số câu +1° ở lần nộp đầu, tối đa 3 bài mỗi ngày, làm lại không tính. Giữ chuỗi thêm 1° mỗi ngày."} />
+        {speed && Math.round(speed.multiplier) > 1 ? <Typography variant="body2">{`Đang có sự kiện "${speed.title}": mỗi bài +${Math.round(speed.multiplier)}° thay vì 1°.`}</Typography> : null}
         {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank}° (tối đa 100°). Mua trứng là được cộng ngay.</Typography> : null}
         <Box sx={cardGrid}>
           {pet.hatched ? null : <Place active art={<EggFigure egg={eggArt(pet)} size={72} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth}° / ${pet.hatchWarmth}°`}><Warmth warmth={pet.warmth} need={pet.hatchWarmth} /></Place>}

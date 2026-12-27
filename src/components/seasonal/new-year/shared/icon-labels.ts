@@ -21,7 +21,7 @@ const LABELS = {
   mail: "Hộp thư",
   send: "Gửi thông báo",
   report: "Báo cáo lớp|Giám sát đào tạo",
-  xp: "Chi tiết XP",
+  xp: "Chi tiết XP|Sự kiện",
   books: "Kho luyện tập|Cấu trúc môn học|Công tiết dạy",
   question: "Ngân hàng câu hỏi",
   plug: "Cấu hình chấm công",

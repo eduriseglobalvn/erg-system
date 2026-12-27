@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithQuery } from "@/test/fixtures/student-tier-fixtures";
-import { RankSeasonSettings } from "./rank-season-settings";
+import { eventEffect, RankSeasonSettings } from "./rank-season-settings";
 
 const api = vi.hoisted(() => ({ load: vi.fn(), saveEvent: vi.fn(), saveReset: vi.fn() }));
 vi.mock("@/features/elearning/class-leaderboard/api/class-leaderboard-api", async (original) => ({
@@ -46,5 +46,16 @@ describe("RankSeasonSettings (BUG-100)", () => {
     fireEvent.change(document.querySelector("input[name=species]") as HTMLInputElement, { target: { value: "cuuvi" } });
     fireEvent.click(save);
     await waitFor(() => expect(api.saveEvent).toHaveBeenCalledWith("lcms", expect.objectContaining({ kind: "EGG_SPECIES", species: "cuuvi" })));
+  });
+
+  it("shows the real rate of a factor and refuses one over 3", async () => {
+    expect(eventEffect("EGG_LEGEND", 3, "")).toBe("Trứng ngẫu nhiên: Huyền thoại 2% → 6%, Thường 60% → 56%. Hiếm 28% và Sử thi 10% giữ nguyên.");
+    expect(eventEffect("EGG_SPECIES", 3, "meo")).toBe("Trong trứng cùng độ hiếm: Mèo mướp 25% → 50%.");
+    expect(eventEffect("EGG_SPECIES", 2, "cuuvi")).toContain("16,7% → 28,6%");
+    expect(eventEffect("EGG_SPEED", 1.4, "")).toContain("chưa có tác dụng");
+    expect(eventEffect("EGG_SPEED", 1.5, "")).toContain("2° thay vì 1°");
+    renderWithQuery(<RankSeasonSettings portal="lcms" />);
+    fireEvent.change(await screen.findByLabelText("Hệ số XP"), { target: { value: "4" } });
+    expect(screen.getByText("Hệ số phải từ 1 đến 3.")).toBeTruthy();
   });
 });

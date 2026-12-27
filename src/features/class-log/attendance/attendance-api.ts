@@ -16,7 +16,7 @@ const CURRICULUM = `query ClassLogLessonCurriculum($classId: ID!, $subjectId: ID
 }`;
 
 const SAVE = `mutation ClassLogSaveAttendanceAndLog($input: SaveAttendanceAndLogInput!) {
-  saveAttendanceAndLog(input: $input) { ${PERIOD_FIELDS} }
+  saveAttendanceAndLog(input: $input) { ${PERIOD_FIELDS} attendancePeriods }
 }`;
 
 export async function loadTeacherDayPeriods(date: string, signal?: AbortSignal): Promise<LessonLogPeriod[]> {
