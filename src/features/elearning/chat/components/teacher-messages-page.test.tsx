@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createFakeRealtime } from "@/test/fake-realtime";
@@ -7,12 +7,12 @@ import { createFakeRealtime } from "@/test/fake-realtime";
 import { loadContacts, loadConversations, type ChatContact, type ChatConversation } from "../api/chat-api";
 import { TeacherMessagesPage } from "./teacher-messages-page";
 
-const holder = vi.hoisted(() => ({ fake: null as unknown }));
+const holder = vi.hoisted(() => ({ fake: null as unknown, mobile: false }));
 vi.mock("../chat-flags", () => ({ CHAT_ENTRY_LABEL: "Tin nhắn", CHAT_MESSAGING_ENABLED: true }));
-vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => holder.mobile }));
 vi.mock("@/lib/realtime/realtime-client", () => ({ realtimeClient: () => (holder.fake as { client: unknown }).client }));
 vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actual<object>()), getAuthScope: () => ({ accountId: "me" }) }));
-vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadContacts: vi.fn(), loadConversations: vi.fn() }));
+vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadContacts: vi.fn(), loadConversations: vi.fn(), loadMessages: vi.fn().mockResolvedValue([]) }));
 
 const conversation = (id: string, userId: string, title: string, kind = "DIRECT") => ({
   id, kind, title, unreadCount: 0, readOnly: false, supportStatus: null, assigneeUserId: null, lastMessage: null,
@@ -21,6 +21,7 @@ const conversation = (id: string, userId: string, title: string, kind = "DIRECT"
 
 beforeEach(() => {
   holder.fake = createFakeRealtime();
+  holder.mobile = false;
   window.history.replaceState(null, "", "/teacher/messages");
   vi.mocked(loadContacts).mockResolvedValue([
     { userId: "u1", displayName: "Bảo Ngọc", role: "STUDENT", academicClassId: "k1", classLabel: "9A2" },
@@ -42,4 +43,14 @@ it("teacherMessagesFiltersByClass", async () => {
   expect(list.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
   expect(list.queryByRole("button", { name: /Đức Huy/ })).toBeNull();
   expect(list.getByRole("button", { name: /Lỗi in điểm/ })).toBeInTheDocument();
+});
+
+it("opens a conversation full screen on a phone, and Back returns to the list", async () => {
+  holder.mobile = true;
+  render(<QueryClientProvider client={new QueryClient()}><TeacherMessagesPage /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: /Đức Huy.*Chưa có tin nhắn/ }));
+  const thread = within(await screen.findByRole("dialog", { name: "Đức Huy" }));
+  expect(thread.getByRole("textbox", { name: "Nội dung tin nhắn" })).toBeInTheDocument();
+  fireEvent.click(thread.getByRole("button", { name: "Quay lại danh sách" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

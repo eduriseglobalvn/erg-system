@@ -67,10 +67,11 @@ function TicketsTab() {
   const selected = found ?? (opened?.id === selectedId ? opened : null);
   const select = (ticket: ChatConversation | null) => { setSelectedId(ticket?.id ?? null); setOpened(ticket); };
 
-  const selectSx = { width: 200 };
+  const selectSx = { width: { sm: 200 } };
   return (
     <>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
+      {/* Phones show one pane at a time: the filters belong to the list. */}
+      <Box sx={{ display: { xs: selected ? "none" : "grid", sm: "flex" }, flexWrap: "wrap", gap: { xs: 1.5, sm: 1 }, gridTemplateColumns: "repeat(2, minmax(0, 1fr))", mb: 2 }}>
         <ErgSelect
           label="Trạng thái" onChange={(event) => setStatus(String(event.target.value))} size="small" sx={selectSx} value={status}
           options={[{ label: "Tất cả", value: ALL }, ...Object.entries(SUPPORT_TICKET_STATUS).map(([value, { label }]) => ({ label, value }))]}

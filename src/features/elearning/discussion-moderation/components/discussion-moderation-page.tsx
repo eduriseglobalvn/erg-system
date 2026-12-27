@@ -34,7 +34,7 @@ import {
   setDiscussionItemHidden,
 } from "@/features/elearning/discussion-moderation/api/discussion-moderation-api";
 import { DiscussionCreateDialog } from "@/features/elearning/discussion-moderation/components/discussion-create-dialog";
-import { ModerationPostCard, type ModerationAction } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
+import { ModerationPostCard, type ModerationAction, type ReplyDraft } from "@/features/elearning/discussion-moderation/components/discussion-moderation-items";
 import { DiscussionThreadCard } from "@/features/elearning/discussion-moderation/components/discussion-thread-card";
 import { TeacherQuestionThreads } from "@/features/elearning/discussion-moderation/components/teacher-question-threads";
 import { chatKeys, loadConversations } from "@/features/elearning/chat/api/chat-api";
@@ -67,6 +67,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
   const [pendingDelete, setPendingDelete] = useState<ModerationAction | null>(null);
   const [opened, setOpened] = useState<{ classId: string; postId: string } | null>(linked.classId && linked.postId ? linked : null);
   const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState<ReplyDraft | null>(null);
 
   const classes = useQuery({
     queryKey: discussionModerationKeys.classes(portal),
@@ -99,6 +100,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     mutationFn: ({ content, mentionUserIds, parentId, postId }: { content: string; mentionUserIds: string[]; parentId: string | undefined; postId: string }) =>
       replyDiscussionAsTeacher(portal, postId, parentId, content, mentionUserIds),
     onSuccess: async () => {
+      setDraft(null);
       toast.success("Đã gửi câu trả lời.");
       await queryClient.invalidateQueries({ queryKey: discussionModerationKeys.feed(portal, classId) });
     },
@@ -125,11 +127,13 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
 
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
+      {/* On a phone an open thread starts at the top: the heading and the class picker belong to the list. */}
+      <Box sx={{ display: { xs: openPost ? "none" : "block", md: "block" } }}>
       <ErgPageHeader
         title="Thảo luận"
         description={(
           <>
-            Mỗi câu hỏi là một chủ đề; mở chủ đề để xem và trả lời. Nội dung đã ẩn (kể cả bị ẩn tự động vì từ ngữ không phù hợp) chỉ giáo viên và quản trị thấy.
+            Mở một câu hỏi để xem và trả lời. Nội dung đã ẩn chỉ giáo viên và quản trị thấy.
             {/* Admin moderates in two places; say where the other one is. */}
             {portal === "lcms" ? <> Tin nhắn bị báo cáo nằm ở <Link component="button" onClick={() => void navigate({ href: adminPath("/support") })} type="button" underline="hover">Hỗ trợ › Tin bị báo cáo</Link>.</> : null}
           </>
@@ -147,6 +151,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
           value={classId}
         />
       ) : null}
+      </Box>
       {loading ? (
         <Stack spacing={2}>
           <ErgSkeleton height={160} />
@@ -156,8 +161,8 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
         <ErgEmptyState icon={<ForumRoundedIcon />} title="Chưa có lớp nào" description="Bạn chưa phụ trách lớp nào có thảo luận của học viên." />
       ) : openPost ? (
         <Stack spacing={1.5}>
-          <Button onClick={() => setOpened(null)} startIcon={<ArrowBackIcon />} sx={{ alignSelf: "flex-start" }} variant="text">Tất cả câu hỏi</Button>
-          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content, mentionUserIds) => reply.mutateAsync({ content, mentionUserIds, parentId, postId })} people={people} />
+          <Button onClick={() => { setOpened(null); setDraft(null); }} startIcon={<ArrowBackIcon />} sx={{ alignSelf: "flex-start" }} variant="text">Tất cả câu hỏi</Button>
+          <ModerationPostCard key={`${openPost.id}:${feed.dataUpdatedAt}`} draft={draft} onDraft={setDraft} sending={reply.isPending} portal={portal} post={openPost} onAction={handleAction} onReply={(postId, parentId, content, mentionUserIds) => reply.mutateAsync({ content, mentionUserIds, parentId, postId })} people={people} />
         </Stack>
       ) : posts.length ? (
         <Stack spacing={1}>
