@@ -4,10 +4,11 @@ import type { CreateRoomBody, GameSource, GameType, QuestionSet, RoomRules } fro
 
 export const DURATION_MIN = 5;
 export const DURATION_MAX = 30;
+/** The server's limit of quizzes in one room. */
+export const MAX_LESSONS = 20;
 
 export type RoomSettings = {
   classId: string;
-  quizVersionId: string;
   durationMinutes: number;
   questionSet: QuestionSet;
   showLeaderboard: boolean;
@@ -18,7 +19,6 @@ export type RoomSettings = {
 
 export const DEFAULT_SETTINGS: RoomSettings = {
   classId: "",
-  quizVersionId: "",
   durationMinutes: 10,
   questionSet: "ALL",
   showLeaderboard: true,
@@ -29,9 +29,37 @@ export const DEFAULT_SETTINGS: RoomSettings = {
 
 export const clampDuration = (minutes: number) => Math.min(DURATION_MAX, Math.max(DURATION_MIN, Math.round(minutes) || DURATION_MIN));
 
-/** Several versions of one quiz may be published: the newest is the one a room plays. */
-export function pickSource(sources: GameSource[], quizId: string | undefined): GameSource | undefined {
-  return sources.filter((source) => source.quizId === quizId).sort((a, b) => b.versionNumber - a.versionNumber)[0];
+/** Several versions of one quiz may be published: the newest is the one a room plays. Lessons come out by title. */
+export function latestSources(sources: GameSource[]): GameSource[] {
+  const byQuiz = new Map<string, GameSource>();
+  for (const source of sources) {
+    if (source.versionNumber > (byQuiz.get(source.quizId)?.versionNumber ?? -Infinity)) byQuiz.set(source.quizId, source);
+  }
+  return [...byQuiz.values()].sort((a, b) => a.title.localeCompare(b.title, "vi", { numeric: true }));
+}
+
+/** The picked lessons as the settings screen shows them: one title and the counts added up. */
+export function combineSources(sources: GameSource[]): GameSource | undefined {
+  const [first, ...rest] = sources;
+  if (!first || !rest.length) return first;
+  const byKind = (read: (source: GameSource) => Record<string, number> | undefined) => {
+    const total: Record<string, number> = {};
+    for (const source of sources) {
+      for (const [kind, count] of Object.entries(read(source) ?? {})) total[kind] = (total[kind] ?? 0) + count;
+    }
+    return total;
+  };
+  const sum = (read: (source: GameSource) => number) => sources.reduce((total, source) => total + read(source), 0);
+  return {
+    ...first,
+    title: `${first.title} (+${rest.length} bài)`,
+    questionCount: sum((s) => s.questionCount),
+    playableCount: sum((s) => s.playableCount),
+    filteredCount: sum((s) => s.filteredCount),
+    classWrongCount: sum((s) => s.classWrongCount ?? 0),
+    playableByKind: byKind((s) => s.playableByKind),
+    filteredByKind: byKind((s) => s.filteredByKind),
+  };
 }
 
 /** Questions per kind, most first, with the names students and teachers know from the homework player. */
@@ -58,10 +86,12 @@ export function validateSettings(settings: RoomSettings, source: GameSource | un
 }
 
 /** Attacks between students are the hacking game's own; no other game has them. emergencyPatch is not used. */
-export function buildCreateRoomBody(settings: RoomSettings, source: GameSource, gameType: GameType): CreateRoomBody {
+export function buildCreateRoomBody(settings: RoomSettings, sources: GameSource[], gameType: GameType): CreateRoomBody {
+  const quizVersionIds = sources.map((source) => source.quizVersionId);
   return {
     gameType,
-    quizVersionId: source.quizVersionId,
+    quizVersionId: quizVersionIds[0] ?? "",
+    quizVersionIds,
     classId: settings.classId,
     durationMinutes: settings.durationMinutes,
     questionSet: settings.questionSet,

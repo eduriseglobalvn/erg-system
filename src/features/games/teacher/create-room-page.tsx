@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import type { GameType } from "@/features/games/game-types";
 import { createGameRoom, fetchGameSources } from "@/features/games/game-api";
+import { LessonStep } from "@/features/games/teacher/lesson-step";
 import { PickerStep } from "@/features/games/teacher/picker-step";
-import { buildCreateRoomBody, DEFAULT_SETTINGS, pickSource, validateSettings, type RoomSettings } from "@/features/games/teacher/room-settings";
+import { buildCreateRoomBody, combineSources, DEFAULT_SETTINGS, latestSources, validateSettings, type RoomSettings } from "@/features/games/teacher/room-settings";
 import { SettingsStep } from "@/features/games/teacher/settings-step";
 import { shellSelectedClassId, useTeacherClasses } from "@/features/games/teacher/use-teacher-classes";
 import { ApiClientError } from "@/lib/api-client";
@@ -17,21 +18,28 @@ function createErrorMessage(error: unknown) {
   return "Không tạo được phòng. Kiểm tra mạng rồi thử lại.";
 }
 
-/** /teacher/games/new?quizId=...: pick the game, then the room settings; POST /rooms and open the control room. */
+/**
+ * /teacher/games/new: pick the game, then lessons of the class open in the shell switcher, then the room settings; POST /rooms and open the
+ * control room. `quizId` (one id or a comma list) ticks lessons beforehand.
+ */
 export function CreateRoomPage({ quizId, classId: initialClassId, game: initialGame }: { quizId?: string; classId?: string; game?: GameType }) {
   const navigate = useNavigate();
-  const { classes } = useTeacherClasses();
-  const [step, setStep] = useState<"pick" | "settings">("pick");
+  const { classes, loading: classesLoading } = useTeacherClasses();
+  const [step, setStep] = useState<"pick" | "lessons" | "settings">(initialGame ? "lessons" : "pick");
+  const [picked, setPicked] = useState<string[]>(() => quizId?.split(",") ?? []);
   const [game, setGame] = useState<GameType>(initialGame ?? "CLIMB");
   const [draft, setDraft] = useState<RoomSettings>({ ...DEFAULT_SETTINGS, classId: initialClassId ?? "" });
   // Default: the class open in the shell switcher, when it is one of this teacher's classes.
   const [shellClassId] = useState(shellSelectedClassId);
   const classId = draft.classId || (classes.some((c) => c.id === shellClassId) ? shellClassId : classes[0]?.id) || "";
-  const sources = useQuery({ queryKey: ["games", "sources", classId, game], queryFn: () => fetchGameSources({ classId, gameType: game }), staleTime: 60_000, placeholderData: keepPreviousData });
-  const source = pickSource(sources.data ?? [], quizId);
+  const sources = useQuery({ queryKey: ["games", "sources", classId, game], queryFn: () => fetchGameSources({ classId, gameType: game }), enabled: Boolean(classId), staleTime: 60_000, placeholderData: keepPreviousData });
+  const lessons = latestSources(sources.data ?? []);
+  // An id from the URL that is not one of this class's lessons does not count.
+  const selected = lessons.filter((lesson) => picked.includes(lesson.quizId));
+  const source = combineSources(selected);
   // A class with no wrong questions cannot play CLASS_WRONG: fall back to the whole quiz.
   const questionSet = source?.classWrongCount ? draft.questionSet : "ALL";
-  const settings = { ...draft, classId, questionSet, quizVersionId: source?.quizVersionId ?? "" };
+  const settings = { ...draft, classId, questionSet };
   const problem = validateSettings(settings, source);
   const create = useMutation({
     mutationKey: ["games", "create"],
@@ -39,11 +47,27 @@ export function CreateRoomPage({ quizId, classId: initialClassId, game: initialG
     meta: { silent: true }, // the form shows its own error line
     onSuccess: (room) => { void navigate({ href: teacherPath(`/games/${encodeURIComponent(room.id)}`) }); },
   });
-  const back = () => { void navigate({ href: teacherPath("/homework/exercise-bank") }); };
+  const back = () => { void navigate({ href: teacherPath("/games") }); };
+  const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
 
-  return step === "pick" ? (
-    <PickerStep game={game} onGame={setGame} quizTitle={source?.title} source={source} loading={sources.isPending} onBack={back} onNext={() => setStep("settings")} />
-  ) : (
+  if (step === "pick") return <PickerStep game={game} onGame={setGame} onBack={back} onNext={() => setStep("lessons")} />;
+  if (step === "lessons") {
+    return (
+      <LessonStep
+        game={game}
+        className={classes.find((c) => c.id === classId)?.label ?? ""}
+        lessons={lessons}
+        selected={selected}
+        loading={classesLoading || (Boolean(classId) && (sources.isPending || sources.isPlaceholderData))}
+        failed={sources.isError}
+        onToggle={toggle}
+        // Opened from a game card: the Trò chơi page is where the games and the class switcher are.
+        onBack={initialGame ? back : () => setStep("pick")}
+        onNext={() => setStep("settings")}
+      />
+    );
+  }
+  return (
     <SettingsStep
       game={game}
       settings={settings}
@@ -53,8 +77,8 @@ export function CreateRoomPage({ quizId, classId: initialClassId, game: initialG
       failure={create.isError ? createErrorMessage(create.error) : null}
       busy={create.isPending}
       onChange={setDraft}
-      onBack={() => setStep("pick")}
-      onSubmit={() => { if (source && !problem) create.mutate(buildCreateRoomBody(settings, source, game)); }}
+      onBack={() => setStep("lessons")}
+      onSubmit={() => { if (!problem) create.mutate(buildCreateRoomBody(settings, selected, game)); }}
     />
   );
 }
