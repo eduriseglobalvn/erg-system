@@ -226,6 +226,41 @@ describe("employee management workspace", () => {
     }));
   });
 
+  const openEdit = (roles: string[], profile: object | null) => {
+    const update = vi.fn().mockResolvedValue({});
+    const c = () => ({ mutateAsync: vi.fn(), isPending: false });
+    hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: { mutateAsync: update, isPending: false }, status: c(), roles: c(), resetCredential: c(), revokeSession: c(), purge: c(), unlockLogin: c() });
+    hooks.useEmployeeDetail.mockReturnValue({ isPending: false, isError: false, data: { account: { user: { id: "user-1", fullName: "Teacher One", email: "teacher@erg.edu.vn", status: "ACTIVE", roles }, sessions: [] }, profile } });
+    render(<EmployeeDetailDrawer tenantId="tenant-1" userId="user-1" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa hồ sơ" }));
+    return update;
+  };
+  const stored = { employeeCode: "GV-001", joinedAt: "2024-09-01", terminatedAt: "2026-05-31", emergencyContact: { name: "Người Thân", phone: "0900" } };
+
+  test("marking a teacher as visiting keeps the dates and the emergency contact", async () => {
+    const update = openEdit(["lms.instructor"], stored);
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Loại giáo viên" }));
+    fireEvent.click(screen.getByRole("option", { name: "Thỉnh giảng" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu hồ sơ" }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![0].payload.profile).toMatchObject({ teacherType: "VISITING", joinedAt: "2024-09-01", terminatedAt: "2026-05-31", emergencyContact: { name: "Người Thân", phone: "0900" } });
+    expect(screen.queryByText(/Chưa có hồ sơ/)).not.toBeInTheDocument();
+  });
+
+  test("the teacher type is neither shown nor sent for someone who is not a teacher", async () => {
+    const update = openEdit(["pdt_operator"], stored);
+    expect(screen.queryByRole("combobox", { name: "Loại giáo viên" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu hồ sơ" }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![0].payload.profile.teacherType).toBeUndefined();
+  });
+
+  test("without a profile the code field says why it is needed", () => {
+    openEdit(["lms.instructor"], null);
+    expect(screen.getByLabelText("Mã nhân viên")).toHaveAccessibleDescription("Chưa có hồ sơ: nhập mã nhân viên thì mới lưu được.");
+    expect(screen.getByRole("button", { name: "Lưu hồ sơ" })).toBeDisabled();
+  });
+
   const commandsWith = (over: Record<string, unknown>) => {
     const c = () => ({ mutateAsync: vi.fn(), isPending: false });
     hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: c(), status: c(), roles: c(), resetCredential: c(), revokeSession: c(), purge: c(), unlockLogin: c(), ...over });

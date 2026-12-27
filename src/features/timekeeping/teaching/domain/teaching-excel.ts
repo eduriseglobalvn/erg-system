@@ -1,124 +1,61 @@
+import type { Workbook } from "exceljs";
 import { toast } from "sonner";
 
-import { formatDateVi } from "@/domain/formatters/format-date";
-import type { TeachingExport, TeachingMonthSheet, TeachingPeriodRow, TeachingRole } from "../../api/timekeeping-teaching-api";
-import { confirmationText, teachingTitle } from "./teaching-copy";
-import { hhmm, monthRange, weekdayVi } from "./teaching-model";
+import { todayInput } from "@/domain/formatters/format-date";
+import type { TeacherType } from "@/features/employee-management/types/employee-management";
+import { saveBlob } from "@/utils/save-blob";
+import type { TeachingExport, TeachingMonthSheet } from "../../api/timekeeping-teaching-api";
+import { teachingSheets } from "./teaching-excel-sheets";
+import { styleMonth, styleTotal } from "./teaching-excel-style";
 
-type Cell = string | number;
-type Merge = { s: { r: number; c: number }; e: { r: number; c: number } };
-export type SheetSpec = { name: string; rows: Cell[][]; merges: Merge[] };
-
-const TOTAL_COLUMNS = ["Tháng", "Ngày", "Thứ", "Tiết", "Trường", "Từ", "Đến", "Lớp", "Cấp", "Môn", "Nội dung giảng dạy", "Giáo viên"];
-const MONTH_COLUMNS = ["Stt", "Trường liên kết", "Họ và tên giáo viên", "Môn dạy", "Lớp dạy"];
-
-/** Spreadsheet apps run text starting with = + - @ as a formula. */
-const safeText = (value: string | undefined): string => {
-  const text = value ?? "";
-  return /^[=+\-@]/.test(text) ? `'${text}` : text;
-};
-
-const pad = (row: Cell[], length: number): Cell[] => [...row, ...Array.from({ length: Math.max(0, length - row.length) }, () => "")];
-const wide = (r: number, last: number): Merge => ({ s: { r, c: 0 }, e: { r, c: last } });
-
-/** «Total» / «Total TG»: 3 header lines, the 12 columns, one row per period, Tháng/Ngày/Thứ merged per day. */
-export function totalSheet(periods: readonly TeachingPeriodRow[], role: TeachingRole): SheetSpec {
-  const last = TOTAL_COLUMNS.length - 1;
-  const rows: Cell[][] = [
-    pad(["CTY TNHH EDURISE GLOBAL"], TOTAL_COLUMNS.length),
-    pad(["TRUNG TÂM TIN HỌC ERG"], TOTAL_COLUMNS.length),
-    pad([teachingTitle("total", role)], TOTAL_COLUMNS.length),
-    TOTAL_COLUMNS,
-  ];
-  const merges: Merge[] = [wide(0, last), wide(1, last), wide(2, last)];
-  // No Tháng/Ngày/Thứ merge: every row carries its own date so Excel filters work (BUG-117).
-  for (const row of periods) {
-    const date = row.date ?? "";
-    rows.push([
-      Number(date.slice(5, 7)),
-      Number(date.slice(8, 10)),
-      weekdayVi(row.weekday),
-      row.periodNo ?? "",
-      safeText(row.schoolName),
-      hhmm(row.from),
-      hhmm(row.to),
-      safeText(row.className),
-      safeText(row.level),
-      safeText(row.subjectName),
-      safeText(row.lessonContent),
-      safeText(row.teacherName),
-    ]);
+/** The workbook of the sheet specs. exceljs (the community `xlsx` cannot write styles or frozen rows) is loaded on click. */
+export async function buildTeachingWorkbook(data: TeachingExport, today: string, type?: TeacherType): Promise<Workbook> {
+  const { default: ExcelJS } = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  for (const sheet of teachingSheets(data, today, type)) {
+    const ws = workbook.addWorksheet(sheet.name);
+    ws.addRows(sheet.rows.map((row) => row.map((value) => (value === "" ? null : value))));
+    for (const { s, e } of sheet.merges) ws.mergeCells(s.r + 1, s.c + 1, e.r + 1, e.c + 1);
+    if (sheet.kind === "total") styleTotal(ws, sheet.rows.length);
+    else styleMonth(ws, sheet.rows);
   }
-  rows.push(pad([`Tổng cộng · ${periods.length} tiết`], TOTAL_COLUMNS.length));
-  merges.push(wide(rows.length - 1, last));
-  return { name: role === "ASSISTANT" ? "Total TG" : "Total", rows, merges };
+  return workbook;
 }
 
-/** «Tháng MM» / «TG Tháng MM»: 3 header lines, one column per week (however many the month has), a total row. */
-export function monthSheet(sheet: TeachingMonthSheet, role: TeachingRole): SheetSpec {
-  const month = sheet.month ?? "";
-  const weeks = sheet.weeks ?? [];
-  const items = sheet.rows ?? [];
-  const width = MONTH_COLUMNS.length + weeks.length + 3;
-  const range = monthRange(month);
-  const weekSum = (i: number) => items.reduce((sum, r) => sum + (r.weekTotals?.[i] ?? 0), 0);
-  const rows: Cell[][] = [
-    pad([teachingTitle("month", role)], width),
-    pad([`(Từ ngày ${formatDateVi(range.from)} đến ${formatDateVi(range.to)})`], width),
-    pad([`Quyền Trưởng phòng ĐT · ${weeks.length} tuần`], width),
-    [...MONTH_COLUMNS, ...weeks.map((w) => w.label ?? ""), "Tổng số tiết", "Ghi chú", "GV xác nhận"],
-  ];
-  items.forEach((r, i) => {
-    rows.push([
-      i + 1,
-      safeText(r.schoolName),
-      safeText(r.teacherName),
-      safeText(r.subjectName),
-      safeText(r.classNames),
-      ...weeks.map((_, w) => r.weekTotals?.[w] || ""),
-      r.total ?? 0,
-      safeText(r.note ?? r.confirmation?.issueNote),
-      confirmationText(r.confirmation?.status, r.confirmation?.confirmedAt).label,
-    ]);
-  });
-  rows.push(pad(["Tổng cộng", "", "", "", "", ...weeks.map((_, w) => weekSum(w)), items.reduce((sum, r) => sum + (r.total ?? 0), 0), "Giáo viên (Ký tên)"], width));
-  const totalRow = rows.length - 1;
-  return {
-    name: `${role === "ASSISTANT" ? "TG " : ""}Tháng ${month.slice(5, 7)}`,
-    rows,
-    merges: [wide(0, width - 1), wide(1, width - 1), wide(2, width - 1), { s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 4 } }, { s: { r: totalRow, c: width - 2 }, e: { r: totalRow, c: width - 1 } }],
-  };
+/** The year narrowed to the chosen people, in periods and month rows of both roles; nobody chosen keeps everyone. */
+export function filterTeachers(data: TeachingExport, teacherIds: readonly string[]): TeachingExport {
+  if (!teacherIds.length) return data;
+  const chosen = (row: { teacherId?: string }) => teacherIds.includes(row.teacherId ?? "");
+  const months = (list: readonly TeachingMonthSheet[] | undefined) => list?.map((m) => ({ ...m, rows: m.rows?.filter(chosen) }));
+  return { ...data, mainPeriods: data.mainPeriods?.filter(chosen), assistantPeriods: data.assistantPeriods?.filter(chosen), mainMonths: months(data.mainMonths), assistantMonths: months(data.assistantMonths) };
 }
 
-/** Sheet order: Total, Tháng MM…, then (only when there are assistant periods) Total TG, TG Tháng MM…. Months without rows are skipped. */
-export function teachingSheets(data: TeachingExport): SheetSpec[] {
-  const months = (list: readonly TeachingMonthSheet[] | undefined, role: TeachingRole) =>
-    [...(list ?? [])].filter((m) => m.rows?.length).sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((m) => monthSheet(m, role));
-  const assistant = data.assistantPeriods ?? [];
-  return [
-    totalSheet(data.mainPeriods ?? [], "MAIN"),
-    ...months(data.mainMonths, "MAIN"),
-    ...(assistant.length ? [totalSheet(assistant, "ASSISTANT"), ...months(data.assistantMonths, "ASSISTANT")] : []),
-  ];
+const FILE_TYPE: Record<TeacherType, string> = { REGULAR: "gv-chinh-thuc", VISITING: "gv-thinh-giang" };
+const slug = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** `names` are the chosen people: one names the file after them, several add their count. */
+export function teachingFileName(year: number, type: TeacherType | undefined, names: readonly string[]): string {
+  const group = type ? FILE_TYPE[type] : "tat-ca-gv";
+  const who = names.length === 1 ? slug(names[0]) : names.length ? `${type ? `${FILE_TYPE[type]}-` : ""}${names.length}-gv` : group;
+  return `cong-tiet-day-${who}-${year}.xlsx`;
 }
 
-/** Builds the workbook in the browser (xlsx is loaded on click) and downloads it. */
-export async function saveTeachingExcel(data: TeachingExport, year: number) {
-  const XLSX = await import("xlsx");
-  const workbook = XLSX.utils.book_new();
-  for (const sheet of teachingSheets(data)) {
-    const ws = XLSX.utils.aoa_to_sheet(sheet.rows);
-    ws["!merges"] = sheet.merges;
-    XLSX.utils.book_append_sheet(workbook, ws, sheet.name);
-  }
-  XLSX.writeFile(workbook, `cong-tiet-day-${year}.xlsx`);
-}
+type ExportChoice = { year: number; type?: TeacherType; teachers: readonly { value: string; label: string }[] };
 
-/** Fetches the year's JSON then downloads the workbook; any failure shows one toast. */
-export async function exportTeachingExcel(fetchYear: () => Promise<TeachingExport>, year: number) {
+/** Fetches the year's JSON then downloads the workbook; nothing left to write is «empty», any failure shows one toast. */
+export async function exportTeachingExcel(fetchYear: () => Promise<TeachingExport>, { year, type, teachers }: ExportChoice): Promise<"saved" | "empty" | "failed"> {
   try {
-    await saveTeachingExcel(await fetchYear(), year);
+    // exceljs is loaded while the year is fetched, not after it.
+    const [fetched] = await Promise.all([fetchYear(), import("exceljs")]);
+    const data = filterTeachers(fetched, teachers.map((t) => t.value));
+    // A closed month comes from the stored snapshot: it can have rows when no period is left.
+    const months = [...(data.mainMonths ?? []), ...(data.assistantMonths ?? [])];
+    if (!data.mainPeriods?.length && !data.assistantPeriods?.length && !months.some((m) => m.rows?.length)) return "empty";
+    const buffer = await (await buildTeachingWorkbook(data, todayInput(), type)).xlsx.writeBuffer();
+    saveBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), teachingFileName(year, type, teachers.map((t) => t.label)));
+    return "saved";
   } catch {
     toast.error("Không xuất được file Excel, thử lại.");
+    return "failed";
   }
 }

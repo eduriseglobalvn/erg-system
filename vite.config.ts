@@ -45,7 +45,7 @@ export default defineConfig(({ command, mode }) => {
         skipWaiting: false,
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         // Seasonal art shows a few days a year: fetched on use, not precached for everyone.
-        globIgnores: ["**/mock/**", "**/seasonal/**", "**/*-latin-ext-*.woff2", "**/*-cyrillic-*.woff2", "**/*-greek-*.woff2"],
+        globIgnores: ["**/mock/**", "**/seasonal/**", "**/exceljs*.js", "**/*-latin-ext-*.woff2", "**/*-cyrillic-*.woff2", "**/*-greek-*.woff2"],
         manifestTransforms: [
           (entries) => filterPwaPrecacheManifest(entries, path.resolve(__dirname, "dist/index.html")),
         ],

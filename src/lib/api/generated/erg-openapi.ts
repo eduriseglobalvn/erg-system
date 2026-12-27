@@ -10380,6 +10380,7 @@ export interface components {
             readonly gameType?: string;
             readonly questionSet?: string;
             readonly quizVersionId?: string;
+            readonly quizVersionIds?: readonly string[];
             readonly rules?: components["schemas"]["RulesRequest"];
         };
         readonly CreateGoogleSlidesLectureRequest: {
@@ -10953,6 +10954,7 @@ export interface components {
             readonly roles?: readonly string[];
             readonly scopes?: readonly string[];
             readonly status?: string;
+            readonly teacherType?: string;
         };
         readonly EmployeeListResponse: {
             readonly meta?: components["schemas"]["Meta"];
@@ -10971,6 +10973,7 @@ export interface components {
             /** Format: date */
             readonly joinedAt?: string;
             readonly managerId?: string;
+            readonly teacherType?: string;
             /** Format: date */
             readonly terminatedAt?: string;
             readonly workLocation?: string;
@@ -10989,6 +10992,7 @@ export interface components {
             /** Format: date */
             readonly joinedAt?: string;
             readonly managerId?: string;
+            readonly teacherType?: string;
             readonly tenantId?: string;
             /** Format: date */
             readonly terminatedAt?: string;
@@ -12709,7 +12713,9 @@ export interface components {
             readonly questionCount?: number;
             readonly questionSet?: string;
             readonly quizId?: string;
+            readonly quizIds?: readonly string[];
             readonly quizTitle?: string;
+            readonly quizTitles?: readonly string[];
             readonly quizVersionId?: string;
             readonly rules?: components["schemas"]["Rules"];
             readonly startedAt?: string;
@@ -13491,8 +13497,13 @@ export interface components {
             readonly level?: string;
             /** Format: int32 */
             readonly periodNo?: number;
+            /** Format: int32 */
+            readonly schoolLevel?: number;
             readonly schoolName?: string;
+            /** Format: int32 */
+            readonly sessionPeriod?: number;
             readonly subjectName?: string;
+            readonly teacherId?: string;
             readonly teacherName?: string;
             readonly to?: string;
             /** Format: int32 */
@@ -22932,6 +22943,7 @@ export interface operations {
             readonly query: {
                 readonly month?: number;
                 readonly schoolId?: string;
+                readonly teacherType?: string;
                 readonly year: number;
             };
             readonly header?: never;
@@ -23006,6 +23018,7 @@ export interface operations {
                 readonly role?: string;
                 readonly schoolId?: string;
                 readonly teacherId?: string;
+                readonly teacherType?: string;
                 readonly to?: string;
             };
             readonly header?: never;

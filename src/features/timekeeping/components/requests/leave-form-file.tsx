@@ -8,6 +8,7 @@ import { useRef } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { requestErrorText } from "./request-model";
+import { saveBlob } from "@/utils/save-blob";
 
 /** Form BM01-ĐXNP/ERG, served from public/forms. */
 const TEMPLATE_URL = "/forms/don-xin-nghi-phep.docx";
@@ -62,16 +63,6 @@ export function LeaveFormFile({ file, storedName, error, onChange }: LeaveFormFi
       {error ? <Typography color="error" role="alert" variant="caption">{error}</Typography> : null}
     </Box>
   );
-}
-
-/** Saves a fetched file under `name`. */
-function saveBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 /** "Tải đơn" for a stored leave form; `load` fetches it with the caller's session (requester or approver endpoint). */

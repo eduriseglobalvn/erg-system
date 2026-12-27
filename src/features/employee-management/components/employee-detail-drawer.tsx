@@ -25,8 +25,9 @@ import { EmployeeRolesTab } from "@/features/employee-management/components/empl
 import { EmployeeSessionsTab } from "@/features/employee-management/components/employee-detail/sessions-tab";
 import { PurgeEmployeeDialog } from "@/features/employee-management/components/employee-list/purge-employee-dialog";
 import { employeeStatusView, signInAfterUnlock } from "@/features/employee-management/lib/employee-display";
+import { TEACHER_ROLE } from "@/features/employee-management/lib/teacher-type";
 import { isPlatformAdmin } from "@/features/rbac/lib/can";
-import type { EmployeeDetail } from "@/features/employee-management/types/employee-management";
+import type { EmployeeDetail, TeacherType } from "@/features/employee-management/types/employee-management";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -59,12 +60,14 @@ export function EmployeeDetailDrawer({
     jobTitle: "",
     managerId: "",
     phone: "",
+    teacherType: "REGULAR",
     workLocation: "",
   });
 
   const employee = query.data;
   const account = employee?.account.user;
   const profile = employee?.profile;
+  const isTeacher = Boolean(account?.roles?.includes(TEACHER_ROLE));
 
   useEffect(() => {
     // A background refetch must not overwrite what the user is typing.
@@ -79,6 +82,7 @@ export function EmployeeDetailDrawer({
       jobTitle: profile?.jobTitle ?? "",
       managerId: profile?.managerId ?? "",
       phone: String(account?.phone ?? ""),
+      teacherType: profile?.teacherType ?? "REGULAR",
       workLocation: profile?.workLocation ?? "",
     });
   }, [account, editing, employee, profile]);
@@ -101,7 +105,12 @@ export function EmployeeDetailDrawer({
           experienceYears: form.experienceYears ? Number(form.experienceYears) : undefined,
           jobTitle: form.jobTitle.trim() || undefined,
           managerId: form.managerId.trim() || undefined,
+          teacherType: isTeacher ? (form.teacherType as TeacherType) : undefined,
           workLocation: form.workLocation.trim() || undefined,
+          // The form does not edit these, and the backend clears what a profile update leaves out.
+          emergencyContact: profile?.emergencyContact,
+          joinedAt: profile?.joinedAt ?? undefined,
+          terminatedAt: profile?.terminatedAt ?? undefined,
         },
       },
       userId,
@@ -331,6 +340,8 @@ export function EmployeeDetailDrawer({
       {/* Apple-style Edit Dialog */}
       <EmployeeEditDialog
         form={form}
+        hasProfile={Boolean(profile)}
+        isTeacher={isTeacher}
         onChange={set}
         onClose={() => setEditing(false)}
         onSave={save}
