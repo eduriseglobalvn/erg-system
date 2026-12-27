@@ -1,8 +1,8 @@
 import Box from "@mui/material/Box";
 import ListItemButton from "@mui/material/ListItemButton";
 import type { MenuItem } from "./ErgPortalLayout";
-import { menuItemIcon, NavBadge, NavLabel } from "./portal-sidebar-parts";
-import { NAV_ICON_SIZE, navRowSx } from "./portal-sidebar-styles";
+import { NavBadge, NavIcon, NavLabel } from "./portal-sidebar-parts";
+import { NAV_CHILD_HEIGHT, NAV_ITEM_HEIGHT, navRowSx } from "./portal-sidebar-styles";
 import { pathMatches } from "./portal-sidebar-utils";
 
 interface SidebarLeafItemProps {
@@ -13,7 +13,6 @@ interface SidebarLeafItemProps {
 
 export function SidebarLeafItem({ item, currentPath, onNavigate }: SidebarLeafItemProps) {
   const isActive = pathMatches(item.path, currentPath, true);
-  const icon = menuItemIcon(item);
 
   return (
     <Box component="li" className="erg-nav-node" sx={{ display: "flex", listStyle: "none", position: "relative", width: "100%" }}>
@@ -21,11 +20,9 @@ export function SidebarLeafItem({ item, currentPath, onNavigate }: SidebarLeafIt
         aria-current={isActive ? "page" : undefined}
         disableRipple
         onClick={() => item.path && onNavigate(item.path)}
-        sx={{ ...navRowSx(isActive), gap: "12px" }}
+        sx={{ ...navRowSx(isActive, { height: item.tone ? NAV_CHILD_HEIGHT : NAV_ITEM_HEIGHT }), gap: "12px" }}
       >
-        {icon ? (
-          <Box sx={{ display: "flex", flexShrink: 0, "& .MuiSvgIcon-root": { fontSize: NAV_ICON_SIZE } }}>{icon}</Box>
-        ) : null}
+        <NavIcon active={isActive} item={item} />
         <NavLabel>{item.label}</NavLabel>
         {item.badge ? <NavBadge active={isActive}>{item.badge}</NavBadge> : null}
       </ListItemButton>

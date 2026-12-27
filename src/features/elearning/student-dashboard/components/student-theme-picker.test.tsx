@@ -71,7 +71,7 @@ describe("Noel look picker", () => {
     render(<Harness />);
     expect(checked()).toEqual([expect.stringContaining("Tự động")]);
     expect(screen.getAllByRole("radio")[0]).toHaveTextContent("Tự động");
-    expect(screen.queryByText("Mở lại vào 22/12")).toBeNull();
+    expect(screen.queryByText("Mở lại vào 20/12")).toBeNull();
     expect(screen.queryByRole("radio", { name: /^Sáng(?! ban)/ })).toBeNull();
 
     fireEvent.click(screen.getByRole("radio", { name: /Đêm Giáng sinh/ }));
@@ -83,7 +83,7 @@ describe("Noel look picker", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 23, 12) });
     render(<Harness />);
     await screen.findByText("Giao diện năm mới");
-    expect(screen.getByText("Mở lại vào 29/12")).toBeInTheDocument();
+    expect(screen.getByText("Mở lại vào 27/12")).toBeInTheDocument();
     screen.getAllByRole("radio").slice(-3).forEach((tile) => expect(tile).toBeDisabled());
   });
 
@@ -98,8 +98,8 @@ describe("Noel look picker", () => {
     expect(tiles[2]).toHaveTextContent("Buổi tối");
     tiles.slice(0, -3).forEach((tile) => expect(tile).toBeEnabled());
     tiles.slice(-3).forEach((tile) => expect(tile).toBeDisabled());
-    expect(screen.getByText("Mở lại vào 22/12")).toBeInTheDocument();
-    expect(screen.queryByText("Mở lại vào 29/12")).toBeNull();
+    expect(screen.getByText("Mở lại vào 20/12")).toBeInTheDocument();
+    expect(screen.queryByText("Mở lại vào 27/12")).toBeNull();
     expect(screen.queryByRole("radio", { name: /^Sáng(?! ban)/ })).toBeNull();
 
     fireEvent.click(tiles[2]);

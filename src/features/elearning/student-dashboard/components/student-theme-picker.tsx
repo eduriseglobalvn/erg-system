@@ -79,8 +79,8 @@ export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChang
   // In New Year the day's own miniatures, once its chunk is here; the boats' otherwise.
   const swatches = usePart("chrome")?.swatches ?? thSwatches;
   const seasons = [
-    { title: "Giao diện Noel", reopens: "22/12", running: noel, looks: NOEL_TILES },
-    { title: "Giao diện năm mới", reopens: "29/12", running: newYear, looks: newYearLooks(swatches) },
+    { title: "Giao diện Noel", reopens: "20/12", running: noel, looks: NOEL_TILES },
+    { title: "Giao diện năm mới", reopens: "27/12", running: newYear, looks: newYearLooks(swatches) },
   ];
   const running = seasons.find((group) => group.running);
   const tile = (id: StudentThemeChoice, rest: Pick<Tile, "label" | "hint" | "scheme" | "split">): Tile => ({ ...rest, key: id, selected: id === choice, pick: () => onChange(id) });

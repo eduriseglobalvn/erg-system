@@ -3,11 +3,11 @@ import { activePreview } from "./season-preview";
 
 export type NewYearPhase = "countdown" | "day";
 
-/** Local dates, every year: countdown 29-31/12, greeting 1-3/1. */
+/** Local dates, every year: countdown 27-31/12 (from 5 days before the day, as for Christmas), greeting 1-3/1. */
 export function newYearPhase(date: Date): NewYearPhase | null {
   const month = date.getMonth();
   const day = date.getDate();
-  if (month === 11 && day >= 29) return "countdown";
+  if (month === 11 && day >= 27) return "countdown";
   return month === 0 && day <= 3 ? "day" : null;
 }
 

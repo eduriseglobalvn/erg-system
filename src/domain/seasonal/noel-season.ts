@@ -2,11 +2,11 @@ import { activePreview } from "./season-preview";
 
 export type NoelPhase = "countdown" | "day";
 
-/** Local dates, every year: countdown 22-24/12, greeting 25-26/12. */
+/** Local dates, every year: countdown 20-24/12 (from 5 days before the day), greeting 25-26/12. */
 export function noelPhase(date: Date): NoelPhase | null {
   if (date.getMonth() !== 11) return null;
   const day = date.getDate();
-  if (day >= 22 && day <= 24) return "countdown";
+  if (day >= 20 && day <= 24) return "countdown";
   return day === 25 || day === 26 ? "day" : null;
 }
 

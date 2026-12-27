@@ -9,14 +9,15 @@ const dec = (day: number) => new Date(2026, 11, day, 0, 30);
 const jan = (day: number) => new Date(2027, 0, day, 0, 30);
 
 describe("newYearPhase", () => {
-  it("counts down 29-31/12, greets 1-3/1 and is off otherwise", () => {
-    expect([26, 27, 28, 29, 31].map((day) => newYearPhase(dec(day)))).toEqual([null, null, null, "countdown", "countdown"]);
+  it("counts down 27-31/12, greets 1-3/1 and is off otherwise", () => {
+    expect([26, 27, 28, 29, 31].map((day) => newYearPhase(dec(day)))).toEqual([null, "countdown", "countdown", "countdown", "countdown"]);
     expect([1, 3, 4].map((day) => newYearPhase(jan(day)))).toEqual(["day", "day", null]);
   });
 });
 
 it.each([
-  [dec(28), null, "thuyen"],
+  [dec(26), null, "thuyen"],
+  [dec(27), "countdown", "thuyen"],
   [dec(29), "countdown", "thuyen"],
   [dec(30), "countdown", "thuyen"],
   [dec(31), "countdown", "thuyen"],
@@ -46,7 +47,7 @@ it("welcomes the same year on both sides of midnight", () => {
 });
 
 it("counts calendar days, and reads as 30/12 out of season", () => {
-  expect([new Date(2026, 11, 29, 23, 59), dec(30), dec(31)].map(newYearDaysLeft)).toEqual([3, 2, 1]);
+  expect([dec(27), new Date(2026, 11, 29, 23, 59), dec(30), dec(31)].map(newYearDaysLeft)).toEqual([5, 3, 2, 1]);
   expect([dec(23), jan(2), new Date(2026, 5, 1)].map(newYearDaysLeft)).toEqual([2, 2, 2]);
 });
 

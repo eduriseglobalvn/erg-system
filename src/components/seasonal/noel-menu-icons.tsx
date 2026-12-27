@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
+import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 
 import { NoelIcon, type NoelIconName } from "./noel-icons";
 
@@ -29,6 +29,10 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Bảng điểm": "ribbon",
   "Báo cáo lớp": "chart",
   "Thi đua": "cup",
+  "Thi đua & PET": "cup",
+  "Bảng xếp hạng": "cup",
+  "Chi tiết XP": "star",
+  "Trao đổi": "chat",
   "Sự kiện": "star",
   "PET của lớp": "tree",
   "PET học sinh": "tree",
@@ -65,15 +69,10 @@ export function noelMobileIcon(label: string) {
   return name ? <NoelIcon name={name} size={24} /> : undefined;
 }
 
-/** Top-level staff menu rows swap their default icon for a season's; rows without a match keep theirs. */
+/** Staff menu rows swap their default icon for a season's; rows without a match keep theirs. */
 export function swapIcons(groups: MenuGroup[], iconFor: (label: string) => ReactNode | undefined): MenuGroup[] {
-  return groups.map((group) => ({
-    ...group,
-    items: group.items.map((item) => {
-      const icon = iconFor(item.label);
-      return icon ? { ...item, icon } : item;
-    }),
-  }));
+  const swap = (item: MenuItem): MenuItem => ({ ...item, icon: iconFor(item.label) ?? item.icon, ...(item.children ? { children: item.children.map(swap) } : {}) });
+  return groups.map((group) => ({ ...group, items: group.items.map(swap) }));
 }
 
 export const withNoelIcons = (groups: MenuGroup[]) =>

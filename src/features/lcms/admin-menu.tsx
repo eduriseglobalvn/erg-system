@@ -58,17 +58,19 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       item({
         id: "admin-overview",
         label: "Trang chủ",
+        tone: "blue",
         icon: <DashboardRoundedIcon />,
         path: "/",
         description: "Theo dõi nhanh dữ liệu hệ thống, lớp học, học viên và các việc quản trị cần xử lý.",
         section: "Tổng quan",
         variant: "admin-overview",
       }),
-      item({ label: "Lịch giảng dạy", icon: <EventAvailableRoundedIcon />, path: "/calendar" }),
+      item({ label: "Lịch giảng dạy", tone: "blue", icon: <EventAvailableRoundedIcon />, path: "/calendar" }),
       item({
         id: "admin-notifications",
         // Same name as the page title, the phone dock and the teacher menu.
         label: "Hộp thư",
+        tone: "blue",
         icon: <InboxRoundedIcon />,
         path: "/notifications",
         description: "Hộp thư thông báo; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
@@ -76,6 +78,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       item({
         id: "school-management",
         label: "Trường & lớp",
+        tone: "teal",
         icon: <SchoolRoundedIcon />,
         description: "Quản lý trường liên kết, khối lớp, môn học, học sinh, đánh giá và dữ liệu nhập hàng loạt.",
         children: [
@@ -89,6 +92,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       item({
         id: "admin-learning",
         label: "Học tập",
+        tone: "purple",
         icon: <AutoStoriesRoundedIcon />,
         children: [
           {
@@ -115,6 +119,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
           {
             id: "admin-leaderboard",
             label: "Thi đua",
+            tone: "orange",
             icon: <LeaderboardRoundedIcon />,
             path: "/leaderboard",
             description: "Xem bảng xếp hạng từng lớp, bật hoặc tắt xếp hạng với học sinh.",
@@ -122,6 +127,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
           {
             id: "admin-game-events",
             label: "Sự kiện",
+            tone: "orange",
             icon: <CelebrationRoundedIcon />,
             path: "/leaderboard?view=settings",
             description: "Mở sự kiện nhân XP, tăng tỷ lệ trứng, ấp nhanh; đặt lại mùa; là tab Mùa & sự kiện của Thi đua.",
@@ -129,6 +135,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
           {
             id: "admin-pets",
             label: "PET học sinh",
+            tone: "orange",
             icon: <PetsRoundedIcon />,
             path: "/leaderboard?view=pet",
             description: "Xem PET của học sinh toàn hệ thống; là một tab của Thi đua.",
@@ -138,6 +145,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       item({
         id: "timekeeping",
         label: "Chấm công",
+        tone: "green",
         icon: <FingerprintRoundedIcon />,
         children: [
           { id: "timekeeping-today", label: "Chấm công hôm nay", icon: <FingerprintRoundedIcon />, path: "/employees/timekeeping", description: "Ai đã chấm, ai chưa chấm và các trường hợp cần xử lý." },
@@ -150,6 +158,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
       item({
         id: "admin-system",
         label: "Hệ thống",
+        tone: "indigo",
         icon: <SettingsRoundedIcon />,
         children: [
           {

@@ -24,8 +24,8 @@ it("drops the season at midnight and keeps watching", () => {
   expect(vi.getTimerCount()).toBe(2);
 });
 
-it("starts the season at 00:00 on a page opened on 28/12", () => {
-  vi.setSystemTime(new Date(2026, 11, 28, 23, 59, 30));
+it("starts the season at 00:00 on a page opened on 26/12", () => {
+  vi.setSystemTime(new Date(2026, 11, 26, 23, 59, 30));
   const page = renderHook(() => useNewYearPhase());
   expect(page.result.current).toBeNull();
   act(() => vi.advanceTimersByTime(30_000));
