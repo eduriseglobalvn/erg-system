@@ -84,11 +84,11 @@ function EggBody({ pet }: { pet: StudentPet }) {
       </Stack>
       <Stack spacing={0.75}>
         <Caption>Làm bài làm trứng ấm lên</Caption>
-        <Row left="Mỗi bài tập, lần nộp đầu, đúng ít nhất 1 câu" right="+1°" />
-        <Row left="Mỗi phần tự ôn, lần đầu trong tuần" right="+1°" />
+        <Row left="Mỗi bài tập, lần nộp đầu, đúng từ nửa số câu" right="+1°" />
+        <Row left="Mỗi phần tự ôn, lần đầu trong tuần đúng từ nửa số câu" right="+1°" />
         <Row left="Mỗi ngày tính nhiều nhất, gồm cả bài tập và tự ôn" right="3 bài" />
         <Row left="Mỗi ngày giữ được chuỗi nộp bài" right="+1°" />
-        <Row left="Bỏ bài hoặc làm sai: không trừ" right="0" />
+        <Row left="Bỏ bài, sai quá nửa hoặc nộp bừa: không cộng, không trừ" right="0" />
       </Stack>
     </>
   );
@@ -126,7 +126,7 @@ export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollectio
           <Caption>Ấp trứng</Caption>
           <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{pet.hatchWarmth}°</Box></Typography>
           <Bar value={(pet.warmth / pet.hatchWarmth) * 100} label="Độ ấm của trứng" />
-          <Typography variant="body2" color="text.secondary">Mỗi bài làm trứng ấm thêm 1°, tối đa 3 bài mỗi ngày. Giữ chuỗi thêm 1° mỗi ngày. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
+          <Typography variant="body2" color="text.secondary">Mỗi bài đúng từ nửa số câu làm trứng ấm thêm 1°, tối đa 3 bài mỗi ngày. Giữ chuỗi thêm 1° mỗi ngày. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
           <EggBody pet={pet} />
           <ErgButton onClick={onDoAssignments}>Làm bài để ấp trứng</ErgButton>
         </Stack>

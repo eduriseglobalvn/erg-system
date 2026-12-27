@@ -5,12 +5,13 @@ import { toast } from "sonner";
 import { todayInput } from "@/domain/formatters/format-date";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 
-import { attendanceErrorCode, attendanceErrorMessage } from "./attendance-copy";
+import { attendanceErrorCode, attendanceErrorMessage, attendanceSavedMessage } from "./attendance-copy";
 import { lessonsOf, splitLessons } from "../domain/class-log-model";
 import { clearDraft, readDraft, writeDraft } from "./attendance-draft";
 import { attendanceRows, exportAttendance } from "./attendance-export";
 import {
   buildSaveInput,
+  carriedMarks,
   countMarks,
   groupPeriods,
   initialMarks,
@@ -124,8 +125,9 @@ export function usePeriodAttendance() {
   const applyToNext = () => {
     if (!nextPeriod || nextPeriod.locked) return;
     const nextKey = periodKey(nextPeriod);
-    setEdits((current) => ({ ...current, [nextKey]: { ...marks } }));
-    writeDraft(accountId, nextKey, { at: Date.now(), marks: { ...marks } });
+    const carried = carriedMarks(marks);
+    setEdits((current) => ({ ...current, [nextKey]: carried }));
+    writeDraft(accountId, nextKey, { at: Date.now(), marks: carried });
     setPeriodNo(nextPeriod.periodNo);
   };
 
@@ -145,7 +147,7 @@ export function usePeriodAttendance() {
       setEdits((current) => ({ ...current, [key]: marks }));
       setLogs((current) => ({ ...current, [key]: { actualPeriod, comment, extraPeriods } }));
       setSavedAt((current) => omit(current, key));
-      toast.success(result.status === "pending" ? "Đã lưu trên máy, sẽ đồng bộ khi có mạng." : "Đã lưu điểm danh và ghi sổ đầu bài.");
+      toast.success(result.status === "pending" ? "Đã lưu trên máy, sẽ đồng bộ khi có mạng." : attendanceSavedMessage(result.value));
       return true;
     } catch (error) {
       toast.error(attendanceErrorMessage(error));

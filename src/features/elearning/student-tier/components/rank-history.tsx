@@ -42,7 +42,8 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
     lines: [
       "Có, khi lần này cao hơn lần tốt nhất của bạn. Bạn được cộng đúng phần hơn đó.",
       "Bài thầy cô giao: đúng từ 90% trở lên được thưởng thêm trọn XP của chủ đề, mỗi bài một lần.",
-      "Lần nộp đầu của bài thầy cô giao còn có thưởng làm nhanh và nộp đúng hạn.",
+      "Lần nộp đầu của bài thầy cô giao, nộp đúng hạn: thêm 20 XP. Đúng từ 80% và làm nhanh: thêm nhiều nhất 30 XP, càng nhanh càng nhiều.",
+      "PET đã nở, đang no và vui: thêm 3% đến 15% XP ở lần nộp đầu của bài thầy cô giao, tùy cấp của PET.",
     ],
     example: "Lần trước bạn được 160 XP. Lần này đúng 9 trên 10 câu (180 XP) thì được cộng thêm 20 XP, và vì đạt 90% nên được thưởng thêm 200 XP.",
   },
@@ -60,7 +61,8 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
     title: "Khi nào bị trừ XP?",
     lines: [
       `Bỏ bài thầy cô giao, không nộp: bậc càng cao trừ càng nhiều. Từ ngày 27/12/2026: ${tierList((tier) => `${missedXp(tier)} XP`)} · ${TIER_NAMES.ct} ${missedXp("ct")} XP (trước đó bậc nào cũng trừ 100 XP).`,
-      "Nộp trễ hạn: trừ 40 XP.",
+      "Nộp trễ trong vòng 15 phút sau hạn: trừ 40 XP.",
+      "Trễ quá 15 phút thì bị trừ như bỏ bài. Bạn vẫn nên nộp, vì phần làm đúng vẫn được cộng XP.",
       "Nộp bừa, làm chưa tới 3 giây mỗi câu và được dưới 5 điểm: được 0 XP, không bị trừ (trước ngày 27/12/2026 bị trừ 20 XP).",
     ],
   },

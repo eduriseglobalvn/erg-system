@@ -187,7 +187,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
             // Until a species is chosen the button brings the choice back.
             if (unchosen) { setChooseDismissed(false); return; }
             if (chat) { close(); return; }
-            perform(alive && talk.current ? tapAct(talk.current, Math.random, recent.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi bài làm trứng ấm thêm 1°.` });
+            perform(alive && talk.current ? tapAct(talk.current, Math.random, recent.current) : { clip: "idle", text: `Trứng đang ấp: ${warmthText(data)}. Mỗi bài đúng từ nửa số câu làm trứng ấm thêm 1°.` });
             setChat(true);
           }}
           sx={{ position: "absolute", top: headTop, left: "22%", right: "22%", height: size - headTop, borderRadius: `${tokens.radius.card}px`, cursor: "grab", pointerEvents: "auto" }}
