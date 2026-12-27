@@ -21,6 +21,7 @@ import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import TodayRoundedIcon from "@mui/icons-material/TodayRounded";
+import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
 import FileText from "@mui/icons-material/Description";
 
@@ -28,7 +29,7 @@ import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
 import type { ErgMobileDockItem } from "@/components/portal/erg-mobile-dock";
 import type { ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-parts";
 import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
-import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "messages" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
 export type LmsMobileSection = "home" | "calendar" | "learning" | "inbox" | "timekeeping" | "all";
@@ -57,6 +58,9 @@ export const lmsNavItems: NavItem[] = [
   { id: "help", label: "Hướng dẫn", path: teacherPath("/help"), icon: HelpOutlineRoundedIcon },
 ];
 
+/** "Xem như học sinh". The navigation hook shows it to preview sessions only and adds the class of the header. */
+export const STUDENT_PREVIEW_PATH = studentPath("/");
+
 /** A tab of Thi đua. */
 const PET_PATH = `${teacherPath("/leaderboard")}?view=pet`;
 
@@ -73,6 +77,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       { id: "class-log", label: "Sổ đầu bài", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
       // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
       { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
+      { id: "student-preview", label: "Xem như học sinh", icon: <VisibilityRoundedIcon />, path: STUDENT_PREVIEW_PATH },
       {
         id: "learning-activities",
         label: "Bài tập",
@@ -137,6 +142,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Hằng ngày", icon: <MenuBookRoundedIcon />, label: "Sổ đầu bài", path: teacherPath("/class-log") },
   { group: "Hằng ngày", icon: <CalendarViewMonthRoundedIcon />, label: "Công của tôi", path: teacherPath("/timekeeping/timesheet") },
   { group: "Hằng ngày", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
+  { group: "Hằng ngày", icon: <VisibilityRoundedIcon />, label: "Xem như học sinh", path: STUDENT_PREVIEW_PATH },
   { group: "Bài tập", icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign") },
   { group: "Bài tập", icon: <AssignmentRoundedIcon />, label: "Bài đã giao", path: teacherPath("/homework") },
   { group: "Bài tập", icon: <LibraryBooksRoundedIcon />, label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },

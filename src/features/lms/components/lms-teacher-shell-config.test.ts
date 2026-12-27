@@ -76,9 +76,9 @@ describe("Teacher workspace navigation state", () => {
     expect(lmsMobileMoreItems.some((item) => item.path === "/teacher/resources")).toBe(RESOURCES_ENABLED);
   });
 
-  it("fits the sidebar in eight rows with no section headings", () => {
+  it("fits the sidebar in nine rows with no section headings", () => {
     expect(LMS_MENU_GROUPS.map((group) => group.label)).toEqual([""]);
-    expect(LMS_MENU_GROUPS[0]?.items.map((item) => item.label)).toEqual(["Hôm nay", "Lịch dạy", "Điểm danh", "Sổ đầu bài", "Hộp thư", "Bài tập", "Lớp học", "Chấm công"]);
+    expect(LMS_MENU_GROUPS[0]?.items.map((item) => item.label)).toEqual(["Hôm nay", "Lịch dạy", "Điểm danh", "Sổ đầu bài", "Hộp thư", "Xem như học sinh", "Bài tập", "Lớp học", "Chấm công"]);
   });
 
   it("reaches every sidebar screen on the phone, from the dock or from Tất cả, never from both", () => {
