@@ -142,6 +142,14 @@ describe("useChatConversation", () => {
     expect(result.current.typingUserIds).toEqual([]);
   });
 
+  it("a message ends its sender's typing, not someone else's", () => {
+    const { result } = mount();
+    fake.frame("chat:c1", "typing", { userId: "u1" });
+    fake.frame("chat:c1", "typing", { userId: "u2" });
+    fake.frame("chat:c1", "message", { ...message("m1"), senderId: "u1" });
+    expect(result.current.typingUserIds).toEqual(["u2"]);
+  });
+
   it("does not carry typing into another conversation", () => {
     const view = mount();
     fake.frame("chat:c1", "typing", { userId: "u1" });

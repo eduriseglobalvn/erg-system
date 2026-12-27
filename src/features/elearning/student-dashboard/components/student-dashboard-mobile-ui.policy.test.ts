@@ -41,7 +41,7 @@ describe("Student PWA mobile UI policy", () => {
     const runtime = readSibling("./student-dashboard-workspace-runtime.tsx");
 
     expect(runtime).toContain("useUnreadNotificationCount(quizRuntimePortal");
-    expect(runtime).toContain("announcementUnreadCount={unreadInboxCount}");
+    expect(runtime).toContain("announcementUnreadCount={unreadInboxCount + (chat.unreadCount ?? 0)}");
     expect(runtime).toContain("unreadAnnouncementCount={unreadInboxCount}");
     expect(runtime).not.toMatch(/const unreadAnnouncementCount/);
   });

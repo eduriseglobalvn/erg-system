@@ -1,3 +1,4 @@
+import type { MenuItem } from "@/components/portal/ErgPortalLayout";
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
@@ -37,4 +38,14 @@ export function isScheduleNotification(payload: unknown) {
 export function headerClassPickerApplies(pathname: string) {
   // Tin nhắn has its own «Lớp» filter (with «Tất cả lớp»).
   return ![teacherPath("/attendance"), teacherPath("/messages")].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/** Puts unread counts on menu items by id; a branch shows its child's badge too, since it is closed by default. */
+export function withUnreadBadges(items: MenuItem[], counts: Record<string, number>): MenuItem[] {
+  return items.map((item) => {
+    const children = item.children && withUnreadBadges(item.children, counts);
+    const count = counts[item.id ?? ""] ?? 0;
+    const badge = count > 0 ? (count > 99 ? "99+" : String(count)) : children?.find((child) => counts[child.id ?? ""] && child.badge)?.badge;
+    return badge ? { ...item, badge, children } : item;
+  });
 }

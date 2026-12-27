@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
+import { chatKeys, loadUnreadCount } from "@/features/elearning/chat/api/chat-api";
 import { useInboxRealtime } from "@/features/elearning/chat/realtime/use-inbox-realtime";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
@@ -20,7 +21,7 @@ import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-das
 import { getCurrentAcademicYear } from "@/features/lms/learning-resources/api/teacher-resource-dashboard-api";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile";
 import { fetchUnreadNotificationCount, notificationQueryKeys } from "@/features/notifications/api/notification-api";
-import { isScheduleNotification, resolveLmsTeacherRuns } from "@/features/lms/components/lms-teacher-shell-utils";
+import { isScheduleNotification, resolveLmsTeacherRuns, withUnreadBadges } from "@/features/lms/components/lms-teacher-shell-utils";
 import {
   LMS_MENU_GROUPS,
   lmsMobileMoreItems,
@@ -86,6 +87,12 @@ export function useLmsTeacherShellController() {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   });
+  // Kept up to date by useInboxRealtime above. The server sends no push while the teacher is online, so this is how they learn of a message.
+  const unreadMessageCount = useQuery({
+    queryKey: chatKeys.unread,
+    queryFn: ({ signal }) => loadUnreadCount("lms", signal),
+    enabled: apiBacked && Boolean(account?.id),
+  }).data ?? 0;
   const schools = useMemo(
     () => bootstrapQuery.data?.schools.length ? bootstrapQuery.data.schools : apiBacked ? [] : classroomSchools,
     [apiBacked, bootstrapQuery.data?.schools],
@@ -183,20 +190,23 @@ export function useLmsTeacherShellController() {
   const filteredMenuGroups = useMemo(
     () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions).map((group) => ({
       ...group,
-      // Same unread count as the bell and the mobile dock.
-      items: group.items.map((item) => (item.id === "notifications-inbox" && unreadNotificationCount > 0 ? { ...item, badge: unreadNotificationCount > 99 ? "99+" : String(unreadNotificationCount) } : item)),
+      // Same unread counts as the bell and the mobile dock.
+      items: withUnreadBadges(group.items, { "notifications-inbox": unreadNotificationCount, messages: unreadMessageCount }),
     })),
-    [deniedPermissions, grantedPermissions, unreadNotificationCount],
+    [deniedPermissions, grantedPermissions, unreadMessageCount, unreadNotificationCount],
   );
   const mobileDockItems = useMemo(
     () =>
       visibleLmsDockItems((path) => canNavigateToLmsPath(path, grantedPermissions, deniedPermissions))
-        .map((item) => (item.id === "inbox" ? { ...item, badgeCount: unreadNotificationCount } : item)),
-    [deniedPermissions, grantedPermissions, unreadNotificationCount],
+        // Messages open from the "Tất cả" sheet.
+        .map((item) => (item.id === "inbox" ? { ...item, badgeCount: unreadNotificationCount } : item.id === "all" ? { ...item, badgeCount: unreadMessageCount, badgeNoun: "tin nhắn chưa đọc" } : item)),
+    [deniedPermissions, grantedPermissions, unreadMessageCount, unreadNotificationCount],
   );
   const mobileMoreItems = useMemo(
-    () => lmsMobileMoreItems.filter((item) => canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions)),
-    [deniedPermissions, grantedPermissions],
+    () => lmsMobileMoreItems
+      .filter((item) => canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions))
+      .map((item) => (item.path === teacherPath("/messages") && unreadMessageCount > 0 ? { ...item, badge: unreadMessageCount > 99 ? "99+" : unreadMessageCount } : item)),
+    [deniedPermissions, grantedPermissions, unreadMessageCount],
   );
 
   useEffect(() => {

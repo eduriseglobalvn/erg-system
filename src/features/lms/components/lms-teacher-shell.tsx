@@ -40,6 +40,7 @@ function LmsTeacherShellFrame({ model }: { model: ReturnType<typeof useLmsTeache
           classes={mobileClasses}
           dockItems={model.mobileDockItems}
           moreItems={model.mobileMoreItems}
+          installBanner={model.activeSection !== "messages"}
           schoolName={model.selectedSchoolName}
           schools={model.schools}
           selectedClassId={model.selectedClass?.id ?? ""}

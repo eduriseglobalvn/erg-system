@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createFakeRealtime } from "@/test/fake-realtime";
 
-import { loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
+import { loadMessages, loadSupportQueue, loadSupportStaff, type ChatConversation, type ChatMessage } from "../api/chat-api";
 import { SupportPopup } from "./support-popup";
 
 const holder = vi.hoisted(() => ({ fake: null as unknown, path: "/admin" }));
@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-router", () => ({
   useLocation: ({ select }: { select: (location: { pathname: string }) => unknown }) => select({ pathname: holder.path }),
 }));
 vi.mock("@/lib/realtime/realtime-client", () => ({ realtimeClient: () => (holder.fake as { client: unknown }).client }));
-vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadSupportQueue: vi.fn(), loadSupportStaff: vi.fn() }));
+vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadMessages: vi.fn(), loadSupportQueue: vi.fn(), loadSupportStaff: vi.fn() }));
 
 const renderPopup = () => render(
   <QueryClientProvider client={new QueryClient()}><SupportPopup fullPagePath="/admin/support" /></QueryClientProvider>,
@@ -38,6 +38,24 @@ it("showsWaitingTicketsAndWhoSentThem", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Hỗ trợ" }));
   expect(await screen.findByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
   expect(screen.getByText("Học sinh · Lớp 9A2 · THCS Thử")).toBeInTheDocument();
+});
+
+it("aLongMessageWithoutSpacesIsCutInTheQueueAndWrapsInTheTicket", async () => {
+  const long = "x".repeat(500);
+  const message = { id: "m1", senderId: "u1", body: long, conversationId: "s1", attachments: [], attachmentIds: [], link: null, reactions: [], myReaction: null, createdAt: "2026-12-22T13:12:00Z" } as ChatMessage;
+  const [ticket] = await loadSupportQueue("lcms", {});
+  vi.mocked(loadSupportQueue).mockResolvedValue([{ ...ticket, lastMessage: message }]);
+  vi.mocked(loadMessages).mockResolvedValue([message]);
+  renderPopup();
+  fireEvent.click(await screen.findByRole("button", { name: "Hỗ trợ" }));
+
+  const preview = await screen.findByText(new RegExp(`^${long}`));
+  expect(preview).toHaveStyle({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+  expect(preview.parentElement).toHaveStyle({ minWidth: "0" });
+
+  fireEvent.click(preview);
+  const body = await screen.findByText(long);
+  expect(getComputedStyle(body).getPropertyValue("overflow-wrap")).toBe("anywhere");
 });
 
 it("hidesOnTheSupportPageAndForAccountsWithoutTheQueue", async () => {
