@@ -18,6 +18,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
 import { AdminReportDetail } from "./admin-report-detail";
 import { AdminSupportDetail } from "./admin-support-detail";
+import { AdminSupportMembers } from "./admin-support-members";
 import { requester, requesterNote } from "./admin-support-requester";
 import { ChatAvatar } from "./chat-avatar";
 import { AdminChatLocks } from "./chat-peer-locks";
@@ -27,18 +28,21 @@ import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 const POLL_MS = 30_000;
 const ALL = "ALL";
 
-/** Admin/IT «Hỗ trợ»: the bug report queue, the reported messages and the chat locks. */
+type SupportTab = "tickets" | "reports" | "locks" | "members";
+
+/** Admin/IT «Hỗ trợ»: the bug report queue, the reported messages, the chat locks and the IT list. */
 export function AdminSupportPage() {
-  const [tab, setTab] = useState<"tickets" | "reports" | "locks">("tickets");
+  const [tab, setTab] = useState<SupportTab>("tickets");
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader description="Báo lỗi gửi cho IT, tin nhắn bị báo cáo và khoá chat giữa học sinh." title="Hỗ trợ" />
-      <Tabs onChange={(_, next: "tickets" | "reports" | "locks") => setTab(next)} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab}>
+      <ErgPageHeader description="Báo lỗi gửi cho IT, tin nhắn bị báo cáo, khoá chat giữa học sinh và danh sách IT hỗ trợ." title="Hỗ trợ" />
+      <Tabs onChange={(_, next: SupportTab) => setTab(next)} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab}>
         <Tab label="Báo lỗi" value="tickets" />
         <Tab label="Tin bị báo cáo" value="reports" />
         <Tab label="Khoá chat" value="locks" />
+        <Tab label="IT hỗ trợ" value="members" />
       </Tabs>
-      {tab === "tickets" ? <TicketsTab /> : tab === "reports" ? <ReportsTab /> : <AdminChatLocks />}
+      {tab === "tickets" ? <TicketsTab /> : tab === "reports" ? <ReportsTab /> : tab === "locks" ? <AdminChatLocks /> : <AdminSupportMembers />}
     </Box>
   );
 }
