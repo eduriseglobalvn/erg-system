@@ -6,16 +6,16 @@ import { useLmsTeacherNavigation } from "@/features/lms/components/use-lms-teach
 const preview = vi.hoisted(() => ({ on: true }));
 vi.mock("@/platform/auth/hooks/use-student-preview", () => ({ useIsStudentPreview: () => preview.on }));
 
-function navigation({ permissions = ["*"], denied = [] as string[], previewClassId = "c1" } = {}) {
+function navigation({ permissions = ["*"], denied = [] as string[], previewClassId = "c1", unread = 0 } = {}) {
   const { result } = renderHook(() => useLmsTeacherNavigation({
     bootstrapPermissions: { grantedPermissions: permissions, deniedPermissions: denied },
     previewClassId,
     session: null,
-    unreadNotificationCount: 0,
+    unreadNotificationCount: unread,
   }));
   const menu = result.current.filteredMenuGroups.flatMap((group) => group.items);
   const daily = result.current.mobileMoreItems.filter((item) => item.group === "Hằng ngày");
-  return { menu, daily, entry: menu.find((item) => item.id === "student-preview"), tile: daily.find((item) => item.label === "Xem như học sinh") };
+  return { menu, daily, dock: result.current.mobileDockItems, entry: menu.find((item) => item.id === "student-preview"), tile: daily.find((item) => item.label === "Xem như học sinh") };
 }
 
 describe("«Xem như học sinh» in the teacher navigation", () => {
@@ -25,6 +25,12 @@ describe("«Xem như học sinh» in the teacher navigation", () => {
     const { menu, daily } = navigation();
     expect(menu[menu.findIndex((item) => item.id === "notifications-inbox") + 1]?.id).toBe("student-preview");
     expect(daily.at(-1)?.label).toBe("Xem như học sinh");
+  });
+
+  it("shows the unread count on Hộp thư: capped in the menu, exact on the dock", () => {
+    const { menu, dock } = navigation({ unread: 120 });
+    expect(menu.find((item) => item.id === "notifications-inbox")?.badge).toBe("99+");
+    expect(dock.find((item) => item.id === "inbox")?.badgeCount).toBe(120);
   });
 
   it("opens the picked class, or the picker without one", () => {
