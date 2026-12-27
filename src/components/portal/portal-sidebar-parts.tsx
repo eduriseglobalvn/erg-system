@@ -13,8 +13,8 @@ export function menuItemIcon(item: MenuItem) {
   return isReportMenu(item.label) && !isSeasonal(item.icon) ? <ErgPortalReportIcon /> : item.icon;
 }
 
-/** Icon of a row: on a tinted square when the item has a tone. The season's drawings carry their own colours, so they stand without the square. */
-export function NavIcon({ active, item, tone = item.tone }: { active: boolean; item: MenuItem; tone?: NavTone }) {
+/** Icon of a row: on a tinted square when the item has a tone (`plain`: the tone's colour only, for rows inside a section). The season's drawings carry their own colours, so they stand without the square. */
+export function NavIcon({ active, item, plain = false, tone = item.tone }: { active: boolean; item: MenuItem; plain?: boolean; tone?: NavTone }) {
   const icon = tone ? item.icon : menuItemIcon(item);
   if (!icon) return null;
   const colors = tone && !isSeasonal(icon) ? NAV_TONES[tone] : null;
@@ -26,8 +26,9 @@ export function NavIcon({ active, item, tone = item.tone }: { active: boolean; i
         flexShrink: 0,
         justifyContent: "center",
         ...(tone ? { height: NAV_ICON_TILE, width: NAV_ICON_TILE } : {}),
-        ...(colors ? { bgcolor: active ? NAV_ON_PRIMARY : colors.background, borderRadius: "8px", color: colors.border } : {}),
-        "& .MuiSvgIcon-root": { fontSize: colors ? NAV_ICON_SIZE - 2 : NAV_ICON_SIZE },
+        ...(colors && plain ? { color: active ? "inherit" : colors.border } : {}),
+        ...(colors && !plain ? { bgcolor: active ? NAV_ON_PRIMARY : colors.background, borderRadius: "7px", color: colors.border } : {}),
+        "& .MuiSvgIcon-root": { fontSize: colors ? NAV_ICON_SIZE - 3 : NAV_ICON_SIZE },
       }}
     >
       {icon}

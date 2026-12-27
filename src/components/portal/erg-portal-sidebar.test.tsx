@@ -38,24 +38,24 @@ describe("ErgPortalSidebar submenu disclosure", () => {
     routeState.pathname = "/";
   });
 
-  it("shows every section open, and remembers one the user closed", () => {
+  it("keeps a section folded until the user opens it, and remembers that", () => {
     const view = renderSidebar();
     const trigger = () => screen.getByRole("button", { name: "Thiết lập" });
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger());
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Phân quyền" })).toBeInTheDocument();
-    fireEvent.click(trigger());
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
     view.unmount();
     renderSidebar();
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(trigger());
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(trigger());
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("opens a closed section again when one of its pages is opened", () => {
+  it("opens the section of the page being shown", () => {
     const tree = () => <ErgPortalSidebar collapsed={false} menuGroups={menuGroups} onCollapsedChange={vi.fn()} onNavigate={vi.fn()} portalInfo={{ name: "Admin" }} />;
     const { rerender } = render(tree());
-    fireEvent.click(screen.getByRole("button", { name: "Thiết lập" }));
+    expect(screen.getByRole("button", { name: "Thiết lập" })).toHaveAttribute("aria-expanded", "false");
     routeState.pathname = "/setting/roles";
     rerender(tree());
     expect(screen.getByRole("button", { name: "Thiết lập" })).toHaveAttribute("aria-expanded", "true");

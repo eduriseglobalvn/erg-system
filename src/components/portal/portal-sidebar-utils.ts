@@ -70,23 +70,23 @@ export function isChildBranchActive(item: MenuItem, currentPath: string) {
   );
 }
 
-const CLOSED_SECTIONS_KEY = "erg-nav-closed";
+const OPEN_SECTIONS_KEY = "erg-nav-open";
 
-/** Ids of the menu sections this browser's user folded away. */
-export function readClosedSections(): string[] {
+/** Ids of the menu sections this browser's user left open. */
+export function readOpenSections(): string[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(CLOSED_SECTIONS_KEY) ?? "[]");
+    const stored: unknown = JSON.parse(localStorage.getItem(OPEN_SECTIONS_KEY) ?? "[]");
     return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
   }
 }
 
-export function rememberSection(id: string, closed: boolean) {
-  const others = readClosedSections().filter((item) => item !== id);
+export function rememberSection(id: string, open: boolean) {
+  const others = readOpenSections().filter((item) => item !== id);
   try {
-    localStorage.setItem(CLOSED_SECTIONS_KEY, JSON.stringify(closed ? [...others, id] : others));
+    localStorage.setItem(OPEN_SECTIONS_KEY, JSON.stringify(open ? [...others, id] : others));
   } catch {
-    // Storage blocked: the section is open again on the next page load.
+    // Storage blocked: the section is folded again on the next page load.
   }
 }

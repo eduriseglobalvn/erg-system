@@ -135,7 +135,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       },
     ],
   },
-  { label: "Trợ giúp", items: [{ id: "help", label: "Hướng dẫn", tone: "indigo", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") }] },
+  { label: "", items: [{ id: "help", label: "Hướng dẫn", tone: "indigo", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") }] },
 ];
 
 const lmsMobileDockItems: Array<ErgMobileDockItem<LmsMobileSection>> = [
