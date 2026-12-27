@@ -6,7 +6,7 @@ export type SmokePortal = "lms" | "lcms" | "crm" | "elearning";
 
 export type PortalSmokeDefinition = {
   failurePath: string;
-  interaction?: { label: string; openerLabel?: string; path: string };
+  interaction?: { label: string; path: string };
   mainPath: string;
   portal: SmokePortal;
 };
@@ -17,8 +17,8 @@ export const portalHost = (portal: SmokePortal) => `https://${portal}.erg.edu.lo
 const DEV_COLD_START_TIMEOUT_MS = 20_000;
 
 export const portalSmokeDefinitions: Record<SmokePortal, PortalSmokeDefinition> = {
-  lms: { portal: "lms", mainPath: "/teacher/home", failurePath: "/teacher/home", interaction: { label: "Bài đã giao", openerLabel: "Bài tập", path: "/teacher/homework" } },
-  lcms: { portal: "lcms", mainPath: "/admin", failurePath: "/admin/schools", interaction: { label: "Danh sách trường", openerLabel: "Trường & lớp", path: "/admin/schools/list" } },
+  lms: { portal: "lms", mainPath: "/teacher/home", failurePath: "/teacher/home", interaction: { label: "Bài đã giao", path: "/teacher/homework" } },
+  lcms: { portal: "lcms", mainPath: "/admin", failurePath: "/admin/schools", interaction: { label: "Danh sách trường", path: "/admin/schools/list" } },
   crm: { portal: "crm", mainPath: "/seo", failurePath: "/seo", interaction: { label: "Trường đã tư vấn", path: "/seo/schools" } },
   elearning: { portal: "elearning", mainPath: "/", failurePath: "/" },
 };
@@ -92,11 +92,6 @@ export async function assertMainRoute(
   expect(network.pageErrors).toEqual([]);
 
   if (definition.interaction) {
-    if (definition.interaction.openerLabel) {
-      const opener = page.getByRole("button", { name: definition.interaction.openerLabel, exact: true }).first();
-      await expect(opener).toBeVisible();
-      await opener.click();
-    }
     const target = page.getByRole("button", { name: definition.interaction.label, exact: true }).first();
     await expect(target).toBeVisible();
     await target.click();

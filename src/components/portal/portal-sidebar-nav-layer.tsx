@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import List from "@mui/material/List";
@@ -43,11 +44,18 @@ export function SidebarNavigationLayer({
   onSignOut?: () => void;
   portalInfo?: PortalInfo;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  // The list is longer than a laptop screen: keep the open page's row in sight.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [currentPath]);
+
   return (
     <>
       <Box
         aria-label="Điều hướng chính"
         component="nav"
+        ref={nav}
         sx={{
           flex: 1,
           minHeight: 0,
@@ -80,7 +88,7 @@ export function SidebarNavigationLayer({
                 {group.label}
               </Typography>
             ) : null}
-            <List disablePadding sx={{ display: "flex", flexDirection: "column", gap: "4px", listStyle: "none", m: 0 }}>
+            <List disablePadding sx={{ display: "flex", flexDirection: "column", gap: "2px", listStyle: "none", m: 0 }}>
               {group.items.map((item, itemIndex) => (
                 <SidebarItem
                   key={item.id ?? item.path ?? `${groupIndex}-${itemIndex}`}

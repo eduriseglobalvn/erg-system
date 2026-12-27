@@ -5,6 +5,7 @@ import AppsRoundedIcon from "@mui/icons-material/AppsRounded";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
+import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
@@ -27,7 +28,7 @@ import FileText from "@mui/icons-material/Description";
 import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
 import type { ErgMobileDockItem } from "@/components/portal/erg-mobile-dock";
 import type { ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-parts";
-import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
+import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_COMING_SOON_BADGE, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "messages" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
@@ -62,20 +63,21 @@ const PET_PATH = `${teacherPath("/leaderboard")}?view=pet`;
 
 const resourcesEntry = RESOURCES_ENABLED ? [{ id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, path: teacherPath("/resources") }] : [];
 
-/** One flat list: daily screens on top, then three branches. "Hướng dẫn" sits in the account menu under the sidebar. */
+/** Daily screens on top, then one section per kind of work with every screen in view. */
 export const LMS_MENU_GROUPS: MenuGroup[] = [
   {
     label: "",
     items: [
-      { id: "lms-home", label: "Hôm nay", icon: <TodayRoundedIcon />, path: teacherPath("/home") },
-      { id: "schedule", label: "Lịch dạy", icon: <CalendarMonthRoundedIcon />, path: teacherPath("/calendar") },
-      { id: "attendance", label: "Điểm danh", icon: <EventAvailableRoundedIcon />, path: teacherPath("/attendance") },
-      { id: "class-log", label: "Sổ đầu bài", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
+      { id: "lms-home", label: "Hôm nay", tone: "blue", icon: <TodayRoundedIcon />, path: teacherPath("/home") },
+      { id: "schedule", label: "Lịch dạy", tone: "blue", icon: <CalendarMonthRoundedIcon />, path: teacherPath("/calendar") },
+      { id: "attendance", label: "Điểm danh", tone: "blue", icon: <EventAvailableRoundedIcon />, path: teacherPath("/attendance") },
+      { id: "class-log", label: "Sổ đầu bài", tone: "blue", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
       // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
-      { id: "notifications-inbox", label: "Hộp thư", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
+      { id: "notifications-inbox", label: "Hộp thư", tone: "blue", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
       {
         id: "learning-activities",
         label: "Bài tập",
+        tone: "purple",
         icon: <AssignmentRoundedIcon />,
         // The progress of one activity opens from its row in the list, so it has no entry of its own.
         children: [
@@ -83,20 +85,39 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
           { id: "homework-list", label: "Bài đã giao", icon: <AssignmentRoundedIcon />, path: teacherPath("/homework") },
           { id: "exercise-bank", label: "Kho luyện tập", icon: <LibraryBooksRoundedIcon />, path: teacherPath("/homework/exercise-bank") },
           { id: "games", label: "Trò chơi", icon: <SportsEsportsRoundedIcon />, path: teacherPath("/games") },
-          ...resourcesEntry,
+          { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, icon: <FolderRoundedIcon />, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { badge: RESOURCES_COMING_SOON_BADGE }) },
         ],
       },
       {
         id: "classes",
         label: "Lớp học",
+        tone: "teal",
         icon: <GroupsRoundedIcon />,
         children: [
           { id: "class-management", label: "Học sinh", icon: <SchoolRoundedIcon />, path: teacherPath("/homework/class") },
           { id: "student-groups", label: "Nhóm học sinh", icon: <GroupsRoundedIcon />, path: teacherPath("/homework/student-groups") },
           { id: "score", label: "Bảng điểm", icon: <FactCheckRoundedIcon />, path: teacherPath("/score") },
           { id: "reports", label: "Báo cáo lớp", icon: <BarChartRoundedIcon />, path: teacherPath("/reports") },
-          { id: "leaderboard", label: "Thi đua", icon: <LeaderboardRoundedIcon />, path: teacherPath("/leaderboard") },
+        ],
+      },
+      {
+        id: "competition",
+        label: "Thi đua & PET",
+        tone: "orange",
+        icon: <LeaderboardRoundedIcon />,
+        // Three tabs of one page.
+        children: [
+          { id: "leaderboard", label: "Bảng xếp hạng", icon: <LeaderboardRoundedIcon />, path: teacherPath("/leaderboard") },
+          { id: "xp-detail", label: "Chi tiết XP", icon: <BoltRoundedIcon />, path: `${teacherPath("/leaderboard")}?view=detail` },
           { id: "class-pets", label: "PET của lớp", icon: <PetsRoundedIcon />, path: PET_PATH },
+        ],
+      },
+      {
+        id: "talk",
+        label: "Trao đổi",
+        tone: "pink",
+        icon: <ForumRoundedIcon />,
+        children: [
           { id: "discussion", label: "Thảo luận", icon: <ForumRoundedIcon />, path: teacherPath("/discussion") },
           { id: "messages", label: CHAT_ENTRY_LABEL, icon: <ChatRoundedIcon />, path: teacherPath("/messages") },
         ],
@@ -104,6 +125,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       {
         id: "timekeeping",
         label: "Chấm công",
+        tone: "green",
         icon: <FingerprintRoundedIcon />,
         children: [
           { id: "timekeeping-today", label: "Chấm công hôm nay", icon: <FingerprintRoundedIcon />, path: teacherPath("/timekeeping") },
@@ -113,6 +135,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       },
     ],
   },
+  { label: "Trợ giúp", items: [{ id: "help", label: "Hướng dẫn", tone: "indigo", icon: <HelpOutlineRoundedIcon />, path: teacherPath("/help") }] },
 ];
 
 const lmsMobileDockItems: Array<ErgMobileDockItem<LmsMobileSection>> = [

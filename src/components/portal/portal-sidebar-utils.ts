@@ -14,10 +14,6 @@ export function isReportMenu(label: string) {
   return normalizedLabel(label).includes("bao cao");
 }
 
-export function isStudentLabel(label: string) {
-  return normalizedLabel(label).includes("hoc vien");
-}
-
 const ROOT_WORKSPACE_PATHS = new Set([
   "/",
   "/admin",
@@ -31,7 +27,7 @@ const ROOT_WORKSPACE_PATHS = new Set([
 const MENU_PATH_OF_PAGE: Record<string, string> = {
   "/teacher": "/teacher/home",
   "/teacher/dashboard": "/teacher/home",
-  "/teacher/xp-detail": "/teacher/leaderboard",
+  "/teacher/xp-detail": "/teacher/leaderboard?view=detail",
   "/teacher/homework/progress": "/teacher/homework",
   "/admin/content/quiz-editor": "/admin/content/quiz-bank",
 };
@@ -72,4 +68,25 @@ export function isChildBranchActive(item: MenuItem, currentPath: string) {
       );
     }),
   );
+}
+
+const CLOSED_SECTIONS_KEY = "erg-nav-closed";
+
+/** Ids of the menu sections this browser's user folded away. */
+export function readClosedSections(): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(CLOSED_SECTIONS_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberSection(id: string, closed: boolean) {
+  const others = readClosedSections().filter((item) => item !== id);
+  try {
+    localStorage.setItem(CLOSED_SECTIONS_KEY, JSON.stringify(closed ? [...others, id] : others));
+  } catch {
+    // Storage blocked: the section is open again on the next page load.
+  }
 }

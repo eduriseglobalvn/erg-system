@@ -17,7 +17,8 @@ export const NAV_CARD_RADIUS = `${ergEnterpriseTokens.radius.shell}px`;
 export const NAV_RAISED_RADIUS = `${ergEnterpriseTokens.radius.card}px`;
 export const NAV_ITEM_RADIUS = "12px";
 export const NAV_ITEM_HEIGHT = 44;
-export const NAV_CHILD_HEIGHT = 40;
+export const NAV_CHILD_HEIGHT = 38;
+export const NAV_ICON_TILE = 26;
 export const NAV_TILE_SIZE = 40;
 export const NAV_ICON_SIZE = 20;
 export const NAV_CHILD_ICON_SIZE = 16;
@@ -25,6 +26,9 @@ export const NAV_PADDING = 12;
 // Typography scale of the sidebar (px); weights follow the theme (500 / 600).
 export const NAV_FS = { caption: 12, label: 14, title: 16 } as const;
 export const NAV_FW = { medium: 500, semi: 600 } as const;
+
+export const NAV_TONES = ergEnterpriseTokens.schedule.tones;
+export type NavTone = keyof typeof NAV_TONES;
 
 export const NAV_EASE = PORTAL_SIDEBAR_TRANSITION;
 export const NAV_TRANSITION = `background-color ${NAV_EASE}, color ${NAV_EASE}, box-shadow ${NAV_EASE}`;

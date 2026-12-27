@@ -70,22 +70,24 @@ describe("Teacher workspace navigation state", () => {
     expect(resolveMobileTitle("/teacher/score", "learning", "Bảng điểm")).toBe("Bảng điểm");
   });
 
-  it("uses the shared resource label and lists the workspace only once it is open", () => {
+  it("uses the shared resource label; until the workspace opens, only the sidebar lists it, with a badge", () => {
     expect(lmsNavItems.find((item) => item.id === "resources")?.label).toBe(LEARNING_RESOURCE_WORKSPACE_LABEL);
-    expect(menuPaths().includes("/teacher/resources")).toBe(RESOURCES_ENABLED);
+    const entry = LMS_MENU_GROUPS.flatMap((group) => group.items).flatMap((item) => item.children ?? []).find((item) => item.path === "/teacher/resources");
+    expect(entry?.badge).toBe(RESOURCES_ENABLED ? undefined : "Sắp ra mắt");
     expect(lmsMobileMoreItems.some((item) => item.path === "/teacher/resources")).toBe(RESOURCES_ENABLED);
   });
 
-  it("fits the sidebar in eight rows with no section headings", () => {
-    expect(LMS_MENU_GROUPS.map((group) => group.label)).toEqual([""]);
-    expect(LMS_MENU_GROUPS[0]?.items.map((item) => item.label)).toEqual(["Hôm nay", "Lịch dạy", "Điểm danh", "Sổ đầu bài", "Hộp thư", "Bài tập", "Lớp học", "Chấm công"]);
+  it("lists the daily screens, then one section per kind of work", () => {
+    expect(LMS_MENU_GROUPS[0]?.items.map((item) => item.label)).toEqual(["Hôm nay", "Lịch dạy", "Điểm danh", "Sổ đầu bài", "Hộp thư", "Bài tập", "Lớp học", "Thi đua & PET", "Trao đổi", "Chấm công"]);
   });
 
   it("reaches every sidebar screen on the phone, from the dock or from Tất cả, never from both", () => {
     const dock = visibleLmsDockItems(() => true).filter((item) => !item.opensSheet).map((item) => (item.id === "home" ? "/teacher/home" : item.path));
     const sheet = lmsMobileMoreItems.map((item) => item.path);
     expect(sheet.filter((path) => dock.includes(path))).toEqual([]);
-    expect(menuPaths().filter((path) => !dock.includes(path) && !sheet.includes(path))).toEqual([]);
+    // The guide opens from the account rows of "Tất cả", Chi tiết XP is a tab of Thi đua, Tài nguyên is not open yet.
+    const elsewhere = ["/teacher/help", "/teacher/leaderboard?view=detail", "/teacher/resources"];
+    expect(menuPaths().filter((path) => !dock.includes(path) && !sheet.includes(path) && !elsewhere.includes(path))).toEqual([]);
   });
 
   it("keeps one sidebar entry per function: inbox carries the send button, progress opens from the list (BUG-077)", () => {
@@ -96,7 +98,7 @@ describe("Teacher workspace navigation state", () => {
     expect(paths).not.toContain("/teacher/homework/progress");
     // A teacher without class rights gets no empty «Lớp học» row.
     expect(filterLmsNavigation(LMS_MENU_GROUPS, ["lms.notification.read"], []).flatMap((group) => group.items).map((item) => item.id))
-      .toEqual(["lms-home", "notifications-inbox"]);
+      .toEqual(["lms-home", "notifications-inbox", "help"]);
     expect(resolveMobileTitle("/teacher/notifications/compose", "inbox", "Hộp thư")).toBe("Gửi thông báo");
   });
 
