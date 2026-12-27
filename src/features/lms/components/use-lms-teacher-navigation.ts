@@ -12,6 +12,12 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 
 type Permissions = { grantedPermissions?: readonly string[]; deniedPermissions?: readonly string[] };
 
+/** The preview entry opens `previewPath`, and is dropped without one. Other entries pass through. */
+function withPreview<Item extends { path?: string }>(item: Item, previewPath: string | undefined): Item[] {
+  if (item.path !== STUDENT_PREVIEW_PATH) return [item];
+  return previewPath ? [{ ...item, path: previewPath }] : [];
+}
+
 /** What the signed-in teacher can open: sidebar (also searched by Ctrl K), phone dock and "Tất cả" tiles. */
 export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, session, unreadNotificationCount }: {
   bootstrapPermissions: Permissions | undefined;
@@ -29,18 +35,17 @@ export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, 
   );
   // The entry needs the permission (filter below) and a session that only previews: a real student would land on their own portal.
   const canPreview = useIsStudentPreview();
-  const previewPath = previewClassId ? studentPreviewHref(previewClassId) : STUDENT_PREVIEW_PATH;
+  const previewPath = canPreview ? studentPreviewHref(previewClassId ?? "") : undefined;
   const filteredMenuGroups = useMemo(
     () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions).map((group) => ({
       ...group,
       items: group.items.flatMap((item) => {
-        if (item.id === "student-preview") return canPreview ? [{ ...item, path: previewPath }] : [];
         // Same unread count as the bell and the mobile dock.
         if (item.id === "notifications-inbox" && unreadNotificationCount > 0) return [{ ...item, badge: unreadNotificationCount > 99 ? "99+" : String(unreadNotificationCount) }];
-        return [item];
+        return withPreview(item, previewPath);
       }),
     })),
-    [canPreview, deniedPermissions, grantedPermissions, previewPath, unreadNotificationCount],
+    [deniedPermissions, grantedPermissions, previewPath, unreadNotificationCount],
   );
   const mobileDockItems = useMemo(
     () =>
@@ -49,12 +54,8 @@ export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, 
     [deniedPermissions, grantedPermissions, unreadNotificationCount],
   );
   const mobileMoreItems = useMemo(
-    () => lmsMobileMoreItems.flatMap((item) => {
-      if (!canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions)) return [];
-      if (item.path === STUDENT_PREVIEW_PATH) return canPreview ? [{ ...item, path: previewPath }] : [];
-      return [item];
-    }),
-    [canPreview, deniedPermissions, grantedPermissions, previewPath],
+    () => lmsMobileMoreItems.flatMap((item) => canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions) ? withPreview(item, previewPath) : []),
+    [deniedPermissions, grantedPermissions, previewPath],
   );
 
   return { grantedPermissions, deniedPermissions, filteredMenuGroups, mobileDockItems, mobileMoreItems };

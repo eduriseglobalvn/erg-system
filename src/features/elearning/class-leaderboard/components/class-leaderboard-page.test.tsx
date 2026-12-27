@@ -57,7 +57,10 @@ describe("ClassLeaderboardPage school scope", () => {
   it("explains the switch scope from a button that does not flip the switch", async () => {
     renderWithQuery(<ClassLeaderboardPage portal="lcms" />);
     const toggle = await screen.findByRole<HTMLInputElement>("switch", { name: "Hiện xếp hạng cho học sinh" });
-    fireEvent.click(screen.getByRole("button", { name: "Phạm vi của công tắc xếp hạng" }));
+    const info = screen.getByRole("button", { name: "Phạm vi của công tắc xếp hạng" });
+    fireEvent.mouseOver(info);
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Chỉ áp dụng cho lớp đang chọn");
+    fireEvent.click(info);
     expect(toggle.checked).toBe(true);
   });
 });
