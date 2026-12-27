@@ -4,10 +4,9 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import type { GameSource, GameType } from "@/features/games/game-types";
+import type { GameType } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { GAME_TYPES, GAMES } from "@/features/games/teacher/game-catalog";
-import { QuestionKinds } from "@/features/games/teacher/question-kinds";
 
 const c = hk.color;
 // Dark stage of the board: the hack backdrop with white text; the side panel keeps the same dark tone.
@@ -16,9 +15,6 @@ export const darkOutlineSx = { color: c.white, bgcolor: "transparent", borderCol
 
 type PickerStepProps = {
   game: GameType;
-  quizTitle: string | undefined;
-  source: GameSource | undefined;
-  loading: boolean;
   onGame: (game: GameType) => void;
   onBack: () => void;
   onNext: () => void;
@@ -44,16 +40,16 @@ function Tile({ game, chosen, onSelect }: { game: GameType; chosen: boolean; onS
 }
 
 /** LMS 2 · Chọn trò chơi (LmsPicker). */
-export function PickerStep({ game, quizTitle, source, loading, onGame, onBack, onNext }: PickerStepProps) {
+export function PickerStep({ game, onGame, onBack, onNext }: PickerStepProps) {
   const { name, blurb, facts, note } = GAMES[game];
   const cellSx = { border: `1px solid ${c.border}`, borderRadius: 1.5, p: 1.25 };
   return (
     <Box sx={{ ...stageSx, display: "flex", flexDirection: { xs: "column", md: "row" } }}>
       <Box sx={{ flex: 1, p: { xs: 2, md: 3 }, minWidth: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", mb: 3 }}>
-          <ErgButton variant="outlined" size="small" leadingIcon={<ArrowBackIcon />} onClick={onBack} sx={darkOutlineSx}>Kho bài tập</ErgButton>
+          <ErgButton variant="outlined" size="small" leadingIcon={<ArrowBackIcon />} onClick={onBack} sx={darkOutlineSx}>Trò chơi</ErgButton>
           <Typography component="h1" variant="h4" sx={{ fontWeight: "fontWeightBold" }}>Chọn trò chơi</Typography>
-          <Typography variant="body2" sx={{ ml: "auto", color: c.dim }}>{quizTitle ?? source?.title ?? ""}{source ? ` · ${source.questionCount} câu` : ""}</Typography>
+          <Typography variant="body2" sx={{ ml: "auto", color: c.dim }}>Bước 1/3</Typography>
         </Box>
         <Box role="radiogroup" aria-label="Trò chơi" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2.5, maxWidth: 1000 }}>
           {GAME_TYPES.map((type) => <Tile key={type} game={type} chosen={type === game} onSelect={() => onGame(type)} />)}
@@ -69,14 +65,9 @@ export function PickerStep({ game, quizTitle, source, loading, onGame, onBack, o
               <Typography variant="body2" sx={{ fontWeight: "fontWeightBold" }}>{value}</Typography>
             </Box>
           ))}
-          <Box sx={{ ...cellSx, gridColumn: "1 / -1" }}>
-            <Typography variant="caption" component="p" sx={{ color: c.dim }}>Bài đang chọn</Typography>
-            <Typography variant="body2" sx={{ fontWeight: "fontWeightBold", mb: 0.75 }}>{source ? `${source.playableCount} / ${source.questionCount} câu chơi được` : loading ? "Đang tải..." : "Chưa chọn bài"}</Typography>
-            {source && <QuestionKinds source={source} />}
-          </Box>
         </Box>
         <Box sx={{ mt: "auto" }}>
-          <ErgButton variant="contained" fullWidth size="large" disabled={!source} onClick={onNext}>Chơi trò này</ErgButton>
+          <ErgButton variant="contained" fullWidth size="large" onClick={onNext}>Chơi trò này</ErgButton>
           <Typography variant="caption" component="p" sx={{ mt: 1, textAlign: "center", color: c.dim }}>{note}</Typography>
         </Box>
       </Box>

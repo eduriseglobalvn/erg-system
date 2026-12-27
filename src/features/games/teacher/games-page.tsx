@@ -13,7 +13,7 @@ import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui/erg-feedback"
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { fetchGameRooms } from "@/features/games/game-api";
-import type { RoomStatus, RoomSummary } from "@/features/games/game-types";
+import type { GameType, RoomStatus, RoomSummary } from "@/features/games/game-types";
 import { GAME_TYPES, gameName, GAMES, newGameHref } from "@/features/games/teacher/game-catalog";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
@@ -31,7 +31,7 @@ const isOpen = (status: RoomStatus) => status !== "ENDED" && status !== "CANCELL
 type GamesViewProps = {
   rooms: RoomSummary[];
   loading: boolean;
-  onNew: () => void;
+  onNew: (game?: GameType) => void;
   onEnter: (roomId: string) => void;
   /** "Chơi lại" on an ended room: new room on the same quiz and class. */
   onReplay: (room: RoomSummary) => void;
@@ -43,10 +43,14 @@ const formatAccuracy = (accuracy: number | null) => (accuracy === null ? "—" :
 /** One row of the open-rooms / history table. */
 function RoomRow({ room, onEnter, onReplay }: { room: RoomSummary; onEnter: (roomId: string) => void; onReplay: (room: RoomSummary) => void }) {
   const status = STATUS_LABEL[room.status];
+  const otherTitles = room.quizTitles?.slice(1) ?? [];
   return (
     <TableRow hover>
       <TableCell>{gameName(room.gameType)}</TableCell>
-      <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{room.quizTitle}</TableCell>
+      <TableCell sx={{ fontWeight: "fontWeightMedium", minWidth: 220 }}>
+        {room.quizTitle}
+        {otherTitles.length > 0 && <Typography variant="caption" component="div" sx={{ color: "text.secondary" }}>{otherTitles.join(", ")}</Typography>}
+      </TableCell>
       <TableCell>{room.className}</TableCell>
       <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateTimeVi(room.createdAt)} · {room.durationMinutes} phút</TableCell>
       <TableCell><ErgStatusChip label={status.label} tone={status.tone} /></TableCell>
@@ -74,7 +78,7 @@ export function GamesView({ rooms, loading, onNew, onEnter, onReplay }: GamesVie
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
         <Typography variant="h4" component="h1">Trò chơi</Typography>
-        <ErgButton variant="contained" onClick={onNew}>Mở phòng mới</ErgButton>
+        <ErgButton variant="contained" onClick={() => onNew()}>Mở phòng mới</ErgButton>
       </Box>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: 1.5 }}>
         {GAME_TYPES.map((type) => {
@@ -87,14 +91,14 @@ export function GamesView({ rooms, loading, onNew, onEnter, onReplay }: GamesVie
               <Box sx={{ p: 2, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
                 <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "fontWeightBold" }}>{name}</Typography>
                 <Typography variant="body2" sx={{ color: "text.secondary" }}>{blurb}</Typography>
-                <ErgButton variant="outlined" size="small" onClick={onNew} sx={{ mt: "auto" }}>Chọn bài để chơi</ErgButton>
+                <ErgButton variant="outlined" size="small" onClick={() => onNew(type)} sx={{ mt: "auto" }}>Chọn bài để chơi</ErgButton>
               </Box>
             </Paper>
           );
         })}
       </Box>
       {rooms.length === 0 && !loading ? (
-        <ErgEmptyState title="Chưa có phòng nào" description="Chọn một bài trong Kho bài tập rồi bấm Mở trò chơi để tạo phòng đầu tiên." />
+        <ErgEmptyState title="Chưa có phòng nào" description="Chọn một trò ở trên hoặc bấm Mở phòng mới để tạo phòng đầu tiên." />
       ) : (
         <Paper variant="outlined" sx={{ overflow: "auto" }}>
           <ErgTable sx={{ minWidth: 800 }}>
@@ -130,7 +134,7 @@ export function TeacherGamesPage() {
     <GamesView
       rooms={rooms.data ?? []}
       loading={rooms.isPending}
-      onNew={() => { void navigate({ href: teacherPath("/homework/exercise-bank") }); }}
+      onNew={(game) => { void navigate({ href: `${teacherPath("/games/new")}${game ? `?game=${game}` : ""}` }); }}
       onEnter={(roomId) => { void navigate({ href: teacherPath(`/games/${encodeURIComponent(roomId)}`) }); }}
       onReplay={(room) => { void navigate({ href: newGameHref(room) }); }}
     />

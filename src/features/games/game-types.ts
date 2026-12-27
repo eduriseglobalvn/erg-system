@@ -60,6 +60,10 @@ export type RoomSummary = {
   quizId: string;
   quizVersionId: string;
   quizTitle: string;
+  /** Every quiz the room mixes; absent from older backends. */
+  quizIds?: string[];
+  /** Their titles, in the same order. */
+  quizTitles?: string[];
   questionSet: QuestionSet;
   durationMinutes: number;
   rules: RoomRules;
@@ -175,7 +179,9 @@ export type GameSource = {
 /** POST /rooms body. */
 export type CreateRoomBody = {
   gameType: GameType;
+  /** The first of quizVersionIds: all an older backend reads. */
   quizVersionId: string;
+  quizVersionIds: string[];
   classId: string;
   durationMinutes: number;
   questionSet: QuestionSet;
