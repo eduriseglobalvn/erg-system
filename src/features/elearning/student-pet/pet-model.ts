@@ -140,7 +140,7 @@ export const PET_PLACES = 2;
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
 export const EGG_OFFERS = {
   random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 150, gems: 0 },
-  common: { key: "egg_c", name: "Trứng Thường", coins: 150, gems: 0 },
+  common: { key: "egg_c", name: "Trứng Thường", coins: 100, gems: 0 },
   rare: { key: "egg_b", name: "Trứng Hiếm", coins: 400, gems: 0 },
   epic: { key: "egg_a", name: "Trứng Sử thi", coins: 0, gems: 3 },
   weekly: { key: "egg_week", name: "Trứng tuần", coins: 400, gems: 0 },

@@ -33,7 +33,9 @@ describe("PetEggShelf", () => {
     show({});
     expect(screen.getByText("Ô trứng của bạn: 1 / 3")).toBeInTheDocument();
     expect(screen.getByText("Đang ấp · 12° / 30°")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "150 xu" })[0]);
+    // The common egg is cheaper than the random one (#331).
+    expect(screen.getByRole("button", { name: "100 xu" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "150 xu" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("190 xu")).toBeInTheDocument();
     expect(within(dialog).getByText("2 / 3")).toBeInTheDocument();
