@@ -10,7 +10,7 @@ const LABELS = {
   support: "Hỗ trợ|Hỗ trợ IT|Hỗ trợ giáo viên|Giáo viên phụ trách",
   rank: "Thi đua|Thi đua & PET|Bảng xếp hạng|Rank",
   practice: "Tự ôn|Chủ đề tự ôn",
-  staff: "Lớp học|Học sinh|Nhóm học sinh|Người học|Tài khoản nhân sự",
+  staff: "Lớp học|Học sinh|Xem như học sinh|Nhóm học sinh|Người học|Tài khoản nhân sự",
   clock: "Chấm công|Chấm công hôm nay|Nhật ký đăng nhập|Nhật ký hệ thống",
   lock: "Hệ thống|Vai trò & quyền",
   homework: "Bài đã giao|Bài tập|Học tập",

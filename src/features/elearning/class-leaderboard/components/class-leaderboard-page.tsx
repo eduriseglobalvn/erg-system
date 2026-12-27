@@ -48,6 +48,13 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
+const groupSx = { alignItems: { sm: "center" }, display: "flex", flexDirection: { xs: "column", sm: "row" }, flexWrap: { sm: "wrap" }, gap: 2, minWidth: 0 } as const;
+// Tabs that do not fit (the phone) swipe sideways, without a scrollbar (!important beats the inline overflow MUI sets).
+const tabsFitSx = {
+  flexShrink: { sm: 0 },
+  maxWidth: "100%",
+  "& .MuiTabs-scroller": { overflowX: "auto !important", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } },
+} as const;
 /** "detail" is for teachers, "settings" for admins. */
 type View = "xp" | "rank" | "detail" | "pet" | "settings";
 const RULE = "Bảng xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên. Từ 23/12/2026: mỗi Module tối đa 1.500 XP chia cho các chủ đề theo số câu, XP = % đúng × XP chủ đề; lần nộp đầu của bài được giao có thưởng làm nhanh/đúng hạn; làm lại chỉ cộng phần chênh lệch, bài được giao đạt từ 90% được cộng full thêm một lần; Tự ôn tính lại theo tuần và từ 28/12/2026 được cộng full thêm một lần khi đạt 100% đầu tiên trong tuần. Từ 27/12/2026: sai quá nửa số câu hoặc nộp bừa (dưới 3 giây mỗi câu và dưới 5 điểm) được 0 XP; bỏ bài bị trừ theo bậc, từ 100 XP ở Gỗ đến 200 XP ở Kim cương và Cao thủ. Nộp trễ trong 15 phút sau hạn bị trừ 40 XP, trễ hơn bị trừ như bỏ bài nhưng vẫn được cộng XP làm đúng. Học sinh chưa có XP đứng cuối, không có hạng.";
@@ -99,6 +106,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
     queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "COURSE", signal),
   });
   const enabled = classes?.find((item) => item.id === classId)?.leaderboardEnabled ?? true;
+  const showSwitch = view !== "settings" && view !== "pet";
+  const showPreview = canPreview && Boolean(classId);
 
   const toggle = useMutation({
     mutationFn: (next: boolean) => setClassLeaderboardEnabled(portal, classId, next),
@@ -137,56 +146,65 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
       {allClasses.isPending ? <ErgSkeleton sx={{ borderRadius: `${t.radius.card}px`, height: { md: 74, xs: 210 }, mb: 2 }} /> : null}
       {classes?.length ? (
         <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, mb: 2, p: 2 }}>
-          <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { md: "center" } }}>
-            {!allClassesView && grades.length > 1 ? (
-              <ErgSelect
-                label="Khối"
-                onChange={(event) => setGrade(String(event.target.value))}
-                options={[{ label: "Tất cả khối", value: "" }, ...grades.map((value) => ({ label: `Khối ${value}`, value }))]}
-                size="small"
-                sx={{ maxWidth: 160, width: "100%" }}
-                value={grades.includes(grade) ? grade : ""}
-              />
+          {/* Two groups that wrap when the bar has no room for one row; the phone stacks everything. */}
+          <Box sx={groupSx}>
+            <Box sx={groupSx}>
+              {!allClassesView && grades.length > 1 ? (
+                <ErgSelect
+                  label="Khối"
+                  onChange={(event) => setGrade(String(event.target.value))}
+                  options={[{ label: "Tất cả khối", value: "" }, ...grades.map((value) => ({ label: `Khối ${value}`, value }))]}
+                  size="small"
+                  sx={{ flexShrink: 0, maxWidth: 160, width: { xs: "100%", sm: 140 } }}
+                  value={grades.includes(grade) ? grade : ""}
+                />
+              ) : null}
+              {allClassesView ? null : (
+                <ErgSelect
+                  label="Lớp"
+                  onChange={(event) => setPicked({ scopeKey, classId: String(event.target.value) })}
+                  // Without a shell (admin) every school is listed at once: the school name tells two "4/1" apart.
+                  options={classes.map((item) => ({ label: [item.name || item.id, shell ? null : item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
+                  size="small"
+                  // Admin labels carry the school name, so they get a wider field; 300 still leaves two rows at 1280.
+                  sx={{ flexShrink: 0, maxWidth: 320, width: { xs: "100%", sm: shell ? 200 : 300 } }}
+                  value={classId}
+                />
+              )}
+              <Tabs aria-label="Bảng" value={view} onChange={(_, value: View) => setView(value)} sx={[ergSegmentedTabsSx, tabsFitSx]}>
+                <Tab value="xp" label="XP thi đua" />
+                <Tab value="rank" label="Bậc xếp hạng" />
+                {portal === "lms" ? <Tab value="detail" label="Chi tiết XP" /> : null}
+                <Tab value="pet" label="PET" />
+                {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
+              </Tabs>
+            </Box>
+            {showSwitch || showPreview ? (
+              <Box sx={[groupSx, { ml: { sm: "auto" } }]}>
+                {view === "xp" ? <Typography noWrap variant="body2" sx={{ color: "text.secondary" }}>{`Rank ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
+                {showSwitch ? (
+                  <Box sx={{ alignItems: "center", display: "flex" }}>
+                    <FormControlLabel
+                      control={(
+                        <Switch
+                          checked={toggle.isPending ? Boolean(toggle.variables) : enabled}
+                          disabled={toggle.isPending}
+                          onChange={(event) => toggle.mutate(event.target.checked)}
+                        />
+                      )}
+                      label="Hiện xếp hạng cho học sinh"
+                      sx={{ mr: 0.5, whiteSpace: "nowrap" }}
+                    />
+                    {/* Outside the label, so opening it does not flip the switch. */}
+                    <Tooltip describeChild enterTouchDelay={0} leaveTouchDelay={4000} title="Chỉ áp dụng cho lớp đang chọn">
+                      <IconButton aria-label="Phạm vi của công tắc xếp hạng" size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                    </Tooltip>
+                  </Box>
+                ) : null}
+                {showPreview ? <Button variant="outlined" href={studentPreviewHref(classId)} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>Xem như học sinh</Button> : null}
+              </Box>
             ) : null}
-            {allClassesView ? null : (
-              <ErgSelect
-                label="Lớp"
-                onChange={(event) => setPicked({ scopeKey, classId: String(event.target.value) })}
-                // Without a shell (admin) every school is listed at once: the school name tells two "4/1" apart.
-                options={classes.map((item) => ({ label: [item.name || item.id, shell ? null : item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
-                size="small"
-                sx={{ maxWidth: 320, width: "100%" }}
-                value={classId}
-              />
-            )}
-            <Tabs aria-label="Bảng" value={view} onChange={(_, value: View) => setView(value)} sx={ergSegmentedTabsSx}>
-              <Tab value="xp" label="XP thi đua" />
-              <Tab value="rank" label="Bậc xếp hạng" />
-              {portal === "lms" ? <Tab value="detail" label="Chi tiết XP" /> : null}
-              <Tab value="pet" label="PET" />
-              {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
-            </Tabs>
-            {view === "xp" ? <Typography variant="body2" sx={{ color: "text.secondary" }}>{`Rank ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
-            {view === "settings" || view === "pet" ? null : (
-              <FormControlLabel
-                control={(
-                  <Switch
-                    checked={toggle.isPending ? Boolean(toggle.variables) : enabled}
-                    disabled={toggle.isPending}
-                    onChange={(event) => toggle.mutate(event.target.checked)}
-                  />
-                )}
-                label={(
-                  <>
-                    Hiện xếp hạng cho học sinh
-                    <Typography component="span" variant="caption" sx={{ color: "text.secondary", display: "block" }}>Chỉ áp dụng cho lớp đang chọn</Typography>
-                  </>
-                )}
-                sx={{ ml: { md: "auto" }, mr: 0 }}
-              />
-            )}
-            {canPreview && classId ? <Button variant="outlined" href={studentPreviewHref(classId)}>Xem như học sinh</Button> : null}
-          </Stack>
+          </Box>
         </Box>
       ) : null}
       {loading && view !== "settings" ? null : <RankRunningEvents portal={portal} />}

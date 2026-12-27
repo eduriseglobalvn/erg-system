@@ -1,5 +1,12 @@
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
+import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
+
+const TEACHER_SCOPE_STORAGE_KEY = "erg:lms-teacher-scope:v1";
+
+/** The school and class picked in the header, kept across reloads. */
+export const readTeacherScope = () => getPersistedJsonValue<{ schoolId?: string; classId?: string }>(TEACHER_SCOPE_STORAGE_KEY, {});
+export const saveTeacherScope = (schoolId: string, classId: string) => setPersistedJsonValue(TEACHER_SCOPE_STORAGE_KEY, { schoolId, classId });
 
 export function resolveLmsTeacherRuns({
   apiBacked,

@@ -76,7 +76,7 @@ export function StudentPreviewPicker() {
   }, [requested]);
 
   return (
-    <Box sx={{ bgcolor: "background.default", display: "grid", minHeight: "100dvh", placeItems: "center", p: 2 }}>
+    <Box sx={{ bgcolor: "background.default", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minHeight: "100dvh", placeItems: "center", p: 2 }}>
       <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.shell}px`, maxWidth: 440, p: 3, width: "100%" }}>
         <Typography variant="h5" component="h1">Xem như học sinh</Typography>
         <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>
