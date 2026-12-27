@@ -84,6 +84,7 @@ CI: `.github/workflows/ci.yml`. Mọi GitHub Action phải ghim theo SHA.
 
 - **Mọi PR nhắm `dev`**, kể cả fix gấp; cắt nhánh từ `origin/dev`. CI chỉ chạy typecheck + lint + verify (không test, build, budget, E2E); merge vào `dev` không deploy.
 - **Lên production chỉ khi chủ dự án yêu cầu deploy main:** một PR `dev` → `main` chạy đủ bộ CI rồi deploy một lần. Dùng **merge commit, KHÔNG squash** (squash làm `dev` lệch `main`). Không mở PR thẳng vào `main`.
+- Thay đổi giáo viên cần biết (sửa lỗi họ báo, đổi luật điểm/XP/trứng): PR có mục `## Tin cho giáo viên` viết dễ hiểu, kèm câu để nói lại với học sinh. Chủ dự án duyệt nội dung rồi mới gắn nhãn `bao-giao-vien`, vì gắn nhãn là gửi vào nhóm Zalo giáo viên. Thêm cùng nội dung vào chương «Có gì mới» (`src/features/help/guides/teacher-news.ts`). Chi tiết: `ops/bot/README.md` ở repo backend.
 - Vì PR vào `dev` không chạy test, tự chạy `bun run test` cho phần mình sửa trước khi mở PR.
 
 ## 🔐 Auth và route

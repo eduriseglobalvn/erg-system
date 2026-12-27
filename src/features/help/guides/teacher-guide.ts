@@ -1,10 +1,12 @@
 import { installChapter } from "@/features/help/guides/install-chapter";
+import { teacherNews } from "@/features/help/guides/teacher-news";
 import type { HelpGuide } from "@/features/help/help-types";
 
 const teacherGuide: HelpGuide = {
   title: "Hướng dẫn cho giáo viên",
   intro: "Các bước đi theo một ngày dạy: xem lịch, chấm công, điểm danh và ghi sổ, giao bài, theo dõi và hỗ trợ học sinh.",
   chapters: [
+    teacherNews,
     {
       id: "bat-dau",
       title: "Bắt đầu",
