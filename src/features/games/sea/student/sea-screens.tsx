@@ -30,7 +30,7 @@ const LOOK: GameLook = {
   hero: <Box component="img" src={logoUrl} alt="" sx={{ width: 112, height: 112, display: "block" }} />,
 };
 
-export const SeaLobby = ({ state, room, onLeave }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} />;
+export const SeaLobby = ({ state, room, onLeave, onStart }: { state: RoomViewState; room: RoomSummary | undefined; onLeave: () => void; onStart?: () => void }) => <GameLobby look={LOOK} state={state} room={room} onLeave={onLeave} onStart={onStart} />;
 export const SeaCountdown = ({ state }: { state: RoomViewState }) => <GameCountdown look={LOOK} state={state} />;
 /** Over the backdrop, or over the running game. */
 export const SeaNotice = ({ backdrop = false, title, text, action, secondaryAction }: { backdrop?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={LOOK} backdrop={backdrop} title={title} text={text} action={action} secondaryAction={secondaryAction} />;

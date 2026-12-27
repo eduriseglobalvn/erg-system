@@ -1,22 +1,20 @@
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
 import { DigMatch } from "@/features/games/dig/student/dig-match";
 import { DIG_NAME, DigCountdown, DigLobby, DigNotice, DigResult } from "@/features/games/dig/ui/dig-look";
+import { useGameSeat } from "@/features/games/game-seat";
 import type { RoomSummary } from "@/features/games/game-types";
 import { roomProblem } from "@/features/games/room-problem";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
-import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 /** Đảo Ẩn Số of one student, from the waiting room to the result. Loaded only for this game: the beach brings three.js. */
 export default function DigRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   const { state, send, retryNow } = useGameSocket(roomId);
-  const navigate = useNavigate();
-  const leave = () => void navigate({ href: studentPath("/games") });
+  const { leave, start } = useGameSeat(send);
   const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended, dig } = state;
 
@@ -38,7 +36,7 @@ export default function DigRoom({ roomId, room }: { roomId: string; room: RoomSu
         {phase === "PAUSED" && !lost && <DigNotice title="Thầy cô tạm dừng" text="Đồng hồ cũng dừng. Chờ một chút nhé." />}
       </>
     );
-  } else if (phase === "LOBBY") screen = <DigLobby state={state} room={room} onLeave={leave} />;
+  } else if (phase === "LOBBY") screen = <DigLobby state={state} room={room} onLeave={leave} onStart={start} />;
   else if (phase === "COUNTDOWN") screen = <DigCountdown state={state} />;
   else if (phase === "ENDING") screen = <DigNotice backdrop title="Hết giờ!" text="Đang chốt kết quả…" />;
   else if (!lost) screen = <DigNotice backdrop title={DIG_NAME} text={playing ? "Đang dựng bãi cát…" : "Đang vào phòng…"} />;

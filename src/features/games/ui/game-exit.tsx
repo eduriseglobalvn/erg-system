@@ -2,10 +2,11 @@
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ButtonBase from "@mui/material/ButtonBase";
 import type { SxProps, Theme } from "@mui/material/styles";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
+import { PracticeContext } from "@/features/games/game-seat";
 import type { RoomViewState } from "@/features/games/room-state";
 
 const EDGE = 12;
@@ -24,6 +25,7 @@ type GameExitProps = {
 
 export function GameExit({ state, onLeave, sx }: GameExitProps) {
   const [asking, setAsking] = useState(false);
+  const practice = useContext(PracticeContext);
   const { phase, connection } = state;
   // The waiting room, the result and a closed or lost room carry their own button out.
   if (phase === "LOBBY" || phase === "CANCELLED" || state.ended || connection === "reconnecting" || connection === "failed") return null;
@@ -44,7 +46,7 @@ export function GameExit({ state, onLeave, sx }: GameExitProps) {
       <ErgConfirmDialog
         open={asking}
         title="Thoát trò chơi?"
-        description="Trận vẫn tiếp tục và đồng hồ vẫn chạy khi em thoát. Điểm đã có được giữ; em vào lại được bằng mã phòng khi trận chưa kết thúc."
+        description={practice ? "Ván chơi thử dừng lại và không lưu điểm. Thầy cô chơi thử lại lúc nào cũng được." : "Trận vẫn tiếp tục và đồng hồ vẫn chạy khi em thoát. Điểm đã có được giữ; em vào lại được bằng mã phòng khi trận chưa kết thúc."}
         cancelLabel="Ở lại chơi"
         confirmLabel="Thoát"
         onCancel={() => setAsking(false)}

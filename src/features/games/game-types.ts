@@ -275,6 +275,7 @@ export type ClientMessage =
   | { type: "town.answer"; data: { answer: unknown } }
   | { type: "town.bid"; data: { amount: number } }
   | { type: "town.pet"; data: { species: string; stage: number } }
+  /** Of these a player sends only `host.start`, in a teacher's trial match. */
   | { type: "host.settings"; data: GameSettings }
   | { type: "host.move"; data: { playerId: string; team: number } }
   | { type: "host.time"; data: { minutes: 1 | -1 } }

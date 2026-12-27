@@ -1,9 +1,9 @@
 import Box from "@mui/material/Box";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { preloadDragQuestionKinds } from "@/components/quiz/question-renderer";
+import { useGameSeat } from "@/features/games/game-seat";
 import type { RoomSummary } from "@/features/games/game-types";
 import { roomProblem } from "@/features/games/room-problem";
 import { TownMatch } from "@/features/games/town/student/town-match";
@@ -11,13 +11,11 @@ import { TownCountdown, TownLobby, TownNotice, TownResult } from "@/features/gam
 import { TOWN_NAME, TOWN_REFUSALS } from "@/features/games/town/ui/town-copy";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
-import { studentPath } from "@/platform/workspaces/workspace-paths";
 
 /** Phố Tri Thức of one student, from the waiting room to the result. Loaded only for this game: the board brings three.js. */
 export default function TownRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   const { state, send, retryNow } = useGameSocket(roomId);
-  const navigate = useNavigate();
-  const leave = () => void navigate({ href: studentPath("/games") });
+  const { leave, start } = useGameSeat(send);
   const toGames = { label: "Về trang trò chơi", onClick: leave };
   const { phase, connection, me, ended } = state;
 
@@ -40,7 +38,7 @@ export default function TownRoom({ roomId, room }: { roomId: string; room: RoomS
         {phase === "PAUSED" && !lost && <TownNotice title="Thầy cô tạm dừng" text="Đồng hồ cũng dừng. Chờ một chút nhé." />}
       </>
     );
-  } else if (phase === "LOBBY") screen = <TownLobby state={state} room={room} onLeave={leave} />;
+  } else if (phase === "LOBBY") screen = <TownLobby state={state} room={room} onLeave={leave} onStart={start} />;
   else if (phase === "COUNTDOWN") screen = <TownCountdown state={state} />;
   else if (phase === "ENDING") screen = <TownNotice backdrop title="Hết giờ!" text="Đang chốt kết quả…" />;
   else if (!lost) screen = <TownNotice backdrop title={TOWN_NAME} text="Đang vào phòng…" />;

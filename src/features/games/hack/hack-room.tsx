@@ -1,13 +1,12 @@
 import Box from "@mui/material/Box";
 import { ThemeProvider } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import type { AnswerPayload } from "@/domain/quiz/types";
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
-import { fetchGameRoom } from "@/features/games/game-api";
+import { useGameSeat } from "@/features/games/game-seat";
 import type { ClientMessage, RoomSummary } from "@/features/games/game-types";
 import { CountdownScreen, ReconnectScreen, TimeUpScreen, WaitingScreen } from "@/features/games/hack/screens/transition-screens";
 import { LobbyScreen } from "@/features/games/hack/screens/lobby-screen";
@@ -23,7 +22,6 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
-import { studentPath } from "@/platform/workspaces/workspace-paths";
 import ergEnterpriseTheme from "@/themes/erg-enterprise-theme";
 
 const SUBMIT_GAP_MS = 1000;
@@ -41,14 +39,13 @@ type HackRoomViewProps = {
 };
 
 /** Student game room: socket state in, one screen out (screens 02-15; 08-12 are a later batch). */
-export function HackRoom({ roomId }: { roomId: string }) {
+export function HackRoom({ roomId, room }: { roomId: string; room: RoomSummary }) {
   const { state, send, retryNow } = useGameSocket(roomId);
-  const room = useQuery({ queryKey: ["games", "room", roomId], queryFn: () => fetchGameRoom(roomId), staleTime: 60_000, retry: 1 });
   // Same query as the PET pages, so it is usually already in the cache.
   const { portal, accountId = "" } = getAuthScope();
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: portal === "elearning" && Boolean(accountId), retry: false }).data;
   const species = pet && !pet.paused && pet.hatched && pet.species ? pet.species : undefined;
-  return <HackRoomView state={state} room={room.data} petSpecies={species} send={send} retryNow={retryNow} />;
+  return <HackRoomView state={state} room={room} petSpecies={species} send={send} retryNow={retryNow} />;
 }
 
 /** Teacher paused the room: yellow strip over the current screen; answers are locked and the clock is frozen. */
@@ -65,19 +62,18 @@ function PausedBanner({ phone, clock }: { phone: boolean; clock: string }) {
 /** The state machine as a pure view of `state`; the dev preview feeds it fixed states instead of a socket. */
 export function HackRoomView(props: HackRoomViewProps) {
   const phone = useHackPhone();
-  const navigate = useNavigate();
-  const leave = useCallback(() => { void navigate({ href: studentPath("/games") }); }, [navigate]);
+  const { leave, start } = useGameSeat(props.send);
   const paused = props.state.phase === "PAUSED" && selectHackScreen(props.state) !== "RESULT";
   return (
     <>
-      <HackRoomScreen {...props} leave={leave} />
+      <HackRoomScreen {...props} leave={leave} start={start} />
       {paused ? <PausedBanner phone={phone} clock={formatClock(props.state.pausedRemainingMs ?? 0)} /> : null}
       <GameExit state={props.state} onLeave={leave} sx={EXIT_SX} />
     </>
   );
 }
 
-function HackRoomScreen({ state, room, petSpecies, send, retryNow, leave }: HackRoomViewProps & { leave: () => void }) {
+function HackRoomScreen({ state, room, petSpecies, send, retryNow, leave, start }: HackRoomViewProps & { leave: () => void; start?: () => void }) {
   const phone = useHackPhone();
   const shownAt = useRef(0);
   const questionId = state.question?.question.id;
@@ -116,7 +112,7 @@ function HackRoomScreen({ state, room, petSpecies, send, retryNow, leave }: Hack
 
   switch (screen) {
     case "LOBBY":
-      return <LobbyScreen phone={phone} me={me} myPet={myPet} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} />;
+      return <LobbyScreen phone={phone} me={me} myPet={myPet} lobby={state.lobby} room={room} passwords={state.passwords} onPassword={password} onLeave={leave} onStart={start} />;
     case "COUNTDOWN":
       return <CountdownScreen phone={phone} startsAt={state.countdownStartsAt} clockOffsetMs={state.clockOffsetMs} questionCount={room?.questionCount} durationMinutes={room?.durationMinutes} />;
     case "QUESTION":
