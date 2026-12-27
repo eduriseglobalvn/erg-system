@@ -17,6 +17,7 @@ import {
 } from "@/routes/portals/route-shared";
 
 const CreateRoomPage = lazy(() => import("@/features/games/teacher/create-room-page").then((module) => ({ default: module.CreateRoomPage })));
+const TeacherGamePracticePage = lazy(() => import("@/app/pages/teacher/teacher-game-practice-page"));
 const TeacherGameRoomPage = lazy(() => import("@/app/pages/teacher/teacher-game-room-page").then((module) => ({ default: module.TeacherGameRoomPage })));
 
 type LmsPath = (typeof lmsPaths)[number];
@@ -151,6 +152,20 @@ const teacherGameRoomRoute = createRoute({
   component: TeacherGameRoom,
 });
 
+function TeacherGamePractice() {
+  const params = teacherGamePracticeRoute.useParams();
+  const game = GAME_TYPES.find((type) => type === params.game);
+  return game ? <Suspense fallback={null}><TeacherGamePracticePage game={game} /></Suspense> : <Navigate to="/teacher/games" replace />;
+}
+
+// The teacher plays a game alone, to get to know it.
+const teacherGamePracticeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: "/teacher/games/practice/$game",
+  staticData: permissionStaticData("/teacher/games", "TEACHER"),
+  component: TeacherGamePractice,
+});
+
 const teacherNotificationDetailRoute = createRoute({
   getParentRoute: () => teacherShellRoute,
   path: "/teacher/notifications/$notificationId",
@@ -216,5 +231,6 @@ export const teacherRoutes = [
   teacherDesktopReleaseRoute,
   teacherGameCreateRoute,
   teacherGameRoomRoute,
+  teacherGamePracticeRoute,
   learningOutcomesTeacherRoute,
 ];

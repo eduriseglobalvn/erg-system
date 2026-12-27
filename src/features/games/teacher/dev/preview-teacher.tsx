@@ -70,7 +70,7 @@ function Light({ screen }: { screen: string }) {
   const [picked, setPicked] = useState(["q1"]);
   const selected = lessons.filter((item) => picked.includes(item.quizId));
   const source = combineSources(selected);
-  if (screen === "arena") return <div style={{ padding: 24, maxWidth: 1100 }}><GamesView rooms={rooms} loading={false} onNew={() => undefined} onEnter={() => undefined} onReplay={() => undefined} /></div>;
+  if (screen === "arena") return <div style={{ padding: 24, maxWidth: 1100 }}><GamesView rooms={rooms} loading={false} onNew={() => undefined} onPractice={() => undefined} onEnter={() => undefined} onReplay={() => undefined} /></div>;
   const classes = [{ id: "c1", label: "7A2" }, { id: "c2", label: "7A1" }];
   if (step === 0) return <PickerStep game={game} onGame={setGame} onBack={() => undefined} onNext={() => setStep(1)} />;
   if (step === 1) {

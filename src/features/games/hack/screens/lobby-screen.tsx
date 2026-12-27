@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 
+import { PRACTICE_HINT } from "@/features/games/game-seat";
 import type { LobbyData, PlayerState, RoomSummary } from "@/features/games/game-types";
 import { HACK_GAME_DISPLAY_NAME, hk } from "@/features/games/hack/hack-tokens";
 import { HackButton, HackScreen, MONO, Panel, PetAvatar, glow, petFor } from "@/features/games/hack/ui/hack-ui";
@@ -21,6 +22,8 @@ type LobbyScreenProps = {
   passwords: string[];
   onPassword: (word: string) => void;
   onLeave: () => void;
+  /** Only in a teacher's trial match: there the player starts it. */
+  onStart?: () => void;
 };
 
 const RULES: [string, string][] = [
@@ -40,7 +43,7 @@ function Face({ name, species, you }: { name: string; species: string; you?: boo
 }
 
 /** Lobby: the student is in, picks the password of their vault and waits for the teacher (plan S1 + S2). */
-export function LobbyScreen({ phone, me, myPet, lobby, room, passwords, onPassword, onLeave }: LobbyScreenProps) {
+export function LobbyScreen({ phone, me, myPet, lobby, room, passwords, onPassword, onLeave, onStart }: LobbyScreenProps) {
   const count = lobby?.count ?? room?.playerCount ?? 0;
   const others = (lobby?.players ?? []).filter((player) => player.playerId !== me?.playerId);
   const shown = others.slice(0, phone ? SHOWN_PHONE : SHOWN);
@@ -86,7 +89,7 @@ export function LobbyScreen({ phone, me, myPet, lobby, room, passwords, onPasswo
     <HackScreen phone={phone} label="Phòng chờ">
       <Box component="header" sx={{ display: "flex", alignItems: "center", gap: phone ? "10px" : "18px", padding: phone ? "10px 14px" : "14px 24px", borderBottom: `1px solid ${c.border}`, bgcolor: c.panel }}>
         <Box sx={{ ...MONO, fontSize: phone ? hk.fs[16] : hk.fs[20], fontWeight: hk.font.weightBold, color: c.green, textShadow: glow(c.green, 12) }}>{HACK_GAME_DISPLAY_NAME.toUpperCase()}</Box>
-        {room ? <Box sx={{ color: c.dim, fontSize: hk.fs[14] }}>Phòng <Box component="span" sx={{ ...MONO, color: c.cyan, fontWeight: hk.font.weightBold, fontSize: hk.fs[18] }}>{room.code}</Box>{phone ? "" : ` · ${room.quizTitle}`}</Box> : null}
+        {room ? <Box sx={{ color: c.dim, fontSize: hk.fs[14] }}>{room.code ? "Phòng " : ""}<Box component="span" sx={{ ...MONO, color: c.cyan, fontWeight: hk.font.weightBold, fontSize: hk.fs[18] }}>{room.code || room.className}</Box>{phone ? "" : ` · ${room.quizTitle}`}</Box> : null}
         <HackButton outline tone="red" onClick={onLeave} minHeight={44} fontSize={hk.fs[14]} paddingX={16} sx={{ marginLeft: "auto" }}>Thoát</HackButton>
       </Box>
       <Box sx={{ flex: 1, display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)", alignContent: "start", gap: phone ? "14px" : "20px", padding: phone ? "14px" : "24px", maxWidth: "1280px", width: "100%", boxSizing: "border-box", alignSelf: "center" }}>
@@ -96,7 +99,8 @@ export function LobbyScreen({ phone, me, myPet, lobby, room, passwords, onPasswo
             <Box sx={{ minWidth: 0 }}>
               <Box component="h1" sx={{ margin: 0, fontSize: phone ? hk.fs[20] : hk.fs[28], fontWeight: hk.font.weightBold, color: c.green }}>Bạn đã vào phòng!</Box>
               <Box sx={{ fontSize: phone ? hk.fs[16] : hk.fs[20], fontWeight: hk.font.weightBold, color: c.white, overflowWrap: "anywhere" }}>{me?.displayName ?? ""}</Box>
-              <Box role="status" sx={{ marginTop: "6px", color: c.dim, fontSize: phone ? hk.fs[13] : hk.fs[15] }}>Chờ giáo viên bắt đầu…</Box>
+              <Box role="status" sx={{ marginTop: "6px", color: c.dim, fontSize: phone ? hk.fs[13] : hk.fs[15] }}>{onStart ? PRACTICE_HINT : "Chờ giáo viên bắt đầu…"}</Box>
+              {onStart ? <HackButton onClick={onStart} minHeight={48} fontSize={hk.fs[16]} paddingX={20} sx={{ marginTop: "12px" }}>Bắt đầu chơi thử</HackButton> : null}
             </Box>
           </Panel>
           {vault}

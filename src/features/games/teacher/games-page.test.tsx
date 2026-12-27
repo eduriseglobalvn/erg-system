@@ -8,7 +8,7 @@ const room = { id: "r1", gameType: "CLIMB", status: "ENDED", className: "9A1", q
 
 it("names the other lessons of a mixed room under the first one", () => {
   const mixed = { ...room, id: "r2", quizTitle: "Bài 1 (+2 bài)", quizTitles: ["Bài 1", "Bài 2", "Bài 3"] };
-  render(<GamesView rooms={[mixed, { ...room, quizTitles: ["Bài 1"] }, { ...room, id: "r3" }]} loading={false} onNew={vi.fn()} onEnter={vi.fn()} onReplay={vi.fn()} />);
+  render(<GamesView rooms={[mixed, { ...room, quizTitles: ["Bài 1"] }, { ...room, id: "r3" }]} loading={false} onNew={vi.fn()} onPractice={() => undefined} onEnter={vi.fn()} onReplay={vi.fn()} />);
   expect(screen.getByText("Bài 2, Bài 3")).toBeInTheDocument();
   expect(screen.getAllByRole("cell", { name: "Bài 1" })).toHaveLength(2);
 });

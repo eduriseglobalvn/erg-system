@@ -25,6 +25,8 @@ export type CatalogGame = {
   stage: string;
   /** Buttons and picked lessons on the lesson screen; dark enough for white text. */
   accent: string;
+  /** The logo is a whole scene with the name in it: it fills the card, with nothing behind it. */
+  scene?: true;
   blurb: string;
   facts: readonly (readonly [label: string, value: string])[];
   note: string;
@@ -55,6 +57,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
     logo: townLogo,
     stage: `url(${townBackdrop}) 50% 50% / cover`,
     accent: green[800],
+    scene: true,
     blurb: "Mỗi bàn 3-4 bạn đi lần lượt quanh sân trường cùng PET: trả lời đúng để mua ô, đấu giá, nâng cấp và thu tiền thuê. Ai nhiều tài sản nhất thắng.",
     facts: [["Cách chơi", "Theo bàn 3-4 bạn, đi lần lượt"], ["Kỹ năng", "Trả lời và tính toán"], ["Thời lượng hợp lý", "15 phút"], ["Bàn cờ", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn bài và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ.",

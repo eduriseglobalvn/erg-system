@@ -1,5 +1,7 @@
 import Box from "@mui/material/Box";
+import { useContext } from "react";
 
+import { PracticeContext } from "@/features/games/game-seat";
 import type { FinalEntry, RoomEndedData, RoomSummary } from "@/features/games/game-types";
 import { hk } from "@/features/games/hack/hack-tokens";
 import { HackButton, HackScreen, MONO, Panel, PetAvatar, formatNumber, glow, petFor } from "@/features/games/hack/ui/hack-ui";
@@ -57,11 +59,12 @@ export function ResultScreen({ phone, ended, myPet, room, onLeave }: ResultScree
   const accuracy = me && me.answeredCount > 0 ? Math.round((me.correctCount / me.answeredCount) * 100) : 0;
   const weak = me?.weakQuestions ?? [];
 
+  const practice = useContext(PracticeContext);
   return (
     <HackScreen phone={phone} label="Kết quả" sx={{ padding: phone ? "18px 14px 16px" : "24px", gap: phone ? "12px" : "18px", alignItems: "center" }}>
       <Box sx={{ textAlign: "center" }}>
         <Box component="h1" sx={{ margin: 0, fontSize: phone ? hk.fs[24] : hk.fs[40], fontWeight: hk.font.weightBold, color: c.yellow, textShadow: glow(c.yellow, 18) }}>BẢNG VINH DANH</Box>
-        <Box sx={{ color: c.dim, fontSize: phone ? hk.fs[12] : hk.fs[14] }}>{room ? `Phòng ${room.code} · ${room.quizTitle} · ` : ""}{ended.final.length} bạn · đã lưu vào LMS</Box>
+        <Box sx={{ color: c.dim, fontSize: phone ? hk.fs[12] : hk.fs[14] }}>{room ? `${practice ? "Chơi thử" : `Phòng ${room.code}`} · ${room.quizTitle} · ` : ""}{ended.final.length} bạn · {practice ? "không lưu điểm" : "đã lưu vào LMS"}</Box>
       </Box>
       <Box sx={{ width: "100%", maxWidth: "1180px", display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0, 1.2fr) minmax(0, 1fr)", gap: phone ? "12px" : "20px", flex: 1, alignContent: "start" }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: phone ? "12px" : "16px" }}>

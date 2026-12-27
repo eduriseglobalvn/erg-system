@@ -118,6 +118,7 @@ export const API_ENDPOINTS = {
   // Realtime classroom games (wayground/HOP_DONG_API.md); live traffic goes over realtime.socket, topic game:<roomId>.
   games: {
     rooms: `${lmsRoot}/games/rooms` as ContractPath,
+    practice: `${lmsRoot}/games/rooms/practice` as ContractPath,
     roomJoin: `${lmsRoot}/games/rooms/join` as ContractPath,
     sources: `${lmsRoot}/games/sources` as ContractPath,
     room: (roomId: string) => `${lmsRoot}/games/rooms/${encodeApiPathSegment(roomId)}` as ContractPath,

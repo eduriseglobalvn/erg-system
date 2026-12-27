@@ -32,6 +32,7 @@ type GamesViewProps = {
   rooms: RoomSummary[];
   loading: boolean;
   onNew: (game?: GameType) => void;
+  onPractice: (game: GameType) => void;
   onEnter: (roomId: string) => void;
   /** "Chơi lại" on an ended room: new room on the same quiz and class. */
   onReplay: (room: RoomSummary) => void;
@@ -70,8 +71,18 @@ function RoomRow({ room, onEnter, onReplay }: { room: RoomSummary; onEnter: (roo
   );
 }
 
+/** The picture of a game's card. */
+function GameArt({ game }: { game: GameType }) {
+  const { logo, stage, scene } = GAMES[game];
+  return (
+    <Box sx={{ background: scene ? "none" : stage, aspectRatio: "16 / 9", position: "relative" }}>
+      <Box component="img" src={logo} alt="" sx={{ position: "absolute", ...(scene ? { inset: 0, width: "100%", height: "100%", objectFit: "cover" } : { left: "8%", top: "8%", width: "84%", height: "84%", objectFit: "contain" }) }} />
+    </Box>
+  );
+}
+
 /** LMS 3 · Trang Trò chơi (LmsArena): game cards, open rooms and history. */
-export function GamesView({ rooms, loading, onNew, onEnter, onReplay }: GamesViewProps) {
+export function GamesView({ rooms, loading, onNew, onPractice, onEnter, onReplay }: GamesViewProps) {
   const open = rooms.filter((room) => isOpen(room.status));
   const history = rooms.filter((room) => !isOpen(room.status));
   return (
@@ -82,16 +93,17 @@ export function GamesView({ rooms, loading, onNew, onEnter, onReplay }: GamesVie
       </Box>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: 1.5 }}>
         {GAME_TYPES.map((type) => {
-          const { name, logo, stage, blurb } = GAMES[type];
+          const { name, blurb } = GAMES[type];
           return (
             <Paper key={type} variant="outlined" sx={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              <Box sx={{ background: stage, aspectRatio: "16 / 9", position: "relative" }}>
-                <Box component="img" src={logo} alt="" sx={{ position: "absolute", left: "8%", top: "8%", width: "84%", height: "84%", objectFit: "contain" }} />
-              </Box>
+              <GameArt game={type} />
               <Box sx={{ p: 2, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
                 <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "fontWeightBold" }}>{name}</Typography>
                 <Typography variant="body2" sx={{ color: "text.secondary" }}>{blurb}</Typography>
-                <ErgButton variant="outlined" size="small" onClick={() => onNew(type)} sx={{ mt: "auto" }}>Chọn bài để chơi</ErgButton>
+                <Box sx={{ mt: "auto", display: "flex", gap: 1, "& > *": { flex: 1, whiteSpace: "nowrap" } }}>
+                  <ErgButton variant="outlined" size="small" aria-label={`Chơi thử ${name}`} onClick={() => onPractice(type)}>Chơi thử</ErgButton>
+                  <ErgButton variant="outlined" size="small" onClick={() => onNew(type)}>Chọn bài để chơi</ErgButton>
+                </Box>
               </Box>
             </Paper>
           );
@@ -135,6 +147,7 @@ export function TeacherGamesPage() {
       rooms={rooms.data ?? []}
       loading={rooms.isPending}
       onNew={(game) => { void navigate({ href: `${teacherPath("/games/new")}${game ? `?game=${game}` : ""}` }); }}
+      onPractice={(game) => { void navigate({ href: teacherPath(`/games/practice/${game}`) }); }}
       onEnter={(roomId) => { void navigate({ href: teacherPath(`/games/${encodeURIComponent(roomId)}`) }); }}
       onReplay={(room) => { void navigate({ href: newGameHref(room) }); }}
     />
