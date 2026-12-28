@@ -15,7 +15,7 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import {
   credentialsSheetColumns,
-  downloadCredentialsCsv,
+  downloadCredentialsWorkbook,
   type CredentialRow,
 } from "@/features/lcms/school-management/utils/student-account-credentials";
 
@@ -44,7 +44,7 @@ export function StudentCredentialsDialog({ onClose, result }: { onClose: () => v
         <Typography color="text.secondary" sx={{ mb: 1.5 }} variant="body2">
           Mọi tài khoản mới dùng chung mật khẩu mặc định. Danh sách này tải lại được bất cứ lúc nào ở trang Người học
           (nút "Tải danh sách tài khoản"); học sinh đã đổi mật khẩu thì giáo viên bấm "Cấp lại mật khẩu" để đưa về mặc
-          định. Tải CSV hoặc sao chép hai cột tên đăng nhập / mật khẩu (đúng thứ tự dòng đã nhập) để dán vào Google
+          định. Tải file Excel hoặc sao chép hai cột tên đăng nhập / mật khẩu (đúng thứ tự dòng đã nhập) để dán vào Google
           Sheets.
           {result.skipped > 0 ? ` ${result.skipped} học sinh đã có tài khoản từ trước nên giữ nguyên.` : ""}
         </Typography>
@@ -76,8 +76,8 @@ export function StudentCredentialsDialog({ onClose, result }: { onClose: () => v
         <Button onClick={() => void copyForSheet()} startIcon={<ContentCopyRoundedIcon />} variant="outlined">
           {copied ? "Đã sao chép" : "Sao chép cho Google Sheets"}
         </Button>
-        <Button onClick={() => downloadCredentialsCsv(result.rows)} startIcon={<FileDownloadRoundedIcon />} variant="contained">
-          Tải CSV
+        <Button onClick={() => void downloadCredentialsWorkbook(result.rows)} startIcon={<FileDownloadRoundedIcon />} variant="contained">
+          Tải file Excel
         </Button>
       </DialogActions>
     </Dialog>

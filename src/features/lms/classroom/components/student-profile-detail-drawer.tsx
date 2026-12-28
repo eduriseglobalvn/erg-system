@@ -19,6 +19,8 @@ export type StudentProfileStatusOption<TValue extends string = string> = {
 type StudentProfileDetailDrawerProps<TValue extends string = StudentStatus> = {
   /** Login controls under «Tài khoản học sinh» (e.g. «Mở khóa đăng nhập»); shown only when the student has a login. */
   accountActions?: ReactNode;
+  /** Shown above the footer, e.g. the teacher's «Báo nghỉ học». */
+  enrollmentActions?: ReactNode;
   onClose: () => void;
   /** Shown as «Cấp lại mật khẩu» in the footer when given. */
   onResetPassword?: () => void;
@@ -34,6 +36,7 @@ const twoColumnGrid = { display: "grid", gap: 1.5, gridTemplateColumns: { sm: "r
 
 export function StudentProfileDetailDrawer<TValue extends string = StudentStatus>({
   accountActions,
+  enrollmentActions,
   onClose,
   onResetPassword,
   onStatusChange,
@@ -143,6 +146,8 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
           </DetailSection>
         </Stack>
       </Box>
+
+      {enrollmentActions ? <Box sx={{ borderColor: "divider", borderTop: 1, flexShrink: 0, px: 2, py: 1.5 }}>{enrollmentActions}</Box> : null}
 
       {/* flexShrink 0 + safe-area padding keep the actions on screen on phones (BUG-052); the paper fills the visible viewport instead of 100vh, which is taller than the screen on iOS Safari. */}
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", bgcolor: "background.default", borderColor: "divider", borderTop: 1, flexShrink: 0, justifyContent: "space-between", p: 1.5, pb: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>

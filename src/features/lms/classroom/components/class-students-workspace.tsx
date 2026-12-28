@@ -50,6 +50,7 @@ import {
   type StudentPasswordResetTarget,
 } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
+import { StudentWithdrawalReport } from "./student-withdrawal-report";
 import { assignmentCatalog, assignmentSubjects } from "./class-students-workspace.constants";
 import { enCopy, viCopy } from "./class-students-workspace.copy";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
@@ -452,6 +453,7 @@ export function ClassStudentsWorkspace({
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lms" target={resetTarget} />
       {detailStudent ? (
         <StudentProfileDetailDrawer
+          enrollmentActions={apiBacked ? <StudentWithdrawalReport student={detailStudent} /> : null}
           onClose={() => setDetailStudentId(null)}
           student={detailStudent}
         />
