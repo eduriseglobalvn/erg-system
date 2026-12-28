@@ -2,13 +2,41 @@ import type { HelpChapter } from "@/features/help/help-types";
 
 /**
  * «Có gì mới»: what teachers need to know about each release, newest first. `note` is a line they can repeat to students.
- * Same text as the notice sent to their Zalo group (section «Tin cho giáo viên» of the pull request).
+ * Same facts as the notice sent to their Zalo group (section «Tin cho giáo viên» of the pull request).
  */
 export const teacherNews: HelpChapter = {
   id: "co-gi-moi",
   title: "Có gì mới",
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
+    {
+      text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
+      note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
+    },
+    {
+      text: "28/12/2026, menu giao diện năm mới: di chuột vào tên cổng ở đầu menu vẫn đọc được chữ, và số thông báo ở mục đang mở không còn bị hoa mai che.",
+    },
+    {
+      text: "Từ 28/12/2026, trứng ấm thêm nhờ nhiều nhất 3 bài mỗi ngày, tính cả bài thầy cô giao và Tự ôn.",
+      note: "Nói với học sinh: «Mỗi ngày làm đều 3 bài là đủ cho trứng, không cần làm dồn.»",
+    },
+    {
+      text: "Từ 28/12/2026, chuỗi thăng hạng từ Lục bảo lên Kim cương và từ Kim cương lên Cao thủ: thắng 3 trong 5 bài (trước đây 2 trong 3). Mỗi bài từ 8 điểm là thắng.",
+      note: "Nói với học sinh: «Lên bậc cao cần đều tay: 3 bài từ 8 điểm trong 5 bài.»",
+    },
+    {
+      text: "Từ 28/12/2026, Tự ôn: lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Mỗi phần cho nhiều nhất 2 lần XP mỗi tuần.",
+      note: "Nói với học sinh: «Ôn tới khi đúng hết để lấy thưởng, rồi chuyển sang phần khác.»",
+    },
+    {
+      text: "28/12/2026, menu «Xem như học sinh»: mở đúng màn hình học sinh của lớp đang chọn. Chỉ hiện với tài khoản có quyền xem thử.",
+    },
+    {
+      text: "28/12/2026, «Trò chơi»: tạo một phòng từ nhiều bài, tối đa 20 bài.",
+    },
+    {
+      text: "28/12/2026, «Tin nhắn»: số tin chưa đọc hiện ngay ở menu. Trên điện thoại, ô trả lời ở «Thảo luận» rộng hết dòng.",
+    },
     {
       text: "27/12/2026, cách tính XP: sai quá nửa số câu hoặc làm bừa thì được 0 XP. Đúng từ một nửa trở lên vẫn có XP.",
       note: "Nói với học sinh: «Làm cẩn thận thì được XP, làm bừa thì không.»",
@@ -18,8 +46,30 @@ export const teacherNews: HelpChapter = {
       note: "Nói với học sinh: «Bậc cao thì càng phải giữ, đừng bỏ bài.»",
     },
     {
-      text: "Từ 28/12/2026, trứng ấm thêm nhờ nhiều nhất 3 bài mỗi ngày, tính cả bài thầy cô giao và Tự ôn.",
-      note: "Nói với học sinh: «Mỗi ngày làm đều 3 bài là đủ cho trứng, không cần làm dồn.»",
+      text: "27/12/2026, «Trò chơi»: nút «Chơi thử» để thầy cô chơi trước với máy, không lưu kết quả. Có thêm game mới: Phố Tri Thức, Đảo Ẩn Số, Đại Chiến Bóng Nước, Hải Chiến Tri Thức.",
+    },
+    {
+      text: "27/12/2026, «Điểm danh»: dạy nhiều tiết liền cùng lớp, cùng môn thì lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Bài dạy và nhận xét vẫn ghi riêng từng tiết.",
+    },
+    {
+      text: "27/12/2026, «Thi đua & PET» có «PET của lớp»: xem PET của từng em, gồm cả em chưa có PET, và xuất Excel.",
+    },
+    {
+      text: "27/12/2026, Trứng Thường giá 100 xu (trước đây 150 xu).",
+    },
+    {
+      text: "26/12/2026, «Chấm công»: chấm bình thường không cần bật vị trí hay chụp khuôn mặt.",
+    },
+    {
+      text: "25/12/2026, «Tin nhắn» mở lại. Thầy cô bật hoặc tắt chat của từng lớp bằng nút «Khoá chat».",
+      note: "Khi lớp bị khoá chat, học sinh vẫn nhắn được cho giáo viên và IT.",
+    },
+    {
+      text: "25/12/2026, «Bảng xếp hạng» xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên.",
+      note: "Nói với học sinh: «Bậc cao hơn thì đứng trên, không tính theo tổng XP.»",
+    },
+    {
+      text: "24/12/2026, «Thảo luận» có dạng bảng tin. Gõ @ để nhắc tên, người được nhắc nhận thông báo và mở đúng bài.",
     },
   ],
 };

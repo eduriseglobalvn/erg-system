@@ -8,8 +8,11 @@ fragment ElearningChatConversationFields on ChatConversation {
   unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId peerLocked
 }
 
+fragment ElearningChatReportPersonFields on ChatReportPerson { userId displayName classLabel schoolName }
+
 fragment ElearningChatReportFields on ChatReport {
   id reason reporterId createdAt resolvedBy resolvedAt message { ...ElearningChatMessageFields } conversationId
+  sender { ...ElearningChatReportPersonFields } reporter { ...ElearningChatReportPersonFields }
 }
 
 query ElearningChatConversations($tenantId: String, $kind: String, $cursor: String) {
@@ -37,7 +40,7 @@ query ElearningChatReports($tenantId: String, $unresolvedOnly: Boolean) {
 }
 
 query ElearningChatReportDetail($tenantId: String, $reportId: ID!) {
-  elearning { chatReport(tenantId: $tenantId, reportId: $reportId) { report { ...ElearningChatReportFields } context { ...ElearningChatMessageFields } } }
+  elearning { chatReport(tenantId: $tenantId, reportId: $reportId) { report { ...ElearningChatReportFields } context { ...ElearningChatMessageFields } people { ...ElearningChatReportPersonFields } } }
 }
 
 query ElearningChatSupportContext($tenantId: String, $conversationId: ID!) {

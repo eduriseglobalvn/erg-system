@@ -28,6 +28,8 @@ const message = (id: string, senderId: string, body: string) =>
   ({ id, conversationId: "c1", senderId, body, attachments: [], createdAt: "2026-12-22T13:12:00Z" }) as unknown as ChatMessage;
 const report = {
   id: "r1", reason: "Nói tục", reporterId: "u1", conversationId: "c1", createdAt: "2026-12-22T13:20:00Z", message: message("m2", "u2", "Tin xấu"),
+  sender: { userId: "u2", displayName: "Minh Quân", classLabel: "Lớp 9A2", schoolName: "THCS Thử" },
+  reporter: { userId: "u1", displayName: "Bảo Ngọc", classLabel: "Lớp 9A1", schoolName: "THCS Thử" },
 } as unknown as ChatReport;
 
 beforeEach(() => {
@@ -40,7 +42,8 @@ beforeEach(() => {
   vi.mocked(updateSupport).mockResolvedValue({ ...ticket, assigneeUserId: "it1" });
   vi.mocked(loadReports).mockResolvedValue([report]);
   vi.mocked(loadReport).mockResolvedValue({
-    report, context: [message("m1", "u1", "Tin trước"), report.message, message("m3", "u1", "Tin sau")],
+    report, context: [message("m1", "u1", "Tin trước"), report.message, message("m3", "u1", "Tin sau"), message("m4", "t1", "Cô nhắc")],
+    people: [report.sender!, report.reporter!, { userId: "t1", displayName: "Cô Lan", classLabel: null, schoolName: null }],
   });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -76,6 +79,25 @@ it("reportDetailShowsContext", async () => {
   expect(await screen.findByText("Tin trước")).toBeInTheDocument();
   expect(screen.getByText("Tin sau")).toBeInTheDocument();
   expect(loadReport).toHaveBeenCalledWith("lcms", "r1", expect.anything());
+});
+
+it("reportShowsWhoSaidItWithClassAndSchool", async () => {
+  renderPage();
+  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Nói tục.*Minh Quân · Lớp 9A2 · THCS Thử/ }));
+  expect(await screen.findByText("Người bị báo cáo: Minh Quân · Lớp 9A2 · THCS Thử")).toBeInTheDocument();
+  expect(screen.getByText("Người báo cáo: Bảo Ngọc · Lớp 9A1 · THCS Thử")).toBeInTheDocument();
+  expect(screen.getByText(/^Minh Quân · Lớp 9A2 · THCS Thử · \d/)).toBeInTheDocument();
+  expect(screen.getByText(/^Cô Lan · \d/)).toBeInTheDocument();
+});
+
+it("reportOfADeletedAccountSaysSo", async () => {
+  vi.mocked(loadReports).mockResolvedValue([{ ...report, sender: null }]);
+  vi.mocked(loadReport).mockResolvedValue({ report: { ...report, sender: null }, context: [report.message], people: [] });
+  renderPage();
+  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Tài khoản đã xoá/ }));
+  expect(await screen.findByText("Người bị báo cáo: Tài khoản đã xoá")).toBeInTheDocument();
 });
 
 it("onlyOneContainedButton", async () => {

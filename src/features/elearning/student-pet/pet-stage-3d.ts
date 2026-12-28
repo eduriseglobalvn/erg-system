@@ -47,7 +47,17 @@ const BASE = `${import.meta.env.BASE_URL}pets3d`;
 /** Side of the shared drawing buffer in device pixels; no figure is drawn larger. */
 const MAX = 512;
 const FOV = 25;
-const FRAME_MS = 1000 / 30;
+/** Time between two drawings: every frame of a 60 Hz screen, half of them on a device that cannot keep up. */
+const SMOOTH_MS = 1000 / 60;
+const SAVING_MS = 1000 / 30;
+/** A display's frames come a little early or late; without this room a 30 fps limit skips to every third frame of a 60 Hz screen (20 fps, uneven). */
+const EARLY_MS = 4;
+/** The page falls behind when its frames take this long on average; it then draws less for a while, longer each time. */
+const BEHIND_MS = 23;
+const SAVING_FOR_MS = 15_000;
+/** The graphics context of a page can be taken away (phone in the background, a 3D game opened): how often and how soon it is made again. */
+const REVIVE_MS = 400;
+const REVIVES = 5;
 const FADE_S = 0.25;
 /** A PET that runs or stands sideways looks this far off the camera. */
 const SIDE_TURN = Math.PI / 3;
@@ -68,6 +78,9 @@ export function petMeshShown(material: string, state: Pick<PetFigureState, "worn
   if (material.startsWith("fx_")) return state.level >= 5;
   return true;
 }
+
+/** Whether enough time has passed since the last drawing for the next one. */
+export const petFrameDue = (elapsed: number, saving: boolean) => elapsed >= (saving ? SAVING_MS : SMOOTH_MS) - EARLY_MS;
 
 type Shared = { renderer: WebGLRenderer; env: Texture };
 type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number; wide: number };
@@ -93,10 +106,35 @@ const models = new Map<string, Promise<Model>>();
 const figures = new Set<Figure>();
 let frame = 0;
 let last = 0;
+let lastFrame = 0;
+let pace = SMOOTH_MS;
+let savingUntil = 0;
+let savingFor = SAVING_FOR_MS;
+let revives = 0;
 
-function failAll() {
+/** The context is gone: the still pictures stand in while a new one is made, once the page is in view again. */
+function onContextLost() {
+  shared?.renderer.dispose();
   shared = null;
-  for (const figure of [...figures]) figure.onFail();
+  for (const figure of [...figures]) {
+    unload(figure);
+    figure.onFail();
+  }
+  if (revives++ < REVIVES) window.setTimeout(revive, REVIVE_MS * revives);
+}
+
+function revive() {
+  if (document.hidden) {
+    document.addEventListener("visibilitychange", revive, { once: true });
+    return;
+  }
+  shared = undefined;
+  const gl = getShared();
+  if (!gl) return;
+  for (const figure of figures) {
+    figure.scene.environment = gl.env;
+    load(figure);
+  }
 }
 
 function getShared(): Shared | null {
@@ -107,7 +145,7 @@ function getShared(): Shared | null {
     renderer.setSize(MAX, MAX, false);
     renderer.setClearColor(0x000000, 0);
     renderer.setScissorTest(true);
-    renderer.domElement.addEventListener("webglcontextlost", failAll);
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
     const pmrem = new PMREMGenerator(renderer);
     shared = { renderer, env: pmrem.fromScene(new RoomEnvironment(), 0.04).texture };
     pmrem.dispose();
@@ -191,8 +229,17 @@ function draw(figure: Figure, seconds: number) {
 
 function tick(now: number) {
   frame = 0;
+  const gap = now - lastFrame;
+  lastFrame = now;
+  // A longer gap is a hidden tab or a start, not a slow device.
+  if (gap < 200) pace += (gap - pace) * 0.05;
+  if (pace > BEHIND_MS && now > savingUntil) {
+    savingUntil = now + savingFor;
+    savingFor *= 2;
+    pace = SMOOTH_MS;
+  }
   const elapsed = now - last;
-  if (elapsed >= FRAME_MS) {
+  if (petFrameDue(elapsed, now < savingUntil)) {
     last = now;
     const seconds = Math.min(elapsed / 1000, 0.1);
     for (const figure of figures) {

@@ -54,13 +54,13 @@ export function ClimbHero({ plain = (size: number, big: boolean) => <Knight size
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
-      {worn ? <PetFigure hatched species={worn.species} stage={worn.stage} size={SIZE} view="poster" /> : plain(SIZE, true)}
+      {worn ? <PetFigure hatched species={worn.species} stage={worn.stage} size={SIZE} view="loop" /> : plain(SIZE, true)}
       {owned.length > 0 && (
         <Box role="group" aria-label="Chọn nhân vật" sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5 }}>
           <Typography variant="caption" sx={{ opacity: 0.85 }}>{worn ? worn.name : "Chọn nhân vật"}</Typography>
           <Box sx={{ display: "flex", gap: 0.75 }}>
             {choice("Nhân vật mặc định", null, plain(THUMB - 8, false))}
-            {owned.map((one) => choice(`PET ${one.name}`, one.look, <PetFigure hatched species={one.species} stage={one.stage} size={THUMB - 4} view="poster" />))}
+            {owned.map((one) => choice(`PET ${one.name}`, one.look, <PetFigure hatched species={one.species} stage={one.stage} size={THUMB - 4} view="loop" />))}
           </Box>
         </Box>
       )}

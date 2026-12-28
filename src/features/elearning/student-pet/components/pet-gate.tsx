@@ -97,9 +97,14 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   }, [act, chat]);
   // Left alone it acts every few seconds; the first act comes right after the portal opens.
   const lively = alive && floating && !chat && !eating && !stillMotion && !act;
+  // From level 2 a happy PET runs around by itself between its acts.
+  const canRoam = alive && data!.stage >= ROAM_FROM_STAGE;
+  const [roam, clearRoam] = usePetRoam(canRoam && roamOn(accountId) && lively && mood === "happy", box, mobile ? 96 : 24);
+  // It finishes a run before its next act.
+  const running = Boolean(roam?.moving);
   const acted = useRef(false);
   useEffect(() => {
-    if (!lively) return;
+    if (!lively || running) return;
     const wait = acted.current ? ACT_GAP_MS[0] + Math.random() * (ACT_GAP_MS[1] - ACT_GAP_MS[0]) : 1200;
     const timer = window.setTimeout(() => {
       if (document.hidden || !talk.current) return;
@@ -107,11 +112,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
       perform(idleAct(talk.current, Math.random, recent.current));
     }, wait);
     return () => window.clearTimeout(timer);
-  }, [lively]);
-
-  // From level 2 a happy PET runs around by itself between its acts.
-  const canRoam = alive && data!.stage >= ROAM_FROM_STAGE;
-  const [roam, clearRoam] = usePetRoam(canRoam && roamOn(accountId) && lively && mood === "happy", box, mobile ? 96 : 24);
+  }, [lively, running]);
   // Nobody placed it and it does not roam: it waits where it hides no button.
   const waiting = usePetClearSpot(floating && Boolean(data) && !roam && !position && !chat, box, mobile ? 96 : 24, mobile ? 8 : 24);
   if (hidden || !data || data.paused) return null;
@@ -146,7 +147,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           touchAction: "none",
           // Only the PET's body, its bubble and nothing around them take clicks, so the page under the box stays usable.
           pointerEvents: "none",
-          ...(roam ? { left: roam.spot.x, top: roam.spot.y, transition: roam.ms ? `left ${roam.ms}ms linear, top ${roam.ms}ms linear` : "none" } : position ?? waiting ? { left: (position ?? waiting)!.x, top: (position ?? waiting)!.y, transition: position ? "none" : `left ${tokens.motion.duration.slow}ms, top ${tokens.motion.duration.slow}ms` } : { right: { xs: 8, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
+          ...(roam ? { left: roam.from.x, top: roam.from.y, transform: `translate3d(${roam.spot.x - roam.from.x}px, ${roam.spot.y - roam.from.y}px, 0)`, transition: roam.ms ? `transform ${roam.ms}ms linear` : "none" } : position ?? waiting ? { left: (position ?? waiting)!.x, top: (position ?? waiting)!.y, transition: position ? "none" : `left ${tokens.motion.duration.slow}ms, top ${tokens.motion.duration.slow}ms` } : { right: { xs: 8, md: 24 }, bottom: mobile ? ergMobileDockClearance(12) : 24 }),
         }}
       >
         {act?.text ? (
