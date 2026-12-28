@@ -38,6 +38,15 @@ export function latestSources(sources: GameSource[]): GameSource[] {
   return [...byQuiz.values()].sort((a, b) => a.title.localeCompare(b.title, "vi", { numeric: true }));
 }
 
+/** Lessons in curriculum order ("Chủ đề 2" before "Chủ đề 10"); the ones without a known topic keep their order at the end. */
+export function sortByTopic(lessons: GameSource[], topics: ReadonlyMap<string, string>): GameSource[] {
+  return [...lessons].sort((a, b) => {
+    const [first, second] = [topics.get(a.quizId), topics.get(b.quizId)];
+    if (first && second) return first.localeCompare(second, "vi", { numeric: true });
+    return Number(Boolean(second)) - Number(Boolean(first));
+  });
+}
+
 /** The picked lessons as the settings screen shows them: one title and the counts added up. */
 export function combineSources(sources: GameSource[]): GameSource | undefined {
   const [first, ...rest] = sources;
