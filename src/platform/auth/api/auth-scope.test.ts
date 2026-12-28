@@ -71,6 +71,11 @@ describe("getAuthScope", () => {
     expect(getAuthScope("lms").session).toBeNull();
   });
 
+  test("an ended access token still says whose drafts these are, without any permission", () => {
+    storeTeacher("lms", { expiresAt: "2000-01-01T00:00:00.000Z", permissions: ["x.read"], refreshToken: "r1", tenantId: "t1" });
+    expect(getAuthScope("lms")).toMatchObject({ accountId: "acc-1", permissions: [], session: null, tenantId: "t1" });
+  });
+
   test("session without expiry needs a loggedInAt younger than 12h", () => {
     storeTeacher("lms", { expiresAt: undefined, loggedInAt: new Date().toISOString() });
     expect(getAuthScope("lms").session).not.toBeNull();

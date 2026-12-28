@@ -141,8 +141,9 @@ export function useLmsTeacherShellController() {
   const selectedSchoolName = selectedSchool?.name ?? "" // no published schedule, no school: never show the tenant name as a school;
   const activeNav = lmsNavItems.find((item) => item.id === activeSection) ?? lmsNavItems[0];
   const activeMobileNav = { label: resolveMobileTitle(pathname, activeMobileSection, activeNav.label) };
-  const teacherName = account?.fullName || "Lê Thị Thùy";
-  const teacherEmail = account?.email || "teacher@erg.edu.vn";
+  // Never a person's name as the fallback: a teacher took it for someone else's account.
+  const teacherName = account?.fullName || "Giáo viên";
+  const teacherEmail = account?.email || "";
   const learningResourceScope = useMemo(
     () => ({
       accountId: account?.id,

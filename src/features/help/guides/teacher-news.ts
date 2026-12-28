@@ -10,7 +10,87 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Tên ở góc dưới menu không còn hiện thành tên người lạ sau khi mở «Hồ sơ» hay chơi xong một trò rồi quay lại. Trước đây chỉ phần tên hiện sai, tài khoản vẫn là của thầy cô.",
+    },
+    {
       text: "Đăng nhập: Chrome bị đầy bộ nhớ hoặc bị chặn cookie vẫn vào được LMS. Máy tính chạy sai giờ không còn báo «Bạn chưa có quyền». Máy quá cũ hiện hướng dẫn cập nhật, không còn trang trắng.",
       note: "Nói với học sinh: «iPad cần iPadOS 15 trở lên. Máy không cập nhật được thì đăng nhập trên máy khác.»",
     },
     {
+      text: "Chấm công: mất mạng lúc bấm chấm thì máy ghi lại giờ bấm và gửi cho phòng đào tạo khi có mạng. Thiếu giờ vào nay cũng giải trình được. Sửa đơn đang chờ không còn làm mất đơn cũ.",
+    },
+    {
+      text: "Điểm danh, nhận xét và xác nhận sổ đầu bài khi mất mạng được giữ trên máy và tự gửi khi có mạng. Hai người cùng sửa một tiết thì máy hỏi giữ bản nào, không ghi đè lên nhau.",
+      note: "Nói với học sinh: «Thấy điểm danh của mình chưa đúng thì báo thầy cô, thầy cô mở lại tiết đó để sửa.»",
+    },
+    {
+      text: "Học sinh nghỉ học: ở «Lớp học», «Học sinh», bấm vào tên học sinh rồi bấm «Báo nghỉ học» và ghi lý do. Học sinh vẫn ở trong lớp với nhãn «Chờ duyệt nghỉ» cho tới khi phòng đào tạo xác nhận. Sau khi xác nhận, học sinh không còn trong danh sách, bảng điểm và bảng xếp hạng của lớp, tài khoản bị khóa. Điểm, điểm danh và XP cũ được giữ nguyên, và phòng đào tạo có thể cho học lại.",
+      note: "Báo nhầm thì mở lại hồ sơ học sinh và bấm «Rút lại» khi phòng đào tạo chưa xác nhận.",
+    },
+    {
+      text: "File «Tải danh sách tài khoản» học sinh nay là file Excel, cột Lớp luôn là chữ: lớp 5/1, 5/2 không còn bị Excel đổi thành ngày tháng. Màn «Thiết lập trường» của admin gọn hơn: các phần nằm trên một thanh tab, lọc học sinh theo khối và lớp.",
+    },
+    {
+      text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
+      note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
+    },
+    {
+      text: "28/12/2026, menu giao diện năm mới: di chuột vào tên cổng ở đầu menu vẫn đọc được chữ, và số thông báo ở mục đang mở không còn bị hoa mai che.",
+    },
+    {
+      text: "Từ 28/12/2026, trứng ấm thêm nhờ nhiều nhất 3 bài mỗi ngày, tính cả bài thầy cô giao và Tự ôn.",
+      note: "Nói với học sinh: «Mỗi ngày làm đều 3 bài là đủ cho trứng, không cần làm dồn.»",
+    },
+    {
+      text: "Từ 28/12/2026, chuỗi thăng hạng từ Lục bảo lên Kim cương và từ Kim cương lên Cao thủ: thắng 3 trong 5 bài (trước đây 2 trong 3). Mỗi bài từ 8 điểm là thắng.",
+      note: "Nói với học sinh: «Lên bậc cao cần đều tay: 3 bài từ 8 điểm trong 5 bài.»",
+    },
+    {
+      text: "Từ 28/12/2026, Tự ôn: lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Mỗi phần cho nhiều nhất 2 lần XP mỗi tuần.",
+      note: "Nói với học sinh: «Ôn tới khi đúng hết để lấy thưởng, rồi chuyển sang phần khác.»",
+    },
+    {
+      text: "28/12/2026, menu «Xem như học sinh»: mở đúng màn hình học sinh của lớp đang chọn. Chỉ hiện với tài khoản có quyền xem thử.",
+    },
+    {
+      text: "28/12/2026, «Trò chơi»: tạo một phòng từ nhiều bài, tối đa 20 bài.",
+    },
+    {
+      text: "28/12/2026, «Tin nhắn»: số tin chưa đọc hiện ngay ở menu. Trên điện thoại, ô trả lời ở «Thảo luận» rộng hết dòng.",
+    },
+    {
+      text: "27/12/2026, cách tính XP: sai quá nửa số câu hoặc làm bừa thì được 0 XP. Đúng từ một nửa trở lên vẫn có XP.",
+      note: "Nói với học sinh: «Làm cẩn thận thì được XP, làm bừa thì không.»",
+    },
+    {
+      text: "27/12/2026, bỏ bài: bậc càng cao trừ càng nhiều, từ 100 XP (Gỗ) đến 200 XP (Kim cương, Cao thủ).",
+      note: "Nói với học sinh: «Bậc cao thì càng phải giữ, đừng bỏ bài.»",
+    },
+    {
+      text: "27/12/2026, «Trò chơi»: nút «Chơi thử» để thầy cô chơi trước với máy, không lưu kết quả. Có thêm game mới: Phố Tri Thức, Đảo Ẩn Số, Đại Chiến Bóng Nước, Hải Chiến Tri Thức.",
+    },
+    {
+      text: "27/12/2026, «Điểm danh»: dạy nhiều tiết liền cùng lớp, cùng môn thì lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Bài dạy và nhận xét vẫn ghi riêng từng tiết.",
+    },
+    {
+      text: "27/12/2026, «Thi đua & PET» có «PET của lớp»: xem PET của từng em, gồm cả em chưa có PET, và xuất Excel.",
+    },
+    {
+      text: "27/12/2026, Trứng Thường giá 100 xu (trước đây 150 xu).",
+    },
+    {
+      text: "26/12/2026, «Chấm công»: chấm bình thường không cần bật vị trí hay chụp khuôn mặt.",
+    },
+    {
+      text: "25/12/2026, «Tin nhắn» mở lại. Thầy cô bật hoặc tắt chat của từng lớp bằng nút «Khoá chat».",
+      note: "Khi lớp bị khoá chat, học sinh vẫn nhắn được cho giáo viên và IT.",
+    },
+    {
+      text: "25/12/2026, «Bảng xếp hạng» xếp theo bậc rank, cùng bậc thì ai nhiều XP trong cấp hơn đứng trên.",
+      note: "Nói với học sinh: «Bậc cao hơn thì đứng trên, không tính theo tổng XP.»",
+    },
+    {
+      text: "24/12/2026, «Thảo luận» có dạng bảng tin. Gõ @ để nhắc tên, người được nhắc nhận thông báo và mở đúng bài.",
+    },
+  ],
+};
