@@ -10,6 +10,13 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Học sinh nghỉ học: ở «Lớp học», «Học sinh», bấm vào tên học sinh rồi bấm «Báo nghỉ học» và ghi lý do. Học sinh vẫn ở trong lớp với nhãn «Chờ duyệt nghỉ» cho tới khi phòng đào tạo xác nhận. Sau khi xác nhận, học sinh không còn trong danh sách, bảng điểm và bảng xếp hạng của lớp, tài khoản bị khóa. Điểm, điểm danh và XP cũ được giữ nguyên, và phòng đào tạo có thể cho học lại.",
+      note: "Báo nhầm thì mở lại hồ sơ học sinh và bấm «Rút lại» khi phòng đào tạo chưa xác nhận.",
+    },
+    {
+      text: "File «Tải danh sách tài khoản» học sinh nay là file Excel, cột Lớp luôn là chữ: lớp 5/1, 5/2 không còn bị Excel đổi thành ngày tháng. Màn «Thiết lập trường» của admin gọn hơn: các phần nằm trên một thanh tab, lọc học sinh theo khối và lớp.",
+    },
+    {
       text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
       note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
     },

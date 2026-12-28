@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import {
   buildStudentLogins,
-  credentialsCsv,
+  credentialsSheetRows,
   credentialsSheetColumns,
   schoolLoginPrefix,
 } from "@/features/lcms/school-management/utils/student-account-credentials";
@@ -30,9 +30,10 @@ test("school prefix keeps abbreviations whole and drops the word Trường", () 
   expect(schoolLoginPrefix("THPT Chuyên ERG")).toBe("thptcerg");
 });
 
-test("csv quotes cells and the sheet columns keep the import order with blanks", () => {
-  const csv = credentialsCsv([{ code: "9A1-2", fullName: 'An, "A"', className: "9A1", username: "an.9a1", password: "pw" }]);
-  expect(csv).toContain('"An, ""A"""');
-  expect(csv.startsWith("﻿Mã,")).toBe(true);
+test("the export keeps every cell as text and the sheet columns keep the import order with blanks", () => {
+  const rows = credentialsSheetRows([{ code: "0012", fullName: "Nguyễn An", className: "5/1", username: "an.51", password: "pw" }]);
+  expect(rows[0]).toEqual(["Mã", "Họ và tên", "Lớp", "Tên đăng nhập", "Mật khẩu mặc định"]);
+  // A string becomes a text cell: Excel shows the class "5/1" as written, not as 5 January.
+  expect(rows[1]).toEqual(["0012", "Nguyễn An", "5/1", "an.51", "pw"]);
   expect(credentialsSheetColumns([{ username: "a", password: "1" }, null, { username: "b", password: "2" }])).toBe("a\t1\n\t\nb\t2");
 });

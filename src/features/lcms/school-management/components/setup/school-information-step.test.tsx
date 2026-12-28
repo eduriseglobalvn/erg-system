@@ -24,7 +24,18 @@ function renderStep() {
 it("leaves freely when nothing changed", () => {
   const guard = renderStep();
   expect(guard.current).toBeNull();
-  expect(screen.queryByRole("button", { name: "Lưu thông tin" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Lưu thay đổi" })).toBeNull();
+});
+
+it("saves from the header button once something changed, and undoes from the one beside it", async () => {
+  renderStep();
+  fireEvent.change(screen.getByLabelText(/Địa chỉ/), { target: { value: "1 Lê Lợi" } });
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  await waitFor(() => expect(saveSchool).toHaveBeenCalledWith(expect.objectContaining({ address: "1 Lê Lợi" }), "s1"));
+
+  fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
+  expect((screen.getByLabelText(/Địa chỉ/) as HTMLInputElement).value).toBe("");
+  expect(screen.queryByRole("button", { name: "Lưu thay đổi" })).toBeNull();
 });
 
 it("asks before leaving with changes and saves on confirm", async () => {

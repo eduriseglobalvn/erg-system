@@ -18,6 +18,8 @@ export type SchoolStudent = {
   subjectIds: string[];
   status: "studying" | "at-risk" | "inactive" | "pending";
   averageScore?: number | null;
+  /** A teacher reported that the student left. On a student who is still studying it waits for the office; on one who left it is why. */
+  withdrawal?: { requestedAt: string; reason: string; requestedBy: string } | null;
   version?: number;
   academicClassId?: string | null;
   /** Login to create together with the student (import only; never read back from the API). */
