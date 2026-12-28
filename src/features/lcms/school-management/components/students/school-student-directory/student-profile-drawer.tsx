@@ -12,7 +12,9 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
+import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PartnerSchool, SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
+import { StudentEditForm } from "@/features/lcms/school-management/components/students/school-student-directory/student-edit-form";
 import { getAvatarStyle, getInitials, statusMeta } from "@/features/lcms/school-management/components/students/school-student-directory/student-directory-utils";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -22,11 +24,15 @@ export function StudentProfileDrawer({
   school,
   student,
   onClose,
+  onShowSuspended,
 }: {
   school: PartnerSchool;
   student: SchoolStudent | null;
   onClose: () => void;
+  onShowSuspended: () => void;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = Boolean(student) && editingId === student?.id;
   const subjects = school.subjects.filter((subject) => student?.subjectIds.includes(subject.id));
   const meta = student ? statusMeta[student.status] : null;
   const avatarStyle = student ? getAvatarStyle(student.fullName) : null;
@@ -39,7 +45,7 @@ export function StudentProfileDrawer({
     <Drawer
       anchor="right"
       open={Boolean(student)}
-      onClose={onClose}
+      onClose={() => { setEditingId(null); onClose(); }}
       slotProps={{
         paper: {
           sx: {
@@ -56,11 +62,11 @@ export function StudentProfileDrawer({
           {/* Top Bar with Close Button */}
           <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", mb: 2.5 }}>
             <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.75rem", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase" }}>
-              Hồ sơ học sinh
+              {editing ? "Sửa hồ sơ học sinh" : "Hồ sơ học sinh"}
             </Typography>
             <IconButton
               aria-label="Đóng hồ sơ"
-              onClick={onClose}
+              onClick={() => { setEditingId(null); onClose(); }}
               sx={{
                 bgcolor: "rgba(0, 0, 0, 0.05)",
                 color: ergEnterpriseTokens.color.text,
@@ -74,6 +80,15 @@ export function StudentProfileDrawer({
             </IconButton>
           </Box>
 
+          {editing ? (
+            <StudentEditForm
+              onCancel={() => setEditingId(null)}
+              onSaved={() => { setEditingId(null); onClose(); }}
+              onShowSuspended={onShowSuspended}
+              school={school}
+              student={student}
+            />
+          ) : (<>
           {/* Hero Profile Header */}
           <Box
             sx={{
@@ -155,7 +170,7 @@ export function StudentProfileDrawer({
           >
             <Stack spacing={1.5}>
               <DetailRow icon={<SchoolRoundedIcon sx={{ fontSize: 16 }} />} label="Khối & Lớp" value={`Khối ${student.grade} · Lớp ${student.className || "Chưa xếp lớp"}`} />
-              <DetailRow icon={<CalendarTodayRoundedIcon sx={{ fontSize: 16 }} />} label="Ngày sinh" value={student.birthDate || "Chưa cập nhật"} />
+              <DetailRow icon={<CalendarTodayRoundedIcon sx={{ fontSize: 16 }} />} label="Ngày sinh" value={formatDateVi(student.birthDate) || "Chưa cập nhật"} />
               <DetailRow icon={<PhoneRoundedIcon sx={{ fontSize: 16 }} />} label="Liên hệ phụ huynh" value={student.guardianPhone || "Chưa cập nhật"} isPhone={Boolean(student.guardianPhone)} />
               <DetailRow icon={<BadgeRoundedIcon sx={{ fontSize: 16 }} />} label="Trường trực thuộc" value={school.name} />
             </Stack>
@@ -204,6 +219,7 @@ export function StudentProfileDrawer({
           </Box>
 
           <Box sx={{ mt: "auto", pt: 3 }}>
+            <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "1fr 1fr" }}>
             <Button
               disabled={!classId}
               fullWidth
@@ -212,8 +228,11 @@ export function StudentProfileDrawer({
             >
               Cấp lại mật khẩu
             </Button>
+            <Button fullWidth onClick={() => setEditingId(student.id)} variant="contained">Sửa hồ sơ</Button>
+            </Box>
             {classId ? null : <Typography color="text.secondary" component="p" sx={{ mt: 0.75, textAlign: "center" }} variant="caption">Xếp lớp cho học sinh trước khi cấp lại mật khẩu.</Typography>}
           </Box>
+          </>)}
         </Box>
       ) : null}
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lcms" target={resetTarget} />
