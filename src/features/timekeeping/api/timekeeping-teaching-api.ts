@@ -38,7 +38,11 @@ export const timekeepingTeachingApi = {
     client().request<TeachingPeriodPage>(withQuery(endpoints.adminPeriods, params), { signal, cache: "no-store" }),
   adminMonth: (month: string, role: TeachingRole | undefined, signal?: AbortSignal) =>
     client().request<TeachingMonthSheet>(withQuery(endpoints.adminMonth(month), { role }), { signal, cache: "no-store" }),
-  closeMonth: (month: string) => client().request<TeachingMonthSheet>(endpoints.adminMonthClose(month), { method: "POST" }),
+  /** `force` closes although some taught periods have no report; without it the server answers 409 MISSING_REPORTS. */
+  closeMonth: (month: string, force: boolean) =>
+    client().request<TeachingMonthSheet>(endpoints.adminMonthClose(month), { method: "POST", body: JSON.stringify({ force }) }),
+  reopenMonth: (month: string, reason: string) =>
+    client().request<TeachingMonthSheet>(endpoints.adminMonthReopen(month), { method: "POST", body: JSON.stringify({ reason }) }),
   adminExport: (year: number, schoolId?: string, teacherType?: TeacherType, signal?: AbortSignal) =>
     client().request<TeachingExport>(withQuery(endpoints.adminExport, { year, schoolId, teacherType }), { signal, cache: "no-store" }),
 };

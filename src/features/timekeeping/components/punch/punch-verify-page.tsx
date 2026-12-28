@@ -18,7 +18,10 @@ import { useOnline } from "../../hooks/use-online";
 import { useServerClock } from "../../hooks/use-server-clock";
 import { useServerNow } from "../../hooks/use-server-now";
 import { useRequestsNav } from "../requests/use-requests-nav";
+import { forgetTap, rememberTap } from "../../api/lost-punches";
+import { newIdempotencyKey } from "../../api/timekeeping-api";
 import { FaceConsentDialog } from "./face-consent-dialog";
+import { OfflineTap } from "./offline-tap";
 import { PunchCameraFrame } from "./punch-camera-frame";
 import { buildPunchChecks, isOutsideZone } from "./punch-checks";
 import { PunchChecksList } from "./punch-checks-list";
@@ -59,6 +62,7 @@ export function PunchVerifyPage() {
   const client = useQueryClient();
   // Leaving the page ("Quay lại") abandons a punch that has not been sent yet.
   const onScreen = useRef(true);
+  const tapKey = useRef<string | null>(null); // the tap kept while the server could not even be asked
   useEffect(() => {
     onScreen.current = true;
     return () => { onScreen.current = false; };
@@ -87,7 +91,9 @@ export function PunchVerifyPage() {
     const { data: fresh, error } = await refetch();
     if (!onScreen.current) return;
     if (error || !fresh || answers() === before) {
-      setNotice("Không kết nối được máy chủ, chưa gửi lượt chấm. Bấm lại để thử lại.");
+      tapKey.current ??= newIdempotencyKey();
+      rememberTap(direction, tapKey.current);
+      setNotice("Không kết nối được máy chủ, chưa gửi lượt chấm. Bấm lại để thử lại. Giờ bấm đã được ghi lại trên máy.");
       return;
     }
     const moved = (fresh.nextDirection ?? "IN") !== direction || !fresh.nextDirection;
@@ -101,6 +107,7 @@ export function PunchVerifyPage() {
     if (needsGps && geo.reading) Object.assign(input, { lat: geo.reading.lat, lng: geo.reading.lng, accuracyM: geo.reading.accuracyM });
     const sent = await attempt.submit(input, fresh.date ?? "");
     if (sent) {
+      if (tapKey.current) forgetTap(tapKey.current);
       evidence.stop();
       setResult(sent);
     }
@@ -126,11 +133,11 @@ export function PunchVerifyPage() {
       {notice ? <Alert severity="warning">{notice}</Alert> : null}
       {attempt.error ? <Alert severity="error">{attempt.error}</Alert> : null}
       {today?.blockReason && today.blockReason !== attempt.error ? <Alert severity="info">{today.blockReason}</Alert> : null}
-      {!online ? <Alert severity="warning">Cần có mạng để chấm công</Alert> : null}
+      {!online ? <><Alert severity="warning">Cần có mạng để chấm công</Alert><OfflineTap direction={direction} /></> : null}
       <ErgButton disabled={blocked} fullWidth loading={punching.running} onClick={() => void punching.run(runPunch)} size="large" startIcon={liveCamera ? <PhotoCameraIcon /> : undefined} variant="contained">
         {liveCamera ? `Chụp & chấm ${verb}` : `Chấm ${verb}`}
       </ErgButton>
-      {/* A missed IN cannot be explained, only covered by a leave or business-trip request. */}
+      {/* A missing IN is explained from the day after, once the day has its OUT; today it can only be a leave or business trip. */}
       <Button onClick={() => (today?.in ? requests.toForm("explanation") : requests.toPicker())} variant="text">
         {today?.in ? "Không chấm được? Gửi giải trình" : "Không chấm được? Gửi đơn nghỉ phép hoặc công tác"}
       </Button>

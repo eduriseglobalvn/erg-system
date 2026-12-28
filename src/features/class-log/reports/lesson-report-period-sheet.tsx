@@ -13,8 +13,10 @@ import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { updateLessonLogEntry } from "../api/class-log-api";
+import { unanswered } from "../api/queued-confirms";
 import { classLogQueryKeys } from "../api/class-log-query-keys";
 import { absenteesText, classLogText, lessonLogErrorText } from "../domain/class-log-copy";
+import { keepEntryDraft } from "../hooks/lesson-log-drafts";
 import { assignLessons, lessonsLabel, pickedLessons, whenText, type PeriodGroup } from "./lesson-report-mobile-model";
 
 const FALLBACK_EXTRA = 10;
@@ -48,13 +50,22 @@ function SheetBody({ group, onClose }: { group: PeriodGroup; onClose: () => void
   const absent = group.periods.flatMap((p) => p.absentees);
 
   const save = useMutation({
+    networkMode: "always",
+    /** True when the network failed and the edits were kept on the device; the shell sends them later. */
     mutationFn: async () => {
       const lessons = assignLessons(picked, count);
       for (const [i, p] of group.periods.entries()) {
-        await updateLessonLogEntry({ eventId: p.eventId, date: p.date, periodNo: p.periodNo, ...lessons[i]!, comment, expectedVersion: p.version });
+        try {
+          await updateLessonLogEntry({ eventId: p.eventId, date: p.date, periodNo: p.periodNo, ...lessons[i]!, comment, expectedVersion: p.version });
+        } catch (error) {
+          if (!unanswered(error)) throw error;
+          group.periods.slice(i).forEach((left, n) => keepEntryDraft(left, { ...lessons[i + n]!, comment }));
+          return true;
+        }
       }
+      return false;
     },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all }); onClose(); },
+    onSuccess: (kept) => { if (kept) toast.warning("Mất kết nối. Đã giữ trên máy, có mạng sẽ tự gửi."); void queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all }); onClose(); },
     onError: (error) => { toast.error(lessonLogErrorText(error)); void queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all }); },
   });
 

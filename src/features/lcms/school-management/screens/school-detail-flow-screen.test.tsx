@@ -23,35 +23,59 @@ vi.mock("@/features/lcms/school-management/components/setup/school-information-s
 vi.mock("@/features/lcms/school-management/components/setup/school-structure-step", () => ({ SchoolStructureStep: () => null }));
 vi.mock("@/features/lcms/school-management/components/setup/school-students-step", () => ({ SchoolStudentsStep: () => null }));
 vi.mock("@/features/lcms/school-management/components/setup/school-curriculum-step", () => ({ SchoolCurriculumStep: () => null }));
-vi.mock("@/features/lcms/school-management/components/setup/school-review-step", () => ({ SchoolReviewStep: () => null }));
 
-it("gives the academic year its own second step and counts it in the progress", () => {
+const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
+
+it("shows the sections as tabs, the overview first, each with its state and count", () => {
+  router.school = ready;
   render(<SchoolDetailFlowScreen />);
+  expect(tabs()).toEqual(["Tổng quan", "Thông tin", "Năm học", "Lớp học1", "Học sinh30", "Môn học1"]);
+  expect(selectedTab()).toBe("Năm học");
   expect(screen.getByText("year step")).toBeInTheDocument();
-  expect(screen.queryByText("information step")).not.toBeInTheDocument();
-  const steps = [...document.querySelectorAll(".MuiStep-root")].map((step) => step.querySelector("p")?.textContent);
-  expect(steps).toEqual(["Thông tin & loại hình", "Năm học", "Cơ cấu đào tạo", "Danh sách học sinh", "Môn học & ghi danh", "Rà soát & hoàn tất"]);
-  expect(document.querySelectorAll(".MuiStep-root")[1].querySelector("[aria-current=step]")).not.toBeNull();
-  // name + current year are done; structure, learners, subjects and review are not
-  expect(screen.getByText("Tiến độ thiết lập: 2/6")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Học sinh: đã xong" })).toBeInTheDocument();
 });
 
-it("opens a fully set-up school on a summary and the wizard only from an edit", () => {
+it("opens a school still being set up on the first section that lacks data", () => {
+  router.searchStr = "?schoolId=s1";
+  render(<SchoolDetailFlowScreen />);
+  // name + current year are done; classes come next
+  expect(selectedTab()).toBe("Lớp học");
+  expect(screen.getByRole("tab", { name: "Lớp học: cần bổ sung" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Tiếp theo: Học sinh" }));
+  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=3" });
+});
+
+it("opens a fully set-up school on the overview, and a row opens its section", () => {
   router.school = ready;
   router.searchStr = "?schoolId=s1";
   render(<SchoolDetailFlowScreen />);
-  expect(screen.getByRole("list", { name: "Tóm tắt thiết lập" }).textContent).toContain("Cơ cấu đào tạo1 khối · 1 lớp học");
-  expect(document.querySelector(".MuiStepper-root")).toBeNull();
+  expect(selectedTab()).toBe("Tổng quan");
+  expect(screen.getByRole("list", { name: "Tóm tắt thiết lập" }).textContent).toContain("Lớp học1 khối · 1 lớp học");
+  expect(screen.getByText("Trường đã sẵn sàng vận hành")).toBeInTheDocument();
   expect(screen.queryByText("information step")).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "Sửa Năm học" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mở Năm học" }));
   expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=1" });
 });
 
-it("keeps the wizard for a set-up school when a step is named, with a way back to the summary", () => {
-  router.school = ready;
+it("lists what is missing on the overview of an unfinished school and continues with it", () => {
+  router.searchStr = "?schoolId=s1&step=overview";
   render(<SchoolDetailFlowScreen />);
-  expect(screen.getByText("year step")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Xem tổng quan" }));
-  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1" });
+  expect(screen.getByText("Đã xong 2/5 phần thiết lập")).toBeInTheDocument();
+  expect(screen.getByText("Còn thiếu: Lớp học, Học sinh, Môn học.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Tiếp tục: Lớp học" }));
+  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=2" });
+});
+
+it("goes back to the overview from a section, and keeps the old review link working", () => {
+  router.school = ready;
+  const { unmount } = render(<SchoolDetailFlowScreen />);
+  fireEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
+  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=overview" });
+  unmount();
+
+  router.searchStr = "?schoolId=s1&step=5"; // the former "Rà soát & hoàn tất" step
+  render(<SchoolDetailFlowScreen />);
+  expect(selectedTab()).toBe("Tổng quan");
 });

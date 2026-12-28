@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ApiClientError } from "@/lib/api-client/errors";
 import { PeriodLockAction } from "./period-lock-action";
 import { PeriodStageStepper } from "./period-stage-stepper";
 
@@ -34,9 +35,19 @@ describe("PeriodLockAction", () => {
     fireEvent.click(screen.getByRole("button", { name: "Chốt công tháng" }));
     fireEvent.click(await screen.findByRole("button", { name: "Chốt công" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Còn 2 đơn chưa duyệt trong kỳ");
-    expect(h.api.lockPeriod).toHaveBeenCalledWith("2026-10", "s1");
+    expect(h.api.lockPeriod).toHaveBeenCalledWith("2026-10", "s1", false);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Chốt công tháng", { selector: "button" })).toBeInTheDocument();
+  });
+
+  it("asks once more while teachers can still explain a day, then locks with force", async () => {
+    h.api.lockPeriod.mockRejectedValueOnce(new ApiClientError("Còn 3 ngày trong hạn giải trình", "EXPLANATION_WINDOW_OPEN", 409)).mockResolvedValueOnce({});
+    renderAction("REVIEW");
+    fireEvent.click(screen.getByRole("button", { name: "Chốt công tháng" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Chốt công" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Còn 3 ngày trong hạn giải trình");
+    fireEvent.click(screen.getByRole("button", { name: "Vẫn chốt" }));
+    await waitFor(() => expect(h.api.lockPeriod).toHaveBeenLastCalledWith("2026-10", "s1", true));
   });
 
   it("offers Mở lại kỳ (outlined) when LOCKED and needs a reason", async () => {

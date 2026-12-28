@@ -93,20 +93,16 @@ describe("LeaveRequestForm (G08)", () => {
     expect(h.api.updateRequest).toHaveBeenCalledWith("r1", expect.any(Object));
   });
 
-  it("editing a pending request saves the new draft, then cancels the old one, then sends", async () => {
+  it("editing a pending request never cancels it: the server swaps the two when the new one is sent", async () => {
     renderForm(PENDING_LEAVE);
-    expect(screen.getByText(/Sửa đơn đang chờ sẽ huỷ đơn hiện tại và gửi lại đơn mới/)).toBeInTheDocument();
+    expect(screen.getByText(/Đơn cũ vẫn chờ duyệt cho tới khi đơn mới gửi xong/)).toBeInTheDocument();
     h.api.createRequest.mockResolvedValue({ id: "new1", status: "DRAFT" });
-    pickForm();
-    h.api.cancelRequest.mockResolvedValue({ id: "old1", status: "CANCELLED" });
     h.api.submitRequest.mockResolvedValue({ id: "new1", status: "PENDING" });
+    pickForm();
     fireEvent.click(screen.getByRole("button", { name: "Gửi đơn" }));
-    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("new1"));
-    expect(h.api.cancelRequest).toHaveBeenCalledWith("old1");
-    const order = (m: { mock: { invocationCallOrder: number[] } }) => m.mock.invocationCallOrder[0];
-    expect(order(h.api.createRequest)).toBeLessThan(order(h.api.attachRequestForm));
-    expect(order(h.api.attachRequestForm)).toBeLessThan(order(h.api.cancelRequest));
-    expect(order(h.api.cancelRequest)).toBeLessThan(order(h.api.submitRequest));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("new1", "old1"));
+    expect(h.api.attachRequestForm.mock.invocationCallOrder[0]).toBeLessThan(h.api.submitRequest.mock.invocationCallOrder[0]);
+    expect(h.api.cancelRequest).not.toHaveBeenCalled();
   });
 
   it("leaves the old pending request alone when saving the new one fails", async () => {
@@ -150,7 +146,7 @@ describe("LeaveRequestForm (G08)", () => {
     pickForm();
     expect(screen.getByText("Đã chọn: don-nghi-phep.docx")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Gửi đơn" }));
-    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("r1"));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("r1", undefined));
     expect(h.api.attachRequestForm).toHaveBeenCalledWith("r1", DOCX);
     expect(h.api.attachRequestForm.mock.invocationCallOrder[0]).toBeLessThan(h.api.submitRequest.mock.invocationCallOrder[0]);
   });
@@ -161,7 +157,7 @@ describe("LeaveRequestForm (G08)", () => {
     h.api.updateRequest.mockResolvedValue({ id: "d1", status: "DRAFT" });
     h.api.submitRequest.mockResolvedValue({ id: "d1", status: "PENDING" });
     fireEvent.click(screen.getByRole("button", { name: "Gửi đơn" }));
-    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("d1"));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("d1", undefined));
     expect(h.api.attachRequestForm).not.toHaveBeenCalled();
   });
 });

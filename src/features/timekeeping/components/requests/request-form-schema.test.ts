@@ -4,7 +4,7 @@ import { parseRequestsSearch } from "./request-model";
 import { validateExplanation, validateLeave, type ExplanationFormValues, type LeaveFormValues } from "./request-form-schema";
 
 const LEAVE: LeaveFormValues = { kind: "ANNUAL", from: "2026-11-10", to: "2026-11-11", part: "FULL", reason: "Việc gia đình" };
-const EXPLANATION: ExplanationFormValues = { date: "2026-10-14", reason: "FORGOT", proposedOut: "11:30", note: "" };
+const EXPLANATION: ExplanationFormValues = { date: "2026-10-14", reason: "FORGOT", proposedIn: "", proposedOut: "11:30", note: "" };
 
 describe("validateLeave", () => {
   it("accepts a valid range and a single day", () => {
@@ -33,7 +33,8 @@ describe("validateExplanation", () => {
 
   it("asks for the proposed OUT time when the punch was forgotten or the device failed", () => {
     expect(validateExplanation({ ...EXPLANATION, proposedOut: "" })).toEqual({ proposedOut: "Chọn giờ ra đề nghị" });
-    expect(validateExplanation({ ...EXPLANATION, reason: "OUTSIDE", proposedOut: "" })).toEqual({});
+    expect(validateExplanation({ ...EXPLANATION, reason: "OUTSIDE", proposedOut: "" })).toEqual({ proposedOut: "Chọn giờ ra đề nghị" });
+    expect(validateExplanation({ ...EXPLANATION, proposedIn: "", proposedOut: "" }, "IN")).toEqual({ proposedIn: "Chọn giờ vào đề nghị" });
   });
 });
 

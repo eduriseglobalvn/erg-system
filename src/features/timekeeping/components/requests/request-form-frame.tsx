@@ -21,7 +21,7 @@ export const stickyActionsSx = {
   zIndex: 4,
 } as const;
 
-const EDIT_PENDING_NOTICE = "Sửa đơn đang chờ sẽ huỷ đơn hiện tại và gửi lại đơn mới; đơn mới có mã mới và người duyệt phải xem lại.";
+const EDIT_PENDING_NOTICE = "Khi gửi, đơn mới thay cho đơn đang chờ: đơn có mã mới và người duyệt phải xem lại. Đơn cũ vẫn chờ duyệt cho tới khi đơn mới gửi xong.";
 
 type RequestFormFrameProps = {
   title: string;

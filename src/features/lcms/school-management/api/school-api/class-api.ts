@@ -58,3 +58,20 @@ export async function archiveSchoolClass(schoolId: string, classId: string, vers
   });
   return readMutationRecord(data, "archiveSchoolClass", isOperationalClassRecord, "lcms.archive-school-class");
 }
+
+const MERGE_CLASSES_MUTATION = `
+  mutation LcmsMergeSchoolClasses($input: MergeSchoolClassesInput!) {
+    mergeSchoolClasses(input: $input) { id name status }
+  }
+`;
+
+/** Moves every student of the source classes into the target class; the sources are archived, never deleted. */
+export async function mergeSchoolClasses(schoolId: string, targetClassId: string, sourceClassIds: string[], signal?: AbortSignal) {
+  await graphQlRequest<unknown, { input: { schoolId: string; targetClassId: string; sourceClassIds: string[] } }>({
+    operationName: "LcmsMergeSchoolClasses",
+    portal: "lcms",
+    query: MERGE_CLASSES_MUTATION,
+    signal,
+    variables: { input: { schoolId, targetClassId, sourceClassIds } },
+  });
+}

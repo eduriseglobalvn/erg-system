@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useCurriculumTreeQuery } from "@/features/lms/api/curriculum-tree-api";
 import { loadLmsClassWorkspace } from "@/features/lms/api/lms-classroom-api";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
-import { createOfflineTeachingCommandAdapter, type OfflineTeachingCommandResult } from "@/features/lms/offline-teaching";
+import type { OfflineTeachingCommandResult } from "@/features/lms/offline-teaching";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { sortByStudentName } from "@/domain/school/student-name-order";
 
 import { loadLessonCurriculum, loadTeacherDayPeriods, saveAttendanceAndLog } from "./attendance-api";
-import { attendanceCommand, attendanceOfflinePolicy, classifyReplayError } from "./attendance-offline";
+import { attendanceCommand } from "./attendance-offline";
+import { attendanceOutbox, attendanceOutboxKey, dropOlderSaves, readAttendanceQueue } from "./attendance-outbox";
 import type { AttendanceStudent, LessonLogPeriod, SaveAttendanceAndLogInput } from "./attendance-model";
 
 export const attendanceQueryKeys = {
@@ -59,63 +60,46 @@ export function useCurriculumRows(classId: string | undefined, subjectName: stri
 
 export type SaveResult = OfflineTeachingCommandResult<LessonLogPeriod>;
 
-/** Save mutation through the offline outbox, plus replay of the queue when the device is back online. */
+/** Saves kept on this device: how many wait for the network and which ones the server refused. */
+export function useAttendanceQueue() {
+  const scope = resolveAcademicRecordIdentity();
+  const query = useQuery({
+    networkMode: "always",
+    queryFn: () => readAttendanceQueue(scope),
+    queryKey: attendanceOutboxKey(scope.accountId),
+    staleTime: 0,
+  });
+  const queryClient = useQueryClient();
+  const discard = async (id: string) => {
+    await attendanceOutbox(scope)?.discard(id);
+    await queryClient.invalidateQueries({ queryKey: attendanceOutboxKey(scope.accountId) });
+  };
+  return { discard, refused: query.data?.refused ?? [], waiting: query.data?.waiting ?? 0 };
+}
+
+/** Save through the offline outbox. The shell (`TeacherOfflineSync`) replays the queue once the device is back online. */
 export function useSaveAttendanceAndLog(date: string) {
   const queryClient = useQueryClient();
-  const identity = resolveAcademicRecordIdentity();
-  const { accountId, tenantId } = identity;
-  const [pendingCount, setPendingCount] = useState(0);
-
-  const adapter = useMemo(() => {
-    if (accountId === "anonymous") return null;
-    return createOfflineTeachingCommandAdapter({
-      capability: attendanceOfflinePolicy({ accountId, tenantId }),
-      scope: { accountId, tenantId, workspace: "TEACHER" },
-    });
-  }, [accountId, tenantId]);
-
-  const refreshPending = useCallback(async () => {
-    if (!adapter) return;
-    const entries = await adapter.list();
-    setPendingCount(entries.filter((entry) => entry.status === "pending" || entry.status === "retrying" || entry.status === "sending").length);
-  }, [adapter]);
-
-  const replay = useCallback(async () => {
-    if (!adapter) return;
-    const summary = await adapter.replay(async (mutation) => {
-      try {
-        await saveAttendanceAndLog({ ...(mutation.payload as SaveAttendanceAndLogInput), expectedVersion: mutation.expectedVersion });
-        return { kind: "succeeded" as const };
-      } catch (error) {
-        return classifyReplayError(error, mutation);
-      }
-    });
-    await refreshPending();
-    if (summary.succeeded > 0) await queryClient.invalidateQueries({ queryKey: ["class-log", "day-periods"] });
-  }, [adapter, queryClient, refreshPending]);
-
-  useEffect(() => {
-    void replay();
-    window.addEventListener("online", replay);
-    return () => window.removeEventListener("online", replay);
-  }, [replay]);
-
-  const mutation = useMutation({
+  const scope = resolveAcademicRecordIdentity();
+  const { accountId } = scope;
+  return useMutation({
     meta: { silent: true },
     mutationFn: async (input: SaveAttendanceAndLogInput): Promise<SaveResult> => {
-      if (!adapter) return { idempotencyKey: "", operationId: "", status: "confirmed", value: await saveAttendanceAndLog(input) };
+      const outbox = attendanceOutbox(scope);
+      if (!outbox) return { idempotencyKey: "", operationId: "", status: "confirmed", value: await saveAttendanceAndLog(input) };
       const command = attendanceCommand(input);
-      return adapter.execute<typeof command.payload, LessonLogPeriod>({
+      const result = await outbox.execute<typeof command.payload, LessonLogPeriod>({
         ...command,
         send: ({ expectedVersion }) => saveAttendanceAndLog({ ...input, expectedVersion }),
       });
+      await dropOlderSaves(outbox, command.entityId, result.status === "pending" ? result.mutation.id : undefined);
+      return result;
     },
     mutationKey: ["class-log", "mutation", "attendance-save"] as const,
+    networkMode: "always", // offline the library would hold the save in memory instead of letting the outbox keep it
     onSettled: async (result) => {
-      await refreshPending();
+      await queryClient.invalidateQueries({ queryKey: attendanceOutboxKey(accountId) });
       if (result?.status !== "pending") await queryClient.invalidateQueries({ queryKey: ["class-log", "day-periods", accountId, date] });
     },
   });
-
-  return { mutation, pendingCount };
 }

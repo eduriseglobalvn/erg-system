@@ -35,6 +35,7 @@ import { assignmentGroups } from "@/features/lms/components/assign-homework-grou
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
 import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
+import { StudentWithdrawalReport, WITHDRAWAL_PENDING_LABEL } from "./student-withdrawal-report";
 
 type Classification = GradeBand;
 type ProgressFilter = "all" | "not-started" | "in-progress" | "completed";
@@ -407,6 +408,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
               <StudentDevices classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
             </>
           ) : null}
+          enrollmentActions={apiBacked ? <StudentWithdrawalReport student={detailStudent} /> : null}
           onClose={() => setDetailStudentId(null)}
           onResetPassword={() => setResetTarget({ classId: detailStudent.classId, studentId: detailStudent.id, studentName: detailStudent.name })}
           student={detailStudent}
@@ -510,6 +512,9 @@ function pendingRowSx(student: ClassroomStudent) {
 function StudentStatusTag({ student, sx }: { student: ClassroomStudent; sx: SxProps<Theme> }) {
   if (student.pendingApproval) {
     return <LegendTag sx={[{ bgcolor: "background.default", borderColor: "divider", color: "text.secondary" }, ...(Array.isArray(sx) ? sx : [sx])]}>Chờ PĐT duyệt</LegendTag>;
+  }
+  if (student.withdrawalRequested) {
+    return <LegendTag sx={[{ bgcolor: SOFT_FILL.warning, color: "warning.dark" }, ...(Array.isArray(sx) ? sx : [sx])]}>{WITHDRAWAL_PENDING_LABEL}</LegendTag>;
   }
   return <LegendTag sx={[statusSx(student.status), ...(Array.isArray(sx) ? sx : [sx])]}>{statusLabel(student.status)}</LegendTag>;
 }

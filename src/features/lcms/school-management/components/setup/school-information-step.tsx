@@ -12,6 +12,7 @@ import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolStepSurface } from "@/features/lcms/school-management/components/setup/school-step-surface";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
@@ -63,13 +64,29 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
     setPendingLeave(null);
   }
 
+  /** Saves from the header button; the form then remounts on the school's new version. */
+  async function saveNow() {
+    setSaving(true);
+    try {
+      await saveSchool(draft, school.id);
+    } catch {
+      // The global mutation toast shows the error; the draft stays for another try.
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return <>
     <SchoolStepSurface
-      description="Loại hình trường là dữ liệu gốc, quyết định cấu trúc khối và cách nhập lớp ở bước sau."
-      eyebrow="Bước 1"
+      // The save buttons appear with the first change, so an untouched form shows nothing to press.
+      action={dirty ? <>
+        <Button disabled={saving} onClick={() => setDraft(toDraft(school))} variant="text">Hoàn tác</Button>
+        <ErgButton disabled={nameMissing} loading={saving} onClick={() => void saveNow()}>Lưu thay đổi</ErgButton>
+      </> : undefined}
+      description="Loại hình trường quyết định dải khối và cách nhập lớp."
       title="Thông tin & loại hình"
     >
-      <Typography sx={{ fontSize: 13, fontWeight: 600, mb: 1 }}>Loại hình đơn vị</Typography>
+      <Typography sx={{ mb: 1 }} variant="subtitle2">Loại hình đơn vị</Typography>
       <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" }, mb: 2.5 }}>
         {schoolTypeOrder.map((type) => {
           const meta = schoolTypeMeta[type];
@@ -80,7 +97,7 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
             onClick={() => field("schoolType", type)}
             type="button"
             variant="outlined"
-            sx={{ bgcolor: selected ? "primary.50" : "background.paper", borderColor: selected ? "primary.main" : "divider", color: "text.primary", cursor: "pointer", minHeight: 104, p: 1.5, textAlign: "left", transition: "border-color 120ms ease, background-color 120ms ease", "&:hover": { borderColor: "primary.main" } }}
+            sx={{ bgcolor: selected ? "primary.50" : "background.paper", borderColor: selected ? "primary.main" : "divider", color: "text.primary", cursor: "pointer", p: 1.5, textAlign: "left", transition: "border-color 120ms ease, background-color 120ms ease", "&:hover": { borderColor: "primary.main" } }}
           >
             <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}><Typography sx={{ fontWeight: 600 }} variant="body2">{meta.shortLabel}</Typography>{selected ? <CheckRoundedIcon color="primary" fontSize="small" /> : null}</Box>
             <Typography color="text.secondary" sx={{ display: "block", mt: 0.75, lineHeight: 1.4 }} variant="caption">{meta.description}</Typography>

@@ -108,6 +108,8 @@ query LmsClassWorkspace($input: ClassWorkspaceInput!) {
           currentAssignmentTitle
           currentAttemptStatus
           loginDisabled
+          withdrawalRequestedAt
+          withdrawalReason
         }
         page
         size
@@ -206,6 +208,8 @@ export function mapClassWorkspaceToStudents(
       status,
       pendingApproval: student.status?.toUpperCase() === "PENDING_APPROVAL",
       loginDisabled: student.loginDisabled === true,
+      withdrawalRequested: Boolean(student.withdrawalRequestedAt),
+      withdrawalReason: student.withdrawalReason || undefined,
       mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : "Theo dõi tiến độ học tập theo lớp hiện tại.",
       lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : "Chưa có dữ liệu",
     };

@@ -4,6 +4,7 @@ import {
   MemoryOfflineOutboxStore,
   OfflineOutbox,
   OFFLINE_OUTBOX_RETENTION_MS,
+  OFFLINE_OUTBOX_UNSENT_RETENTION_MS,
   type OfflineMutation,
   type OfflineOutboxScope,
 } from "@/platform/offline";
@@ -186,8 +187,10 @@ test("prunes expired records while retaining fresh operations", async () => {
   const store = new MemoryOfflineOutboxStore();
   const { outbox } = createOutbox(store);
   await store.save(outbox.scopeKey, [
-    mutationFixture({ createdAt: 10_000 - OFFLINE_OUTBOX_RETENTION_MS - 1 }),
+    mutationFixture({ createdAt: 10_000 - OFFLINE_OUTBOX_UNSENT_RETENTION_MS - 1 }),
+    mutationFixture({ id: "sent", operationId: "sent", idempotencyKey: "sent", status: "synced", createdAt: 10_000 - OFFLINE_OUTBOX_RETENTION_MS - 1 }),
+    mutationFixture({ id: "unsent", operationId: "unsent", idempotencyKey: "unsent", createdAt: 10_000 - OFFLINE_OUTBOX_RETENTION_MS - 1 }),
     mutationFixture({ id: "fresh", operationId: "fresh", idempotencyKey: "fresh", createdAt: 10_000 }),
   ]);
-  expect((await outbox.list()).map((entry) => entry.id)).toEqual(["fresh"]);
+  expect((await outbox.list()).map((entry) => entry.id)).toEqual(["unsent", "fresh"]);
 });

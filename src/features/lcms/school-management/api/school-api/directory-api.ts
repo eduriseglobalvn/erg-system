@@ -40,7 +40,7 @@ const STUDENTS_QUERY = `
   query LcmsSchoolStudents($input: SchoolStudentsInput!) {
     lcms {
       schoolStudents(input: $input) {
-        items { id code fullName birthDate grade className guardianPhone subjectIds status averageScore }
+        items { id code fullName birthDate grade className guardianPhone subjectIds status averageScore withdrawalRequestedAt withdrawalReason withdrawalRequestedByName }
         page size totalItems totalPages hasNext hasPrevious
         stats { total atRisk studying profileComplete assigned }
       }

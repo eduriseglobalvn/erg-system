@@ -1,3 +1,9 @@
+import { ThemeProvider } from "@mui/material/styles";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { render, screen } from "@testing-library/react";
+import "dayjs/locale/vi";
 import { describe, expect, it } from "vitest";
 import { ergEnterpriseTheme } from "./erg-enterprise-theme";
 import { ergEnterpriseTokens } from "./erg-enterprise-tokens";
@@ -29,5 +35,17 @@ describe("ERG enterprise theme", () => {
     expect(ergEnterpriseTheme.components?.MuiMenu).toBeDefined();
     expect(ergEnterpriseTheme.components?.MuiTabs).toBeDefined();
     expect(ergEnterpriseTheme.components?.MuiSnackbar).toBeDefined();
+  });
+
+  it("labels date picker weekdays T2 to CN", () => {
+    render(
+      <ThemeProvider theme={ergEnterpriseTheme}>
+        <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
+          <DatePicker open />
+        </LocalizationProvider>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["T2", "T3", "T4", "T5", "T6", "T7", "CN"]);
   });
 });

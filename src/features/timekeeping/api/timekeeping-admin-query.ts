@@ -6,12 +6,13 @@ import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
 import { timekeepingAdminApi, type AdminTimesheetAllParams, type AdminTimesheetParams } from "./timekeeping-admin-api";
 import { timekeepingKeys } from "./timekeeping-query";
-import type { PunchReviewCommand } from "./timekeeping-types";
+import type { DayCorrectionCommand, PunchReviewCommand } from "./timekeeping-types";
 
 const adminKeys = {
   today: (schoolId: string, date: string) => [...timekeepingKeys.root, "admin", "today", schoolId, date] as const,
   timesheet: (params: AdminTimesheetParams) => [...timekeepingKeys.root, "admin", "timesheet", params] as const,
   timesheetAll: (params: AdminTimesheetAllParams) => [...timekeepingKeys.root, "admin", "timesheet", "all", params] as const,
+  personDay: (userId: string, date: string) => [...timekeepingKeys.root, "admin", "person-day", userId, date] as const,
   todayRoot: [...timekeepingKeys.root, "admin", "today"] as const,
   timesheetRoot: timekeepingKeys.adminTimesheets,
 };
@@ -74,11 +75,32 @@ export function usePunchReview() {
   });
 }
 
+/** Everything recorded about one person's day: punches, lost taps, requests and who corrected it. */
+export function usePersonDay(userId: string, date: string) {
+  return useQuery({
+    queryKey: adminKeys.personDay(userId, date),
+    queryFn: ({ signal }) => timekeepingAdminApi.personDay(userId, date, signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: QUERY_POLICIES.sensitive.gcTime,
+  });
+}
+
+/** «Sửa công»; the refusal (locked month, approved leave…) shows in the dialog. */
+export function useCorrectDay(userId: string, date: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: (body: DayCorrectionCommand) => timekeepingAdminApi.correctDay(userId, date, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...timekeepingKeys.root, "admin"] }),
+  });
+}
+
 /** Lock/reopen errors (409 "Còn n đơn chưa duyệt…") show inside the dialog, so the global toast is silenced. */
 export function usePeriodLock(period: string, schoolId: string) {
   const queryClient = useQueryClient();
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: adminKeys.timesheetRoot });
-  const lock = useMutation({ meta: { silent: true }, mutationFn: () => timekeepingAdminApi.lockPeriod(period, schoolId), onSuccess });
+  const lock = useMutation({ meta: { silent: true }, mutationFn: (force: boolean) => timekeepingAdminApi.lockPeriod(period, schoolId, force), onSuccess });
   const reopen = useMutation({
     meta: { silent: true },
     mutationFn: (reason: string) => timekeepingAdminApi.reopenPeriod(period, schoolId, reason),

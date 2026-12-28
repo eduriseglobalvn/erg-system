@@ -85,6 +85,9 @@ export type ClassroomStudent = {
   pendingApproval?: boolean;
   /** The teacher's "Khoá tài khoản" is on (BUG-112). */
   loginDisabled?: boolean;
+  /** The teacher reported that this student left; still in the class until the academic office confirms. */
+  withdrawalRequested?: boolean;
+  withdrawalReason?: string;
   mentorNote: string;
   lastActivity: string;
 };

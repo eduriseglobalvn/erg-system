@@ -18,10 +18,10 @@ export type {
 export { GRAPHQL_MAX_BATCH_SIZE } from "@/features/lcms/school-management/api/school-api/shared";
 export { fromApiSchoolType, fromApiStatus, toApiSchoolType } from "@/features/lcms/school-management/api/school-api/mappers";
 export { getSchoolDirectory, getSchoolOperations, getSchoolStudentAccounts, getSchoolStudents, getStudentDefaultPassword } from "@/features/lcms/school-management/api/school-api/directory-api";
-export { archiveSchoolClass, createSchoolClass, updateSchoolClass } from "@/features/lcms/school-management/api/school-api/class-api";
+export { archiveSchoolClass, createSchoolClass, mergeSchoolClasses, updateSchoolClass } from "@/features/lcms/school-management/api/school-api/class-api";
 export { getSchoolClassTeachers, setSchoolTeacherClasses } from "@/features/lcms/school-management/api/school-api/class-teachers-api";
 export type { SchoolClassTeachers } from "@/features/lcms/school-management/api/school-api/class-teachers-api";
-export { archiveSchoolStudent, createSchoolStudent, decidePendingSchoolStudent, importSchoolStudents, importSchoolStudentsWithAccounts, updateSchoolStudent } from "@/features/lcms/school-management/api/school-api/student-api";
+export { archiveSchoolStudent, createSchoolStudent, decidePendingSchoolStudent, declineSchoolStudentWithdrawal, setSchoolStudentOnRoll, importSchoolStudents, importSchoolStudentsWithAccounts, updateSchoolStudent } from "@/features/lcms/school-management/api/school-api/student-api";
 export { bulkEnrollSchoolStudents, enrollSchoolStudent } from "@/features/lcms/school-management/api/school-api/enrollment-api";
 export {
   activateAcademicYear,
