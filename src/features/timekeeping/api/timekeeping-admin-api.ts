@@ -5,6 +5,8 @@ import { withQuery } from "./timekeeping-api";
 import type {
   CompanySettings,
   CompanySettingsCommand,
+  DayCorrectionCommand,
+  DayRecord,
   HolidayCommand,
   HolidayConfig,
   HolidayImportPreview,
@@ -47,12 +49,17 @@ export const timekeepingAdminApi = {
     client().request<TimesheetAll>(withQuery(endpoints.timesheetAll, params), { signal, cache: "no-store" }),
   remind: (userIds: string[]) =>
     client().request<RemindResult>(endpoints.remind, { method: "POST", body: JSON.stringify({ userIds }) }),
-  lockPeriod: (period: string, schoolId: string) =>
-    client().request<PeriodLockView>(endpoints.periodLock(period), { method: "POST", body: JSON.stringify({ schoolId }) }),
+  /** `force` locks while teachers may still send explanations; without it the server answers 409 EXPLANATION_WINDOW_OPEN. */
+  lockPeriod: (period: string, schoolId: string, force: boolean) =>
+    client().request<PeriodLockView>(endpoints.periodLock(period), { method: "POST", body: JSON.stringify({ schoolId, force }) }),
   reopenPeriod: (period: string, schoolId: string, reason: string) =>
     client().request<PeriodLockView>(endpoints.periodReopen(period), { method: "POST", body: JSON.stringify({ schoolId, reason }) }),
   reviewPunch: (id: string, body: PunchReviewCommand) =>
     client().request<RecentPunch>(endpoints.punchReview(id), { method: "POST", body: JSON.stringify(body) }),
+  personDay: (userId: string, date: string, signal?: AbortSignal) =>
+    client().request<DayRecord>(endpoints.personDay(userId, date), { signal, cache: "no-store" }),
+  correctDay: (userId: string, date: string, body: DayCorrectionCommand) =>
+    client().request<DayRecord>(endpoints.personDayCorrect(userId, date), { method: "POST", body: JSON.stringify(body) }),
   // ---- configuration (A04)
   sites: (schoolId: string, signal?: AbortSignal) => client().request<SiteConfig[]>(withQuery(endpoints.sites, { schoolId }), { signal, cache: "no-store" }),
   saveSite: (id: string | undefined, body: SiteCommand) =>

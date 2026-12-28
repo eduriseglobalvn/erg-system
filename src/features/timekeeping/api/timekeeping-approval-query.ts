@@ -63,6 +63,16 @@ export function useApprovalDecision() {
   });
 }
 
+/** Takes back an approved request; the days it covered are counted again from the punches. */
+export function useRevokeRequest() {
+  const invalidate = useInvalidateApprovals();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => timekeepingApi.revoke(id, reason),
+    onSuccess: invalidate,
+  });
+}
+
 export function useBulkApprove() {
   const invalidate = useInvalidateApprovals();
   return useMutation({

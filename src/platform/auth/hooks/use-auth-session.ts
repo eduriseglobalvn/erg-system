@@ -9,7 +9,7 @@ import {
   saveServerAuthSession,
 } from "@/platform/auth/api/auth-storage";
 import { authApi } from "@/platform/auth/api/auth-api";
-import { clearTeacherSessionSnapshot, readStoredAuthIdentity, readStoredAuthSession, resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
+import { AUTH_SESSION_STORAGE_CHANGED_EVENT, clearTeacherSessionSnapshot, readStoredAuthIdentity, readStoredAuthSession, resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
 import { isSharedDevice } from "@/platform/auth/api/shared-device";
 import { logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
 import { useI18n } from "@/platform/i18n";
@@ -132,8 +132,19 @@ export function useAuthSession(portal: StoredAuthSession["portal"] = resolveCurr
       }
     }
 
+    // A component mounted after the 15-minute access token ended reads no account; the refresh that follows only writes the storage.
+    function fillAfterRefresh() {
+      setAccount((current) => current ?? getCurrentAccount(portal));
+      setSession((current) => current ?? readStoredAuthSession(portal));
+      setProfileForm((current) => (current === defaultProfileForm ? createProfileForm(getCurrentAccount(portal)) : current));
+    }
+
     window.addEventListener(AUTH_ACCOUNT_CHANGED_EVENT, handleAuthAccountChanged);
-    return () => window.removeEventListener(AUTH_ACCOUNT_CHANGED_EVENT, handleAuthAccountChanged);
+    window.addEventListener(AUTH_SESSION_STORAGE_CHANGED_EVENT, fillAfterRefresh);
+    return () => {
+      window.removeEventListener(AUTH_ACCOUNT_CHANGED_EVENT, handleAuthAccountChanged);
+      window.removeEventListener(AUTH_SESSION_STORAGE_CHANGED_EVENT, fillAfterRefresh);
+    };
   }, [portal]);
 
   useEffect(() => {

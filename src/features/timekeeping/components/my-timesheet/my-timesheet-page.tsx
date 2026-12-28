@@ -78,7 +78,7 @@ export function MyTimesheetPage({ period, currentPeriod }: MyTimesheetPageProps)
           <PunchCard sx={{ p: 1.5 }}>
             <MonthCalendarGrid days={days} onSelect={(date) => go(`/timekeeping/timesheet?date=${date}`)} period={period} />
           </PunchCard>
-          {issue ? <MissingDayCard issue={issue} locked={Boolean(data.locked)} onExplain={(date) => nav.toForm("explanation", date)} onRequestInstead={(type) => nav.toForm(type, issue.date)} onOpenRequest={(id) => nav.toDetail(id)} /> : null}
+          {issue ? <MissingDayCard issue={issue} locked={Boolean(data.locked)} onExplain={(date) => nav.toForm("explanation", date)} onOpenRequest={(id) => nav.toDetail(id)} /> : null}
         </>
       )}
     </Box>

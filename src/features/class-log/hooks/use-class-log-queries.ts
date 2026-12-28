@@ -5,6 +5,7 @@ import { todayInput } from "@/domain/formatters/format-date";
 
 import { classLogQueryKeys } from "../api/class-log-query-keys";
 import { confirmLessonLogWeek, loadChanges, loadClassWeek, loadCurriculum, loadSchoolWeekNo, loadTeacherWeek, requestLessonLogReopen } from "../api/class-log-api";
+import { queueConfirm, unanswered } from "../api/queued-confirms";
 import { lessonLogErrorText } from "../domain/class-log-copy";
 
 export const useTeacherWeek = (weekStart: string, session: string, status: string) =>
@@ -56,8 +57,21 @@ export const useCurriculum = (classId: string, subjectId: string, enabled: boole
 export function useConfirmWeek(weekStart: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => confirmLessonLogWeek(weekStart),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all }),
+    networkMode: "always", // offline the library would only hold it in memory, and a reload would lose it
+    /** Null when it was kept on the device: the shell sends it once online. */
+    mutationFn: async () => {
+      try {
+        return await confirmLessonLogWeek(weekStart);
+      } catch (error) {
+        if (unanswered(error) && queueConfirm(weekStart)) return null;
+        throw error;
+      }
+    },
+    onSuccess: (stats) => {
+      if (stats === null) return void toast.warning("Mất kết nối. Đã ghi nhớ trên máy, có mạng trong hôm nay sẽ tự xác nhận.");
+      if (stats?.skippedClosed) toast.warning(`${stats.skippedClosed} tiết thuộc tháng đã chốt nên chưa xác nhận được. Báo Phòng đào tạo mở lại tháng.`);
+      return queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all });
+    },
     onError: (error) => {
       toast.error(lessonLogErrorText(error));
       void queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all });

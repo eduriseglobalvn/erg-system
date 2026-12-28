@@ -62,10 +62,10 @@ export const lmsAcademicRecordQueryKeys = {
 };
 
 export function resolveAcademicRecordIdentity() {
-  const session = getAuthScope("lms").session as { accountId?: string | null; tenantId?: string | null } | null;
+  const scope = getAuthScope("lms");
   return {
-    accountId: normalizeAccount(session?.accountId),
-    tenantId: normalizeTenant(session?.tenantId),
+    accountId: normalizeAccount(scope.accountId),
+    tenantId: normalizeTenant(scope.tenantId),
   };
 }
 

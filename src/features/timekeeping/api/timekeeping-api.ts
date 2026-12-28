@@ -15,6 +15,7 @@ import type {
   ExplanationContext,
   LeavePreview,
   MonthView,
+  PunchAttemptCommand,
   PunchInput,
   PunchResult,
   RequestCommand,
@@ -67,6 +68,9 @@ export const timekeepingApi = {
       body: buildPunchFormData(input),
       headers: { "Idempotency-Key": idempotencyKey },
     }),
+  /** A tap that never got an answer; the key is the one of the lost punch, so a punch that did arrive is not listed twice. */
+  punchAttempt: (body: PunchAttemptCommand, idempotencyKey: string) =>
+    client().request<void>(endpoints.me.punchAttempts, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey } }),
   recordFaceConsent: () => client().request<void>(endpoints.me.faceConsent, { method: "POST" }),
   month: (period: string, signal?: AbortSignal) =>
     client().request<MonthView>(withQuery(endpoints.me.month, { period }), { signal }),
@@ -84,7 +88,8 @@ export const timekeepingApi = {
   },
   requestForm: (id: string) => client().request<Blob>(endpoints.requests.form(id), { responseType: "blob", cache: "no-store" }),
   approvalForm: (requestId: string) => client().request<Blob>(endpoints.approvals.form(requestId), { responseType: "blob", cache: "no-store" }),
-  submitRequest: (id: string) => client().request<RequestView>(endpoints.requests.submit(id), { method: "POST" }),
+  /** `replaces`: the pending request this one takes the place of; the server cancels it only if this one is accepted. */
+  submitRequest: (id: string, replaces?: string) => client().request<RequestView>(withQuery(endpoints.requests.submit(id), { replaces }), { method: "POST" }),
   cancelRequest: (id: string) => client().request<RequestView>(endpoints.requests.cancel(id), { method: "POST" }),
   remindRequest: (id: string) => client().request<RequestView>(endpoints.requests.remind(id), { method: "POST" }),
   myRequests: (params: { status?: string; page?: number; size?: number } = {}, signal?: AbortSignal) =>
@@ -103,6 +108,8 @@ export const timekeepingApi = {
     client().request<RequestView>(endpoints.approvals.approve(requestId), { method: "POST", body: JSON.stringify(body) }),
   reject: (requestId: string, body: ApprovalComment) =>
     client().request<RequestView>(endpoints.approvals.reject(requestId), { method: "POST", body: JSON.stringify(body) }),
+  revoke: (requestId: string, reason: string) =>
+    client().request<RequestView>(endpoints.approvals.revoke(requestId), { method: "POST", body: JSON.stringify({ reason }) }),
   bulkApprove: (body: BulkApproveCommand) =>
     client().request<BulkApproveResult>(endpoints.approvals.bulkApprove, { method: "POST", body: JSON.stringify(body) }),
 };

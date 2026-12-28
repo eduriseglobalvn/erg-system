@@ -31,6 +31,11 @@ function renderPage() {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><LessonReportMatrixPage /></QueryClientProvider>);
 }
 
+async function pickSchool(name: string) {
+  fireEvent.mouseDown(screen.getAllByRole("combobox")[0]!);
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
 async function openMatrix() {
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: "Theo dõi" }));
@@ -69,6 +74,7 @@ describe("lesson report matrix page", () => {
       : [{ ...done, periods: [...done.periods, shared] }, { ...owing, periods: [...owing.periods, shared] }]));
     review.approveLessonLogWeek.mockResolvedValue({ ...approval, locked: true });
     renderPage();
+    await pickSchool("THCS A");
     const table = within(await screen.findByRole("table", { name: "Nội dung sổ đầu bài" }));
     expect(review.loadReview).toHaveBeenLastCalledWith(expect.objectContaining({ schoolId: "s1", teacherId: "" }), expect.anything());
     expect(table.getByRole("columnheader", { name: "Giáo viên" })).toBeInTheDocument();
@@ -93,6 +99,26 @@ describe("lesson report matrix page", () => {
     fireEvent.mouseDown(screen.getAllByRole("combobox")[1]!);
     fireEvent.click(await screen.findByRole("option", { name: "Tất cả giáo viên" }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sổ đầu bài · THCS A"));
+  });
+
+  it("shows every school and every teacher in one table, a page of 100 periods at a time", async () => {
+    const row = matrix.rows[0]!;
+    api.loadLessonReportMatrix.mockResolvedValue({ ...matrix, rows: [...matrix.rows, { ...row, schoolId: "s2", schoolName: "TH B" }] });
+    review.loadReview.mockImplementation(({ schoolId }: { schoolId: string }) => Promise.resolve(schoolId === "s2"
+      ? [{ ...owing, approval: { ...approval, schoolId: "s2", schoolName: "TH B" }, periods: Array.from({ length: 100 }, (_, i) => period({ eventId: `b${i}`, date: "2026-11-10" })) }]
+      : [done]));
+    renderPage();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sổ đầu bài · Tất cả trường");
+    expect(await screen.findByText("1–100 / 101 tiết")).toBeInTheDocument();
+    const table = within(screen.getByRole("table", { name: "Nội dung sổ đầu bài" }));
+    expect(table.getByRole("columnheader", { name: "Trường" })).toBeInTheDocument();
+    expect(table.getByRole("columnheader", { name: "Giáo viên" })).toBeInTheDocument();
+    expect(table.getByText("THCS A")).toBeInTheDocument();
+    expect(table.getAllByText("TH B")).toHaveLength(99);
+    expect(screen.getByText("1/101 tiết đã ghi sổ")).toBeInTheDocument();
+    expect(review.loadReview.mock.calls.every(([key]) => key.schoolId)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Trang sau" }));
+    expect(table.getAllByRole("row")).toHaveLength(2);
   });
 
   it("names three absent students and keeps the rest in a popup", async () => {

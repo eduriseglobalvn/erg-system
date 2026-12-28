@@ -2,6 +2,9 @@ import { ApiClientError } from "@/lib/api-client/errors";
 
 import type { AttendanceMark, LessonLogPeriod } from "./attendance-model";
 
+/** The shell's notice about refused saves; acting on one closes it. */
+export const UNSENT_TOAST = "attendance-unsent";
+
 export const attendanceCopy = {
   commentPlaceholder: "Nhận xét tiết học…",
   empty: "Bạn không có tiết nào theo thời khoá biểu trong ngày này. Đổi ngày ở ô phía trên để mở tiết khác.",
@@ -29,7 +32,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   MONTH_CLOSED: "Tháng đã chốt, không sửa được.",
   PERIOD_NOT_HAPPENED: "Tiết này chưa bắt đầu nên chưa điểm danh, chưa ghi sổ được.",
   NOT_TEACHER_OF_PERIOD: "Bạn không phải giáo viên của tiết này.",
-  STALE_VERSION: "Dữ liệu vừa được người khác sửa, đã tải lại.",
+  STALE_ATTENDANCE: "Điểm danh tiết này vừa được sửa ở nơi khác.",
+  STALE_VERSION: "Tiết này vừa được sửa ở nơi khác.",
 };
 
 /** Names every period the save covered: a double lesson is saved once, its log stays per period. */
@@ -56,6 +60,9 @@ export function attendanceErrorMessage(error: unknown): string {
   const code = attendanceErrorCode(error);
   return (code && ERROR_MESSAGES[code]) || "Chưa lưu được điểm danh. Thử lại sau.";
 }
+
+/** Why a save kept on the device did not go in. */
+export const unsentReason = (code: string) => ERROR_MESSAGES[code] ?? "Máy chủ chưa nhận được.";
 
 /** Desktop count pill: only the first letter drops to lower case ("Vắng K" -> "vắng K"), as on the board. */
 export const countLabel = (label: string) => label.replace(/^./u, (c) => c.toLocaleLowerCase("vi"));

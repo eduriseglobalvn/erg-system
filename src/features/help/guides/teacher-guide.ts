@@ -41,8 +41,9 @@ const teacherGuide: HelpGuide = {
           text: "Nút bị mờ: đọc dòng ngay dưới nút để biết lý do, ví dụ chưa tới giờ hoặc hôm nay không có ca.",
           note: "Quên chấm vào thì sau giờ tan ca vẫn chấm ra được.",
         },
-        { text: "Quên chấm ra hoặc chấm sai: vào «Đơn từ», nhấn «Tạo đơn mới», chọn «Giải trình chấm công», ghi lý do rồi «Gửi giải trình»." },
-        { text: "Quên chấm vào thì không giải trình được: gửi đơn «Nghỉ phép» hoặc «Công tác» cho ngày đó." },
+        { text: "Bấm chấm công mà mất mạng: nhấn «Ghi lại giờ chấm vào» (hoặc «giờ chấm ra»). Máy giữ giờ bấm và tự gửi cho phòng đào tạo khi có mạng.", note: "Giờ này là bằng chứng để giải trình, chưa phải là chấm công." },
+        { text: "Quên chấm vào, quên chấm ra hoặc chấm lỗi: vào «Đơn từ», nhấn «Tạo đơn mới», chọn «Giải trình chấm công», ghi giờ đúng và lý do rồi «Gửi giải trình».", note: "Ngày thiếu chấm tính 0 công cho tới khi giải trình được duyệt hoặc phòng đào tạo sửa công." },
+        { text: "Sửa đơn đang chờ duyệt: đơn cũ vẫn giữ nguyên cho tới khi đơn mới gửi xong." },
         { text: "«Công của tôi»: xem công cả tháng." },
       ],
     },
@@ -55,7 +56,7 @@ const teacherGuide: HelpGuide = {
         { text: "Chọn bài dạy theo khung chương trình và ghi nhận xét tiết học." },
         { text: "Nhấn «Lưu điểm danh & ghi sổ».", note: "Dạy nhiều tiết liền cùng lớp, cùng môn: chỉ cần lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Em «Muộn» tính là «Có mặt» ở tiết sau. Có em về giữa chừng thì mở tiết sau để sửa; bài dạy và nhận xét vẫn ghi riêng từng tiết." },
         {
-          text: "Mất mạng khi đang lưu? Tiết đó hiện «Offline · chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi.",
+          text: "Mất mạng khi đang lưu? Tiết đó hiện «Offline · chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi. Tiết nào máy chủ không nhận thì trang «Điểm danh» hiện «Mở lại» để xem và lưu lại.",
           warning: "Đừng xoá dữ liệu trình duyệt hay đăng xuất khi còn tiết đang chờ gửi.",
         },
         { text: "Xem lại cả tuần ở «Sổ đầu bài». Có thể «In sổ» hoặc «Xuất Excel»." },
@@ -99,7 +100,7 @@ const teacherGuide: HelpGuide = {
     },
     installChapter([
       { text: "Điểm danh và sổ đầu bài vẫn lưu được khi mất mạng ngắn. Máy sẽ tự gửi khi có mạng lại." },
-      { text: "Chấm công cần có mạng, nên không chấm được khi offline." },
+      { text: "Chấm công cần có mạng. Khi mất mạng, máy chỉ ghi lại giờ bấm để giải trình." },
     ]),
   ],
 };

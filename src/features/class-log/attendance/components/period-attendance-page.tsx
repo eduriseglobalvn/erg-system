@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
+import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { inputDateToVi } from "@/domain/formatters/format-date";
 import { AttendanceDateField } from "@/features/lms/components/attendance/attendance-date-field";
@@ -15,7 +18,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-import { attendanceCopy, countLabel, markLabels } from "../attendance-copy";
+import { attendanceCopy, countLabel, markLabels, unsentReason } from "../attendance-copy";
 import { ATTENDANCE_MARKS, periodRangeLabel } from "../attendance-model";
 import { usePeriodAttendance } from "../use-period-attendance";
 import { AttendanceSheet } from "./attendance-sheet";
@@ -34,6 +37,7 @@ export function PeriodAttendancePage() {
   const midWidth = useMediaQuery(useTheme().breakpoints.down("xl"), { noSsr: true }) && !isMobile;
   const navigate = useNavigate();
   const openLog = () => void navigate({ href: teacherPath("/class-log") });
+  const [dropping, setDropping] = useState("");
   const [view, setView] = useState<"period" | "sheet">("period");
 
   const retry = (refetch: () => unknown) => (
@@ -187,7 +191,46 @@ export function PeriodAttendancePage() {
         <AttendanceDateField onChange={m.setDate} value={m.date} />
         <ErgButton onClick={openLog} sx={{ borderColor: ergEnterpriseTokens.color.border, color: "primary.main", px: "14px" }} variant="outlined">Xem cả tuần</ErgButton>
       </Box>
+      {m.unsent.map((item) => (
+        <Alert
+          action={
+            <>
+              <ErgButton color="inherit" onClick={() => m.reopenUnsent(item)} size="small" variant="outlined">Mở lại</ErgButton>
+              <ErgButton color="inherit" onClick={() => setDropping(item.id)} size="small" variant="text">Bỏ</ErgButton>
+            </>
+          }
+          key={item.id}
+          severity="warning"
+        >
+          {`Điểm danh tiết ${item.input.periodNo} ngày ${inputDateToVi(item.input.date)} chưa vào hệ thống. ${unsentReason(item.reason)} Dữ liệu vẫn giữ trên máy này.`}
+        </Alert>
+      ))}
       {body}
+      <ErgConfirmDialog
+        confirmLabel="Bỏ"
+        description="Điểm danh này chưa vào hệ thống. Bỏ rồi thì không lấy lại được."
+        destructive
+        onCancel={() => setDropping("")}
+        onConfirm={() => { void m.discardUnsent(dropping); setDropping(""); }}
+        open={dropping !== ""}
+        title="Bỏ điểm danh chưa gửi?"
+      />
+      {/* Closing it keeps what was typed: only a button drops one of the two copies. */}
+      <ErgDialog
+        actions={
+          <>
+            <ErgButton onClick={m.closeClash} variant="text">Để sau</ErgButton>
+            <ErgButton disabled={m.saving} onClick={() => void m.resolveClash(false)} variant="outlined">Lấy bản mới</ErgButton>
+            <ErgButton loading={m.saving} onClick={() => void m.resolveClash(true)} variant="contained">Lưu bản của tôi</ErgButton>
+          </>
+        }
+        maxWidth="xs"
+        onClose={m.closeClash}
+        open={m.clash}
+        title="Có hai bản điểm danh khác nhau"
+      >
+        <Typography color="text.secondary" variant="body2">Điểm danh hoặc sổ của tiết này vừa được sửa ở nơi khác (máy khác hoặc người khác). Lưu bản của bạn sẽ thay bản đó. Lấy bản mới sẽ bỏ phần bạn vừa nhập.</Typography>
+      </ErgDialog>
     </Box>
   );
 }

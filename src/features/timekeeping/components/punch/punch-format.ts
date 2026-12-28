@@ -25,6 +25,7 @@ export function hhmm(value: string | null | undefined): string {
 
 /** How a punch was made. WEB and REMOTE are current; the GPS and face ones are on older punches. */
 const METHOD_LABEL: Record<string, string> = {
+  ADMIN: "Phòng đào tạo sửa",
   WEB: "Trên web",
   REMOTE: "Từ xa",
   GPS: "GPS",
