@@ -56,7 +56,7 @@ export function PetCollection({ collected, mine, worn }: { collected: readonly s
                     <ButtonBase aria-label={`Xem ${s.name}, ${TIER_LABELS[tier]}, ${got ? "đã có" : "chưa có"}`} onClick={() => setOpen(s.key)}
                       sx={{ width: "100%", flexDirection: "column", gap: 0.5, p: 1.25, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: paint.edge, bgcolor: "background.paper" }}>
                       <Box sx={{ width: "100%", display: "grid", placeItems: "center", borderRadius: `${tokens.radius.control}px`, background: `radial-gradient(circle at 50% 40%, ${paint.glow}, ${paint.bg})`, opacity: got ? 1 : 0.55 }}>
-                        <PetFigure hatched species={s.key} stage={6} size={120} view="poster" />
+                        <PetFigure hatched species={s.key} stage={6} size={120} view="loop" />
                       </Box>
                       <Typography sx={tokens.type.smallStrong}>{s.name}</Typography>
                       <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? (s.key === mine?.species ? "Đang nuôi" : "Đã có") : "Chưa có"}</Typography>

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { clearest, visibleControls } from "@/features/elearning/student-pet/pet-clear-spot";
 
 type Point = { x: number; y: number };
-export type Roam = { spot: Point; moving: boolean; facing: 1 | -1; ms: number };
+/** `from`: where it stands in the page's layout; it is moved from there to `spot` by a transform, which stays smooth while the page is busy. */
+export type Roam = { from: Point; spot: Point; moving: boolean; facing: 1 | -1; ms: number };
 
 const SPEED = 2.2; // its own widths a second, so the feet keep up with the ground at any size
 const REST_MS: [number, number] = [5_000, 11_000];
@@ -34,7 +35,7 @@ export const roamMs = (from: Point, to: Point, width: number) => Math.round(clam
 
 /**
  * The PET wanders by itself (owner 24/12/2026, from stage 2): it rests a while, then runs to a new spot and rests again.
- * Null while it stands where the student left it. While not `enabled` it stays at its last spot; `clear` hands the place back to the student's drag.
+ * Null while it stands where the student left it. While not `enabled` it stays where it is; `clear` hands the place back to the student's drag.
  */
 export function usePetRoam(enabled: boolean, box: RefObject<HTMLElement | null>, bottomGap: number): [Roam | null, () => void] {
   const [roam, setRoam] = useState<Roam | null>(null);
@@ -42,6 +43,7 @@ export function usePetRoam(enabled: boolean, box: RefObject<HTMLElement | null>,
 
   useEffect(() => {
     if (!enabled) return;
+    const standing = box.current;
     const rest = () => REST_MS[0] + Math.random() * (REST_MS[1] - REST_MS[0]);
     const step = () => {
       const el = box.current;
@@ -54,9 +56,9 @@ export function usePetRoam(enabled: boolean, box: RefObject<HTMLElement | null>,
       const to = clearest(targets, size, visibleControls(el));
       const ms = roamMs(from, to, rect.width);
       // Pin it where it stands first (it may be anchored by right/bottom, which cannot animate to left/top), then run.
-      setRoam({ spot: from, moving: false, facing: to.x < from.x ? -1 : 1, ms: 0 });
+      setRoam({ from, spot: from, moving: false, facing: to.x < from.x ? -1 : 1, ms: 0 });
       timer.current = window.setTimeout(() => {
-        setRoam({ spot: to, moving: true, facing: to.x < from.x ? -1 : 1, ms });
+        setRoam({ from, spot: to, moving: true, facing: to.x < from.x ? -1 : 1, ms });
         timer.current = window.setTimeout(() => {
           setRoam((r) => (r ? { ...r, moving: false } : r));
           timer.current = window.setTimeout(step, rest());
@@ -64,8 +66,17 @@ export function usePetRoam(enabled: boolean, box: RefObject<HTMLElement | null>,
       }, 50);
     };
     timer.current = window.setTimeout(step, rest());
-    return () => window.clearTimeout(timer.current);
+    return () => {
+      window.clearTimeout(timer.current);
+      // Stopped in the middle of a run (the student tapped it): it stays where it is on the screen. Taken off the page (the shop): it comes back where the run ended.
+      const rect = standing?.isConnected ? standing.getBoundingClientRect() : null;
+      setRoam((r) => {
+        if (!r) return r;
+        const here = rect ? { x: rect.left, y: rect.top } : r.spot;
+        return { ...r, from: here, spot: here, moving: false, ms: 0 };
+      });
+    };
   }, [enabled, box, bottomGap]);
 
-  return [roam && !enabled ? { ...roam, moving: false, ms: 0 } : roam, () => setRoam(null)];
+  return [roam && !enabled ? { ...roam, moving: false } : roam, () => setRoam(null)];
 }

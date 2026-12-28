@@ -109,7 +109,7 @@ export function EventBanner({ notice, now, petSpecies, onAction, onClose }: { no
         <Typography variant="body2" sx={{ opacity: 0.92, overflowWrap: "anywhere" }}>{notice.text}</Typography>
         {notice.fact ? <Typography component="span" variant="body2" sx={{ bgcolor: ergPetShopTokens.eventDark, borderRadius: `${t.radius.control}px`, display: "inline-block", mt: 0.75, px: 1, py: 0.5 }}>{notice.fact}</Typography> : null}
       </Box>
-      {species ? <Box aria-hidden sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0, position: "relative" }}><PetFigure hatched species={species} stage={6} size={96} view="poster" /></Box> : null}
+      {species ? <Box aria-hidden sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0, position: "relative" }}><PetFigure hatched species={species} stage={6} size={96} view="loop" /></Box> : null}
       <Box sx={{ alignItems: { xs: "center", sm: "flex-end" }, display: "flex", flexDirection: { xs: "row", sm: "column" }, flexShrink: 0, flexWrap: "wrap", gap: 1, position: "relative" }}>
         {left ? (
           <Box aria-label={`${notice.untilLabel} ${left.map(([n, unit]) => `${Number(n)} ${unit}`).join(" ")}`} sx={{ display: "flex", gap: 0.5 }}>

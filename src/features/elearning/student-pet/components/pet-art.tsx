@@ -4,11 +4,12 @@ import { alpha } from "@mui/material/styles";
 
 import { MOTION_CLIP, moodMotion, PET_SPECIES, type PetClip, type PetMood, type PetMotion, speciesName, STAGE_COUNT } from "@/features/elearning/student-pet/pet-model";
 import type { PetFigureHandle, PetFigureState } from "@/features/elearning/student-pet/pet-stage-3d";
+import { prefersReducedMotion } from "@/lib/platform";
 
 const BASE = import.meta.env.BASE_URL;
 
-/** clip: one exact animation, in place of the motion. turn: the side it runs to. view: "live" plays the motion in 3D; "still" draws one 3D frame (rows of dressed PETs); "poster" is the species' picture only (lists of many species). */
-type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; clip?: PetClip; turn?: PetFigureState["turn"]; worn?: readonly string[]; egg?: string | null; view?: "live" | "still" | "poster" };
+/** clip: one exact animation, in place of the motion. turn: the side it runs to. view: "live" plays the motion in 3D; "still" draws one 3D frame (rows of dressed PETs); "loop" plays the species' recorded motion, an animated picture that costs no 3D (lists of many species). */
+type Props = { species: string | null; stage: number; size: number; mood?: PetMood; hatched: boolean; motion?: PetMotion; clip?: PetClip; turn?: PetFigureState["turn"]; worn?: readonly string[]; egg?: string | null; view?: "live" | "still" | "loop" };
 
 // The egg renders stand low and right of the frame's centre (measured on the opaque box of the idle frames: 55% / 60%). Shift back to centre.
 const CENTER_EGG = "translate(-4%, -10%)";
@@ -70,7 +71,8 @@ function PetCanvas({ state, size, onShown }: { state: PetFigureState; size: numb
  * The egg before the hatch; after it the species, the same model at every level, playing one motion (the mood's when
  * none is given) with the worn items on it.
  * Art: public/pets3d/<species>.glb drawn by pet-stage-3d, over public/pets3d/<species>.webp, the picture that shows
- * while the model loads, where WebGL is off and for view="poster" (neither is precached by the PWA).
+ * while the model or the loop loads and where WebGL is off. <species>.loop.webp: its motion for view="loop", drawn from
+ * the model by scripts/pet-art/bake-loops.mjs (none is precached by the PWA).
  */
 export function PetFigure({ species, stage, size, mood = "happy", hatched, motion, clip, turn = 0, worn = [], egg = null, view = "live" }: Props) {
   const [shown, setShown] = useState(false);
@@ -78,7 +80,7 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
   // Hatched but not chosen yet: still the egg, cracked open where its art has that frame, never a species the student does not own (#328).
   if (!hatched || !kind) return <EggFigure egg={egg} size={size} hatching={hatched} />;
   const step = Math.min(STAGE_COUNT, Math.max(1, stage));
-  const still = view === "still" || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
+  const calm = prefersReducedMotion();
   return (
     <Box
       sx={(theme) => ({
@@ -103,11 +105,13 @@ export function PetFigure({ species, stage, size, mood = "happy", hatched, motio
         decoding="async"
         sx={{ ...layer, position: "relative", opacity: shown ? 0 : 1 }}
       />
-      {view === "poster" ? null : (
+      {view === "loop" ? (
+        calm ? null : <Box component="img" src={`${BASE}pets3d/${kind.key}.loop.webp`} alt="" aria-hidden draggable={false} loading="lazy" decoding="async" onLoad={() => setShown(true)} sx={{ ...layer, position: "absolute", inset: 0, opacity: shown ? 1 : 0 }} />
+      ) : (
         <PetCanvas
           size={size}
           onShown={setShown}
-          state={{ species: kind.key, clip: clip ?? MOTION_CLIP[motion ?? moodMotion(mood)], worn, level: step, legendary: kind.tier === "S", animate: !still, turn }}
+          state={{ species: kind.key, clip: clip ?? MOTION_CLIP[motion ?? moodMotion(mood)], worn, level: step, legendary: kind.tier === "S", animate: view === "live" && !calm, turn }}
         />
       )}
     </Box>
