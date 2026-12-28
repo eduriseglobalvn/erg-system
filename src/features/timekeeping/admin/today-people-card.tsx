@@ -77,12 +77,14 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
     || schools.find((s) => s.id === p.schoolId)?.name || "—";
   return <ErgDataTableShell toolbar={<>
     <ErgTableToolbar title="Danh sách chấm công" />
-    <Box sx={{ display: "grid", gap: 1, p: 2, minWidth: 0 }}>
+    <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, p: 2, minWidth: 0 }}>
       <Tabs
         aria-label="Lọc danh sách chấm công"
         onChange={(_, value: Filter) => { setFilter(value); setLimit(50); }}
         sx={{
           ...ergChipTabsSx,
+          maxWidth: "100%",
+          minWidth: 0,
           "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: 1, flexWrap: "wrap" },
           "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44 },
         }}
@@ -104,7 +106,7 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
         onChange={(event) => { setSearch(event.target.value); setLimit(50); }}
         placeholder="Tìm nhân sự"
         slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }}
-        sx={{ width: { xs: "100%", sm: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }}
+        sx={{ flexShrink: 0, ml: { md: "auto" }, width: { xs: "100%", md: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }}
         value={search}
       />
     </Box>
