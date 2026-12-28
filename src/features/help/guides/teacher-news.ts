@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "28/12/2026, menu giao diện năm mới: di chuột vào tên cổng ở đầu menu vẫn đọc được chữ, và số thông báo ở mục đang mở không còn bị hoa mai che.",
+    },
+    {
       text: "Từ 28/12/2026, trứng ấm thêm nhờ nhiều nhất 3 bài mỗi ngày, tính cả bài thầy cô giao và Tự ôn.",
       note: "Nói với học sinh: «Mỗi ngày làm đều 3 bài là đủ cho trứng, không cần làm dồn.»",
     },

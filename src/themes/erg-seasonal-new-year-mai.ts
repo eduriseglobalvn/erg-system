@@ -66,6 +66,8 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
     ...(staff
       ? {
           "& [aria-current='page']:not([aria-label])::after": flowerMark,
+          // A count on the open page's row sits beside the flower, not under it.
+          "& nav [aria-current='page']": { paddingRight: "40px" },
           "& nav > div > div.MuiTypography-root": { backgroundImage: url("side-spray"), backgroundPosition: "0 -7px", backgroundRepeat: "no-repeat", backgroundSize: "232px auto", color: tone.muted, paddingLeft: "26px", paddingTop: "12px" },
           "& .erg-brand-tile": { background: C.sheet, color: C.red },
           // The brand header sits on the red lacquer drawn by Top.
@@ -92,12 +94,15 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
           // No switcher: the bell sits on the red cap (and a switcher hands it back to the paper).
           "& > .mai-head + div .MuiIconButton-root": { color: C.cream, ...licOn },
           "& > .noel-switcher ~ .mai-head + div .MuiIconButton-root": { color: tone.text, ...(eve ? licNight : licDay) },
-          "& .noel-switcher button": { borderColor: "rgba(255,243,224,.45)" },
+          // Cream words: the switcher keeps the lacquer under the pointer and while its list is open.
+          "& .noel-switcher button": { borderColor: "rgba(255,243,224,.45)", "&[aria-expanded='true']": { backgroundColor: "rgba(255,243,224,.16)" }, ...hover({ backgroundColor: "rgba(255,243,224,.16)", borderColor: "rgba(255,243,224,.45)" }) },
           "& .noel-switcher ~ .mai-head + div .MuiTypography-root, & .noel-switcher ~ .mai-head + div .MuiIconButton-root": { color: tone.text },
           "& [data-design='sidebar-profile']": { backgroundColor: eve ? C.wineDeep : C.paper, borderColor: tone.line, position: "relative", zIndex: 3, "& .MuiTypography-root": { color: tone.text } },
           "& .noel-account": { borderColor: tone.line, "& .MuiTypography-root": { color: tone.muted }, "& .MuiIconButton-root": { color: tone.text } },
           "& > div .MuiIconButton-root": { color: tone.text },
           "& [aria-current='page']::after": flowerMark,
+          // (Not the bare selector: that key carries the active look above.)
+          "& [aria-current='page'][aria-current]": { paddingRight: "40px" },
         }),
   };
 }
