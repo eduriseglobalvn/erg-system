@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Học sinh được nhà trường chuyển sang «Tạm ngưng» sẽ không còn trong danh sách lớp, bảng điểm và bài tập của thầy cô, và không đăng nhập được. Khi em ấy học lại, tên, điểm và bài cũ hiện lại như trước.",
+      note: "Nói với học sinh: «Em không đăng nhập được thì báo văn phòng kiểm tra trạng thái học.»",
+    },
+    {
       text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
       note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
     },

@@ -62,7 +62,7 @@ export async function updateSchoolStudent(schoolId: string, studentId: string, v
     portal: "lcms",
     query: UPDATE_STUDENT_MUTATION,
     signal,
-    variables: { input: { schoolId, studentId, version: String(version), ...mapStudentInput(input) } },
+    variables: { input: { schoolId, studentId, version: String(version), ...mapStudentInput(input), ...(input.parentPhone === "" ? { parentPhone: "" } : {}) } }, // "" clears it
   });
   return readMutationRecord(data, "updateSchoolStudent", isOperationalStudentRecord, "lcms.update-school-student");
 }

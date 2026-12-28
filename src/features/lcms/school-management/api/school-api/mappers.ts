@@ -102,6 +102,8 @@ export function mapSchoolStudent(student: SchoolStudentRow): SchoolStudent {
     subjectIds: student.subjectIds,
     status: studentDisplayStatus(student.status),
     averageScore: student.averageScore ?? null,
+    academicClassId: student.classId ?? null,
+    version: Number(student.version ?? 0),
   };
 }
 
