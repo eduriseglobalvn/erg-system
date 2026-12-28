@@ -108,6 +108,12 @@ describe("AdminTimekeepingMobile (A05)", () => {
     await waitFor(() => expect(h.admin.reviewPunch).toHaveBeenCalledWith("p1", { decision: "ACCEPT", comment: "" }));
   });
 
+  it("links to every request when the page holds only some of them", async () => {
+    renderMobile(); // 1 of 3 requests on the page
+    fireEvent.click(await screen.findByRole("button", { name: "Xem tất cả 3 đơn" }));
+    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringMatching(/\/employees\/teacher-absence$/) }));
+  });
+
   it("Chưa chấm lists the people to remind", async () => {
     renderMobile();
     fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));

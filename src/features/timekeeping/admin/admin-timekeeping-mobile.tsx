@@ -162,6 +162,9 @@ export function AdminTimekeepingMobile() {
             <Tab label={`Lượt cần duyệt (${outside.length})`} value="outside" />
           </Tabs>
           <Box sx={{ display: "grid", gap: 1.5 }}>{body}</Box>
+          {tab === "pending" && approvals.data && !approvals.isPlaceholderData && (approvals.data.total ?? 0) > (approvals.data.items ?? []).length ? (
+            <ErgButton onClick={() => go(APPROVALS)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
+          ) : null}
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
             <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {data.people ? "ở danh sách bên trên." : "ở bảng chấm công."}</Typography>
           ) : null}

@@ -86,6 +86,7 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
         sx={{
           ...ergChipTabsSx,
           maxWidth: "100%",
+          width: { xs: "100%", md: "auto" },
           minWidth: 0,
           "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: 1, flexWrap: "wrap" },
           "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44, px: { xs: 1, md: 1.75 }, flexBasis: { xs: "calc(50% - 4px)", md: "auto" } },
