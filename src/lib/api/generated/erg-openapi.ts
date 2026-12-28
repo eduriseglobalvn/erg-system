@@ -14436,6 +14436,8 @@ export interface components {
             readonly outClosesAt?: string;
             readonly periodLocked?: boolean;
             readonly periods?: readonly components["schemas"]["PeriodView"][];
+            /** @enum {string} */
+            readonly reminder?: "IN" | "OUT";
             readonly remote?: boolean;
             readonly requireFace?: boolean;
             /** Format: date-time */

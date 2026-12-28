@@ -2,9 +2,12 @@
 export const PUSH_MESSAGE_TYPE = "erg:notification-push";
 /** Set on <html> while a learner is inside a quiz; floating cards wait until it is removed. */
 export const QUIZ_ACTIVE_ATTRIBUTE = "data-erg-quiz-active";
+/** Set on <html> while the punch reminder popup is up: the push cards sit above dialogs, so they wait. */
+export const PUNCH_REMINDER_ATTRIBUTE = "data-erg-punch-reminder";
 
 export type PushToastMessage = {
   body?: string;
+  eventType?: string;
   href: string;
   id?: string;
   priority: "URGENT" | "IMPORTANT" | "INFO";
@@ -26,6 +29,7 @@ export function readPushMessage(data: unknown, origin: string): PushToastMessage
   const id = text(payload.notificationId) ?? text(payload.recipientId);
   return {
     body: text(payload.body),
+    eventType: text(payload.eventType),
     href: sameOriginPath(text(payload.url), origin) ?? (id ? `/notifications/${encodeURIComponent(id)}` : "/notifications"),
     id,
     priority: readPriority(text(payload.priority)),

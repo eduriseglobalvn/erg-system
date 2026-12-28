@@ -41,9 +41,80 @@ describe("company policy model", () => {
   it("writes the OUT close as a time up to 24:00 and shows each shift's clock times", () => {
     const form = policyToForm(SETTINGS.policy!);
     expect(form.outClosesAt).toBe("24:00");
-    expect(shiftTimes(WEEK, form)).toEqual({ inOpens: "06:00", outCloses: "24:00" });
+    expect(shiftTimes(WEEK, form)).toEqual({ inOpens: "06:00", outCloses: "24:00", inRemind: "08:30", outRemind: "18:30" });
     expect(timeToMinutes("24:01")).toBeNaN();
     expect(validatePolicy({ ...form, outClosesAt: "16:00" }, [WEEK]).outClosesAt).toBe('Giờ đóng chấm ra phải sau giờ tan của "Ca hành chính"');
+  });
+
+  it("moves a reminder at or after the close 30 minutes before it, but never before the shift's own time", () => {
+    const form = { ...policyToForm(SETTINGS.policy!), outRemindAfterEndMin: 120 };
+    expect(shiftTimes(WEEK, { ...form, outClosesAt: "17:10" }).outRemind).toBe("17:00");
+    expect(shiftTimes(WEEK, { ...form, outClosesAt: "18:00" }).outRemind).toBe("17:30");
+    expect(shiftTimes({ ...WEEK, endTime: "08:20:00" }, { ...form, inRemindAfterStartMin: 60 }).inRemind).toBe("08:00");
+  });
+
+  it("keeps the check-in reminder before the shift ends and the check-out one before punching closes", () => {
+    const form = policyToForm(SETTINGS.policy!);
+    const ok = validatePolicy({ ...form, inRemindAfterStartMin: 239, outRemindAfterEndMin: 419 }, [WEEK, SAT]);
+    expect(ok).toEqual({});
+    const late = validatePolicy({ ...form, inRemindAfterStartMin: 240, outRemindAfterEndMin: 420 }, [WEEK, SAT]);
+    expect(late.inRemindAfterStartMin).toBe('Nhắc chấm vào phải trước giờ tan của "Ca thứ 7"');
+    expect(late.outRemindAfterEndMin).toBe('Nhắc chấm ra phải trước giờ đóng chấm ra, tính theo "Ca hành chính"');
+    expect(validatePolicy({ ...form, inRemindAfterStartMin: 721 }, [WEEK]).inRemindAfterStartMin)
+      .toBe("Nhắc chấm vào sau giờ vào ca phải từ 0 đến 720");
+  });
+});
+
+describe("a company that already closes OUT before the check-out reminder", () => {
+  const EARLY: CompanySettings = { ...SETTINGS, policy: { ...SETTINGS.policy, outClosesAtMin: 1080, outRemindAfterEndMin: 120 } };
+  const open = (settings = EARLY) => render(withClient(<PolicyPanel settings={settings} />));
+  const save = () => screen.getByRole("button", { name: "Lưu thay đổi" });
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const ERROR = 'Nhắc chấm ra phải trước giờ đóng chấm ra, tính theo "Ca hành chính"';
+
+  it("saves another field without sending the untouched reminders, and shows when the server will really remind", async () => {
+    h.api.saveCompanySettings.mockResolvedValue(EARLY);
+    open();
+    expect(screen.getByText("nhắc vào 08:30 · nhắc ra 17:30")).toBeInTheDocument();
+    type("Dung sai đi muộn", "6");
+    fireEvent.click(save());
+    await waitFor(() => expect(h.api.saveCompanySettings).toHaveBeenCalled());
+    const sent = h.api.saveCompanySettings.mock.calls[0][0];
+    expect(sent).toMatchObject({ lateToleranceMin: 6 });
+    expect(sent).not.toHaveProperty("inRemindAfterStartMin");
+    expect(sent).not.toHaveProperty("outRemindAfterEndMin");
+  });
+
+  it("checks the check-out reminder once it is retyped", () => {
+    open();
+    type("Nhắc chấm ra sau giờ tan ca", "121");
+    expect(screen.getByText(ERROR)).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it("checks it when the close time moves, and sends it with the new close time", async () => {
+    h.api.saveCompanySettings.mockResolvedValue(SETTINGS);
+    open(SETTINGS);
+    type("Đóng chấm ra lúc", "19:00");
+    expect(screen.queryByText(ERROR)).not.toBeInTheDocument();
+    fireEvent.click(save());
+    await waitFor(() => expect(h.api.saveCompanySettings).toHaveBeenCalled());
+    const sent = h.api.saveCompanySettings.mock.calls[0][0];
+    expect(sent).toMatchObject({ outClosesAtMin: 1140, outRemindAfterEndMin: 90 });
+    expect(sent).not.toHaveProperty("inRemindAfterStartMin");
+  });
+
+  it("refuses a close time that moves under the saved check-out reminder", () => {
+    open({ ...SETTINGS, policy: { ...SETTINGS.policy, outRemindAfterEndMin: 120 } });
+    type("Đóng chấm ra lúc", "18:00");
+    expect(screen.getByText(ERROR)).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it("previews a check-in reminder at or after the shift end as 30 minutes before it", () => {
+    open();
+    type("Nhắc chấm vào sau giờ vào ca", "600");
+    expect(screen.getByText("nhắc vào 16:30 · nhắc ra 17:30")).toBeInTheDocument();
   });
 });
 
@@ -59,8 +130,28 @@ describe("PolicyPanel", () => {
     fireEvent.click(save());
     await waitFor(() => expect(h.api.saveCompanySettings).toHaveBeenCalled());
     expect(h.api.saveCompanySettings.mock.calls[0][0]).toMatchObject({ outClosesAtMin: 1410, inOpensBeforeMin: 120, expectedUpdatedAt: "2026-12-28T07:00:00+07:00" });
-    expect(h.api.saveCompanySettings.mock.calls[0][0]).not.toHaveProperty("inRemindAfterStartMin");
-    expect(h.api.saveCompanySettings.mock.calls[0][0]).not.toHaveProperty("outRemindAfterEndMin");
+  });
+
+  it("shows, previews and saves the two reminder times", async () => {
+    h.api.saveCompanySettings.mockResolvedValue(SETTINGS);
+    open();
+    const checkIn = screen.getByLabelText("Nhắc chấm vào sau giờ vào ca");
+    const checkOut = screen.getByLabelText("Nhắc chấm ra sau giờ tan ca");
+    expect(checkIn).toHaveValue(30);
+    expect(checkOut).toHaveValue(90);
+    fireEvent.change(checkIn, { target: { value: "60" } });
+    fireEvent.change(checkOut, { target: { value: "120" } });
+    expect(screen.getByText("nhắc vào 09:00 · nhắc ra 19:00")).toBeInTheDocument();
+    fireEvent.click(save());
+    await waitFor(() => expect(h.api.saveCompanySettings).toHaveBeenCalled());
+    expect(h.api.saveCompanySettings.mock.calls[0][0]).toMatchObject({ inRemindAfterStartMin: 60, outRemindAfterEndMin: 120 });
+  });
+
+  it("says under the field why a reminder time cannot be saved", () => {
+    open();
+    fireEvent.change(screen.getByLabelText("Nhắc chấm vào sau giờ vào ca"), { target: { value: "600" } });
+    expect(screen.getByText('Nhắc chấm vào phải trước giờ tan của "Ca hành chính"')).toBeInTheDocument();
+    expect(save()).toBeDisabled();
   });
 
   it("shows the saved numbers from the save's own answer, even when a follow-up read would fail", async () => {

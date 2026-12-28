@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatTimeVi, todayInput } from "@/domain/formatters/format-date";
 import type { ApprovalPage, TodayDashboard } from "../api/timekeeping-types";
 import { AdminTimekeepingMobile } from "./admin-timekeeping-mobile";
 
@@ -9,11 +10,12 @@ const h = vi.hoisted(() => ({
   admin: { today: vi.fn(), reviewPunch: vi.fn(), remind: vi.fn() },
   api: { approvals: vi.fn(), approve: vi.fn(), reject: vi.fn() },
   navigate: vi.fn(),
+  search: {} as Record<string, string>,
 }));
 vi.mock("../api/timekeeping-admin-api", () => ({ timekeepingAdminApi: h.admin }));
 vi.mock("../api/timekeeping-api", () => ({ timekeepingApi: h.api }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@tanstack/react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => h.navigate, useSearch: () => ({}) }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => h.navigate, useSearch: () => h.search }));
 vi.mock("../api/timekeeping-admin-query", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useTimekeepingSchools: () => ({ data: [{ id: "s1", name: "CS Cầu Giấy" }] }),
@@ -32,14 +34,20 @@ const APPROVALS: ApprovalPage = {
   items: [{ overdue: false, requesterName: "Nguyễn A", request: { id: "r1", code: "DT-2026-0001", type: "WFH", status: "PENDING", fromDate: "2026-11-12", toDate: "2026-11-12" } }],
 };
 
-function renderMobile(data: TodayDashboard = TODAY) {
-  h.admin.today.mockResolvedValue(data);
+function renderMobile(dashboard: TodayDashboard = TODAY) {
+  h.admin.today.mockResolvedValue(dashboard);
   h.api.approvals.mockResolvedValue(APPROVALS);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}><AdminTimekeepingMobile /></QueryClientProvider>);
+  // A fresh element each time, so a rerender reads the changed `h.search`.
+  const tree = () => <QueryClientProvider client={client}><AdminTimekeepingMobile /></QueryClientProvider>;
+  const view = render(tree());
+  return { ...view, client, again: () => view.rerender(tree()) };
 }
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  h.search = {};
+});
 
 describe("AdminTimekeepingMobile (A05)", () => {
   it("shows the roster when supplied", async () => {
@@ -86,5 +94,124 @@ describe("AdminTimekeepingMobile (A05)", () => {
     renderMobile();
     fireEvent.click(await screen.findByRole("tab", { name: "Chưa chấm (8)" }));
     expect(await screen.findByText("Trần C chưa chấm, có tiết lúc 07:30")).toBeInTheDocument();
+  });
+});
+
+const punches = (n: number): TodayDashboard["recentPunches"] =>
+  Array.from({ length: n }, (_, i) => ({ id: `x${i}`, userName: `GV ${i + 1}`, schoolId: "s1", time: "2026-11-06T00:12:00Z", direction: i % 2 ? "OUT" : "IN", status: "VALID", hasPhoto: false }));
+const askedDate = () => (h.admin.today.mock.calls[0]?.[0] as { date: string }).date;
+
+describe("AdminTimekeepingMobile punches", () => {
+  it("lists who punched: name, time, direction, status and the school while showing every school", async () => {
+    renderMobile({ ...TODAY, recentPunches: punches(2) });
+    const list = await screen.findByRole("region", { name: "Lượt chấm gần nhất" });
+    expect(within(list).getByText("GV 1")).toBeInTheDocument();
+    expect(within(list).getByText(`${formatTimeVi("2026-11-06T00:12:00Z")} · Vào · CS Cầu Giấy`)).toBeInTheDocument();
+    expect(within(list).getByText(`${formatTimeVi("2026-11-06T00:12:00Z")} · Ra · CS Cầu Giấy`)).toBeInTheDocument();
+    expect(within(list).getAllByText("Hợp lệ")).toHaveLength(2);
+  });
+
+  it("leaves the school out once one school is chosen", async () => {
+    h.search = { schoolId: "s1" };
+    renderMobile({ ...TODAY, recentPunches: punches(1) });
+    const list = await screen.findByRole("region", { name: "Lượt chấm gần nhất" });
+    expect(within(list).getByText(`${formatTimeVi("2026-11-06T00:12:00Z")} · Vào`)).toBeInTheDocument();
+  });
+
+  it("shows five, opens the rest on demand and says the API stops at twenty", async () => {
+    renderMobile({ ...TODAY, recentPunches: punches(20) });
+    expect(await screen.findByText("GV 5")).toBeInTheDocument();
+    expect(screen.queryByText("GV 6")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByText("Danh sách chỉ có 20 lượt mới nhất.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem thêm 15 lượt" }));
+    expect(screen.getByText("GV 20")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+    expect(screen.getByText("Danh sách chỉ có 20 lượt mới nhất.")).toBeInTheDocument();
+  });
+
+  it("says so when nobody punched", async () => {
+    renderMobile({ ...TODAY, recentPunches: [] });
+    expect(await screen.findByText("Chưa có lượt chấm nào.")).toBeInTheDocument();
+  });
+});
+
+describe("AdminTimekeepingMobile ?date=", () => {
+  it("shows the asked past day, with no remind and no 'sắp vào tiết' line", async () => {
+    h.search = { date: "2026-11-06", schoolId: "s1" };
+    renderMobile();
+    fireEvent.click(await screen.findByRole("tab", { name: "Chưa chấm (8)" }));
+    expect(askedDate()).toBe("2026-11-06");
+    expect(screen.getByText("Ngày 06/11/2026")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Nhắc / })).not.toBeInTheDocument();
+    expect(screen.queryByText(/sắp vào tiết/)).not.toBeInTheDocument();
+  });
+
+  it.each(["2026-02-30", "abc", "2999-01-01"])("falls back to today for %s", async (date) => {
+    h.search = { date };
+    renderMobile();
+    await screen.findByRole("tab", { name: "Chờ duyệt (3)" });
+    expect(askedDate()).toBe(todayInput());
+    expect(screen.getByText(/^Hôm nay, /)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Về hôm nay" })).not.toBeInTheDocument();
+  });
+
+  it("goes back to today and keeps the school", async () => {
+    h.search = { date: "2026-11-06", schoolId: "s1" };
+    renderMobile();
+    fireEvent.click(await screen.findByRole("button", { name: "Về hôm nay" }));
+    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringMatching(/timekeeping\?schoolId=s1$/) }));
+  });
+
+  it("changing school keeps the day", async () => {
+    h.search = { date: "2026-11-06" };
+    renderMobile();
+    fireEvent.click(await screen.findByRole("button", { name: "Chọn cơ sở" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "CS Cầu Giấy" }));
+    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringContaining("date=2026-11-06") }));
+  });
+});
+
+describe("AdminTimekeepingMobile while the next board is loading", () => {
+  const never = () => new Promise<never>(() => undefined);
+  const OLD = /Lê Thị B|Trần C|^Nhắc |^Duyệt |^Từ chối /;
+  const expectNothingOld = () => {
+    expect(screen.queryByText(OLD)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: OLD })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  };
+
+  it.each([
+    ["the day", { date: "2026-11-06" }, {}],
+    ["the school", {}, { schoolId: "s1" }],
+  ])("shows nothing of the old board after %s changes", async (_, from, to) => {
+    h.search = from as Record<string, string>;
+    const view = renderMobile();
+    await screen.findByText("Lê Thị B");
+    h.admin.today.mockImplementation(never);
+    h.search = to as Record<string, string>;
+    view.again();
+    expectNothingOld();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement).not.toHaveTextContent(/· \d\d:\d\d/);
+  });
+
+  it("keeps the board on screen during a refresh of the same day", async () => {
+    const view = renderMobile();
+    await screen.findByText("Lê Thị B");
+    h.admin.today.mockImplementation(never);
+    void view.client.refetchQueries();
+    view.again();
+    expect(screen.getByText("Lê Thị B")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Chờ duyệt (3)" })).toBeInTheDocument();
+  });
+
+  it("hides the old school's requests until the new school's arrive", async () => {
+    const view = renderMobile();
+    await screen.findByRole("button", { name: "Duyệt đơn DT-2026-0001" });
+    h.api.approvals.mockImplementation(never);
+    h.search = { schoolId: "s1" };
+    view.again();
+    await screen.findByRole("tab", { name: "Chờ duyệt (3)" });
+    expect(screen.queryByRole("button", { name: "Duyệt đơn DT-2026-0001" })).not.toBeInTheDocument();
   });
 });

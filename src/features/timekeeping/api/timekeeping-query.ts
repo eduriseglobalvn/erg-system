@@ -18,13 +18,13 @@ export const timekeepingKeys = {
   approvalsCount: ["timekeeping", "approvals", "count"] as const,
 };
 
-export function useTimekeepingToday(enabled = true) {
+export function useTimekeepingToday(enabled = true, refetchInterval = 60_000) {
   return useQuery({
     queryKey: timekeepingKeys.today,
     queryFn: ({ signal }) => timekeepingApi.today(signal),
     enabled,
-    // The server alone knows the day and the punch windows: ask again every minute and whenever the page comes back.
-    refetchInterval: 60_000,
+    // The server alone knows the day and the punch windows: ask again on a timer and whenever the page comes back.
+    refetchInterval,
     refetchOnWindowFocus: "always",
     staleTime: 0,
     gcTime: QUERY_POLICIES.sensitive.gcTime,

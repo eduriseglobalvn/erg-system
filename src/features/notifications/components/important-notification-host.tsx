@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -18,7 +18,7 @@ import {
 } from "../api/notification-api";
 import type { NotificationFeedItem, NotificationPortal } from "../api/notification-types";
 import { UNREAD_POLL_MS } from "../hooks/use-unread-notification-count";
-import { QUIZ_ACTIVE_ATTRIBUTE } from "../push/push-floating-model";
+import { useQuizActive } from "../push/use-html-flags";
 import { inboxSourceLabel, needsAck, priorityLabel } from "./inbox-filters";
 import { NoticeStrip } from "./notice-strip";
 
@@ -44,17 +44,6 @@ function readSnoozed(): string[] {
   } catch {
     return [];
   }
-}
-
-export function useQuizActive() {
-  const root = document.documentElement;
-  const [active, setActive] = useState(() => root.hasAttribute(QUIZ_ACTIVE_ATTRIBUTE));
-  useEffect(() => {
-    const observer = new MutationObserver(() => setActive(root.hasAttribute(QUIZ_ACTIVE_ATTRIBUTE)));
-    observer.observe(root, { attributeFilter: [QUIZ_ACTIVE_ATTRIBUTE], attributes: true });
-    return () => observer.disconnect();
-  }, [root]);
-  return active;
 }
 
 /**

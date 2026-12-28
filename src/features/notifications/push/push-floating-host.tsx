@@ -9,6 +9,7 @@ import {
   readPushMessage,
   type PushToastMessage,
 } from "@/features/notifications/push/push-floating-model";
+import { timekeepingKeys } from "@/features/timekeeping/api/timekeeping-query";
 import { AUTH_ACCOUNT_CHANGED_EVENT, getAuthScope } from "@/platform/auth/api/auth-storage";
 
 const TOAST_KIND = { URGENT: toast.error, IMPORTANT: toast.warning, INFO: toast.info } as const;
@@ -48,6 +49,8 @@ export function PushFloatingHost() {
       if (!message) return;
       // Badge and inbox lists pick the new message up now, not on the next poll.
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      // The punch popup follows "today": ask now. A push that names no type might be a punch reminder too.
+      if (message.eventType?.startsWith("TIMEKEEPING_") ?? true) void queryClient.invalidateQueries({ queryKey: timekeepingKeys.today });
       // A learner in a quiz is not interrupted; the cards come once the quiz closes.
       if (root.hasAttribute(QUIZ_ACTIVE_ATTRIBUTE)) queued.push(message);
       else show(message);
