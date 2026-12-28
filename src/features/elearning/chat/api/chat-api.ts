@@ -11,7 +11,8 @@ export type ChatJson = Record<string, unknown>;
 export type ChatMessage = Omit<Gql.ElearningChatMessageFieldsFragment, "link"> & { link: ChatJson | null };
 export type ChatConversation = Omit<Gql.ElearningChatConversationFieldsFragment, "lastMessage"> & { lastMessage: ChatMessage | null };
 export type ChatReport = Omit<Gql.ElearningChatReportFieldsFragment, "message"> & { message: ChatMessage };
-export type ChatReportDetail = { report: ChatReport; context: ChatMessage[] };
+export type ChatReportPerson = Gql.ElearningChatReportPersonFieldsFragment;
+export type ChatReportDetail = { report: ChatReport; context: ChatMessage[]; people: readonly ChatReportPerson[] };
 export type ChatContact = Gql.ElearningChatContactsQuery["elearning"]["chatContacts"][number];
 export type ChatSupportStaff = Gql.ElearningChatSupportStaffQuery["elearning"]["chatSupportStaff"][number];
 export type ChatSupportMember = Gql.ElearningChatSupportMembersQuery["elearning"]["chatSupportMembers"][number];
@@ -102,8 +103,8 @@ export async function loadReports(portal: GraphQlPortal, unresolvedOnly = true, 
 export async function loadReport(portal: GraphQlPortal, reportId: string, signal?: AbortSignal): Promise<ChatReportDetail> {
   const detail = await request<Gql.ElearningChatReportDetailQuery["elearning"]["chatReport"]>(portal,
     { operationName: "ElearningChatReportDetail", signal, variables: { ...tenant(), reportId } }, ["elearning", "chatReport"],
-    (v) => isObject(v) && isObject(v.report) && isList(v.context));
-  return { report: toReport(detail.report), context: detail.context.map(toMessage) };
+    (v) => isObject(v) && isObject(v.report) && isList(v.context) && isList(v.people));
+  return { report: toReport(detail.report), context: detail.context.map(toMessage), people: detail.people };
 }
 
 /** Support staff only: device information of a ticket. */
