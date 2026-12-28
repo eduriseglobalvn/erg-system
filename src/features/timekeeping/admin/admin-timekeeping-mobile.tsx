@@ -96,6 +96,9 @@ export function AdminTimekeepingMobile() {
   const remindUser = (item: ActionItem) =>
     remind.mutate([item.userId as string], { onSuccess: (r) => toast.success(`Đã nhắc ${r.sent ?? 0} người`), onError });
 
+  const schoolQuery = schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : "";
+  const fullList = data?.people ? "ở danh sách bên trên" : "ở bảng chấm công";
+
   let body: ReactNode;
   if (tab === "pending") {
     body = approvals.isError ? <ErgErrorState description="Không tải được danh sách đơn." title="Có lỗi xảy ra" /> : approvals.isPending || approvals.isPlaceholderData ? <ErgSkeleton height={160} /> : (approvals.data?.items ?? []).length === 0 ? (
@@ -108,8 +111,8 @@ export function AdminTimekeepingMobile() {
     );
   } else if (tab === "missing") {
     // Reminding only means something today.
-    body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${data?.people ? "ở danh sách bên trên" : "ở bảng chấm công"}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
-      <MissingCard busy={busy} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)} onRemind={() => remindUser(item)} />
+    body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${fullList}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
+      <MissingCard busy={busy} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={() => remindUser(item)} />
     ));
   } else {
     body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
@@ -163,10 +166,10 @@ export function AdminTimekeepingMobile() {
           </Tabs>
           <Box sx={{ display: "grid", gap: 1.5 }}>{body}</Box>
           {tab === "pending" && approvals.data && !approvals.isPlaceholderData && (approvals.data.total ?? 0) > (approvals.data.items ?? []).length ? (
-            <ErgButton onClick={() => go(APPROVALS)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
+            <ErgButton onClick={() => go(`${APPROVALS}${schoolQuery}`)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
           ) : null}
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {data.people ? "ở danh sách bên trên." : "ở bảng chấm công."}</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {fullList}.</Typography>
           ) : null}
           <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
         </>

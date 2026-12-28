@@ -1,67 +1,37 @@
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { useState } from "react";
-import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
-import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
+import { ErgDataTableShell, ErgTableToolbar } from "@/components/erg-mui/erg-table";
 import { ergChipTabsSx, ErgTabCount } from "@/components/erg-mui/erg-tabs";
-import { formatTimeVi } from "@/domain/formatters/format-date";
-import { foldSearchText } from "@/domain/formatters/search-text";
+import { matchesStudentName } from "@/domain/school/student-name-order";
 import type { TodayDashboard, TodayPerson } from "../api/timekeeping-types";
-import { PunchCard } from "../components/punch/punch-card";
 import type { SchoolOption } from "./school-filter";
+import { PeopleCards, PeopleTable } from "./today-people-list";
 
-const status: Record<NonNullable<TodayPerson["status"]>, { label: string; tone: "warning" | "success" | "info" }> = {
-  NOT_PUNCHED: { label: "Chưa chấm", tone: "warning" }, PRESENT: { label: "Đã chấm", tone: "success" },
-  LEAVE: { label: "Nghỉ có phép", tone: "info" }, BUSINESS: { label: "Công tác", tone: "info" },
-  OFF: { label: "Không có ca", tone: "info" },
-};
-type Filter = "all" | "missing" | "present" | "exempt";
-function matches(p: TodayPerson, f: Filter) {
-  if (f === "all") return true;
-  if (f === "missing") return p.status === "NOT_PUNCHED";
-  if (f === "present") return p.status === "PRESENT";
-  return p.status !== "NOT_PUNCHED" && p.status !== "PRESENT";
-}
-const time = (value?: string | null) => value ? formatTimeVi(value) : "—";
-const chip = (p: TodayPerson) => p.status ? <ErgStatusChip {...status[p.status]} /> : "—";
-type Rows = { people: readonly TodayPerson[]; place: (p: TodayPerson) => string };
+const FILTERS = [
+  { key: "all", label: "Tất cả", matches: () => true },
+  { key: "missing", label: "Chưa chấm", matches: (p: TodayPerson) => p.status === "NOT_PUNCHED" },
+  { key: "present", label: "Đã chấm", matches: (p: TodayPerson) => p.status === "PRESENT" },
+  { key: "exempt", label: "Không phải chấm", matches: (p: TodayPerson) => p.status !== "NOT_PUNCHED" && p.status !== "PRESENT" },
+] as const;
+type Filter = (typeof FILTERS)[number]["key"];
 
-function PeopleCards({ people, place }: Rows) {
-  return <Box sx={{ display: "grid", gap: 1, p: 2 }}>
-    {people.map((p, i) => <PunchCard key={p.userId ?? i} sx={{ display: "grid", gap: 1, overflowWrap: "anywhere" }}>
-      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 1 }}>
-        <Typography variant="subtitle2">{p.name || "—"}</Typography>{chip(p)}
-      </Box>
-      <Typography variant="body2">{place(p)}</Typography>
-      <Typography variant="body2">
-        Giờ vào: {time(p.firstIn)} · Giờ ra: {time(p.lastOut)}
-        {(p.lateMinutes ?? 0) > 0 ? ` · Đi muộn: ${p.lateMinutes} phút` : ""}
-      </Typography>
-    </PunchCard>)}
-  </Box>;
-}
-function PeopleTable({ people, place }: Rows) {
-  return <ErgTable aria-label="Danh sách chấm công" sx={{ "& .MuiTableCell-root:nth-of-type(n+4)": { whiteSpace: "nowrap" } }}>
-    <TableHead><TableRow>
-      {["Nhân sự", "Cơ sở", "Trạng thái", "Giờ vào", "Giờ ra", "Đi muộn"].map((h) => <TableCell key={h}>{h}</TableCell>)}
-    </TableRow></TableHead>
-    <TableBody>{people.map((p, i) => <TableRow key={p.userId ?? i}>
-      <TableCell>{p.name || "—"}</TableCell><TableCell>{place(p)}</TableCell><TableCell>{chip(p)}</TableCell>
-      <TableCell>{time(p.firstIn)}</TableCell><TableCell>{time(p.lastOut)}</TableCell>
-      <TableCell>{(p.lateMinutes ?? 0) > 0 ? `${p.lateMinutes} phút` : "—"}</TableCell>
-    </TableRow>)}</TableBody>
-  </ErgTable>;
-}
+/** Chips that wrap instead of scrolling: two per row below `md`. */
+const filterTabsSx = {
+  ...ergChipTabsSx,
+  maxWidth: "100%",
+  width: { xs: "100%", md: "auto" },
+  minWidth: 0,
+  "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: 1, flexWrap: "wrap" },
+  "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44, px: { xs: 1, md: 1.75 }, flexBasis: { xs: "calc(50% - 4px)", md: "auto" } },
+} as const;
+
 export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schools: readonly SchoolOption[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -71,10 +41,9 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
   const step = phone ? 20 : 50;
   if (!data.people) return null;
   const people = data.people;
-  const visible = people.filter((p) => matches(p, filter) && foldSearchText(p.name ?? "").includes(foldSearchText(search)));
-  const filters: [Filter, string][] = [
-    ["all", "Tất cả"], ["missing", "Chưa chấm"], ["present", "Đã chấm"], ["exempt", "Không phải chấm"],
-  ];
+  const matches = FILTERS.find((f) => f.key === filter)!.matches;
+  const visible = people.filter((p) => matches(p) && matchesStudentName(p.name, search));
+  const shown = visible.slice(0, limit);
   const place = (p: TodayPerson) => data.bySite?.find((s) => s.schoolId === p.schoolId)?.name
     || schools.find((s) => s.id === p.schoolId)?.name || "—";
   return <ErgDataTableShell toolbar={<>
@@ -83,18 +52,11 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
       <Tabs
         aria-label="Lọc danh sách chấm công"
         onChange={(_, value: Filter) => { setFilter(value); setExtra(0); }}
-        sx={{
-          ...ergChipTabsSx,
-          maxWidth: "100%",
-          width: { xs: "100%", md: "auto" },
-          minWidth: 0,
-          "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: 1, flexWrap: "wrap" },
-          "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44, px: { xs: 1, md: 1.75 }, flexBasis: { xs: "calc(50% - 4px)", md: "auto" } },
-        }}
+        sx={filterTabsSx}
         value={filter}
       >
-        {filters.map(([key, label]) => {
-          const count = people.filter((p) => matches(p, key)).length;
+        {FILTERS.map(({ key, label, matches }) => {
+          const count = people.filter(matches).length;
           return <Tab
             aria-label={`${label} ${count}`}
             icon={count ? <ErgTabCount count={count} /> : undefined}
@@ -114,13 +76,13 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
       />
     </Box>
   </>}>
-    {visible.length === 0 && <Typography sx={{ p: 2 }}>Không có nhân sự phù hợp.</Typography>}
-    {visible.length > 0 && phone && <PeopleCards people={visible.slice(0, limit)} place={place} />}
-    {visible.length > 0 && !phone && <PeopleTable people={visible.slice(0, limit)} place={place} />}
+    {visible.length === 0
+      ? <Typography sx={{ p: 2 }}>Không có nhân sự phù hợp.</Typography>
+      : phone ? <PeopleCards people={shown} place={place} /> : <PeopleTable people={shown} place={place} />}
     {visible.length > limit && (
-      <Button variant="text" onClick={() => setExtra(extra + step)} sx={{ minHeight: 44, m: 2 }}>
+      <ErgButton variant="text" onClick={() => setExtra(extra + step)} sx={{ minHeight: 44, m: 2 }}>
         Xem thêm {Math.min(step, visible.length - limit)} người
-      </Button>
+      </ErgButton>
     )}
   </ErgDataTableShell>;
 }
