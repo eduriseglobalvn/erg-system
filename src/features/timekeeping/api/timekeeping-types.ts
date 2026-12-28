@@ -32,8 +32,8 @@ export type DayRecord = Schemas["DayRecord"];
 export type DayCorrectionCommand = Schemas["DayCorrectionCommand"];
 export type PunchAttemptCommand = Schemas["PunchAttemptCommand"];
 
-export type TodayPerson = { userId: string; name: string; schoolId: string | null; status: "NOT_PUNCHED" | "PRESENT" | "LEAVE" | "BUSINESS" | "OFF"; firstIn: string | null; lastOut: string | null; lateMinutes: number };
-export type TodayDashboard = Schemas["TodayDashboard"] & { people?: TodayPerson[] };
+export type TodayPerson = Omit<Schemas["TodayPerson"], "name" | "schoolId" | "firstIn" | "lastOut"> & { name?: string | null; schoolId?: string | null; firstIn?: string | null; lastOut?: string | null };
+export type TodayDashboard = Omit<Schemas["TodayDashboard"], "people"> & { people?: readonly TodayPerson[] };
 export type Timesheet = Schemas["Timesheet"];
 export type TimesheetRow = Schemas["TimesheetRow"];
 export type TimesheetAll = Schemas["TimesheetAll"];

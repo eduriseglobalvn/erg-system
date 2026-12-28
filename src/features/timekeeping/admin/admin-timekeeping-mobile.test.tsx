@@ -32,8 +32,8 @@ const APPROVALS: ApprovalPage = {
   items: [{ overdue: false, requesterName: "Nguyễn A", request: { id: "r1", code: "DT-2026-0001", type: "WFH", status: "PENDING", fromDate: "2026-11-12", toDate: "2026-11-12" } }],
 };
 
-function renderMobile() {
-  h.admin.today.mockResolvedValue(TODAY);
+function renderMobile(data: TodayDashboard = TODAY) {
+  h.admin.today.mockResolvedValue(data);
   h.api.approvals.mockResolvedValue(APPROVALS);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(<QueryClientProvider client={client}><AdminTimekeepingMobile /></QueryClientProvider>);
@@ -42,6 +42,11 @@ function renderMobile() {
 afterEach(() => vi.clearAllMocks());
 
 describe("AdminTimekeepingMobile (A05)", () => {
+  it("shows the roster when supplied", async () => {
+    renderMobile({ ...TODAY, people: [{ userId: "x", name: "Mai", schoolId: null, status: "NOT_PUNCHED", firstIn: null, lastOut: null, lateMinutes: 0 }] });
+    expect(await screen.findByText("Danh sách chấm công")).toBeInTheDocument();
+    expect(screen.getByText("Mai")).toBeInTheDocument();
+  });
   it("shows the four counts and the tab counts from /admin/today", async () => {
     renderMobile();
     expect(await screen.findByRole("tab", { name: "Chờ duyệt (3)" })).toBeInTheDocument();

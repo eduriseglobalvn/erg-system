@@ -24,6 +24,7 @@ import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard } from "./admin-mobile-cards";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RejectReasonDialog } from "./reject-reason-dialog";
+import { TodayPeopleCard } from "./today-people-card";
 import { useAdminSearch } from "./use-admin-search";
 
 const APPROVALS = "/employees/teacher-absence";
@@ -155,8 +156,9 @@ export function AdminTimekeepingMobile() {
           </Tabs>
           <Box sx={{ display: "grid", gap: 1.5 }}>{body}</Box>
           {tab === "missing" && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện những người sắp vào tiết ({missing.length}/{data.notPunched}). Xem đủ ở bảng chấm công.</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ hiện những người sắp vào tiết ({missing.length}/{data.notPunched}). {data.people ? "Xem đủ ở danh sách bên dưới." : "Xem đủ ở bảng chấm công."}</Typography>
           ) : null}
+          <TodayPeopleCard data={data} schools={schools.data ?? []} />
         </>
       )}
       {rejecting ? <RejectReasonDialog onClose={() => setRejecting(null)} onSubmit={reject} pending={decision.isPending || punchReview.isPending} title={rejecting.title} /> : null}
