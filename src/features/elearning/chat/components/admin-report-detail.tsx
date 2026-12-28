@@ -7,6 +7,7 @@ import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import { chatKeys, loadReport, resolveReport } from "../api/chat-api";
 import { refreshQuery } from "../realtime/refresh-query";
+import { reportPersonLine } from "./admin-report-person";
 import { AdminSupportMessage } from "./admin-support-message";
 
 /** A reported message with the 10 before and after it: all that staff may read of a private thread. */
@@ -23,16 +24,16 @@ export function AdminReportDetail({ reportId, onResolved }: { reportId: string; 
 
   if (detail.isLoading) return <ContentPendingSkeleton />;
   if (!detail.data) return <Typography color="error" role="alert" sx={{ p: 2 }} variant="body2">Không tải được tin bị báo cáo.</Typography>;
-  const { report, context } = detail.data;
-  // The API has no names for reported threads, only ids.
-  const label = (senderId: string) =>
-    senderId === report.message.senderId ? "Người bị báo cáo" : senderId === report.reporterId ? "Người báo cáo" : "Người khác";
+  const { report, context, people } = detail.data;
+  const label = (senderId: string) => reportPersonLine(people.find((person) => person.userId === senderId));
 
   return (
     <Box component="section" aria-label="Chi tiết tin bị báo cáo" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
       <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" variant="h6">Tin bị báo cáo</Typography>
+          <Typography sx={{ overflowWrap: "anywhere" }} variant="body2">{`Người bị báo cáo: ${reportPersonLine(report.sender)}`}</Typography>
+          <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }} variant="body2">{`Người báo cáo: ${reportPersonLine(report.reporter)}`}</Typography>
           <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }} variant="body2">{`Lý do: ${report.reason}`}</Typography>
         </Box>
         <Button disabled={resolve.isPending} onClick={() => resolve.mutate()} variant="contained">Đã xử lý</Button>

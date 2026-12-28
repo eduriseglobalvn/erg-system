@@ -108,7 +108,7 @@ const adminGuide: HelpGuide = {
       title: "Hỗ trợ",
       steps: [
         { text: "«Hệ thống» → «Hỗ trợ» → «Báo lỗi»: các lỗi giáo viên và học sinh gửi cho IT. Mở từng báo lỗi để xem trang, trình duyệt và nội dung; chọn người xử lý và nhấn «Đổi trạng thái» khi xong." },
-        { text: "«Hệ thống» → «Hỗ trợ» → «Tin bị báo cáo»: tin nhắn bị người dùng báo cáo. Đọc lý do và đoạn tin, xử lý xong thì nhấn «Đã xử lý»." },
+        { text: "«Hệ thống» → «Hỗ trợ» → «Tin bị báo cáo»: tin nhắn bị người dùng báo cáo, kèm tên, lớp và trường của người nói. Đọc lý do và đoạn tin, xử lý xong thì nhấn «Đã xử lý»." },
       ],
     },
     {
