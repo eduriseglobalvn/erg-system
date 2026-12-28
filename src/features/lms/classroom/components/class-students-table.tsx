@@ -22,6 +22,7 @@ import { useVirtualList } from "@/hooks/use-virtual-list";
 import { TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT, TABLE_VISIBLE_ROWS } from "./class-students-workspace.constants";
 import type { StudentCopy } from "./class-students-workspace.copy";
 import { getStatusTone } from "./class-students-workspace.utils";
+import { WITHDRAWAL_PENDING_LABEL } from "./student-withdrawal-report";
 
 export function SelectControl({
   ariaLabel,
@@ -195,6 +196,12 @@ export function StudentDataTable({
   );
 }
 
+function StudentStatusChip({ copy, student }: { copy: StudentCopy; student: ClassroomStudent }) {
+  if (student.pendingApproval) return <Chip label="Chờ PĐT duyệt" size="small" color="default" />;
+  if (student.withdrawalRequested) return <Chip label={WITHDRAWAL_PENDING_LABEL} size="small" color="warning" />;
+  return <Chip label={copy.status[student.status]} size="small" color={getStatusTone(student.status)} />;
+}
+
 function StudentAvatar({ seed, size }: { seed: string; size: number }) {
   return (
     <Box
@@ -280,7 +287,7 @@ function StudentTableRow({
         <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: "fontWeightBold" }}>{copy.scoreUnit}</Typography>
       </TableCell>
       <TableCell>
-        <Chip label={student.pendingApproval ? "Chờ PĐT duyệt" : copy.status[student.status]} size="small" color={student.pendingApproval ? "default" : getStatusTone(student.status)} />
+        <StudentStatusChip copy={copy} student={student} />
       </TableCell>
       <TableCell>
         <Stack direction="row" spacing={1}>
@@ -334,7 +341,7 @@ function StudentMobileCard({
             {student.className}
           </Typography>
         </Box>
-        <Chip label={student.pendingApproval ? "Chờ PĐT duyệt" : copy.status[student.status]} size="small" color={student.pendingApproval ? "default" : getStatusTone(student.status)} />
+        <StudentStatusChip copy={copy} student={student} />
       </Stack>
       <Box sx={{ bgcolor: "background.default", borderRadius: 1, mt: 2, p: 1.5 }}>
         <Typography variant="subtitle2">{student.currentAssignment}</Typography>

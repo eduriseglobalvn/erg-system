@@ -703,29 +703,9 @@
     "hex": 0,
     "font": 1
   },
-  "src/features/lcms/school-management/components/setup/school-flow-step-icon.tsx": {
-    "hex": 0,
-    "font": 3
-  },
   "src/features/lcms/school-management/components/setup/school-information-step.tsx": {
     "hex": 0,
-    "font": 3
-  },
-  "src/features/lcms/school-management/components/setup/school-review-step.tsx": {
-    "hex": 0,
-    "font": 5
-  },
-  "src/features/lcms/school-management/components/setup/school-step-surface.tsx": {
-    "hex": 0,
-    "font": 4
-  },
-  "src/features/lcms/school-management/components/setup/school-structure-step.tsx": {
-    "hex": 0,
-    "font": 3
-  },
-  "src/features/lcms/school-management/components/setup/school-students-step.tsx": {
-    "hex": 0,
-    "font": 20
+    "font": 1
   },
   "src/features/lcms/school-management/components/setup/school-subject-assign-dialog.tsx": {
     "hex": 0,
@@ -790,10 +770,6 @@
   "src/features/lcms/school-management/screens/school-classes-screen.tsx": {
     "hex": 8,
     "font": 17
-  },
-  "src/features/lcms/school-management/screens/school-detail-flow-screen.tsx": {
-    "hex": 0,
-    "font": 7
   },
   "src/features/lcms/school-management/screens/school-directory-screen.tsx": {
     "hex": 23,

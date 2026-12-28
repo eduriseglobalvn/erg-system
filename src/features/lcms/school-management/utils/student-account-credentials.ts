@@ -62,23 +62,27 @@ export function buildStudentLogins(
   });
 }
 
-function csvCell(value: string) {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+const CREDENTIAL_HEADERS = ["Mã", "Họ và tên", "Lớp", "Tên đăng nhập", "Mật khẩu mặc định"];
+const CREDENTIAL_COLUMN_WIDTHS = [14, 28, 10, 30, 20];
+
+/**
+ * The credentials as sheet rows, header first. Every value is a string, so the sheet stores it as a text cell: a class
+ * named "5/1" stays "5/1" (a CSV let Excel read it as 5 January) and a code such as "0012" keeps its zeros.
+ */
+export function credentialsSheetRows(rows: CredentialRow[]): string[][] {
+  return [CREDENTIAL_HEADERS, ...rows.map((row) => [row.code, row.fullName, row.className, row.username, row.password].map((value) => String(value ?? "")))];
 }
 
-/** Excel-friendly (BOM) CSV of the credentials, one row per student. */
-export function credentialsCsv(rows: CredentialRow[]) {
-  const lines = [["Mã", "Họ và tên", "Lớp", "Tên đăng nhập", "Mật khẩu mặc định"], ...rows.map((row) => [row.code, row.fullName, row.className, row.username, row.password])];
-  return `﻿${lines.map((line) => line.map(csvCell).join(",")).join("\r\n")}`;
-}
-
-export function downloadCredentialsCsv(rows: CredentialRow[]) {
-  const url = URL.createObjectURL(new Blob([credentialsCsv(rows)], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "tai-khoan-hoc-sinh.csv";
-  link.click();
-  URL.revokeObjectURL(url);
+/** Downloads the credentials as an .xlsx file whose cells are all text, one row per student. */
+export async function downloadCredentialsWorkbook(rows: CredentialRow[]) {
+  const XLSX = await import("xlsx");
+  const sheet = XLSX.utils.aoa_to_sheet(credentialsSheetRows(rows));
+  // "@" is Excel's Text format: the cell also stays text when someone edits it later.
+  for (const [address, cell] of Object.entries(sheet)) if (!address.startsWith("!")) (cell as { z?: string }).z = "@";
+  sheet["!cols"] = CREDENTIAL_COLUMN_WIDTHS.map((wch) => ({ wch }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, "Tài khoản học sinh");
+  XLSX.writeFile(workbook, "tai-khoan-hoc-sinh.xlsx");
 }
 
 /** `username<TAB>password` per line, in import order, so it can be pasted straight into two sheet columns. */

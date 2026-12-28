@@ -42,7 +42,7 @@ const teacherGuide: HelpGuide = {
           note: "Quên chấm vào thì sau giờ tan ca vẫn chấm ra được.",
         },
         { text: "Bấm chấm công mà mất mạng: nhấn «Ghi lại giờ chấm vào» (hoặc «giờ chấm ra»). Máy giữ giờ bấm và tự gửi cho phòng đào tạo khi có mạng.", note: "Giờ này là bằng chứng để giải trình, chưa phải là chấm công." },
-        { text: "Quên chấm vào, quên chấm ra hoặc chấm lỗi: vào «Đơn từ», nhấn «Tạo đơn mới», chọn «Giải trình chấm công», ghi giờ đúng và lý do rồi «Gửi giải trình»." },
+        { text: "Quên chấm vào, quên chấm ra hoặc chấm lỗi: vào «Đơn từ», nhấn «Tạo đơn mới», chọn «Giải trình chấm công», ghi giờ đúng và lý do rồi «Gửi giải trình».", note: "Ngày thiếu chấm tính 0 công cho tới khi giải trình được duyệt hoặc phòng đào tạo sửa công." },
         { text: "Sửa đơn đang chờ duyệt: đơn cũ vẫn giữ nguyên cho tới khi đơn mới gửi xong." },
         { text: "«Công của tôi»: xem công cả tháng." },
       ],

@@ -20,6 +20,9 @@ export type LmsStudent = {
   currentAssignmentTitle?: string | null;
   currentAttemptStatus?: string | null;
   loginDisabled?: boolean | null;
+  /** Set while a teacher's report that the student left waits for the academic office. */
+  withdrawalRequestedAt?: string | null;
+  withdrawalReason?: string | null;
 };
 
 export type LmsAssignmentResource = {
