@@ -7,6 +7,7 @@ import TableRow from "@mui/material/TableRow";
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
 
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
+import { todayInput } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TimesheetRow } from "../api/timekeeping-types";
 import { unitsVi } from "../components/my-timesheet/timesheet-summary";
@@ -16,7 +17,8 @@ const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const NAME_WIDTH = 200;
 const DAY_WIDTH = 36;
 const TOTAL_WIDTH = 64;
-const TOTALS: Array<{ id: keyof TimesheetRow; header: string; hint?: string }> = [
+type TotalKey = "work" | "late" | "leave" | "kpKc" | "periods" | "deductMinutes";
+const TOTALS: Array<{ id: TotalKey; header: string; hint?: string }> = [
   { id: "work", header: "Công" },
   { id: "late", header: "Muộn" },
   { id: "leave", header: "Phép" },
@@ -48,8 +50,8 @@ type TimesheetGridProps = {
   period: string;
   rows: readonly TimesheetRow[];
   footer?: ReactNode;
-  /** Makes each filled day cell a button (the page opens that day). */
-  onOpenDay?: (date: string) => void;
+  /** Makes each day cell up to today a button, blank ones too: a day the system missed must still be reachable. */
+  onOpenDay?: (row: TimesheetRow, date: string) => void;
 };
 
 /** A02 grid: name pinned left, fixed-width day columns, symbol + tone per cell (tone is never the only signal), totals on the right. */
@@ -57,6 +59,7 @@ export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGrid
   const [year, month] = period.split("-").map(Number);
   const length = new Date(year, month, 0).getDate();
   const off = offColumns(period, rows);
+  const today = todayInput();
   const columns: ColumnDef<TimesheetRow>[] = [
     { id: "name", header: "Nhân sự", cell: ({ row }) => row.original.name },
     ...Array.from({ length }, (_, i): ColumnDef<TimesheetRow> => ({
@@ -64,7 +67,7 @@ export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGrid
       header: String(i + 1),
       cell: ({ row }) => codeOf(row.original, i + 1),
     })),
-    ...TOTALS.map(({ header, id }): ColumnDef<TimesheetRow> => ({ id, header, cell: ({ row }) => (id === "work" ? unitsVi(row.original.work) : String(row.original[id] ?? 0)) })),
+    ...TOTALS.map(({ header, id }): ColumnDef<TimesheetRow> => ({ id, header, cell: ({ row }) => unitsVi(row.original[id]) })),
   ];
   const table = useReactTable({ columns, data: rows as TimesheetRow[], getCoreRowModel: getCoreRowModel() });
   const dayOf = (id: string) => (/^d\d+$/.test(id) ? Number(id.slice(1)) : 0);
@@ -98,14 +101,16 @@ export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGrid
                 const day = dayOf(cell.column.id);
                 if (!day) return <TableCell component={cell.column.id === "name" ? "th" : undefined} key={cell.id} scope={cell.column.id === "name" ? "row" : undefined} sx={cell.column.id === "name" ? { ...stickyName, zIndex: 1 } : { ...compact, fontVariantNumeric: "tabular-nums" }}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>;
                 const meta = codeMeta(codeOf(row.original, day));
+                const date = `${period}-${String(day).padStart(2, "0")}`;
+                const label = meta?.label ?? "Chưa có công";
                 const tint = meta ? t.statusTint[meta.tone] : null;
                 return (
                   <TableCell key={cell.id} sx={{ ...compact, bgcolor: tint ? tint.bg : off.has(day) ? t.color.surfaceSubtle : undefined, color: tint?.color }}>
-                    {!meta ? null : onOpenDay ? (
-                      <ButtonBase aria-label={`Ngày ${day}: ${meta.label}, mở chấm công ngày này`} onClick={() => onOpenDay(`${period}-${String(day).padStart(2, "0")}`)} sx={{ color: "inherit", font: "inherit", height: "100%", width: "100%" }} title={meta.label}>
+                    {onOpenDay && row.original.userId && date <= today ? (
+                      <ButtonBase aria-label={`Ngày ${day}: ${label}, xem và sửa công`} onClick={() => onOpenDay(row.original, date)} sx={{ color: "inherit", font: "inherit", height: "100%", minHeight: 24, width: "100%" }} title={label}>
                         {codeOf(row.original, day)}
                       </ButtonBase>
-                    ) : (
+                    ) : !meta ? null : (
                       <span aria-label={`Ngày ${day}: ${meta.label}`} role="img" title={meta.label}>{codeOf(row.original, day)}</span>
                     )}
                   </TableCell>

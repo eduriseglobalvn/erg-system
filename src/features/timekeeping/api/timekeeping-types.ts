@@ -28,6 +28,10 @@ export type ApprovalComment = Schemas["ApprovalComment"];
 export type BulkApproveCommand = Schemas["BulkApproveCommand"];
 export type BulkApproveResult = Schemas["BulkApproveResult"];
 
+export type DayRecord = Schemas["DayRecord"];
+export type DayCorrectionCommand = Schemas["DayCorrectionCommand"];
+export type PunchAttemptCommand = Schemas["PunchAttemptCommand"];
+
 export type TodayDashboard = Schemas["TodayDashboard"];
 export type Timesheet = Schemas["Timesheet"];
 export type TimesheetRow = Schemas["TimesheetRow"];
@@ -88,6 +92,7 @@ export const TIMEKEEPING_ERROR_CODES = [
   "PUNCH_REJECTED",
   "OUTSIDE_PUNCH_WINDOW",
   "PERIOD_LOCKED",
+  "EXPLANATION_WINDOW_OPEN",
   "NO_APPROVER",
   "REQUEST_OVERLAP",
   "REMIND_TOO_SOON",

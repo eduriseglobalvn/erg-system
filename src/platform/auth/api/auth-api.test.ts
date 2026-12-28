@@ -257,6 +257,23 @@ test("keeps the workspaces claim of a login response", () => {
   });
 });
 
+test("a computer whose clock is 15 hours ahead can still sign in", () => {
+  const server = Date.now() - 15 * 60 * 60 * 1000;
+  const session = normalizeAuthSession({
+    user: { id: "usr-teacher", email: "teacher@erg.edu.vn", fullName: "Teacher" },
+    accessToken: "teacher-token",
+    refreshToken: "teacher-refresh",
+    expiresIn: 900,
+    session: { lastSeenAt: new Date(server).toISOString(), expiresAt: new Date(server + 12 * 60 * 60 * 1000).toISOString() },
+    portals: ["lms"],
+    workspaces: ["TEACHER"],
+  });
+
+  saveServerAuthSession(session, false, "lms");
+
+  expect(readStoredAuthSession("lms")).toMatchObject({ accessToken: "teacher-token", workspaces: ["TEACHER"] });
+});
+
 test("an admin email does not widen the workspaces claim", () => {
   const session = normalizeAuthSession({
     user: {

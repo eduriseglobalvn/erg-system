@@ -6,6 +6,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 
+import { practiceQuizTitle } from "@/features/elearning/student-dashboard/utils/practice-topic";
 import type { GameSource, GameType } from "@/features/games/game-types";
 import { GAMES } from "@/features/games/teacher/game-catalog";
 import { GameSheet, GameSheetButton } from "@/features/games/teacher/game-sheet";
@@ -20,6 +21,8 @@ type LessonStepProps = {
   className: string;
   /** The lessons of the Module(s) the class studies; the server does the filtering. */
   lessons: GameSource[];
+  /** quizId → "Chủ đề 3: Quản lý thông tin"; a lesson that is not in it shows its own title. */
+  topics: ReadonlyMap<string, string>;
   selected: GameSource[];
   loading: boolean;
   failed: boolean;
@@ -28,7 +31,9 @@ type LessonStepProps = {
   onNext: () => void;
 };
 
-function LessonRow({ lesson, accent, checked, blocked, onToggle }: { lesson: GameSource; accent: string; checked: boolean; blocked: boolean; onToggle: () => void }) {
+function LessonRow({ lesson, topic, accent, checked, blocked, onToggle }: { lesson: GameSource; topic: string | undefined; accent: string; checked: boolean; blocked: boolean; onToggle: () => void }) {
+  // The lesson's own name, only when it says more than its topic does.
+  const ownTitle = topic ? practiceQuizTitle({ title: lesson.title, topicName: topic, topicNumber: null }) : null;
   return (
     <ButtonBase
       role="checkbox"
@@ -42,21 +47,24 @@ function LessonRow({ lesson, accent, checked, blocked, onToggle }: { lesson: Gam
       }}
     >
       {checked ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon color="disabled" />}
-      <Typography variant="subtitle1" component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{lesson.title}</Typography>
+      <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+        <Typography variant="subtitle1" component="span" sx={{ display: "block" }}>{topic ?? lesson.title}</Typography>
+        {ownTitle ? <Typography variant="body2" component="span" sx={{ display: "block", color: checked ? "inherit" : "text.secondary" }}>{ownTitle}</Typography> : null}
+      </Box>
       <Typography variant="body2" component="span" sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: checked ? "inherit" : "text.secondary" }}>{lesson.playableCount} câu</Typography>
     </ButtonBase>
   );
 }
 
 /** Step 2 of a new room, on the game's own scenery: any number of the class's lessons, played as one game. */
-export function LessonStep({ game, className, lessons, selected, loading, failed, onToggle, onBack, onNext }: LessonStepProps) {
+export function LessonStep({ game, className, lessons, topics, selected, loading, failed, onToggle, onBack, onNext }: LessonStepProps) {
   const { accent } = GAMES[game];
   const chosen = new Set(selected.map((lesson) => lesson.quizId));
   const playable = selected.reduce((sum, lesson) => sum + lesson.playableCount, 0);
   return (
     <GameSheet
       game={game}
-      title={className ? `Hôm nay lớp ${className} chơi bài nào?` : "Chọn bài"}
+      title={className ? `Hôm nay lớp ${className} luyện tập chủ đề:` : "Chọn bài"}
       subtitle="Bước 2/3 · Chọn nhiều bài thì câu hỏi được gộp vào một ván."
       width={760}
       backLabel="Chọn trò khác"
@@ -79,7 +87,7 @@ export function LessonStep({ game, className, lessons, selected, loading, failed
         <Box role="group" aria-label="Bài của lớp" sx={listSx}>
           {lessons.map((lesson) => {
             const checked = chosen.has(lesson.quizId);
-            return <LessonRow key={lesson.quizId} lesson={lesson} accent={accent} checked={checked} blocked={!checked && (lesson.playableCount <= 0 || selected.length >= MAX_LESSONS)} onToggle={() => onToggle(lesson.quizId)} />;
+            return <LessonRow key={lesson.quizId} lesson={lesson} topic={topics.get(lesson.quizId)} accent={accent} checked={checked} blocked={!checked && (lesson.playableCount <= 0 || selected.length >= MAX_LESSONS)} onToggle={() => onToggle(lesson.quizId)} />;
           })}
         </Box>
       )}

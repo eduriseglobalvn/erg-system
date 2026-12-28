@@ -14,6 +14,7 @@ import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { sendLostTaps } from "../../api/lost-punches";
 import { useTimekeepingToday } from "../../api/timekeeping-query";
 import type { TodayView } from "../../api/timekeeping-types";
 import { useGeolocation, type GeoReading } from "../../hooks/use-geolocation";
@@ -25,6 +26,7 @@ import { useRequestsNav } from "../requests/use-requests-nav";
 import { PunchCard, type TkTone } from "./punch-card";
 import { geoErrorDetail, nearestSite } from "./punch-checks";
 import { hhmm, hms, weekdayDateVi } from "./punch-format";
+import { OfflineTap } from "./offline-tap";
 import { useLostPunch } from "./use-punch-attempt";
 import { TodaySummaryCard } from "./today-summary-card";
 
@@ -80,6 +82,9 @@ export function PunchTodayPage() {
     if (needsGps) requestGps();
   }, [needsGps, requestGps]);
 
+  // Covers the AMS portal too, where the teacher shell does not send them.
+  useEffect(() => { if (online) void sendLostTaps(); }, [online]);
+
   const lost = useLostPunch(today);
   const requests = useRequestsNav();
   const go = (path: string) => void navigate({ href: toPath(path) });
@@ -129,6 +134,7 @@ export function PunchTodayPage() {
           </ErgButton>
         )}
         {status && !lost.stored ? <StatusLine icon={blocked ? InfoOutlinedIcon : LocationOnIcon} text={status.text} tone={status.tone} /> : null}
+        {!online && !lost.stored && !today?.out ? <OfflineTap direction={direction} /> : null}
       </PunchCard>
       {today ? <TodaySummaryCard today={today} /> : null}
       <MonthStatsCard onOpenTimesheet={() => go("/timekeeping/timesheet")} serverNow={serverNow} />

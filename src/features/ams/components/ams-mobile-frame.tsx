@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import { Outlet, useNavigate } from "@tanstack/react-router";
 
 import { ERG_FULL_VIEWPORT_FALLBACK, ErgMobileDock, ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
+import { AmsPunchReminder } from "@/features/ams/components/ams-punch-reminder";
 import { useAmsShellModel } from "@/features/ams/components/use-ams-shell-model";
 
 /**
@@ -11,7 +12,7 @@ import { useAmsShellModel } from "@/features/ams/components/use-ams-shell-model"
  */
 export function AmsMobileFrame({ children, topBar }: { children?: ReactNode; topBar?: ReactNode }) {
   const navigate = useNavigate();
-  const { mobileDock } = useAmsShellModel();
+  const { menuGroups, mobileDock } = useAmsShellModel();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
@@ -44,6 +45,7 @@ export function AmsMobileFrame({ children, topBar }: { children?: ReactNode; top
         onNavigate={(path) => void navigate({ href: path })}
         onOpenSheet={() => setSheetOpen(true)}
       />
+      <AmsPunchReminder menuGroups={menuGroups} />
       {mobileDock.renderSheet({ open: sheetOpen, onClose: () => setSheetOpen(false), onNavigate: (path) => void navigate({ href: path }) })}
     </Box>
   );

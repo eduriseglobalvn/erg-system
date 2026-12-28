@@ -109,7 +109,16 @@ export function useUnconfirmedTeachersCount(today: string, enabled: boolean) {
 export function useCloseTeachingMonth(month: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => timekeepingTeachingApi.closeMonth(month),
+    mutationFn: (force: boolean) => timekeepingTeachingApi.closeMonth(month, force),
+    onSettled: () => client.invalidateQueries({ queryKey: teachingKeys.root }),
+    meta: { silent: true },
+  });
+}
+
+export function useReopenTeachingMonth(month: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) => timekeepingTeachingApi.reopenMonth(month, reason),
     onSettled: () => client.invalidateQueries({ queryKey: teachingKeys.root }),
     meta: { silent: true },
   });

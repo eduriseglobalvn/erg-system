@@ -15,7 +15,7 @@ export function reviewRows(reviews: ReadonlyArray<ClassLogReview>): ReviewRow[] 
     }
   }
   return [...rows.values()].sort((a, b) =>
-    a.period.date.localeCompare(b.period.date) || a.period.periodNo - b.period.periodNo || a.period.className.localeCompare(b.period.className, "vi", { numeric: true }));
+    a.period.date.localeCompare(b.period.date) || a.period.periodNo - b.period.periodNo || a.schoolName.localeCompare(b.schoolName, "vi") || a.period.className.localeCompare(b.period.className, "vi", { numeric: true }));
 }
 
 /** Periods logged and periods the teachers still owe; the ones not taught yet count for neither. */

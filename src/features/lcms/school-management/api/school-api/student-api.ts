@@ -62,7 +62,7 @@ export async function updateSchoolStudent(schoolId: string, studentId: string, v
     portal: "lcms",
     query: UPDATE_STUDENT_MUTATION,
     signal,
-    variables: { input: { schoolId, studentId, version: String(version), ...mapStudentInput(input) } },
+    variables: { input: { schoolId, studentId, version: String(version), ...mapStudentInput(input), ...(input.parentPhone === "" ? { parentPhone: "" } : {}) } }, // "" clears it
   });
   return readMutationRecord(data, "updateSchoolStudent", isOperationalStudentRecord, "lcms.update-school-student");
 }
@@ -101,6 +101,58 @@ export async function decidePendingSchoolStudent(schoolId: string, studentId: st
     variables,
   });
   return data.rejectSchoolStudent;
+}
+
+const DEACTIVATE_STUDENT_MUTATION = `
+  mutation LcmsDeactivateSchoolStudent($input: DecideSchoolStudentInput!) {
+    deactivateSchoolStudent(input: $input) { ${DECIDE_STUDENT_FIELDS} }
+  }
+`;
+const RESTORE_STUDENT_MUTATION = `
+  mutation LcmsRestoreSchoolStudent($input: DecideSchoolStudentInput!) {
+    restoreSchoolStudent(input: $input) { ${DECIDE_STUDENT_FIELDS} }
+  }
+`;
+const DECLINE_WITHDRAWAL_MUTATION = `
+  mutation LcmsDeclineStudentWithdrawal($input: StudentWithdrawalInput!) {
+    cancelStudentWithdrawal(input: $input) { ${DECIDE_STUDENT_FIELDS} }
+  }
+`;
+
+/**
+ * The academic office takes a student off the roll (login locked, gone from the teachers' lists, records kept) or
+ * puts one back. Both set a state, so a repeated call changes nothing.
+ */
+export async function setSchoolStudentOnRoll(schoolId: string, studentId: string, onRoll: boolean, signal?: AbortSignal) {
+  const variables = { input: { schoolId, studentId } };
+  if (onRoll) {
+    await graphQlRequest<unknown, typeof variables>({
+      operationName: "LcmsRestoreSchoolStudent",
+      portal: "lcms",
+      query: RESTORE_STUDENT_MUTATION,
+      signal,
+      variables,
+    });
+    return;
+  }
+  await graphQlRequest<unknown, typeof variables>({
+    operationName: "LcmsDeactivateSchoolStudent",
+    portal: "lcms",
+    query: DEACTIVATE_STUDENT_MUTATION,
+    signal,
+    variables,
+  });
+}
+
+/** The academic office turns down a teacher's report that a student left; the student keeps studying. */
+export async function declineSchoolStudentWithdrawal(classId: string, studentId: string, signal?: AbortSignal) {
+  await graphQlRequest<unknown, { input: { classId: string; studentId: string } }>({
+    operationName: "LcmsDeclineStudentWithdrawal",
+    portal: "lcms",
+    query: DECLINE_WITHDRAWAL_MUTATION,
+    signal,
+    variables: { input: { classId, studentId } },
+  });
 }
 
 export async function archiveSchoolStudent(schoolId: string, studentId: string, version: number, signal?: AbortSignal) {

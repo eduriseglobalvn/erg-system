@@ -1,5 +1,7 @@
 export const OFFLINE_OUTBOX_SCHEMA_VERSION = 2 as const;
 export const OFFLINE_OUTBOX_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+/** Work that never reached the server is kept longer: a conflict or a refusal must still be there when its owner looks. */
+export const OFFLINE_OUTBOX_UNSENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const OFFLINE_OUTBOX_MAX_ENTRIES = 500;
 export const OFFLINE_OUTBOX_MAX_ATTEMPTS = 8;
 
@@ -59,7 +61,8 @@ export type OfflineMutationInput = {
 export type OfflineSendOutcome =
   | { kind: "succeeded"; serverVersion?: number }
   | { kind: "conflict"; conflict: OfflineConflict }
-  | { kind: "retry"; reason?: string; retryAt?: number }
+  /** `unreachable`: the server never answered, so the try does not count towards the limit. */
+  | { kind: "retry"; reason?: string; retryAt?: number; unreachable?: boolean }
   | { kind: "failed"; reason?: string };
 
 export type OfflineSend = (mutation: OfflineMutation) => Promise<OfflineSendOutcome>;
@@ -220,7 +223,13 @@ export class OfflineOutbox {
       .sort((left, right) => left.createdAt - right.createdAt || left.id.localeCompare(right.id));
     summary.skipped = this.entries!.filter((entry) => isReplayable(entry) && !ordered.includes(entry)).length;
 
+    // A refused record must not hold up the others; only what came after it for the same entity waits for the next replay.
+    const settled = new Set<string>();
     for (const entry of ordered) {
+      if (settled.has(entry.entityId)) {
+        summary.skipped += 1;
+        continue;
+      }
       entry.status = "sending";
       entry.updatedAt = this.now();
       await this.persist();
@@ -242,11 +251,22 @@ export class OfflineOutbox {
           entry.updatedAt = this.now();
           summary.conflicts += 1;
           await this.persist();
-          break;
+          settled.add(entry.entityId);
+          continue;
         }
         if (outcome.kind === "failed") {
           markFailed(entry, outcome.reason ?? "Operation failed", this.now());
           summary.failed += 1;
+          await this.persist();
+          settled.add(entry.entityId);
+          continue;
+        }
+        if (outcome.unreachable) {
+          entry.status = "retrying";
+          entry.lastError = outcome.reason;
+          entry.nextAttemptAt = outcome.retryAt ?? this.now();
+          entry.updatedAt = this.now();
+          summary.retried += 1;
           await this.persist();
           break;
         }
@@ -275,9 +295,9 @@ export class OfflineOutbox {
 
   private pruneExpired() {
     if (!this.entries) return;
-    const cutoff = this.now() - OFFLINE_OUTBOX_RETENTION_MS;
+    const now = this.now();
     this.entries = this.entries
-      .filter((entry) => entry.createdAt >= cutoff)
+      .filter((entry) => entry.createdAt >= now - (entry.status === "synced" ? OFFLINE_OUTBOX_RETENTION_MS : OFFLINE_OUTBOX_UNSENT_RETENTION_MS))
       .sort((left, right) => left.createdAt - right.createdAt || left.id.localeCompare(right.id))
       .slice(-OFFLINE_OUTBOX_MAX_ENTRIES);
   }

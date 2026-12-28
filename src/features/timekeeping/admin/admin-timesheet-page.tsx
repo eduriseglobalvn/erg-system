@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
@@ -13,12 +12,12 @@ import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useAdminTimesheet, useAdminTimesheetAll, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { dayMonth, monthLabel, shiftPeriod, unitsVi } from "../components/my-timesheet/timesheet-summary";
 import { periodOf } from "../components/punch/punch-format";
 import { exportTimesheet, exportTimesheetAll } from "./export-timesheet";
 import { PeriodLockAction } from "./period-lock-action";
+import { PersonDayDialog } from "./person-day-dialog";
 import { PeriodStageStepper } from "./period-stage-stepper";
 import { SchoolFilter } from "./school-filter";
 import { SymbolLegend } from "./symbol-legend";
@@ -45,7 +44,6 @@ function periodRange(period: string) {
  */
 export function AdminTimesheetPage() {
   const { search, update } = useAdminSearch("/employees/timesheet");
-  const navigate = useNavigate();
   const schools = useTimekeepingSchools();
   const currentPeriod = periodOf(new Date());
   const period = search.period && PERIOD_PATTERN.test(search.period) ? search.period : currentPeriod;
@@ -58,6 +56,7 @@ export function AdminTimesheetPage() {
   const [size, setSize] = useState(50);
   const [exporting, setExporting] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
+  const [openDay, setOpenDay] = useState<{ date: string; name: string; userId: string } | null>(null);
   const debouncedQ = useDebouncedValue(q.trim(), 300);
   const { data, isLoading, isError, refetch } = useAdminTimesheet({ schoolId, period, team: team || undefined, q: debouncedQ || undefined, page, size });
   const merged = useAdminTimesheetAll({ period, team: team || undefined, q: debouncedQ || undefined }, all);
@@ -143,11 +142,12 @@ export function AdminTimesheetPage() {
               rowsPerPageOptions={[25, 50, 100]}
             />
           }
-          onOpenDay={(date) => void navigate({ href: adminPath(`/employees/timekeeping?schoolId=${encodeURIComponent(schoolId)}&date=${date}`) })}
+          onOpenDay={(row, date) => setOpenDay({ date, name: row.name ?? "", userId: row.userId as string })}
           period={period}
           rows={rows}
         />
       )}
+      {openDay ? <PersonDayDialog {...openDay} onClose={() => setOpenDay(null)} /> : null}
       <ErgConfirmDialog
         confirmLabel="Vẫn xuất"
         description="Kỳ chưa chốt, số liệu có thể thay đổi. File xuất lúc này không nên dùng để tính lương chính thức."

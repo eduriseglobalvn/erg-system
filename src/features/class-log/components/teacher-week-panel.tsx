@@ -44,7 +44,7 @@ export function TeacherWeekPanel({ weekStart, onWeek, onCurriculum }: Props) {
   const [status, setStatus] = useState("");
   const [asking, setAsking] = useState(false);
   const query = useTeacherWeek(weekStart, session, status);
-  const editor = useLessonLogEditor(classLogQueryKeys.teacherWeek(weekStart, session, status));
+  const editor = useLessonLogEditor(classLogQueryKeys.teacherWeek(weekStart, session, status), query.data);
   const confirm = useConfirmWeek(weekStart);
   const week = query.data;
   const periods = week?.days.flatMap((d) => d.periods) ?? [];

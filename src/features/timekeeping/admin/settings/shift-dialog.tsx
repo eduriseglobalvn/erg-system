@@ -77,6 +77,7 @@ export function ShiftDialog({ onClose, shift, shifts }: ShiftDialogProps) {
           {time("start", "Giờ vào ca")}
           {time("end", "Giờ tan ca")}
         </Box>
+        {shift ? <Typography color="text.secondary" variant="caption">Hôm nay đã có người chấm công thì giờ mới áp dụng từ ngày mai, công hôm nay giữ theo giờ cũ.</Typography> : null}
         <ChipChoice label="Công của ca" onChange={(next) => form.setFieldValue("workUnits", next)} options={UNITS} value={values.workUnits} />
         <Box>
           <Typography id="shift-days" sx={{ mb: 0.75 }} variant="subtitle2">Áp dụng các ngày</Typography>

@@ -16,6 +16,7 @@ import {
   createSchoolStudent,
   importSchoolStudents,
   importSchoolStudentsWithAccounts,
+  mergeSchoolClasses,
   updateSchoolClass,
   archiveSchoolClass,
   getSchoolDirectory,
@@ -130,6 +131,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const classCreateMutation = useMutation({ mutationFn: ({ schoolId, input }: { schoolId: string; input: SchoolClassInput }) => createSchoolClass(schoolId, input) });
   const classUpdateMutation = useMutation({ mutationFn: ({ schoolId, classId, version, input }: { schoolId: string; classId: string; version: number; input: Partial<SchoolClassInput> }) => updateSchoolClass(schoolId, classId, version, input) });
   const classArchiveMutation = useMutation({ mutationFn: ({ schoolId, classId, version }: { schoolId: string; classId: string; version: number }) => archiveSchoolClass(schoolId, classId, version) });
+  const classMergeMutation = useMutation({ mutationFn: ({ schoolId, targetClassId, sourceClassIds }: { schoolId: string; targetClassId: string; sourceClassIds: string[] }) => mergeSchoolClasses(schoolId, targetClassId, sourceClassIds) });
   const studentCreateMutation = useMutation({ mutationFn: ({ schoolId, input }: { schoolId: string; input: SchoolStudentInput }) => createSchoolStudent(schoolId, input) });
   const studentImportMutation = useMutation({ mutationFn: ({ schoolId, items }: { schoolId: string; items: SchoolStudentInput[] }) => importSchoolStudents(schoolId, items) });
   const enrollmentMutation = useMutation({ mutationFn: ({ items }: { items: Array<{ studentId: string; classId: string; academicYear?: string | null }> }) => bulkEnrollSchoolStudents(items) });
@@ -254,6 +256,23 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     await refreshSchoolData(selectedSchoolId);
   }, [classUpdateMutation, refreshSchoolData, selectedSchool, selectedSchoolId]);
 
+  const renameClass = useCallback(async (classId: string, name: string) => {
+    const classroom = selectedSchool?.classes.find((item) => item.id === classId);
+    if (!selectedSchoolId || !classroom || classroom.version === undefined || !name.trim()) return;
+    await classUpdateMutation.mutateAsync({ schoolId: selectedSchoolId, classId, version: classroom.version, input: { name: name.trim() } });
+    await refreshSchoolData(selectedSchoolId);
+  }, [classUpdateMutation, refreshSchoolData, selectedSchool, selectedSchoolId]);
+
+  /** Every student of the source classes moves to the target; the sources are archived with their history. */
+  const mergeClasses = useCallback(async (targetClassId: string, sourceClassIds: string[]) => {
+    if (!selectedSchoolId || !sourceClassIds.length) return;
+    try {
+      await classMergeMutation.mutateAsync({ schoolId: selectedSchoolId, targetClassId, sourceClassIds });
+    } finally {
+      await refreshSchoolData(selectedSchoolId);
+    }
+  }, [classMergeMutation, refreshSchoolData, selectedSchoolId]);
+
   /** An empty class is deleted for good (its name can be imported again); one with students is archived. */
   const removeClasses = useCallback(async (classIds: string[]) => {
     if (!selectedSchoolId) return;
@@ -280,6 +299,8 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     addStudents,
     enrollStudentsInClass,
     updateClassGrade,
+    renameClass,
+    mergeClasses,
     removeClasses,
     saveSchool,
     archiveSchool: archiveSchoolById,
@@ -297,7 +318,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     setSelectedSchoolId,
     isLoading: directoryQuery.isLoading || (Boolean(selectedSchoolId) && operationsQuery.isLoading),
     isFetching: directoryQuery.isFetching || operationsQuery.isFetching,
-    isSaving: saveMutation.isPending || archiveMutation.isPending || restoreMutation.isPending || yearCreateMutation.isPending || yearUpdateMutation.isPending || yearActivateMutation.isPending || yearCloseMutation.isPending || gradeSyncMutation.isPending || gradeCreateMutation.isPending || gradeUpdateMutation.isPending || classCreateMutation.isPending || classUpdateMutation.isPending || classArchiveMutation.isPending || studentCreateMutation.isPending || studentImportMutation.isPending || enrollmentMutation.isPending,
+    isSaving: saveMutation.isPending || archiveMutation.isPending || restoreMutation.isPending || yearCreateMutation.isPending || yearUpdateMutation.isPending || yearActivateMutation.isPending || yearCloseMutation.isPending || gradeSyncMutation.isPending || gradeCreateMutation.isPending || gradeUpdateMutation.isPending || classCreateMutation.isPending || classUpdateMutation.isPending || classArchiveMutation.isPending || classMergeMutation.isPending || studentCreateMutation.isPending || studentImportMutation.isPending || enrollmentMutation.isPending,
     // Load errors only: a failed save shows the global toast and must leave the form on screen.
     error: directoryQuery.error ?? operationsQuery.error,
     refetch: () => refreshSchoolData(selectedSchoolId),
