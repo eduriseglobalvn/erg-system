@@ -22,6 +22,11 @@ describe("TimesheetGrid", () => {
     expect(within(first).getByText("20,5")).toBeInTheDocument();
   });
 
+  it("formats fractional KP/KC totals with Vietnamese decimals", () => {
+    render(<TimesheetGrid period="2026-10" rows={[{ ...ROWS[0], kpKc: 8.5 }]} />);
+    expect(screen.getByRole("cell", { name: "8,5" })).toBeInTheDocument();
+  });
+
   it("opens a filled day when the page asks for it and explains the «Tiết dạy» column", () => {
     const onOpenDay = vi.fn();
     render(<TimesheetGrid onOpenDay={onOpenDay} period="2026-10" rows={ROWS} />);

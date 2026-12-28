@@ -66,7 +66,7 @@ export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGrid
       header: String(i + 1),
       cell: ({ row }) => codeOf(row.original, i + 1),
     })),
-    ...TOTALS.map(({ header, id }): ColumnDef<TimesheetRow> => ({ id, header, cell: ({ row }) => (id === "work" ? unitsVi(row.original.work) : String(row.original[id] ?? 0)) })),
+    ...TOTALS.map(({ header, id }): ColumnDef<TimesheetRow> => ({ id, header, cell: ({ row }) => unitsVi(row.original[id]) })),
   ];
   const table = useReactTable({ columns, data: rows as TimesheetRow[], getCoreRowModel: getCoreRowModel() });
   const dayOf = (id: string) => (/^d\d+$/.test(id) ? Number(id.slice(1)) : 0);

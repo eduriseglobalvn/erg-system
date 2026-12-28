@@ -31,6 +31,24 @@ describe("TimesheetAllView", () => {
     expect(screen.queryByText("22.5")).not.toBeInTheDocument();
   });
 
+  it("formats fractional KP/KC totals with Vietnamese decimals", () => {
+    const row = { ...DATA.rows![0], kpKc: 8.5 };
+    render(<TimesheetAllView data={{ ...DATA, rows: [row] }} onOpenSchool={vi.fn()} />);
+    expect(screen.getByRole("cell", { name: "8,5" })).toBeInTheDocument();
+  });
+
+  it("lets the merged table fill its container while retaining its scroll minimum width", () => {
+    render(<TimesheetAllView data={DATA} onOpenSchool={vi.fn()} />);
+    const table = screen.getByRole("table", { name: "Bảng công gộp tháng 2026-11" });
+    expect(table).toHaveStyle({ width: "100%", minWidth: "1012px" });
+  });
+
+  it("left-aligns every school card's contents", () => {
+    render(<TimesheetAllView data={DATA} onOpenSchool={vi.fn()} />);
+    const cards = within(screen.getByRole("list", { name: "Trạng thái kỳ theo cơ sở" })).getAllByRole("button");
+    for (const card of cards) expect(card).toHaveStyle({ justifyContent: "flex-start" });
+  });
+
   it("names công chuẩn in the header only when every school agrees, like the Excel", () => {
     const school = (schoolId: string, standardUnits: number) => ({ schoolId, name: schoolId, standardUnits });
     const view = render(<TimesheetAllView data={{ ...DATA, schools: [school("a", 23.5), school("b", 23.5)] }} onOpenSchool={vi.fn()} />);
