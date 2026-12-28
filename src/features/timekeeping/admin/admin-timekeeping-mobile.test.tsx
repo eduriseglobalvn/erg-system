@@ -117,10 +117,12 @@ describe("AdminTimekeepingMobile punches", () => {
     renderMobile({ ...TODAY, recentPunches: punches(20) });
     expect(await screen.findByText("GV 5")).toBeInTheDocument();
     expect(screen.queryByText("GV 6")).not.toBeInTheDocument();
-    expect(screen.queryByText("Chỉ hiện 20 lượt mới nhất.")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByText("Danh sách chỉ có 20 lượt mới nhất.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Xem thêm 15 lượt" }));
     expect(screen.getByText("GV 20")).toBeInTheDocument();
-    expect(screen.getByText("Chỉ hiện 20 lượt mới nhất.")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+    expect(screen.getByText("Danh sách chỉ có 20 lượt mới nhất.")).toBeInTheDocument();
   });
 
   it("says so when nobody punched", async () => {

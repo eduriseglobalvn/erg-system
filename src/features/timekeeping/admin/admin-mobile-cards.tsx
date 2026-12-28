@@ -111,11 +111,11 @@ export function Punches({ punches, schools }: { punches: readonly RecentPunch[];
     <Box aria-label="Lượt chấm gần nhất" component="section" sx={{ display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <Typography component="h2" variant="subtitle2">Lượt chấm gần nhất</Typography>
       {punches.length === 0 ? <Typography color="text.secondary" variant="body2">Chưa có lượt chấm nào.</Typography> : (
-        <PunchCard sx={{ p: 0 }}>
+        <PunchCard role="list" sx={{ p: 0 }}>
           {(open ? punches : punches.slice(0, PUNCH_PREVIEW)).map((punch) => {
             const status = PUNCH_STATUS[punch.status ?? "VALID"];
             return (
-              <CardRow key={punch.id} trailing={<ErgStatusChip label={status.label} sx={{ flexShrink: 0 }} tone={status.tone} />}>
+              <CardRow key={punch.id} role="listitem" trailing={<ErgStatusChip label={status.label} sx={{ flexShrink: 0 }} tone={status.tone} />}>
                 <Typography sx={{ overflowWrap: "anywhere" }} variant="subtitle2">{punch.userName ?? "—"}</Typography>
                 <Typography color="text.secondary" component="div" sx={{ overflowWrap: "anywhere" }} variant="caption">{[punchTimeText(punch), schools ? punchPlace(punch, schools) : ""].filter(Boolean).join(" · ")}</Typography>
               </CardRow>
@@ -124,7 +124,7 @@ export function Punches({ punches, schools }: { punches: readonly RecentPunch[];
         </PunchCard>
       )}
       {!open && punches.length > PUNCH_PREVIEW ? <ErgButton onClick={() => setOpen(true)} size="small" variant="text">Xem thêm {punches.length - PUNCH_PREVIEW} lượt</ErgButton> : null}
-      {open && punches.length >= PUNCH_LIMIT ? <Typography color="text.secondary" variant="caption">Chỉ hiện {PUNCH_LIMIT} lượt mới nhất.</Typography> : null}
+      {punches.length >= PUNCH_LIMIT ? <Typography color="text.secondary" variant="caption">Danh sách chỉ có {PUNCH_LIMIT} lượt mới nhất.</Typography> : null}
     </Box>
   );
 }
