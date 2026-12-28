@@ -17,7 +17,8 @@ const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const NAME_WIDTH = 200;
 const DAY_WIDTH = 36;
 const TOTAL_WIDTH = 64;
-const TOTALS: Array<{ id: keyof TimesheetRow; header: string; hint?: string }> = [
+type TotalKey = "work" | "late" | "leave" | "kpKc" | "periods" | "deductMinutes";
+const TOTALS: Array<{ id: TotalKey; header: string; hint?: string }> = [
   { id: "work", header: "Công" },
   { id: "late", header: "Muộn" },
   { id: "leave", header: "Phép" },
