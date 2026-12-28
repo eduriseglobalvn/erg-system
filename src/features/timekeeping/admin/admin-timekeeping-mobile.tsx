@@ -20,6 +20,7 @@ import { useApprovalDecision, useApprovals } from "../api/timekeeping-approval-q
 import type { ActionItem } from "../api/timekeeping-types";
 import { ALL_SCHOOLS_LABEL } from "./school-filter";
 import { PunchCard } from "../components/punch/punch-card";
+import { dayMonth } from "../components/my-timesheet/timesheet-summary";
 import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobile-cards";
 import { PunchReviewDialog } from "./punch-review-dialog";
@@ -81,7 +82,7 @@ export function AdminTimekeepingMobile() {
   const outside = items.filter((i) => i.kind === "PUNCH_REVIEW");
   const missing = items.filter((i) => i.kind === "NOT_PUNCHED_PERIOD_SOON");
   const school = schools.data?.find((s) => s.id === schoolId)?.name ?? ALL_SCHOOLS_LABEL;
-  const updated = data && today.dataUpdatedAt ? formatTimeVi(new Date(today.dataUpdatedAt)) : "";
+  const updated = today.dataUpdatedAt ? formatTimeVi(new Date(today.dataUpdatedAt)) : "";
 
   const approve = (id: string, code: string) => decision.mutate({ id, decision: "approve", comment: "" }, { onSuccess: () => toast.success(`Đã duyệt đơn ${code}`), onError });
   const accept = (id: string) => punchReview.mutate({ id, decision: "ACCEPT", comment: "" }, { onSuccess: () => toast.success("Đã chấp nhận lượt chấm"), onError });
@@ -131,7 +132,7 @@ export function AdminTimekeepingMobile() {
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h1" noWrap variant="subtitle2">Chấm công · {school}</Typography>
-          <Typography color="text.secondary" component="div" noWrap variant="caption">{isToday ? `Hôm nay, ${date.slice(8, 10)}/${date.slice(5, 7)}${updated ? ` · ${updated}` : ""}` : `Ngày ${formatDateVi(date)}`}</Typography>
+          <Typography color="text.secondary" component="div" noWrap variant="caption">{isToday ? `Hôm nay, ${dayMonth(date)}${updated ? ` · ${updated}` : ""}` : `Ngày ${formatDateVi(date)}`}</Typography>
         </Box>
         <ErgIconButton aria-haspopup="menu" label="Chọn cơ sở" onClick={(event) => setSchoolMenu(event.currentTarget)}><ExpandMoreIcon /></ErgIconButton>
       </Box>
