@@ -102,6 +102,9 @@ export function mapSchoolStudent(student: SchoolStudentRow): SchoolStudent {
     subjectIds: student.subjectIds,
     status: studentDisplayStatus(student.status),
     averageScore: student.averageScore ?? null,
+    withdrawal: student.withdrawalRequestedAt
+      ? { requestedAt: student.withdrawalRequestedAt, reason: student.withdrawalReason ?? "", requestedBy: student.withdrawalRequestedByName ?? "" }
+      : null,
   };
 }
 

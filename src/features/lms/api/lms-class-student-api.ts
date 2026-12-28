@@ -39,3 +39,41 @@ export async function createLmsClassStudent(input: LmsCreateClassStudentInput, s
   });
   return response.createSchoolStudent;
 }
+
+export type LmsStudentWithdrawalInput = { classId: string; studentId: string; reason?: string };
+
+const LmsRequestStudentWithdrawalDocument = `
+mutation LmsRequestStudentWithdrawal($input: StudentWithdrawalInput!) {
+  requestStudentWithdrawal(input: $input) { id status }
+}
+`;
+
+const LmsCancelStudentWithdrawalDocument = `
+mutation LmsCancelStudentWithdrawal($input: StudentWithdrawalInput!) {
+  cancelStudentWithdrawal(input: $input) { id status }
+}
+`;
+
+/** The teacher reports that a student of their class left; the academic office then confirms or turns it down. */
+export async function requestLmsStudentWithdrawal(input: LmsStudentWithdrawalInput, signal?: AbortSignal) {
+  await graphQlRequest<unknown, { input: Record<string, unknown> }>({
+    operationName: "LmsRequestStudentWithdrawal",
+    portal: "lms",
+    query: LmsRequestStudentWithdrawalDocument,
+    signal,
+    tenantId: getDefaultTenantId(),
+    variables: { input: { classId: input.classId, studentId: input.studentId, reason: input.reason?.trim() || undefined, tenantId: getDefaultTenantId() } },
+  });
+}
+
+/** Takes the report back while it still waits. */
+export async function cancelLmsStudentWithdrawal(input: LmsStudentWithdrawalInput, signal?: AbortSignal) {
+  await graphQlRequest<unknown, { input: Record<string, unknown> }>({
+    operationName: "LmsCancelStudentWithdrawal",
+    portal: "lms",
+    query: LmsCancelStudentWithdrawalDocument,
+    signal,
+    tenantId: getDefaultTenantId(),
+    variables: { input: { classId: input.classId, studentId: input.studentId, tenantId: getDefaultTenantId() } },
+  });
+}
