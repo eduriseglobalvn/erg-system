@@ -6,9 +6,10 @@ import type { GameType } from "@/features/games/game-types";
 import { createGameRoom, fetchGameSources } from "@/features/games/game-api";
 import { LessonStep } from "@/features/games/teacher/lesson-step";
 import { PickerStep } from "@/features/games/teacher/picker-step";
-import { buildCreateRoomBody, combineSources, DEFAULT_SETTINGS, latestSources, validateSettings, type RoomSettings } from "@/features/games/teacher/room-settings";
+import { buildCreateRoomBody, combineSources, DEFAULT_SETTINGS, latestSources, sortByTopic, validateSettings, type RoomSettings } from "@/features/games/teacher/room-settings";
 import { SettingsStep } from "@/features/games/teacher/settings-step";
 import { shellSelectedClassId, useTeacherClasses } from "@/features/games/teacher/use-teacher-classes";
+import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import { ApiClientError } from "@/lib/api-client";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
@@ -33,7 +34,10 @@ export function CreateRoomPage({ quizId, classId: initialClassId, game: initialG
   const [shellClassId] = useState(shellSelectedClassId);
   const classId = draft.classId || (classes.some((c) => c.id === shellClassId) ? shellClassId : classes[0]?.id) || "";
   const sources = useQuery({ queryKey: ["games", "sources", classId, game], queryFn: () => fetchGameSources({ classId, gameType: game }), enabled: Boolean(classId), staleTime: 60_000, placeholderData: keepPreviousData });
-  const lessons = latestSources(sources.data ?? []);
+  // The games API sends no topic: take "Chủ đề N: ..." from the bank, as the assign-homework list does.
+  const bank = useQuestionBankWorkspaceQuery();
+  const topics = new Map((bank.data?.quizzes ?? []).flatMap((quiz) => (!quiz.offCurriculum && quiz.topicLabels[0] ? [[quiz.id, quiz.topicLabels[0]] as const] : [])));
+  const lessons = sortByTopic(latestSources(sources.data ?? []), topics);
   // An id from the URL that is not one of this class's lessons does not count.
   const selected = lessons.filter((lesson) => picked.includes(lesson.quizId));
   const source = combineSources(selected);
@@ -57,8 +61,9 @@ export function CreateRoomPage({ quizId, classId: initialClassId, game: initialG
         game={game}
         className={classes.find((c) => c.id === classId)?.label ?? ""}
         lessons={lessons}
+        topics={topics}
         selected={selected}
-        loading={classesLoading || (Boolean(classId) && (sources.isPending || sources.isPlaceholderData))}
+        loading={classesLoading || bank.isLoading || (Boolean(classId) && (sources.isPending || sources.isPlaceholderData))}
         failed={sources.isError}
         onToggle={toggle}
         // Opened from a game card: the Trò chơi page is where the games and the class switcher are.

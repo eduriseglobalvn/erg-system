@@ -7,6 +7,7 @@ import type {
 import type { AuthSessionResponseDTO } from "@/platform/auth/api/auth-api";
 import {
   clearStoredAuthSessions,
+  readStoredAuthIdentity,
   readStoredAuthSession,
   resolveCurrentPortal,
   writeStoredAuthIdentity,
@@ -107,11 +108,14 @@ export function getCurrentAccountId(portal: StoredAuthSession["portal"] = resolv
  */
 export function getAuthScope(portal: StoredAuthSession["portal"] = resolveCurrentPortal()) {
   const session = readStoredAuthSession(portal);
+  // Between an ended access token and its refresh the staff member is still the same person: without this, drafts typed
+  // then were filed under "anonymous", which every account on the computer shares.
+  const owner = session ?? (portal === "elearning" || isBffAuthMode() ? null : readStoredAuthIdentity(portal));
   return {
     portal,
     session,
-    tenantId: session?.tenantId,
-    accountId: (session as Partial<StoredAuthIdentity> | null)?.accountId,
+    tenantId: owner?.tenantId,
+    accountId: (owner as Partial<StoredAuthIdentity> | null)?.accountId,
     roles: session?.roles ?? [],
     permissions: session?.permissions ?? [],
   };

@@ -82,7 +82,8 @@ type BackendAuthSessionResponseDTO = {
   access_token?: string;
   token?: string;
   jwt?: string;
-  session?: BackendTokenContainerDTO;
+  /** `lastSeenAt`: server time of this sign-in. */
+  session?: BackendTokenContainerDTO & { lastSeenAt?: string };
   tokens?: BackendTokenContainerDTO;
   auth?: BackendTokenContainerDTO;
   refreshToken?: string;
@@ -283,7 +284,7 @@ export function normalizeAuthSession(result: BackendAuthSessionResponseDTO): Aut
     account,
     accessToken: readAccessToken(result),
     refreshToken: readRefreshToken(result),
-    expiresAt: readExpiresAt(result) ?? expiresInToDate(expiresIn),
+    expiresAt: onDeviceClock(readExpiresAt(result), result.session?.lastSeenAt) ?? expiresInToDate(expiresIn),
     permissions: result.permissions,
     deniedPermissions: result.deniedPermissions,
     // The legacy login response keeps roles under `user`. Preserve them at
@@ -362,6 +363,15 @@ function mapRole(permissions?: readonly string[]): AccountRole {
 function mapProvider(provider?: string): AuthProvider {
   if (provider === "google") return provider;
   return "password";
+}
+
+/**
+ * The stored expiry is compared with this device's clock, so keep the lifetime the server gave, not its wall time:
+ * a computer set 12 hours ahead saw every new sign-in as already over and showed «Bạn chưa có quyền».
+ */
+function onDeviceClock(expiresAt?: string, issuedAt?: string) {
+  const lifetime = Date.parse(expiresAt ?? "") - Date.parse(issuedAt ?? "");
+  return lifetime > 0 ? new Date(Date.now() + lifetime).toISOString() : expiresAt;
 }
 
 function expiresInToDate(expiresIn?: number) {

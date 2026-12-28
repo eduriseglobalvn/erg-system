@@ -1,5 +1,7 @@
 import { viVN } from "@mui/material/locale";
 import { alpha, createTheme, type Theme } from "@mui/material/styles";
+import type {} from "@mui/x-date-pickers/AdapterDayjs";
+import type {} from "@mui/x-date-pickers/themeAugmentation";
 import { ergAlpha, ergSchemes, type ErgActiveScheme } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import "@fontsource/be-vietnam-pro/400.css";
@@ -456,6 +458,10 @@ function buildErgTheme(id: ErgActiveScheme) {
           fontWeight: 500,
         },
       },
+    },
+    MuiDateCalendar: {
+      // MUI keeps only the first letter ("T", "C"), which makes Monday to Saturday look the same.
+      defaultProps: { dayOfWeekFormatter: (day) => day.format("dd") },
     },
     MuiSkeleton: {
       defaultProps: { animation: "wave" },

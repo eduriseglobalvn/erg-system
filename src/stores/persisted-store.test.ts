@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import {
   createPersistedStore,
@@ -48,4 +48,22 @@ test("persisted JSON helpers share TanStack Store state and remove local values"
 
   expect(getPersistedJsonValue("session-store", null)).toBeNull();
   expect(window.localStorage.getItem("session-store")).toBeNull();
+});
+
+test("a full browser storage keeps the new value for this tab and drops the old one from disk", () => {
+  setPersistedJsonValue("full-store", { accountId: "old" });
+  const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("exceeded the quota", "QuotaExceededError");
+  });
+
+  try {
+    expect(() => setPersistedJsonValue("full-store", { accountId: "new" })).not.toThrow();
+    expect(getPersistedJsonValue("full-store", null)).toEqual({ accountId: "new" });
+    expect(window.localStorage.getItem("full-store")).toBeNull();
+  } finally {
+    setItem.mockRestore();
+  }
+
+  removePersistedJsonValue("full-store");
+  expect(getPersistedJsonValue("full-store", null)).toBeNull();
 });
