@@ -22,6 +22,7 @@ import {
   canonicalLmsWorkspaceHostForRuntime,
 } from "@/platform/workspaces/workspace-route";
 import { workspaceCapabilities, workspacesFromLegacyPortals } from "@/platform/workspaces/workspace-switcher";
+import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import type { PortalInfo } from "./ErgPortalLayout";
@@ -82,6 +83,7 @@ export const WORKSPACE_META: Record<
 };
 
 const SOFT_BG = ergEnterpriseTokens.color.surfaceSubtle;
+const PLAIN_VEIL = ergAlpha(NAV_ON_PRIMARY, 0.16);
 const SURFACE = ergEnterpriseTokens.color.surface;
 
 /** Solid brand square of the current portal; `soft` is the tinted one of a portal to switch to. */
@@ -186,7 +188,10 @@ export function PortalSidebarWorkspaceHeader({
             transition: "background-color 200ms, border-color 200ms",
             width: "100%",
             "@media (hover: hover)": { "&:hover": canSwitch ? { bgcolor: NAV_HOVER_BG, borderColor: NAV_PRIMARY } : {} },
-            ...(plain ? { bgcolor: "transparent", border: "none", borderRadius: NAV_ITEM_RADIUS, p: "0 8px 0 0" } : {}),
+            // A season's head is dark with light words: only a faint veil under the pointer and while the list is open.
+            ...(plain
+              ? { bgcolor: anchorEl ? PLAIN_VEIL : "transparent", border: "none", borderRadius: NAV_ITEM_RADIUS, p: "0 8px 0 0", "@media (hover: hover)": { "&:hover": canSwitch ? { bgcolor: PLAIN_VEIL } : {} } }
+              : {}),
           }}
         >
           <WorkspaceTile size={plain ? NAV_TILE_SIZE : NAV_TILE_SIZE - 4} workspace={current} />

@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "28/12/2026, menu giao diện năm mới: di chuột vào tên cổng ở đầu menu vẫn đọc được chữ, và số thông báo ở mục đang mở không còn bị hoa mai che.",
+    },
+    {
       text: "27/12/2026, cách tính XP: sai quá nửa số câu hoặc làm bừa thì được 0 XP. Đúng từ một nửa trở lên vẫn có XP.",
       note: "Nói với học sinh: «Làm cẩn thận thì được XP, làm bừa thì không.»",
     },
