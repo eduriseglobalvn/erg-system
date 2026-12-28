@@ -1,6 +1,7 @@
 import { formatDateTimeVi, formatDateVi, formatTimeVi, isIsoDate } from "@/domain/formatters/format-date";
 import type { LeaveKind, RequestType, RequestView } from "../../api/timekeeping-types";
 import { unitsVi } from "../my-timesheet/timesheet-summary";
+import { hhmm } from "../punch/punch-format";
 import type { DayPart, ExplanationReason } from "./request-form-schema";
 import { noAnswer } from "../../api/timekeeping-types";
 
@@ -65,9 +66,12 @@ export function requestTitle(r: RequestView): string {
   return r.days ? `${base} · ${unitsVi(r.days)} ngày` : base;
 }
 
-/** "14/11/2026 – 15/11/2026", or one day with its half ("Buổi sáng"). */
+/** An explanation: its day and the time it proposes. Else "14/11/2026 – 15/11/2026", or one day with its half ("Buổi sáng"). */
 export function requestTimeText(r: RequestView): string {
-  if (r.type === "EXPLANATION") return formatDateVi(r.workDate);
+  if (r.type === "EXPLANATION") {
+    const proposed = r.proposedIn ? `vào ${hhmm(r.proposedIn)}` : r.proposedOut ? `ra ${hhmm(r.proposedOut)}` : "";
+    return [formatDateVi(r.workDate), proposed].filter(Boolean).join(" · ");
+  }
   const from = formatDateVi(r.fromDate);
   const to = formatDateVi(r.toDate);
   if (from === to || !to) return r.part && r.part !== "FULL" ? `${from} · ${PART_LABEL[r.part]}` : from;

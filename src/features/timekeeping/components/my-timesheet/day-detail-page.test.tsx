@@ -46,13 +46,9 @@ describe("DayDetailPage (G05)", () => {
     expect(screen.getByRole("button", { name: "Giải trình chấm công" })).toBeInTheDocument();
   });
 
-  it("never offers Giải trình for a missing IN and points to leave or business trip", async () => {
+  it("offers Giải trình for a missing IN too: a tap that never reached the server must not cost the day", async () => {
     renderPage({ ...DAY, missing: "IN" });
-    expect(await screen.findByText(/thiếu giờ vào không giải trình được/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Giải trình chấm công" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/lượt giải trình|khi giải trình được duyệt/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đơn nghỉ phép" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đơn công tác" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Giải trình chấm công" })).toBeInTheDocument();
   });
 
   it("shows the remaining explanations the server returns, with no fixed limit", async () => {

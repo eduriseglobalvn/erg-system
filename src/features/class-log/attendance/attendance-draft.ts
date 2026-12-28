@@ -1,6 +1,6 @@
-import type { MarkMap } from "./attendance-model";
+import type { MarkMap, SeenPeriod } from "./attendance-model";
 
-export type AttendanceDraft = { actualPeriod?: number; extraPeriods?: number[]; at: number; comment?: string; marks?: MarkMap };
+export type AttendanceDraft = { actualPeriod?: number; extraPeriods?: number[]; at: number; comment?: string; marks?: MarkMap; seen?: SeenPeriod };
 
 const storageKey = (accountId: string, key: string) => `erg:attendance-draft:${accountId}:${key}`;
 

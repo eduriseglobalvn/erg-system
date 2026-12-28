@@ -10,6 +10,13 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Chấm công: mất mạng lúc bấm chấm thì máy ghi lại giờ bấm và gửi cho phòng đào tạo khi có mạng. Thiếu giờ vào nay cũng giải trình được. Sửa đơn đang chờ không còn làm mất đơn cũ.",
+    },
+    {
+      text: "Điểm danh, nhận xét và xác nhận sổ đầu bài khi mất mạng được giữ trên máy và tự gửi khi có mạng. Hai người cùng sửa một tiết thì máy hỏi giữ bản nào, không ghi đè lên nhau.",
+      note: "Nói với học sinh: «Thấy điểm danh của mình chưa đúng thì báo thầy cô, thầy cô mở lại tiết đó để sửa.»",
+    },
+    {
       text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
       note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
     },

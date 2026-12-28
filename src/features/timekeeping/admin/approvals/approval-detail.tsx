@@ -9,10 +9,11 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
-import { useApprovalDecision, useApprovalDetail } from "../../api/timekeeping-approval-query";
+import { useApprovalDecision, useApprovalDetail, useRevokeRequest } from "../../api/timekeeping-approval-query";
 import { requestErrorText, STATUS_CHIP } from "../../components/requests/request-model";
 import { onBehalfText, stepPosition } from "./approval-model";
 import { ApprovalDetailBody } from "./approval-detail-body";
+import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 
 type ApprovalDetailProps = {
   id: string;
@@ -34,10 +35,14 @@ export function ApprovalDetail({ fullScreen = false, id, onClose, schoolName }: 
   useEffect(() => { if (fullScreen) heading.current?.focus(); }, [fullScreen, ready]);
 
   const request = data?.item?.request;
+  const deciding = useRef(false); // a double tap in the same tick must not send the decision twice
   const decide = (kind: "approve" | "reject") => {
     if (kind === "reject" && !comment.trim()) return setCommentError("Nhập lý do từ chối");
+    if (deciding.current) return;
+    deciding.current = true;
     decision.mutate({ id, decision: kind, comment: comment.trim() }, {
       onSuccess: () => { toast.success(kind === "approve" ? `Đã duyệt đơn ${request?.code ?? ""}` : `Đã từ chối đơn ${request?.code ?? ""}`); onClose(); },
+      onSettled: () => { deciding.current = false; },
     });
   };
 
@@ -83,6 +88,34 @@ export function ApprovalDetail({ fullScreen = false, id, onClose, schoolName }: 
       ) : request.status === "PENDING" ? (
         <Alert severity="info" sx={{ mt: 2 }}>Bạn không có quyền xử lý ở bước này.</Alert>
       ) : null}
+      {data.canRevoke ? <RevokeRequest code={request.code ?? ""} id={id} /> : null}
+    </Box>
+  );
+}
+
+/** «Thu hồi đơn»: undoes an approval given by mistake; the days are counted again from the punches kept on them. */
+function RevokeRequest({ code, id }: { code: string; id: string }) {
+  const revoke = useRevokeRequest();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const close = () => { setOpen(false); setReason(""); revoke.reset(); };
+  return (
+    <Box sx={{ borderTop: 1, borderColor: "divider", display: "flex", justifyContent: "flex-end", mt: 2, pt: 2 }}>
+      <ErgButton color="error" onClick={() => setOpen(true)} variant="outlined">Thu hồi đơn</ErgButton>
+      <ErgConfirmDialog
+        confirmDisabled={!reason.trim()}
+        confirmLabel="Thu hồi đơn"
+        description="Đơn hết hiệu lực, phép đã trừ được trả lại và công các ngày đó tính lại theo giờ đã chấm. Người nộp đơn nhận được thông báo kèm lý do."
+        destructive
+        loading={revoke.isPending}
+        onCancel={close}
+        onConfirm={() => revoke.mutate({ id, reason: reason.trim() }, { onSuccess: () => { close(); toast.success(`Đã thu hồi đơn ${code}`); } })}
+        open={open}
+        title={`Thu hồi đơn ${code}?`}
+      >
+        <ErgTextField label="Lý do" multiline onChange={(event) => setReason(event.target.value)} required rows={2} sx={{ mt: 2 }} value={reason} />
+        {revoke.isError ? <Alert severity="error" sx={{ mt: 1 }}>{requestErrorText(revoke.error)}</Alert> : null}
+      </ErgConfirmDialog>
     </Box>
   );
 }

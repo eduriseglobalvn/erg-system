@@ -20,7 +20,6 @@ import { dayCodeFor } from "../../model/day-codes";
 import { CardRow, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { PunchRow } from "./punch-row";
-import { MissingInNotice } from "../requests/missing-in-notice";
 import { PendingExplanationNote } from "./pending-explanation-note";
 import { MISSING_TITLE, unitsVi } from "./timesheet-summary";
 
@@ -42,9 +41,9 @@ function teachingSummary(day: DayDetailView): string {
 
 function provisionalText(day: DayDetailView): string {
   const full = unitsVi(day.shift?.workUnits ?? 1);
-  return day.status === "MISSING_PUNCH" && day.missing !== "IN"
+  return day.status === "MISSING_PUNCH"
     ? `Công tạm tính ${unitsVi(day.units)} / ${full} công · đủ ${full} khi giải trình được duyệt`
-    : `Công ${day.status === "MISSING_PUNCH" ? "tạm tính " : ""}${unitsVi(day.units)} / ${full} công`;
+    : `Công ${unitsVi(day.units)} / ${full} công`;
 }
 
 type DayProps = { date: string };
@@ -75,8 +74,7 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
   const pending = usePendingExplanation(date);
   const nav = useRequestsNav();
 
-  const missingIn = day?.status === "MISSING_PUNCH" && day.missing === "IN";
-  const explainable = day?.status === "MISSING_PUNCH" && !missingIn;
+  const explainable = day?.status === "MISSING_PUNCH";
   const locked = Boolean(month?.locked);
   const remaining = day?.explanationsRemaining ?? 0;
   const blockedText = locked ? "Kỳ công đã chốt, không thể giải trình." : remaining <= 0 ? "Đã hết lượt giải trình trong tháng." : null;
@@ -103,9 +101,6 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
             <Typography color="text.secondary" variant="caption">{`Còn ${remaining} lượt giải trình trong tháng`}</Typography>
           ) : null}
         </Box>
-      ) : null}
-      {missingIn && !monthPending ? (
-        locked ? <Typography color="text.secondary" variant="body2">Kỳ công đã chốt.</Typography> : <MissingInNotice onPick={(type) => nav.toForm(type, date)} />
       ) : null}
       {explainable && !monthPending && !pending.loading ? (
         pending.request?.id ? (

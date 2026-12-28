@@ -560,7 +560,7 @@ export type ClassLogConfirmWeekMutationVariables = Exact<{
 }>;
 
 
-export type ClassLogConfirmWeekMutation = { readonly confirmLessonLogWeek: { readonly taught: number, readonly confirmed: number, readonly pending: number } };
+export type ClassLogConfirmWeekMutation = { readonly confirmLessonLogWeek: { readonly taught: number, readonly confirmed: number, readonly pending: number, readonly skippedClosed: number } };
 
 export type ClassLogClassYearQueryVariables = Exact<{
   classId: string | number;

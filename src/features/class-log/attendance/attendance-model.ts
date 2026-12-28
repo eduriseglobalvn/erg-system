@@ -130,14 +130,19 @@ export type SaveAttendanceAndLogInput = {
   eventId: string;
   expectedVersion?: number;
   periodNo: number;
-  records: Array<{ status: string; studentId: string }>;
+  /** `seenStatus`: the mark the teacher started from; the server refuses the save if someone changed it since. */
+  records: Array<{ seenStatus?: string; status: string; studentId: string }>;
 };
+
+/** What the period held when the teacher began to edit it. */
+export type SeenPeriod = { marks: MarkMap; version: number };
 
 export function buildSaveInput(
   period: Pick<LessonLogPeriod, "date" | "eventId" | "periodNo" | "version">,
   students: readonly AttendanceStudent[],
   marks: MarkMap,
   log: { actualPeriod: number; comment: string; extraPeriods?: number[] },
+  seen?: SeenPeriod,
 ): SaveAttendanceAndLogInput {
   const comment = log.comment.trim();
   return {
@@ -146,10 +151,19 @@ export function buildSaveInput(
     ...(comment ? { comment } : {}),
     date: period.date,
     eventId: period.eventId,
-    expectedVersion: period.version,
+    expectedVersion: seen?.version ?? period.version,
     periodNo: period.periodNo,
-    records: students.map((student) => ({ status: toApiStatus(marks[student.id] ?? "present"), studentId: student.id })),
+    records: students.map((student) => ({
+      ...(seen ? { seenStatus: toApiStatus(seen.marks[student.id] ?? "present") } : {}),
+      status: toApiStatus(marks[student.id] ?? "present"),
+      studentId: student.id,
+    })),
   };
+}
+
+/** The marks of a save kept on the device, to put them back on screen. */
+export function marksOf(records: SaveAttendanceAndLogInput["records"]): MarkMap {
+  return Object.fromEntries(records.map(({ status, studentId }) => [studentId, ATTENDANCE_MARKS.find((mark) => API_STATUS[mark] === status) ?? "present"]));
 }
 
 /** Positive = teaching behind the PPCT. */

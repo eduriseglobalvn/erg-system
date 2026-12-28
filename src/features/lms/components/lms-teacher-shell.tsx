@@ -16,12 +16,16 @@ import { LmsMobileShell } from "@/features/lms/mobile";
 // Loaded on the first search.
 const AllFunctionsSheet = lazy(() => import("@/components/portal/all-functions-sheet").then((module) => ({ default: module.AllFunctionsSheet })));
 
+// Only effects, nothing to show: it stays out of the shell chunk.
+const TeacherOfflineSync = lazy(() => import("@/features/lms/components/teacher-offline-sync").then((module) => ({ default: module.TeacherOfflineSync })));
+
 /** Teacher workspace layout: owns school/class state and chrome; each page is a child route rendered in <Outlet />. */
 export function LmsTeacherShell() {
   const model = useLmsTeacherShellController();
   return (
     <LmsTeacherShellContext.Provider value={model}>
       <LmsTeacherShellFrame model={model} />
+      <Suspense fallback={null}><TeacherOfflineSync /></Suspense>
     </LmsTeacherShellContext.Provider>
   );
 }

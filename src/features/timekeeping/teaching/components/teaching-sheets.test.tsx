@@ -25,9 +25,10 @@ describe("MonthCloseButton", () => {
     expect(screen.getByText("Đã xác nhận 1/2 · còn 1 chờ GV")).toBeInTheDocument();
   });
 
-  it("keeps a closed month visible but disabled", () => {
+  it("offers to reopen a closed month", () => {
     renderCard({ canClose: true, data: sheet("CLOSED") });
-    expect(screen.getByRole("button", { name: "Đã chốt tháng 10" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Chốt tháng 10" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mở lại tháng 10" })).toBeEnabled();
   });
 
   it("enables it when READY and hides it for someone without timekeeping.manage", () => {

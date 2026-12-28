@@ -1,7 +1,6 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useEffect, useRef } from "react";
@@ -16,7 +15,6 @@ import { CardRow, IconTile, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { ChipChoice } from "./chip-choice";
 import { ApproverList } from "./leave-preview-summary";
-import { MissingInNotice } from "./missing-in-notice";
 import { REASON_LABEL } from "./request-model";
 import { RequestField } from "./request-field";
 import { RequestFormFrame } from "./request-form-frame";
@@ -38,7 +36,10 @@ function PunchTile({ label, time }: { label: string; time: string }) {
   );
 }
 
-/** G09: explanation of a missing punch. `date` comes from `?date=` (link from G04/G05). The proposed OUT starts at the server's suggestion. */
+/**
+ * G09: explanation of a missing punch. `date` comes from `?date=` (link from G04/G05). The proposed OUT starts at the server's
+ * suggestion; the proposed IN only at a tap the phone recorded, never at the shift start.
+ */
 export function ExplanationForm({ date, initial }: { date?: string; initial?: RequestView }) {
   const nav = useRequestsNav();
   const submit = useRequestSubmit(initial);
@@ -46,6 +47,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
     defaultValues: {
       date: initial?.workDate ?? date ?? todayInput(),
       reason: initial?.explanationReason ?? "FORGOT",
+      proposedIn: hhmm(initial?.proposedIn),
       proposedOut: hhmm(initial?.proposedOut),
       note: initial?.note ?? "",
     } as ExplanationFormValues,
@@ -61,20 +63,26 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
     if (suggestedOut && !edited.current) form.setFieldValue("proposedOut", suggestedOut);
   }, [form, suggestedOut]);
 
+  const attemptedIn = hhmm(ctx?.attemptedIn);
+  const editedIn = useRef(Boolean(initial?.proposedIn));
+  useEffect(() => {
+    if (attemptedIn && !editedIn.current) form.setFieldValue("proposedIn", attemptedIn);
+  }, [attemptedIn, form]);
+
   const editingPending = initial?.status === "PENDING";
-  const errors = validateExplanation(values);
+  const missingIn = day ? day.missing === "IN" : Boolean(initial?.proposedIn);
+  const errors = validateExplanation(values, missingIn ? "IN" : "OUT");
   const shown = submit.attempted ? errors : {};
   const remaining = ctx?.remaining;
-  const missingIn = day?.missing === "IN";
   const send = () =>
-    missingIn ? undefined : void submit.run(
+    void submit.run(
       hasErrors(errors)
         ? null
         : {
             type: "EXPLANATION",
             workDate: values.date,
             explanationReason: values.reason,
-            proposedOut: values.proposedOut || undefined,
+            ...(missingIn ? { proposedIn: values.proposedIn } : { proposedOut: values.proposedOut }),
             note: values.note.trim() || undefined,
           },
       true,
@@ -87,7 +95,6 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
       onBack={() => nav.toList()}
       onSubmit={send}
       pending={submit.pending}
-      submitDisabled={missingIn}
       submitLabel="Gửi giải trình"
       title="Giải trình chấm công"
       badge={remaining === undefined ? null : (
@@ -112,14 +119,29 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
             ) : null}
           </PunchCard>
         ) : null}
-        {missingIn ? <Alert severity="warning"><MissingInNotice onPick={(type) => nav.toForm(type, values.date)} /></Alert> : null}
         <form.Field name="date">
           {(field) => <RequestField error={shown.date} label="Ngày giải trình" onChange={field.handleChange} type="date" value={field.state.value} />}
         </form.Field>
         <form.Field name="reason">
           {(field) => <ChipChoice checkmark label="Lý do thiếu" onChange={field.handleChange} options={REASON_OPTIONS} value={field.state.value} />}
         </form.Field>
-        <form.Field name="proposedOut">
+        {missingIn ? (
+          <form.Field name="proposedIn">
+            {(field) => (
+              <RequestField
+                error={shown.proposedIn}
+                helper={attemptedIn ? `Máy ghi nhận bạn bấm «Chấm vào» lúc ${attemptedIn} nhưng chưa tới được máy chủ` : "Nhập giờ bạn thật sự có mặt; người duyệt sẽ xem lại"}
+                label="Giờ vào đề nghị"
+                onChange={(next) => {
+                  editedIn.current = true;
+                  field.handleChange(next);
+                }}
+                type="time"
+                value={field.state.value}
+              />
+            )}
+          </form.Field>
+        ) : <form.Field name="proposedOut">
           {(field) => (
             <Box>
               <RequestField
@@ -136,7 +158,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
               {suggestedOut && field.state.value === suggestedOut ? <ErgStatusChip dot={false} label="Gợi ý" sx={{ mt: 0.75 }} tone="info" /> : null}
             </Box>
           )}
-        </form.Field>
+        </form.Field>}
         <Box sx={{ display: "grid", gap: 0.75 }}>
           <Typography color="text.secondary" component="h2" variant="subtitle2">Minh chứng</Typography>
           <PunchCard component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
