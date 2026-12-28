@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { roamMs, roamTarget } from "./use-pet-roam";
+import { roamMs, roamTarget, usePetRoam } from "./use-pet-roam";
 
 describe("pet roam", () => {
   const view = { width: 1000, height: 800 };
@@ -30,5 +31,42 @@ describe("pet roam", () => {
     expect(roamMs({ x: 0, y: 0 }, { x: 440, y: 0 }, 200)).toBe(1000);
     expect(roamMs({ x: 0, y: 0 }, { x: 10, y: 0 }, 200)).toBe(400);
     expect(roamMs({ x: 0, y: 0 }, { x: 5000, y: 0 }, 200)).toBe(4000);
+  });
+});
+
+describe("a run that is interrupted", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("comes back at rest where the run ended when the PET was off the page meanwhile", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const el = document.body.appendChild(document.createElement("div"));
+    el.getBoundingClientRect = () => ({ left: 700, top: 600, width: 200, height: 226 }) as DOMRect;
+    const box = { current: el };
+    const { result, rerender } = renderHook(({ on }) => usePetRoam(on, box, 24)[0], { initialProps: { on: true } });
+    act(() => vi.advanceTimersByTime(5_100));
+    const end = result.current!.spot;
+    el.remove();
+    rerender({ on: false });
+    rerender({ on: true });
+    expect(result.current).toMatchObject({ moving: false, from: end, spot: end });
+  });
+
+  it("stops where the PET is on the screen, not at the end of its run", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const el = document.body.appendChild(document.createElement("div"));
+    let left = 700;
+    el.getBoundingClientRect = () => ({ left, top: 600, width: 200, height: 226 }) as DOMRect;
+    const box = { current: el };
+    const { result, rerender } = renderHook(({ on }) => usePetRoam(on, box, 24)[0], { initialProps: { on: true } });
+    act(() => vi.advanceTimersByTime(5_100));
+    expect(result.current).toMatchObject({ moving: true, from: { x: 700, y: 600 } });
+    left = 520;
+    rerender({ on: false });
+    expect(result.current).toMatchObject({ moving: false, ms: 0, from: { x: 520, y: 600 }, spot: { x: 520, y: 600 } });
   });
 });

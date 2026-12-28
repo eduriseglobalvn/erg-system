@@ -51,7 +51,7 @@ function PetList({ row }: { row: PetRosterRow }) {
         const tier = tierOf(pet.species);
         return (
           <Box component="li" key={pet.species} sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 220 }}>
-            <PetFigure hatched species={pet.species} stage={4} size={44} view="poster" />
+            <PetFigure hatched species={pet.species} stage={4} size={44} view="loop" />
             <Box sx={{ display: "grid", gap: 0.25, justifyItems: "start" }}>
               <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
                 <Typography noWrap variant="body2">{speciesName(pet.species)}</Typography>
@@ -97,7 +97,7 @@ export function ClassPetRoster({ portal, classId, classes, schoolId }: { portal:
             return (
               <ButtonBase key={kind.key} aria-pressed={picked} onClick={() => change({ species: picked ? "" : kind.key, tier: "" })}
                 sx={{ bgcolor: picked ? t.color.primarySofter : "background.paper", border: 1, borderColor: picked ? "primary.main" : t.color.border, borderRadius: `${t.radius.card}px`, gap: 1, justifyContent: "flex-start", p: 1, textAlign: "left", "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 } }}>
-                <PetFigure hatched species={kind.key} stage={4} size={48} view="poster" />
+                <PetFigure hatched species={kind.key} stage={4} size={48} view="loop" />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ display: "block", color: "text.secondary" }}>{TIER_LABELS[kind.tier]}</Typography>
                   <Typography variant="body2" sx={{ lineHeight: 1.25 }}>{kind.name}</Typography>

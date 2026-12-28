@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
+      note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
+    },
+    {
       text: "28/12/2026, menu giao diện năm mới: di chuột vào tên cổng ở đầu menu vẫn đọc được chữ, và số thông báo ở mục đang mở không còn bị hoa mai che.",
     },
     {
