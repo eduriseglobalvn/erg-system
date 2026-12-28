@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
+import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
@@ -26,9 +27,9 @@ import type { PendingDecision } from "./week-decision-dialog";
 
 type Props = {
   weekStart: string;
-  /** "" is every school, once a teacher is picked. */
+  /** "" is every school. */
   schoolId: string;
-  /** "" is every teacher of the school. */
+  /** "" is every teacher. */
   teacherId: string;
   /** Holds lms.class_log.approve; without it the log is read only. */
   canApprove: boolean;
@@ -39,17 +40,16 @@ type Props = {
 };
 
 /**
- * «Nội dung sổ»: the week's log as one read-only table. A school shows who teaches each period; a teacher shows at which
- * school, with one confirmation line per school on top (Phòng đào tạo confirms a teacher's week school by school).
+ * «Nội dung sổ»: the week's log as one read-only table. A school shows who teaches each period; every school adds at which
+ * school; a teacher shows the school only, with one confirmation line per school on top (Phòng đào tạo confirms a teacher's week school by school).
  */
 export function LessonReviewPanel({ weekStart, schoolId, teacherId, onPickTeacher, ...actions }: Props) {
   const query = useReview(weekStart, schoolId, teacherId);
-  if (!schoolId && !teacherId) return <ErgEmptyState title="Chọn trường hoặc giáo viên để xem nội dung sổ đầu bài." />;
-  const reviews = query.data ?? [];
+  const { reviews } = query;
   const rows = reviewRows(reviews);
   const { confirmed, pending } = reviewStats(rows);
   return (
-    <PanelState isError={query.isError} isPending={query.isPending} onRetry={() => void query.refetch()}>
+    <PanelState isError={query.isError} isPending={query.isPending} onRetry={query.refetch}>
       {rows.length === 0 ? <ErgEmptyState title="Tuần này không có tiết nào theo thời khoá biểu." /> : (
         <Box sx={{ bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, flex: "none", overflow: "hidden" }}>
           {teacherId ? reviews.map((review) => <ApprovalBar key={review.approval.schoolId} primary={reviews.length === 1} review={review} weekStart={weekStart} {...actions} />) : (
@@ -59,7 +59,7 @@ export function LessonReviewPanel({ weekStart, schoolId, teacherId, onPickTeache
               <Box component="span" sx={{ color: t.color.textMuted }}>Bấm tên giáo viên để xem lịch dạy và xác nhận sổ</Box>
             </Box>
           )}
-          <ReviewTable byTeacher={Boolean(teacherId)} onPickTeacher={onPickTeacher} rows={rows} />
+          <ReviewTable key={`${weekStart}|${schoolId}|${teacherId}`} onPickTeacher={onPickTeacher} rows={rows} showSchool={!schoolId || Boolean(teacherId)} showTeacher={!teacherId} />
         </Box>
       )}
     </PanelState>
@@ -71,34 +71,55 @@ const cellSx = { ...bodyCellSx, py: 1 } as const;
 const nowrapSx = { ...cellSx, whiteSpace: "nowrap" } as const;
 const strongSx = { ...nowrapSx, fontWeight: t.type.label.fontWeight } as const;
 
-function ReviewTable({ rows, byTeacher, onPickTeacher }: { rows: ReviewRow[]; byTeacher: boolean; onPickTeacher: (teacherId: string) => void }) {
+/** Every school in one week is far more rows than a table renders smoothly at once. */
+const PAGE_SIZE = 100;
+
+function ReviewTable({ rows: allRows, showSchool, showTeacher, onPickTeacher }: { rows: ReviewRow[]; showSchool: boolean; showTeacher: boolean; onPickTeacher: (teacherId: string) => void }) {
+  const [picked, setPage] = useState(0);
+  const page = Math.min(picked, Math.ceil(allRows.length / PAGE_SIZE) - 1);
+  const rows = allRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   return (
-    <Box sx={{ overflowX: "auto" }}>
-      <ErgTable aria-label="Nội dung sổ đầu bài" sx={{ minWidth: 1080 }}>
-        <TableHead>
-          <TableRow>{["Ngày", "Tiết", "Lớp", byTeacher ? "Trường" : "Giáo viên", "Môn học", "Bài dạy", "PPCT", "Thực tế", "Vắng / đi trễ", "Nhận xét", "Trạng thái"].map((label) => <TableCell key={label} sx={{ ...headCellSx, whiteSpace: "nowrap" }}>{label}</TableCell>)}</TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map(({ key, period: p, schoolName, teachers }, i) => (
-            <TableRow key={key}>
-              <TableCell sx={strongSx}>{p.date === rows[i - 1]?.period.date ? "" : dayHead(p.date)}</TableCell>
-              <TableCell sx={cellSx}>{p.periodNo}</TableCell>
-              <TableCell sx={strongSx}>{p.className}</TableCell>
-              <TableCell sx={nowrapSx}>
-                {byTeacher ? schoolName : teachers.map((teacher) => <ErgButton key={teacher.id} onClick={() => onPickTeacher(teacher.id)} size="small" sx={{ ...linkSx, display: "block" }} variant="text">{teacher.name || "—"}</ErgButton>)}
-              </TableCell>
-              <TableCell sx={nowrapSx}>{p.subjectName}</TableCell>
-              <TableCell sx={{ ...cellSx, minWidth: 180 }}>{p.lessonTitle ?? classLogText.noLesson}</TableCell>
-              <TableCell sx={cellSx}>{p.ppctPeriod}</TableCell>
-              <TableCell sx={cellSx}>{lessonsOf(p).join(", ")}</TableCell>
-              <TableCell sx={{ ...cellSx, minWidth: 170 }}><AbsenceCell absentees={p.absentees} lateStudents={p.lateStudents} /></TableCell>
-              <TableCell sx={{ ...cellSx, color: t.color.textSecondary }}>{p.comment || "—"}</TableCell>
-              <TableCell sx={cellSx}><LoggedChip period={p} /></TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </ErgTable>
-    </Box>
+    <>
+      <Box sx={{ overflowX: "auto" }}>
+        <ErgTable aria-label="Nội dung sổ đầu bài" sx={{ minWidth: 1080 }}>
+          <TableHead>
+            <TableRow>{["Ngày", "Tiết", "Lớp", ...(showSchool ? ["Trường"] : []), ...(showTeacher ? ["Giáo viên"] : []), "Môn học", "Bài dạy", "PPCT", "Thực tế", "Vắng / đi trễ", "Nhận xét", "Trạng thái"].map((label) => <TableCell key={label} sx={{ ...headCellSx, whiteSpace: "nowrap" }}>{label}</TableCell>)}</TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map(({ key, period: p, schoolName, teachers }, i) => (
+              <TableRow key={key}>
+                <TableCell sx={strongSx}>{p.date === rows[i - 1]?.period.date ? "" : dayHead(p.date)}</TableCell>
+                <TableCell sx={cellSx}>{p.periodNo}</TableCell>
+                <TableCell sx={strongSx}>{p.className}</TableCell>
+                {showSchool ? <TableCell sx={nowrapSx}>{schoolName}</TableCell> : null}
+                {showTeacher ? <TableCell sx={nowrapSx}>
+                  {teachers.map((teacher) => <ErgButton key={teacher.id} onClick={() => onPickTeacher(teacher.id)} size="small" sx={{ ...linkSx, display: "block" }} variant="text">{teacher.name || "—"}</ErgButton>)}
+                </TableCell> : null}
+                <TableCell sx={nowrapSx}>{p.subjectName}</TableCell>
+                <TableCell sx={{ ...cellSx, minWidth: 180 }}>{p.lessonTitle ?? classLogText.noLesson}</TableCell>
+                <TableCell sx={cellSx}>{p.ppctPeriod}</TableCell>
+                <TableCell sx={cellSx}>{lessonsOf(p).join(", ")}</TableCell>
+                <TableCell sx={{ ...cellSx, minWidth: 170 }}><AbsenceCell absentees={p.absentees} lateStudents={p.lateStudents} /></TableCell>
+                <TableCell sx={{ ...cellSx, color: t.color.textSecondary }}>{p.comment || "—"}</TableCell>
+                <TableCell sx={cellSx}><LoggedChip period={p} /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </ErgTable>
+      </Box>
+      {allRows.length > PAGE_SIZE ? (
+        <TablePagination
+          component="div"
+          count={allRows.length}
+          getItemAriaLabel={(type) => (type === "next" ? "Trang sau" : "Trang trước")}
+          labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count} tiết`}
+          onPageChange={(_, next) => setPage(next)}
+          page={page}
+          rowsPerPage={PAGE_SIZE}
+          rowsPerPageOptions={[]}
+        />
+      ) : null}
+    </>
   );
 }
 

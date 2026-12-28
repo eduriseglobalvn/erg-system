@@ -30,9 +30,10 @@ import { WeekDecisionDialog, type PendingDecision } from "./week-decision-dialog
 export function LessonReportMatrixPage() {
   const navigate = useNavigate();
   const [weekStart, setWeekStart] = useState(currentWeekStart);
-  const [pickedSchool, setPickedSchool] = useState<string | null>(null);
+  /** "" is «Tất cả trường», where the page opens. */
+  const [schoolId, setSchoolId] = useState("");
   const [teacherId, setTeacherId] = useState("");
-  const [lastSchool, setLastSchool] = useState<string | null>(null);
+  const [lastSchool, setLastSchool] = useState("");
   const [view, setView] = useState<"content" | "matrix">("content");
   const [picked, setPicked] = useState<CellPick | null>(null);
   const [deciding, setDeciding] = useState<PendingDecision | null>(null);
@@ -42,8 +43,6 @@ export function LessonReportMatrixPage() {
   const { session } = useAuthSession("lcms");
   const canApprove = evaluatePermission({ permission: "lms.class_log.approve", grantedPermissions: session?.permissions, deniedPermissions: session?.deniedPermissions });
   const requests = useReopenRequests().data ?? [];
-  // Until a school is picked the page opens on the first one; "" is «Tất cả trường».
-  const schoolId = pickedSchool ?? schools[0]?.id ?? "";
   const matrix = query.data;
   const teachers = matrix?.teachers ?? [];
   const teacherName = teachers.find((r) => r.teacherId === teacherId)?.teacherName;
@@ -53,12 +52,11 @@ export function LessonReportMatrixPage() {
   const row = rows.find((r) => r.teacherId === picked?.teacherId && r.schoolId === picked.schoolId);
   const openTimesheet = (r: LessonReportRow, date: string) =>
     void navigate({ href: adminPath(`/employees/teaching-hours?sheet=${date.slice(0, 7)}&year=${date.slice(0, 4)}&teacherId=${r.teacherId}&month=${date.slice(0, 7)}`) });
-  const pickSchool = (id: string) => { setPickedSchool(id); setPicked(null); };
+  const pickSchool = (id: string) => { setSchoolId(id); setPicked(null); };
   /** A teacher is read at every school they teach; clearing the teacher goes back to the school read before. */
   const pickTeacher = (id: string) => {
-    if (id && !teacherId) setLastSchool(pickedSchool);
-    pickSchool("");
-    if (!id) setPickedSchool(lastSchool);
+    if (id && !teacherId) setLastSchool(schoolId);
+    pickSchool(id ? "" : lastSchool);
     setTeacherId(id);
   };
   const openTeacher = (id: string) => { pickTeacher(id); setView("content"); };
