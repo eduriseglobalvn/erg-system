@@ -87,7 +87,7 @@ export function AdminTimesheetPage() {
   const teamOptions = [{ label: "Tất cả tổ", value: "" }, ...teams.map((value) => ({ label: teamLabel(value), value }))];
 
   return (
-    <Box sx={{ display: "grid", gap: 2, px: { xs: 2, sm: 3 }, py: 2 }}>
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", px: { xs: 2, sm: 3 }, py: 2 }}>
       <ErgPageHeader
         description={description}
         primaryAction={all ? (

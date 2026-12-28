@@ -1,5 +1,5 @@
 import CheckIcon from "@mui/icons-material/Check";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -9,7 +9,8 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { ActionItem, ApprovalItem, RecentPunch } from "../api/timekeeping-types";
 import { PunchCard } from "../components/punch/punch-card";
 import { requestTimeText, requestTitle } from "../components/requests/request-model";
-import { PUNCH_STATUS, punchTimeText, verifyText } from "./punch-status";
+import { PUNCH_STATUS, punchPlace, punchTimeText, verifyText } from "./punch-status";
+import type { SchoolOption } from "./school-filter";
 import { nameInitials } from "@/domain/formatters/format-initials";
 
 type Handlers = { busy: boolean; onDetail: () => void };
@@ -95,5 +96,38 @@ export function MissingCard({ busy, item, onDetail, onRemind }: Handlers & { ite
       meta={item.label ?? ""}
       title={name}
     />
+  );
+}
+
+/** `/admin/today` returns at most this many punches, newest first. */
+const PUNCH_LIMIT = 20;
+/** Shown before «Xem thêm», so the queues below stay within reach. */
+const PUNCH_PREVIEW = 5;
+
+/** Who punched: the phone version of the desktop «Lượt chấm gần nhất» table. `schools` is set only while every school is shown. */
+export function Punches({ punches, schools }: { punches: readonly RecentPunch[]; schools?: readonly SchoolOption[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Box aria-label="Lượt chấm gần nhất" component="section" sx={{ display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <Typography component="h2" variant="subtitle2">Lượt chấm gần nhất</Typography>
+      {punches.length === 0 ? <Typography color="text.secondary" variant="body2">Chưa có lượt chấm nào.</Typography> : (
+        <PunchCard sx={{ p: 0, "& > * + *": { borderTop: 1, borderColor: "divider" } }}>
+          {(open ? punches : punches.slice(0, PUNCH_PREVIEW)).map((punch) => {
+            const status = PUNCH_STATUS[punch.status ?? "VALID"];
+            return (
+              <Box key={punch.id} sx={{ alignItems: "center", display: "flex", gap: 1.5, px: 2, py: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography sx={{ overflowWrap: "anywhere" }} variant="subtitle2">{punch.userName ?? "—"}</Typography>
+                  <Typography color="text.secondary" component="div" sx={{ overflowWrap: "anywhere" }} variant="caption">{[punchTimeText(punch), schools ? punchPlace(punch, schools) : ""].filter(Boolean).join(" · ")}</Typography>
+                </Box>
+                <ErgStatusChip label={status.label} sx={{ flexShrink: 0 }} tone={status.tone} />
+              </Box>
+            );
+          })}
+        </PunchCard>
+      )}
+      {!open && punches.length > PUNCH_PREVIEW ? <ErgButton onClick={() => setOpen(true)} size="small" variant="text">Xem thêm {punches.length - PUNCH_PREVIEW} lượt</ErgButton> : null}
+      {open && punches.length >= PUNCH_LIMIT ? <Typography color="text.secondary" variant="caption">Chỉ hiện {PUNCH_LIMIT} lượt mới nhất.</Typography> : null}
+    </Box>
   );
 }
