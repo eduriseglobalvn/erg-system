@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Đăng nhập: Chrome bị đầy bộ nhớ hoặc bị chặn cookie vẫn vào được LMS. Máy quá cũ hiện hướng dẫn cập nhật, không còn trang trắng.",
+      note: "Nói với học sinh: «iPad cần iPadOS 15 trở lên. Máy không cập nhật được thì đăng nhập trên máy khác.»",
+    },
+    {
       text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
       note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
     },
