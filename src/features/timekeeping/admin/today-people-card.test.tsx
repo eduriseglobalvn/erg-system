@@ -14,12 +14,12 @@ const data: TodayDashboard = { people: [
 describe("TodayPeopleCard", () => {
   it("filters, searches without accents and shows missing times", () => {
     render(<TodayPeopleCard data={data} schools={[{ id: "s", name: "Trường A" }]} />);
-    expect(screen.getByRole("tab", { name: /Tất cả 3/ })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Không phải chấm 1/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Tất cả 3" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Không phải chấm 1" })).toBeInTheDocument();
     const rows = screen.getAllByRole("row");
     expect(within(rows[1]).getByText("Nguyễn An")).toBeInTheDocument();
     expect(within(rows[1]).getAllByText("—").length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(screen.getByRole("tab", { name: /Đã chấm 1/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Đã chấm 1" }));
     expect(screen.queryByText("Trần Bình")).not.toBeInTheDocument();
     expect(screen.getByText("Trường A")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Tìm nhân sự"), { target: { value: "nguyen an" } });

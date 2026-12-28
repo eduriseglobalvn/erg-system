@@ -22,10 +22,16 @@ import type { SchoolOption } from "./school-filter";
 
 const status: Record<NonNullable<TodayPerson["status"]>, { label: string; tone: "warning" | "success" | "info" }> = {
   NOT_PUNCHED: { label: "Chưa chấm", tone: "warning" }, PRESENT: { label: "Đã chấm", tone: "success" },
-  LEAVE: { label: "Nghỉ có phép", tone: "info" }, BUSINESS: { label: "Công tác", tone: "info" }, OFF: { label: "Không có ca", tone: "info" },
+  LEAVE: { label: "Nghỉ có phép", tone: "info" }, BUSINESS: { label: "Công tác", tone: "info" },
+  OFF: { label: "Không có ca", tone: "info" },
 };
 type Filter = "all" | "missing" | "present" | "exempt";
-const matches = (p: TodayPerson, f: Filter) => f === "all" || (f === "missing" ? p.status === "NOT_PUNCHED" : f === "present" ? p.status === "PRESENT" : p.status !== "NOT_PUNCHED" && p.status !== "PRESENT");
+function matches(p: TodayPerson, f: Filter) {
+  if (f === "all") return true;
+  if (f === "missing") return p.status === "NOT_PUNCHED";
+  if (f === "present") return p.status === "PRESENT";
+  return p.status !== "NOT_PUNCHED" && p.status !== "PRESENT";
+}
 const time = (value?: string | null) => value ? formatTimeVi(value) : "—";
 const chip = (p: TodayPerson) => p.status ? <ErgStatusChip {...status[p.status]} /> : "—";
 type Rows = { people: readonly TodayPerson[]; place: (p: TodayPerson) => string };
@@ -37,16 +43,22 @@ function PeopleCards({ people, place }: Rows) {
         <Typography variant="subtitle2">{p.name || "—"}</Typography>{chip(p)}
       </Box>
       <Typography variant="body2">{place(p)}</Typography>
-      <Typography variant="body2">Giờ vào: {time(p.firstIn)} · Giờ ra: {time(p.lastOut)}{(p.lateMinutes ?? 0) > 0 ? ` · Đi muộn: ${p.lateMinutes} phút` : ""}</Typography>
+      <Typography variant="body2">
+        Giờ vào: {time(p.firstIn)} · Giờ ra: {time(p.lastOut)}
+        {(p.lateMinutes ?? 0) > 0 ? ` · Đi muộn: ${p.lateMinutes} phút` : ""}
+      </Typography>
     </PunchCard>)}
   </Box>;
 }
 function PeopleTable({ people, place }: Rows) {
-  return <ErgTable aria-label="Danh sách chấm công">
-    <TableHead><TableRow>{["Nhân sự", "Cơ sở", "Trạng thái", "Giờ vào", "Giờ ra", "Đi muộn"].map((h) => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
+  return <ErgTable aria-label="Danh sách chấm công" sx={{ "& .MuiTableCell-root:nth-of-type(n+4)": { whiteSpace: "nowrap" } }}>
+    <TableHead><TableRow>
+      {["Nhân sự", "Cơ sở", "Trạng thái", "Giờ vào", "Giờ ra", "Đi muộn"].map((h) => <TableCell key={h}>{h}</TableCell>)}
+    </TableRow></TableHead>
     <TableBody>{people.map((p, i) => <TableRow key={p.userId ?? i}>
       <TableCell>{p.name || "—"}</TableCell><TableCell>{place(p)}</TableCell><TableCell>{chip(p)}</TableCell>
-      <TableCell>{time(p.firstIn)}</TableCell><TableCell>{time(p.lastOut)}</TableCell><TableCell>{(p.lateMinutes ?? 0) > 0 ? `${p.lateMinutes} phút` : "—"}</TableCell>
+      <TableCell>{time(p.firstIn)}</TableCell><TableCell>{time(p.lastOut)}</TableCell>
+      <TableCell>{(p.lateMinutes ?? 0) > 0 ? `${p.lateMinutes} phút` : "—"}</TableCell>
     </TableRow>)}</TableBody>
   </ErgTable>;
 }
@@ -58,20 +70,50 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
   if (!data.people) return null;
   const people = data.people;
   const visible = people.filter((p) => matches(p, filter) && foldSearchText(p.name ?? "").includes(foldSearchText(search)));
-  const filters: [Filter, string][] = [["all", "Tất cả"], ["missing", "Chưa chấm"], ["present", "Đã chấm"], ["exempt", "Không phải chấm"]];
-  const place = (p: TodayPerson) => data.bySite?.find((s) => s.schoolId === p.schoolId)?.name || schools.find((s) => s.id === p.schoolId)?.name || "—";
+  const filters: [Filter, string][] = [
+    ["all", "Tất cả"], ["missing", "Chưa chấm"], ["present", "Đã chấm"], ["exempt", "Không phải chấm"],
+  ];
+  const place = (p: TodayPerson) => data.bySite?.find((s) => s.schoolId === p.schoolId)?.name
+    || schools.find((s) => s.id === p.schoolId)?.name || "—";
   return <ErgDataTableShell toolbar={<>
     <ErgTableToolbar title="Danh sách chấm công" />
     <Box sx={{ display: "grid", gap: 1, p: 2, minWidth: 0 }}>
-      <Tabs aria-label="Lọc danh sách chấm công" onChange={(_, value: Filter) => { setFilter(value); setLimit(50); }} scrollButtons={false} sx={{ ...ergChipTabsSx, "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44 } }} value={filter} variant="scrollable">
-        {filters.map(([key, label]) => { const count = people.filter((p) => matches(p, key)).length; return <Tab key={key} label={<>{label} {count ? <ErgTabCount count={count} /> : "(0)"}</>} value={key} />; })}
+      <Tabs
+        aria-label="Lọc danh sách chấm công"
+        onChange={(_, value: Filter) => { setFilter(value); setLimit(50); }}
+        sx={{
+          ...ergChipTabsSx,
+          "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: 1, flexWrap: "wrap" },
+          "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44 },
+        }}
+        value={filter}
+      >
+        {filters.map(([key, label]) => {
+          const count = people.filter((p) => matches(p, key)).length;
+          return <Tab
+            aria-label={`${label} ${count}`}
+            icon={count ? <ErgTabCount count={count} /> : undefined}
+            iconPosition="end"
+            key={key}
+            label={count ? label : `${label} (0)`}
+            value={key}
+          />;
+        })}
       </Tabs>
-      <ErgSearchField onChange={(event) => { setSearch(event.target.value); setLimit(50); }} placeholder="Tìm nhân sự" slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }} sx={{ width: { xs: "100%", sm: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }} value={search} />
+      <ErgSearchField
+        onChange={(event) => { setSearch(event.target.value); setLimit(50); }}
+        placeholder="Tìm nhân sự"
+        slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }}
+        sx={{ width: { xs: "100%", sm: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }}
+        value={search}
+      />
     </Box>
   </>}>
     {visible.length === 0 && <Typography sx={{ p: 2 }}>Không có nhân sự phù hợp.</Typography>}
     {visible.length > 0 && phone && <PeopleCards people={visible.slice(0, limit)} place={place} />}
     {visible.length > 0 && !phone && <PeopleTable people={visible.slice(0, limit)} place={place} />}
-    {visible.length > limit && <Button variant="text" onClick={() => setLimit(limit + 50)} sx={{ minHeight: 44, m: 2 }}>Xem thêm</Button>}
+    {visible.length > limit && (
+      <Button variant="text" onClick={() => setLimit(limit + 50)} sx={{ minHeight: 44, m: 2 }}>Xem thêm</Button>
+    )}
   </ErgDataTableShell>;
 }
