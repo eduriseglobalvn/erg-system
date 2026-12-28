@@ -35,6 +35,7 @@ const finalRows = top.map((entry) => ({ ...entry, correctCount: 17, answeredCoun
 
 const lesson: GameSource = { quizVersionId: "v1", quizId: "q1", title: "Tin 7 · Bài 4: Quản lý tệp và thư mục", versionNumber: 1, publishedAt: "2026-11-18T00:00:00Z", questionCount: 24, playableCount: 22, filteredCount: 2, filteredByKind: { essay: 1, likert_scale: 1 }, playableByKind: { single_choice: 12, true_false: 4, multiple_response: 3, matching: 2, sequence: 1 }, classSize: 34, classWrongCount: 6, lastGame: null };
 const lessons: GameSource[] = [lesson, { ...lesson, quizId: "q2", title: "Tin 7 · Bài 5: Mạng máy tính", playableCount: 18, questionCount: 18, filteredCount: 0 }, { ...lesson, quizId: "q3", title: "Tin 7 · Bài 6: An toàn trên Internet", playableCount: 15, questionCount: 16, filteredCount: 1 }];
+const topics = new Map([["q1", "Chủ đề 1: Căn bản về công nghệ"], ["q2", "Chủ đề 2: Mạng máy tính"]]);
 const rooms: RoomSummary[] = [
   { ...room, id: "r1", status: "LOBBY", quizTitle: "Bài 4: Quản lý tệp và thư mục", durationMinutes: 8, className: "7A2" },
   { ...room, id: "r2", status: "ENDED", quizTitle: "Bài 4: Quản lý tệp và thư mục (+2 bài)", quizTitles: ["Bài 4: Quản lý tệp và thư mục", "Bài 5: Mạng máy tính", "Bài 6: An toàn trên Internet"], durationMinutes: 8, accuracy: 0.64, createdAt: "2026-11-18T10:00:00" },
@@ -74,7 +75,7 @@ function Light({ screen }: { screen: string }) {
   const classes = [{ id: "c1", label: "7A2" }, { id: "c2", label: "7A1" }];
   if (step === 0) return <PickerStep game={game} onGame={setGame} onBack={() => undefined} onNext={() => setStep(1)} />;
   if (step === 1) {
-    return <LessonStep game={game} className="7A2" lessons={lessons} selected={selected} loading={false} failed={false} onToggle={(id) => setPicked((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} onBack={() => setStep(0)} onNext={() => setStep(2)} />;
+    return <LessonStep game={game} className="7A2" lessons={lessons} topics={topics} selected={selected} loading={false} failed={false} onToggle={(id) => setPicked((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} onBack={() => setStep(0)} onNext={() => setStep(2)} />;
   }
   return <SettingsStep game={game} settings={settings} classes={classes} source={source} problem={validateSettings(settings, source)} failure={null} busy={false} onChange={setSettings} onBack={() => setStep(1)} onSubmit={() => undefined} />;
 }
