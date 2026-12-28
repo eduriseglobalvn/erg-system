@@ -209,7 +209,8 @@ export function SchoolStudentDirectoryWorkspace({ initialStatus = "all", school 
                 <MenuItem value="all">Mọi trạng thái</MenuItem>
                 <MenuItem value="studying">Đang học</MenuItem>
                 <MenuItem value="at-risk">Cần hỗ trợ</MenuItem>
-                <MenuItem value="inactive">Ngừng học</MenuItem>
+                <MenuItem value="inactive">Tạm ngưng</MenuItem>
+                <MenuItem value="left">Đã nghỉ học</MenuItem>
                 <MenuItem value="pending">Chờ PĐT duyệt</MenuItem>
                 <MenuItem value="unplaced">Chưa xếp môn</MenuItem>
               </TextField>
@@ -243,6 +244,8 @@ export function SchoolStudentDirectoryWorkspace({ initialStatus = "all", school 
                       sx={{
                         cursor: "pointer",
                         transition: "background-color 0.12s ease",
+                        // Suspended or left: every cell but the status badge is dimmed.
+                        ...(student.status === "inactive" || student.status === "left" ? { bgcolor: ergEnterpriseTokens.color.surfaceMuted, "& > td:not(:last-of-type) > *": { opacity: 0.45 } } : {}),
                         "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
                       }}
                     >
@@ -433,7 +436,7 @@ export function SchoolStudentDirectoryWorkspace({ initialStatus = "all", school 
       </Box>
 
       {/* Apple Inspector Sheet Drawer */}
-      <StudentProfileDrawer school={school} student={selectedStudent} onClose={() => setSelectedStudent(null)} />
+      <StudentProfileDrawer school={school} student={selectedStudent} onClose={() => setSelectedStudent(null)} onShowSuspended={() => { setStatus("inactive"); resetPage(); }} />
     </Box>
   );
 }

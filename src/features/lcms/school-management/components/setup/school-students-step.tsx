@@ -20,7 +20,7 @@ import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { SchoolStudentRollActions, awaitsWithdrawalDecision } from "@/features/lcms/school-management/components/setup/school-student-roll-actions";
+import { SchoolStudentRollActions, awaitsWithdrawalDecision, isAway } from "@/features/lcms/school-management/components/setup/school-student-roll-actions";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { SchoolStepSurface } from "@/features/lcms/school-management/components/setup/school-step-surface";
 import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
@@ -39,11 +39,12 @@ const WAITING_FILTER = { status: "withdrawal" } as const;
 const NONE: never[] = [];
 const PAGE_SIZE = 50;
 const ALL = "all";
-type StatusFilter = typeof ALL | "studying" | "withdrawal" | "inactive";
+type StatusFilter = typeof ALL | "studying" | "withdrawal" | "inactive" | "left";
 const STATUS_CHIP: Record<SchoolStudent["status"], { label: string; tone: "success" | "warning" | "neutral" | "info" }> = {
   studying: { label: "Đang học", tone: "success" },
   "at-risk": { label: "Cần hỗ trợ", tone: "warning" },
-  inactive: { label: "Đã nghỉ", tone: "neutral" },
+  inactive: { label: "Tạm ngưng", tone: "neutral" },
+  left: { label: "Đã nghỉ học", tone: "neutral" },
   pending: { label: "Chờ duyệt", tone: "info" },
 };
 
@@ -191,7 +192,8 @@ export function SchoolStudentsStep() {
             <MenuItem value={ALL}>Tất cả trạng thái</MenuItem>
             <MenuItem value="studying">Đang học</MenuItem>
             <MenuItem value="withdrawal">Chờ duyệt nghỉ{waitingCount ? ` (${waitingCount})` : ""}</MenuItem>
-            <MenuItem value="inactive">Đã nghỉ</MenuItem>
+            <MenuItem value="inactive">Tạm ngưng</MenuItem>
+            <MenuItem value="left">Đã nghỉ học</MenuItem>
           </ErgTextField>
           {filtered ? <Button onClick={clearFilters} size="small" variant="text">Xóa lọc</Button> : null}
           <Typography color="text.secondary" sx={{ ml: { sm: "auto" } }} variant="body2">
@@ -225,7 +227,7 @@ export function SchoolStudentsStep() {
             </TableHead>
             <TableBody>
               {students.map((student, idx) => (
-                <TableRow hover key={student.id} sx={student.status === "inactive" ? { "& td:not(:last-child)": { opacity: 0.55 } } : undefined}>
+                <TableRow hover key={student.id} sx={isAway(student) ? { "& td:not(:last-child)": { opacity: 0.55 } } : undefined}>
                   <TableCell sx={{ color: "text.secondary" }}>{page * PAGE_SIZE + idx + 1}</TableCell>
                   <TableCell sx={{ fontFamily: t.font.mono, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }} title={student.code}>
                     {student.code || "—"}
@@ -248,7 +250,7 @@ export function SchoolStudentsStep() {
                       {canManageStudents ? (
                         <SchoolStudentRollActions classId={classIdOf(student)} onChanged={refetch} schoolId={selectedSchool.id} student={student} />
                       ) : null}
-                      {student.status === "inactive" ? null : (
+                      {isAway(student) ? null : (
                         <Button
                           disabled={!classIdOf(student)}
                           onClick={() => setResetTarget({ classId: classIdOf(student), studentId: student.id, studentName: student.fullName })}

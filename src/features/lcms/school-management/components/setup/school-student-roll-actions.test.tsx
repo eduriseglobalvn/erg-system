@@ -49,8 +49,14 @@ describe("SchoolStudentRollActions", () => {
     expect(api.setSchoolStudentOnRoll).not.toHaveBeenCalled();
   });
 
-  it("offers only «Cho học lại» for a student who left", async () => {
+  it("lets the office bring a suspended student back or confirm that they left", () => {
     show({ ...base, status: "inactive" });
+    expect(screen.getByRole("button", { name: "Cho học lại" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cho nghỉ học" })).toBeTruthy();
+  });
+
+  it("offers only «Cho học lại» for a student who left", async () => {
+    show({ ...base, status: "left" });
     expect(screen.queryByRole("button", { name: "Cho nghỉ học" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cho học lại" }));
     await waitFor(() => expect(api.setSchoolStudentOnRoll).toHaveBeenCalledWith("school-1", "s1", true));
