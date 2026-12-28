@@ -13,7 +13,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { ClassLogPeriod, ClassLogWeek } from "../api/class-log-api";
 import { absenteesText, classLogText, lagText } from "../domain/class-log-copy";
 import { buildTeacherRows, lessonsOf, reachedPeriod, splitLessons, type DayRow } from "../domain/class-log-model";
-import type { EntryPatch } from "../hooks/use-lesson-log-editor";
+import type { EntryPatch } from "../hooks/lesson-log-drafts";
 import { ActualPeriodSelect } from "./actual-period-select";
 import { bodyCellSx, ConfirmPill, headCellSx, LagNote } from "./class-log-ui";
 

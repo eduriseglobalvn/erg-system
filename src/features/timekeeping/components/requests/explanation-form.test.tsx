@@ -50,12 +50,22 @@ describe("ExplanationForm (G09)", () => {
     expect(h.api.createRequest).toHaveBeenCalledWith({ type: "EXPLANATION", workDate: "2026-10-14", explanationReason: "FORGOT", proposedOut: "11:30" });
   });
 
-  it("explains a missing IN before sending and links to the forms that fit that day", async () => {
+  it("asks for the IN time of a missing IN, and does not fill in the shift start", async () => {
     renderForm(CTX, { ...DAY, missing: "IN" });
-    expect(await screen.findByText(/thiếu giờ vào không giải trình được/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Gửi giải trình" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Đơn công tác" }));
-    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringContaining("?new=business&date=2026-10-14") }));
+    expect(await screen.findByLabelText("Giờ vào đề nghị")).toHaveValue("");
+    expect(screen.queryByLabelText("Giờ ra đề nghị")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
+    expect(await screen.findByText("Chọn giờ vào đề nghị")).toBeInTheDocument();
+    expect(h.api.createRequest).not.toHaveBeenCalled();
+  });
+
+  it("fills in the tap the phone recorded and sends it as the proposed IN", async () => {
+    renderForm({ ...CTX, attemptedIn: "07:24:00" }, { ...DAY, missing: "IN" });
+    h.api.createRequest.mockResolvedValue({ id: "r9", status: "DRAFT" });
+    h.api.submitRequest.mockResolvedValue({ id: "r9", status: "PENDING" });
+    await waitFor(() => expect(screen.getByLabelText("Giờ vào đề nghị")).toHaveValue("07:24"));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
+    await waitFor(() => expect(h.api.createRequest).toHaveBeenCalledWith({ type: "EXPLANATION", workDate: "2026-10-14", explanationReason: "FORGOT", proposedIn: "07:24" }));
   });
 
   it("leaves the refusal to the server when no explanation is left", async () => {

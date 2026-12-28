@@ -5,12 +5,9 @@ export type ExplanationReason = NonNullable<RequestCommand["explanationReason"]>
 export type LeaveKindValue = NonNullable<RequestCommand["leaveKind"]>;
 
 export type LeaveFormValues = { kind: LeaveKindValue; from: string; to: string; part: DayPart; reason: string };
-export type ExplanationFormValues = { date: string; reason: ExplanationReason; proposedOut: string; note: string };
+export type ExplanationFormValues = { date: string; reason: ExplanationReason; proposedIn: string; proposedOut: string; note: string };
 
 type Errors<T> = Partial<Record<keyof T, string>>;
-
-/** Explanations of these reasons need the OUT time the teacher proposes (the backend requires it too). */
-const NEEDS_OUT: readonly ExplanationReason[] = ["FORGOT", "DEVICE"];
 
 /** Checks the date range and reason; also used by the WFH and business-trip forms (only `from`, `to`, `part`, `reason` count). */
 export function validateLeave(v: Pick<LeaveFormValues, "from" | "to" | "part" | "reason">): Errors<LeaveFormValues> {
@@ -23,11 +20,12 @@ export function validateLeave(v: Pick<LeaveFormValues, "from" | "to" | "part" | 
   return errors;
 }
 
-/** The monthly limit and the day window are the admin's settings: only the server judges them. */
-export function validateExplanation(v: ExplanationFormValues): Errors<ExplanationFormValues> {
+/** The missing time is always needed: without it an approval would not give the day back. The monthly limit and the day window are the admin's settings: only the server judges them. */
+export function validateExplanation(v: ExplanationFormValues, missing: "IN" | "OUT" = "OUT"): Errors<ExplanationFormValues> {
   const errors: Errors<ExplanationFormValues> = {};
   if (!v.date) errors.date = "Chọn ngày giải trình";
-  if (NEEDS_OUT.includes(v.reason) && !v.proposedOut) errors.proposedOut = "Chọn giờ ra đề nghị";
+  if (missing === "IN" && !v.proposedIn) errors.proposedIn = "Chọn giờ vào đề nghị";
+  if (missing === "OUT" && !v.proposedOut) errors.proposedOut = "Chọn giờ ra đề nghị";
   return errors;
 }
 

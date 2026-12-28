@@ -339,6 +339,7 @@ export const API_ENDPOINTS = {
       clock: "/api/v1/timekeeping/me/clock" satisfies ContractPath,
       today: "/api/v1/timekeeping/me/today" satisfies ContractPath,
       punches: "/api/v1/timekeeping/me/punches" satisfies ContractPath,
+      punchAttempts: "/api/v1/timekeeping/me/punch-attempts" satisfies ContractPath,
       faceConsent: "/api/v1/timekeeping/me/face-consent" satisfies ContractPath,
       month: "/api/v1/timekeeping/me/month" satisfies ContractPath,
       day: (date: string) => `${timekeepingRoot}/me/days/${encodeApiPathSegment(date)}` as ContractPath,
@@ -351,6 +352,7 @@ export const API_ENDPOINTS = {
       adminPeriods: "/api/v1/timekeeping/admin/teaching/periods" satisfies ContractPath,
       adminMonth: (month: string) => `${timekeepingRoot}/admin/teaching/months/${encodeApiPathSegment(month)}` as ContractPath,
       adminMonthClose: (month: string) => `${timekeepingRoot}/admin/teaching/months/${encodeApiPathSegment(month)}/close` as ContractPath,
+      adminMonthReopen: (month: string) => `${timekeepingRoot}/admin/teaching/months/${encodeApiPathSegment(month)}/reopen` as ContractPath,
       adminExport: "/api/v1/timekeeping/admin/teaching/export" satisfies ContractPath,
     },
     requests: {
@@ -370,6 +372,7 @@ export const API_ENDPOINTS = {
       detail: (requestId: string) => `${timekeepingRoot}/approvals/${encodeApiPathSegment(requestId)}` as ContractPath,
       approve: (requestId: string) => `${timekeepingRoot}/approvals/${encodeApiPathSegment(requestId)}/approve` as ContractPath,
       reject: (requestId: string) => `${timekeepingRoot}/approvals/${encodeApiPathSegment(requestId)}/reject` as ContractPath,
+      revoke: (requestId: string) => `${timekeepingRoot}/approvals/${encodeApiPathSegment(requestId)}/revoke` as ContractPath,
       form: (requestId: string) => `${timekeepingRoot}/approvals/${encodeApiPathSegment(requestId)}/form` as ContractPath,
     },
     admin: {
@@ -377,6 +380,8 @@ export const API_ENDPOINTS = {
       timesheet: "/api/v1/timekeeping/admin/timesheet" satisfies ContractPath,
       timesheetAll: "/api/v1/timekeeping/admin/timesheet/all" satisfies ContractPath,
       remind: "/api/v1/timekeeping/admin/remind" satisfies ContractPath,
+      personDay: (userId: string, date: string) => `${timekeepingRoot}/admin/people/${encodeApiPathSegment(userId)}/days/${encodeApiPathSegment(date)}` as ContractPath,
+      personDayCorrect: (userId: string, date: string) => `${timekeepingRoot}/admin/people/${encodeApiPathSegment(userId)}/days/${encodeApiPathSegment(date)}/correct` as ContractPath,
       periodLock: (period: string) => `${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/lock` as ContractPath,
       periodReopen: (period: string) => `${timekeepingRoot}/admin/periods/${encodeApiPathSegment(period)}/reopen` as ContractPath,
       punchReview: (id: string) => `${timekeepingRoot}/admin/punches/${encodeApiPathSegment(id)}/review` as ContractPath,

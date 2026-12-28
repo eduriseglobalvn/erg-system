@@ -26,7 +26,7 @@ describe("TimesheetGrid", () => {
     const onOpenDay = vi.fn();
     render(<TimesheetGrid onOpenDay={onOpenDay} period="2026-10" rows={ROWS} />);
     fireEvent.click(within(screen.getAllByRole("row")[1]).getByRole("button", { name: /Ngày 7: Thiếu chấm/ }));
-    expect(onOpenDay).toHaveBeenCalledWith("2026-10-07");
+    expect(onOpenDay).toHaveBeenCalledWith(ROWS[0], "2026-10-07");
     expect(screen.getByRole("columnheader", { name: "Tiết dạy" })).toHaveAttribute("title", expect.stringContaining("cơ sở đang chọn"));
   });
 

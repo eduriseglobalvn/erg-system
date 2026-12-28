@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -39,8 +40,10 @@ export function ApprovalDetailBody({ detail }: { detail: ApprovalDetail }) {
   const periods = detail.affectedPeriods ?? [];
   const teammates = detail.teammatesOnLeave ?? [];
   const context = detail.context;
+  const worked = (detail.workedDates ?? []).map((date) => formatDateVi(date).slice(0, 5)).join(", ");
   return (
     <>
+      {worked ? <Alert severity="warning" sx={{ mb: 1.5 }}>{`Người này đã chấm công đi làm ngày ${worked}. ${request.status === "APPROVED" ? "Đơn đã duyệt nên các ngày này đang tính là nghỉ, không tính công." : "Duyệt đơn thì các ngày này tính là nghỉ, không tính công."}`}</Alert> : null}
       <Line label="Loại đơn" value={requestTitle(request)} />
       <Line label="Thời gian" value={requestTimeText(request)} />
       {request.type === "LEAVE" ? <Line label="Trừ phép" value={request.leaveKind === "ANNUAL" ? `${unitsVi(request.days)} ngày phép năm` : "Không trừ phép năm"} /> : null}
