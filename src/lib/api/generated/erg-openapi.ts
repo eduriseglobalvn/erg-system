@@ -4974,6 +4974,38 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/timekeeping/admin/people/{userId}/days/{date}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["dayRecord"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/people/{userId}/days/{date}/correct": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["correctDay"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/timekeeping/admin/periods/{period}/lock": {
         readonly parameters: {
             readonly query?: never;
@@ -5230,6 +5262,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/timekeeping/admin/teaching/months/{month}/reopen": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["reopenTeachingMonth"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/timekeeping/admin/teaching/periods": {
         readonly parameters: {
             readonly query?: never;
@@ -5374,6 +5422,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/timekeeping/approvals/{requestId}/revoke": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["revokeRequest"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/timekeeping/approvals/bulk-approve": {
         readonly parameters: {
             readonly query?: never;
@@ -5448,6 +5512,22 @@ export interface paths {
         readonly get: operations["month"];
         readonly put?: never;
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/me/punch-attempts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["punchAttempt"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -7212,6 +7292,17 @@ export interface components {
         };
         readonly ApiResponseDayDetailView: {
             readonly data?: components["schemas"]["DayDetailView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseDayRecord: {
+            readonly data?: components["schemas"]["DayRecord"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -9390,9 +9481,11 @@ export interface components {
             readonly actingOnBehalf?: boolean;
             readonly affectedPeriods?: readonly components["schemas"]["PeriodView"][];
             readonly canAct?: boolean;
+            readonly canRevoke?: boolean;
             readonly context?: components["schemas"]["MonthContext"];
             readonly item?: components["schemas"]["ApprovalItem"];
             readonly teammatesOnLeave?: readonly components["schemas"]["TeammateLeave"][];
+            readonly workedDates?: readonly string[];
         };
         readonly ApprovalItem: {
             readonly overdue?: boolean;
@@ -10458,6 +10551,9 @@ export interface components {
             /** Format: date-time */
             readonly serverTime?: string;
         };
+        readonly CloseTeachingMonthCommand: {
+            readonly force?: boolean;
+        };
         readonly CommandResult: {
             readonly id?: string;
             readonly status?: string;
@@ -11209,6 +11305,20 @@ export interface components {
             /** Format: int32 */
             readonly d?: number;
         };
+        readonly DayChange: {
+            readonly action?: string;
+            /** Format: date-time */
+            readonly at?: string;
+            readonly by?: string;
+            readonly detail?: {
+                readonly [key: string]: unknown;
+            };
+        };
+        readonly DayCorrectionCommand: {
+            readonly inTime?: string;
+            readonly outTime?: string;
+            readonly reason?: string;
+        };
         readonly DayDetailView: {
             /** Format: date */
             readonly date?: string;
@@ -11235,10 +11345,50 @@ export interface components {
             readonly suggestedOut?: string;
             readonly units?: number;
         };
+        readonly DayPunch: {
+            readonly by?: string;
+            /** @enum {string} */
+            readonly direction?: "IN" | "OUT";
+            readonly id?: string;
+            readonly method?: string;
+            readonly note?: string;
+            /** @enum {string} */
+            readonly status?: "VALID" | "FLAGGED" | "PENDING_REVIEW" | "REJECTED";
+            /** Format: date-time */
+            readonly time?: string;
+        };
         readonly DayPunchView: {
             readonly photoPurged?: boolean;
             readonly photoUrl?: string;
             readonly punch?: components["schemas"]["PunchView"];
+        };
+        readonly DayRecord: {
+            readonly attempts?: readonly components["schemas"]["PunchAttempt"][];
+            readonly blockCode?: string;
+            readonly changes?: readonly components["schemas"]["DayChange"][];
+            readonly code?: string;
+            /** Format: date */
+            readonly date?: string;
+            /** Format: int32 */
+            readonly earlyMinutes?: number;
+            /** Format: date-time */
+            readonly in?: string;
+            /** Format: int32 */
+            readonly lateMinutes?: number;
+            /** @enum {string} */
+            readonly missing?: "IN" | "OUT";
+            readonly name?: string;
+            /** Format: date-time */
+            readonly out?: string;
+            readonly punches?: readonly components["schemas"]["DayPunch"][];
+            readonly requests?: readonly components["schemas"]["RequestView"][];
+            readonly schoolId?: string;
+            readonly shiftEnd?: string;
+            readonly shiftStart?: string;
+            /** @enum {string} */
+            readonly status?: "FULL" | "LATE_EARLY" | "HALF" | "LEAVE" | "SICK" | "BUSINESS" | "MISSING_PUNCH" | "ABSENT_UNPAID" | "HOLIDAY" | "UNPAID_OFF" | "OFF";
+            readonly units?: number;
+            readonly userId?: string;
         };
         readonly DeadLetterReplayResponse: {
             /** Format: int32 */
@@ -11461,6 +11611,7 @@ export interface components {
             readonly ref?: string;
         };
         readonly ExplanationContext: {
+            readonly attemptedIn?: string;
             readonly evidence?: readonly components["schemas"]["EvidenceView"][];
             /** Format: int32 */
             readonly remaining?: number;
@@ -12441,6 +12592,7 @@ export interface components {
             readonly tenantId?: string;
         };
         readonly PeriodLockCommand: {
+            readonly force?: boolean;
             readonly reason?: string;
             readonly schoolId?: string;
         };
@@ -12764,6 +12916,22 @@ export interface components {
             /** Format: int32 */
             readonly versionNumber?: number;
         };
+        readonly PunchAttempt: {
+            /** @enum {string} */
+            readonly direction?: "IN" | "OUT";
+            readonly reason?: string;
+            /** Format: date-time */
+            readonly receivedAt?: string;
+            /** Format: date-time */
+            readonly tappedAt?: string;
+        };
+        readonly PunchAttemptCommand: {
+            /** @enum {string} */
+            readonly direction?: "IN" | "OUT";
+            readonly reason?: string;
+            /** Format: date-time */
+            readonly tappedAt?: string;
+        };
         readonly PunchResult: {
             readonly alreadyPunched?: boolean;
             readonly messageVi?: string;
@@ -13009,6 +13177,9 @@ export interface components {
             /** Format: int32 */
             readonly weekday?: number;
         };
+        readonly ReopenTeachingMonthCommand: {
+            readonly reason?: string;
+        };
         readonly ReorderGroup: {
             readonly groupId?: string;
             readonly slideIds?: readonly string[];
@@ -13074,6 +13245,7 @@ export interface components {
             readonly note?: string;
             /** @enum {string} */
             readonly part?: "FULL" | "AM" | "PM";
+            readonly proposedIn?: string;
             readonly proposedOut?: string;
             /** Format: date */
             readonly toDate?: string;
@@ -13130,6 +13302,7 @@ export interface components {
             readonly note?: string;
             /** @enum {string} */
             readonly part?: "FULL" | "AM" | "PM";
+            readonly proposedIn?: string;
             readonly proposedOut?: string;
             /** @enum {string} */
             readonly status?: "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -13178,6 +13351,9 @@ export interface components {
             /** Format: int64 */
             readonly expectedVersion: number;
             readonly reason: string;
+        };
+        readonly RevokeCommand: {
+            readonly reason?: string;
         };
         readonly RevokeEmployeeSessionRequest: {
             readonly sessionId: string;
@@ -23489,6 +23665,56 @@ export interface operations {
             };
         };
     };
+    readonly dayRecord: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly date: string;
+                readonly userId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseDayRecord"];
+                };
+            };
+        };
+    };
+    readonly correctDay: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly date: string;
+                readonly userId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DayCorrectionCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseDayRecord"];
+                };
+            };
+        };
+    };
     readonly lock: {
         readonly parameters: {
             readonly query?: never;
@@ -24021,7 +24247,37 @@ export interface operations {
             };
             readonly cookie?: never;
         };
-        readonly requestBody?: never;
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CloseTeachingMonthCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseTeachingMonthSheet"];
+                };
+            };
+        };
+    };
+    readonly reopenTeachingMonth: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly month: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReopenTeachingMonthCommand"];
+            };
+        };
         readonly responses: {
             /** @description OK */
             readonly 200: {
@@ -24261,6 +24517,32 @@ export interface operations {
             };
         };
     };
+    readonly revokeRequest: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly requestId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RevokeCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRequestView"];
+                };
+            };
+        };
+    };
     readonly bulkApprove: {
         readonly parameters: {
             readonly query?: never;
@@ -24365,6 +24647,32 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseMonthView"];
+                };
+            };
+        };
+    };
+    readonly punchAttempt: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header: {
+                readonly "Idempotency-Key": string;
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PunchAttemptCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };
@@ -24717,7 +25025,9 @@ export interface operations {
     };
     readonly submit: {
         readonly parameters: {
-            readonly query?: never;
+            readonly query?: {
+                readonly replaces?: string;
+            };
             readonly header?: never;
             readonly path: {
                 readonly id: string;
