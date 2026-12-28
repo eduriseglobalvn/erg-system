@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "File «Tải danh sách tài khoản» học sinh nay là file Excel, cột Lớp luôn là chữ: lớp 5/1, 5/2 không còn bị Excel đổi thành ngày tháng. Màn «Thiết lập trường» của admin gọn hơn: các phần nằm trên một thanh tab, lọc học sinh theo khối và lớp.",
+    },
+    {
       text: "PET cử động trở lại ở «PET của lớp», bộ sưu tập và chỗ chọn thú. PET trên màn hình học sinh chạy mượt hơn và không tự nhảy chỗ khi bấm vào.",
       note: "Nói với học sinh: «PET vẫn đứng yên thì tải lại trang một lần.»",
     },

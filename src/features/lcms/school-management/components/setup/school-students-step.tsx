@@ -1,11 +1,9 @@
 import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import InputAdornment from "@mui/material/InputAdornment";
-import Paper from "@mui/material/Paper";
+import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -13,10 +11,11 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -29,16 +28,27 @@ import {
 } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { StudentImportDialog } from "@/features/lcms/school-management/components/student-import-dialog";
 import { schoolTypeMeta, schoolTypeUsesGrades } from "@/features/lcms/school-management/types/school-type-config";
+import type { SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
 // Stable fallback so memo deps do not change every render.
 const NONE: never[] = [];
 const PAGE_SIZE = 50;
+const ALL = "all";
+const STATUS_CHIP: Record<SchoolStudent["status"], { label: string; tone: "success" | "warning" | "neutral" | "info" }> = {
+  studying: { label: "Đang học", tone: "success" },
+  "at-risk": { label: "Cần hỗ trợ", tone: "warning" },
+  inactive: { label: "Tạm ngưng", tone: "neutral" },
+  pending: { label: "Chờ duyệt", tone: "info" },
+};
 
 export function SchoolStudentsStep() {
   const { selectedSchool } = useSchoolManagementContext();
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts();
   const { downloadAccounts, exporting } = useStudentAccountsDownload(selectedSchool?.id);
   const [importOpen, setImportOpen] = useState(false);
-  const [selectedClass, setSelectedClass] = useState<string>("all");
+  const [selectedGrade, setSelectedGrade] = useState<string>(ALL);
+  const [selectedClass, setSelectedClass] = useState<string>(ALL);
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(0);
   const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
@@ -51,27 +61,36 @@ export function SchoolStudentsStep() {
     () => [...schoolClasses].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })),
     [schoolClasses],
   );
-  // Search and class filter run on the server, one page at a time, so a school of any size stays fast.
+  // Search, grade and class filters run on the server, one page at a time, so a school of any size stays fast.
   const studentPage = useSchoolStudents(selectedSchool?.id, {
     search: debouncedSearch,
-    className: selectedClass === "all" ? undefined : selectedClass,
+    grade: selectedGrade === ALL ? undefined : selectedGrade,
+    className: selectedClass === ALL ? undefined : selectedClass,
   }, page, PAGE_SIZE);
-  const filteredStudents = studentPage.data?.items ?? NONE;
-  const totalFiltered = studentPage.data?.totalItems ?? 0;
-
-  const selectedClassInfo = useMemo(() => {
-    if (selectedClass === "all") return null;
-    return schoolClasses.find((c) => c.name === selectedClass) ?? null;
-  }, [selectedClass, schoolClasses]);
+  const students = studentPage.data?.items ?? NONE;
+  const total = studentPage.data?.totalItems ?? 0;
 
   if (!selectedSchool) return null;
-  const atRiskCount = selectedSchool.studentStats?.atRisk ?? 0;
   const meta = schoolTypeMeta[selectedSchool.schoolType];
+  const learner = meta.learnerLabel.toLowerCase();
   const usesGrades = schoolTypeUsesGrades(selectedSchool.schoolType);
+  // Only grades that hold a class are worth filtering by.
+  const grades = selectedSchool.grades.filter((grade) => schoolClasses.some((classroom) => classroom.grade === grade));
+  const classOptions = selectedGrade === ALL ? sortedClasses : sortedClasses.filter((classroom) => classroom.grade === selectedGrade);
+  const classInfo = selectedClass === ALL ? null : schoolClasses.find((classroom) => classroom.name === selectedClass) ?? null;
+  const filtered = Boolean(debouncedSearch) || selectedGrade !== ALL || selectedClass !== ALL;
+  const columnCount = usesGrades ? 8 : 7;
 
   // The roster rows carry the class name only; the reset endpoint needs the class id.
   const classIdOf = (student: { academicClassId?: string | null; className: string }) =>
     student.academicClassId || selectedSchool!.classes.find((c) => c.name === student.className)?.id || "";
+
+  function clearFilters() {
+    setSearchQuery("");
+    setSelectedGrade(ALL);
+    setSelectedClass(ALL);
+    setPage(0);
+  }
 
   return (
     <>
@@ -94,199 +113,95 @@ export function SchoolStudentsStep() {
               startIcon={<FileUploadRoundedIcon />}
               variant="contained"
             >
-              Nhập {meta.learnerLabel.toLowerCase()}
+              Nhập {learner}
             </Button>
           </>
         }
-        eyebrow="Bước 4"
-        title={`Danh sách ${meta.learnerLabel.toLowerCase()}`}
+        description={`${selectedSchool.studentCount ?? 0} ${learner} trong ${selectedSchool.classes.length} ${meta.classLabel.toLowerCase()}`}
+        title={`Danh sách ${learner}`}
       >
         {!selectedSchool.classes.length ? (
-          <Paper sx={{ bgcolor: "warning.50", borderColor: "warning.200", mb: 2, p: 2 }} variant="outlined">
-            <Typography sx={{ fontWeight: 600 }}>Chưa thể nhập {meta.learnerLabel.toLowerCase()}</Typography>
-            <Typography color="text.secondary" variant="body2">
-              Hãy quay lại bước Cơ cấu đào tạo và tạo ít nhất một {meta.classLabel.toLowerCase()}.
-            </Typography>
-          </Paper>
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Chưa thể nhập {learner}: hãy mở tab {meta.classLabel} và tạo ít nhất một {meta.classLabel.toLowerCase()}.
+          </Alert>
         ) : null}
 
-        {/* Compact stats strip */}
-        <Paper
-          variant="outlined"
-          sx={{
-            alignItems: "center",
-            bgcolor: "background.default",
-            display: "flex",
-            flexWrap: "wrap",
-            gap: { xs: 1.5, sm: 3 },
-            mb: 2,
-            px: 2,
-            py: 1.25,
-          }}
-        >
-          <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-            <Typography color="text.secondary" sx={{ fontSize: 13 }}>
-              Tổng {meta.learnerLabel.toLowerCase()}:
-            </Typography>
-            <Typography sx={{ fontSize: 16, fontWeight: 600 }}>
-              {selectedSchool.studentCount ?? 0}
-            </Typography>
-          </Box>
-          <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-            <Typography color="text.secondary" sx={{ fontSize: 13 }}>
-              {meta.classLabel}:
-            </Typography>
-            <Typography sx={{ fontSize: 16, fontWeight: 600 }}>
-              {selectedSchool.classes.length}
-            </Typography>
-          </Box>
-          <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-            <Typography color="text.secondary" sx={{ fontSize: 13 }}>
-              Cần hỗ trợ:
-            </Typography>
-            <Typography
-              sx={{
-                color: atRiskCount ? "warning.main" : "text.secondary",
-                fontSize: 16,
-                fontWeight: 600,
-              }}
+        {/* One filter row: search, then grade and class pickers instead of a chip for every class. */}
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, mb: 1.5 }}>
+          <ErgSearchField
+            onChange={(event) => { setSearchQuery(event.target.value); setPage(0); }}
+            placeholder="Tìm theo tên hoặc mã"
+            slotProps={{ htmlInput: { "aria-label": `Tìm ${learner}` } }}
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 240px" }, maxWidth: { sm: 320 } }}
+            value={searchQuery}
+          />
+          {usesGrades ? (
+            <ErgTextField
+              compact
+              onChange={(event) => { setSelectedGrade(event.target.value); setSelectedClass(ALL); setPage(0); }}
+              select
+              slotProps={{ select: { SelectDisplayProps: { "aria-label": "Lọc theo khối" } } }}
+              sx={{ flex: { xs: "1 1 40%", sm: "0 0 150px" } }}
+              value={selectedGrade}
             >
-              {atRiskCount}
-            </Typography>
-          </Box>
-          {selectedClassInfo ? (
-            <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, ml: { sm: "auto" } }}>
-              <Typography color="text.secondary" sx={{ fontSize: 13 }}>
-                Đang xem:
-              </Typography>
-              <Chip
-                color="primary"
-                label={`Lớp ${selectedClassInfo.name} · Sĩ số ${selectedClassInfo.studentCount}`}
-                size="small"
-                sx={{ fontWeight: 600 }}
-              />
-              {selectedClassInfo.homeroomTeacher ? (
-                <Typography color="text.secondary" sx={{ fontSize: 12.5 }}>
-                  · GV: {selectedClassInfo.homeroomTeacher}
-                </Typography>
-              ) : null}
-            </Box>
+              <MenuItem value={ALL}>Tất cả khối</MenuItem>
+              {grades.map((grade) => <MenuItem key={grade} value={grade}>Khối {grade}</MenuItem>)}
+            </ErgTextField>
           ) : null}
-        </Paper>
-
-        {/* Class selector chips & search toolbar */}
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 1.5 }}>
-          <Box
-            sx={{
-              alignItems: { xs: "stretch", sm: "center" },
-              display: "flex",
-              flexDirection: { xs: "column", sm: "row" },
-              gap: 1.5,
-              justifyContent: "space-between",
-            }}
+          <ErgTextField
+            compact
+            onChange={(event) => { setSelectedClass(event.target.value); setPage(0); }}
+            select
+            slotProps={{ select: { SelectDisplayProps: { "aria-label": `Lọc theo ${meta.classLabel.toLowerCase()}` } } }}
+            sx={{ flex: { xs: "1 1 40%", sm: "0 0 180px" } }}
+            value={selectedClass}
           >
-            <Box
-              sx={{
-                alignItems: "center",
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 0.75,
-              }}
-            >
-              <Typography sx={{ color: "text.secondary", fontSize: 12, fontWeight: 600, mr: 0.5 }}>
-                Xem theo lớp:
-              </Typography>
-              <Chip
-                clickable
-                color={selectedClass === "all" ? "primary" : "default"}
-                label={`Tất cả (${selectedSchool.studentCount ?? 0})`}
-                onClick={() => { setSelectedClass("all"); setPage(0); }}
-                size="small"
-                sx={{ fontWeight: selectedClass === "all" ? 850 : 500 }}
-                variant={selectedClass === "all" ? "filled" : "outlined"}
-              />
-              {sortedClasses.map(({ name: cName, studentCount: count }) => {
-                const isSelected = selectedClass === cName;
-                return (
-                  <Chip
-                    clickable
-                    color={isSelected ? "primary" : "default"}
-                    key={cName}
-                    label={`${cName} (${count})`}
-                    onClick={() => { setSelectedClass(cName); setPage(0); }}
-                    size="small"
-                    sx={{ fontWeight: isSelected ? 850 : 500 }}
-                    variant={isSelected ? "filled" : "outlined"}
-                  />
-                );
-              })}
-            </Box>
-            <TextField
-              placeholder="Tìm theo tên hoặc mã..."
-              size="small"
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }}
-              sx={{ minWidth: { xs: "100%", sm: 240 } }}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchRoundedIcon fontSize="small" sx={{ color: "text.secondary" }} />
-                    </InputAdornment>
-                  ),
-                  sx: { height: 34, fontSize: 13 },
-                },
-              }}
-            />
-          </Box>
+            <MenuItem value={ALL}>Tất cả {meta.classLabel.toLowerCase()}</MenuItem>
+            {classOptions.map((classroom) => <MenuItem key={classroom.id} value={classroom.name}>{classroom.name} ({classroom.studentCount})</MenuItem>)}
+          </ErgTextField>
+          {filtered ? <Button onClick={clearFilters} size="small" variant="text">Xóa lọc</Button> : null}
+          <Typography color="text.secondary" sx={{ ml: { sm: "auto" } }} variant="body2">
+            {studentPage.data ? `${total} ${learner}` : "Đang tải…"}
+            {classInfo?.homeroomTeacher ? ` · GV: ${classInfo.homeroomTeacher}` : ""}
+          </Typography>
         </Box>
 
-        {/* Student table */}
         <TableContainer
           sx={{
             border: "1px solid",
             borderColor: "divider",
-            borderRadius: 2,
-            maxHeight: { xs: 420, md: "min(560px, calc(100vh - 330px))" },
+            borderRadius: `${t.radius.sm}px`,
+            maxHeight: { xs: 420, md: "calc(100vh - 360px)" },
+            minHeight: { md: 240 },
             overflow: "auto",
           }}
         >
-          <Table size="small" stickyHeader sx={{ minWidth: 760 }}>
+          <Table size="small" stickyHeader sx={{ minWidth: 720, "& td, & th": { whiteSpace: "nowrap" }, "& td": { py: 0.5 } }}>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ width: 60 }}>STT</TableCell>
+                <TableCell sx={{ width: 56 }}>STT</TableCell>
                 <TableCell>Mã</TableCell>
-                <TableCell>Họ và tên</TableCell>
+                <TableCell sx={{ width: "32%" }}>Họ và tên</TableCell>
                 {usesGrades ? <TableCell>Khối</TableCell> : null}
                 <TableCell>{meta.classLabel}</TableCell>
                 <TableCell>Liên hệ phụ huynh</TableCell>
                 <TableCell>Trạng thái</TableCell>
-                <TableCell>Thao tác</TableCell>
+                <TableCell align="right">Thao tác</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {filteredStudents.map((student, idx) => (
+              {students.map((student, idx) => (
                 <TableRow hover key={student.id}>
-                  <TableCell sx={{ color: "text.secondary", fontSize: 12 }}>{page * PAGE_SIZE + idx + 1}</TableCell>
-                  <TableCell sx={{ fontFamily: "var(--font-mono)", fontSize: 12, maxWidth: 160, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={student.code}>
+                  <TableCell sx={{ color: "text.secondary" }}>{page * PAGE_SIZE + idx + 1}</TableCell>
+                  <TableCell sx={{ fontFamily: t.font.mono, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }} title={student.code}>
                     {student.code || "—"}
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>{student.fullName}</TableCell>
+                  <TableCell sx={{ fontWeight: "fontWeightMedium", whiteSpace: "normal !important" }}>{student.fullName}</TableCell>
                   {usesGrades ? <TableCell>{student.grade || "Chưa gán"}</TableCell> : null}
-                  <TableCell>
-                    <Chip label={student.className || "Chưa gán"} size="small" variant="outlined" />
-                  </TableCell>
-                  <TableCell sx={{ color: "text.secondary", fontSize: 13 }}>
-                    {student.guardianPhone || "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      color={student.status === "at-risk" ? "warning" : "success"}
-                      label={student.status === "at-risk" ? "Cần hỗ trợ" : "Đang học"}
-                      size="small"
-                    />
-                  </TableCell>
-                  <TableCell>
+                  <TableCell>{student.className || "Chưa gán"}</TableCell>
+                  <TableCell sx={{ color: "text.secondary" }}>{student.guardianPhone || "—"}</TableCell>
+                  <TableCell><ErgStatusChip label={STATUS_CHIP[student.status].label} tone={STATUS_CHIP[student.status].tone} /></TableCell>
+                  <TableCell align="right">
                     <Button
                       disabled={!classIdOf(student)}
                       onClick={() => setResetTarget({ classId: classIdOf(student), studentId: student.id, studentName: student.fullName })}
@@ -298,17 +213,14 @@ export function SchoolStudentsStep() {
                   </TableCell>
                 </TableRow>
               ))}
-              {studentPage.data && !totalFiltered ? (
+              {studentPage.data && !total ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={usesGrades ? 8 : 7}
-                    sx={{ color: "text.secondary", py: 5, textAlign: "center" }}
-                  >
-                    {searchQuery
-                      ? "Không tìm thấy học sinh nào phù hợp với từ khóa."
-                      : selectedClass !== "all"
-                      ? `Lớp ${selectedClass} chưa có học sinh.`
-                      : "Chưa có dữ liệu học sinh."}
+                  <TableCell colSpan={columnCount} sx={{ color: "text.secondary", py: 5, textAlign: "center" }}>
+                    {debouncedSearch
+                      ? `Không tìm thấy ${learner} nào khớp với từ khóa.`
+                      : selectedClass !== ALL
+                      ? `Lớp ${selectedClass} chưa có ${learner}.`
+                      : `Chưa có dữ liệu ${learner}.`}
                   </TableCell>
                 </TableRow>
               ) : null}
@@ -316,10 +228,10 @@ export function SchoolStudentsStep() {
           </Table>
         </TableContainer>
 
-        {totalFiltered > 0 ? (
+        {total > PAGE_SIZE ? (
           <TablePagination
             component="div"
-            count={totalFiltered}
+            count={total}
             onPageChange={(_, value) => setPage(value)}
             page={page}
             rowsPerPage={PAGE_SIZE}
