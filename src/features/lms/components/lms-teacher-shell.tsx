@@ -12,6 +12,9 @@ import { headerClassPickerApplies, knownStudentCount } from "@/features/lms/comp
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import { useLmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 import { LmsMobileShell } from "@/features/lms/mobile";
+import { canNavigateToLmsPath } from "@/features/lms/navigation/lms-navigation";
+import { PunchReminderDialog } from "@/features/timekeeping/components/punch/punch-reminder-dialog";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 // Loaded on the first search.
 const AllFunctionsSheet = lazy(() => import("@/components/portal/all-functions-sheet").then((module) => ({ default: module.AllFunctionsSheet })));
@@ -22,6 +25,11 @@ export function LmsTeacherShell() {
   return (
     <LmsTeacherShellContext.Provider value={model}>
       <LmsTeacherShellFrame model={model} />
+      <PunchReminderDialog
+        enabled={canNavigateToLmsPath(teacherPath("/timekeeping"), model.grantedPermissions, model.deniedPermissions)}
+        pathname={model.pathname}
+        onOpen={() => void model.navigate({ href: teacherPath("/timekeeping") })}
+      />
     </LmsTeacherShellContext.Provider>
   );
 }

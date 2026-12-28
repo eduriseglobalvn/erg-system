@@ -11,7 +11,7 @@ import { useCompanySettings, useSaveCompanySettings } from "../../api/timekeepin
 import { timekeepingErrorCode, type CompanyPolicy, type CompanySettings } from "../../api/timekeeping-types";
 import { requestErrorText } from "../../components/requests/request-model";
 import { policySummaryLines } from "./policy-summary";
-import { formToCompanyCommand, OPENS_BEFORE, policyToForm, POLICY_NUMBERS, shiftTimes, validatePolicy, type PolicyForm } from "./policy-model";
+import { formToCompanyCommand, OPENS_BEFORE, policyToForm, POLICY_NUMBERS, REMINDERS, shiftTimes, validatePolicy, type PolicyForm } from "./policy-model";
 import { SaveBar, UnsavedGuard } from "./unsaved-changes";
 
 /** A wheel over a focused number input would change its value while the page is being scrolled. */
@@ -34,12 +34,13 @@ export function PolicyPanel({ settings }: { settings: CompanySettings }) {
   // Follow the server only while nothing is typed: a draft keeps the version it came from, so a 409 can catch a newer one.
   if (!dirty && server.updatedAt !== base.updatedAt) adopt(server);
 
-  const errors = validatePolicy(draft, shifts);
+  const savedForm = policyToForm(base);
+  const errors = validatePolicy(draft, shifts, savedForm);
   const invalid = Object.keys(errors).length > 0;
   const stale = timekeepingErrorCode(save.error) === "STALE_SETTINGS";
   const set = (patch: Partial<PolicyForm>) => setDraft((value) => ({ ...value, ...patch }));
   const submit = () =>
-    save.mutate(formToCompanyCommand(draft, base.updatedAt), {
+    save.mutate(formToCompanyCommand(draft, base.updatedAt, savedForm), {
       onSuccess: (saved) => { adopt(saved.policy ?? {}); toast.success("Đã lưu chính sách"); },
     });
   // A failed refetch still carries the old data: keep what was typed and the message.
@@ -81,6 +82,7 @@ export function PolicyPanel({ settings }: { settings: CompanySettings }) {
             placeholder="24:00"
             value={draft.outClosesAt}
           />
+          {numbers(REMINDERS)}
           <Heading>Đi muộn, giải trình, phép, chốt công</Heading>
           {numbers(POLICY_NUMBERS)}
         </Box>
@@ -93,6 +95,7 @@ export function PolicyPanel({ settings }: { settings: CompanySettings }) {
                 <Box key={shift.id} sx={{ mt: 1 }}>
                   <Typography variant="subtitle2">{shift.name}</Typography>
                   <Typography color="text.secondary" variant="body2">{`Mở chấm vào ${times.inOpens} · đóng chấm ra ${times.outCloses}`}</Typography>
+                  <Typography color="text.secondary" variant="body2">{`nhắc vào ${times.inRemind} · nhắc ra ${times.outRemind}`}</Typography>
                 </Box>
               );
             })}
