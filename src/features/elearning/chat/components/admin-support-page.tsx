@@ -17,6 +17,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
 import { AdminReportDetail } from "./admin-report-detail";
+import { reportPersonLine } from "./admin-report-person";
 import { AdminSupportDetail } from "./admin-support-detail";
 import { AdminSupportMembers } from "./admin-support-members";
 import { requester, requesterNote } from "./admin-support-requester";
@@ -125,6 +126,7 @@ function ReportsTab() {
       items={(reports.data ?? []).map((r) => ({
         id: r.id,
         title: r.reason,
+        meta: reportPersonLine(r.sender),
         text: r.message.body || "Đã gửi một ảnh",
         time: r.createdAt,
         open: () => setSelectedId(r.id),
