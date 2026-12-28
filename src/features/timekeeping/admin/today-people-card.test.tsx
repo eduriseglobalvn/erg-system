@@ -32,10 +32,21 @@ describe("TodayPeopleCard", () => {
     render(<TodayPeopleCard data={{ people, bySite: [{ schoolId: "s", name: "Cơ sở thật" }] }} schools={[{ id: "s", name: "Tên cũ" }]} />);
     expect(screen.getAllByText("Cơ sở thật")).toHaveLength(50);
     expect(screen.queryByText("Người 50")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Xem thêm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xem thêm 1 người" }));
     expect(screen.getByText("Người 50")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Tìm nhân sự"), { target: { value: " " } });
     expect(screen.queryByText("Người 50")).not.toBeInTheDocument();
+  });
+  it("shows five people on phones and adds twenty", () => {
+    mobile.value = true;
+    const people = Array.from({ length: 30 }, (_, i) => ({ userId: String(i), name: `Nhân sự ${i}`, status: "PRESENT" as const }));
+    render(<TodayPeopleCard data={{ people }} schools={[]} />);
+    expect(screen.getByText("Nhân sự 4")).toBeInTheDocument();
+    expect(screen.queryByText("Nhân sự 5")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem thêm 20 người" }));
+    expect(screen.getByText("Nhân sự 24")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xem thêm 5 người" })).toBeInTheDocument();
+    mobile.value = false;
   });
   it("hides without people and uses cards on phones", () => {
     const view = render(<TodayPeopleCard data={{}} schools={[]} />);

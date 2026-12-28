@@ -65,8 +65,10 @@ function PeopleTable({ people, place }: Rows) {
 export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schools: readonly SchoolOption[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
-  const [limit, setLimit] = useState(50);
+  const [extra, setExtra] = useState(0);
   const phone = useMediaQuery(useTheme().breakpoints.down("md"), { noSsr: true });
+  const limit = (phone ? 5 : 50) + extra;
+  const step = phone ? 20 : 50;
   if (!data.people) return null;
   const people = data.people;
   const visible = people.filter((p) => matches(p, filter) && foldSearchText(p.name ?? "").includes(foldSearchText(search)));
@@ -80,13 +82,13 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
     <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, p: 2, minWidth: 0 }}>
       <Tabs
         aria-label="Lọc danh sách chấm công"
-        onChange={(_, value: Filter) => { setFilter(value); setLimit(50); }}
+        onChange={(_, value: Filter) => { setFilter(value); setExtra(0); }}
         sx={{
           ...ergChipTabsSx,
           maxWidth: "100%",
           minWidth: 0,
           "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: 1, flexWrap: "wrap" },
-          "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44 },
+          "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44, px: { xs: 1, md: 1.75 }, flexBasis: { xs: "calc(50% - 4px)", md: "auto" } },
         }}
         value={filter}
       >
@@ -103,7 +105,7 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
         })}
       </Tabs>
       <ErgSearchField
-        onChange={(event) => { setSearch(event.target.value); setLimit(50); }}
+        onChange={(event) => { setSearch(event.target.value); setExtra(0); }}
         placeholder="Tìm nhân sự"
         slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }}
         sx={{ flexShrink: 0, ml: { md: "auto" }, width: { xs: "100%", md: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }}
@@ -115,7 +117,9 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
     {visible.length > 0 && phone && <PeopleCards people={visible.slice(0, limit)} place={place} />}
     {visible.length > 0 && !phone && <PeopleTable people={visible.slice(0, limit)} place={place} />}
     {visible.length > limit && (
-      <Button variant="text" onClick={() => setLimit(limit + 50)} sx={{ minHeight: 44, m: 2 }}>Xem thêm</Button>
+      <Button variant="text" onClick={() => setExtra(extra + step)} sx={{ minHeight: 44, m: 2 }}>
+        Xem thêm {Math.min(step, visible.length - limit)} người
+      </Button>
     )}
   </ErgDataTableShell>;
 }

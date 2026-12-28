@@ -52,7 +52,7 @@ const segmentedTabs = {
   minHeight: 0,
   p: "3px",
   "& .MuiTabs-indicator": { display: "none" },
-  "& .MuiTab-root": { borderRadius: `${radius.sm}px`, color: "text.secondary", minHeight: 36, minWidth: 0, px: 0.5, py: 0, typography: "subtitle2" },
+  "& .MuiTab-root": { borderRadius: `${radius.sm}px`, color: "text.secondary", minHeight: 44, minWidth: 0, px: 0.5, py: 0.5, typography: "caption", whiteSpace: "normal", lineHeight: 1.2 },
   "& .MuiTab-root.Mui-selected": { bgcolor: "background.paper", boxShadow: shadow.xs, color: "text.primary" },
 } as const;
 
@@ -108,11 +108,11 @@ export function AdminTimekeepingMobile() {
     );
   } else if (tab === "missing") {
     // Reminding only means something today.
-    body = !isToday ? <ErgEmptyState description="Chỉ nhắc được trong ngày hôm nay. Xem đủ ở bảng chấm công." title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
+    body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${data?.people ? "ở danh sách bên trên" : "ở bảng chấm công"}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
       <MissingCard busy={busy} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)} onRemind={() => remindUser(item)} />
     ));
   } else {
-    body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt ngoài vùng" /> : outside.map((item) => (
+    body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
       <OutOfZoneCard
         busy={busy}
         item={item}
@@ -155,17 +155,17 @@ export function AdminTimekeepingMobile() {
             <Count label="Chưa chấm" tone="error" value={data.notPunched} />
             <Count label="Nghỉ" value={data.leave} />
           </PunchCard>
-          <Punches key={`${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
+          <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
           <Tabs aria-label="Việc cần xử lý" onChange={(_, next: Tab) => setTab(next)} sx={segmentedTabs} value={tab} variant="fullWidth">
-            <Tab label={`Chờ duyệt (${data.pendingRequests ?? 0})`} value="pending" />
-            <Tab label={`Chưa chấm (${data.notPunched ?? 0})`} value="missing" />
-            <Tab label={`Ngoài vùng (${outside.length})`} value="outside" />
+            <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" />
+            <Tab label={`Cần nhắc (${isToday ? missing.length : 0})`} value="missing" />
+            <Tab label={`Lượt cần duyệt (${outside.length})`} value="outside" />
           </Tabs>
           <Box sx={{ display: "grid", gap: 1.5 }}>{body}</Box>
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện những người sắp vào tiết ({missing.length}/{data.notPunched}). {data.people ? "Xem đủ ở danh sách bên dưới." : "Xem đủ ở bảng chấm công."}</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {data.people ? "ở danh sách bên trên." : "ở bảng chấm công."}</Typography>
           ) : null}
-          <TodayPeopleCard data={data} schools={schools.data ?? []} />
+          <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
         </>
       )}
       {rejecting ? <RejectReasonDialog onClose={() => setRejecting(null)} onSubmit={reject} pending={decision.isPending || punchReview.isPending} title={rejecting.title} /> : null}
