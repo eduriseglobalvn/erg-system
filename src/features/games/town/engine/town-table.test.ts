@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CARDS, HAND_CARDS, TILES, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
-import { buildCost, leastBid, readTable, rentAt, roundEvents, saleOf, tableClock } from "@/features/games/town/engine/town-table";
+import { buildCost, leastBid, meetingOf, readTable, rentAt, roundEvents, saleOf, tableClock } from "@/features/games/town/engine/town-table";
 import { groupsWon } from "@/features/games/town/student/town-trade";
 import { payment, stageView } from "@/features/games/town/student/use-town-stage";
 import { askCopy, describeEvent, HAND, tellEvent } from "@/features/games/town/ui/town-copy";
@@ -35,6 +35,14 @@ describe("readTable", () => {
     expect(table.events).toHaveLength(4);
     expect(readTable({ seats: [] })).toBeNull();
     expect(readTable("town")).toBeNull();
+  });
+
+  it("tells who meets on one square, the own meeting first", () => {
+    const at = (id: string, pos: number, more = {}) => ({ ...table.seats[0], id, pos, ...more });
+    const seats = [at("an", 7), at("binh", 7), at("chi", 3), at("me", 3)];
+    expect(meetingOf({ seats, plots: table.plots }, "me")).toEqual({ tile: 3, ids: ["me", "chi"], race: false });
+    expect(meetingOf({ seats, plots: {} }, "?")).toEqual({ tile: 7, ids: ["an", "binh"], race: true });
+    expect(meetingOf({ seats: [at("an", 10), at("binh", 10, { detained: true }), at("chi", 20, { flying: true }), at("me", 20)], plots: {} }, "me")).toBeNull();
   });
 
   it("stops the clock while the room stands still", () => {

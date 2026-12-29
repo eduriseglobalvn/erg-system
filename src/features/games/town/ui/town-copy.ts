@@ -108,6 +108,9 @@ export const TOWN_MODES = {
   TEAM: { name: "Chơi theo bàn", hint: "Máy xếp ngẫu nhiên mỗi bàn 3-4 bạn chung một bàn cờ, cả bàn cùng đổ xúc xắc mỗi vòng. Xếp hạng cả lớp theo tài sản." },
 } as const;
 
+/** Two or more on one square: what they are about to play for. */
+export const meetingCopy = (names: string[], tile: number, race: boolean) => `${names.slice(0, -1).join(", ")} và ${names.at(-1)} cùng đáp ${tileName(tile)}: ${race ? "tranh mua!" : "đấu tay đôi 100 xu!"}`;
+
 /** Title and hint of a player's question: what it is worth here, and against whom. `others` are the names on the same square. */
 export function askCopy(ask: Pick<Ask, "purpose" | "tile">, others: string, freeStreak: number): RoundCopy<Purpose> {
   const { title, hint } = ASK_COPY[ask.purpose];
