@@ -28,7 +28,7 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** The name stops at 300px and the buttons keep one size from 900px up, so they stay beside it on any screen; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
+/** From 900px the buttons keep one size and spare width goes to the name (up to 440px) and the gaps between buttons; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
 export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
@@ -53,13 +53,13 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
               "@media (hover: hover)": { "&:hover": { bgcolor: color.primarySofter } },
             }}
           >
-            <Box sx={{ alignItems: "baseline", display: "flex", flex: "999 1 190px", gap: 1, maxWidth: { md: 300 }, minWidth: 0 }}>
+            <Box sx={{ alignItems: "baseline", display: "flex", flex: { md: "7 1 190px", xs: "999 1 190px" }, gap: 1, maxWidth: { md: 440 }, minWidth: 0 }}>
               <Typography color="text.secondary" component="span" sx={{ flex: "none", lineHeight: "inherit", textAlign: "right", width: 20 }} variant="caption">{roster.indexOf(student) + 1}</Typography>
               <Typography component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
                 {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
               </Typography>
             </Box>
-            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", flex: { md: "0 0 352px", xs: "1 1 300px" } }}>
+            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: { xs: color.surfaceMuted, md: "transparent" }, borderRadius: `${radius.control}px`, display: "flex", flex: { md: "3 1 352px", xs: "1 1 300px" }, justifyContent: "space-between" }}>
               {ATTENDANCE_MARKS.map((mark) => {
                 const on = current === mark;
                 const tint = MARK_TINT[mark];
@@ -75,7 +75,7 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
                       border: `1px solid ${on ? tint.edge : "transparent"}`,
                       borderRadius: `${radius.control}px`,
                       color: on ? tint.color : color.textMuted,
-                      flex: "1 1 0",
+                      flex: { md: "0 0 88px", xs: "1 1 0" },
                       height: { md: 34, xs: 44 },
                       minWidth: 0,
                     }}

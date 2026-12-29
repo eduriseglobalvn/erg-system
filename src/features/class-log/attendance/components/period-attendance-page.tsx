@@ -59,8 +59,8 @@ function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: 
   if (m.rosterQuery.isError) roster = <LoadError onRetry={() => void m.rosterQuery.refetch()} />;
   else if (m.rosterQuery.isPending) roster = <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box>;
   return (
-    // The log is a narrow column and the list takes the rest, so no width is left empty.
-    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { md: "minmax(0, 1fr) clamp(300px, 22%, 420px)", xs: "minmax(0, 1fr)" } }}>
+    // The log stays narrow and the list takes the rest; its rows spread the spare width between the buttons.
+    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { md: "minmax(0, 1fr) 300px", xs: "minmax(0, 1fr)" } }}>
       <Box sx={{ ...cardSx, minWidth: 0, overflow: "hidden" }}>
         <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
           <Typography color="text.secondary" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>

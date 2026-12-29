@@ -28,7 +28,7 @@ const LessonInfo = () => (
   </ErgIconButton>
 );
 
-/** `column`: in the narrow panel, whose title already carries the lesson hint. */
+/** `column`: stacked in the side panel, whose title already carries the lesson hint. */
 function LogFields({ column = false, m, period }: Props & { column?: boolean }) {
   const away = (["absentUnexcused", "absentExcused", "late"] as const)
     .map((mark) => ({ mark, names: m.students.filter((student) => m.marks[student.id] === mark).map((student) => student.name) }))
@@ -57,7 +57,7 @@ function LogFields({ column = false, m, period }: Props & { column?: boolean }) 
       />
     );
   return (
-    <Box sx={{ alignItems: "start", columnGap: 4, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", rowGap: 1.5 }}>
+    <Box sx={{ alignItems: "start", columnGap: 4, display: "grid", gridTemplateColumns: column ? "minmax(0, 1fr)" : "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", rowGap: 1.5 }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
         {column ? picker : (
           <Box sx={{ alignItems: "center", display: "flex" }}>
