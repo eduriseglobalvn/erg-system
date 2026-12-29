@@ -79,7 +79,7 @@ function LogFields({ m, period }: Props) {
 }
 
 function SaveButton({ m }: Pick<Props, "m">) {
-  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ flex: "none", minHeight: 44, minWidth: { md: 220 } }} variant="contained">{attendanceCopy.save}</ErgButton>;
+  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ flex: { md: "1 1 232px", xs: "none" }, minHeight: 44 }} variant="contained">{attendanceCopy.save}</ErgButton>;
 }
 const draftNote = (m: PeriodAttendanceController) => (m.draftAt ? `Nháp ${formatTimeVi(m.draftAt)}, chưa lưu` : "");
 
@@ -93,9 +93,9 @@ export function LogSidePanel({ m, period }: Props) {
       <Typography component="h2" variant="subtitle1">Sổ đầu bài</Typography>
       <LogFields m={m} period={period} />
       {period.locked ? <Locked /> : null}
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, maxWidth: 560 }}>
         {period.locked ? null : <SaveButton m={m} />}
-        <ErgButton onClick={() => void navigate({ href: teacherPath("/class-log") })} sx={{ minHeight: 44 }} variant="text">Mở sổ đầu bài tuần này ›</ErgButton>
+        <ErgButton onClick={() => void navigate({ href: teacherPath("/class-log") })} sx={{ flex: "1 1 232px", minHeight: 44 }} variant="outlined">Mở sổ đầu bài tuần này ›</ErgButton>
       </Box>
       {m.draftAt ? <Typography color="text.secondary" variant="caption">{draftNote(m)}</Typography> : null}
     </Box>
