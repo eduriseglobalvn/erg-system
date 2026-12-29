@@ -8,7 +8,7 @@ import { timekeepingAdminApi, type AdminTimesheetAllParams, type AdminTimesheetP
 import { timekeepingKeys } from "./timekeeping-query";
 import type { DayCorrectionCommand, PunchReviewCommand } from "./timekeeping-types";
 
-const adminKeys = {
+export const adminKeys = {
   today: (schoolId: string, date: string) => [...timekeepingKeys.root, "admin", "today", schoolId, date] as const,
   timesheet: (params: AdminTimesheetParams) => [...timekeepingKeys.root, "admin", "timesheet", params] as const,
   timesheetAll: (params: AdminTimesheetAllParams) => [...timekeepingKeys.root, "admin", "timesheet", "all", params] as const,
@@ -59,10 +59,6 @@ export function useAdminTimesheetAll(params: AdminTimesheetAllParams, enabled = 
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.sensitive.gcTime,
   });
-}
-
-export function useRemind() {
-  return useMutation({ mutationFn: (userIds: string[]) => timekeepingAdminApi.remind(userIds) });
 }
 
 /** Reviewing a FLAGGED / PENDING_REVIEW punch; the error shows in the dialog. */

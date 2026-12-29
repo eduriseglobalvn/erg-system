@@ -25,12 +25,12 @@ function renderCard() {
 afterEach(() => vi.clearAllMocks());
 
 describe("ActionItemsCard", () => {
-  it("reminds the item's user and toasts sent / skipped", async () => {
+  it("reminds the item's user and says so", async () => {
     h.api.remind.mockResolvedValue({ sent: 1, skipped: 0 });
     renderCard();
     fireEvent.click(screen.getByRole("button", { name: "Nhắc Lê Thị B" }));
-    await waitFor(() => expect(h.api.remind).toHaveBeenCalledWith(["u1"]));
-    await waitFor(() => expect(h.toast).toHaveBeenCalledWith("Đã nhắc 1 người"));
+    await waitFor(() => expect(h.api.remind).toHaveBeenCalledWith(["u1"], expect.any(String)));
+    await waitFor(() => expect(h.toast).toHaveBeenCalledWith("Đã nhắc Lê Thị B"));
   });
 
   it("names the person of each item, since the label does not", () => {

@@ -12932,6 +12932,15 @@ export interface components {
             /** Format: date-time */
             readonly tappedAt?: string;
         };
+        readonly PunchReminder: {
+            /** Format: date-time */
+            readonly at?: string;
+            readonly name?: string;
+            /** Format: date-time */
+            readonly punchedInAt?: string;
+            readonly remindedBy?: string;
+            readonly userId?: string;
+        };
         readonly PunchResult: {
             readonly alreadyPunched?: boolean;
             readonly messageVi?: string;
@@ -14401,10 +14410,12 @@ export interface components {
             /** Format: int32 */
             readonly present?: number;
             readonly recentPunches?: readonly components["schemas"]["RecentPunch"][];
+            readonly reminders?: readonly components["schemas"]["PunchReminder"][];
             /** Format: int32 */
             readonly total?: number;
         };
         readonly TodayPerson: {
+            readonly canRemind?: boolean;
             /** Format: date-time */
             readonly firstIn?: string;
             /** Format: date-time */
@@ -14412,6 +14423,8 @@ export interface components {
             /** Format: int32 */
             readonly lateMinutes?: number;
             readonly name?: string;
+            /** @enum {string} */
+            readonly periodNote?: "SOON" | "TODAY" | "NONE";
             readonly schoolId?: string;
             /** @enum {string} */
             readonly status?: "NOT_PUNCHED" | "PRESENT" | "BUSINESS" | "LEAVE" | "OFF";
@@ -23858,7 +23871,9 @@ export interface operations {
     readonly remind_1: {
         readonly parameters: {
             readonly query?: never;
-            readonly header?: never;
+            readonly header?: {
+                readonly "Idempotency-Key"?: string;
+            };
             readonly path?: never;
             readonly cookie?: never;
         };

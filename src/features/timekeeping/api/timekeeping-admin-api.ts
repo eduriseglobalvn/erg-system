@@ -47,8 +47,9 @@ export const timekeepingAdminApi = {
   /** Read-only merge of every school the caller may read. */
   timesheetAll: (params: AdminTimesheetAllParams, signal?: AbortSignal) =>
     client().request<TimesheetAll>(withQuery(endpoints.timesheetAll, params), { signal, cache: "no-store" }),
-  remind: (userIds: string[]) =>
-    client().request<RemindResult>(endpoints.remind, { method: "POST", body: JSON.stringify({ userIds }) }),
+  /** One key per press: a resent request is not a second reminder. */
+  remind: (userIds: string[], idempotencyKey: string) =>
+    client().request<RemindResult>(endpoints.remind, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ userIds }) }),
   /** `force` locks while teachers may still send explanations; without it the server answers 409 EXPLANATION_WINDOW_OPEN. */
   lockPeriod: (period: string, schoolId: string, force: boolean) =>
     client().request<PeriodLockView>(endpoints.periodLock(period), { method: "POST", body: JSON.stringify({ schoolId, force }) }),

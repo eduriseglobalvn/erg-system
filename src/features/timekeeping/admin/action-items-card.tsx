@@ -1,11 +1,10 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { toast } from "sonner";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { useRemind } from "../api/timekeeping-admin-query";
 import type { ActionItem } from "../api/timekeeping-types";
 import { PunchCard } from "../components/punch/punch-card";
+import { usePunchRemind } from "./use-punch-remind";
 
 /** Kinds the backend sends today. Anything else (e.g. uncovered periods, D15) is not shown. */
 const KNOWN_KINDS = ["NOT_PUNCHED_PERIOD_SOON", "PUNCH_REVIEW", "REQUEST_OVERDUE"];
@@ -22,12 +21,8 @@ type ActionItemsCardProps = {
 
 /** "Cần xử lý ngay": Nhắc sends a punch reminder to the item's user; Xem / Mở navigate. */
 export function ActionItemsCard({ items, onOpen, onReview, onView }: ActionItemsCardProps) {
-  const remind = useRemind();
+  const { remind, isPending } = usePunchRemind();
   const shown = items.filter((item) => KNOWN_KINDS.includes(item.kind ?? ""));
-  const sendReminder = (item: ActionItem) =>
-    remind.mutate([item.userId as string], {
-      onSuccess: (result) => toast.success(`Đã nhắc ${result.sent ?? 0} người${result.skipped ? `, bỏ qua ${result.skipped}` : ""}`),
-    });
   return (
     <PunchCard sx={{ p: 3 }}>
       <Typography component="h2" variant="subtitle1">Cần xử lý ngay</Typography>
@@ -44,7 +39,7 @@ export function ActionItemsCard({ items, onOpen, onReview, onView }: ActionItems
               </Typography>
               <Box sx={{ display: "flex", gap: 0.5 }}>
                 {item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId ? (
-                  <ErgButton aria-label={`Nhắc ${item.userName ?? ""}`.trim()} disabled={remind.isPending} onClick={() => sendReminder(item)} size="small" variant="text">Nhắc</ErgButton>
+                  <ErgButton aria-label={`Nhắc ${item.userName ?? ""}`.trim()} disabled={isPending(item.userId)} onClick={() => remind(item.userId as string, item.userName)} size="small" variant="text">Nhắc</ErgButton>
                 ) : null}
                 <ErgButton aria-label={`Xem ${item.userName ?? ""}`.trim()} onClick={() => (item.kind === "PUNCH_REVIEW" && onReview ? onReview(item) : onView(item))} size="small" variant="text">Xem</ErgButton>
                 {item.kind === "REQUEST_OVERDUE" ? (
