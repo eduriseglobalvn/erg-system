@@ -16,6 +16,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { type ReactNode, useMemo, useState } from "react";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { ClassImportDialog } from "@/features/lcms/school-management/components/class-import-dialog";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
@@ -33,7 +34,7 @@ export default function SchoolClassesScreen() {
   const classes = useMemo(() => {
     if (!selectedSchool) return [];
     return selectedSchool.classes.filter((item) =>
-      `${item.name} ${item.homeroomTeacher || ""}`.toLowerCase().includes(search.toLowerCase())
+      foldSearchText(`${item.name} ${item.homeroomTeacher || ""}`).includes(foldSearchText(search))
     );
   }, [selectedSchool, search]);
 

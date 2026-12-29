@@ -27,6 +27,7 @@ import { buildPunchChecks, isOutsideZone } from "./punch-checks";
 import { PunchChecksList } from "./punch-checks-list";
 import { hms } from "./punch-format";
 import { PunchSuccessView } from "./punch-success-view";
+import { PunchTimingDialog } from "./punch-timing-dialog";
 import { useLostPunch, usePunchAttempt } from "./use-punch-attempt";
 import { usePunchEvidence } from "./use-punch-evidence";
 import { useSingleFlight } from "./use-single-flight";
@@ -69,7 +70,12 @@ export function PunchVerifyPage() {
   }, []);
 
   if (done) {
-    return <PunchSuccessView onDone={() => { lost.clear(); goHome(); }} onNavigate={go} result={done} shiftName={today?.shift?.name} />;
+    return (
+      <>
+        <PunchSuccessView onDone={() => { lost.clear(); goHome(); }} onNavigate={go} result={done} shiftName={today?.shift?.name} />
+        <PunchTimingDialog onExplain={(date) => { lost.clear(); requests.toForm("explanation", date); }} result={done} />
+      </>
+    );
   }
 
   const direction = today?.nextDirection ?? "IN";

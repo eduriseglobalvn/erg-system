@@ -11,6 +11,7 @@ import LinkIcon from "@mui/icons-material/Link";
 import Presentation from "@mui/icons-material/Slideshow";
 import Video from "@mui/icons-material/Videocam";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { LearningResourceExplorerTreeRow, WindowsFolderIcon } from "@/components/learning-resources/explorer-ui";
 import { TaxonomyIcon, type TaxonomyRole } from "@/features/lcms/admin-operations/components/learning-resource-authoring-icons";
 import type { StudioNode, StudioNodeKind } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
@@ -157,7 +158,7 @@ export function flattenVisibleNodes(nodes: StudioNode[], expandedNodeIds: Set<st
 }
 
 export function filterTree(nodes: StudioNode[], query: string): StudioNode[] {
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = foldSearchText(query);
   if (!normalizedQuery) {
     return nodes;
   }
@@ -165,7 +166,7 @@ export function filterTree(nodes: StudioNode[], query: string): StudioNode[] {
   return nodes
     .map((node) => {
       const children = filterTree(node.children, normalizedQuery);
-      const matched = node.label.toLowerCase().includes(normalizedQuery) || node.kind.toLowerCase().includes(normalizedQuery);
+      const matched = foldSearchText(node.label).includes(normalizedQuery) || node.kind.toLowerCase().includes(normalizedQuery);
       return matched || children.length ? { ...node, children } : null;
     })
     .filter(Boolean) as StudioNode[];

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { todayInput } from "@/domain/formatters/format-date";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 
@@ -95,8 +96,8 @@ export function usePeriodAttendance() {
   const dirty = key in savedAt || (stored !== null && !(key in edits));
 
   const visibleStudents = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("vi");
-    return query ? students.filter((student) => student.name.toLocaleLowerCase("vi").includes(query)) : students;
+    const query = foldSearchText(search);
+    return query ? students.filter((student) => foldSearchText(student.name).includes(query)) : students;
   }, [search, students]);
   const counts = useMemo(() => countMarks(students, marks), [marks, students]);
 

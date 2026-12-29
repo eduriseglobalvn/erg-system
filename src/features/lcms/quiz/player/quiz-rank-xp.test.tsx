@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { QuizRankResult } from "./quiz-rank-xp";
+import { QuizRankResult, isSelfPracticeRun, quizRankTarget } from "./quiz-rank-xp";
 
 const api = vi.hoisted(() => ({ changes: vi.fn(), rank: vi.fn() }));
 vi.mock("@/features/elearning/student-tier/api/student-tier-api", async (importOriginal) => ({
@@ -21,6 +21,23 @@ function show() {
     </QueryClientProvider>,
   );
 }
+
+describe("who sees rank XP in the player (#538)", () => {
+  const run = (assignmentId: string, scope: object) =>
+    ({ activeSession: { assignmentId, quizId: "q1" }, attemptScope: { accountId: "u1", tenantId: "t", ...scope } }) as unknown as Parameters<typeof quizRankTarget>[0];
+
+  it("shows it to a student signed in on either login page", () => {
+    expect(quizRankTarget(run("a1", { portal: "elearning" }), false)).toEqual({ accountId: "u1", assignmentId: "a1" });
+    expect(quizRankTarget(run("a1", { learner: true, portal: "lms" }), false)).toEqual({ accountId: "u1", assignmentId: "a1" });
+    expect(isSelfPracticeRun(run("q1", { learner: true, portal: "lms" }), false)).toBe(true);
+  });
+
+  it("hides it from a teacher trying the quiz and from an offline package", () => {
+    expect(quizRankTarget(run("a1", { learner: false, portal: "lms" }), false)).toBeNull();
+    expect(isSelfPracticeRun(run("q1", { learner: false, portal: "lms" }), false)).toBe(false);
+    expect(quizRankTarget(run("a1", { learner: true, portal: "lms" }), true)).toBeNull();
+  });
+});
 
 describe("QuizRankResult", () => {
   beforeEach(() => {

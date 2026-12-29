@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { AppTile, ExamPage, StateChip } from "./exam-parts";
 import { ExamInfoDialog } from "./exam-info-dialog";
 import { GiveExamDialog, type LmsClassOption } from "./give-exam-dialog";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
@@ -46,8 +47,8 @@ export function ExamList({ classes, onOpen, selectedClassId }: { classes: LmsCla
     },
   });
   const exams = query.data ?? [];
-  const needle = search.trim().toLocaleLowerCase("vi");
-  const shown = exams.filter((exam) => (app === "all" || exam.app === app) && exam.title.toLocaleLowerCase("vi").includes(needle));
+  const needle = foldSearchText(search);
+  const shown = exams.filter((exam) => (app === "all" || exam.app === app) && foldSearchText(exam.title).includes(needle));
 
   let body;
   if (query.isPending) body = <Stack spacing={1}>{[0, 1, 2, 3].map((row) => <ErgSkeleton height={56} key={row} variant="rounded" />)}</Stack>;

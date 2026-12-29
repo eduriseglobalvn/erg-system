@@ -2,9 +2,12 @@ import {
   type AnimationAction,
   AnimationMixer,
   Box3,
+  Color,
+  Float32BufferAttribute,
   Group,
   type Material,
   type Mesh,
+  type MeshStandardMaterial,
   type Object3D,
   OrthographicCamera,
   PerspectiveCamera,
@@ -157,6 +160,47 @@ function getShared(): Shared | null {
 
 const materialName = (object: Object3D) => ((object as Mesh).material as Material | undefined)?.name ?? "";
 
+function meshNamed(root: Object3D, material: string): Mesh | null {
+  let found: Mesh | null = null;
+  root.traverse((object) => {
+    if (!found && (object as Mesh).isMesh && materialName(object) === material) found = object as Mesh;
+  });
+  return found;
+}
+
+/** The cape as drawn, in parts of the body's height: half the hem's width and how far above the feet it ends; `hem`: the part of its length that is gold. */
+const CAPE = { half: 0.42, above: 0.1, hem: 0.14, red: "#E11D2E", blue: "#1D4ED8", gold: "#FFC22E" };
+/** On a red PET a red cape cannot be told from the body. */
+const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo"]);
+
+/** The file's cape hangs hidden behind the body: spread it to the sides and down to the legs, with a gold hem. The neck stays where it is. */
+export function spreadCape(mesh: Mesh, body: Box3, species: string) {
+  const material = mesh.material as MeshStandardMaterial;
+  if (!material.name.startsWith("wear_cape_red")) return;
+  const from = mesh.geometry.getAttribute("position");
+  const box = new Box3().setFromBufferAttribute(from as Float32BufferAttribute);
+  const middle = (box.min.x + box.max.x) / 2;
+  const length = box.max.y - box.min.y;
+  const tall = body.max.y - body.min.y;
+  const flare = Math.max(0, (CAPE.half * tall) / ((box.max.x - box.min.x) / 2) - 1);
+  const longer = Math.max(0, box.min.y - body.min.y - CAPE.above * tall);
+  const cloth = new Color(RED_SPECIES.has(species) ? CAPE.blue : CAPE.red);
+  const gold = new Color(CAPE.gold);
+  const position: number[] = [];
+  const color: number[] = [];
+  for (let i = 0; i < from.count; i++) {
+    const down = (box.max.y - from.getY(i)) / length;
+    position.push(middle + (from.getX(i) - middle) * (1 + flare * down), from.getY(i) - longer * down * down, from.getZ(i));
+    (down > 1 - CAPE.hem ? gold : cloth).toArray(color, i * 3);
+  }
+  mesh.geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
+  mesh.geometry.setAttribute("color", new Float32BufferAttribute(color, 3));
+  mesh.geometry.computeBoundingBox();
+  mesh.geometry.computeBoundingSphere();
+  material.color.set("#FFFFFF");
+  material.vertexColors = true;
+}
+
 function loadModel(species: string): Promise<Model> {
   let model = models.get(species);
   if (!model) {
@@ -172,6 +216,13 @@ function loadModel(species: string): Promise<Model> {
       gltf.scene.traverse((object) => {
         if (materialName(object) === "pet") box.expandByObject(object);
       });
+      const body = meshNamed(gltf.scene, "pet");
+      if (body) {
+        const shape = new Box3().setFromBufferAttribute(body.geometry.getAttribute("position") as Float32BufferAttribute);
+        gltf.scene.traverse((object) => {
+          if ((object as Mesh).isMesh) spreadCape(object as Mesh, shape, species);
+        });
+      }
       if (box.isEmpty()) box.setFromObject(gltf.scene);
       return { gltf, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, feet: box.min.y, height: box.max.y - box.min.y, wide: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
     });

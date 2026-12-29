@@ -10,6 +10,19 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Chấm công: vào muộn hoặc ra sớm thì ngay sau khi chấm, máy hiện hộp hỏi thầy cô có muốn giải trình không. Chưa kịp thì mở «Công của tôi», bấm vào ngày đó và chọn «Giải trình». Được duyệt thì ngày đó không bị trừ phút, số phút muộn vẫn hiện. Loại giải trình này không tính vào số lượt giải trình quên chấm của tháng.",
+    },
+    {
+      text: "Tự ôn: câu đã bấm xem đáp án thì không sửa được nữa, kể cả khi tải lại trang hay mở trên máy khác. Nộp bài xong, học sinh thấy ngay số XP nhận được.",
+      note: "Nói với học sinh: «Em nghĩ kỹ rồi mới bấm kiểm tra, vì câu đã xem đáp án sẽ được giữ nguyên.»",
+    },
+    {
+      text: "Tìm kiếm không cần gõ dấu: gõ «diem danh» vẫn ra «Điểm danh», gõ «nguyen» vẫn ra «Nguyễn». Thầy cô xoá được nhóm học sinh của mình. Báo cáo lớp tính đủ các bài theo hạn nộp trong khoảng ngày đã chọn.",
+    },
+    {
+      text: "Áo choàng của PET nay xoè rộng, có viền vàng, nhìn rõ từ phía trước. PET màu đỏ mặc áo choàng xanh.",
+    },
+    {
       text: "Trứng PET ấp nhanh hơn: trứng đầu tiên và Thường 20°, Hiếm 30°, Sử thi 40°, Huyền thoại 60° (trước đây 30°, 45°, 60°, 100°). Trứng ngẫu nhiên không cho biết hạng ngay: mỗi mốc trứng nở hoặc phát sáng lên hạng. Giá mới: Trứng Thường 250 xu, ngẫu nhiên 400 xu, Hiếm 900 xu, Sử thi 5 ngọc. Trứng tuần tạm ngừng bán.",
       note: "Nói với học sinh: «Trứng các em đang ấp vẫn giữ nguyên và được áp mốc mới, có quả sẽ nở ngay.»",
     },

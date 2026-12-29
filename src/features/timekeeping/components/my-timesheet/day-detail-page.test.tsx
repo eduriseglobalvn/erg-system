@@ -46,6 +46,16 @@ describe("DayDetailPage (G05)", () => {
     expect(screen.getByRole("button", { name: "Giải trình chấm công" })).toBeInTheDocument();
   });
 
+  it("offers an explanation for a late day until one is sent (#583)", async () => {
+    const lateDay = { ...DAY, earlyMinutes: 0, lateMinutes: 129, missing: undefined, status: "LATE_EARLY" as const };
+    const first = renderPage(lateDay);
+    expect(await screen.findByRole("button", { name: "Giải trình: đi muộn 129 phút" })).toBeInTheDocument();
+    first.unmount();
+    renderPage(lateDay, false, [{ id: "r1", proposedIn: "10:09:00", status: "PENDING", type: "EXPLANATION", workDate: "2026-10-14" }]);
+    expect(await screen.findByText("Đã gửi giải trình, chờ duyệt")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Giải trình/ })).not.toBeInTheDocument();
+  });
+
   it("offers Giải trình for a missing IN too: a tap that never reached the server must not cost the day", async () => {
     renderPage({ ...DAY, missing: "IN" });
     expect(await screen.findByRole("button", { name: "Giải trình chấm công" })).toBeInTheDocument();

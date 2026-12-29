@@ -163,4 +163,18 @@ describe("localQuizAttemptStore bookmarks", () => {
     expect(restored?.startedAt).toBe("2026-06-19T01:00:00.000Z");
     expect(restored?.deadlineAt).toBe("2026-06-19T01:30:00.000Z");
   });
+
+  it("takes over the questions already checked on the server, with the answer they had (#547)", async () => {
+    const session = await localQuizAttemptStore.createSession({
+      accountId: "student-a", assignmentId: "assignment-9", attemptId: "attempt-local", packageHash: "hash", portal: "elearning",
+      quizId: "quiz-9", quizVersion: "1", startIdempotencyKey: "start", submitIdempotencyKey: "submit", tenantId: "tenant-a",
+    });
+    const answer = (value: string) => ({ type: "single_choice", choiceId: value }) as never;
+    const started = await localQuizAttemptStore.markServerStarted({ ...session, answers: { q1: answer("other"), q3: answer("local") } }, {
+      answers: { q1: answer("checked"), q2: answer("draft"), q3: answer("old") }, attemptId: "attempt-server", checkedQuestionIds: ["q1"],
+    });
+
+    expect(started.answers).toEqual({ q1: answer("checked"), q2: answer("draft"), q3: answer("local") });
+    expect(started.clientEvents.filter((event) => event.type === "answer_graded").map((event) => event.questionId)).toEqual(["q1"]);
+  });
 });

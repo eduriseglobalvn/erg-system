@@ -16,6 +16,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { ClassImportPreviewRow } from "@/features/lcms/school-management/components/class-import-utils";
 import type { StudentImportRow } from "@/features/lcms/school-management/types/school-management-types";
 
@@ -36,7 +37,7 @@ export function ClassStudentsViewerDialog({
 
   const filteredStudents = useMemo(() => (
     allStudents.filter((s) =>
-      `${s.fullName} ${s.code || ""} ${s.className || ""}`.toLowerCase().includes(filterText.toLowerCase().trim())
+      foldSearchText(`${s.fullName} ${s.code || ""} ${s.className || ""}`).includes(foldSearchText(filterText))
     )
   ), [allStudents, filterText]);
 
