@@ -28,7 +28,7 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** The name takes what is left and wraps; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
+/** The name grows to 300px and then the buttons take the rest, so they always start beside it; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
 export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
@@ -50,9 +50,10 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
               px: { md: 2, xs: 1.5 },
               py: { md: 0.5, xs: 1 },
               rowGap: 0.75,
+              "@media (hover: hover)": { "&:hover": { bgcolor: color.primarySofter } },
             }}
           >
-            <Box sx={{ alignItems: "baseline", display: "flex", flex: "999 1 190px", gap: 1, minWidth: 0 }}>
+            <Box sx={{ alignItems: "baseline", display: "flex", flex: "999 1 190px", gap: 1, maxWidth: { md: 300 }, minWidth: 0 }}>
               <Typography color="text.secondary" component="span" sx={{ flex: "none", lineHeight: "inherit", textAlign: "right", width: 20 }} variant="caption">{roster.indexOf(student) + 1}</Typography>
               <Typography component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
                 {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
