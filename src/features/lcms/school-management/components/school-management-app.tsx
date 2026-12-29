@@ -36,7 +36,7 @@ function normalizeSchoolRoute(pathname: string) {
 }
 
 // These screens render nothing without a selected school; the directory and detail screens handle that themselves.
-const SCHOOL_SCOPED_ROUTES = new Set(["/schools/overview", "/schools/classes", "/schools/students", "/schools/subjects", "/schools/subject-enrollments", "/schools/reviews", "/schools/reports", "/schools/scores"]);
+const SCHOOL_SCOPED_ROUTES = new Set(["/schools/overview", "/schools/classes", "/schools/students", "/schools/subjects", "/schools/subject-enrollments", "/schools/reviews", "/schools/scores"]);
 
 export function SchoolManagementApp() {
   const location = useLocation();

@@ -100,6 +100,8 @@ export const ergEnterpriseTokens = {
       teal: { background: "#DDF4F2", border: "#0F8B8D", text: "#0B5557" },
     },
   },
+  // Giám sát đào tạo: share of students who did well / passed / fell short / did nothing, and who is away or gone.
+  monitor: { good: "#0071E3", pass: "#7DB8F5", weak: "#F47230", none: "#D2D2D7", excused: "#8E8E93", left: "#B3380B", best: "#1A9E57", mean: "#1D1D1F" },
   // Streak / flame accents (design H08-H18): streak chip, sidebar reminder card.
   fireTint: ergSchemeRefs.fire,
   font: {

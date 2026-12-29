@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { clearTeacherSessionSnapshot, TEACHER_LOCAL_SESSION_KEY } from "@/platform/auth/api/auth-token-storage";
-import { getRequestAccessToken, refreshStoredAuthSession, withRefreshLock } from "./refresh";
+import { clearTeacherSessionSnapshot, getStoredAccessToken, TEACHER_LOCAL_SESSION_KEY } from "@/platform/auth/api/auth-token-storage";
+import { getRequestAccessToken, refreshStoredAuthSession, restoreRememberedStaffSession, withRefreshLock } from "./refresh";
 
 afterEach(() => {
   clearTeacherSessionSnapshot();
@@ -103,4 +103,33 @@ test("a tab alone with its sign-in keeps its token: nothing rotates before the r
 
   await expect(getRequestAccessToken("lcms", "/api/v1/rbac/catalog")).resolves.toBe("mine");
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["/", 1],
+  ["/login", 1],
+  ["/teacher", 0], // its route guard refreshes
+])("opening %s with a remembered staff sign-in: %i refresh before the first render", async (pathname, calls) => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  window.localStorage.setItem(
+    TEACHER_LOCAL_SESSION_KEY,
+    JSON.stringify({ accountId: "teacher-1", refreshToken: "refresh-1", loggedInAt: new Date().toISOString(), portal: "lms", portals: ["lms"], rememberMe: true }),
+  );
+  const fetchMock = vi.fn(async () => refreshResponse());
+  vi.stubGlobal("fetch", fetchMock);
+
+  await restoreRememberedStaffSession(pathname);
+
+  expect(fetchMock).toHaveBeenCalledTimes(calls);
+  expect(getStoredAccessToken("lms")).toBe(calls ? "fresh" : undefined);
+});
+
+test("a failed network at startup keeps the remembered sign-in for the next start", async () => {
+  vi.stubEnv("VITE_API_BASE", "https://api.erg.test");
+  storeSession("");
+  vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+
+  await restoreRememberedStaffSession("/");
+
+  expect(window.localStorage.getItem(TEACHER_LOCAL_SESSION_KEY)).toContain("refresh-1");
 });

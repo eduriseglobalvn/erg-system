@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import {
   upsertClassStudentRemark, type ClassScoreBoard, type StudentRemark,
 } from "@/features/lms/api/lms-class-score-board-api";
+import { classScoreBoardKey } from "@/features/lms/api/lms-class-score-board-query";
 
-export const classScoreBoardKey = (classId?: string) => ["lms", "class-score-board", classId] as const;
 const MAX_REMARK = 500;
 
 /** Saves a remark straight into the cached board; on failure the old remark comes back and the board reloads. */
