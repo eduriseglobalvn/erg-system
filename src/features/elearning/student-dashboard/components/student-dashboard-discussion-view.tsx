@@ -7,6 +7,8 @@ import ButtonBase from "@mui/material/ButtonBase";
 import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { useTheme } from "@mui/material/styles";
 import { ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ChatPresenceBar } from "@/features/elearning/chat/components/chat-presence-bar";
 import type { StudentDiscussionFeedPost, StudentDiscussionReactionKey } from "@/features/elearning/student-dashboard/types/discussion-feed-types";
@@ -92,6 +94,8 @@ export function DiscussionView({
   const teacherCount = useMemo(() => posts.filter((post) => post.authorIsTeacher).length, [posts]);
   // The reader is in the list only so that an "@" naming them stands out.
   const people = useMemo(() => (viewerName ? [...mentionPeople, { id: "", name: viewerName, self: true }] : mentionPeople), [mentionPeople, viewerName]);
+  // Who is online sits in the side column; without one, in a single line above the feed.
+  const hasAside = useMediaQuery(useTheme().breakpoints.up("lg"));
   const viewerInitials = getInitials(viewerName);
   const firstName = viewerName.trim().split(/\s+/u).pop() ?? "";
 
@@ -112,7 +116,7 @@ export function DiscussionView({
         />
       </Box>
 
-      {chat ? <ChatPresenceBar classId={chat.classId} onOpened={chat.onOpened} /> : null}
+      {chat && !hasAside ? <ChatPresenceBar layout="row" classId={chat.classId} onOpened={chat.onOpened} /> : null}
 
       <Box sx={{ alignItems: "start", display: "grid", gap: { xs: 1.5, md: 2.25 }, gridTemplateColumns: { lg: "minmax(0, 1fr) 320px" } }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.5, md: 2 }, minWidth: 0 }}>
@@ -165,6 +169,7 @@ export function DiscussionView({
               <Stat label="Của giáo viên" tint={statusTint.success} value={teacherCount} />
             </Box>
           </Box>
+          {chat && hasAside ? <ChatPresenceBar layout="card" classId={chat.classId} onOpened={chat.onOpened} /> : null}
           <Box sx={{ ...cardSx, display: "flex", flexDirection: "column", gap: 1, p: 2 }}>
             <Typography variant="subtitle1">Lọc bài</Typography>
             <Box sx={{ mx: -2.25, my: -1.5 }}>

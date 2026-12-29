@@ -11,6 +11,11 @@ export function awaitsWithdrawalDecision(student: SchoolStudent) {
   return Boolean(student.withdrawal) && (student.status === "studying" || student.status === "at-risk");
 }
 
+/** Suspended for a while, or left: hidden from teachers, login closed. */
+export function isAway(student: SchoolStudent) {
+  return student.status === "inactive" || student.status === "left";
+}
+
 /**
  * The academic office's side of «học sinh nghỉ học»: confirm or turn down a teacher's report, take a student off the
  * roll directly, or put one back. Taking a student off the roll locks the login and hides the student from teachers;
@@ -32,7 +37,7 @@ export function SchoolStudentRollActions({
   const setOnRoll = useMutation({
     mutationFn: (onRoll: boolean) => setSchoolStudentOnRoll(schoolId, student.id, onRoll),
     onSuccess: async (_, onRoll) => {
-      toast.success(onRoll ? `${student.fullName} đã học lại, tài khoản mở lại.` : `${student.fullName} đã ngừng học, tài khoản đã khóa.`);
+      toast.success(onRoll ? `${student.fullName} đã học lại, tài khoản mở lại.` : `${student.fullName} đã nghỉ học, tài khoản đã khóa.`);
       setConfirmOpen(false);
       await onChanged();
     },
@@ -47,12 +52,12 @@ export function SchoolStudentRollActions({
   const busy = setOnRoll.isPending || decline.isPending;
 
   if (student.status === "pending") return null;
-  if (student.status === "inactive") {
-    return <Button disabled={busy} onClick={() => setOnRoll.mutate(true)} size="small" variant="outlined">Cho học lại</Button>;
-  }
+  const comeBack = <Button disabled={busy} onClick={() => setOnRoll.mutate(true)} size="small" variant="outlined">Cho học lại</Button>;
+  if (student.status === "left") return comeBack;
 
   return (
     <>
+      {student.status === "inactive" ? comeBack : null}
       {waiting ? (
         <>
           <Button color="error" disabled={busy} onClick={() => setConfirmOpen(true)} size="small" variant="outlined">Xác nhận nghỉ</Button>

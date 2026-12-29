@@ -1,7 +1,12 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import Paper from "@mui/material/Paper";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -15,6 +20,7 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { panelTableSx, SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 
 type Dates = { endsOn: string; startsOn: string };
 
@@ -72,46 +78,47 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
 
   return (
     <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
-      <Paper aria-label="Năm học của trường" component="section" variant="outlined" sx={{ display: "grid", gap: 2, mt: 2, p: 2 }}>
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between" }}>
-          <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-            <Typography variant="subtitle1">{current ? `Năm học ${current.displayName}` : "Chưa có năm học hiện hành"}</Typography>
-            {current ? <Chip color="success" label="Hiện hành" size="small" /> : null}
-          </Box>
-          {current ? null : <Button disabled={isSaving} onClick={openNext} variant="outlined">Tạo năm học</Button>}
-        </Box>
+      <SchoolPanel
+        action={current ? <Chip color="success" label="Hiện hành" size="small" /> : <Button disabled={isSaving} onClick={openNext} variant="outlined">Tạo năm học</Button>}
+        title={current ? `Năm học ${current.displayName}` : "Chưa có năm học hiện hành"}
+      >
         {current ? (
-          <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr auto" } }}>
-            <DateField label="Ngày bắt đầu năm học" onChange={(startsOn) => setDates({ ...dates, startsOn })} value={dates.startsOn} />
-            <DateField error={endBeforeStart(dates) ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(endsOn) => setDates({ ...dates, endsOn })} value={dates.endsOn} />
-            <Button disabled={!changed || endBeforeStart(dates) || isSaving} onClick={() => void updateYear(current.id, current.version, toInput(dates))} variant="outlined">Lưu ngày</Button>
-          </Box>
-        ) : null}
-        <Typography color="text.secondary" variant="caption">
-          Tuần 1 của sổ đầu bài và lịch dạy là tuần chứa ngày bắt đầu năm học{current?.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
-        </Typography>
-        {others.length ? (
-          <Box aria-label="Năm học khác" component="ul" sx={{ display: "grid", gap: 0.5, m: 0, pl: 2.5 }}>
-            {others.map((year) => (
-              <Typography component="li" key={year.id} variant="body2">
-                {year.displayName} · {formatDateVi(year.startsOn) || "chưa đặt ngày"} — {formatDateVi(year.endsOn) || "chưa đặt ngày"} · {yearStatusLabel(year.status.toUpperCase())}
-                {year.status.toUpperCase() === "PLANNED" ? <Button disabled={isSaving} onClick={() => void activateYear(year.id, year.version)} size="small" sx={{ ml: 1 }} variant="text">Kích hoạt</Button> : null}
-              </Typography>
-            ))}
-          </Box>
-        ) : null}
-        {/* Rare and hard to undo: kept apart from the date fields, in the danger colour, each behind a confirmation. */}
-        {current ? (
-          <Box aria-label="Thao tác cuối năm" component="section" sx={{ borderTop: "1px solid", borderColor: "divider", display: "grid", gap: 1, pt: 2 }}>
-            <Typography variant="subtitle2">Thao tác cuối năm</Typography>
-            <Typography color="text.secondary" variant="caption">Chỉ dùng khi kết thúc năm học {current.displayName}. Lớp và học sinh vẫn giữ nguyên.</Typography>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-              <Button color="error" disabled={isSaving} onClick={() => setClosing(true)} variant="outlined">Khóa năm học</Button>
-              <Button color="error" disabled={isSaving} onClick={openNext} variant="outlined">Sang năm học mới</Button>
+          <>
+            <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(0, 1fr) auto" } }}>
+              <DateField label="Ngày bắt đầu năm học" onChange={(startsOn) => setDates({ ...dates, startsOn })} value={dates.startsOn} />
+              <DateField error={endBeforeStart(dates) ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(endsOn) => setDates({ ...dates, endsOn })} value={dates.endsOn} />
+              <Button disabled={!changed || endBeforeStart(dates) || isSaving} onClick={() => void updateYear(current.id, current.version, toInput(dates))} variant="outlined">Lưu ngày</Button>
             </Box>
-          </Box>
+            <Typography color="text.secondary" variant="caption">
+              Tuần 1 của sổ đầu bài và lịch dạy là tuần chứa ngày bắt đầu năm học{current.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
+            </Typography>
+            {/* Rare and hard to undo: kept apart from the date fields, in the danger colour, each behind a confirmation. */}
+            <Box aria-label="Thao tác cuối năm" component="section" sx={{ borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, pt: 2 }}>
+              <Button color="error" disabled={isSaving} onClick={openNext} variant="outlined">Sang năm học mới</Button>
+              <Button color="error" disabled={isSaving} onClick={() => setClosing(true)} variant="text">Khóa năm học</Button>
+            </Box>
+          </>
         ) : null}
-      </Paper>
+      </SchoolPanel>
+      {others.length ? (
+        <SchoolPanel title="Năm học khác">
+          <TableContainer>
+            <Table aria-label="Năm học khác" sx={{ ...panelTableSx, minWidth: 460 }}>
+              <TableHead><TableRow><TableCell>Năm học</TableCell><TableCell>Thời gian</TableCell><TableCell>Trạng thái</TableCell><TableCell aria-label="Thao tác" /></TableRow></TableHead>
+              <TableBody>
+                {others.map((year) => (
+                  <TableRow key={year.id}>
+                    <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{year.displayName}</TableCell>
+                    <TableCell>{formatDateVi(year.startsOn) || "chưa đặt ngày"} – {formatDateVi(year.endsOn) || "chưa đặt ngày"}</TableCell>
+                    <TableCell>{yearStatusLabel(year.status.toUpperCase())}</TableCell>
+                    <TableCell align="right">{year.status.toUpperCase() === "PLANNED" ? <Button disabled={isSaving} onClick={() => void activateYear(year.id, year.version)} size="small" variant="text">Kích hoạt</Button> : null}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </SchoolPanel>
+      ) : null}
       <ErgConfirmDialog
         confirmLabel="Khóa năm học"
         description={current ? `Năm học ${current.displayName} sẽ không còn là năm hiện hành; trường không có năm học hiện hành cho tới khi tạo hoặc kích hoạt năm khác.` : undefined}

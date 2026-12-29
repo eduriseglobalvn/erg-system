@@ -33,9 +33,10 @@ export function mapDirectorySchool(item: DirectoryItem): PartnerSchool {
 }
 
 /** ENROLLED is what the roster import and «Ghi danh vào lớp» store: that student is studying (BUG-A-060). */
-export function studentDisplayStatus(status: string): "studying" | "at-risk" | "inactive" | "pending" {
+export function studentDisplayStatus(status: string): "studying" | "at-risk" | "inactive" | "left" | "pending" {
   const value = status.toUpperCase();
   if (value === "PENDING_APPROVAL") return "pending"; // added by a teacher, waits for the academic office
+  if (value === "ARCHIVED") return "left";
   return value === "AT_RISK" ? "at-risk" : value === "ACTIVE" || value === "ENROLLED" ? "studying" : "inactive";
 }
 
@@ -105,6 +106,8 @@ export function mapSchoolStudent(student: SchoolStudentRow): SchoolStudent {
     withdrawal: student.withdrawalRequestedAt
       ? { requestedAt: student.withdrawalRequestedAt, reason: student.withdrawalReason ?? "", requestedBy: student.withdrawalRequestedByName ?? "" }
       : null,
+    academicClassId: student.classId ?? null,
+    version: Number(student.version ?? 0),
   };
 }
 

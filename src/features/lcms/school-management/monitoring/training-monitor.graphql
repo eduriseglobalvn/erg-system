@@ -1,0 +1,29 @@
+query LcmsTrainingMonitor($schoolId: ID, $weeks: Int) {
+  lms {
+    trainingMonitor(schoolId: $schoolId, weeks: $weeks) {
+      weeks { start end }
+      topics
+      units {
+        id name schoolId district schoolType classCount studentCount classesWithTeacher
+        weeks {
+          assigned done good weak scoreSum scored tasks onTime late practiceSum practiceCount testSum testCount
+          turns excused absent lessons lessonsOnTime watch
+        }
+        topics { assigned done good weak }
+        tiers { key students }
+        now {
+          left joined absentOften idle lowScore watch assignments classesWithoutWork unmarkedLessons openQuestions
+          classesOnPace classesSlightlyBehind classesFarBehind periodsBehind
+        }
+      }
+      lowestClasses { id name schoolId schoolName week { assigned done weak scoreSum scored turns excused absent } }
+      students {
+        id name classId className schoolId schoolName absencePercent idleWeeks averagePercent absentOften idle lowScore
+      }
+      studentTotal
+      teachers { id name missingReports classCount studentCount assigned done scoreSum scored }
+      live { now at hours { hour students } }
+      rules { goodPercent weakPercent absencePercent absenceMinimum idleWeeks signs signWeeks }
+    }
+  }
+}

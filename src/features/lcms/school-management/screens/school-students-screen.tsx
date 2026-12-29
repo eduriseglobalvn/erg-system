@@ -1,82 +1,45 @@
 import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
-import Button from "@mui/material/Button";
 import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
+
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
-import { SchoolStudentDirectoryWorkspace } from "@/features/lcms/school-management/components/students/school-student-directory-workspace";
-import { StudentImportDialog } from "@/features/lcms/school-management/components/student-import-dialog";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { SchoolPage } from "@/features/lcms/school-management/components/school-page";
+import { SchoolStudentDirectory } from "@/features/lcms/school-management/components/students/school-student-directory";
+import { StudentImportDialog } from "@/features/lcms/school-management/components/student-import-dialog";
 import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
 import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { ergAlpha } from "@/themes/erg-color-schemes";
+import { SchoolPicker } from "@/features/lcms/school-management/monitoring/school-picker";
+import { isWorkingSchool } from "@/features/lcms/school-management/types/school-management-types";
 
 export default function SchoolStudentsScreen() {
-  const { selectedSchool } = useSchoolManagementContext();
+  const { schools, selectedSchool, selectSchool } = useSchoolManagementContext();
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts();
-  // Links from the admin home: "?import=1" opens the import dialog at once, "?status=unplaced" presets the list filter.
+  // Links from the admin home: "?import=1" opens the import dialog at once, "?status=unplaced" presets the list filter; "?status=at-risk" comes from "Giám sát đào tạo".
   const linked = new URLSearchParams(useLocation({ select: (location) => location.searchStr }));
+  const status = linked.get("status");
   const [importOpen, setImportOpen] = useState(linked.get("import") === "1");
   const { downloadAccounts, exporting } = useStudentAccountsDownload(selectedSchool?.id);
 
   if (!selectedSchool) return null;
 
   return (
-    <SchoolPageShell
-      title="Người học"
-      description="Duyệt cơ cấu người học trực quan từ toàn trường xuống từng khối, lớp và hồ sơ cá nhân."
-      action={
+    <SchoolPage
+      actions={(
         <>
-          <ErgButton
-            leadingIcon={<FileDownloadRoundedIcon />}
-            loading={exporting}
-            onClick={() => void downloadAccounts()}
-            variant="outlined"
-          >
-            Tải danh sách tài khoản
-          </ErgButton>
-          <Button
-            onClick={() => setImportOpen(true)}
-            startIcon={<FileUploadRoundedIcon sx={{ fontSize: 18 }} />}
-            variant="contained"
-            sx={{
-              bgcolor: ergEnterpriseTokens.color.primary,
-              borderRadius: "10px",
-              boxShadow: `0 2px 8px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.28)}`,
-              color: "#FFFFFF",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              letterSpacing: "-0.01em",
-              px: 2,
-              py: 0.85,
-              textTransform: "none",
-              transition: "all 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
-              "&:hover": {
-                bgcolor: ergEnterpriseTokens.color.primaryHover,
-                boxShadow: `0 4px 14px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.38)}`,
-              },
-              "&:active": {
-                bgcolor: ergEnterpriseTokens.color.primaryHover,
-                transform: "scale(0.985)",
-              },
-            }}
-          >
-            Nhập học sinh
-          </Button>
+          <SchoolPicker onChange={(next) => { if (next) selectSchool(next); }} schools={schools.filter((school) => isWorkingSchool(school) || school.id === selectedSchool.id)} value={selectedSchool.id} withAll={false} />
+          <ErgButton loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton>
+          <ErgButton onClick={() => setImportOpen(true)} startIcon={<FileUploadRoundedIcon />} variant="contained">Nhập học sinh</ErgButton>
         </>
-      }
+      )}
+      facts={`${selectedSchool.name} · ${selectedSchool.classes.length} lớp`}
+      section="/schools/students"
+      title="Người học"
     >
-      <SchoolStudentDirectoryWorkspace initialStatus={linked.get("status") === "unplaced" ? "unplaced" : undefined} school={selectedSchool} />
-      {importOpen ? (
-        <StudentImportDialog
-          onClose={() => setImportOpen(false)}
-          onImport={async (rows) => { await importStudents(rows); }}
-          school={selectedSchool}
-        />
-      ) : null}
+      <SchoolStudentDirectory initialStatus={status === "unplaced" || status === "at-risk" ? status : undefined} key={selectedSchool.id} school={selectedSchool} />
+      {importOpen ? <StudentImportDialog onClose={() => setImportOpen(false)} onImport={async (rows) => { await importStudents(rows); }} school={selectedSchool} /> : null}
       {credentialsDialog}
-    </SchoolPageShell>
+    </SchoolPage>
   );
 }

@@ -19,14 +19,14 @@ import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import {
-  attemptMinutes, awaitsGrading, isTestingAttempt, loadClassScoreBoard, scoreText,
+  attemptMinutes, awaitsGrading, isTestingAttempt, scoreText,
   type ClassScoreBoard as Board, type ScoreBoardAttempt,
 } from "@/features/lms/api/lms-class-score-board-api";
+import { classScoreBoardQuery } from "@/features/lms/api/lms-class-score-board-query";
 
 import { ClassActivityBoard } from "./class-activity-board";
 import { studentName } from "./class-score-sheet-model";
 import { ClassScoreSheet, type ScoreSheetInfo } from "./class-score-sheet";
-import { classScoreBoardKey } from "./score-remark-cell";
 
 type View = "topic" | "all" | "activity" | "manual";
 
@@ -94,11 +94,7 @@ function AllAttempts({ board }: { board: Board }) {
  */
 export function ClassScoreBoard({ classId, info, manual }: { classId?: string; info?: ScoreSheetInfo; manual?: ReactNode }) {
   const [view, setView] = useState<View>("topic");
-  const query = useQuery({
-    enabled: Boolean(classId),
-    queryFn: ({ signal }) => loadClassScoreBoard(classId ?? "", signal),
-    queryKey: classScoreBoardKey(classId),
-  });
+  const query = useQuery({ ...classScoreBoardQuery(classId), enabled: Boolean(classId) });
   const board = query.data;
 
   let body: ReactNode;
