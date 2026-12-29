@@ -14,6 +14,8 @@ type Props = {
   onActive: (studentId: string) => void;
   onKeyDown: (event: React.KeyboardEvent) => void;
   onMark: (studentId: string, mark: AttendanceMark) => void;
+  /** The whole class: a pupil keeps their number while a search hides the others. */
+  roster: AttendanceStudent[];
   students: AttendanceStudent[];
 };
 
@@ -27,11 +29,11 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
 };
 
 /** The name takes what is left and wraps; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
-export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, students }: Props) {
+export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
     <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ outline: "none" }} tabIndex={0}>
-      {students.map((student, index) => {
+      {students.map((student) => {
         const current = marks[student.id] ?? "present";
         const name = splitStudentName(student.name);
         return (
@@ -51,7 +53,7 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
             }}
           >
             <Box sx={{ alignItems: "baseline", display: "flex", flex: "999 1 190px", gap: 1, minWidth: 0 }}>
-              <Typography color="text.secondary" component="span" sx={{ flex: "none", lineHeight: "inherit", textAlign: "right", width: 20 }} variant="caption">{index + 1}</Typography>
+              <Typography color="text.secondary" component="span" sx={{ flex: "none", lineHeight: "inherit", textAlign: "right", width: 20 }} variant="caption">{roster.indexOf(student) + 1}</Typography>
               <Typography component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
                 {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
               </Typography>

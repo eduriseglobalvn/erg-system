@@ -52,6 +52,7 @@ function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: 
       onActive={m.setActiveStudentId}
       onKeyDown={m.onKeyDown}
       onMark={m.setMark}
+      roster={m.students}
       students={m.visibleStudents}
     />
   );

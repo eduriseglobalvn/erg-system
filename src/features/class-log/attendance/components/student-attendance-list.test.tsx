@@ -9,7 +9,8 @@ import { StudentAttendanceList } from "./student-attendance-list";
 // The given name once had its own column, which shrank to 0px beside the sidebar at 1536px.
 it("keeps the family and given name in one wrapping text", () => {
   const onMark = vi.fn();
-  render(<StudentAttendanceList activeStudentId={null} marks={{}} onActive={vi.fn()} onKeyDown={vi.fn()} onMark={onMark} students={[{ id: "s1", name: "Công Tằng Tôn Nữ Quỳnh Anh" }]} />);
+  const students = [{ id: "s1", name: "Công Tằng Tôn Nữ Quỳnh Anh" }];
+  render(<StudentAttendanceList activeStudentId={null} marks={{}} onActive={vi.fn()} onKeyDown={vi.fn()} onMark={onMark} roster={students} students={students} />);
 
   const name = screen.getByText("Anh").parentElement!;
   expect(name).toHaveTextContent("Công Tằng Tôn Nữ Quỳnh Anh");
@@ -18,6 +19,13 @@ it("keeps the family and given name in one wrapping text", () => {
 
   fireEvent.click(screen.getByRole("radio", { name: "Công Tằng Tôn Nữ Quỳnh Anh: Vắng P" }));
   expect(onMark).toHaveBeenCalledWith("s1", "absentExcused");
+});
+
+it("keeps a pupil's class number when a search hides the others", () => {
+  const roster = ["An", "Bình", "Châu"].map((given) => ({ id: given, name: `Lê ${given}` }));
+  render(<StudentAttendanceList activeStudentId={null} marks={{}} onActive={vi.fn()} onKeyDown={vi.fn()} onMark={vi.fn()} roster={roster} students={[roster[2]]} />);
+  expect(screen.getByText("3")).toBeInTheDocument();
+  expect(screen.queryByText("1")).toBeNull();
 });
 
 it("marks only lessons that are upcoming, behind the plan or unsaved", () => {
