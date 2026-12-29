@@ -14397,11 +14397,25 @@ export interface components {
             readonly overdueRequests?: number;
             /** Format: int64 */
             readonly pendingRequests?: number;
+            readonly people?: readonly components["schemas"]["TodayPerson"][];
             /** Format: int32 */
             readonly present?: number;
             readonly recentPunches?: readonly components["schemas"]["RecentPunch"][];
             /** Format: int32 */
             readonly total?: number;
+        };
+        readonly TodayPerson: {
+            /** Format: date-time */
+            readonly firstIn?: string;
+            /** Format: date-time */
+            readonly lastOut?: string;
+            /** Format: int32 */
+            readonly lateMinutes?: number;
+            readonly name?: string;
+            readonly schoolId?: string;
+            /** @enum {string} */
+            readonly status?: "NOT_PUNCHED" | "PRESENT" | "BUSINESS" | "LEAVE" | "OFF";
+            readonly userId?: string;
         };
         readonly TodayView: {
             readonly allowOutside?: boolean;
