@@ -45,7 +45,14 @@ export const statusMeta = {
     border: "rgba(0, 0, 0, 0.1)",
     color: ergEnterpriseTokens.color.textMuted,
     dot: ergEnterpriseTokens.color.textMuted,
-    label: "Ngừng học",
+    label: "Tạm ngưng",
+  },
+  left: {
+    bg: "rgba(0, 0, 0, 0.05)",
+    border: "rgba(0, 0, 0, 0.1)",
+    color: ergEnterpriseTokens.color.textMuted,
+    dot: ergEnterpriseTokens.color.textMuted,
+    label: "Đã nghỉ học",
   },
   pending: {
     bg: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),

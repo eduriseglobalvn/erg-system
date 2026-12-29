@@ -58,7 +58,7 @@ function SchoolStageStrip({ onOpenSchool, schools }: { schools: readonly Timeshe
             <ButtonBase
               aria-label={`${school.name}: ${stage.label}, ${school.people ?? 0} nhân sự. Mở bảng công cơ sở này`}
               onClick={() => onOpenSchool(school.schoolId ?? "")}
-              sx={{ alignItems: "flex-start", bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, display: "grid", gap: 0.75, maxWidth: 260, minWidth: 190, p: 1.5, textAlign: "left", "&:hover": { borderColor: "primary.main" } }}
+              sx={{ alignItems: "flex-start", bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, display: "grid", gap: 0.75, justifyContent: "flex-start", maxWidth: 260, minWidth: 190, p: 1.5, textAlign: "left", "&:hover": { borderColor: "primary.main" } }}
             >
               <Typography noWrap sx={{ maxWidth: "100%" }} variant="subtitle2">{school.name}</Typography>
               <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
@@ -98,7 +98,7 @@ export function TimesheetAllView({ data, onOpenSchool }: TimesheetAllViewProps) 
     if (!next.delete(userId)) next.add(userId);
     return next;
   });
-  const totals = (source: TimesheetAllRow | TimesheetSchoolPart) => ALL_TOTALS.map(({ id }) => <TableCell key={id} sx={number}>{id === "work" ? unitsVi(source.work) : source[id] ?? 0}</TableCell>);
+  const totals = (source: TimesheetAllRow | TimesheetSchoolPart) => ALL_TOTALS.map(({ id }) => <TableCell key={id} sx={number}>{unitsVi(source[id])}</TableCell>);
 
   return (
     <>
@@ -124,7 +124,7 @@ export function TimesheetAllView({ data, onOpenSchool }: TimesheetAllViewProps) 
         scrollLabel="Bảng công gộp mọi cơ sở, cuộn ngang bằng phím mũi tên"
         sx={{ "& .MuiTableContainer-root": { maxHeight: "calc(100vh - 380px)", minHeight: 320 } }}
       >
-        <ErgTable aria-label={`Bảng công gộp tháng ${data.period ?? ""}`} stickyHeader sx={{ tableLayout: "fixed", width: NAME_WIDTH + SCHOOL_WIDTH + ALL_TOTALS.length * TOTAL_WIDTH }}>
+        <ErgTable aria-label={`Bảng công gộp tháng ${data.period ?? ""}`} stickyHeader sx={{ tableLayout: "fixed", minWidth: NAME_WIDTH + SCHOOL_WIDTH + ALL_TOTALS.length * TOTAL_WIDTH, width: "100%" }}>
           <TableHead>
             <TableRow>
               {table.getFlatHeaders().map((header) => {

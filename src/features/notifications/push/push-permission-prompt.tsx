@@ -10,8 +10,8 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { fetchWebPushConfig } from "@/features/notifications/api/notification-device-api";
 import { usePwaNotifications } from "@/features/lms/mobile/hooks/use-pwa-notifications";
-import { QUIZ_ACTIVE_ATTRIBUTE } from "@/features/notifications/push/push-floating-model";
 import { markDeniedHintSeen, pushServerReady, readDeniedHintSeen, shouldOfferPushPrompt } from "@/features/notifications/push/push-prompt-model";
+import { usePunchReminderOpen, useQuizActive } from "@/features/notifications/push/use-html-flags";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -50,22 +50,12 @@ function hasPushSubscription() {
   return navigator.serviceWorker.getRegistration().then((registration) => registration?.pushManager.getSubscription() ?? null);
 }
 
-function useQuizActive() {
-  const read = () => document.documentElement.hasAttribute(QUIZ_ACTIVE_ATTRIBUTE);
-  const [active, setActive] = useState(read);
-  useEffect(() => {
-    const observer = new MutationObserver(() => setActive(read()));
-    observer.observe(document.documentElement, { attributeFilter: [QUIZ_ACTIVE_ATTRIBUTE], attributes: true });
-    return () => observer.disconnect();
-  }, []);
-  return active;
-}
-
 function PushPermissionCard({ accountId, portal }: { accountId: string; portal: PushPortal }) {
   // Also keeps an already-subscribed device registered (heartbeat, re-subscribe).
   const notifications = usePwaNotifications(portal);
   const config = useWebPushConfig(portal);
   const quizActive = useQuizActive();
+  const popupOpen = usePunchReminderOpen();
   const dismissKey = `${portal}:${accountId}`;
   const [dismissed, setDismissed] = useState(() => dismissedThisOpen.has(dismissKey));
   const [subscriptionMissing, setSubscriptionMissing] = useState<boolean | null>(null);
@@ -121,7 +111,7 @@ function PushPermissionCard({ accountId, portal }: { accountId: string; portal: 
         )
       }
       onClose={snooze}
-      open={offer || (unsupported && !dismissed)}
+      open={!popupOpen && (offer || (unsupported && !dismissed))}
       title="Nhận thông báo từ ERG?"
     >
       {portal === "elearning"
@@ -135,7 +125,8 @@ function PushDeniedHint({ accountId, portal }: { accountId: string; portal: Push
   const config = useWebPushConfig(portal);
   const [seen] = useState(() => readDeniedHintSeen(accountId));
   const [open, setOpen] = useState(true);
-  const show = !seen && open && pushServerReady(config);
+  const popupOpen = usePunchReminderOpen();
+  const show = !seen && open && !popupOpen && pushServerReady(config);
 
   useEffect(() => {
     if (show) markDeniedHintSeen(accountId);

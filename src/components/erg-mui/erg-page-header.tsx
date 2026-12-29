@@ -26,8 +26,9 @@ export function ErgPageHeader({ title, description, primaryAction, secondaryActi
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   return (
-    <Box sx={{ alignItems: "flex-start", display: "flex", gap: 2, justifyContent: "space-between", mb: 3 }}>
-      <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between", mb: 3 }}>
+      {/* On a narrow screen the actions drop to their own line instead of squeezing the title. */}
+      <Box sx={{ flex: "1 1 240px", minWidth: 0 }}>
         <Typography component="h1" sx={{ fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}>
           {title}
         </Typography>
@@ -36,7 +37,7 @@ export function ErgPageHeader({ title, description, primaryAction, secondaryActi
         ) : null}
       </Box>
       {primaryAction || secondaryActions.length ? (
-        <Box sx={{ alignItems: "center", display: "flex", flexShrink: 0, gap: 1 }}>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
           {secondaryActions.length ? (
             <>
               <ErgIconButton label="Thao tác khác" onClick={(event) => setAnchor(event.currentTarget)}>

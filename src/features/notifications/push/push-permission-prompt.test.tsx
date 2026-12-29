@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { PUNCH_REMINDER_ATTRIBUTE } from "./push-floating-model";
+
 const enableNotifications = vi.fn();
 let hookState = "default";
 
@@ -77,4 +79,28 @@ test("renders nothing without PushManager (iOS 15, Safari tab)", () => {
   vi.stubGlobal("Notification", { permission: "default" });
   const { container } = renderPrompt();
   expect(container).toBeEmptyDOMElement();
+});
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test("waits for the punch popup, then asks: waiting is not «Để sau»", async () => {
+  setPermission("default");
+  document.documentElement.setAttribute(PUNCH_REMINDER_ATTRIBUTE, "");
+  renderPrompt();
+  await tick();
+  expect(screen.queryByText("Nhận thông báo từ ERG?")).not.toBeInTheDocument();
+  document.documentElement.removeAttribute(PUNCH_REMINDER_ATTRIBUTE);
+  expect(await screen.findByText("Nhận thông báo từ ERG?")).toBeInTheDocument();
+});
+
+test("denied: the hint waits for the punch popup and is not counted as seen meanwhile", async () => {
+  setPermission("denied");
+  document.documentElement.setAttribute(PUNCH_REMINDER_ATTRIBUTE, "");
+  const first = renderPrompt();
+  await tick();
+  expect(screen.queryByText("Thông báo đang bị chặn")).not.toBeInTheDocument();
+  first.unmount();
+  document.documentElement.removeAttribute(PUNCH_REMINDER_ATTRIBUTE);
+  renderPrompt();
+  expect(await screen.findByText("Thông báo đang bị chặn")).toBeInTheDocument();
 });
