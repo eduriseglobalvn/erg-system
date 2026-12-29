@@ -14,14 +14,12 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { glassButtonSx } from "@/features/games/teacher/host/host-styles";
 import type { HandCard } from "@/features/games/town/engine/town-board";
 import { setSoundOn, soundOn, wakeSound } from "@/features/games/town/engine/town-sound";
-import { FREE_STREAK, MAX_HAND, PHASE_MS, SHIELD_COST, WRONGS_TO_DETENTION, type Seat, type TableView } from "@/features/games/town/engine/town-table";
-import type { TownLayout } from "@/features/games/town/student/town-layout";
+import { FREE_STREAK, PHASE_MS, SHIELD_COST, WRONGS_TO_DETENTION, type Seat, type TableView } from "@/features/games/town/engine/town-table";
+import { COLUMN, type TownLayout } from "@/features/games/town/student/town-layout";
 import { Avatar, BAD, Cash, Coin, count, Die, Energy, GOLD, GOOD, GroupPips, NIGHT, panelSx, petOf, pillSx, seatColor, Seconds, SOFT, TimeRing, type TableProps } from "@/features/games/town/student/town-parts";
-import { BELLS, HAND, TOWN_NAME } from "@/features/games/town/ui/town-copy";
+import { BELLS, HAND } from "@/features/games/town/ui/town-copy";
 import { GAME_EXIT_ROOM } from "@/features/games/ui/game-exit";
 
-/** Width of the column before it is scaled to the height of the window. */
-const COLUMN = 262;
 const STEPS = ["Đổ", "Đi", "Trả lời", "Kết quả"] as const;
 const STEP_OF: Record<TableView["phase"], number> = { ROLL: 0, ROLLED: 0, WALK: 1, QUESTION: 2, RESULT: 3, DEAL: 3, AUCTION: 3 };
 
@@ -38,33 +36,32 @@ function doing({ phase }: TableView, seat: Seat): { text: string; color: string 
 }
 
 /** How near detention is: wrong answers in a row, or the right ones that open it. */
-function Streak({ seat, small }: { seat: Seat; small: boolean }) {
+function Streak({ seat }: { seat: Seat }) {
   const [done, of, color] = seat.detained ? [seat.freeStreak, FREE_STREAK, GOOD] : [seat.wrongs, WRONGS_TO_DETENTION, BAD];
   return (
     <Box title={seat.detained ? "Đúng đủ thì được ra khỏi phòng giám thị" : "Sai đủ 6 câu liền thì vào phòng giám thị"} sx={{ display: "flex", alignItems: "center", gap: 0.75, color, whiteSpace: "nowrap" }}>
       <Typography variant="caption" component="span" sx={{ fontWeight: "bold" }}>{seat.detained ? "Đúng" : "Sai"} {done}/{of}</Typography>
-      <Box aria-hidden sx={{ display: small ? "none" : "flex", gap: "2px" }}>{Array.from({ length: of }, (_, index) => <Box key={index} sx={{ width: 9, height: 7, borderRadius: "3px", bgcolor: index < done ? color : "rgba(255,255,255,.16)" }} />)}</Box>
     </Box>
   );
 }
 
 function MyCard({ table, me, seat, small }: { table: TableView; me: Seat; seat: number; small: boolean }) {
   return (
-    <Box component="section" aria-label="Của bạn" sx={{ ...panelSx, borderRadius: "24px", p: small ? 0.75 : 1.25, pr: 1.75, pointerEvents: "auto" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-        <Avatar pet={petOf(me, seat)} color={seatColor(seat)} size={small ? 44 : 66} />
+    <Box component="section" aria-label="Của bạn" sx={{ ...panelSx, borderRadius: "18px", p: 0.75, pr: 1.25, pointerEvents: "auto" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Avatar pet={petOf(me, seat)} color={seatColor(seat)} size={small ? 44 : 50} />
         <Box sx={{ minWidth: 0 }}>
-          {!small && <Typography variant="caption" component="p" noWrap sx={{ color: SOFT }}>Bạn{me.shield ? " · đang bật khiên" : ""}</Typography>}
           <Cash value={me.cash} />
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
             <Typography variant="caption" component="span" sx={{ color: SOFT, whiteSpace: "nowrap" }}>Tài sản {count(me.worth)}</Typography>
             <Energy value={me.energy} />
+            {me.shield && <ShieldIcon role="img" aria-label="Đang bật khiên" sx={{ width: 15, height: 15, color: GOOD }} />}
           </Box>
         </Box>
       </Box>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: small ? 0.5 : 1 }}>
-        <GroupPips table={table} id={me.id} size={small ? 8 : 11} />
-        <Streak seat={me} small={small} />
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: 0.5 }}>
+        <GroupPips table={table} id={me.id} size={small ? 8 : 10} />
+        <Streak seat={me} />
       </Box>
     </Box>
   );
@@ -82,14 +79,14 @@ function Opponent({ table, seat, index, small }: { table: TableView; seat: Seat;
     );
   }
   return (
-    <Box aria-label={`${seat.name}: ${seat.cash} xu tiền mặt, tài sản ${seat.worth} xu, ${text}`} sx={{ ...panelSx, borderRadius: "999px", display: "flex", alignItems: "center", gap: 1, p: "6px 10px 6px 6px", opacity: seat.online ? 1 : 0.6 }}>
-      <Avatar pet={petOf(seat, index)} color={seatColor(index)} size={40} />
+    <Box aria-label={`${seat.name}: ${seat.cash} xu tiền mặt, tài sản ${seat.worth} xu, ${text}`} sx={{ ...panelSx, borderRadius: "999px", display: "flex", alignItems: "center", gap: 0.75, p: "4px 8px 4px 4px", opacity: seat.online ? 1 : 0.6 }}>
+      <Avatar pet={petOf(seat, index)} color={seatColor(index)} size={36} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="body2" component="p" noWrap sx={{ fontWeight: "bold", lineHeight: 1.2 }}>{seat.name}</Typography>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: GOLD }}><Coin size={13} /><Typography variant="caption" component="span" sx={{ fontWeight: "bold", fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}>{count(seat.cash)}</Typography></Box>
-        <GroupPips table={table} id={seat.id} size={8} />
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: GOLD }}><Coin size={12} /><Typography variant="caption" component="span" sx={{ fontWeight: "bold", fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}>{count(seat.cash)}</Typography></Box>
+        <GroupPips table={table} id={seat.id} size={6} />
       </Box>
-      <Box component="span" sx={{ ...pillSx, px: 1.1, bgcolor: color, color: NIGHT }}>{text}</Box>
+      <Box component="span" sx={{ ...pillSx, px: 0.9, py: 0, bgcolor: color, color: NIGHT }}>{text}</Box>
     </Box>
   );
 }
@@ -100,50 +97,40 @@ function RoundBar({ small, ...clock }: Pick<TableProps, "table" | "at" | "runnin
   const deadline = table.phase === "AUCTION" && table.auction ? table.auction.deadline : table.deadline;
   const step = STEP_OF[table.phase];
   return (
-    <Box component="section" aria-label="Vòng chơi" sx={{ ...panelSx, display: "flex", alignItems: "center", gap: 1.25, p: "8px 10px 8px 8px" }}>
-      <TimeRing {...clock} deadline={deadline} total={PHASE_MS[table.phase]} size={46}>
-        <Typography role="timer" aria-label="Giây còn lại" variant="subtitle1" component="span" sx={{ width: 34, height: 34, borderRadius: "50%", bgcolor: NIGHT, display: "grid", placeItems: "center", fontVariantNumeric: "tabular-nums" }}><Seconds {...clock} deadline={deadline} /></Typography>
+    <Box component="section" aria-label="Vòng chơi" sx={{ ...panelSx, display: "flex", alignItems: "center", gap: 1, p: "6px 8px 6px 6px" }}>
+      <TimeRing {...clock} deadline={deadline} total={PHASE_MS[table.phase]} size={42}>
+        <Typography role="timer" aria-label="Giây còn lại" variant="subtitle1" component="span" sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: NIGHT, display: "grid", placeItems: "center", fontVariantNumeric: "tabular-nums" }}><Seconds {...clock} deadline={deadline} /></Typography>
       </TimeRing>
       <Box sx={{ minWidth: 0 }}>
-        <Typography role="status" variant="caption" component="p" noWrap sx={{ fontWeight: "bold", color: SOFT, mb: 0.5 }}>Vòng {table.round}{small ? ` · ${STEPS[step]}` : ` · bàn ${table.no}`}{table.phase === "AUCTION" ? " · đấu giá" : ""}</Typography>
-        {!small && (
-          <Box aria-hidden sx={{ display: "flex", gap: 0.5 }}>
-            {STEPS.map((name, index) => <Box key={name} component="span" sx={{ ...pillSx, px: 0.9, py: 0, ...(index === step ? { bgcolor: GOLD, color: NIGHT } : { bgcolor: "rgba(255,255,255,.1)", color: SOFT }) }}>{name}</Box>)}
-          </Box>
-        )}
+        <Typography role="status" variant="caption" component="p" noWrap sx={{ fontWeight: "bold", color: SOFT }}>Vòng {table.round}{small ? "" : ` · bàn ${table.no}`}</Typography>
+        <Typography variant="subtitle2" component="p" noWrap sx={{ color: GOLD, lineHeight: 1.2 }}>{table.phase === "AUCTION" ? "Đấu giá" : STEPS[step]}</Typography>
+        {!small && <Box aria-hidden sx={{ display: "flex", gap: "3px", mt: 0.5 }}>{STEPS.map((name, index) => <Box key={name} sx={{ width: 24, height: 4, borderRadius: "2px", bgcolor: index <= step ? GOLD : "rgba(255,255,255,.18)" }} />)}</Box>}
       </Box>
     </Box>
   );
 }
 
+/** The cards in the hand; what one does is said on it, and again before it is played. */
 function Hand({ table, ready, small, onPlay }: { table: TableView; ready: boolean; small: boolean; onPlay: (card: HandCard) => void }) {
-  if (table.hand.length === 0) return small ? null : <Typography variant="caption" component="p" sx={{ color: SOFT }}>Thẻ rút từ Hộp bí ẩn sẽ nằm ở đây, giữ được {MAX_HAND} thẻ.</Typography>;
-  return (
-    <Box sx={{ display: "flex", flexWrap: small ? "wrap" : "nowrap", justifyContent: "center", gap: small ? 0.75 : 1.25, px: small ? 0 : 0.5 }}>
-      {table.hand.map((card, index) => {
-        const { name, text, icon, color } = HAND[card];
-        const usable = ready && card !== "PARDON";
-        return (
-          <ButtonBase
-            key={`${card}-${index}`} disabled={!usable} onClick={() => onPlay(card)} aria-label={`Dùng thẻ ${name}: ${text}`} title={text}
-            sx={{
-              flex: small ? "none" : 1, minWidth: 0, display: "flex", flexDirection: small ? "row" : "column", alignItems: "stretch", overflow: "hidden", borderRadius: "14px", bgcolor: "common.white", color: "text.primary", textAlign: "left",
-              boxShadow: "0 10px 20px rgba(0,0,0,.45)", transform: small ? "none" : `rotate(${index ? 3 : -3}deg)`, transition: "transform .16s", opacity: usable || card === "PARDON" ? 1 : 0.7,
-              "&:hover, &.Mui-focusVisible": { transform: "translateY(-6px)" }, "&.Mui-focusVisible": { outline: `3px solid ${GOLD}` },
-            }}
-          >
-            <Box component="span" aria-hidden sx={{ bgcolor: color, display: "grid", placeItems: "center", typography: small ? "body1" : "h3", px: small ? 1 : 0, py: small ? 0.5 : 0.75 }}>{icon}</Box>
-            {small ? <Typography variant="caption" component="span" noWrap sx={{ px: 1, alignSelf: "center", fontWeight: "bold" }}>{name}</Typography> : (
-              <Box component="span" sx={{ p: 1, pb: 0.75 }}>
-                <Typography variant="body2" component="span" sx={{ display: "block", fontWeight: "bold", lineHeight: 1.2, mb: 0.25 }}>{name}</Typography>
-                <Typography variant="caption" component="span" sx={{ display: "block", lineHeight: 1.3, color: "text.secondary" }}>{text}</Typography>
-              </Box>
-            )}
-          </ButtonBase>
-        );
-      })}
-    </Box>
-  );
+  return table.hand.map((card, index) => {
+    const { name, short, text, icon, color } = HAND[card];
+    const usable = ready && card !== "PARDON";
+    return (
+      <ButtonBase
+        key={`${card}-${index}`} disabled={!usable} onClick={() => onPlay(card)} aria-label={`Dùng thẻ ${name}: ${text}`}
+        sx={{
+          alignItems: "stretch", justifyContent: "flex-start", overflow: "hidden", minWidth: 0, borderRadius: "10px", bgcolor: "common.white", color: "text.primary", textAlign: "left", pointerEvents: "auto",
+          boxShadow: "0 4px 10px rgba(0,0,0,.4)", opacity: usable || card === "PARDON" ? 1 : 0.7, "&:hover, &.Mui-focusVisible": { bgcolor: "grey.100" }, "&.Mui-focusVisible": { outline: `3px solid ${GOLD}` },
+        }}
+      >
+        <Box component="span" aria-hidden sx={{ bgcolor: color, display: "grid", placeItems: "center", flexShrink: 0, width: small ? 32 : 44, typography: small ? "body1" : "h3" }}>{icon}</Box>
+        <Box component="span" title={text} sx={{ px: 1, py: 0.75, minWidth: 0, alignSelf: "center" }}>
+          <Typography variant="subtitle2" component="span" sx={{ display: "block", fontWeight: "bold", lineHeight: 1.25 }}>{name}</Typography>
+          {!small && <Typography variant="caption" component="span" sx={{ display: "block", lineHeight: 1.25 }}>{short}</Typography>}
+        </Box>
+      </ButtonBase>
+    );
+  });
 }
 
 /** The big round button: throws the dice, then shows what they came to. */
@@ -211,16 +198,16 @@ export function TownHud({ layout, note, clock, rank, onPlay, onTrade, ...props }
   const canPlay = table.phase === "ROLL" && !me.rolled && !me.detained && !table.played && !held;
   const canShield = before && !held && !me.shield && !me.detained && me.energy >= SHIELD_COST;
   const canTrade = table.phase !== "WALK" && table.phase !== "QUESTION" && !held && !table.offered && me.debt === 0 && Object.keys(table.plots).length > 0;
-  const sideButton = { ...glassButtonSx, bgcolor: "rgba(12,24,48,.8)", pointerEvents: "auto", whiteSpace: "nowrap" } as const;
+  const sideButton = { ...glassButtonSx, bgcolor: "rgba(12,24,48,.8)", pointerEvents: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0, px: 1 } as const;
   const extras = (
-    <Box sx={{ display: "flex", flexDirection: layout.kind === "tall" ? "column" : "row", flexWrap: "wrap", gap: 0.75, maxWidth: "100%", justifyContent: "center" }}>
+    <Box sx={{ display: "flex", flexDirection: layout.kind === "tall" ? "column" : "row", gap: 0.75, width: layout.kind === "tall" ? "auto" : "100%" }}>
       <ErgButton size="small" variant="outlined" leadingIcon={<SwapHorizIcon />} disabled={!canTrade} onClick={onTrade} sx={sideButton}>Đổi đất</ErgButton>
       {canShield && <ErgButton size="small" variant="outlined" leadingIcon={<ShieldIcon />} title="Chặn lần trả tiền thuê tới" onClick={() => act({ type: "town.shield", data: {} })} sx={sideButton}>Khiên {SHIELD_COST}⚡</ErgButton>}
     </Box>
   );
   const strip = [
-    <Box key="clock" sx={{ ...panelSx, ...pillSx, display: "flex", gap: 0.75 }}>{!small && <Box component="span" sx={{ opacity: 0.75 }}>Còn lại</Box>}{clock}</Box>,
-    rank && !small && <Box key="rank" sx={{ ...panelSx, ...pillSx }}><Box component="span" sx={{ opacity: 0.75, mr: 0.75 }}>Hạng lớp</Box>{rank}</Box>,
+    <Box key="clock" sx={{ ...panelSx, ...pillSx, display: "flex", gap: 0.75 }}>{clock}</Box>,
+    rank && !small && <Box key="rank" sx={{ ...panelSx, ...pillSx }}>Hạng {rank}</Box>,
     table.bell && <Box key="bell" role="status" title={BELLS[table.bell.kind].hint} sx={{ ...pillSx, bgcolor: GOLD, color: NIGHT }}>{BELLS[table.bell.kind].name} · <Seconds {...props} deadline={table.bell.until} />s</Box>,
     table.rush && <Box key="rush" role="status" sx={{ ...pillSx, bgcolor: "error.main", color: "common.white" }}>Tiền thuê ×2</Box>,
   ];
@@ -244,27 +231,21 @@ export function TownHud({ layout, note, clock, rank, onPlay, onTrade, ...props }
     );
   }
   return (
-    <>
-      <Box sx={{ position: "absolute", left: 16, top: 16, width: COLUMN, height: `calc((100% - 28px) / ${layout.scale})`, transform: `scale(${layout.scale})`, transformOrigin: "0 0", display: "flex", flexDirection: "column", gap: 1 }}>
-        <MyCard table={table} me={me} seat={seat} small={false} />
-        {opponents}
-        <RoundBar {...props} small={false} />
-        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 1, justifyContent: "center" }}>
-          {choosing ? <ThrowChoice {...props} me={me} columns={6} /> : (
-            <>
-              <Typography variant="caption" component="h2" sx={{ fontWeight: "bold", color: SOFT }}>THẺ CỦA BẠN {table.hand.length}/{MAX_HAND}</Typography>
-              <Hand table={table} ready={canPlay} small={false} onPlay={onPlay} />
-            </>
-          )}
-        </Box>
-        {extras}
-        <Box sx={{ display: "grid", placeItems: "center" }}><RollButton {...props} me={me} size={118} /></Box>
+    <Box sx={{ position: "absolute", left: 12, top: 10, width: COLUMN, height: `calc((100% - 18px) / ${layout.scale})`, transform: `scale(${layout.scale})`, transformOrigin: "0 0", display: "flex", flexDirection: "column", gap: 0.75 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.5 }}>{strip}<SoundButton /></Box>
+      <MyCard table={table} me={me} seat={seat} small={false} />
+      {opponents}
+      <RoundBar {...props} small={false} />
+      <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: 0.75, justifyContent: "center" }}>
+        {choosing ? <ThrowChoice {...props} me={me} columns={6} /> : (
+          <>
+            {note && <Typography role="log" aria-label="Vừa xảy ra" variant="caption" component="p" sx={{ color: "common.white", lineHeight: 1.3 }}>{note}</Typography>}
+            <Hand table={table} ready={canPlay} small={false} onPlay={onPlay} />
+          </>
+        )}
       </Box>
-      <Box sx={{ position: "absolute", left: layout.insets.left, right: GAME_EXIT_ROOM, top: 14, display: "flex", alignItems: "center", gap: 1, pointerEvents: "none" }}>
-        <Typography role="log" aria-label="Vừa xảy ra" variant="body2" component="p" noWrap sx={{ flex: 1, minWidth: 0, color: "common.white", textShadow: "0 1px 4px rgba(0,0,0,.6)" }}>{note ?? TOWN_NAME}</Typography>
-        {strip}
-        <SoundButton />
-      </Box>
-    </>
+      {!choosing && extras}
+      <Box sx={{ display: "grid", placeItems: "center" }}><RollButton {...props} me={me} size={104} /></Box>
+    </Box>
   );
 }

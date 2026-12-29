@@ -33,7 +33,7 @@ const IDLE_FRAME_MS = 1000 / 30 - 4;
 const SLOW_MS = 70;
 const PHOTO_DEPTH = 60;
 const NEAR = 0.5;
-const [ALONE, TOGETHER] = [1.45, 1.15];
+const [ALONE, TOGETHER] = [1.2, 1];
 const DICE_SPOT = [{ x: 1.15, z: 3.0, turn: 0.35 }, { x: 1.75, z: 3.25, turn: -0.5 }] as const;
 const DICE_LIES = 0.42;
 /** Where the bank's coins come from and go to: before the school. */

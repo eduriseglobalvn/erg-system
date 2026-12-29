@@ -6,9 +6,11 @@ import type { Insets } from "@/features/games/town/engine/town-view";
 /** `wide`: one column at the left. A phone held upright (`tall`) has bars above and below, one on its side (`low`) a bar at each side. */
 export type TownLayout = { kind: "wide" | "tall" | "low"; scale: number; insets: Insets };
 
-const COLUMN_ROOM = 294;
+/** Width of the column and the room around it, before scaling. */
+export const COLUMN = 214;
+const COLUMN_ROOM = COLUMN + 22;
 /** The column is drawn for this height and grows or shrinks with the window. */
-const COLUMN_HEIGHT = 770;
+const COLUMN_HEIGHT = 640;
 
 export function townLayout(width: number, height: number): TownLayout {
   if (width < 900 || height < 520) {
@@ -16,8 +18,8 @@ export function townLayout(width: number, height: number): TownLayout {
       ? { kind: "tall", scale: 1, insets: { left: 0, top: 200, right: 0, bottom: 190 } }
       : { kind: "low", scale: 1, insets: { left: 216, top: 4, right: 206, bottom: 4 } };
   }
-  const scale = Math.min(1.35, Math.max(0.72, height / COLUMN_HEIGHT));
-  return { kind: "wide", scale, insets: { left: Math.round(COLUMN_ROOM * scale), top: 34, right: 12, bottom: 12 } };
+  const scale = Math.min(1.45, Math.max(0.8, Math.min(height / COLUMN_HEIGHT, width / 950)));
+  return { kind: "wide", scale, insets: { left: Math.round(COLUMN_ROOM * scale), top: 6, right: 8, bottom: 6 } };
 }
 
 export function useTownLayout(): TownLayout {

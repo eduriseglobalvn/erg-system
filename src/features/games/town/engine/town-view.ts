@@ -29,12 +29,13 @@ export function see({ x, y, z }: Point) {
 /** Px per unit of `see`, and the px where its zero is. */
 export type Frame = { scale: number; x0: number; y0: number };
 
-const EDGE = 6.05;
-const REACH = [{ x: EDGE, y: -0.4, z: EDGE }, { x: EDGE, y: 0, z: -EDGE }, { x: 0, y: 1.7, z: -4.6 }].map(see);
+/** The squares and a little of the rim: the wooden frame may leave the screen, so the names are as large as they can be. */
+const EDGE = 5.66;
+const REACH = [{ x: EDGE, y: 0.1, z: EDGE }, { x: EDGE, y: 0, z: -EDGE }, { x: 0, y: 1.5, z: -5 }].map(see);
 const HALF_WIDTH = Math.max(...REACH.map(({ x }) => x));
 const [BOTTOM, TOP] = [Math.min(...REACH.map(({ y }) => y)), Math.max(...REACH.map(({ y }) => y))];
 
-/** The whole board, as large as fits in what the screens leave free. */
+/** All squares, as large as fits in what the screens leave free. */
 export function frameBoard(width: number, height: number, insets: Insets): Frame {
   const [free, tall] = [Math.max(80, width - insets.left - insets.right), Math.max(80, height - insets.top - insets.bottom)];
   const scale = Math.min(free / (2 * HALF_WIDTH), tall / (TOP - BOTTOM));

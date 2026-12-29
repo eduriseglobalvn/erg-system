@@ -32,11 +32,11 @@ export const BELLS: Record<BellKind, { name: string; hint: string }> = {
 
 export const LEVELS = ["", "Quầy", "Lớp học", "Toà nhà"] as const;
 
-export const HAND: Record<HandCard, { name: string; text: string; icon: string; color: string }> = {
-  SUMMON: { name: "Mời lên giám thị", text: "Chọn một bạn vào phòng giám thị ngay vòng này.", icon: "🔔", color: SEAT_COLORS[0] },
-  PARDON: { name: "Giấy miễn phạt", text: "Tự dùng khi bạn bị gọi lên phòng giám thị.", icon: "🛡️", color: SEAT_COLORS[3] },
-  COLLECT: { name: "Thu hộ", text: "Vòng này tiền thuê trả cho bạn được chọn sẽ về tay bạn.", icon: "💰", color: SEAT_COLORS[5] },
-  SWAP: { name: "Đổi chỗ", text: "Đổi vị trí với một bạn khác trước khi đổ.", icon: "🔄", color: SEAT_COLORS[4] },
+export const HAND: Record<HandCard, { name: string; short: string; text: string; icon: string; color: string }> = {
+  SUMMON: { name: "Mời lên giám thị", short: "Bắt 1 bạn vào phòng", text: "Chọn một bạn vào phòng giám thị ngay vòng này.", icon: "🔔", color: SEAT_COLORS[0] },
+  PARDON: { name: "Giấy miễn phạt", short: "Tự dùng khi bị gọi", text: "Tự dùng khi bạn bị gọi lên phòng giám thị.", icon: "🛡️", color: SEAT_COLORS[3] },
+  COLLECT: { name: "Thu hộ", short: "Lấy tiền thuê của 1 bạn", text: "Vòng này tiền thuê trả cho bạn được chọn sẽ về tay bạn.", icon: "💰", color: SEAT_COLORS[5] },
+  SWAP: { name: "Đổi chỗ", short: "Đổi vị trí với 1 bạn", text: "Đổi vị trí với một bạn khác trước khi đổ.", icon: "🔄", color: SEAT_COLORS[4] },
 };
 
 const tileName = (tile: unknown) => TILES[Number(tile)]?.name ?? "ô đất";

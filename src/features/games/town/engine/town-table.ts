@@ -64,7 +64,6 @@ export const MAX_ENERGY = 3;
 export const SHIELD_COST = 2;
 export const MAX_LEVEL = 3;
 export const MIN_RAISE = 10;
-export const MAX_HAND = 2;
 export const WRONGS_TO_DETENTION = 6;
 export const FREE_STREAK = 3;
 export const DETENTION_ROUNDS = 5;
