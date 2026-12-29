@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
@@ -25,7 +25,7 @@ function MetricBody({ item }: { item: ErgMetricItem }) {
   );
 }
 
-const cellSx = { alignItems: "flex-start", bgcolor: "background.paper", display: "block", flex: 1, minWidth: 140, p: 2, textAlign: "left" } as const;
+const cellSx = { alignItems: "flex-start", display: "block", flex: 1, minWidth: 140, p: 2, textAlign: "left" } as const;
 
 function MetricCell({ item }: { item: ErgMetricItem }) {
   if (item.href || item.onClick) {
@@ -51,18 +51,21 @@ export function ErgMetricStrip({ items }: { items: ErgMetricItem[] }) {
   return (
     <Box
       sx={{
-        // The 1px gaps show the divider colour, so cells that wrap on a phone are ruled in both directions.
-        bgcolor: "divider",
+        bgcolor: "background.paper",
         border: 1,
         borderColor: "divider",
         borderRadius: 2,
         display: "flex",
         flexWrap: "wrap",
-        gap: "1px",
         overflow: "hidden",
       }}
     >
-      {items.map((item) => <MetricCell item={item} key={item.label} />)}
+      {items.map((item, index) => (
+        <Fragment key={item.label}>
+          {index > 0 ? <Box sx={{ alignSelf: "stretch", bgcolor: "divider", width: "1px" }} /> : null}
+          <MetricCell item={item} />
+        </Fragment>
+      ))}
     </Box>
   );
 }

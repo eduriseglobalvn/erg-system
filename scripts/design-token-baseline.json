@@ -667,15 +667,7 @@
     "hex": 0,
     "font": 3
   },
-  "src/features/lcms/school-management/components/setup/school-curriculum-step.tsx": {
-    "hex": 0,
-    "font": 23
-  },
   "src/features/lcms/school-management/components/setup/school-enrollment-dialog.tsx": {
-    "hex": 0,
-    "font": 1
-  },
-  "src/features/lcms/school-management/components/setup/school-information-step.tsx": {
     "hex": 0,
     "font": 1
   },
@@ -690,30 +682,6 @@
   "src/features/lcms/school-management/components/student-spreadsheet-grid.tsx": {
     "hex": 0,
     "font": 3
-  },
-  "src/features/lcms/school-management/components/training/training-chart-data.ts": {
-    "hex": 8,
-    "font": 0
-  },
-  "src/features/lcms/school-management/components/training/training-charts.tsx": {
-    "hex": 7,
-    "font": 6
-  },
-  "src/features/lcms/school-management/components/training/training-diagnostic-panels.tsx": {
-    "hex": 0,
-    "font": 10
-  },
-  "src/features/lcms/school-management/components/training/training-insight-drawer.tsx": {
-    "hex": 0,
-    "font": 21
-  },
-  "src/features/lcms/school-management/components/training/training-monitoring-table.tsx": {
-    "hex": 0,
-    "font": 4
-  },
-  "src/features/lcms/school-management/components/training/training-monitoring-workspace.tsx": {
-    "hex": 3,
-    "font": 15
   },
   "src/features/lcms/school-management/screens/school-classes-screen.tsx": {
     "hex": 8,
