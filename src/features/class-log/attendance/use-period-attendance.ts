@@ -1,32 +1,31 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { todayInput } from "@/domain/formatters/format-date";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 
-import { UNSENT_TOAST, attendanceCopy, attendanceErrorCode, attendanceErrorMessage, attendanceSavedMessage } from "./attendance-copy";
-import { lessonsOf, splitLessons } from "../domain/class-log-model";
-import { clearDraft, readDraft, writeDraft } from "./attendance-draft";
+import { UNSENT_TOAST } from "./attendance-copy";
+import { readDraft, writeDraft } from "./attendance-draft";
 import { attendanceRows, exportAttendance } from "./attendance-export";
 import {
-  buildSaveInput,
   carriedMarks,
   countMarks,
+  followMark,
   groupPeriods,
   initialMarks,
+  lessonRun,
   markFromKey,
   periodKey,
   type AttendanceMark,
+  type AttendanceStudent,
   type LessonLogPeriod,
   marksOf,
   type MarkMap,
-  type SeenPeriod,
 } from "./attendance-model";
 import type { UnsentAttendance } from "./attendance-outbox";
-import { useAttendanceQueue, useCurriculumRows, useDayPeriodsQuery, useRosterQuery, useSaveAttendanceAndLog } from "./attendance-query";
-
-type LogDraft = { actualPeriod?: number; extraPeriods?: number[]; comment?: string };
+import { useAttendanceQueue, useDayPeriodsQuery, useRosterQuery } from "./attendance-query";
+import { useAttendanceAutosave, type Work } from "./use-attendance-autosave";
 
 const isIsoDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 
@@ -37,6 +36,9 @@ export function readAttendanceDeepLink(searchStr: string) {
   return { date: isIsoDate(date) ? date : null, scheduleId: params.get("scheduleId") ?? "" };
 }
 
+/** `held`: refused or left from an earlier visit, the teacher decides. `idle`: nothing changed, so there is nothing to say. */
+export type SaveState = "held" | "idle" | "queued" | "saved" | "saving";
+
 export function usePeriodAttendance() {
   const { accountId } = resolveAcademicRecordIdentity();
   const link = readAttendanceDeepLink(useLocation().searchStr);
@@ -44,13 +46,6 @@ export function usePeriodAttendance() {
   const [groupKey, setGroupKey] = useState<string | null>(null);
   const [openEvent, setOpenEvent] = useState(link.scheduleId);
   const [periodNo, setPeriodNo] = useState<number | null>(null);
-  const [edits, setEdits] = useState<Record<string, MarkMap>>({});
-  const [logs, setLogs] = useState<Record<string, LogDraft>>({});
-  const [savedAt, setSavedAt] = useState<Record<string, number>>({});
-  /** What each edited period held when its editing began: a refetch in the background must not pass for having seen it. */
-  const [seen, setSeen] = useState<Record<string, SeenPeriod>>({});
-  /** The period whose save met someone else's change; the teacher decides which copy stays. */
-  const [clash, setClash] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [active, setActive] = useState<{ id: string; key: string } | null>(null);
 
@@ -66,33 +61,27 @@ export function usePeriodAttendance() {
 
   const rosterQuery = useRosterQuery(period?.classId);
   const students = useMemo(() => rosterQuery.data ?? [], [rosterQuery.data]);
-  const curriculum = useCurriculumRows(period?.classId, period?.subjectName, period?.subjectId);
-  const mutation = useSaveAttendanceAndLog(date);
   const queue = useAttendanceQueue();
+  const { clash, closeClash, drop, edit, release, resolveClash, saved, work } = useAttendanceAutosave(accountId);
 
-  // Draft of this period left on the device (offline, or the tab was closed before saving).
-  const stored = useMemo(() => (key ? readDraft(accountId, key) : null), [accountId, key]);
-  const marks = useMemo<MarkMap>(
-    () => edits[key] ?? stored?.marks ?? (period ? initialMarks(students, period) : {}),
-    [edits, key, period, stored, students],
-  );
-  const seenNow = useMemo<SeenPeriod | undefined>(
-    () => seen[key] ?? stored?.seen ?? (period && students.length ? { marks: initialMarks(students, period), version: period.version } : undefined),
-    [key, period, seen, stored, students],
-  );
-  const draft = useMemo<LogDraft>(
-    () => logs[key] ?? { actualPeriod: stored?.actualPeriod, extraPeriods: stored?.extraPeriods, comment: stored?.comment },
-    [key, logs, stored],
-  );
-  const actualPeriod = draft.actualPeriod ?? period?.actualPeriod ?? 1;
-  const comment = draft.comment ?? period?.comment ?? "";
-  const extraPeriods = useMemo(() => draft.extraPeriods ?? period?.extraPeriods ?? [], [draft.extraPeriods, period?.extraPeriods]);
-  const lessons = useMemo(() => lessonsOf({ actualPeriod, extraPeriods }), [actualPeriod, extraPeriods]);
-  const unchanged = period ? lessons.join() === lessonsOf(period).join() : false;
-  const titles = lessons.flatMap((lesson) => curriculum.data?.find((row) => row.period === lesson)?.title ?? []);
-  const lessonTitle = (titles.length ? titles.join("; ") : unchanged ? period?.lessonTitle : null) ?? null;
-  const draftAt = savedAt[key] ?? stored?.at ?? null;
-  const dirty = key in savedAt || (stored !== null && !(key in edits));
+  /** What is not in the system yet: clicked just now, or left on this device by an earlier visit. */
+  const unsaved = useCallback((target: LessonLogPeriod): Work | null => {
+    const targetKey = periodKey(target);
+    if (work[targetKey]) return work[targetKey];
+    const stored = readDraft(accountId, targetKey);
+    if (!stored?.marks) return null;
+    const seenNow = stored.seen ?? { marks: initialMarks(students, target), version: target.version };
+    return { ...stored, marks: stored.marks, period: target, seen: seenNow, state: queue.waiting.includes(targetKey) ? "queued" : "held", students };
+  }, [accountId, queue.waiting, students, work]);
+  const current = useMemo(() => (period ? unsaved(period) : null), [period, unsaved]);
+  const marks = useMemo<MarkMap>(() => current?.marks ?? (period ? initialMarks(students, period) : {}), [current, period, students]);
+
+  // Once the shell has sent a queued save its draft is gone, so the page goes back to what the system holds.
+  useEffect(() => {
+    for (const [queuedKey, item] of Object.entries(work)) {
+      if (item.state === "queued" && !queue.waiting.includes(queuedKey) && !readDraft(accountId, queuedKey)) drop(queuedKey);
+    }
+  }, [accountId, drop, queue.waiting, work]);
 
   const visibleStudents = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("vi");
@@ -100,23 +89,21 @@ export function usePeriodAttendance() {
   }, [search, students]);
   const counts = useMemo(() => countMarks(students, marks), [marks, students]);
 
-  const persist = (next: { log?: LogDraft; marks?: MarkMap }) => {
-    const at = Date.now();
-    writeDraft(accountId, key, { at, ...(next.log ?? draft), marks: next.marks ?? marks, seen: seenNow });
-    if (seenNow) setSeen((current) => ({ ...current, [key]: current[key] ?? seenNow }));
-    setSavedAt((current) => ({ ...current, [key]: at }));
-  };
-
+  const run = useMemo(() => (period ? lessonRun(dayQuery.data ?? [], period) : []), [dayQuery.data, period]);
   const locked = period?.locked ?? false;
+  // The server opens every period of a double lesson when its first one begins.
+  const started = run[0]?.started !== false;
+  const editable = !locked && started && students.length > 0;
   const setMark = useCallback((studentId: string, mark: AttendanceMark) => {
-    if (locked) return;
-    const next = { ...marks, [studentId]: mark };
-    setEdits((current) => ({ ...current, [key]: next }));
-    const at = Date.now();
-    writeDraft(accountId, key, { at, ...draft, marks: next, seen: seenNow });
-    if (seenNow) setSeen((current) => ({ ...current, [key]: current[key] ?? seenNow }));
-    setSavedAt((current) => ({ ...current, [key]: at }));
-  }, [accountId, draft, key, locked, marks, seenNow]);
+    const from = marks[studentId] ?? "present";
+    if (!period || !editable || from === mark) return;
+    const later = run.filter((item) => item.periodNo > period.periodNo && !item.locked).flatMap((item) => {
+      const own = unsaved(item);
+      const next = followMark(own?.marks ?? initialMarks(students, item), studentId, from, mark);
+      return next ? [changeOf(item, own, next, students)] : [];
+    });
+    edit([{ ...changeOf(period, current, { ...marks, [studentId]: mark }, students), followers: later.map((item) => item.period.periodNo) }, ...later]);
+  }, [current, edit, editable, marks, period, run, students, unsaved]);
 
   /** Keys 1-4 mark the active student then move to the next row. */
   const onKeyDown = useCallback((event: { key: string; preventDefault: () => void; target: EventTarget }) => {
@@ -138,85 +125,18 @@ export function usePeriodAttendance() {
   /** "Áp dụng cho tiết 2": copy these marks onto the next period of the same block. */
   const nextPeriod = group?.periods.find((item) => period && item.periodNo === period.periodNo + 1) ?? null;
   const applyToNext = () => {
-    if (!nextPeriod || nextPeriod.locked) return;
-    const nextKey = periodKey(nextPeriod);
-    const carried = carriedMarks(marks);
-    setEdits((current) => ({ ...current, [nextKey]: carried }));
-    const nextSeen = seen[nextKey] ?? { marks: initialMarks(students, nextPeriod), version: nextPeriod.version };
-    setSeen((current) => ({ ...current, [nextKey]: nextSeen }));
-    writeDraft(accountId, nextKey, { at: Date.now(), marks: carried, seen: nextSeen });
+    if (!nextPeriod || nextPeriod.locked || !editable) return;
+    edit([changeOf(nextPeriod, unsaved(nextPeriod), carriedMarks(marks), students)]);
     setPeriodNo(nextPeriod.periodNo);
-  };
-
-  const patchLog = (patch: LogDraft) => {
-    if (locked) return;
-    const next = { ...draft, ...patch };
-    setLogs((current) => ({ ...current, [key]: next }));
-    persist({ log: next });
-  };
-
-  const forget = () => {
-    clearDraft(accountId, key);
-    setEdits((current) => omit(current, key));
-    setLogs((current) => omit(current, key));
-    setSavedAt((current) => omit(current, key));
-    setSeen((current) => omit(current, key));
-  };
-
-  const save = async (over = seenNow): Promise<boolean> => {
-    if (!period || locked) return false;
-    if (rosterQuery.isPending) {
-      toast.error("Chưa tải được danh sách lớp nên chưa lưu được. Kiểm tra mạng rồi thử lại.");
-      return false;
-    }
-    try {
-      const result = await mutation.mutateAsync(buildSaveInput(period, students, marks, { actualPeriod, comment, extraPeriods }, over));
-      const pending = result.status === "pending";
-      // Edits stay on screen until the refetch. Offline the draft stays too: it goes once the queued save is in.
-      if (pending) writeDraft(accountId, key, { actualPeriod, at: result.mutation.createdAt, comment, extraPeriods, marks, seen: over });
-      else {
-        clearDraft(accountId, key);
-        setSeen((current) => omit(current, key));
-      }
-      setEdits((current) => ({ ...current, [key]: marks }));
-      setLogs((current) => ({ ...current, [key]: { actualPeriod, comment, extraPeriods } }));
-      setSavedAt((current) => omit(current, key));
-      toast.success(result.status === "pending" ? "Đã lưu trên máy, sẽ đồng bộ khi có mạng." : attendanceSavedMessage(result.value));
-      return true;
-    } catch (error) {
-      const code = attendanceErrorCode(error);
-      // Nothing typed is thrown away: the teacher chooses between the two copies.
-      if (code === "STALE_VERSION" || code === "STALE_ATTENDANCE") setClash(key);
-      else toast.error(attendanceErrorMessage(error));
-      return false;
-    }
-  };
-
-  /** Answers the clash: write over the other change (as it is now), or drop what is on screen and show it. */
-  const resolveClash = async (keepMine: boolean) => {
-    const { data, isError } = await dayQuery.refetch();
-    const now = data?.find((item) => periodKey(item) === key);
-    if (isError || !now) {
-      toast.error(attendanceCopy.loadError);
-      return;
-    }
-    setClash(null);
-    if (keepMine) await save({ marks: initialMarks(students, now), version: now.version });
-    else forget();
   };
 
   /** Puts a refused save back on screen as unsaved work; saving it again replaces the kept one. */
   const reopenUnsent = ({ input }: UnsentAttendance) => {
     toast.dismiss(UNSENT_TOAST);
-    const unsentKey = periodKey(input);
-    const kept = marksOf(input.records);
     const wasSeen = { marks: marksOf(input.records.map((record) => ({ ...record, status: record.seenStatus ?? record.status }))), version: input.expectedVersion ?? 0 };
-    const at = Date.now();
-    writeDraft(accountId, unsentKey, { actualPeriod: input.actualPeriod, at, comment: input.comment ?? "", extraPeriods: input.extraPeriods, marks: kept, seen: wasSeen });
-    setEdits((current) => ({ ...current, [unsentKey]: kept }));
-    setLogs((current) => ({ ...current, [unsentKey]: { actualPeriod: input.actualPeriod, comment: input.comment ?? "", extraPeriods: input.extraPeriods } }));
-    setSeen((current) => ({ ...current, [unsentKey]: wasSeen }));
-    setSavedAt((current) => ({ ...current, [unsentKey]: at }));
+    // No period or roster at hand for another day, so it goes back as the draft the page picks up when that day opens.
+    drop(periodKey(input));
+    writeDraft(accountId, periodKey(input), { actualPeriod: input.actualPeriod, at: Date.now(), comment: input.comment ?? "", extraPeriods: input.extraPeriods, marks: marksOf(input.records), seen: wasSeen });
     setDate(input.date);
     // The card is found by the event once the day is loaded; its key carries the first period, unknown here.
     setGroupKey(null);
@@ -229,45 +149,47 @@ export function usePeriodAttendance() {
     void exportAttendance(attendanceRows(students, marks), `diem-danh-${period.className}-${period.date}-tiet-${period.periodNo}.xlsx`);
   };
 
+  const groupWork = group?.periods.flatMap((item) => unsaved(item) ?? []) ?? [];
+  const waiting = groupWork.some((item) => item.state === "waiting");
+  const savedPeriods = (saved[key] ?? []).filter((no) => !groupWork.some((item) => item.period.periodNo === no));
+  const saveState: SaveState = current?.state === "held" ? "held" : waiting ? "saving" : current?.state === "queued" ? "queued" : savedPeriods.length ? "saved" : "idle";
+
   return {
-    actualPeriod,
     activeStudentId,
     applyToNext,
-    comment,
     counts,
-    curriculumRows: curriculum.data ?? [],
     date,
     dayQuery,
-    dirty,
-    draftAt,
+    dirty: groupWork.some((item) => item.state === "held"),
+    discard: () => drop(key),
+    editable,
     exportExcel,
     group,
     groups,
-    lessonTitle,
-    lessons,
+    locked,
     marks,
     nextPeriod,
     onKeyDown,
-    closeClash: () => setClash(null),
-    clash: clash !== null && clash === key,
-    discardUnsent: (id: string) => { toast.dismiss(UNSENT_TOAST); return queue.discard(id); },
-    pendingCount: queue.waiting,
+    closeClash,
+    /** The period with two copies; it can be a later one than the period on screen. */
+    clash: clash ? (work[clash]?.period ?? null) : null,
+    discardUnsent: (item: UnsentAttendance) => { toast.dismiss(UNSENT_TOAST); drop(periodKey(item.input)); return queue.discard(item.id); },
+    pendingCount: queue.waiting.length,
     period,
     reopenUnsent,
-    resolveClash,
+    resolveClash: (keepMine: boolean) => resolveClash(keepMine, (now, roster) => initialMarks(roster, now)),
+    retry: () => { if (current && students.length) release(key, { ...current, students }); },
     rosterQuery,
-    save: () => save(),
-    saving: mutation.isPending,
+    savedPeriods,
+    saveState,
     search,
     selectGroup: (next: string) => { setGroupKey(next); setPeriodNo(null); },
     selectPeriod: setPeriodNo,
     setActiveStudentId,
-    setActualPeriod: (value: number) => patchLog({ actualPeriod: value }),
-    setLessons: (picked: number[]) => patchLog(splitLessons(picked)),
-    setComment: (value: string) => patchLog({ comment: value }),
     setDate: (value: string) => { setDate(value); setGroupKey(null); setOpenEvent(""); setPeriodNo(null); },
     setMark,
     setSearch,
+    started,
     students,
     unsent: queue.refused,
     visibleStudents,
@@ -276,7 +198,6 @@ export function usePeriodAttendance() {
 
 export type PeriodAttendanceController = ReturnType<typeof usePeriodAttendance>;
 
-function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
-  const { [key]: _removed, ...rest } = record;
-  return rest;
+function changeOf(period: LessonLogPeriod, own: Work | null, marks: MarkMap, students: readonly AttendanceStudent[]) {
+  return { ...(own ?? { period, seen: { marks: initialMarks(students, period), version: period.version } }), marks, students };
 }

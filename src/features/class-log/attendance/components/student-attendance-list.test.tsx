@@ -7,18 +7,24 @@ import { PeriodRail } from "./period-rail";
 import { StudentAttendanceList } from "./student-attendance-list";
 
 // The given name once had its own column, which shrank to 0px beside the sidebar at 1536px.
-it("keeps the family and given name in one wrapping text", () => {
+it("shows the family and given name in two wrapping columns", () => {
   const onMark = vi.fn();
   const students = [{ id: "s1", name: "Công Tằng Tôn Nữ Quỳnh Anh" }];
   render(<StudentAttendanceList activeStudentId={null} marks={{}} onActive={vi.fn()} onKeyDown={vi.fn()} onMark={onMark} roster={students} students={students} />);
 
-  const name = screen.getByText("Anh").parentElement!;
-  expect(name).toHaveTextContent("Công Tằng Tôn Nữ Quỳnh Anh");
-  expect(name).not.toHaveStyle({ whiteSpace: "nowrap" });
+  for (const label of ["STT", "Họ và tên đệm", "Tên", "Trạng thái"]) expect(screen.getByText(label)).toBeInTheDocument();
+  for (const part of ["Công Tằng Tôn Nữ Quỳnh", "Anh"]) expect(screen.getByText(part)).not.toHaveStyle({ whiteSpace: "nowrap" });
   expect(screen.getByRole("radio", { name: "Công Tằng Tôn Nữ Quỳnh Anh: Có mặt" })).toBeChecked();
 
   fireEvent.click(screen.getByRole("radio", { name: "Công Tằng Tôn Nữ Quỳnh Anh: Vắng P" }));
   expect(onMark).toHaveBeenCalledWith("s1", "absentExcused");
+});
+
+it("shows the marks of a locked lesson without letting them change", () => {
+  const students = [{ id: "s1", name: "Lê An" }];
+  render(<StudentAttendanceList activeStudentId={null} disabled marks={{ s1: "late" }} onActive={vi.fn()} onKeyDown={vi.fn()} onMark={vi.fn()} roster={students} students={students} />);
+  expect(screen.getByRole("radio", { name: "Lê An: Muộn" })).toBeChecked();
+  for (const button of screen.getAllByRole("radio")) expect(button).toBeDisabled();
 });
 
 it("keeps a pupil's class number when a search hides the others", () => {

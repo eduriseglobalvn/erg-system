@@ -47,6 +47,8 @@ export type LessonLogPeriod = {
   locked?: boolean;
   periodNo: number;
   ppctPeriod: number;
+  /** Attendance opens when the lesson begins; absent in a cached copy from before the field. */
+  started?: boolean;
   status: "PENDING" | "CONFIRMED";
   subjectId?: string | null;
   subjectName: string;
@@ -79,7 +81,34 @@ export function countMarks(students: readonly AttendanceStudent[], marks: MarkMa
 
 /** Marks carried to the next period of a double lesson: a student who came late to the first is present by then. */
 export function carriedMarks(marks: MarkMap): MarkMap {
-  return Object.fromEntries(Object.entries(marks).map(([studentId, mark]) => [studentId, mark === "late" ? "present" : mark]));
+  return Object.fromEntries(Object.entries(marks).map(([studentId, mark]) => [studentId, carried(mark)]));
+}
+
+const carried = (mark: AttendanceMark): AttendanceMark => (mark === "late" ? "present" : mark);
+
+export const sameMarks = (students: readonly AttendanceStudent[], a: MarkMap, b: MarkMap) =>
+  students.every(({ id }) => (a[id] ?? "present") === (b[id] ?? "present"));
+
+/**
+ * The back-to-back periods of one class and subject around `period`, in order: a double lesson, as one event or as one per period.
+ * shortcut: the day has no session here, so a lesson running across the noon break counts as one; stop at the session once the API sends it.
+ */
+export function lessonRun(periods: readonly LessonLogPeriod[], period: LessonLogPeriod): LessonLogPeriod[] {
+  const same = new Map(periods.filter((item) => item.classId === period.classId && item.subjectId === period.subjectId).map((item) => [item.periodNo, item]));
+  let first = period.periodNo;
+  while (same.has(first - 1)) first -= 1;
+  const run: LessonLogPeriod[] = [];
+  for (let no = first; same.has(no); no += 1) run.push(same.get(no)!);
+  return run;
+}
+
+/**
+ * One student's new mark carried to a later period of the same lesson, or null when that period keeps its own. The server
+ * copies marks only on the first save, so with every click saved the later periods have to follow each change.
+ */
+export function followMark(later: MarkMap, studentId: string, from: AttendanceMark, to: AttendanceMark): MarkMap | null {
+  if (carried(from) === carried(to) || (later[studentId] ?? "present") !== carried(from)) return null;
+  return { ...later, [studentId]: carried(to) };
 }
 
 export type RailGroup = {

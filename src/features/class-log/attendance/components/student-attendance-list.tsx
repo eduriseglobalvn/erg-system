@@ -9,6 +9,8 @@ import { markLabels } from "../attendance-copy";
 import { ATTENDANCE_MARKS, type AttendanceMark, type AttendanceStudent, type MarkMap } from "../attendance-model";
 
 type Props = {
+  /** The week is locked or the lesson has not begun: the marks are shown but cannot change. */
+  disabled?: boolean;
   activeStudentId: string | null;
   marks: MarkMap;
   onActive: (studentId: string) => void;
@@ -28,11 +30,29 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** From 900px the buttons keep one size and spare width goes to the name (up to 440px) and the gaps between buttons; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
-export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
+/** One line per pupil from 768px; below that the buttons go under the name. Fixed-size buttons, so spare width becomes space between them. */
+const WIDE = "@media (min-width: 768px)";
+const rowSx = {
+  alignItems: "center",
+  borderTop: `1px solid ${color.divider}`,
+  columnGap: 1,
+  display: "grid",
+  gridTemplateColumns: "28px minmax(0, 1fr) 88px",
+  px: { md: 2, xs: 1.5 },
+  rowGap: 0.75,
+  [WIDE]: { columnGap: 2, gridTemplateColumns: "32px minmax(150px, 2.2fr) minmax(70px, 1fr) minmax(352px, 5fr)" },
+} as const;
+const headings = [["STT", "right"], ["Họ và tên đệm", "left"], ["Tên", "left"], ["Trạng thái", "center"]] as const;
+
+export function StudentAttendanceList({ activeStudentId, disabled = false, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
     <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ outline: "none" }} tabIndex={0}>
+      <Box sx={{ ...rowSx, bgcolor: color.surfaceMuted, py: 1 }}>
+        {headings.map(([label, textAlign], index) => (
+          <Typography color="text.secondary" component="span" key={label} noWrap sx={{ fontWeight: "fontWeightBold", textAlign, ...(index === 3 ? { display: "none", [WIDE]: { display: "block" } } : {}) }} variant="caption">{label}</Typography>
+        ))}
+      </Box>
       {students.map((student) => {
         const current = marks[student.id] ?? "present";
         const name = splitStudentName(student.name);
@@ -41,25 +61,16 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
             key={student.id}
             onClick={() => onActive(student.id)}
             sx={{
-              alignItems: "center",
+              ...rowSx,
               bgcolor: student.id === activeStudentId ? color.primarySofter : current === "absentUnexcused" ? classLog.rowAbsent : undefined,
-              borderTop: `1px solid ${color.divider}`,
-              columnGap: 1.5,
-              display: "flex",
-              flexWrap: "wrap",
-              px: { md: 2, xs: 1.5 },
               py: { md: 0.5, xs: 1 },
-              rowGap: 0.75,
               "@media (hover: hover)": { "&:hover": { bgcolor: color.primarySofter } },
             }}
           >
-            <Box sx={{ alignItems: "baseline", display: "flex", flex: { md: "7 1 190px", xs: "999 1 190px" }, gap: 1, maxWidth: { md: 440 }, minWidth: 0 }}>
-              <Typography color="text.secondary" component="span" sx={{ flex: "none", lineHeight: "inherit", textAlign: "right", width: 20 }} variant="caption">{roster.indexOf(student) + 1}</Typography>
-              <Typography component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
-                {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
-              </Typography>
-            </Box>
-            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: { xs: color.surfaceMuted, md: "transparent" }, borderRadius: `${radius.control}px`, display: "flex", flex: { md: "3 1 352px", xs: "1 1 300px" }, justifyContent: "space-between" }}>
+            <Typography color="text.secondary" component="span" sx={{ textAlign: "right" }} variant="caption">{roster.indexOf(student) + 1}</Typography>
+            <Typography component="span" sx={{ overflowWrap: "anywhere" }} variant="body2">{name.family}</Typography>
+            <Typography component="strong" sx={{ fontWeight: "fontWeightBold", overflowWrap: "anywhere" }} variant="body2">{name.given}</Typography>
+            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", gridColumn: "1 / -1", justifyContent: "space-between", [WIDE]: { bgcolor: "transparent", gridColumn: "auto" } }}>
               {ATTENDANCE_MARKS.map((mark) => {
                 const on = current === mark;
                 const tint = MARK_TINT[mark];
@@ -67,6 +78,7 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
                   <ButtonBase
                     aria-checked={on}
                     aria-label={`${student.name}: ${markLabels[mark]}`}
+                    disabled={disabled}
                     key={mark}
                     onClick={() => onMark(student.id, mark)}
                     role="radio"
@@ -75,9 +87,10 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
                       border: `1px solid ${on ? tint.edge : "transparent"}`,
                       borderRadius: `${radius.control}px`,
                       color: on ? tint.color : color.textMuted,
-                      flex: { md: "0 0 88px", xs: "1 1 0" },
+                      flex: "1 1 0",
                       height: { md: 34, xs: 44 },
                       minWidth: 0,
+                      [WIDE]: { flex: "0 0 88px" },
                     }}
                   >
                     <Typography component="span" noWrap sx={{ fontWeight: on ? "fontWeightBold" : undefined }} variant="caption">{markLabels[mark]}</Typography>

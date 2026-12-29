@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import CheckIcon from "@mui/icons-material/Check";
 import FileDownloadIcon from "@mui/icons-material/FileDownloadOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { useTheme } from "@mui/material/styles";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
@@ -20,15 +19,15 @@ import { AttendanceDateField } from "@/features/lms/components/attendance/attend
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-import { attendanceCopy, countLabel, markLabels, unsentReason } from "../attendance-copy";
+import { attendanceCopy, countLabel, markLabels, savedLabel, unsentReason } from "../attendance-copy";
 import { ATTENDANCE_MARKS, type LessonLogPeriod, type RailGroup } from "../attendance-model";
+import type { UnsentAttendance } from "../attendance-outbox";
 import { usePeriodAttendance, type PeriodAttendanceController } from "../use-period-attendance";
 import { AttendanceSheet } from "./attendance-sheet";
-import { LogBar, LogSidePanel } from "./log-side-panel";
 import { PeriodRail } from "./period-rail";
 import { MARK_TINT, StudentAttendanceList } from "./student-attendance-list";
 
-const { color, radius } = ergEnterpriseTokens;
+const { color, radius, size } = ergEnterpriseTokens;
 const cardSx = { bgcolor: color.surface, border: `1px solid ${color.border}`, borderRadius: `${radius.card}px` } as const;
 type M = { m: PeriodAttendanceController };
 
@@ -44,10 +43,34 @@ function Counts({ m }: M) {
   );
 }
 
-function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: LessonLogPeriod; wide: boolean }) {
+/** Where the last click is: every click saves itself, so this line is the only proof the teacher gets. */
+function SaveStatus({ m }: M) {
+  if (m.saveState === "held") {
+    return (
+      <>
+        <ErgStatusChip label={attendanceCopy.held} tone="warning" />
+        <ErgButton onClick={m.retry} size="small" variant="outlined">Lưu</ErgButton>
+        <ErgButton onClick={m.discard} size="small" variant="text">Bỏ thay đổi</ErgButton>
+      </>
+    );
+  }
+  if (m.saveState === "saved") {
+    return (
+      <Typography component="span" sx={{ alignItems: "center", color: MARK_TINT.present.color, display: "inline-flex", fontWeight: "fontWeightBold", gap: 0.5 }} variant="body2">
+        <CheckIcon sx={{ fontSize: size.iconSm }} />{savedLabel(m.savedPeriods)}
+      </Typography>
+    );
+  }
+  const text = m.saveState === "saving" ? attendanceCopy.saving : m.saveState === "queued" ? attendanceCopy.offlinePending : "";
+  return text ? <Typography color="text.secondary" component="span" variant="body2">{text}</Typography> : null;
+}
+
+function PeriodView({ group, m, period }: M & { group: RailGroup; period: LessonLogPeriod }) {
+  const notice = m.locked ? attendanceCopy.locked : m.started ? "" : attendanceCopy.notStarted;
   let roster = (
     <StudentAttendanceList
       activeStudentId={m.activeStudentId}
+      disabled={!m.editable}
       marks={m.marks}
       onActive={m.setActiveStudentId}
       onKeyDown={m.onKeyDown}
@@ -59,29 +82,31 @@ function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: 
   if (m.rosterQuery.isError) roster = <LoadError onRetry={() => void m.rosterQuery.refetch()} />;
   else if (m.rosterQuery.isPending) roster = <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box>;
   return (
-    // The log stays narrow and the list takes the rest; its rows spread the spare width between the buttons.
-    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { md: "minmax(0, 1fr) 300px", xs: "minmax(0, 1fr)" } }}>
-      <Box sx={{ ...cardSx, minWidth: 0, overflow: "hidden" }}>
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
-          <Typography color="text.secondary" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>
-          <Counts m={m} />
+    <Box sx={{ ...cardSx, overflow: "hidden" }}>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
+        <Box role="status" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+          <Typography color="text.secondary" component="span" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>
+          <SaveStatus m={m} />
         </Box>
-        {group.periods.length > 1 ? (
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
-            <Tabs aria-label="Chọn tiết" onChange={(_, value: number) => m.selectPeriod(value)} sx={ergSegmentedTabsSx} value={period.periodNo}>
-              {group.periods.map((item) => <Tab key={item.periodNo} label={`Tiết ${item.periodNo}`} value={item.periodNo} />)}
-            </Tabs>
-            {m.nextPeriod ? <ErgButton onClick={m.applyToNext} variant="text">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
-          </Box>
-        ) : null}
-        <Box sx={{ alignItems: "center", display: "flex", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
-          <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
-          <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
-        </Box>
-        {roster}
-        {wide ? <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: 2, py: 1 }} variant="caption">{attendanceCopy.shortcuts}</Typography> : null}
+        <Counts m={m} />
       </Box>
-      {wide ? <LogSidePanel m={m} period={period} /> : <LogBar key={group.key} m={m} period={period} />}
+      {group.periods.length > 1 ? (
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
+          <Tabs aria-label="Chọn tiết" onChange={(_, value: number) => m.selectPeriod(value)} sx={ergSegmentedTabsSx} value={period.periodNo}>
+            {group.periods.map((item) => <Tab key={item.periodNo} label={`Tiết ${item.periodNo}`} value={item.periodNo} />)}
+          </Tabs>
+          {m.nextPeriod && m.editable ? <ErgButton onClick={m.applyToNext} variant="text">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
+        </Box>
+      ) : null}
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
+        <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
+        <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
+      </Box>
+      {notice ? <Alert severity="info" sx={{ borderRadius: 0 }}>{notice}</Alert> : null}
+      {roster}
+      <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: { md: 2, xs: 1.5 }, py: 1 }} variant="caption">
+        {attendanceCopy.hint}<Box component="span" sx={{ display: { md: "inline", xs: "none" } }}> {attendanceCopy.shortcuts}</Box>
+      </Typography>
     </Box>
   );
 }
@@ -93,16 +118,15 @@ const LoadError = ({ onRetry }: { onRetry: () => void }) => (
 /** /teacher/attendance: attendance by timetable period, saved together with the class-log entry. */
 export function PeriodAttendancePage() {
   const m = usePeriodAttendance();
-  const wide = useMediaQuery(useTheme().breakpoints.up("md"), { noSsr: true });
   const navigate = useNavigate();
-  const [dropping, setDropping] = useState("");
+  const [dropping, setDropping] = useState<UnsentAttendance | null>(null);
   const [view, setView] = useState<"period" | "sheet">("period");
 
   let body;
   if (m.dayQuery.isPending) body = <Box aria-busy="true"><ErgLoadingSkeleton /></Box>;
   else if (m.dayQuery.isError) body = <LoadError onRetry={() => void m.dayQuery.refetch()} />;
   else if (!m.group || !m.period) body = <ErgEmptyState description={attendanceCopy.empty} title="Không có tiết trong ngày này" />;
-  else if (view === "period") body = <PeriodView group={m.group} m={m} period={m.period} wide={wide} />;
+  else if (view === "period") body = <PeriodView group={m.group} m={m} period={m.period} />;
   else {
     body = (
       <Box sx={{ ...cardSx, overflow: "hidden" }}>
@@ -138,7 +162,7 @@ export function PeriodAttendancePage() {
           action={
             <>
               <ErgButton color="inherit" onClick={() => m.reopenUnsent(item)} size="small" variant="outlined">Mở lại</ErgButton>
-              <ErgButton color="inherit" onClick={() => setDropping(item.id)} size="small" variant="text">Bỏ</ErgButton>
+              <ErgButton color="inherit" onClick={() => setDropping(item)} size="small" variant="text">Bỏ</ErgButton>
             </>
           }
           key={item.id}
@@ -153,9 +177,9 @@ export function PeriodAttendancePage() {
         confirmLabel="Bỏ"
         description="Điểm danh này chưa vào hệ thống. Bỏ rồi thì không lấy lại được."
         destructive
-        onCancel={() => setDropping("")}
-        onConfirm={() => { void m.discardUnsent(dropping); setDropping(""); }}
-        open={dropping !== ""}
+        onCancel={() => setDropping(null)}
+        onConfirm={() => { if (dropping) void m.discardUnsent(dropping); setDropping(null); }}
+        open={dropping !== null}
         title="Bỏ điểm danh chưa gửi?"
       />
       {/* Closing it keeps what was typed: only a button drops one of the two copies. */}
@@ -163,16 +187,16 @@ export function PeriodAttendancePage() {
         actions={
           <>
             <ErgButton onClick={m.closeClash} variant="text">Để sau</ErgButton>
-            <ErgButton disabled={m.saving} onClick={() => void m.resolveClash(false)} variant="outlined">Lấy bản mới</ErgButton>
-            <ErgButton loading={m.saving} onClick={() => void m.resolveClash(true)} variant="contained">Lưu bản của tôi</ErgButton>
+            <ErgButton onClick={() => void m.resolveClash(false)} variant="outlined">Lấy bản mới</ErgButton>
+            <ErgButton onClick={() => void m.resolveClash(true)} variant="contained">Lưu bản của tôi</ErgButton>
           </>
         }
         maxWidth="xs"
         onClose={m.closeClash}
-        open={m.clash}
+        open={m.clash !== null}
         title="Có hai bản điểm danh khác nhau"
       >
-        <Typography color="text.secondary" variant="body2">Điểm danh hoặc sổ của tiết này vừa được sửa ở nơi khác (máy khác hoặc người khác). Lưu bản của bạn sẽ thay bản đó. Lấy bản mới sẽ bỏ phần bạn vừa nhập.</Typography>
+        <Typography color="text.secondary" variant="body2">Điểm danh hoặc sổ của tiết {m.clash?.periodNo} lớp {m.clash?.className} vừa được sửa ở nơi khác (máy khác hoặc người khác). Lưu bản của bạn sẽ thay bản đó. Lấy bản mới sẽ bỏ phần bạn vừa nhập.</Typography>
       </ErgDialog>
     </Box>
   );

@@ -9,8 +9,10 @@ import {
   buildSaveInput,
   carriedMarks,
   countMarks,
+  followMark,
   groupPeriods,
   initialMarks,
+  lessonRun,
   markFromKey,
   periodRangeLabel,
   ppctLag,
@@ -148,6 +150,21 @@ describe("attendance offline outbox", () => {
   it("stops queued saves that the server will never accept", () => {
     const mutation = { entityId: "e", entityType: "t", idempotencyKey: "k", operationId: "o" };
     expect(classifyReplayError(new Error("net"), mutation).kind).toBe("retry");
+  });
+});
+
+describe("a double lesson", () => {
+  it("takes the back-to-back periods of the same class and subject, as one event or several", () => {
+    const day = [period(1), period(2, { eventId: "e2" }), period(3, { classId: "c2" }), period(4), period(5, { subjectId: "van" })];
+    expect(lessonRun(day, day[1]).map((item) => item.periodNo)).toEqual([1, 2]);
+    expect(lessonRun(day, day[3]).map((item) => item.periodNo)).toEqual([4]);
+  });
+
+  it("carries a change to a later period only while that period still agrees", () => {
+    expect(followMark({}, "s1", "present", "absentExcused")).toEqual({ s1: "absentExcused" });
+    expect(followMark({ s1: "absentExcused" }, "s1", "absentExcused", "late")).toEqual({ s1: "present" });
+    expect(followMark({ s1: "absentUnexcused" }, "s1", "present", "absentExcused")).toBeNull();
+    expect(followMark({}, "s1", "present", "late")).toBeNull();
   });
 });
 

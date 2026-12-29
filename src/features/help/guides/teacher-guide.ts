@@ -52,11 +52,11 @@ const teacherGuide: HelpGuide = {
       title: "Điểm danh và ghi sổ đầu bài",
       steps: [
         { text: "Vào «Điểm danh». Chọn ngày, rồi chọn lớp và tiết ở hàng nút phía trên danh sách.", note: "Chỉ hiện tiết có trong thời khoá biểu của bạn." },
-        { text: "Mặc định mọi học sinh là «Có mặt». Đổi sang «Vắng P» (có phép), «Vắng K» (không phép) hoặc «Muộn» cho từng em." },
-        { text: "Ở khung «Sổ đầu bài», chọn tiết đã dạy thực tế và ghi nhận xét tiết học. Tên bài tự đổi theo tiết.", note: "Trên điện thoại, bấm «Sổ đầu bài» cạnh nút lưu để mở phần này." },
-        { text: "Nhấn «Lưu & ghi sổ».", note: "Dạy nhiều tiết liền cùng lớp, cùng môn: chỉ cần lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Em «Muộn» tính là «Có mặt» ở tiết sau. Có em về giữa chừng thì mở tiết sau để sửa; bài dạy và nhận xét vẫn ghi riêng từng tiết." },
+        { text: "Mặc định mọi học sinh là «Có mặt». Chỉ bấm vào em «Vắng P» (có phép), «Vắng K» (không phép) hoặc «Muộn». Bấm xong là hệ thống tự lưu, không có nút lưu; phía trên danh sách hiện «Đã lưu».", note: "Bấm nhầm thì bấm lại «Có mặt». Điểm danh được từ lúc tiết bắt đầu." },
+        { text: "Dạy nhiều tiết liền cùng lớp, cùng môn: điểm danh ở tiết đầu, các tiết sau tự đổi theo. Em «Muộn» tính là «Có mặt» ở tiết sau.", note: "Có em về giữa chừng thì mở tiết sau để sửa riêng em đó." },
+        { text: "Tiết đã dạy thực tế và nhận xét tiết học: ghi ở «Sổ đầu bài», bấm «Xem cả tuần» để mở. Tên bài tự đổi theo tiết, và cũng tự lưu." },
         {
-          text: "Mất mạng khi đang lưu? Trang «Điểm danh» hiện «Chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi. Tiết nào máy chủ không nhận thì trang «Điểm danh» hiện «Mở lại» để xem và lưu lại.",
+          text: "Mất mạng khi đang điểm danh? Trang «Điểm danh» hiện «Chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi. Tiết nào máy chủ không nhận thì trang «Điểm danh» hiện «Mở lại» để xem và lưu lại.",
           warning: "Đừng xoá dữ liệu trình duyệt hay đăng xuất khi còn tiết đang chờ gửi.",
         },
         { text: "Xem lại cả tuần ở «Sổ đầu bài». Có thể «In sổ» hoặc «Xuất Excel»." },
