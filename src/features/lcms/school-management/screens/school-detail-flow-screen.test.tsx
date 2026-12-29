@@ -1,81 +1,104 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import SchoolDetailFlowScreen from "@/features/lcms/school-management/screens/school-detail-flow-screen";
 
-const router = vi.hoisted(() => ({ navigate: vi.fn(), searchStr: "?schoolId=s1&step=1", school: {} as Record<string, unknown> }));
-const unfinished = { academicYears: [{ id: "y1", status: "CURRENT" }], classes: [], grades: [], id: "s1", name: "THCS A", schoolType: "secondary", studentCount: 0, subjects: [] };
-const ready = { ...unfinished, academicYear: "2026–2027", address: "12 Lê Lợi", classes: [{ id: "c1", name: "6/1", grade: "6" }], grades: ["6"], studentCount: 30, subjects: [{ id: "sub" }] };
-beforeEach(() => { vi.clearAllMocks(); router.searchStr = "?schoolId=s1&step=1"; router.school = unfinished; });
-vi.mock("@tanstack/react-router", () => ({
-  useLocation: () => ({ pathname: "/admin/schools/detail", searchStr: router.searchStr }),
-  useNavigate: () => router.navigate,
+const mocks = vi.hoisted(() => ({
+  assignments: [] as unknown[], canAccess: (_path: string) => true, dialog: vi.fn(), guard: null as ((go: () => void) => void) | null,
+  navigate: vi.fn(), school: {} as Record<string, unknown>, searchStr: "", waiting: 0,
 }));
-vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({
-  useSchoolManagementContext: () => ({ selectedSchool: router.school }),
-}));
-vi.mock("@/features/lcms/school-management/components/school-page-shell", () => ({
-  SchoolPageShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-vi.mock("@/features/lcms/school-management/components/school-archive-action", () => ({ SchoolArchiveAction: () => null }));
-vi.mock("@/features/lcms/school-management/components/setup/school-academic-year-step", () => ({ SchoolAcademicYearStep: () => <div>year step</div> }));
-vi.mock("@/features/lcms/school-management/components/setup/school-information-step", () => ({ SchoolInformationStep: () => <div>information step</div> }));
-vi.mock("@/features/lcms/school-management/components/setup/school-structure-step", () => ({ SchoolStructureStep: () => null }));
-vi.mock("@/features/lcms/school-management/components/setup/school-students-step", () => ({ SchoolStudentsStep: () => null }));
+const unfinished = { academicYears: [{ endYear: 2027, id: "y1", startYear: 2026, status: "CURRENT" }], classes: [], grades: [], id: "s1", name: "THCS A", permissions: { canManageClasses: true }, schoolType: "secondary", status: "onboarding", studentCount: 0, subjects: [] };
+const ready = {
+  ...unfinished, academicYear: "2026–2027", classes: [{ grade: "6", id: "c1", name: "6/1", studentCount: 30 }, { grade: "6", id: "c2", name: "6/2", studentCount: 25 }],
+  grades: ["6"], status: "active", studentCount: 55, studentStats: { assigned: 55, atRisk: 0, profileComplete: 55, studying: 55, total: 55 }, subjects: [{ id: "sub", name: "Tin học" }],
+};
+const teach = (classId: string) => ({ classId, teacherName: "Thầy An", teacherUserId: "u1" });
+
+vi.mock("@tanstack/react-router", () => ({ useLocation: () => ({ searchStr: mocks.searchStr }), useNavigate: () => mocks.navigate }));
+vi.mock("@/features/lcms/admin-shell-context", () => ({ useAdminShellModel: () => ({ canAccess: mocks.canAccess }) }));
+vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({ useSchoolManagementContext: () => ({ schools: [mocks.school], selectedSchool: mocks.school }) }));
+vi.mock("@/features/lcms/school-management/components/setup/use-school-setup-dialogs", () => ({ useSchoolSetupDialogs: () => ({ dialogs: null, openDialog: mocks.dialog }) }));
+vi.mock("@/features/lcms/school-management/hooks/use-student-accounts-download", () => ({ useStudentAccountsDownload: () => ({ downloadAccounts: vi.fn(), exporting: false }) }));
+vi.mock("@/features/lcms/school-management/hooks/use-school-class-teachers", () => ({ useSchoolClassTeachers: () => ({ query: { data: { assignments: mocks.assignments } } }) }));
+vi.mock("@/features/lcms/school-management/hooks/use-school-students", () => ({ useSchoolStudents: () => ({ data: { totalItems: mocks.waiting } }) }));
+vi.mock("@/features/lcms/school-management/components/school-archive-action", () => ({ SchoolArchiveAction: () => <button>archive</button> }));
+vi.mock("@/features/lcms/school-management/components/school-academic-year-panel", () => ({ SchoolAcademicYearPanel: () => <div>year step</div> }));
+vi.mock("@/features/lcms/school-management/components/setup/school-information-step", async () => {
+  const { useEffect } = await import("react");
+  return { SchoolInformationStep: ({ onLeaveGuard }: { onLeaveGuard: (guard: unknown) => void }) => { useEffect(() => { onLeaveGuard(mocks.guard); }, [onLeaveGuard]); return <div>information step</div>; } };
+});
+vi.mock("@/features/lcms/school-management/components/setup/school-structure-step", () => ({ SchoolStructureStep: () => <div>class step</div> }));
+vi.mock("@/features/lcms/school-management/components/setup/school-students-step", () => ({ SchoolStudentsStep: ({ initialStatus }: { initialStatus?: string }) => <div>{`students ${initialStatus}`}</div>, studentsStepStatus: (value: string | null) => value ?? undefined }));
 vi.mock("@/features/lcms/school-management/components/setup/school-curriculum-step", () => ({ SchoolCurriculumStep: () => null }));
 
+const open = (searchStr = "?schoolId=s1") => { mocks.searchStr = searchStr; return render(<SchoolDetailFlowScreen />); };
 const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
+const todos = () => within(screen.getByRole("heading", { name: "Việc cần làm" }).closest("section")!);
 
-it("shows the sections as tabs, the overview first, each with its state and count", () => {
-  router.school = ready;
-  render(<SchoolDetailFlowScreen />);
-  expect(tabs()).toEqual(["Tổng quan", "Thông tin", "Năm học", "Lớp học1", "Học sinh30", "Môn học1"]);
-  expect(selectedTab()).toBe("Năm học");
-  expect(screen.getByText("year step")).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "Học sinh: đã xong" })).toBeInTheDocument();
-});
+beforeEach(() => { vi.clearAllMocks(); mocks.school = ready; mocks.assignments = [teach("c1"), teach("c2")]; mocks.guard = null; mocks.waiting = 0; });
 
-it("opens a school still being set up on the first section that lacks data", () => {
-  router.searchStr = "?schoolId=s1";
-  render(<SchoolDetailFlowScreen />);
-  // name + current year are done; classes come next
-  expect(selectedTab()).toBe("Lớp học");
-  expect(screen.getByRole("tab", { name: "Lớp học: cần bổ sung" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Tiếp theo: Học sinh" }));
-  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=3" });
-});
-
-it("opens a fully set-up school on the overview, and a row opens its section", () => {
-  router.school = ready;
-  router.searchStr = "?schoolId=s1";
-  render(<SchoolDetailFlowScreen />);
+it("opens on the overview: sections as tabs with their counts, and nothing left to do", () => {
+  const { container } = open();
+  expect(tabs()).toEqual(["Tổng quan", "Lớp học2", "Học sinh55", "Giáo viên1", "Môn học1", "Năm học", "Thông tin"]);
   expect(selectedTab()).toBe("Tổng quan");
-  expect(screen.getByRole("list", { name: "Tóm tắt thiết lập" }).textContent).toContain("Lớp học1 khối · 1 lớp học");
-  expect(screen.getByText("Trường đã sẵn sàng vận hành")).toBeInTheDocument();
-  expect(screen.queryByText("information step")).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: "Mở Năm học" }));
-  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=1" });
+  expect(todos().getByText("Không còn việc nào.")).toBeInTheDocument();
+  expect(container.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
 });
 
-it("lists what is missing on the overview of an unfinished school and continues with it", () => {
-  router.searchStr = "?schoolId=s1&step=overview";
-  render(<SchoolDetailFlowScreen />);
-  expect(screen.getByText("Đã xong 2/5 phần thiết lập")).toBeInTheDocument();
-  expect(screen.getByText("Còn thiếu: Lớp học, Học sinh, Môn học.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Tiếp tục: Lớp học" }));
-  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=2" });
+it("lists what is left to do, each with the way to do it", () => {
+  mocks.assignments = [teach("c1")];
+  mocks.waiting = 2;
+  mocks.school = { ...ready, studentStats: { ...ready.studentStats, assigned: 50 } };
+  open();
+  fireEvent.click(todos().getByRole("button", { name: "Phân công" }));
+  expect(mocks.dialog).toHaveBeenCalledWith({ kind: "teachers" });
+  expect(todos().getByText("6/2")).toBeInTheDocument();
+  expect(todos().getByText("5 học sinh chưa xếp môn")).toBeInTheDocument();
+  fireEvent.click(todos().getByRole("button", { name: "Duyệt" }));
+  expect(mocks.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=3&status=withdrawal" });
 });
 
-it("goes back to the overview from a section, and keeps the old review link working", () => {
-  router.school = ready;
-  const { unmount } = render(<SchoolDetailFlowScreen />);
+it("starts a new school with its classes", () => {
+  mocks.school = unfinished;
+  mocks.assignments = [];
+  open();
+  fireEvent.click(todos().getByRole("button", { name: "Thêm lớp" }));
+  expect(mocks.dialog).toHaveBeenCalledWith({ kind: "classes" });
+  expect(screen.getByRole("button", { name: "Nhập học sinh" })).toBeDisabled();
+});
+
+it("keeps the links of the former steps working", () => {
+  expect(open("?schoolId=s1&step=1").container.textContent).toContain("year step");
   fireEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
-  expect(router.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=overview" });
-  unmount();
+  expect(mocks.navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=s1&step=overview" });
+});
 
-  router.searchStr = "?schoolId=s1&step=5"; // the former "Rà soát & hoàn tất" step
-  render(<SchoolDetailFlowScreen />);
+it("reads the former review step as the overview, and a status with the student step", () => {
+  const { unmount } = open("?schoolId=s1&step=5"); // "Rà soát & hoàn tất"
   expect(selectedTab()).toBe("Tổng quan");
+  unmount();
+  open("?schoolId=s1&step=3&status=unplaced");
+  expect(screen.getByText("students unplaced")).toBeInTheDocument();
+});
+
+it("asks the section on screen before leaving it", () => {
+  mocks.guard = vi.fn();
+  open("?schoolId=s1&step=0");
+  fireEvent.click(screen.getByRole("tab", { name: /Lớp học/ }));
+  expect(mocks.guard).toHaveBeenCalledTimes(1);
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+it("offers only the restore action on an archived school", () => {
+  mocks.school = { ...ready, status: "archived" };
+  open();
+  expect(screen.getByRole("button", { name: "archive" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Thêm lớp" })).not.toBeInTheDocument();
+});
+
+it("says nothing about teachers when the session may not read who teaches", () => {
+  mocks.school = { ...ready, permissions: { canManageClasses: false } };
+  open();
+  expect(tabs()).not.toContain("Giáo viên1");
 });

@@ -13,9 +13,13 @@ export type SchoolSetupSection = {
   count?: number;
 };
 
+/** `?step=` of the teachers tab: who teaches here, not a part of the setup to complete. */
+export const SCHOOL_TEACHERS_STEP = 6;
+
 /** `?step=overview` opens the overview; so does the old sixth step ("Rà soát & hoàn tất", `?step=5`). */
 export const SCHOOL_SETUP_OVERVIEW = "overview";
 
+/** The sections in the order of the tabs; `step` keeps the numbers that older links use. */
 export function schoolSetupSections(school: PartnerSchool): SchoolSetupSection[] {
   const meta = schoolTypeMeta[school.schoolType];
   const usesGrades = schoolTypeUsesGrades(school.schoolType);
@@ -27,7 +31,7 @@ export function schoolSetupSections(school: PartnerSchool): SchoolSetupSection[]
   const structureReady = school.classes.length > 0 && (!usesGrades || school.classes.every((classroom) => school.grades.includes(classroom.grade)));
   const hasCurrentYear = (school.academicYears ?? []).some((year) => year.status.toUpperCase() === "CURRENT");
 
-  return [
+  const [information, year, structure, students, curriculum]: SchoolSetupSection[] = [
     {
       step: 0,
       label: "Thông tin",
@@ -66,4 +70,5 @@ export function schoolSetupSections(school: PartnerSchool): SchoolSetupSection[]
       count: school.subjects.length,
     },
   ];
+  return [structure, students, curriculum, year, information];
 }

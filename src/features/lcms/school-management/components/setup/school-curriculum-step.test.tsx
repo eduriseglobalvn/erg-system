@@ -38,14 +38,22 @@ beforeEach(() => {
 
 it("shows the level per class next to the subject", async () => {
   renderStep();
-  expect(await screen.findByText("8B (0) · Level 3")).toBeTruthy();
-  expect(screen.getByText("IC3 Digital Literacy · Level 3")).toBeTruthy();
+  // One level for every class stands beside the subject; the class chip then needs no level of its own.
+  expect(await screen.findByText("IC3 Digital Literacy · Level 3")).toBeTruthy();
+  expect(screen.getByText("8B")).toBeTruthy();
+});
+
+it("shows the level on each class when the classes differ", async () => {
+  serve();
+  renderStep();
+  expect(await screen.findByText("8A · Level 1")).toBeTruthy();
+  expect(screen.getByText("8B · Level 3")).toBeTruthy();
 });
 
 it("allocates the KCT subject with its level and keeps the level stored for another class", async () => {
   renderStep();
-  await screen.findByText("8B (0) · Level 3");
-  fireEvent.click(screen.getByRole("tab", { name: "Theo lớp học" }));
+  await screen.findByText("IC3 Digital Literacy · Level 3");
+  fireEvent.click(screen.getByRole("button", { name: "Theo lớp học" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Gán môn & level" })[0]);
   // No level is preselected: saving stays locked until one is picked.
   const confirm = await screen.findByRole("button", { name: "Xác nhận môn học & lớp" });
@@ -101,7 +109,7 @@ const removeLabel = "Gỡ IC3 Digital Literacy khỏi lớp 8A";
 
 async function openByClass() {
   renderStep();
-  fireEvent.click(await screen.findByRole("tab", { name: "Theo lớp học" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Theo lớp học" }));
   return screen.findByLabelText(removeLabel);
 }
 
