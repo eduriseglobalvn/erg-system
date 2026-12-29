@@ -12,6 +12,7 @@ import { reloadFresh } from "./platform/pwa/reload-fresh";
 import { restoreRememberedStudentSession } from "./platform/auth/api/student-auth-storage";
 import { initializeCrossTabAuthSync } from "./platform/auth/api/cross-tab-session";
 import { isBffAuthEnabled } from "./lib/api-client";
+import { restoreRememberedStaffSession } from "./lib/api-client/refresh";
 import App from "./App";
 import { injectFontDisplaySwap } from "./config/fonts";
 import { softChunks, softImport } from "@/domain/seasonal/new-year-season";
@@ -55,9 +56,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 // -- Phase 1: session hygiene (must happen before React mount) --
-// Legacy bearer material (localStorage session, erg_sso cookie) is purged on every start; URL credentials are rejected.
 function bootstrapApplication() {
-  purgeLegacyAuthStorage();
   // Clean-break BFF mode must not retain bearer material in browser storage.
   if (isBffAuthEnabled()) clearStoredAuthSessions();
   // After the clear above, so it is not broadcast as a sign-out to other tabs.
@@ -92,6 +91,14 @@ async function loadSeasonPreview() {
   (await softImport(() => import("@/platform/auth/api/season-preview-access"))).startAccountSeasonPreview();
 }
 
-// A remembered student exchanges the refresh token before first render so route gates see the session.
-void restoreRememberedStudentSession().catch(() => undefined).then(loadSeasonPreview).catch(() => undefined).finally(bootstrapApplication);
+// Legacy bearer material (localStorage session, erg_sso cookie) is purged on every start, before anything is restored from it.
+purgeLegacyAuthStorage();
 
+// A remembered sign-in exchanges its refresh token before first render so route gates see the session.
+void restoreRememberedStudentSession()
+  .catch(() => undefined)
+  .then(() => restoreRememberedStaffSession())
+  .catch(() => undefined)
+  .then(loadSeasonPreview)
+  .catch(() => undefined)
+  .finally(bootstrapApplication);

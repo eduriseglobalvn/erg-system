@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Đã tích «Ghi nhớ đăng nhập» thì mở lại ứng dụng hoặc trang chủ LMS là vào thẳng, không phải nhập lại mật khẩu. Giáo viên được giữ 7 ngày kể từ lần dùng gần nhất, tối đa 30 ngày.",
+    },
+    {
       text: "Tên ở góc dưới menu không còn hiện thành tên người lạ sau khi mở «Hồ sơ» hay chơi xong một trò rồi quay lại. Trước đây chỉ phần tên hiện sai, tài khoản vẫn là của thầy cô.",
     },
     {
