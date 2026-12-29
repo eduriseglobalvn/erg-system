@@ -25,6 +25,7 @@ import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobile-cards";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RejectReasonDialog } from "./reject-reason-dialog";
+import { TodayPeopleCard } from "./today-people-card";
 import { useAdminSearch } from "./use-admin-search";
 
 const APPROVALS = "/employees/teacher-absence";
@@ -51,7 +52,7 @@ const segmentedTabs = {
   minHeight: 0,
   p: "3px",
   "& .MuiTabs-indicator": { display: "none" },
-  "& .MuiTab-root": { borderRadius: `${radius.sm}px`, color: "text.secondary", minHeight: 36, minWidth: 0, px: 0.5, py: 0, typography: "subtitle2" },
+  "& .MuiTab-root": { borderRadius: `${radius.sm}px`, color: "text.secondary", minHeight: 44, minWidth: 0, px: 0.5, py: 0.5, typography: "caption", whiteSpace: "normal", lineHeight: 1.2 },
   "& .MuiTab-root.Mui-selected": { bgcolor: "background.paper", boxShadow: shadow.xs, color: "text.primary" },
 } as const;
 
@@ -95,6 +96,9 @@ export function AdminTimekeepingMobile() {
   const remindUser = (item: ActionItem) =>
     remind.mutate([item.userId as string], { onSuccess: (r) => toast.success(`Đã nhắc ${r.sent ?? 0} người`), onError });
 
+  const schoolQuery = schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : "";
+  const fullList = data?.people ? "ở danh sách bên trên" : "ở bảng chấm công";
+
   let body: ReactNode;
   if (tab === "pending") {
     body = approvals.isError ? <ErgErrorState description="Không tải được danh sách đơn." title="Có lỗi xảy ra" /> : approvals.isPending || approvals.isPlaceholderData ? <ErgSkeleton height={160} /> : (approvals.data?.items ?? []).length === 0 ? (
@@ -107,11 +111,11 @@ export function AdminTimekeepingMobile() {
     );
   } else if (tab === "missing") {
     // Reminding only means something today.
-    body = !isToday ? <ErgEmptyState description="Chỉ nhắc được trong ngày hôm nay. Xem đủ ở bảng chấm công." title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
-      <MissingCard busy={busy} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)} onRemind={() => remindUser(item)} />
+    body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${fullList}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
+      <MissingCard busy={busy} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={() => remindUser(item)} />
     ));
   } else {
-    body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt ngoài vùng" /> : outside.map((item) => (
+    body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
       <OutOfZoneCard
         busy={busy}
         item={item}
@@ -154,16 +158,20 @@ export function AdminTimekeepingMobile() {
             <Count label="Chưa chấm" tone="error" value={data.notPunched} />
             <Count label="Nghỉ" value={data.leave} />
           </PunchCard>
-          <Punches key={`${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
+          <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
           <Tabs aria-label="Việc cần xử lý" onChange={(_, next: Tab) => setTab(next)} sx={segmentedTabs} value={tab} variant="fullWidth">
-            <Tab label={`Chờ duyệt (${data.pendingRequests ?? 0})`} value="pending" />
-            <Tab label={`Chưa chấm (${data.notPunched ?? 0})`} value="missing" />
-            <Tab label={`Ngoài vùng (${outside.length})`} value="outside" />
+            <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" />
+            <Tab label={`Cần nhắc (${isToday ? missing.length : 0})`} value="missing" />
+            <Tab label={`Lượt cần duyệt (${outside.length})`} value="outside" />
           </Tabs>
           <Box sx={{ display: "grid", gap: 1.5 }}>{body}</Box>
-          {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện những người sắp vào tiết ({missing.length}/{data.notPunched}). Xem đủ ở bảng chấm công.</Typography>
+          {tab === "pending" && approvals.data && !approvals.isPlaceholderData && (approvals.data.total ?? 0) > (approvals.data.items ?? []).length ? (
+            <ErgButton onClick={() => go(`${APPROVALS}${schoolQuery}`)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
           ) : null}
+          {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
+            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {fullList}.</Typography>
+          ) : null}
+          <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
         </>
       )}
       {rejecting ? <RejectReasonDialog onClose={() => setRejecting(null)} onSubmit={reject} pending={decision.isPending || punchReview.isPending} title={rejecting.title} /> : null}

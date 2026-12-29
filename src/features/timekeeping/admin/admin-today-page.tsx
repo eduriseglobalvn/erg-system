@@ -24,6 +24,7 @@ import { PunchInHistogram } from "./punch-in-histogram";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RecentPunchesTable } from "./recent-punches-table";
 import { SchoolFilter } from "./school-filter";
+import { TodayPeopleCard } from "./today-people-card";
 import { TodayKpiRow } from "./today-kpi-row";
 import { useAdminSearch } from "./use-admin-search";
 
@@ -81,6 +82,7 @@ export function AdminTodayPage() {
       ) : (
         <>
           <TodayKpiRow data={data} />
+          <TodayPeopleCard key={`${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" } }}>
             <PunchInHistogram buckets={data.inBuckets ?? []} shiftStart={hhmm(shift?.startTime) || undefined} />
             <ActionItemsCard

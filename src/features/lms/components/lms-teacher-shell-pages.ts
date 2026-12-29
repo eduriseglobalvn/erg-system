@@ -35,6 +35,11 @@ export const ExerciseBankPage = lazy(() =>
     default: module.ExerciseBankPage,
   })),
 );
+export const OfficeExamsPage = lazy(() =>
+  import("@/features/lms/office-exams/components/office-exams-page").then((module) => ({
+    default: module.OfficeExamsPage,
+  })),
+);
 export const StudentGroupsPage = lazy(() =>
   import("@/features/lms/components/student-groups-page").then((module) => ({
     default: module.StudentGroupsPage,
