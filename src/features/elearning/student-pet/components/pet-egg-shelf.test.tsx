@@ -6,18 +6,19 @@ const api = vi.hoisted(() => ({ buyPetEgg: vi.fn(), incubatePetEgg: vi.fn(), ope
 vi.mock("@/features/elearning/student-pet/api/student-pet-api", () => ({ ...api, studentPetKeys: { mine: (id: string) => ["pet", id] } }));
 vi.mock("@/features/elearning/student-pet/api/student-wallet-api", () => ({ studentWalletKeys: { mine: (id: string) => ["wallet", id] } }));
 
+import { markClimbsSeen, newClimb } from "@/features/elearning/student-pet/pet-model";
 import type { PetEgg, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetEggShelf } from "./pet-egg-shelf";
 
-const egg = (id: string, more: Partial<PetEgg> = {}): PetEgg => ({ id, element: "nuoc", rarity: "B", warmth: 0, need: 45, incubating: false, ...more });
+const egg = (id: string, more: Partial<PetEgg> = {}): PetEgg => ({ id, element: "nuoc", rarity: "B", warmth: 0, need: 45, incubating: false, climbs: false, ...more });
 const base: StudentPet = {
   warmth: 12, hatchWarmth: 30, firstPick: true, paused: false, hatched: false, hatchedAt: null, species: null, name: null, growth: 0, stage: 1, stageFrom: 0, nextStageAt: 200,
   bonusPct: 0, seeds: 0, fullness: 0, sad: false, hatchStats: null, recent: [], streak: 0, streakDays: [], hungryDays: 0, leftPet: null,
-  eggElement: null, eggRarity: null, eggs: [], restingPet: null, weeklyEggElement: "lua", weeklyEggDaysLeft: 4, answerBank: 0, collected: [],
+  eggElement: null, eggRarity: null, eggs: [], restingPet: null, answerBank: 0, collected: [],
 };
 const companion: Partial<StudentPet> = { hatched: true, species: "cu", name: "Bông", fullness: 80 };
-const wallet: StudentWallet = { coins: 340, gems: 2, earnedToday: 0, dailyCap: 100, owned: [], worn: [], recent: [] };
+const wallet: StudentWallet = { coins: 640, gems: 2, earnedToday: 0, dailyCap: 100, owned: [], worn: [], recent: [] };
 
 const show = (pet: Partial<StudentPet>) => render(
   <QueryClientProvider client={new QueryClient()}>
@@ -34,12 +35,12 @@ describe("PetEggShelf", () => {
     expect(screen.getByText("Ô trứng của bạn: 1 / 3")).toBeInTheDocument();
     expect(screen.getByText("Đang ấp · 12° / 30°")).toBeInTheDocument();
     // The common egg is cheaper than the random one (#331).
-    expect(screen.getByRole("button", { name: "100 xu" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "150 xu" }));
+    expect(screen.getByRole("button", { name: "250 xu" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "400 xu" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("190 xu")).toBeInTheDocument();
+    expect(within(dialog).getByText("240 xu")).toBeInTheDocument();
     expect(within(dialog).getByText("2 / 3")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mua · 150 xu" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mua · 400 xu" }));
     await waitFor(() => expect(screen.getByText("Bạn nhận được trứng Hiếm!")).toBeInTheDocument());
     expect(api.buyPetEgg.mock.calls[0][0]).toBe("egg_random");
     // The first egg is still being hatched, so the new one waits its turn by itself.
@@ -55,11 +56,30 @@ describe("PetEggShelf", () => {
     expect(screen.getByText("Bạn đang để dành 12° (tối đa 100°). Mua trứng là được cộng ngay.")).toBeInTheDocument();
   });
 
+  it("tells only the step a climbing egg reached, until it is ready", () => {
+    const eggs = [egg("a", { element: null, climbs: true, rarity: "C", need: 20, warmth: 5, incubating: true }), egg("b", { element: null, climbs: true, rarity: "B", need: 30, warmth: 22 }), egg("c", { element: null, climbs: true, rarity: "A", need: 40, warmth: 40 })];
+    show({ ...companion, eggs });
+    expect(screen.getByText("Chưa rõ hạng")).toBeInTheDocument();
+    expect(screen.getByText("Đang ấp · 5° / 20°: nở hoặc lên hạng")).toBeInTheDocument();
+    expect(screen.getByText("Từ Hiếm trở lên")).toBeInTheDocument();
+    expect(screen.getByText("Đã đủ ấm, mở được rồi")).toBeInTheDocument();
+    expect(screen.queryByText("Từ Sử thi trở lên")).not.toBeInTheDocument();
+  });
+
+  it("tells a climb once a step", () => {
+    const at = (rarity: string) => [egg("climb", { element: null, climbs: true, rarity })];
+    expect(newClimb("s9", at("C"))).toBeNull();
+    expect(newClimb("s9", at("B"))?.id).toBe("climb");
+    markClimbsSeen("s9", at("B"));
+    expect(newClimb("s9", at("B"))).toBeNull();
+    expect(newClimb("s9", at("A"))?.id).toBe("climb");
+  });
+
   it("locks every sale when the three slots are full", () => {
     show({ ...companion, eggs: [egg("a"), egg("b"), egg("c")] });
     expect(screen.getByText("Ô trứng của bạn: 3 / 3")).toBeInTheDocument();
     screen.getAllByRole("button", { name: "Hết ô trứng" }).forEach((button) => expect(button).toBeDisabled());
-    expect(screen.queryByRole("button", { name: "150 xu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "400 xu" })).not.toBeInTheDocument();
   });
 
   it("starts another egg and opens a full one only with a free PET place", async () => {
