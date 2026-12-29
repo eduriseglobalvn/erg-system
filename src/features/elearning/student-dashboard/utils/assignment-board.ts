@@ -32,7 +32,7 @@ const WEEKDAY = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ N�
 const HOUR = 3_600_000;
 const DAY_MS = 24 * HOUR;
 
-const dueMs = (a: StudentDashboardAssignment) => (a.dueAt ? Date.parse(a.dueAt) : Number.NaN);
+const dueMs = (a: Pick<StudentDashboardAssignment, "dueAt">) => (a.dueAt ? Date.parse(a.dueAt) : Number.NaN);
 const dueOrLast = (a: StudentDashboardAssignment) => (Number.isNaN(dueMs(a)) ? Infinity : dueMs(a));
 const startOfDay = (ms: number) => {
   const d = new Date(ms);
@@ -93,7 +93,7 @@ export function pickResume(todo: StudentDashboardAssignment[]): StudentDashboard
 }
 
 /** "Còn 4 giờ" (amber, under 24h) / "Còn 4 ngày" (grey). */
-export function dueChip(a: StudentDashboardAssignment, now: number): { text: string; tone: DueTone } | null {
+export function dueChip(a: Pick<StudentDashboardAssignment, "dueAt"> & Partial<Pick<StudentDashboardAssignment, "status">>, now: number): { text: string; tone: DueTone } | null {
   const ms = dueMs(a);
   if (Number.isNaN(ms) || a.status === "submitted") return null;
   const left = ms - now;
