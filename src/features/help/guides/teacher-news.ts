@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "«Bài đã giao» nay chia hai bảng: «Đang diễn ra» ở trên, «Đã kết thúc» ở dưới. Bài quá hạn nộp hiện «Hết hạn», không còn ghi «Đang diễn ra». Bài đang diễn ra có nút «Kết thúc» để dừng sớm: em đang làm dở bị thu bài và chấm theo các câu đã làm, em chưa làm thì không có điểm. Muốn mở lại thì bấm vào bài và chọn «Đổi thời gian».",
+      note: "Nói với học sinh: «Khi thầy cô kết thúc bài, bài đang làm sẽ tự nộp và chấm những câu em đã làm. Em nhớ làm sớm, đừng để dở.»",
+    },
+    {
       text: "Học sinh được nhà trường chuyển sang «Tạm ngưng» sẽ không còn trong danh sách lớp, bảng điểm và bài tập của thầy cô, và không đăng nhập được. Khi em ấy học lại, tên, điểm và bài cũ hiện lại như trước.",
       note: "Nói với học sinh: «Em không đăng nhập được thì báo văn phòng kiểm tra trạng thái học.»",
     },

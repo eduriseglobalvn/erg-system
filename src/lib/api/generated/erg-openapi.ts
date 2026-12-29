@@ -14484,6 +14484,7 @@ export interface components {
             readonly attemptLimit?: number;
             /** Format: date-time */
             readonly dueAt?: string;
+            readonly endNow?: boolean;
             readonly kind?: string;
             /** Format: int32 */
             readonly maxDurationMinutes?: number;

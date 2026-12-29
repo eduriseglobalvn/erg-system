@@ -80,6 +80,7 @@ const teacherGuide: HelpGuide = {
       title: "Theo dõi lớp và điểm",
       steps: [
         { text: "«Bài tập» → «Bài đã giao»: bấm vào một bài để xem em nào đã làm, chưa làm, nộp muộn." },
+        { text: "Bài hết hạn hoặc cả lớp đã làm xong nằm ở bảng «Đã kết thúc» bên dưới. Muốn dừng sớm một bài đang diễn ra, bấm «Kết thúc» ở dòng của bài đó: em đang làm dở bị thu bài và chấm theo các câu đã làm.", note: "Muốn mở lại: bấm vào bài, chọn «Đổi thời gian» và đặt hạn nộp mới." },
         { text: "«Lớp học» → «Bảng điểm»: điểm từng bài của cả lớp." },
         { text: "«Lớp học» → «Báo cáo lớp» và «Thi đua & PET» → «Bảng xếp hạng»: tổng kết theo lớp. «Chi tiết XP» cho biết từng lần học sinh được cộng hay bị trừ XP." },
         { text: "«Thi đua & PET» → «PET của lớp»: xem PET của học sinh trong lớp." },
