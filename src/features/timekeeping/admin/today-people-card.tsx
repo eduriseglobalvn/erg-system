@@ -34,9 +34,9 @@ const filterTabsSx = {
   "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44, px: { xs: 1, md: 1.75 }, flexBasis: { xs: "calc(50% - 4px)", md: "auto" } },
 } as const;
 
-type Props = { data: TodayDashboard; schools: readonly SchoolOption[]; /** Reminding only means something today. */ isToday?: boolean };
+type Props = { data: TodayDashboard; schools: readonly SchoolOption[]; /** Reminding only means something today. */ isToday: boolean };
 
-export function TodayPeopleCard({ data, schools, isToday = false }: Props) {
+export function TodayPeopleCard({ data, schools, isToday }: Props) {
   const { remind, isPending } = usePunchRemind();
   const now = useReminderNow();
   const [filter, setFilter] = useState<Filter>("all");
@@ -53,7 +53,7 @@ export function TodayPeopleCard({ data, schools, isToday = false }: Props) {
   const place = (p: TodayPerson) => data.bySite?.find((s) => s.schoolId === p.schoolId)?.name
     || schools.find((s) => s.id === p.schoolId)?.name || "—";
   const reminding: Reminding = {
-    summary: (p) => (p.status === "NOT_PUNCHED" ? reminderSummary(data.reminders, p.userId ?? "", now) : null),
+    summary: (p) => (isToday && p.status === "NOT_PUNCHED" ? reminderSummary(data.reminders, p.userId ?? "", now) : null),
     can: (p) => isToday && p.status === "NOT_PUNCHED" && Boolean(p.canRemind && p.userId),
     pending: (p) => isPending(p.userId),
     send: (p) => remind(p.userId as string, p.name),

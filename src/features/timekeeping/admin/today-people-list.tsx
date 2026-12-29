@@ -4,6 +4,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import visuallyHidden from "@mui/utils/visuallyHidden";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { formatTimeVi } from "@/domain/formatters/format-date";
@@ -66,7 +67,7 @@ export function PeopleTable({ people, place, reminding }: Rows) {
   return <ErgTable aria-label="Danh sách chấm công" sx={{ "& .MuiTableCell-root:nth-of-type(n+4)": { whiteSpace: "nowrap" } }}>
     <TableHead><TableRow>
       {["Nhân sự", "Cơ sở", "Trạng thái", "Giờ vào", "Giờ ra", "Đi muộn"].map((h) => <TableCell key={h}>{h}</TableCell>)}
-      {actions ? <TableCell aria-label="Nhắc" /> : null}
+      {actions ? <TableCell><Box component="span" sx={visuallyHidden}>Nhắc</Box></TableCell> : null}
     </TableRow></TableHead>
     <TableBody>{people.map((p, i) => <TableRow key={p.userId ?? i}>
       <TableCell>{p.name || "—"}<Notes person={p} reminding={reminding} /></TableCell><TableCell>{place(p)}</TableCell><TableCell>{chip(p)}</TableCell>

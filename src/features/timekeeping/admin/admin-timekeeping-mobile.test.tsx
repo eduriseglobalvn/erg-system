@@ -253,9 +253,20 @@ describe("AdminTimekeepingMobile reminders", () => {
   });
 
   it("points to the list above for the other people not punched", async () => {
-    renderMobile({ ...TODAY, people: [{ userId: "x", name: "Mai", status: "NOT_PUNCHED" }] });
-    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
+    renderMobile({ ...TODAY, people: [{ userId: "x", name: "Mai", status: "NOT_PUNCHED", canRemind: true }] });
+    expect(await screen.findByRole("button", { name: "Nhắc Mai" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Cần nhắc (1)" }));
     expect(screen.getByText("Chỉ hiện người có tiết trong 30 phút tới. Người còn lại nhắc được ở danh sách bên trên.")).toBeInTheDocument();
+  });
+});
+
+describe("AdminTimekeepingMobile canRemind", () => {
+  it("has no button on a card whose person cannot be reminded, and does not point to the list above", async () => {
+    renderMobile({ ...TODAY, people: [{ userId: "u2", name: "Trần C", status: "NOT_PUNCHED", canRemind: false }] });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
+    expect(screen.getByText("Trần C chưa chấm, có tiết lúc 07:30")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nhắc Trần C" })).not.toBeInTheDocument();
+    expect(screen.getByText("Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm ở danh sách bên trên.")).toBeInTheDocument();
   });
 });
 

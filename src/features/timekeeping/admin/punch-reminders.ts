@@ -21,3 +21,8 @@ const PERIOD_NOTES = { SOON: "Có tiết trong 30 phút tới", TODAY: "Hôm nay
 export function periodNoteLabel(note: TodayPerson["periodNote"]): string | null {
   return note ? PERIOD_NOTES[note] : null;
 }
+
+/** False only when the server says so: an older backend sends neither the roster nor `canRemind`. */
+export function mayRemind(people: readonly TodayPerson[] | null | undefined, userId: string): boolean {
+  return people?.find((person) => person.userId === userId)?.canRemind !== false;
+}

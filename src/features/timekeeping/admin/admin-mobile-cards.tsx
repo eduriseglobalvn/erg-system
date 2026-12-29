@@ -84,14 +84,14 @@ export function OutOfZoneCard({ busy, item, onAccept, onDetail, onReject, punch 
 }
 
 /** Not punched yet: Nhắc sends the reminder, Xem chi tiết opens the timesheet. */
-export function MissingCard({ busy, item, onDetail, onRemind, reminded }: Handlers & { item: ActionItem; onRemind: () => void; reminded: string | null }) {
+export function MissingCard({ busy, item, onDetail, onRemind, reminded }: Handlers & { item: ActionItem; /** Absent: this person cannot be reminded. */ onRemind?: () => void; reminded: string | null }) {
   const name = item.userName ?? "—";
   return (
     <ItemCard
       actions={
         <>
           <ErgButton aria-label={`Xem chi tiết ${name}`} onClick={onDetail} size="small" variant="outlined">Xem chi tiết</ErgButton>
-          <RemindButton disabled={busy} name={name} onClick={onRemind} reminded={Boolean(reminded)} sx={{ minHeight: 44 }} variant="outlined" />
+          {onRemind ? <RemindButton disabled={busy} name={name} onClick={onRemind} reminded={Boolean(reminded)} sx={{ minHeight: 44 }} variant="outlined" /> : null}
         </>
       }
       detail={reminded ?? undefined}

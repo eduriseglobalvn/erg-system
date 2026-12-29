@@ -31,7 +31,7 @@ export function usePunchRemind() {
     mutationFn: ({ userId, key }: Press) => timekeepingAdminApi.remind([userId], key),
     onSuccess: (result, { name }) => {
       if (result.sent) toast.success(`Đã nhắc ${name}`);
-      else toast.error(`Chưa nhắc được ${name}. Người này có thể đã chấm công hoặc không nhận thông báo.`);
+      else toast.error(`Chưa nhắc được ${name}. Người này hiện không cần chấm vào hoặc không nhận được thông báo.`);
     },
     onError: (error) => toast.error(requestErrorText(error)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminKeys.todayRoot }),

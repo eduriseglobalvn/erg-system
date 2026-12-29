@@ -23,7 +23,7 @@ import { PunchCard } from "../components/punch/punch-card";
 import { dayMonth } from "../components/my-timesheet/timesheet-summary";
 import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobile-cards";
-import { reminderSummary } from "./punch-reminders";
+import { mayRemind, reminderSummary } from "./punch-reminders";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RemindedTodayCard } from "./reminded-today-card";
 import { RejectReasonDialog } from "./reject-reason-dialog";
@@ -114,7 +114,7 @@ export function AdminTimekeepingMobile() {
   } else if (tab === "missing") {
     // Reminding only means something today.
     body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${fullList}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
-      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} reminded={reminderSummary(data?.reminders, item.userId ?? "", now)} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={() => remind(item.userId as string, item.userName)} />
+      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} reminded={reminderSummary(data?.reminders, item.userId ?? "", now)} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={mayRemind(data?.people, item.userId ?? "") ? () => remind(item.userId as string, item.userName) : undefined} />
     ));
   } else {
     body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
@@ -171,7 +171,7 @@ export function AdminTimekeepingMobile() {
             <ErgButton onClick={() => go(`${APPROVALS}${schoolQuery}`)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
           ) : null}
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. {data.people ? "Người còn lại nhắc được ở danh sách bên trên." : `Xem đủ người chưa chấm ${fullList}.`}</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. {data.people?.some((p) => p.canRemind) ? "Người còn lại nhắc được ở danh sách bên trên." : `Xem đủ người chưa chấm ${fullList}.`}</Typography>
           ) : null}
           {tab === "missing" && isToday ? <RemindedTodayCard key={`reminded:${schoolId}`} reminders={data.reminders} /> : null}
           <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />

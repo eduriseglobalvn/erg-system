@@ -2,9 +2,9 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import type { ActionItem, PunchReminder } from "../api/timekeeping-types";
+import type { ActionItem, PunchReminder, TodayPerson } from "../api/timekeeping-types";
 import { PunchCard } from "../components/punch/punch-card";
-import { reminderSummary } from "./punch-reminders";
+import { mayRemind, reminderSummary } from "./punch-reminders";
 import { RemindButton } from "./remind-button";
 import { usePunchRemind, useReminderNow } from "./use-punch-remind";
 
@@ -14,6 +14,10 @@ const KNOWN_KINDS = ["NOT_PUNCHED_PERIOD_SOON", "PUNCH_REVIEW", "REQUEST_OVERDUE
 type ActionItemsCardProps = {
   items: readonly ActionItem[];
   reminders?: readonly PunchReminder[];
+  /** The day roster: says who cannot be reminded. */
+  people?: readonly TodayPerson[] | null;
+  /** Reminding only means something today. */
+  isToday?: boolean;
   /** Opens the person's sheet (A02) for "Xem". */
   onView: (item: ActionItem) => void;
   /** Opens the punch review dialog for PUNCH_REVIEW items; without it "Xem" falls back to `onView`. */
@@ -23,7 +27,7 @@ type ActionItemsCardProps = {
 };
 
 /** "Cần xử lý ngay": Nhắc sends a punch reminder to the item's user; Xem / Mở navigate. */
-export function ActionItemsCard({ items, reminders, onOpen, onReview, onView }: ActionItemsCardProps) {
+export function ActionItemsCard({ items, reminders, people, isToday = true, onOpen, onReview, onView }: ActionItemsCardProps) {
   const { remind, isPending } = usePunchRemind();
   const now = useReminderNow();
   const shown = items.filter((item) => KNOWN_KINDS.includes(item.kind ?? ""));
@@ -35,7 +39,7 @@ export function ActionItemsCard({ items, reminders, onOpen, onReview, onView }: 
       ) : (
         <Box component="ul" sx={{ listStyle: "none", m: 0, mt: 1, p: 0 }}>
           {shown.map((item) => {
-            const reminded = item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId ? reminderSummary(reminders, item.userId, now) : null;
+            const reminded = isToday && item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId ? reminderSummary(reminders, item.userId, now) : null;
             return (
             <Box component="li" key={`${item.kind}-${item.targetId}`} sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", py: 1 }}>
               <Typography sx={{ flex: 1, minWidth: 180 }} variant="body2">
@@ -45,7 +49,7 @@ export function ActionItemsCard({ items, reminders, onOpen, onReview, onView }: 
                 {reminded ? <Box component="span" sx={{ color: "text.secondary", display: "block" }}>{reminded}</Box> : null}
               </Typography>
               <Box sx={{ display: "flex", gap: 0.5 }}>
-                {item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId ? (
+                {isToday && item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId && mayRemind(people, item.userId) ? (
                   <RemindButton disabled={isPending(item.userId)} name={item.userName} onClick={() => remind(item.userId as string, item.userName)} reminded={Boolean(reminded)} />
                 ) : null}
                 <ErgButton aria-label={`Xem ${item.userName ?? ""}`.trim()} onClick={() => (item.kind === "PUNCH_REVIEW" && onReview ? onReview(item) : onView(item))} size="small" variant="text">Xem</ErgButton>

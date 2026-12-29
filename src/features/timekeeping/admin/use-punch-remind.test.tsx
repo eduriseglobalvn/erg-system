@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({ api: { remind: vi.fn() }, success: vi.fn(), error:
 vi.mock("../api/timekeeping-admin-api", () => ({ timekeepingAdminApi: h.api }));
 vi.mock("sonner", () => ({ toast: { success: h.success, error: h.error } }));
 
-const FAILED = "Chưa nhắc được An. Người này có thể đã chấm công hoặc không nhận thông báo.";
+const FAILED = "Chưa nhắc được An. Người này hiện không cần chấm vào hoặc không nhận được thông báo.";
 
 function setup() {
   const client = new QueryClient();
@@ -21,7 +21,7 @@ function setup() {
   return { result, invalidate };
 }
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => { vi.clearAllMocks(); onlineManager.setOnline(true); });
 
 describe("usePunchRemind", () => {
   it("gives every press its own key", async () => {
@@ -45,6 +45,15 @@ describe("usePunchRemind", () => {
     act(() => result.current[1].remind("a", "An"));
     await waitFor(() => expect(result.current[1].isPending("a")).toBe(true));
     expect(result.current[0].isPending("b")).toBe(false);
+    expect(h.api.remind).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails at once when offline instead of sending later", async () => {
+    onlineManager.setOnline(false);
+    h.api.remind.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { result } = setup();
+    act(() => result.current[0].remind("a", "An"));
+    await waitFor(() => expect(h.error).toHaveBeenCalled());
     expect(h.api.remind).toHaveBeenCalledTimes(1);
   });
 
