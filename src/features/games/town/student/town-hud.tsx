@@ -30,7 +30,7 @@ function doing({ phase }: TableView, seat: Seat): { text: string; color: string 
   if (phase === "DEAL" && seat.choosing) return { text: "Đang chọn", color: GOLD };
   if (seat.detained) return { text: "Phòng giám thị", color: BAD };
   if (phase === "ROLL" || phase === "ROLLED") return seat.set ? { text: `Đi ${seat.steps} ô`, color: GOOD } : { text: "Đang đổ…", color: GOLD };
-  if (phase === "WALK") return seat.flying ? { text: "Chọn ô…", color: GOLD } : { text: "Đang đi", color: GOOD };
+  if (phase === "WALK") return seat.flying ? { text: "Chọn ô…", color: GOLD } : { text: `Đi ${seat.steps} ô`, color: GOOD };
   if (phase === "QUESTION") return seat.answered ? { text: "Xong", color: GOOD } : { text: "Đang nghĩ…", color: GOLD };
   return { text: "Chờ", color: SOFT };
 }
@@ -184,9 +184,9 @@ function SoundButton() {
   return <ButtonBase aria-label={on ? "Tắt âm thanh" : "Bật âm thanh"} aria-pressed={on} onClick={toggle} sx={{ ...panelSx, borderRadius: "50%", width: 34, height: 34, pointerEvents: "auto" }}>{on ? <VolumeUpIcon fontSize="small" /> : <VolumeOffIcon fontSize="small" />}</ButtonBase>;
 }
 
-type TownHudProps = TableProps & { layout: TownLayout; /** The last thing that happened. */ note: string | null; clock: ReactNode; rank: string; onPlay: (card: HandCard) => void; onTrade: () => void };
+type TownHudProps = TableProps & { layout: TownLayout; /** The last thing that happened. */ note: string | null; /** Who has just met on one square. */ meeting: string | null; clock: ReactNode; rank: string; onPlay: (card: HandCard) => void; onTrade: () => void };
 
-export function TownHud({ layout, note, clock, rank, onPlay, onTrade, ...props }: TownHudProps) {
+export function TownHud({ layout, note, meeting, clock, rank, onPlay, onTrade, ...props }: TownHudProps) {
   const { table, meId, held, act } = props;
   const seat = table.seats.findIndex(({ id }) => id === meId);
   const me = table.seats[seat];
@@ -205,6 +205,7 @@ export function TownHud({ layout, note, clock, rank, onPlay, onTrade, ...props }
       {canShield && <ErgButton size="small" variant="outlined" leadingIcon={<ShieldIcon />} title="Chặn lần trả tiền thuê tới" onClick={() => act({ type: "town.shield", data: {} })} sx={sideButton}>Khiên {SHIELD_COST}⚡</ErgButton>}
     </Box>
   );
+  const met = meeting && <Typography role="status" variant="subtitle2" component="p" sx={{ px: 1.25, py: 0.75, borderRadius: "12px", bgcolor: GOLD, color: NIGHT, fontWeight: "bold", lineHeight: 1.3 }}>{meeting}</Typography>;
   const strip = [
     <Box key="clock" sx={{ ...panelSx, ...pillSx, display: "flex", gap: 0.75 }}>{clock}</Box>,
     rank && !small && <Box key="rank" sx={{ ...panelSx, ...pillSx }}>Hạng {rank}</Box>,
@@ -222,7 +223,8 @@ export function TownHud({ layout, note, clock, rank, onPlay, onTrade, ...props }
           <Box sx={{ display: "flex", justifyContent: "space-around" }}>{opponents}</Box>
         </Box>
         <Box sx={{ position: "absolute", right: 8, bottom: 8, ...(upright ? { left: 8 } : { width: layout.insets.right - 16 }), display: "flex", flexDirection: "column", alignItems: "center", gap: 0.75, pointerEvents: "none" }}>
-          {note && upright && <Typography role="log" variant="caption" component="p" noWrap sx={{ maxWidth: "100%", color: "common.white" }}>{note}</Typography>}
+          {met}
+          {note && upright && !met && <Typography role="log" variant="caption" component="p" noWrap sx={{ maxWidth: "100%", color: "common.white" }}>{note}</Typography>}
           {choosing && <ThrowChoice {...props} me={me} columns={upright ? 6 : 3} />}
           {!choosing && <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 0.75, pointerEvents: "auto" }}><Hand table={table} ready={canPlay} small onPlay={onPlay} /></Box>}
           <Box sx={{ width: "100%", display: "flex", flexDirection: upright ? "row" : "column", alignItems: "center", justifyContent: "space-between", gap: 0.75 }}><RoundBar {...props} small />{(upright || !choosing) && <><RollButton {...props} me={me} size={84} />{extras}</>}</Box>
@@ -239,8 +241,9 @@ export function TownHud({ layout, note, clock, rank, onPlay, onTrade, ...props }
       <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: 0.75, justifyContent: "center" }}>
         {choosing ? <ThrowChoice {...props} me={me} columns={6} /> : (
           <>
-            {note && <Typography role="log" aria-label="Vừa xảy ra" variant="caption" component="p" sx={{ color: "common.white", lineHeight: 1.3 }}>{note}</Typography>}
+            {note && !met && <Typography role="log" aria-label="Vừa xảy ra" variant="caption" component="p" sx={{ color: "common.white", lineHeight: 1.3 }}>{note}</Typography>}
             <Hand table={table} ready={canPlay} small={false} onPlay={onPlay} />
+            {met}
           </>
         )}
       </Box>
