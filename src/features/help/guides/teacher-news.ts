@@ -14,6 +14,9 @@ export const teacherNews: HelpChapter = {
       note: "Nói với học sinh: «Khi thầy cô kết thúc bài, bài đang làm sẽ tự nộp và chấm những câu em đã làm. Em nhớ làm sớm, đừng để dở.»",
     },
     {
+      text: "Quên chấm công: giải trình được cho ngày trong vòng 31 ngày trở lại (trước đây 3 ngày), khi kỳ công của tháng đó chưa chốt. Mỗi tháng có số lượt giải trình giới hạn, máy hiện số lượt còn lại.",
+    },
+    {
       text: "Học sinh được nhà trường chuyển sang «Tạm ngưng» sẽ không còn trong danh sách lớp, bảng điểm và bài tập của thầy cô, và không đăng nhập được. Khi em ấy học lại, tên, điểm và bài cũ hiện lại như trước.",
       note: "Nói với học sinh: «Em không đăng nhập được thì báo văn phòng kiểm tra trạng thái học.»",
     },
