@@ -37,19 +37,23 @@ vi.mock("@/features/lcms/school-management/hooks/use-school-class-teachers", () 
 
 beforeEach(() => { vi.clearAllMocks(); hook.search = ""; });
 
+/** Each row as teacher, school, classes; the first cell also holds the phone line, so the name is read on its own. */
+const listed = () => screen.getAllByRole("row").slice(1).map((row) => [row.querySelector("td > span"), ...[...row.querySelectorAll("td")].slice(1, 3)].map((cell) => cell?.textContent).join(" | "));
+const teachers = () => listed().map((row) => row.split(" | ")[0]);
+
 it("opens narrowed to the linked school and names its classes without a teacher", () => {
   hook.search = "?schoolId=s1";
   render(<SchoolClassTeachersScreen />);
-  expect(screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td")?.textContent)).toEqual(["Cô Lan", "Thầy An"]);
+  expect(teachers()).toEqual(["Cô Lan", "Thầy An"]);
   expect(screen.getByRole("alert").textContent).toContain("2 lớp của THCS A chưa có giáo viên phụ trách: 6/2, 6/10.");
 });
 
 it("lists every teacher by school and takes one off a school", async () => {
   render(<SchoolClassTeachersScreen />);
-  const rows = screen.getAllByRole("row").slice(1).map((row) => [...row.querySelectorAll("td")].slice(0, 3).map((cell) => cell.textContent).join(" | "));
-  expect(rows).toEqual(["Cô Lan | THCS A | 7A", "Cô Lan | THCS B | 9A1, 9A2", "Thầy An | THCS A | 6A"]);
+  expect(listed()).toEqual(["Cô Lan | THCS A | 7A", "Cô Lan | THCS B | 9A1, 9A2", "Thầy An | THCS A | 6A"]);
 
-  fireEvent.click(within(screen.getAllByRole("row")[2]).getByRole("button", { name: "Gỡ khỏi trường" }));
+  fireEvent.click(within(screen.getAllByRole("row")[2]).getByRole("button", { name: "Thao tác khác: Cô Lan, THCS B" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Gỡ khỏi trường" }));
   expect(screen.getByText("Cô Lan sẽ không còn phụ trách lớp 9A1, 9A2 của THCS B.")).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Gỡ khỏi trường" }));
   await waitFor(() => expect(hook.clear.mutateAsync).toHaveBeenCalledWith({ schoolId: "s2", teacherUserId: "u-lan" }));
@@ -64,12 +68,11 @@ it("opens a teacher's classes in that school", () => {
 
 it("finds a teacher by name and narrows the list to one school", () => {
   render(<SchoolClassTeachersScreen />);
-  const cells = () => screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td")?.textContent);
   fireEvent.change(screen.getByLabelText("Tìm giáo viên"), { target: { value: "THẦY" } });
-  expect(cells()).toEqual(["Thầy An"]);
+  expect(teachers()).toEqual(["Thầy An"]);
   fireEvent.change(screen.getByLabelText("Tìm giáo viên"), { target: { value: "" } });
 
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Trường" }));
   fireEvent.click(screen.getByRole("option", { name: "THCS B" }));
-  expect(cells()).toEqual(["Cô Lan"]);
+  expect(teachers()).toEqual(["Cô Lan"]);
 });

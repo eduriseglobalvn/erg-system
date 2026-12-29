@@ -1,258 +1,88 @@
-import ClassRoundedIcon from "@mui/icons-material/ClassRounded";
-import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
-import ScoreboardRoundedIcon from "@mui/icons-material/ScoreboardRounded";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
+import ButtonBase from "@mui/material/ButtonBase";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
-import { scoreText } from "@/features/lms/api/lms-class-score-board-api";
+import { useNavigate } from "@tanstack/react-router";
+import { ErgMetricStrip } from "@/components/erg-mui/erg-metric-card";
+import { SchoolBar, schoolListTableSx } from "@/features/lcms/school-management/components/school-list-parts";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { ergAlpha } from "@/themes/erg-color-schemes";
+import { scoreText } from "@/features/lms/api/lms-class-score-board-api";
+import { adminPath } from "@/platform/workspaces/workspace-paths";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
+/** What needs following up in one school: the figures, each class's size and teacher, and the subjects taught. */
 export function SchoolAnalyticsWorkspace({ school }: { school: PartnerSchool }) {
+  const navigate = useNavigate();
   const summary = summarizeSchool(school);
+  const at = `?schoolId=${encodeURIComponent(school.id)}`;
+  const go = (path: string) => void navigate({ href: adminPath(path) });
+  const largest = Math.max(0, ...school.classes.map((classroom) => classroom.studentCount));
+  const withoutTeacher = school.classes.filter((classroom) => !classroom.homeroomTeacher).length;
+  const subjects = [...school.subjects].sort((a, b) => b.studentCount - a.studentCount);
 
   return (
-    <Box sx={{ display: "grid", gap: 2.5 }}>
-      {/* Top Banner Toolbar */}
-      <Paper
-        elevation={0}
-        sx={{
-          alignItems: { xs: "flex-start", md: "center" },
-          bgcolor: "#FFFFFF",
-          border: `1px solid ${ergEnterpriseTokens.color.border}`,
-          borderRadius: "16px",
-          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 8px 24px -4px rgba(0, 0, 0, 0.04)",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 1.5,
-          justifyContent: "space-between",
-          p: 2.5,
-        }}
-      >
-        <Box>
-          <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.15rem", fontWeight: 600, letterSpacing: "-0.015em" }}>
-            {school.name}
-          </Typography>
-          <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", mt: 0.35 }}>
-            {summary.classCount} lớp · {summary.studentCount} học sinh
-          </Typography>
-        </Box>
-        <Button
-          onClick={() => downloadSchoolSummary(school, summary)}
-          startIcon={<DownloadRoundedIcon sx={{ fontSize: 18 }} />}
-          variant="outlined"
-          sx={{
-            bgcolor: "#FFFFFF",
-            borderColor: "rgba(0, 0, 0, 0.12)",
-            borderRadius: "10px",
-            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
-            color: ergEnterpriseTokens.color.text,
-            fontSize: "0.85rem",
-            fontWeight: 600,
-            letterSpacing: "-0.01em",
-            px: 2,
-            py: 0.85,
-            textTransform: "none",
-            transition: "all 0.15s ease",
-            "&:hover": {
-              bgcolor: "rgba(0, 0, 0, 0.03)",
-              borderColor: "rgba(0, 0, 0, 0.22)",
-            },
-            "&:active": {
-              transform: "scale(0.985)",
-            },
-          }}
-        >
-          Xuất tóm tắt CSV
-        </Button>
-      </Paper>
+    <Box sx={{ display: "grid", gap: 3 }}>
+      <ErgMetricStrip
+        items={[
+          { hint: school.studentStats ? `${school.studentStats.studying.toLocaleString("vi-VN")} đang học` : undefined, label: "Học sinh", value: summary.studentCount.toLocaleString("vi-VN") },
+          summary.atRiskCount
+            ? { hint: <Follow>Xem danh sách</Follow>, label: "Cần theo dõi", onClick: () => go(`/schools/students${at}&status=at-risk`), value: summary.atRiskCount }
+            : { hint: "Không có học sinh nào", label: "Cần theo dõi", value: 0 },
+          withoutTeacher
+            ? { hint: <Follow>Phân công giáo viên</Follow>, label: "Lớp chưa có giáo viên", onClick: () => go(`/schools/class-teachers${at}`), value: withoutTeacher }
+            : { hint: `Đủ ${summary.classCount} lớp`, label: "Lớp chưa có giáo viên", value: 0 },
+          // The average is on the 0–1000 scale of the class score board, not a percent (owner rule 24/12/2026).
+          { hint: summary.averageScore === null ? "Chưa có bài được chấm" : `${summary.scoredStudentCount} học sinh có điểm, thang 1000`, label: "Điểm trung bình", value: summary.averageScore === null ? null : scoreText(summary.averageScore) },
+        ]}
+      />
 
-      {/* 4 Apple KPI Cards */}
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", xl: `repeat(${summary.averageScore === null ? 3 : 4}, 1fr)` } }}>
-        <AnalyticsMetricCard
-          detail="Đang theo học tại trường"
-          icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
-          iconColor={ergEnterpriseTokens.color.primary}
-          label="Học sinh"
-          value={summary.studentCount}
-        />
-        <AnalyticsMetricCard
-          detail="Đang hoạt động"
-          icon={<ClassRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg="rgba(175, 82, 222, 0.12)"
-          iconColor="#7E22CE"
-          label="Lớp học"
-          value={summary.classCount}
-        />
-        <AnalyticsMetricCard
-          detail="Môn đã được cấu hình"
-          icon={<MenuBookRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.12)}
-          iconColor="#15803D"
-          label="Môn học"
-          value={summary.subjectCount}
-        />
-        {/* No card without a number. The average is on the 0–1000 scale of the class score board, not a percent (owner rule 24/12/2026). */}
-        {summary.averageScore === null ? null : (
-          <AnalyticsMetricCard
-            detail={`${summary.scoredStudentCount} học sinh có điểm · thang 1000`}
-            icon={<ScoreboardRoundedIcon sx={{ fontSize: 20 }} />}
-            iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.12)}
-            iconColor="#B45309"
-            label="Điểm trung bình"
-            value={scoreText(summary.averageScore)}
-          />
-        )}
-      </Box>
-
-      {/* Alert Banner */}
-      {summary.atRiskCount > 0 ? (
-        <Alert
-          severity="warning"
-          sx={{
-            bgcolor: ergAlpha(ergEnterpriseTokens.color.warning, 0.09),
-            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.warning, 0.22)}`,
-            borderRadius: "12px",
-            color: "#B45309",
-            fontWeight: 550,
-            "& .MuiAlert-icon": { color: ergEnterpriseTokens.color.warning },
-          }}
-        >
-          Có {summary.atRiskCount} học sinh cần theo dõi. Mở danh sách học sinh để xử lý.
-        </Alert>
-      ) : (
-        <Alert
-          severity="success"
-          sx={{
-            bgcolor: ergAlpha(ergEnterpriseTokens.color.success, 0.09),
-            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.success, 0.22)}`,
-            borderRadius: "12px",
-            color: "#15803D",
-            fontWeight: 550,
-            "& .MuiAlert-icon": { color: ergEnterpriseTokens.color.success },
-          }}
-        >
-          Không có học sinh ở trạng thái cần theo dõi trong dữ liệu đã tải.
-        </Alert>
-      )}
-
-      {/* Class Distribution Table Surface */}
-      <Paper
-        elevation={0}
-        sx={{
-          bgcolor: "#FFFFFF",
-          borderRadius: "16px",
-          border: `1px solid ${ergEnterpriseTokens.color.border}`,
-          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02), 0 10px 28px -4px rgba(0, 0, 0, 0.04)",
-          overflow: "hidden",
-        }}
-      >
-        <Box sx={{ borderBottom: `1px solid ${ergEnterpriseTokens.color.border}`, p: 2 }}>
-          <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.05rem", fontWeight: 600, letterSpacing: "-0.015em" }}>
-            Phân bổ lớp học
-          </Typography>
-          <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.78rem", mt: 0.25 }}>
-            Sĩ số và giáo viên phụ trách của từng lớp theo dữ liệu hệ thống
-          </Typography>
-        </Box>
-        <TableContainer>
-          <Table size="small">
+      <Box sx={{ alignItems: "start", columnGap: 5, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 300px" }, rowGap: 3 }}>
+        <Box component="section">
+          <Typography component="h2" sx={{ mb: 0.5 }} variant="h5">{summary.classCount} lớp</Typography>
+          <Table aria-label="Các lớp của trường" sx={schoolListTableSx}>
             <TableHead>
-              <TableRow>
-                <TableCell sx={headerCellSx}>Lớp</TableCell>
-                <TableCell sx={headerCellSx}>Khối</TableCell>
-                <TableCell align="right" sx={headerCellSx}>Số học sinh</TableCell>
-                <TableCell sx={headerCellSx}>Giáo viên phụ trách</TableCell>
-              </TableRow>
+              <TableRow><TableCell>Lớp</TableCell><TableCell>Sĩ số</TableCell><TableCell>Giáo viên phụ trách</TableCell></TableRow>
             </TableHead>
             <TableBody>
               {school.classes.map((classroom) => (
-                <TableRow
-                  hover
-                  key={classroom.id}
-                  sx={{
-                    transition: "background-color 0.12s ease",
-                    "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
-                  }}
-                >
-                  <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.4 }}>
-                    <Box
-                      sx={{
-                        bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.08),
-                        borderRadius: "6px",
-                        color: ergEnterpriseTokens.color.primary,
-                        display: "inline-block",
-                        fontSize: "0.825rem",
-                        fontWeight: 600,
-                        px: 1,
-                        py: 0.3,
-                      }}
-                    >
-                      {classroom.name}
+                <TableRow hover key={classroom.id} onClick={() => go(`/schools/scores${at}&classId=${encodeURIComponent(classroom.id)}`)} sx={{ cursor: "pointer" }}>
+                  <TableCell>
+                    <ButtonBase aria-label={`Xem bảng điểm lớp ${classroom.name}`} sx={{ borderRadius: 1, fontWeight: "fontWeightMedium", typography: "subtitle2", "&:focus-visible": { boxShadow: t.shadow.focus } }}>{classroom.name}</ButtonBase>
+                  </TableCell>
+                  <TableCell>
+                    <Box sx={{ alignItems: "center", display: "inline-flex", gap: 1.25 }}>
+                      <Box component="span" sx={{ minWidth: 24, textAlign: "right" }}>{classroom.studentCount}</Box>
+                      <Box component="span" sx={{ display: { xs: "none", sm: "inline-flex" } }}><SchoolBar max={largest} value={classroom.studentCount} width={120} /></Box>
                     </Box>
                   </TableCell>
-                  <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", color: ergEnterpriseTokens.color.text, fontSize: "0.825rem", fontWeight: 600, py: 1.4 }}>
-                    {classroom.grade ? `Khối ${classroom.grade}` : "-"}
-                  </TableCell>
-                  <TableCell align="right" sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.4 }}>
-                    <Box
-                      sx={{
-                        bgcolor: "rgba(0, 0, 0, 0.04)",
-                        borderRadius: "9999px",
-                        color: ergEnterpriseTokens.color.text,
-                        display: "inline-block",
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
-                        lineHeight: 1,
-                        px: 1.25,
-                        py: 0.4,
-                      }}
-                    >
-                      {classroom.studentCount}
-                    </Box>
-                  </TableCell>
-                  <TableCell sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", color: classroom.homeroomTeacher ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.825rem", fontWeight: classroom.homeroomTeacher ? 600 : 400, fontStyle: classroom.homeroomTeacher ? "normal" : "italic", py: 1.4 }}>
-                    {classroom.homeroomTeacher || "Chưa phân công"}
-                  </TableCell>
+                  <TableCell>{classroom.homeroomTeacher || <Box component="span" sx={{ color: "warning.dark" }}>Chưa phân công</Box>}</TableCell>
                 </TableRow>
               ))}
+              {school.classes.length ? null : <TableRow><TableCell colSpan={3} sx={{ color: "text.secondary" }}>Trường chưa có lớp nào.</TableCell></TableRow>}
             </TableBody>
           </Table>
-        </TableContainer>
-        {!school.classes.length ? (
-          <Typography color="text.secondary" sx={{ p: 4, textAlign: "center" }} variant="body2">
-            Trường chưa có lớp nào.
-          </Typography>
-        ) : null}
-      </Paper>
+        </Box>
+
+        <Box component="section">
+          <Typography component="h2" sx={{ mb: 0.5 }} variant="h5">{summary.subjectCount} môn học</Typography>
+          <Table aria-label="Các môn của trường" sx={schoolListTableSx}>
+            <TableHead><TableRow><TableCell>Môn</TableCell><TableCell align="right">Học sinh</TableCell></TableRow></TableHead>
+            <TableBody>
+              {subjects.map((subject) => <TableRow key={subject.id}><TableCell>{subject.name}</TableCell><TableCell align="right">{subject.studentCount.toLocaleString("vi-VN")}</TableCell></TableRow>)}
+              {subjects.length ? null : <TableRow><TableCell colSpan={2} sx={{ color: "text.secondary" }}>Trường chưa gán môn nào.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </Box>
+      </Box>
     </Box>
   );
 }
 
-const headerCellSx = {
-  bgcolor: "rgba(250, 250, 252, 0.96)",
-  borderBottom: `1px solid ${ergEnterpriseTokens.color.border}`,
-  color: ergEnterpriseTokens.color.textMuted,
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  letterSpacing: "0.04em",
-  py: 1.35,
-  textTransform: "uppercase",
-};
+const Follow = ({ children }: { children: string }) => <Box component="span" sx={{ color: "primary.main" }}>{children}</Box>;
 
 export type SchoolSummary = {
   atRiskCount: number;
@@ -288,7 +118,7 @@ export function buildSchoolSummaryCsv(school: PartnerSchool, summary = summarize
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
-function downloadSchoolSummary(school: PartnerSchool, summary: SchoolSummary) {
+export function downloadSchoolSummary(school: PartnerSchool, summary = summarizeSchool(school)) {
   const blob = new Blob([buildSchoolSummaryCsv(school, summary)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -296,78 +126,6 @@ function downloadSchoolSummary(school: PartnerSchool, summary: SchoolSummary) {
   anchor.download = `erg-school-summary-${school.id}.csv`;
   anchor.click();
   URL.revokeObjectURL(url);
-}
-
-function AnalyticsMetricCard({
-  detail,
-  icon,
-  iconBg,
-  iconColor,
-  label,
-  value,
-}: {
-  detail: string;
-  icon: ReactNode;
-  iconBg: string;
-  iconColor: string;
-  label: string;
-  value: number | string;
-}) {
-  return (
-    <Paper
-      elevation={0}
-      sx={{
-        bgcolor: "#FFFFFF",
-        borderRadius: "16px",
-        border: `1px solid ${ergEnterpriseTokens.color.border}`,
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.02), 0 8px 18px -4px rgba(0, 0, 0, 0.03)",
-        p: 2.25,
-        transition: "all 0.18s cubic-bezier(0.16, 1, 0.3, 1)",
-        "&:hover": {
-          boxShadow: "0 4px 14px rgba(0, 0, 0, 0.04), 0 12px 24px -4px rgba(0, 0, 0, 0.06)",
-          transform: "translateY(-1px)",
-        },
-      }}
-    >
-      <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", mb: 1 }}>
-        <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.78rem", fontWeight: 600 }}>
-          {label}
-        </Typography>
-        <Box
-          sx={{
-            alignItems: "center",
-            bgcolor: iconBg,
-            borderRadius: "10px",
-            color: iconColor,
-            display: "flex",
-            height: 32,
-            justifyContent: "center",
-            width: 32,
-          }}
-        >
-          {icon}
-        </Box>
-      </Box>
-      <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.75rem", fontWeight: 600, letterSpacing: "-0.025em", lineHeight: 1.1 }}>
-        {value}
-      </Typography>
-      <Box
-        sx={{
-          bgcolor: "rgba(0, 0, 0, 0.04)",
-          borderRadius: "6px",
-          color: ergEnterpriseTokens.color.textMuted,
-          display: "inline-block",
-          fontSize: "0.7rem",
-          fontWeight: 600,
-          mt: 0.75,
-          px: 1,
-          py: 0.25,
-        }}
-      >
-        {detail}
-      </Box>
-    </Paper>
-  );
 }
 
 function csvCell(value: unknown) {

@@ -1,11 +1,20 @@
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 
+import type { SchoolStatusTone } from "@/features/lcms/school-management/components/school-list-parts";
 import { isWorkingSchool, type SchoolStatus } from "@/features/lcms/school-management/types/school-management-types";
+
+/** Wording and colour of each school status, shared by the list and the phone rows. */
+export const schoolStatusMeta: Record<SchoolStatus, { label: string; tone: SchoolStatusTone }> = {
+  active: { label: "Đang vận hành", tone: "success" },
+  onboarding: { label: "Đang triển khai", tone: "warning" },
+  paused: { label: "Tạm dừng", tone: "neutral" },
+  archived: { label: "Đã lưu trữ", tone: "neutral" },
+};
 
 export type SchoolStatusFilter = "working" | "paused" | "archived" | "all";
 
-const OPTIONS: Array<[SchoolStatusFilter, string]> = [
+export const SCHOOL_STATUS_FILTERS: Array<[SchoolStatusFilter, string]> = [
   ["working", "Đang hợp tác"],
   ["paused", "Tạm dừng"],
   ["archived", "Đã lưu trữ"],
@@ -28,7 +37,7 @@ export function SchoolStatusFilterField({ onChange, value }: { onChange: (value:
       sx={{ minWidth: 160 }}
       value={value}
     >
-      {OPTIONS.map(([option, label]) => <MenuItem key={option} value={option}>{label}</MenuItem>)}
+      {SCHOOL_STATUS_FILTERS.map(([option, label]) => <MenuItem key={option} value={option}>{label}</MenuItem>)}
     </TextField>
   );
 }

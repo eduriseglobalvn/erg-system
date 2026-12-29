@@ -4,18 +4,20 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
+import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
+import visuallyHidden from "@mui/utils/visuallyHidden";
 import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
-import { ErgTextField } from "@/components/erg-mui/erg-form";
-import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
+import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
 import type { SchoolClassTeachers } from "@/features/lcms/school-management/api/school-management-api";
+import { fromSmSx, phoneLineSx, schoolListTableSx, SchoolRowMenu } from "@/features/lcms/school-management/components/school-list-parts";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolClassTeachersDialog } from "@/features/lcms/school-management/components/setup/school-class-teachers-dialog";
@@ -62,57 +64,81 @@ export default function SchoolClassTeachersScreen() {
     setRemoving(null);
   }
 
+  // One block per teacher: their name stands once beside all of their schools.
+  const teachers = [...new Set(rows.map((row) => row.teacherUserId))].map((id) => ({ id, rows: rows.filter((row) => row.teacherUserId === id) }));
+
   return (
     <SchoolPageShell
-      action={<Button disabled={!selectedSchool} onClick={() => edit(undefined)} startIcon={<AddRoundedIcon />} variant="contained">Gán giáo viên</Button>}
-      description="Giáo viên phụ trách lớp ở từng trường. Giáo viên thấy trường và các lớp này trong cổng giáo viên."
+      action={<ErgButton disabled={!selectedSchool} onClick={() => edit(undefined)} startIcon={<AddRoundedIcon />} variant="contained">Gán giáo viên</ErgButton>}
+      section="/schools/class-teachers"
+      summary={query.data ? `${teachers.length} giáo viên phụ trách lớp ở ${new Set(rows.map((row) => row.schoolId)).size} trường.` : undefined}
       title="Giáo viên phụ trách"
       unscoped
     >
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1 }}>
+        <ErgSearchField onChange={(event) => setSearch(event.target.value)} placeholder="Tìm giáo viên" slotProps={{ htmlInput: { "aria-label": "Tìm giáo viên" } }} sx={{ width: { xs: "100%", sm: 260 } }} value={search} />
+        <ErgTextField
+          onChange={(event) => { setSchoolFilter(event.target.value); if (event.target.value) selectSchool(event.target.value); }}
+          select
+          size="small"
+          slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Trường" } } }}
+          sx={{ width: { xs: "100%", sm: 260 } }}
+          value={schoolFilter}
+        >
+          <MenuItem value="">Tất cả trường</MenuItem>
+          {rowSchools.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+        </ErgTextField>
+      </Box>
       {withoutTeacher.length ? (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert severity="warning" sx={{ my: 1.5 }}>
           {withoutTeacher.length} lớp của {selectedSchool?.name} chưa có giáo viên phụ trách: {withoutTeacher.join(", ")}. Bấm «Gán giáo viên» để phân công.
         </Alert>
       ) : null}
-      <ErgDataTableShell
-        scrollLabel="Danh sách giáo viên phụ trách"
-        toolbar={(
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, p: 2 }}>
-            <ErgTextField label="Tìm giáo viên" onChange={(event) => setSearch(event.target.value)} size="small" sx={{ maxWidth: 320, minWidth: 220 }} value={search} />
-            <ErgTextField label="Trường" onChange={(event) => { setSchoolFilter(event.target.value); if (event.target.value) selectSchool(event.target.value); }} select size="small" sx={{ maxWidth: 320, minWidth: 220 }} value={schoolFilter}>
-              <MenuItem value="">Tất cả trường</MenuItem>
-              {rowSchools.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-            </ErgTextField>
-          </Box>
-        )}
-      >
-        <ErgTable aria-label="Giáo viên phụ trách">
-          <TableHead>
-            <TableRow><TableCell>Giáo viên</TableCell><TableCell>Trường</TableCell><TableCell>Lớp phụ trách</TableCell><TableCell align="right">Thao tác</TableCell></TableRow>
-          </TableHead>
-          <TableBody>
-            {query.isPending ? Array.from({ length: 3 }, (_, index) => (
-              <TableRow key={index}><TableCell colSpan={4}><Skeleton /></TableCell></TableRow>
-            )) : rows.map((row) => (
-              <TableRow key={`${row.teacherUserId}-${row.schoolId}`}>
-                <TableCell>{nameOf(row.teacherUserId)}</TableCell>
-                <TableCell>{row.schoolName}</TableCell>
-                <TableCell>{row.classNames.join(", ")}</TableCell>
-                <TableCell align="right">
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, justifyContent: "flex-end" }}>
-                    <Button onClick={() => edit(row.schoolId, row.teacherUserId)} size="small" variant="text">Sửa lớp</Button>
-                    <Button onClick={() => edit(undefined, row.teacherUserId)} size="small" variant="text">Gán thêm trường</Button>
-                    <Button color="error" onClick={() => setRemoving(row)} size="small" variant="text">Gỡ khỏi trường</Button>
-                  </Box>
+      {query.isError ? (
+        <Alert action={<Button color="inherit" onClick={() => void query.refetch()} size="small" variant="text">Thử lại</Button>} severity="error" sx={{ my: 1.5 }}>Không tải được danh sách giáo viên phụ trách.</Alert>
+      ) : null}
+      <Table aria-label="Giáo viên phụ trách" sx={schoolListTableSx}>
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ width: { sm: "26%" } }}>Giáo viên</TableCell>
+            <TableCell sx={fromSmSx}>Trường</TableCell>
+            <TableCell sx={fromSmSx}>Lớp phụ trách</TableCell>
+            <TableCell aria-label="Thao tác" />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {query.isPending ? Array.from({ length: 6 }, (_, index) => (
+            <TableRow key={index}><TableCell colSpan={4}><Skeleton /></TableCell></TableRow>
+          )) : teachers.flatMap((teacher) => teacher.rows.map((row, index) => {
+            const last = index === teacher.rows.length - 1;
+            const name = nameOf(teacher.id);
+            return (
+              <TableRow key={`${row.teacherUserId}-${row.schoolId}`} sx={last ? undefined : { "& > td": { borderBottomStyle: "none" } }}>
+                <TableCell>
+                  {/* Repeated names stay readable to screen readers and to the row's own actions. */}
+                  <Box component="span" sx={index ? visuallyHidden : { fontWeight: "fontWeightMedium" }}>{name}</Box>
+                  <Box sx={phoneLineSx}>{row.schoolName}: {row.classNames.join(", ")}</Box>
+                </TableCell>
+                <TableCell sx={fromSmSx}>{row.schoolName}</TableCell>
+                <TableCell sx={fromSmSx}>{row.classNames.join(", ")}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                  <Button onClick={() => edit(row.schoolId, row.teacherUserId)} size="small" sx={{ my: -0.5 }} variant="text">Sửa lớp</Button>
+                  <SchoolRowMenu
+                    actions={[
+                      { label: "Gán thêm trường", onClick: () => edit(undefined, row.teacherUserId) },
+                      { danger: true, label: "Gỡ khỏi trường", onClick: () => setRemoving(row) },
+                    ]}
+                    label={`Thao tác khác: ${name}, ${row.schoolName}`}
+                  />
                 </TableCell>
               </TableRow>
-            ))}
-            {!query.isPending && !rows.length ? (
-              <TableRow><TableCell colSpan={4}><Typography color="text.secondary" sx={{ py: 2, textAlign: "center" }} variant="body2">{allRows.length ? "Không có giáo viên khớp bộ lọc." : "Chưa có giáo viên nào phụ trách lớp. Bấm «Gán giáo viên» để bắt đầu."}</Typography></TableCell></TableRow>
-            ) : null}
-          </TableBody>
-        </ErgTable>
-      </ErgDataTableShell>
+            );
+          }))}
+          {query.data && !rows.length ? (
+            <TableRow><TableCell colSpan={4} sx={{ color: "text.secondary" }}>{allRows.length ? "Không có giáo viên khớp bộ lọc." : "Chưa có giáo viên nào phụ trách lớp. Bấm «Gán giáo viên» để bắt đầu."}</TableCell></TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
       {editing && selectedSchool ? (
         <SchoolClassTeachersDialog
           classes={selectedSchool.classes}

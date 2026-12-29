@@ -1,103 +1,45 @@
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
-import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import HourglassTopRoundedIcon from "@mui/icons-material/HourglassTopRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Alert from "@mui/material/Alert";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import InputAdornment from "@mui/material/InputAdornment";
-import Paper from "@mui/material/Paper";
+import ButtonBase from "@mui/material/ButtonBase";
 import Skeleton from "@mui/material/Skeleton";
+import { useTheme } from "@mui/material/styles";
+import Tab from "@mui/material/Tab";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
+import TableSortLabel from "@mui/material/TableSortLabel";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 
-import { SchoolFormDialog } from "@/features/lcms/school-management/components/school-form-dialog";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgSearchField } from "@/components/erg-mui/erg-form";
+import { foldSearchText } from "@/domain/formatters/search-text";
+import { useAdminShellModel } from "@/features/lcms/admin-shell-context";
 import { SchoolDirectoryMobile } from "@/features/lcms/school-management/components/school-directory-mobile";
+import { SchoolFormDialog } from "@/features/lcms/school-management/components/school-form-dialog";
+import { SchoolBar, SchoolRowMenu, SchoolStatusText, schoolListTableSx } from "@/features/lcms/school-management/components/school-list-parts";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
-import { matchesSchoolStatusFilter, type SchoolStatusFilter, SchoolStatusFilterField } from "@/features/lcms/school-management/components/school-status-filter";
-import { isWorkingSchool, type SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
+import { matchesSchoolStatusFilter, SCHOOL_STATUS_FILTERS, schoolStatusMeta, type SchoolStatusFilter } from "@/features/lcms/school-management/components/school-status-filter";
+import { isWorkingSchool, type PartnerSchool, type SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { useTheme } from "@mui/material/styles";
-import { ergAlpha } from "@/themes/erg-color-schemes";
-
-const AVATAR_GRADIENTS = [
-  { bg: "linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 100%)", color: "#3730A3" },
-  { bg: "linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 100%)", color: "#0369A1" },
-  { bg: "linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)", color: "#92400E" },
-  { bg: "linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%)", color: "#166534" },
-  { bg: "linear-gradient(135deg, #FCE7F3 0%, #FBCFE8 100%)", color: "#9D174D" },
-  { bg: "linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 100%)", color: "#5B21B6" },
-];
-
-function getSchoolInitials(name?: string | null) {
-  if (!name) return "TR";
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length <= 1) return name.slice(0, 2).toUpperCase();
-  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-}
-
-function getSchoolAvatarStyle(name?: string | null) {
-  const safeName = name || "TR";
-  let hash = 0;
-  for (let i = 0; i < safeName.length; i++) {
-    hash = safeName.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
-}
-
-const statusMeta = {
-  active: {
-    bg: ergAlpha(ergEnterpriseTokens.color.success, 0.12),
-    border: ergAlpha(ergEnterpriseTokens.color.success, 0.22),
-    color: "#15803D",
-    dot: ergEnterpriseTokens.color.success,
-    label: "Đang vận hành",
-  },
-  onboarding: {
-    bg: ergAlpha(ergEnterpriseTokens.color.warning, 0.12),
-    border: ergAlpha(ergEnterpriseTokens.color.warning, 0.22),
-    color: "#B45309",
-    dot: ergEnterpriseTokens.color.warning,
-    label: "Đang triển khai",
-  },
-  paused: {
-    bg: "rgba(0, 0, 0, 0.05)",
-    border: "rgba(0, 0, 0, 0.1)",
-    color: ergEnterpriseTokens.color.textMuted,
-    dot: ergEnterpriseTokens.color.textMuted,
-    label: "Tạm dừng",
-  },
-  archived: {
-    bg: "rgba(0, 0, 0, 0.05)",
-    border: "rgba(0, 0, 0, 0.1)",
-    color: ergEnterpriseTokens.color.textMuted,
-    dot: ergEnterpriseTokens.color.border,
-    label: "Đã lưu trữ",
-  },
-} as const;
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export default function SchoolDirectoryScreen() {
   const { error, isLoading, refetch, saveSchool, schools, selectSchool } = useSchoolManagementContext();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<SchoolStatusFilter>("working");
+  const [sort, setSort] = useState<Sort>({ desc: false, key: "name" });
+  const { canAccess } = useAdminShellModel();
   const [adding, setAdding] = useState(false);
   const isMobile = useMediaQuery(useTheme().breakpoints.down("md"), { noSsr: true });
 
@@ -105,19 +47,18 @@ export default function SchoolDirectoryScreen() {
     () =>
       schools.filter((school) =>
         matchesSchoolStatusFilter(school, statusFilter)
-        && `${school.name} ${school.id} ${school.district}`.toLowerCase().includes(search.toLowerCase())
+        && foldSearchText(`${school.name} ${school.id} ${school.district}`).includes(foldSearchText(search))
       ),
     [schools, search, statusFilter]
   );
 
-  const activeCount = schools.filter((s) => s.status === "active").length;
-  const onboardingCount = schools.filter((s) => s.status === "onboarding").length;
   const workingSchools = schools.filter(isWorkingSchool);
   const totalStudents = workingSchools.reduce((acc, s) => acc + (s.studentCount ?? 0), 0);
+  const unscheduled = workingSchools.reduce((sum, s) => sum + (s.scheduledClassCount === undefined ? 0 : Math.max(0, (s.classCount ?? 0) - s.scheduledClassCount)), 0);
 
-  function openSchool(id: string) {
+  function openSchool(id: string, path = "/schools/detail") {
     selectSchool(id);
-    void navigate({ href: `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(id)}` });
+    void navigate({ href: `${adminPath(path)}?schoolId=${encodeURIComponent(id)}` });
   }
 
   async function createSchool(draft: SchoolDraft) {
@@ -148,418 +89,143 @@ export default function SchoolDirectoryScreen() {
     );
   }
 
+  const countFor = (filter: SchoolStatusFilter) => schools.filter((school) => matchesSchoolStatusFilter(school, filter)).length;
+  const rows = sortSchools(filtered, sort);
+  const sortBy = (key: SortKey) => setSort((current) => ({ key, desc: current.key === key ? !current.desc : key === "students" || key === "classes" }));
+
   return (
     <SchoolPageShell
-      unscoped
+      action={<ErgButton onClick={() => setAdding(true)} startIcon={<AddRoundedIcon />} variant="contained">Thêm trường</ErgButton>}
+      summary={isLoading || !schools.length ? undefined : (
+        <>
+          {workingSchools.length} trường đang hợp tác, {formatNumber(totalStudents)} học sinh.
+          {unscheduled ? <> Còn <Box component="b" sx={{ color: "text.primary", fontWeight: "fontWeightMedium" }}>{unscheduled} lớp</Box> chưa có lịch dạy.</> : null}
+        </>
+      )}
       title="Danh sách trường"
-      description="Quản lý toàn bộ trường, tình trạng triển khai và độ hoàn thiện dữ liệu."
-      action={
-        <Button
-          onClick={() => setAdding(true)}
-          startIcon={<AddRoundedIcon />}
-          variant="contained"
-          sx={{
-            bgcolor: ergEnterpriseTokens.color.primary,
-            borderRadius: "11px",
-            boxShadow: `0 2px 8px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.28)}`,
-            fontSize: "0.875rem",
-            fontWeight: 600,
-            px: 2.5,
-            py: 1,
-            textTransform: "none",
-            transition: "all 0.15s ease",
-            "&:hover": {
-              bgcolor: ergEnterpriseTokens.color.primaryHover,
-              boxShadow: `0 4px 14px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.38)}`,
-              transform: "translateY(-1px)",
-            },
-            "&:active": {
-              transform: "scale(0.985)",
-            },
-          }}
-        >
-          Thêm trường
-        </Button>
-      }
+      section="/schools/list"
+      unscoped
     >
-      {/* Apple Metric KPI Cards */}
-      <Box
-        sx={{
-          display: "grid",
-          gap: 1.5,
-          gridTemplateColumns: { md: "repeat(4, 1fr)", sm: "repeat(2, 1fr)", xs: "1fr" },
-          mb: 2.5,
-        }}
-      >
-        <MetricCard
-          icon={<BusinessRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.primary, 0.08)}
-          iconColor={ergEnterpriseTokens.color.primary}
-          label="Tổng số trường"
-          value={workingSchools.length}
-          subtext="Đơn vị đào tạo liên kết"
-        />
-        <MetricCard
-          icon={<CheckCircleRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.success, 0.1)}
-          iconColor={ergEnterpriseTokens.color.success}
-          label="Đang vận hành"
-          value={activeCount}
-          subtext="Hoạt động giảng dạy chính thức"
-        />
-        <MetricCard
-          icon={<HourglassTopRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg={ergAlpha(ergEnterpriseTokens.color.warning, 0.1)}
-          iconColor={ergEnterpriseTokens.color.warning}
-          label="Đang triển khai"
-          value={onboardingCount}
-          subtext="Đang hoàn thiện dữ liệu"
-        />
-        <MetricCard
-          icon={<GroupsRoundedIcon sx={{ fontSize: 20 }} />}
-          iconBg="rgba(175, 82, 222, 0.1)"
-          iconColor="#AF52DE"
-          label="Tổng người học"
-          value={totalStudents}
-          subtext="Học sinh đang theo học"
+      <Box sx={{ alignItems: "flex-end", borderBottom: `1px solid ${t.color.border}`, columnGap: 3, display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
+        <Tabs
+          aria-label="Trạng thái"
+          onChange={(_, next: SchoolStatusFilter) => setStatusFilter(next)}
+          sx={{ mb: "-1px", "& .MuiTabs-list": { gap: 2.5 }, "& .MuiTab-root": { minHeight: 44, minWidth: 0, px: 0 } }}
+          value={statusFilter}
+        >
+          {SCHOOL_STATUS_FILTERS.map(([value, label]) => (
+            <Tab
+              key={value}
+              label={<span>{label}<Box component="span" sx={{ color: "text.secondary", fontWeight: "fontWeightRegular", ml: 0.75 }}>{countFor(value)}</Box></span>}
+              value={value}
+            />
+          ))}
+        </Tabs>
+        <ErgSearchField
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Tìm tên trường, quận"
+          slotProps={{ htmlInput: { "aria-label": "Tìm trường" } }}
+          sx={{ mb: 0.75, width: 260 }}
+          value={search}
         />
       </Box>
 
-      {/* Main Table Container */}
-      <Paper
-        elevation={0}
-        sx={{
-          bgcolor: "#FFFFFF",
-          border: `1px solid ${ergEnterpriseTokens.color.border}`,
-          borderRadius: "16px",
-          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.03), 0 10px 24px -4px rgba(0, 0, 0, 0.05)",
-          overflow: "hidden",
-        }}
-      >
-        {/* Table Toolbar */}
-        <Box
-          sx={{
-            alignItems: { sm: "center", xs: "flex-start" },
-            borderBottom: `1px solid ${ergEnterpriseTokens.color.border}`,
-            display: "flex",
-            flexDirection: { sm: "row", xs: "column" },
-            gap: 2,
-            justifyContent: "flex-end",
-            p: 2.25,
-          }}
-        >
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-          <SchoolStatusFilterField onChange={setStatusFilter} value={statusFilter} />
-          <TextField
-            placeholder="Tìm tên trường, địa phương..."
-            size="small"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchRoundedIcon sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: 19 }} />
-                  </InputAdornment>
-                ),
-                sx: {
-                  bgcolor: "rgba(0, 0, 0, 0.03)",
-                  borderRadius: "11px",
-                  fontSize: "0.85rem",
-                  transition: "all 0.15s ease",
-                  width: { sm: 320, xs: "100%" },
-                  "& fieldset": { borderColor: ergEnterpriseTokens.color.border },
-                  "&:hover fieldset": { borderColor: "rgba(0, 0, 0, 0.18)" },
-                  "&.Mui-focused fieldset": {
-                    borderColor: ergEnterpriseTokens.color.primary,
-                    boxShadow: `0 0 0 3px ${ergAlpha(ergEnterpriseTokens.color.primary, 0.15)}`,
-                  },
-                },
-              },
-            }}
-          />
-          </Box>
-        </Box>
+      {error ? (
+        <Alert action={<Button color="inherit" onClick={() => void refetch()} size="small" variant="text">Thử lại</Button>} severity="error" sx={{ my: 2 }}>
+          Không thể tải danh sách trường: {error instanceof Error ? error.message : "Lỗi không xác định"}
+        </Alert>
+      ) : null}
 
-        {error ? (
-          <Alert
-            action={
-              <Button variant="contained" color="inherit" onClick={() => void refetch()} size="small">
-                Thử lại
-              </Button>
-            }
-            severity="error"
-            sx={{ m: 2.5, borderRadius: "12px" }}
-          >
-            Không thể tải danh sách trường: {error instanceof Error ? error.message : "Lỗi không xác định"}
-          </Alert>
-        ) : null}
-
-        <TableContainer sx={{ display: { md: "block", xs: "none" } }}>
-          <Table size="small" stickyHeader>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={tableHeadCellSx}>Trường học</TableCell>
-                <TableCell sx={tableHeadCellSx}>Loại hình</TableCell>
-                <TableCell align="right" sx={tableHeadCellSx}>
-                  Người học
+      <Table aria-label="Danh sách trường" sx={schoolListTableSx}>
+        <TableHead>
+          <TableRow>
+            <SortCell label="Trường" name="name" onSort={sortBy} sort={sort} />
+            <TableCell>Loại hình</TableCell>
+            <SortCell align="right" label="Lớp" name="classes" onSort={sortBy} sort={sort} />
+            <SortCell align="right" label="Học sinh" name="students" onSort={sortBy} sort={sort} />
+            <SortCell label="Lớp có lịch dạy" name="schedule" onSort={sortBy} sort={sort} />
+            <TableCell>Trạng thái</TableCell>
+            <TableCell aria-label="Thao tác" sx={{ width: 44 }} />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {isLoading ? Array.from({ length: 6 }, (_, index) => (
+            <TableRow key={index}>{Array.from({ length: 7 }, (__, cell) => <TableCell key={cell}><Skeleton width={cell === 0 ? 200 : 56} /></TableCell>)}</TableRow>
+          )) : rows.map((school) => {
+            const status = schoolStatusMeta[school.status];
+            const classCount = school.classCount ?? school.classes.length;
+            return (
+              <TableRow hover key={school.id} onClick={() => openSchool(school.id)} sx={{ cursor: "pointer" }}>
+                <TableCell>
+                  {/* The row takes the click anywhere; the name is the button for keyboards and screen readers. */}
+                  <ButtonBase aria-label={`Mở ${school.name}`} sx={{ borderRadius: 1, fontWeight: "fontWeightMedium", textAlign: "left", typography: "subtitle2", "&:focus-visible": { boxShadow: t.shadow.focus } }}>{school.name}</ButtonBase>
+                  {school.district ? <Typography color="text.secondary" component="div" variant="caption">{school.district}</Typography> : null}
                 </TableCell>
-                <TableCell align="right" sx={tableHeadCellSx}>
-                  Lớp
+                <TableCell sx={{ color: "text.secondary" }}>{schoolTypeMeta[school.schoolType].shortLabel}</TableCell>
+                <TableCell align="right">{classCount}</TableCell>
+                <TableCell align="right">{formatNumber(school.studentCount ?? 0)}</TableCell>
+                <TableCell>
+                  {school.scheduledClassCount === undefined ? <Box component="span" sx={{ color: "text.secondary" }}>–</Box> : (
+                    <Box sx={{ alignItems: "center", display: "inline-flex", gap: 1.25 }}>
+                      <SchoolBar max={classCount} value={school.scheduledClassCount} />
+                      <span>{school.scheduledClassCount}<Box component="span" sx={{ color: "text.secondary" }}>/{classCount}</Box></span>
+                    </Box>
+                  )}
                 </TableCell>
-                <TableCell align="right" sx={tableHeadCellSx}>
-                  Lớp có lịch dạy
+                <TableCell><SchoolStatusText tone={status.tone}>{status.label}</SchoolStatusText></TableCell>
+                <TableCell align="right">
+                  <SchoolRowMenu
+                    actions={ROW_LINKS.filter((link) => canAccess(adminPath(link.path))).map((link) => ({ label: link.label, onClick: () => openSchool(school.id, link.path) }))}
+                    label={`Mở mục khác của ${school.name}`}
+                  />
                 </TableCell>
-                <TableCell sx={tableHeadCellSx}>Trạng thái</TableCell>
-                <TableCell sx={{ ...tableHeadCellSx, width: 56 }} />
               </TableRow>
-            </TableHead>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 4 }, (_, index) => (
-                  <TableRow key={index}>
-                    {Array.from({ length: 7 }, (__, cell) => (
-                      <TableCell key={cell} sx={{ borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.5 }}>
-                        <Skeleton width={cell === 0 ? 180 : 70} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} sx={{ py: 6, textAlign: "center" }}>
-                    <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.875rem", fontStyle: "italic" }}>
-                      Không tìm thấy trường liên kết nào phù hợp với bộ lọc.
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((school) => {
-                  const status = statusMeta[school.status];
-                  const type = schoolTypeMeta[school.schoolType];
-                  const avatarStyle = getSchoolAvatarStyle(school.name);
-                  const initials = getSchoolInitials(school.name);
-
-                  return (
-                    <TableRow
-                      hover
-                      key={school.id}
-                      onClick={() => openSchool(school.id)}
-                      sx={{
-                        cursor: "pointer",
-                        transition: "background-color 0.12s ease",
-                        "&:hover": { bgcolor: `${ergAlpha(ergEnterpriseTokens.color.primary, 0.035)} !important` },
-                        "& td": { borderBottom: "1px solid rgba(0, 0, 0, 0.04)", py: 1.4 },
-                      }}
-                    >
-                      {/* Trường học: avatar, name, and the district when the school has one */}
-                      <TableCell>
-                        <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
-                          <Avatar
-                            sx={{
-                              background: avatarStyle.bg,
-                              boxShadow: "0 1px 4px rgba(0, 0, 0, 0.08)",
-                              color: avatarStyle.color,
-                              fontSize: "0.78rem",
-                              fontWeight: 600,
-                              height: 36,
-                              width: 36,
-                            }}
-                          >
-                            {initials}
-                          </Avatar>
-                          <Box sx={{ minWidth: 0 }}>
-                            <Typography
-                              sx={{
-                                color: ergEnterpriseTokens.color.text,
-                                fontSize: "0.875rem",
-                                fontWeight: 600,
-                                letterSpacing: "-0.01em",
-                              }}
-                            >
-                              {school.name}
-                            </Typography>
-                            {school.district ? <Typography color="text.secondary" variant="caption">{school.district}</Typography> : null}
-                          </Box>
-                        </Box>
-                      </TableCell>
-
-                      {/* Loại hình */}
-                      <TableCell>
-                        <Box
-                          component="span"
-                          sx={{
-                            bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.07),
-                            border: `1px solid ${ergAlpha(ergEnterpriseTokens.color.primary, 0.16)}`,
-                            borderRadius: "6px",
-                            color: ergEnterpriseTokens.color.primary,
-                            fontSize: "0.76rem",
-                            fontWeight: 600,
-                            px: 1,
-                            py: 0.3,
-                          }}
-                        >
-                          {type.shortLabel}
-                        </Box>
-                      </TableCell>
-
-                      {/* Người học */}
-                      <TableCell align="right">
-                        <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "0.875rem", fontWeight: 600 }}>
-                          {school.studentCount ?? 0}
-                        </Typography>
-                      </TableCell>
-
-                      {/* Lớp */}
-                      <TableCell align="right">
-                        <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "0.875rem", fontWeight: 600 }}>
-                          {school.classCount ?? school.classes.length}
-                        </Typography>
-                      </TableCell>
-
-                      {/* Lớp có lịch dạy / tổng lớp của năm học hiện tại: shows what is still to set up, which a subject count never did. */}
-                      <TableCell align="right">
-                        <Typography sx={{ color: school.scheduledClassCount ? ergEnterpriseTokens.color.text : ergEnterpriseTokens.color.textMuted, fontSize: "0.85rem", fontWeight: 600 }}>
-                          {school.scheduledClassCount === undefined ? "—" : `${school.scheduledClassCount}/${school.classCount ?? 0}`}
-                        </Typography>
-                      </TableCell>
-
-                      {/* Trạng thái (Apple Status Badge with glowing dot) */}
-                      <TableCell>
-                        <Box
-                          sx={{
-                            alignItems: "center",
-                            bgcolor: status.bg,
-                            border: `1px solid ${status.border}`,
-                            borderRadius: "9999px",
-                            color: status.color,
-                            display: "inline-flex",
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            gap: 0.7,
-                            px: 1.15,
-                            py: 0.4,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          <Box
-                            component="span"
-                            sx={{
-                              bgcolor: status.dot,
-                              borderRadius: "50%",
-                              display: "inline-block",
-                              height: 6,
-                              width: 6,
-                            }}
-                          />
-                          {status.label}
-                        </Box>
-                      </TableCell>
-
-                      {/* Action Chevron */}
-                      <TableCell align="center">
-                        <IconButton
-                          aria-label={`Mở ${school.name}`}
-                          size="small"
-                          sx={{
-                            bgcolor: "rgba(0, 0, 0, 0.03)",
-                            color: ergEnterpriseTokens.color.textMuted,
-                            transition: "all 0.15s ease",
-                            "&:hover": {
-                              bgcolor: ergAlpha(ergEnterpriseTokens.color.primary, 0.1),
-                              color: ergEnterpriseTokens.color.primary,
-                            },
-                          }}
-                        >
-                          <ArrowForwardRoundedIcon sx={{ fontSize: 17 }} />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+            );
+          })}
+          {!isLoading && !error && !rows.length ? (
+            <TableRow><TableCell colSpan={7} sx={{ color: "text.secondary" }}>{schools.length ? "Không có trường nào khớp bộ lọc." : "Chưa có trường nào. Bấm «Thêm trường» để tạo trường đầu tiên."}</TableCell></TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
 
       {formDialog}
     </SchoolPageShell>
   );
 }
 
-const tableHeadCellSx = {
-  bgcolor: "rgba(250, 250, 252, 0.95)",
-  borderBottom: `1px solid ${ergEnterpriseTokens.color.border}`,
-  color: ergEnterpriseTokens.color.textMuted,
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  letterSpacing: "0.04em",
-  py: 1.25,
-  textTransform: "uppercase",
-  verticalAlign: "middle",
-  whiteSpace: "nowrap",
-};
+type SortKey = "classes" | "name" | "schedule" | "students";
+type Sort = { desc: boolean; key: SortKey };
 
-function MetricCard({
-  icon,
-  iconBg,
-  iconColor,
-  label,
-  subtext,
-  value,
-}: {
-  icon: ReactNode;
-  iconBg: string;
-  iconColor: string;
-  label: string;
-  subtext: string;
-  value: number | string;
-}) {
+/** Share of a school's classes that have a timetable; a school without classes counts as nothing left to schedule. */
+const scheduleShare = (school: PartnerSchool) => (school.classCount ? (school.scheduledClassCount ?? 0) / school.classCount : 1);
+
+function sortSchools(schools: PartnerSchool[], { desc, key }: Sort) {
+  const byName = (a: PartnerSchool, b: PartnerSchool) => a.name.localeCompare(b.name, "vi", { numeric: true });
+  const compare = {
+    classes: (a: PartnerSchool, b: PartnerSchool) => (a.classCount ?? 0) - (b.classCount ?? 0),
+    name: byName,
+    schedule: (a: PartnerSchool, b: PartnerSchool) => scheduleShare(a) - scheduleShare(b),
+    students: (a: PartnerSchool, b: PartnerSchool) => (a.studentCount ?? 0) - (b.studentCount ?? 0),
+  }[key];
+  return [...schools].sort((a, b) => (desc ? compare(b, a) : compare(a, b)) || byName(a, b));
+}
+
+const formatNumber = (value: number) => value.toLocaleString("vi-VN");
+
+// The other screens about one school, opened straight from its row.
+const ROW_LINKS = [
+  { label: "Người học", path: "/schools/students" },
+  { label: "Giáo viên phụ trách", path: "/schools/class-teachers" },
+  { label: "Giám sát đào tạo", path: "/schools/reports" },
+  { label: "Bảng điểm lớp", path: "/schools/scores" },
+];
+
+function SortCell({ align, label, name, onSort, sort }: { align?: "right"; label: string; name: SortKey; onSort: (key: SortKey) => void; sort: Sort }) {
+  const active = sort.key === name;
+  const direction = active && sort.desc ? "desc" : "asc";
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        bgcolor: "#FFFFFF",
-        border: `1px solid ${ergEnterpriseTokens.color.border}`,
-        borderRadius: "14px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.02)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 0.5,
-        p: 2,
-        transition: "transform 0.15s ease, box-shadow 0.15s ease",
-        "&:hover": {
-          boxShadow: "0 4px 14px rgba(0, 0, 0, 0.05)",
-          transform: "translateY(-1px)",
-        },
-      }}
-    >
-      <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", mb: 0.5 }}>
-        <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.78rem", fontWeight: 600, letterSpacing: "-0.01em" }}>
-          {label}
-        </Typography>
-        <Box
-          sx={{
-            alignItems: "center",
-            bgcolor: iconBg,
-            borderRadius: "8px",
-            color: iconColor,
-            display: "flex",
-            height: 32,
-            justifyContent: "center",
-            width: 32,
-          }}
-        >
-          {icon}
-        </Box>
-      </Box>
-      <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.5rem", fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1 }}>
-        {value}
-      </Typography>
-      <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.72rem", fontWeight: 550, mt: 0.25 }}>
-        {subtext}
-      </Typography>
-    </Paper>
+    <TableCell align={align} sortDirection={active ? direction : false}>
+      <TableSortLabel active={active} direction={direction} onClick={() => onSort(name)}>{label}</TableSortLabel>
+    </TableCell>
   );
 }

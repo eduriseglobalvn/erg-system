@@ -1,8 +1,7 @@
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { type ClassScope, SchoolClassScope } from "@/features/lcms/school-management/components/school-class-scope";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { ClassScoreBoard } from "@/features/lms/components/score/class-score-board";
@@ -10,19 +9,18 @@ import { ClassScoreBoard } from "@/features/lms/components/score/class-score-boa
 /** Read-only scores of one class of the selected school: what the class teacher sees, without the hand-entered sheet. */
 export default function SchoolScoresScreen() {
   const { selectedSchool } = useSchoolManagementContext();
-  const [classId, setClassId] = useState("");
+  // "?classId=…" (a class row of "Giám sát đào tạo") opens that class.
+  const linkedClassId = useLocation({ select: (location) => new URLSearchParams(location.searchStr).get("classId") });
+  const [scope, setScope] = useState<ClassScope | null>(null);
   if (!selectedSchool) return null;
+  const { classes } = selectedSchool;
   // The first class opens by default, so the page is never an empty prompt; also after the school changes.
-  const selected = selectedSchool.classes.some((item) => item.id === classId) ? classId : selectedSchool.classes[0]?.id ?? "";
+  const selected = (scope && classes.find((item) => item.name === scope.className && item.grade === scope.grade))
+    ?? classes.find((item) => item.id === linkedClassId) ?? classes[0];
   return (
-    <SchoolPageShell title="Bảng điểm lớp" description="Điểm các bài học sinh đã nộp, theo chủ đề hoặc từng lượt làm.">
-      <Stack spacing={2}>
-        <TextField select size="small" label="Lớp" value={selected} onChange={(event) => setClassId(event.target.value)} sx={{ maxWidth: 320 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-          <MenuItem value="" disabled>Chọn lớp</MenuItem>
-          {selectedSchool.classes.map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
-        </TextField>
-        <ClassScoreBoard classId={selected || undefined} />
-      </Stack>
+    <SchoolPageShell section="/schools/scores" title="Bảng điểm lớp">
+      <SchoolClassScope classOnly onChange={setScope} school={selectedSchool} value={{ className: selected?.name ?? "", grade: selected?.grade ?? "" }} />
+      <ClassScoreBoard classId={selected?.id} />
     </SchoolPageShell>
   );
 }
