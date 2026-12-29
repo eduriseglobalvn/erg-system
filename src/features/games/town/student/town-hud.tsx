@@ -119,7 +119,7 @@ function Hand({ table, ready, small, onPlay }: { table: TableView; ready: boolea
       <ButtonBase
         key={`${card}-${index}`} disabled={!usable} onClick={() => onPlay(card)} aria-label={`Dùng thẻ ${name}: ${text}`}
         sx={{
-          alignItems: "stretch", justifyContent: "flex-start", overflow: "hidden", minWidth: 0, borderRadius: "10px", bgcolor: "common.white", color: "text.primary", textAlign: "left", pointerEvents: "auto",
+          alignItems: "stretch", justifyContent: "flex-start", overflow: "hidden", minWidth: 0, flexShrink: 0, borderRadius: "10px", bgcolor: "common.white", color: "text.primary", textAlign: "left", pointerEvents: "auto",
           boxShadow: "0 4px 10px rgba(0,0,0,.4)", opacity: usable || card === "PARDON" ? 1 : 0.7, "&:hover, &.Mui-focusVisible": { bgcolor: "grey.100" }, "&.Mui-focusVisible": { outline: `3px solid ${GOLD}` },
         }}
       >
@@ -227,7 +227,7 @@ export function TownHud({ layout, note, meeting, clock, rank, onPlay, onTrade, .
           {note && upright && !met && <Typography role="log" variant="caption" component="p" noWrap sx={{ maxWidth: "100%", color: "common.white" }}>{note}</Typography>}
           {choosing && <ThrowChoice {...props} me={me} columns={upright ? 6 : 3} />}
           {!choosing && <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 0.75, pointerEvents: "auto" }}><Hand table={table} ready={canPlay} small onPlay={onPlay} /></Box>}
-          <Box sx={{ width: "100%", display: "flex", flexDirection: upright ? "row" : "column", alignItems: "center", justifyContent: "space-between", gap: 0.75 }}><RoundBar {...props} small />{(upright || !choosing) && <><RollButton {...props} me={me} size={84} />{extras}</>}</Box>
+          <Box sx={{ width: "100%", display: "flex", flexDirection: upright ? "row" : "column", alignItems: "center", justifyContent: "space-between", gap: 0.75 }}><RoundBar {...props} small />{(upright || !choosing) && <><RollButton {...props} me={me} size={84} />{(upright || !met) && extras}</>}</Box>
         </Box>
       </>
     );
@@ -242,12 +242,12 @@ export function TownHud({ layout, note, meeting, clock, rank, onPlay, onTrade, .
         {choosing ? <ThrowChoice {...props} me={me} columns={6} /> : (
           <>
             {note && !met && <Typography role="log" aria-label="Vừa xảy ra" variant="caption" component="p" sx={{ color: "common.white", lineHeight: 1.3 }}>{note}</Typography>}
-            <Hand table={table} ready={canPlay} small={false} onPlay={onPlay} />
+            <Hand table={table} ready={canPlay} small={Boolean(met)} onPlay={onPlay} />
             {met}
           </>
         )}
       </Box>
-      {!choosing && extras}
+      {!choosing && !met && extras}
       <Box sx={{ display: "grid", placeItems: "center" }}><RollButton {...props} me={me} size={104} /></Box>
     </Box>
   );
