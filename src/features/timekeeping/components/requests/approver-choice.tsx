@@ -24,7 +24,7 @@ export function ApproverChoice({ approvers, value, onChange }: ApproverChoicePro
             <Box
               component="label"
               key={approver.userId}
-              sx={{ alignItems: "center", borderColor: "divider", borderTop: index ? 1 : 0, cursor: "pointer", display: "flex", gap: 1, minHeight: 56, pl: 0.5, pr: 1.5, py: 0.5 }}
+              sx={{ alignItems: "center", borderTop: index ? 1 : 0, borderColor: "divider", cursor: "pointer", display: "flex", gap: 1, minHeight: 56, pl: 0.5, pr: 1.5, py: 0.5 }}
             >
               <Radio value={approver.userId} />
               <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
