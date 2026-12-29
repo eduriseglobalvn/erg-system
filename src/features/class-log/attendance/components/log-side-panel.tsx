@@ -7,6 +7,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ergMobileDockAnchor, ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatTimeVi } from "@/domain/formatters/format-date";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
@@ -102,12 +103,12 @@ export function LogSidePanel({ m, period }: Props) {
   );
 }
 
-/** Below 900px: pinned over the list, so saving never needs a scroll past 46 pupils. `bottom: 0` is above the dock: sticky already counts the padding <main> keeps for it. */
+/** Below 900px: pinned over the list, so saving never needs a scroll past 46 pupils. It follows the dock down when that hides; sticky already counts the padding <main> keeps for the dock, so that is taken off. */
 export function LogBar({ m, period }: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <Box sx={{ ...cardSx, bottom: 0, boxShadow: shadow.float, display: "flex", flexDirection: "column", gap: 1.5, p: 1.25, position: "sticky", zIndex: 2 }}>
-      {open ? <LogFields m={m} period={period} /> : null}
+    <Box sx={{ ...cardSx, bottom: `calc(${ergMobileDockAnchor(8)} - ${ergMobileDockClearance()})`, boxShadow: shadow.float, display: "flex", flexDirection: "column", gap: 1.5, p: 1.25, position: "sticky", zIndex: 2, "&::after": { bgcolor: "background.default", content: "\"\"", height: 24, insetInline: "-1px", position: "absolute", top: "calc(100% + 1px)" } }}>
+      {open ? <Box sx={{ maxHeight: "60vh", overflowY: "auto" }}><LogFields m={m} period={period} /></Box> : null}
       {period.locked ? <Locked /> : null}
       <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
         <ButtonBase aria-expanded={open} onClick={() => setOpen(!open)} sx={{ borderRadius: `${radius.control}px`, flex: 1, gap: 0.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, px: 0.5, textAlign: "left" }}>

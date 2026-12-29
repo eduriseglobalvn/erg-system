@@ -3,7 +3,7 @@ title: "Attendance rows let the name take the space left and wrap, because windo
 author: Ngoc
 date: 2026-12-29
 branch: fix/attendance-names-small-screens
-cost: { minutes: 59, tokens: 551361 }
+cost: { minutes: 69, tokens: 608193 }
 id: l-c666720e
 scope: repo
 status: active
@@ -31,6 +31,7 @@ touches:
 - On 29/12/2026 the user saw three layouts on a wide monitor and asked to go back to the first: one pupil per row, green "Có mặt", page capped at 1240px, blank space on the right of a very wide window. This takes over from the column and cell-board decisions saved earlier the same day.
 - The user picked this from preview images on 29/12/2026: on wide screens a name far from its buttons makes teachers mark the wrong pupil, so the list is held to a narrow width and the log panel fills the rest. This takes over from the capped page saved earlier the same day.
 - The log fields flow into two or three columns when their panel is wide, so nothing stretches across a whole monitor.
+- The bottom menu slides away on scroll, but the space the page reserves for it stays. A sticky bar at zero therefore floated 88px above the edge with pupils showing underneath. Its offset now follows the menu and takes the reserved space off, and a strip in the page colour covers what is below it.
 
 ## Tried and ruled out
 - Container queries: they need Safari 16 and the oldest pupil/teacher devices run Safari 15.
@@ -59,3 +60,7 @@ In the code: maxWidth 1240 in src/features/class-log/attendance/components/perio
 - Show the user preview images before changing this layout again.
 
 In the code: `minmax(0, 648px) minmax(260px, 1fr)` in src/features/class-log/attendance/components/period-attendance-page.tsx; auto-fit grid in log-side-panel.tsx.
+- Check phone layouts after scrolling, not only at the top: the menu is still there at the top and the fault does not show.
+- The round island button in local screenshots is a developer tool, not part of the app.
+
+In the code: `ergMobileDockAnchor(8) - ergMobileDockClearance()` in LogBar, src/features/class-log/attendance/components/log-side-panel.tsx.
