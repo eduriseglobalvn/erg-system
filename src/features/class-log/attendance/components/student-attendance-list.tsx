@@ -28,7 +28,7 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** The name grows to 300px and then the buttons take the rest, so they always start beside it; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
+/** The name stops at 300px and the buttons keep one size from 900px up, so they stay beside it on any screen; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
 export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
@@ -59,7 +59,7 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
                 {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
               </Typography>
             </Box>
-            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", flex: "1 1 300px" }}>
+            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", flex: { md: "0 0 352px", xs: "1 1 300px" } }}>
               {ATTENDANCE_MARKS.map((mark) => {
                 const on = current === mark;
                 const tint = MARK_TINT[mark];
