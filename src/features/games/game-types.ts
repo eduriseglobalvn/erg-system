@@ -274,7 +274,11 @@ export type ClientMessage =
   | { type: "pop.move"; data: { x: number; y: number } }
   | { type: "pop.pet"; data: { look: string } }
   | { type: "pop.drop" | "pop.sync"; data: Record<string, never> }
-  | { type: "town.roll" | "town.reroll" | "town.shield"; data: Record<string, never> }
+  | { type: "town.roll" | "town.reroll" | "town.shield" | "town.bail"; data: Record<string, never> }
+  | { type: "town.card"; data: { card: string; to: string } }
+  | { type: "town.sell"; data: { tile: number } }
+  | { type: "town.offer"; data: { to: string; give: number[]; want: number[]; cash: number } }
+  | { type: "town.reply"; data: { id: number; yes: boolean } }
   | { type: "town.go"; data: { nudge: number } }
   | { type: "town.fly"; data: { tile: number } }
   | { type: "town.deal"; data: { level: number } }

@@ -1,141 +1,49 @@
-// The board in 3D: low-poly pieces built in code, lit without shadows, and drawn only while something moves.
-// Made for school computers with 4 GB and integrated graphics; everything it creates is freed by destroy().
+// The board in 3D. The board itself is a photo taken in Blender, so it costs a weak computer one picture; the PETs,
+// the buildings and the dice are real models drawn over it by the same camera. Everything it creates is freed by destroy().
 import {
-  BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
-  IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene,
-  Points, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, Vector3, WebGLRenderer, type Material, type Object3D,
+  AnimationMixer, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, Vector3, WebGLRenderer,
+  type AnimationAction, type AnimationClip, type Material, type Object3D,
 } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { INK, SEAT_COLORS, SIDE, TILE_COUNT, tileCell } from "@/features/games/town/engine/town-board";
-import { drawBoard, drawDie } from "@/features/games/town/engine/town-draw";
-import { BUILDING_SIZES, SLAB, fitted, glitter, rentTag, shine, tinted, townModel } from "@/features/games/town/engine/town-models";
-import { RIM, building, lambert, part, tint, town } from "@/features/games/town/engine/town-scenery";
-import { LOOKS, type TownSeason } from "@/features/games/town/engine/town-season";
-import { seatOffset, stepsBetween, type StagePet, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
+import { loadModel, petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
+import { SEAT_COLORS } from "@/features/games/town/engine/town-board";
+import { drawDie } from "@/features/games/town/engine/town-draw";
+import { coin, HOUSE_HEIGHTS, ownedFrame, rentTag, roofed, softShadow, townModel } from "@/features/games/town/engine/town-models";
+import { boardPhoto, type TownSeason } from "@/features/games/town/engine/town-season";
+import { EMPTY_VIEW, type StageToken, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
+import { EYE, frameBoard, houseSpot, type Insets, LOOK, PHOTO, pieceSpot, type Point, stepsBetween, TILE_TOP, tileSpot } from "@/features/games/town/engine/town-view";
 
-const BOARD_PIXELS = 2048;
-const HALF = SIDE / 2;
-const STEP_MS = 170;
-const HURRY_STEP_MS = 80;
-const HOP = 0.32;
-// The server gives a walk 600 ms for the dice and 190 ms a step before it shows the question.
+/** A whole walk is over before the server asks its question. */
+const WALK_MS = 2200;
+const STEP_MS = 190;
+const SHIFT_MS = 260;
+const FLY_MS = 900;
+const FLY_HEIGHT = 2.4;
 const ROLL_MS = 600;
 const POP_MS = 320;
+const COINS = 5;
+const COIN_MS = 750;
+const FADE_S = 0.2;
 const MAX_PIXEL_RATIO = 1.5;
-const FOV = 24;
-/** Where the camera looks when nothing walks, and how near it comes to a walking piece (1 is the whole board). */
-const HOME = new Vector3(1.5, 0, 1.5);
-const NEAR = 0.55;
-/** The camera stands over a corner and looks down the diagonal, low enough to see the pieces from the side. */
-const PITCH = (28 * Math.PI) / 180;
-const [RISE, RUN] = [Math.sin(PITCH), Math.cos(PITCH) * Math.SQRT1_2];
-/** Pieces stand larger than a square needs, so the PETs are easy to see. */
-const PIECE_SCALE = 1.6;
-/** The art of the student's PET, as the PET screens of the LMS show it. */
-const petFile = ({ species, stage }: StagePet, file: string) => `${import.meta.env.BASE_URL}pets/${species}/s${stage}/${file}`;
+/** Idling PETs are drawn this often; on a computer that cannot keep up they stand still. */
+const IDLE_FRAME_MS = 1000 / 30 - 4;
+const SLOW_MS = 70;
+const PHOTO_DEPTH = 60;
+const NEAR = 0.5;
+const [ALONE, TOGETHER] = [1.45, 1.15];
+const DICE_SPOT = [{ x: 1.15, z: 3.0, turn: 0.35 }, { x: 1.75, z: 3.25, turn: -0.5 }] as const;
+const DICE_LIES = 0.42;
+/** Where the bank's coins come from and go to: before the school. */
+const BANK = new Vector3(0, 0.6, 1.2);
+const CLIP = { idle: "idle", think: "think", cheer: "cheer", sad: "sad" } as const;
+
 const AXIS_X = new Vector3(1, 0, 0);
 const AXIS_Y = new Vector3(0, 1, 0);
 const AXIS_Z = new Vector3(0, 0, 1);
-
-/** Middle of a square on the table top. */
-const tileSpot = (tile: number) => {
-  const { col, row } = tileCell(tile);
-  return new Vector3(col + 0.5 - HALF, 0, row + 0.5 - HALF);
-};
-const seatSpot = (tile: number, seat: number) => {
-  const { dx, dz } = seatOffset(seat);
-  return tileSpot(tile).add(new Vector3(dx, 0, dz));
-};
-/** Behind the plot as the camera sees it: on the rim for the two far sides, in the yard for the two near ones, so no building hides a piece. */
-function houseSpot(tile: number) {
-  const spot = tileSpot(tile);
-  const side = Math.floor(tile / (SIDE - 1));
-  const out = [new Vector3(0, 0, 1), new Vector3(-1, 0, 0), new Vector3(0, 0, -1), new Vector3(1, 0, 0)][side];
-  if (side === 0 || side === 3) return spot.addScaledVector(out, -0.95);
-  return spot.addScaledVector(out, 0.5 + RIM / 2).setY(-SLAB);
-}
-
-// ---- pieces: school things, one shape per seat ----------------------------------------------------------------
-
-function pencil(color: string) {
-  return [
-    part(new CylinderGeometry(0.1, 0.1, 0.08, 6), lambert("#f29bb0"), 0, 0.04),
-    part(new CylinderGeometry(0.105, 0.105, 0.05, 6), lambert("#c9ced6"), 0, 0.105),
-    part(new CylinderGeometry(0.1, 0.1, 0.4, 6), lambert(color), 0, 0.33),
-    part(new ConeGeometry(0.1, 0.16, 6), lambert("#e8c793"), 0, 0.61),
-    part(new ConeGeometry(0.036, 0.06, 6), lambert("#2b2b33"), 0, 0.68),
-  ];
-}
-
-function globe(color: string) {
-  const ring = part(new TorusGeometry(0.2, 0.014, 4, 18), lambert("#e0b24a"), 0, 0.36);
-  ring.rotation.set(Math.PI / 2.4, 0, 0.3);
-  return [
-    part(new CylinderGeometry(0.13, 0.16, 0.05, 10), lambert("#4a3b33"), 0, 0.025),
-    part(new CylinderGeometry(0.025, 0.025, 0.16, 6), lambert("#4a3b33"), 0, 0.12),
-    part(new IcosahedronGeometry(0.17, 1), lambert(color), 0, 0.36),
-    ring,
-  ];
-}
-
-function books(color: string) {
-  const middle = part(new BoxGeometry(0.3, 0.08, 0.23), lambert(tint(color, 0.45)), 0, 0.13);
-  middle.rotation.y = 0.3;
-  const top = part(new BoxGeometry(0.26, 0.08, 0.2), lambert(color), 0, 0.21);
-  top.rotation.y = -0.25;
-  return [part(new BoxGeometry(0.34, 0.09, 0.26), lambert(color), 0, 0.045), middle, top, part(new BoxGeometry(0.1, 0.1, 0.1), lambert("#e2504c"), 0, 0.3)];
-}
-
-function rocket(color: string) {
-  const fins = [0, 1, 2].map((index) => {
-    const angle = (index * Math.PI * 2) / 3;
-    const fin = part(new BoxGeometry(0.04, 0.16, 0.12), lambert(color), Math.sin(angle) * 0.13, 0.1, Math.cos(angle) * 0.13);
-    fin.rotation.y = angle;
-    return fin;
-  });
-  return [
-    part(new CylinderGeometry(0.1, 0.12, 0.36, 8), lambert("#f4f1ea"), 0, 0.3),
-    part(new ConeGeometry(0.1, 0.2, 8), lambert(color), 0, 0.58),
-    part(new IcosahedronGeometry(0.045, 0), lambert("#2f6fb5"), 0, 0.36, 0.1),
-    ...fins,
-  ];
-}
-
-function trophy(color: string) {
-  return [
-    part(new CylinderGeometry(0.13, 0.15, 0.06, 8), lambert("#4a3b33"), 0, 0.03),
-    part(new CylinderGeometry(0.03, 0.05, 0.14, 8), lambert(color), 0, 0.13),
-    part(new CylinderGeometry(0.17, 0.08, 0.24, 10), lambert(color), 0, 0.32),
-    part(new IcosahedronGeometry(0.06, 0), lambert("#fff3b0"), 0, 0.5),
-  ];
-}
-
-const SHAPES = [pencil, globe, books, rocket, trophy];
-
-function school() {
-  const group = new Group();
-  const wall = lambert("#fbeec9");
-  const roofRed = lambert("#d9534a");
-  const glass = lambert("#3d6fa8");
-  const roof = part(new CylinderGeometry(0.62, 0.62, 2.7, 3), roofRed, 0, 1.0);
-  roof.rotation.set(0, 0, Math.PI / 2);
-  roof.scale.set(0.5, 1, 1);
-  group.add(part(new BoxGeometry(2.6, 0.85, 1.0), wall, 0, 0.425), roof);
-  // Clock tower over the door.
-  const spire = part(new ConeGeometry(0.42, 0.42, 4), roofRed, 0, 1.85, 0.3);
-  spire.rotation.y = Math.PI / 4;
-  group.add(part(new BoxGeometry(0.56, 1.65, 0.56), wall, 0, 0.825, 0.3), spire);
-  const clock = part(new CylinderGeometry(0.16, 0.16, 0.03, 16), lambert("#ffffff"), 0, 1.36, 0.59);
-  clock.rotation.x = Math.PI / 2;
-  group.add(clock, part(new BoxGeometry(0.025, 0.11, 0.02), lambert(INK), 0, 1.4, 0.61), part(new BoxGeometry(0.26, 0.42, 0.03), lambert("#7a4a2b"), 0, 0.21, 0.59));
-  for (const x of [-1.0, -0.6, 0.6, 1.0]) group.add(part(new BoxGeometry(0.22, 0.26, 0.03), glass, x, 0.5, 0.51));
-  // Flag pole in the yard.
-  group.add(part(new CylinderGeometry(0.015, 0.015, 1.3, 5), lambert("#c9ced6"), 1.7, 0.65, 0.9), part(new BoxGeometry(0.34, 0.2, 0.015), roofRed, 1.88, 1.18, 0.9));
-  // Small and well inside the yard: from the camera its roof must not hide the squares behind it.
-  group.position.set(0, 0, -0.5);
-  group.scale.setScalar(1.05);
-  return group;
-}
+const at = ({ x, y, z }: Point) => new Vector3(x, y, z);
 
 /** Turns of a die that bring the face with `value` up; the faces are laid out in DIE_FACES. */
 const DIE_FACES = [3, 4, 1, 6, 2, 5];
@@ -151,8 +59,7 @@ function faceUp(value: number): Quaternion {
 
 function free(object: Object3D) {
   object.traverse((child) => {
-    if (child instanceof InstancedMesh) child.dispose();
-    if (!(child instanceof Mesh || child instanceof Sprite || child instanceof Points)) return;
+    if (!(child instanceof Mesh || child instanceof Sprite)) return;
     // A copy of a model shares its shape and pictures with the model: only its materials are its own.
     const own = !child.userData.shared;
     // Every sprite draws with the one square three.js keeps for them all.
@@ -164,11 +71,24 @@ function free(object: Object3D) {
   });
 }
 
-type Piece = { root: Group; body: Group; seat: number; pos: number; path: number[]; walking: boolean; away: boolean; follow: boolean; pet: string };
+type Leg = { to: Vector3; ms: number; high: number };
+type Piece = {
+  root: Group;
+  /** Turns to where the piece goes. */
+  body: Group;
+  token: StageToken;
+  legs: Leg[];
+  moving: boolean;
+  size: number;
+  mixer: AnimationMixer | null;
+  clips: readonly AnimationClip[];
+  action: AnimationAction | null;
+  playing: string;
+};
+type House = { seat: number; level: number; rent: number; group: Group };
 
 /** Throws when the browser has no WebGL; `onLost` is called when the graphics context goes away later. */
 export function startTown3d(parent: HTMLElement, onLost: () => void, season: TownSeason = "garden"): TownStage {
-  const look = LOOKS[season];
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   const canvas = renderer.domElement;
@@ -176,107 +96,109 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
   canvas.setAttribute("aria-label", "Bàn cờ Phố Tri Thức");
   Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", display: "block" });
   parent.append(canvas);
-  const before = parent.style.background;
-  parent.style.background = look.sky;
 
   const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scene = new Scene();
-  const camera = new PerspectiveCamera(FOV, 1, 0.5, 60);
-  scene.add(new HemisphereLight("#ffffff", "#9c8f7c", 1.5));
-  const sun = new DirectionalLight("#fff1d6", 1.6);
-  sun.position.set(4, 9, 6);
-  scene.add(sun);
+  const camera = new PerspectiveCamera();
+  camera.position.set(EYE.x, EYE.y, EYE.z);
+  camera.lookAt(LOOK.x, LOOK.y, LOOK.z);
+  camera.updateMatrixWorld();
 
-  // The table, the board with its painted top, and the school in the yard.
-  const picture = document.createElement("canvas");
-  picture.width = picture.height = BOARD_PIXELS;
-  drawBoard(picture.getContext("2d")!, BOARD_PIXELS, look.yard, true);
-  const texture = new CanvasTexture(picture);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const top = part(new PlaneGeometry(SIDE, SIDE), new MeshLambertMaterial({ map: texture, alphaTest: 0.5 }), 0, 0.002);
-  top.rotation.x = -Math.PI / 2;
-  const dull = shine(renderer, scene);
-  // A dark glossy table; every square and the yard is a slab of its own on it, wearing its part of the picture.
-  const table = part(new BoxGeometry(SIDE + RIM * 2, 0.3, SIDE + RIM * 2), new MeshStandardMaterial({ color: "#27305e", roughness: 0.28, metalness: 0.2 }), 0, -0.15 - SLAB);
-  const slabs = new InstancedMesh(new BoxGeometry(0.93, SLAB, 0.93), lambert("#dfe5f3"), TILE_COUNT);
-  for (let tile = 0; tile < TILE_COUNT; tile += 1) slabs.setMatrixAt(tile, new Matrix4().setPosition(tileSpot(tile).setY(-SLAB / 2)));
-  const yard = part(new BoxGeometry(SIDE - 2.14, SLAB, SIDE - 2.14), lambert(look.yard[1]), 0, -SLAB / 2);
-  let centre: Object3D = school();
-  scene.add(town(-0.3 - SLAB, season), table, slabs, yard, top, centre, glitter(RIM));
+  // The PETs carry painted shading and only want the soft light of a room; the sun is where the photo has it.
+  const maker = new PMREMGenerator(renderer);
+  const room = maker.fromScene(new RoomEnvironment(), 0.04);
+  maker.dispose();
+  scene.environment = room.texture;
+  scene.environmentIntensity = 0.42;
+  const sun = new DirectionalLight("#fff1d6", 0.75);
+  sun.position.set(-4, 7.4, 5.3);
+  scene.add(sun, new HemisphereLight("#ffffff", "#8fae7c", 0.2));
 
-  // Two dice with pips painted once.
+  const photo = new Mesh(new PlaneGeometry(PHOTO.x * 2 * PHOTO_DEPTH, PHOTO.y * 2 * PHOTO_DEPTH), new MeshBasicMaterial({ toneMapped: false, depthWrite: false }));
+  photo.quaternion.copy(camera.quaternion);
+  photo.position.copy(camera.position).add(new Vector3(0, 0, -PHOTO_DEPTH).applyQuaternion(camera.quaternion));
+  photo.renderOrder = -1;
+  photo.visible = false;
+  scene.add(photo);
+
+  let dead = false;
+  let frame = 0;
+  let drawn = 0;
+  let pace = 33;
+  let calm = quick;
+  const moves = new Set<(now: number) => boolean>();
+  const pieces = new Map<string, Piece>();
+  const alive = () => !calm && !document.hidden && [...pieces.values()].some(({ mixer }) => mixer);
+
+  const tick = (now: number) => {
+    frame = 0;
+    const gap = now - drawn;
+    if (moves.size === 0 && gap < IDLE_FRAME_MS) return next();
+    drawn = now;
+    // A longer gap is a hidden tab or a start, not a slow computer.
+    if (gap < 400) pace += (gap - pace) * 0.04;
+    if (pace > SLOW_MS) calm = true;
+    for (const move of [...moves]) if (move(now)) moves.delete(move);
+    for (const { mixer, moving } of pieces.values()) if (!calm || moving) mixer?.update(Math.min(gap, 100) / 1000);
+    renderer.render(scene, camera);
+    return next();
+  };
+  /** Draws at least once more, and goes on while something moves. */
+  function draw() {
+    if (!frame && !dead) frame = requestAnimationFrame((now) => {
+      drawn = Math.min(drawn, now - IDLE_FRAME_MS);
+      tick(now);
+    });
+  }
+  function next() {
+    if (!frame && !dead && (moves.size > 0 || alive())) frame = requestAnimationFrame(tick);
+  }
+  const wake = () => draw();
+  document.addEventListener("visibilitychange", wake);
+
+  new TextureLoader().load(boardPhoto(season), (map) => {
+    if (dead) return map.dispose();
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    photo.material.map = map;
+    photo.material.needsUpdate = true;
+    photo.visible = true;
+    return draw();
+  });
+
+  // ---- dice: the player's own, in the yard ----------------------------------------------------------------------
   const faces = DIE_FACES.map((value) => {
     const face = document.createElement("canvas");
     face.width = face.height = 96;
-    const context = face.getContext("2d")!;
-    context.fillStyle = "#fffdf7";
-    context.fillRect(0, 0, 96, 96);
-    drawDie(context, value, 3, 3, 90);
+    const context = face.getContext("2d");
+    if (context) {
+      context.fillStyle = "#fffdf7";
+      context.fillRect(0, 0, 96, 96);
+      drawDie(context, value, 3, 3, 90);
+    }
     const map = new CanvasTexture(face);
     map.colorSpace = SRGBColorSpace;
-    return new MeshStandardMaterial({ map, roughness: 0.25 });
+    return new MeshStandardMaterial({ map, roughness: 0.3 });
   });
-  const dice = [-0.34, 0.34].map((x, index) => {
-    const die = new Mesh(new BoxGeometry(0.42, 0.42, 0.42), faces);
-    die.position.set(x + 2.6, 0.21, 2.6 + index * 0.18);
-    die.rotation.y = 0.4 - index * 0.9;
-    scene.add(die);
+  const dice = DICE_SPOT.map(({ x, z, turn }) => {
+    const die = new Mesh(new BoxGeometry(0.46, 0.46, 0.46), faces);
+    die.position.set(x, DICE_LIES, z);
+    die.rotation.y = turn;
+    const shadow = softShadow(0.9);
+    shadow.position.set(x + 0.06, 0.19, z - 0.06);
+    scene.add(die, shadow);
     return die;
   });
 
-  // ---- drawing on demand: one frame per change, a loop only while something moves ------------------------------
-  let dead = false;
-  let frame = 0;
-  const moves = new Set<(now: number) => boolean>();
-  const tick = (now: number) => {
-    frame = 0;
-    for (const move of [...moves]) if (move(now)) moves.delete(move);
-    renderer.render(scene, camera);
-    if (moves.size > 0) draw();
-  };
-  const draw = () => {
-    if (!frame && !dead) frame = requestAnimationFrame(tick);
-  };
-
-  // The camera stands over the whole board and comes nearer to the piece whose turn it is while it walks.
-  const aim = HOME.clone();
-  const want = HOME.clone();
-  let [far, zoom, wantZoom] = [10, 1, 1];
-  const pose = () => {
-    camera.position.set(aim.x + far * zoom * RUN, far * zoom * RISE, aim.z + far * zoom * RUN);
-    camera.lookAt(aim.x, 0, aim.z);
-  };
-  const glide = () => {
-    aim.lerp(want, 0.09);
-    zoom += (wantZoom - zoom) * 0.09;
-    const there = aim.distanceTo(want) < 0.01 && Math.abs(wantZoom - zoom) < 0.004;
-    if (there) {
-      zoom = wantZoom;
-      aim.copy(want);
-    }
-    pose();
-    return there;
-  };
-  /** Follows a place on the board, or goes back over the whole board. */
-  const lookAt = (spot: Vector3 | null) => {
-    if (quick) return;
-    if (spot) want.set(spot.x * 0.7, 0, spot.z * 0.7);
-    else want.copy(HOME);
-    wantZoom = spot ? NEAR : 1;
-    moves.add(glide);
-  };
-
+  // ---- the frame ------------------------------------------------------------------------------------------------
+  let insets: Insets = { left: 0, top: 0, right: 0, bottom: 0 };
   const fit = () => {
     const [width, height] = [Math.max(1, parent.clientWidth), Math.max(1, parent.clientHeight)];
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    // As close as shows the whole board, a diamond from here: the height decides on a wide screen, the width on a narrow one.
-    const reach = ((HALF + RIM) * Math.SQRT2) / Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(reach * RISE * 1.17, (reach / camera.aspect) * 1.0);
-    far = distance;
-    pose();
-    camera.updateProjectionMatrix();
+    const { scale, x0, y0 } = frameBoard(width, height, insets);
+    const part = NEAR / scale;
+    camera.projectionMatrix.makePerspective(-x0 * part, (width - x0) * part, y0 * part, (y0 - height) * part, NEAR, 100, camera.coordinateSystem);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     draw();
   };
   const observer = new ResizeObserver(fit);
@@ -288,122 +210,183 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     if (!dead) onLost();
   });
 
-  // ---- pieces and houses ---------------------------------------------------------------------------------------
-  const pieces = new Map<string, Piece>();
-  const houses = new Map<number, { seat: number; level: number; rent: number; group: Group }>();
-  const textures = new TextureLoader();
-
-  // The ready-made models take the place of the shapes built in code as they arrive; when one fails, the shape stays.
-  const models: (Object3D | undefined)[] = [undefined, undefined, undefined];
-  let shown: StageView | null = null;
-  void townModel("centre")
-    .then((model) => {
-      if (dead) return free(model);
-      scene.remove(centre);
-      free(centre);
-      // The model's front door looks along +x; here it must look at the players.
-      model.rotation.y = -Math.PI / 2;
-      // Low enough that, from the camera, its tower ends inside the yard and hides no square.
-      centre = fitted(model, 3.8, 2);
-      centre.position.set(0.3, 0, 0.3);
-      scene.add(centre);
-      return draw();
-    })
-    .catch(() => undefined);
-  models.forEach((_, index) => {
-    void townModel(`level${index + 1}`)
-      .then((model) => {
-        if (dead) return free(model);
-        // Like the school, the buildings come with their front along +x.
-        model.rotation.y = -Math.PI / 2;
-        models[index] = model;
-        // Buildings already standing at this level are put up again from the model.
-        for (const [tile, built] of houses) {
-          if (Math.min(built.level, models.length) - 1 !== index) continue;
-          scene.remove(built.group);
-          free(built.group);
-          houses.delete(tile);
-        }
-        if (shown) setView(shown);
-        return undefined;
-      })
-      .catch(() => undefined);
-  });
-
-  /** The body of a piece: the player's PET on a disc of the seat's colour, or a school thing when there is no PET. */
-  const dress = (piece: Piece, id: string, pet: StagePet | null) => {
-    const color = SEAT_COLORS[piece.seat % SEAT_COLORS.length];
-    const clear = () => {
-      free(piece.body);
-      piece.body.clear();
-    };
-    const thing = () => {
-      clear();
-      piece.body.add(...SHAPES[piece.seat % SHAPES.length](color));
-      piece.body.scale.setScalar(1.4);
-      draw();
-    };
-    piece.pet = pet ? `${pet.species}/${pet.stage}` : "";
-    piece.away = false;
-    if (!pet) return thing();
-    const wearing = piece.pet;
-    const mine = () => !dead && pieces.get(id) === piece && piece.pet === wearing;
-    clear();
-    piece.body.scale.setScalar(1);
-    const map = textures.load(petFile(pet, "idle.webp"), draw, undefined, () => {
-      if (mine()) thing();
-    });
-    map.colorSpace = SRGBColorSpace;
-    const art = new Sprite(new SpriteMaterial({ map }));
-    art.scale.setScalar(0.9);
-    art.position.y = 0.5;
-    piece.body.add(part(new CylinderGeometry(0.24, 0.27, 0.05, 16), lambert(color), 0, 0.025), art);
-    return undefined;
+  // ---- pieces ---------------------------------------------------------------------------------------------------
+  const play = (piece: Piece, name: string) => {
+    if (!piece.mixer || piece.playing === name) return;
+    const clip = piece.clips.find((each) => each.name === name) ?? piece.clips.find((each) => each.name === "idle");
+    if (!clip) return;
+    const action = piece.mixer.clipAction(clip).reset().play();
+    if (piece.action && piece.action !== action) piece.action.crossFadeTo(action, FADE_S, false);
+    piece.action = action;
+    piece.playing = name;
+    // On a slow computer it takes the pose and holds it.
+    if (calm) piece.mixer.update(0.3);
   };
 
-  const walk = (piece: Piece) => {
-    if (piece.walking) return;
-    piece.walking = true;
+  const fade = (piece: Piece) => {
+    piece.body.traverse((child) => {
+      if (!(child instanceof Mesh || child instanceof Sprite)) return;
+      for (const material of [child.material].flat() as Material[]) {
+        material.userData.clear ??= material.transparent;
+        material.transparent = piece.token.away || material.userData.clear === true;
+        material.opacity = piece.token.away ? 0.35 : 1;
+      }
+    });
+  };
+
+  /** The PET of a piece: its picture at once, its model when that has loaded. */
+  const dress = (piece: Piece) => {
+    const { species } = piece.token.pet;
+    const mine = () => !dead && pieces.get(piece.token.id) === piece && piece.token.pet.species === species;
+    free(piece.body);
+    piece.body.clear();
+    piece.mixer?.stopAllAction();
+    piece.mixer = piece.action = null;
+    piece.playing = "";
+    const map = new TextureLoader().load(`${import.meta.env.BASE_URL}pets3d/${species}.webp`, draw);
+    map.colorSpace = SRGBColorSpace;
+    const still = new Sprite(new SpriteMaterial({ map, toneMapped: false }));
+    still.center.set(0.5, 0.12);
+    still.scale.setScalar(1.4);
+    piece.body.add(still);
+    fade(piece);
+    loadModel(species).then((model) => {
+      if (!mine()) return;
+      free(piece.body);
+      piece.body.clear();
+      const pet = clone(model.gltf.scene);
+      pet.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        const material = child.material as Material;
+        // The body alone: clothes and a legendary's halo would hide the square.
+        child.visible = !material.name.startsWith("fx_") && petMeshShown(material.name, { worn: [], level: 1 });
+        child.userData.shared = true;
+        child.material = material.clone();
+      });
+      pet.position.set(-model.x, -model.feet, -model.z);
+      const sized = new Group();
+      sized.add(pet);
+      sized.scale.setScalar(1 / model.height);
+      piece.body.add(sized);
+      piece.mixer = new AnimationMixer(pet);
+      piece.clips = model.gltf.animations;
+      play(piece, piece.moving ? "run" : CLIP[piece.token.mood]);
+      fade(piece);
+      draw();
+    }).catch(() => undefined);
+  };
+
+  /** Takes the legs of its way one after the other. */
+  const go = (piece: Piece) => {
+    if (piece.moving) return;
+    piece.moving = true;
     let start = 0;
     const from = piece.root.position.clone();
     moves.add((now) => {
-      const target = piece.path[0];
-      if (target === undefined) {
-        piece.walking = false;
-        piece.body.position.y = 0;
-        if (piece.follow) lookAt(null);
-        piece.follow = false;
+      const leg = piece.legs[0];
+      if (!leg) {
+        piece.moving = false;
+        piece.body.rotation.y = 0;
+        play(piece, CLIP[piece.token.mood]);
         return true;
       }
-      if (piece.follow) lookAt(piece.root.position);
-      start ||= now;
-      const to = seatSpot(target, piece.seat);
-      const step = quick ? 1 : piece.path.length > 8 ? HURRY_STEP_MS : STEP_MS;
-      const done = Math.min(1, (now - start) / step);
-      piece.root.position.lerpVectors(from, to, done);
-      piece.body.position.y = Math.sin(Math.PI * done) * HOP;
-      if (done >= 1) {
-        piece.path.shift();
-        from.copy(to);
+      if (!start) {
         start = now;
+        const [dx, dz] = [leg.to.x - from.x, leg.to.z - from.z];
+        if (!leg.high && Math.hypot(dx, dz) > 0.3) piece.body.rotation.y = Math.atan2(dx, dz);
+        play(piece, leg.high ? "jump" : "run");
+      }
+      const done = quick ? 1 : Math.min(1, (now - start) / leg.ms);
+      piece.root.position.lerpVectors(from, leg.to, done);
+      piece.root.position.y += Math.sin(Math.PI * done) * leg.high;
+      if (done >= 1) {
+        piece.legs.shift();
+        from.copy(leg.to);
+        start = 0;
       }
       return false;
     });
   };
 
-  /** A player who is away stands as a ghost. */
-  const fade = (piece: Piece, token: StageToken) => {
-    piece.away = token.away;
-    piece.body.traverse((child) => {
-      if (!(child instanceof Mesh || child instanceof Sprite)) return;
-      for (const material of [child.material].flat() as Material[]) {
-        if (child instanceof Mesh) material.transparent = token.away;
-        material.opacity = token.away ? 0.35 : 1;
-      }
-    });
+  const send = (piece: Piece, before: StageToken, spot: Vector3) => {
+    const { pos, via } = piece.token;
+    const stops = via === null || via === pos || via === before.pos ? [pos] : [via, pos];
+    let here = before.pos;
+    for (const stop of stops) {
+      const steps = stepsBetween(here, stop);
+      const ms = Math.min(STEP_MS, WALK_MS / Math.max(1, steps.length));
+      if (steps.length > 0) piece.legs.push(...steps.map((tile) => ({ to: at(pieceSpot(tile, 0, 1)), ms, high: 0 })));
+      else piece.legs.push({ to: at(tileSpot(stop)), ms: FLY_MS, high: FLY_HEIGHT });
+      here = stop;
+    }
+    piece.legs[piece.legs.length - 1].to = spot;
+    go(piece);
   };
 
-  const pop = (group: Group) => {
+  const present = (token: StageToken, spot: Vector3, size: number) => {
+    let piece = pieces.get(token.id);
+    const before = piece?.token;
+    if (!piece) {
+      const color = SEAT_COLORS[token.seat % SEAT_COLORS.length];
+      const root = new Group();
+      const body = new Group();
+      const ring = new Mesh(new CylinderGeometry(0.32, 0.34, 0.05, 32), new MeshStandardMaterial({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0.25 }));
+      ring.position.y = 0.025;
+      root.add(softShadow(1.05), ring, body);
+      if (token.me) {
+        const halo = new Mesh(new CylinderGeometry(0.39, 0.39, 0.02, 32), new MeshBasicMaterial({ color: "#ffffff", toneMapped: false }));
+        halo.position.y = 0.01;
+        root.add(halo);
+      }
+      body.position.y = 0.05;
+      root.position.copy(spot);
+      scene.add(root);
+      piece = { root, body, token, legs: [], moving: false, size, mixer: null, clips: [], action: null, playing: "" };
+      pieces.set(token.id, piece);
+    }
+    piece.token = token;
+    piece.size = size;
+    piece.body.scale.setScalar(size * (1 + (token.pet.stage - 1) * 0.02));
+    if (before?.pet.species !== token.pet.species) dress(piece);
+    else if (before.away !== token.away) fade(piece);
+    if (before && before.pos !== token.pos) send(piece, before, spot);
+    else if (piece.legs.length > 0) piece.legs[piece.legs.length - 1].to = spot;
+    else if (piece.root.position.distanceTo(spot) > 0.01) {
+      piece.legs.push({ to: spot, ms: SHIFT_MS, high: 0 });
+      go(piece);
+    }
+    if (!piece.moving) play(piece, CLIP[token.mood]);
+  };
+
+  // ---- houses and the cage --------------------------------------------------------------------------------------
+  const houses = new Map<number, House>();
+  const models: (Object3D | undefined)[] = [];
+  let shown: StageView = EMPTY_VIEW;
+  let cage: Object3D | null = null;
+  const drop = (tile: number, house: House) => {
+    scene.remove(house.group);
+    free(house.group);
+    houses.delete(tile);
+  };
+  HOUSE_HEIGHTS.forEach((_, index) => {
+    void townModel(`house${index + 1}`).then((model) => {
+      if (dead) return free(model);
+      models[index] = model;
+      // What was bought before the model came gets its building now.
+      for (const [tile, house] of [...houses]) if (house.level === index + 1) drop(tile, house);
+      return setView(shown);
+    }).catch(() => undefined);
+  });
+  void townModel("cage").then((model) => {
+    if (dead) return free(model);
+    const spot = tileSpot(10);
+    model.position.set(spot.x, spot.y - 0.02, spot.z);
+    cage = model;
+    scene.add(model);
+    return setView(shown);
+  }).catch(() => undefined);
+
+  const pop = (group: Object3D) => {
     let start = 0;
     group.scale.setScalar(0.01);
     moves.add((now) => {
@@ -415,82 +398,62 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
     });
   };
 
-  const setView = (view: StageView) => {
+  const build = (tile: number, { seat, level, rent }: StageView["plots"][number], grown: boolean) => {
+    const color = new Color(SEAT_COLORS[seat % SEAT_COLORS.length]);
+    const group = new Group();
+    const owned = ownedFrame(color);
+    owned.position.copy(at(tileSpot(tile))).setY(TILE_TOP + 0.006);
+    const spot = houseSpot(tile);
+    const standing = new Group();
+    standing.position.copy(at(spot));
+    const model = models[level - 1];
+    if (model) standing.add(softShadow(1.5), roofed(model, color));
+    const tag = rentTag(rent);
+    tag.position.y = HOUSE_HEIGHTS[level - 1] + 0.2;
+    standing.add(tag);
+    group.add(owned, standing);
+    scene.add(group);
+    houses.set(tile, { seat, level, rent, group });
+    if (grown) pop(standing);
+  };
+
+  function setView(view: StageView) {
     if (dead) return;
     shown = view;
-    const { tokens, plots, active } = view;
-    const present = new Set(tokens.map(({ id }) => id));
-    for (const [id, piece] of pieces) {
-      if (present.has(id)) continue;
+    for (const [id, piece] of [...pieces]) {
+      if (view.tokens.some((token) => token.id === id)) continue;
       scene.remove(piece.root);
       free(piece.root);
       pieces.delete(id);
     }
-    for (const token of tokens) {
-      const pos = ((token.pos % TILE_COUNT) + TILE_COUNT) % TILE_COUNT;
-      let piece = pieces.get(token.id);
-      if (!piece) {
-        const body = new Group();
-        const root = new Group();
-        const shadow = part(new CircleGeometry(0.17, 16), new MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.2, depthWrite: false }), 0, 0.006);
-        shadow.rotation.x = -Math.PI / 2;
-        root.add(shadow, body);
-        if (token.me) {
-          const ring = part(new TorusGeometry(0.2, 0.025, 6, 24), new MeshBasicMaterial({ color: "#ffffff" }), 0, 0.012);
-          ring.rotation.x = Math.PI / 2;
-          root.add(ring);
-        }
-        root.scale.setScalar(PIECE_SCALE);
-        root.position.copy(seatSpot(pos, token.seat));
-        scene.add(root);
-        piece = { root, body, seat: token.seat, pos, path: [], walking: false, away: false, follow: false, pet: "?" };
-        pieces.set(token.id, piece);
-      }
-      if (piece.pet !== (token.pet ? `${token.pet.species}/${token.pet.stage}` : "")) dress(piece, token.id, token.pet);
-      if (piece.pos !== pos) {
-        piece.path.push(...stepsBetween(piece.pos, pos, TILE_COUNT));
-        piece.pos = pos;
-        piece.follow = token.id === active;
-        walk(piece);
-      }
-      if (piece.away !== token.away) fade(piece, token);
+    for (const token of view.tokens) {
+      const here = view.tokens.filter(({ pos, detained }) => pos === token.pos && detained === token.detained);
+      const spot = at(pieceSpot(token.pos, here.indexOf(token), here.length));
+      // Who is only visiting stands before the cage.
+      if (token.pos === 10 && !token.detained && view.tokens.some(({ detained }) => detained)) spot.add(new Vector3(-0.1, 0, 0.75));
+      present(token, spot, token.detained ? TOGETHER * 0.95 : here.length > 1 ? TOGETHER : ALONE);
     }
-    const resigned = new Set<number>();
-    for (const [tile, built] of houses) {
-      const same = plots[tile]?.seat === built.seat && plots[tile].level === built.level;
-      if (same && plots[tile].rent === built.rent) continue;
-      if (same) resigned.add(tile);
-      scene.remove(built.group);
-      free(built.group);
-      houses.delete(tile);
-    }
-    for (const [key, { seat, level, rent }] of Object.entries(plots)) {
-      const tile = Number(key);
-      if (houses.has(tile)) continue;
-      const color = SEAT_COLORS[seat % SEAT_COLORS.length];
-      const model = models[Math.min(level, models.length) - 1];
-      const group = model ? fitted(tinted(model, tint(color, 0.1)), ...BUILDING_SIZES[Math.min(level, models.length) - 1]) : building(color, level);
-      // The sign with the rent: what stepping on this square costs a visitor.
-      const tag = rentTag(rent);
-      tag.position.y = BUILDING_SIZES[Math.min(level, BUILDING_SIZES.length) - 1][1] + 0.28;
-      group.add(tag);
-      group.position.copy(houseSpot(tile));
-      scene.add(group);
+    if (cage) cage.visible = view.tokens.some(({ detained }) => detained);
+    for (const [tile, house] of [...houses]) {
+      const plot = view.plots[tile];
+      if (plot?.seat === house.seat && plot.level === house.level && plot.rent === house.rent) continue;
       // Only a new building drops into place; a new rent on the same one just changes its sign.
-      houses.set(tile, { seat, level, rent, group });
-      if (!resigned.has(tile)) pop(group);
+      const same = plot?.seat === house.seat && plot.level === house.level;
+      drop(tile, house);
+      if (same) build(tile, plot, false);
     }
+    for (const [key, plot] of Object.entries(view.plots)) if (!houses.has(Number(key))) build(Number(key), plot, true);
     draw();
-  };
+  }
 
   const roll = (values: readonly [number, number]) =>
     new Promise<void>((resolve) => {
       if (dead) return resolve();
       let start = 0;
       const throws = dice.map((die, index) => {
-        const end = new Quaternion().setFromAxisAngle(AXIS_Y, Math.random() * Math.PI * 2).multiply(faceUp(values[index]));
+        const end = new Quaternion().setFromAxisAngle(AXIS_Y, DICE_SPOT[index].turn + Math.random() * 0.6).multiply(faceUp(values[index]));
         const axis = new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-        return { die, end, axis, turns: (5 + Math.random() * 3) * Math.PI, x: die.position.x, z: die.position.z };
+        return { die, end, axis, turns: (5 + Math.random() * 3) * Math.PI };
       });
       moves.add((now) => {
         start ||= now;
@@ -499,30 +462,68 @@ export function startTown3d(parent: HTMLElement, onLost: () => void, season: Tow
         for (const { die, end, axis, turns } of throws) {
           die.quaternion.copy(end).multiply(new Quaternion().setFromAxisAngle(axis, turns * left));
           // Falls, then two small bounces.
-          die.position.y = 0.21 + 2.2 * left + Math.abs(Math.sin(done * Math.PI * 3)) * 0.35 * (1 - done);
+          die.position.y = DICE_LIES + 2.2 * left + Math.abs(Math.sin(done * Math.PI * 3)) * 0.35 * (1 - done);
         }
         if (done >= 1) resolve();
         return done >= 1;
       });
       draw();
+      return undefined;
     });
+
+  const pay = (from: string | null, to: string | null) => {
+    if (dead || quick || calm) return;
+    const spot = (id: string | null) => (id ? pieces.get(id)?.root.position : null) ?? BANK;
+    const [start, end] = [spot(from).clone().setY(1), spot(to).clone().setY(1)];
+    const flying = Array.from({ length: COINS }, () => {
+      const made = coin();
+      made.visible = false;
+      scene.add(made);
+      return made;
+    });
+    let began = 0;
+    moves.add((now) => {
+      began ||= now;
+      let over = true;
+      flying.forEach((made, index) => {
+        const done = (now - began - index * 70) / COIN_MS;
+        made.visible = done > 0 && done < 1;
+        if (done < 1) over = false;
+        if (!made.visible) return;
+        made.position.lerpVectors(start, end, done);
+        made.position.y += Math.sin(Math.PI * done) * 1.6;
+        made.rotation.z = done * 9 + index;
+      });
+      if (over) for (const made of flying) {
+        scene.remove(made);
+        free(made);
+      }
+      return over;
+    });
+    draw();
+  };
 
   return {
     kind: "3d",
     setView,
+    setInsets: (next) => {
+      insets = next;
+      fit();
+    },
     roll,
+    pay,
     destroy: () => {
       dead = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      document.removeEventListener("visibilitychange", wake);
       moves.clear();
       free(scene);
       for (const model of models) if (model) free(model);
-      dull();
+      room.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
-      parent.style.background = before;
     },
   };
 }

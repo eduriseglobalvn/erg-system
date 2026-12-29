@@ -2,7 +2,7 @@
 // of the squares and of the cards here is the order of TownBoard.java.
 
 export type GroupId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-export type TileKind = "gate" | "canteen" | "express" | "recess" | "plot" | "bus" | "box" | "fee" | "stage";
+export type TileKind = "gate" | "detention" | "express" | "recess" | "plot" | "bus" | "box" | "fee" | "stage";
 export type Tile = { kind: TileKind; name: string; icon?: string; group?: GroupId; price?: number; fee?: number };
 
 export const GROUPS: Record<GroupId, { name: string; color: string }> = {
@@ -34,7 +34,7 @@ export const TILES: readonly Tile[] = [
   plot("Góc Thơ ca", 2, 140),
   plot("Góc Truyện kể", 2, 140),
   plot("Phòng Tiếng Anh", 2, 160),
-  { kind: "canteen", name: "Căng tin", icon: "🥪" },
+  { kind: "detention", name: "Phòng giám thị", icon: "🔒" },
   plot("Phòng Vật lý", 3, 180),
   plot("Phòng Hóa học", 3, 180),
   box,
@@ -69,9 +69,6 @@ export const TILES: readonly Tile[] = [
 export const TILE_COUNT = TILES.length;
 /** Squares on one edge of the board, corners included. */
 export const SIDE = TILE_COUNT / 4 + 1;
-/** What each side of the yard is called, from the gate's side round. */
-export const DISTRICTS = ["Khu Lớp học", "Khu Khám phá", "Khu Sáng tạo", "Khu Rèn luyện"] as const;
-
 /** Column and row of a square on the SIDE x SIDE grid: the gate is bottom right, the way goes left, up, right and down. */
 export function tileCell(index: number): { col: number; row: number } {
   const last = SIDE - 1;
@@ -95,9 +92,13 @@ export const CARDS: readonly string[] = [
   "Thức khuya ôn bài: mất 40 xu, thêm 1 năng lượng.",
 ];
 
-/** Dark blue of every outline and label, and the green of the lawn around the board. */
+export type HandCard = "SUMMON" | "PARDON" | "COLLECT" | "SWAP";
+/** Cards that stay in the hand, in the order the server deals them after CARDS. */
+export const HAND_CARDS: readonly HandCard[] = ["SUMMON", "PARDON", "COLLECT", "SWAP"];
+
+/** Dark blue of outlines and labels, and of the table the board lies on: the edge of the photo. */
 export const INK = "#22304f";
-export const LAWN = "#7cc56c";
+export const TABLE = "#243d6a";
 
 /** Colours of the players of one table, in the order of their seats. */
 export const SEAT_COLORS = ["#e2504c", "#2f7de1", "#f2b632", "#2fa866", "#8e5bd6", "#f08a24"] as const;
