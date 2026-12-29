@@ -60,24 +60,24 @@ function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: 
   return (
     <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xl: "minmax(0, 1fr) 360px", lg: "minmax(0, 1fr) 300px", md: "minmax(0, 1fr) 260px", xs: "minmax(0, 1fr)" } }}>
       <Box sx={{ ...cardSx, minWidth: 0, overflow: "hidden" }}>
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, p: 1.5 }}>
           <Typography color="text.secondary" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>
           <Counts m={m} />
+          <Box sx={{ display: "flex", flex: "1 1 260px", gap: 1, maxWidth: { md: 380 }, ml: { md: "auto" } }}>
+            <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
+            <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ flex: "none", height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
+          </Box>
         </Box>
         {group.periods.length > 1 ? (
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.5, px: 1.5 }}>
             <Tabs aria-label="Chọn tiết" onChange={(_, value: number) => m.selectPeriod(value)} sx={ergSegmentedTabsSx} value={period.periodNo}>
               {group.periods.map((item) => <Tab key={item.periodNo} label={`Tiết ${item.periodNo}`} value={item.periodNo} />)}
             </Tabs>
             {m.nextPeriod ? <ErgButton onClick={m.applyToNext} variant="text">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
           </Box>
         ) : null}
-        <Box sx={{ alignItems: "center", display: "flex", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
-          <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" sx={{ maxWidth: { md: 480 } }} slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
-          <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
-        </Box>
         {roster}
-        {wide ? <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: 2, py: 1 }} variant="caption">{attendanceCopy.shortcuts}</Typography> : null}
+        {wide ? <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: 1.5, py: 1 }} variant="caption">{attendanceCopy.shortcuts}</Typography> : null}
       </Box>
       {wide ? <LogSidePanel m={m} period={period} /> : <LogBar key={group.key} m={m} period={period} />}
     </Box>

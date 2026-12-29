@@ -3,7 +3,7 @@ title: "Attendance rows let the name take the space left and wrap, because windo
 author: Ngoc
 date: 2026-12-29
 branch: fix/attendance-names-small-screens
-cost: { minutes: 49, tokens: 372964 }
+cost: { minutes: 53, tokens: 525427 }
 id: l-c666720e
 scope: repo
 status: active
@@ -25,12 +25,16 @@ touches:
 - The owner approved (29/12/2026) the day's lessons as one row of buttons above the list instead of a left column, because that frees the width the names need, and asked for less text on the screen.
 - The user rejected a capped page on 29/12/2026 because half of a wide monitor stayed empty. The list now fills the width in columns read top to bottom, which also shows a class of 46 without scrolling at about 2800px.
 - Columns are CSS multi-column with a minimum width, because it follows the card's real width (sidebar open or closed) without breakpoints and works in Safari 15.
+- The user rejected the two or three column row list on 29/12/2026 as odd looking. Each pupil is now one cell with the marks right under the name; as many cells per row as fit. This fills any width and keeps name and buttons together.
+- The selected "Có mặt" is neutral (white, dark text). 46 green pills were louder than the few absent pupils, who are what the teacher needs to see; those cells are tinted instead.
+- Left/right arrows move by one pupil, up/down by one row, because the list is now a grid.
 
 ## Tried and ruled out
 - Container queries: they need Safari 16 and the oldest pupil/teacher devices run Safari 15.
 - `ergMobileDockAnchor` as the `bottom` of the sticky save bar: sticky already counts the padding `<main>` keeps for the dock, so the bar rose twice and covered the last pupil's buttons. `bottom: 0` is right.
 - A 1240px cap on the page: it kept names close to their buttons but left the right side blank.
 - One full-width column: at 1920px the name sat about 800px away from its buttons, hard to follow across the row.
+- Rows split into two or three columns: names stayed far from their buttons and the columns ended at different heights. This takes over from the column decision made earlier the same day.
 
 ## Watch out
 - Check the page at 1536px with the sidebar open, not only at 1280 and 1920: the old layout looked fine at both.
@@ -39,3 +43,6 @@ In the code: src/features/class-log/attendance/components/student-attendance-lis
 - Below about 514px per column the buttons drop under the name, so do not lower the 520px minimum without checking 1700px and 1920px.
 
 In the code: `columns: "520px 3"` in src/features/class-log/attendance/components/student-attendance-list.tsx; grid in period-attendance-page.tsx.
+- Below about 272px per cell the four marks no longer fit on one line.
+
+In the code: src/features/class-log/attendance/components/student-attendance-list.tsx (grid, `minmax(min(100%, 272px), 1fr)`), arrow keys in use-period-attendance.ts.
