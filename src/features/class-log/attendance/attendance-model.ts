@@ -86,6 +86,13 @@ export function carriedMarks(marks: MarkMap): MarkMap {
 
 const carried = (mark: AttendanceMark): AttendanceMark => (mark === "late" ? "present" : mark);
 
+/** By part of the name, or by the exact class number ("1" is pupil 1, not also 10 to 19). */
+export function searchStudents(students: AttendanceStudent[], search: string): AttendanceStudent[] {
+  const query = search.trim().toLocaleLowerCase("vi");
+  if (/^\d+$/.test(query)) return students.filter((_, index) => index + 1 === Number(query));
+  return query ? students.filter((student) => student.name.toLocaleLowerCase("vi").includes(query)) : students;
+}
+
 export const sameMarks = (students: readonly AttendanceStudent[], a: MarkMap, b: MarkMap) =>
   students.every(({ id }) => (a[id] ?? "present") === (b[id] ?? "present"));
 

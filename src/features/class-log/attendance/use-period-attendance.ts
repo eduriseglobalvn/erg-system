@@ -17,6 +17,7 @@ import {
   lessonRun,
   markFromKey,
   periodKey,
+  searchStudents,
   type AttendanceMark,
   type AttendanceStudent,
   type LessonLogPeriod,
@@ -83,10 +84,7 @@ export function usePeriodAttendance() {
     }
   }, [accountId, drop, queue.waiting, work]);
 
-  const visibleStudents = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("vi");
-    return query ? students.filter((student) => student.name.toLocaleLowerCase("vi").includes(query)) : students;
-  }, [search, students]);
+  const visibleStudents = useMemo(() => searchStudents(students, search), [search, students]);
   const counts = useMemo(() => countMarks(students, marks), [marks, students]);
 
   const run = useMemo(() => (period ? lessonRun(dayQuery.data ?? [], period) : []), [dayQuery.data, period]);

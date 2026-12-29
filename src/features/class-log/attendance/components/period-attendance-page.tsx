@@ -99,7 +99,7 @@ function PeriodView({ group, m, period }: M & { group: RailGroup; period: Lesson
         </Box>
       ) : null}
       <Box sx={{ alignItems: "center", display: "flex", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
-        <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
+        <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm tên hoặc số thứ tự…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh theo tên hoặc số thứ tự" } }} value={m.search} />
         <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
       </Box>
       {notice ? <Alert severity="info" sx={{ borderRadius: 0 }}>{notice}</Alert> : null}

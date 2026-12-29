@@ -18,6 +18,7 @@ import {
   ppctLag,
   shortDateLabel,
   saveIdempotencyKey,
+  searchStudents,
   type LessonLogPeriod,
 } from "./attendance-model";
 
@@ -150,6 +151,18 @@ describe("attendance offline outbox", () => {
   it("stops queued saves that the server will never accept", () => {
     const mutation = { entityId: "e", entityType: "t", idempotencyKey: "k", operationId: "o" };
     expect(classifyReplayError(new Error("net"), mutation).kind).toBe("retry");
+  });
+});
+
+describe("searchStudents", () => {
+  it("finds by name or by the exact class number", () => {
+    const roster = Array.from({ length: 12 }, (_, i) => ({ id: `s${i + 1}`, name: `Lê ${i === 4 ? "Ngân" : "An"}` }));
+    const found = (search: string) => searchStudents(roster, search).map((student) => student.id);
+    expect(found("1")).toEqual(["s1"]);
+    expect(found(" 012 ")).toEqual(["s12"]);
+    expect(found("99")).toEqual([]);
+    expect(found("NGÂN")).toEqual(["s5"]);
+    expect(found(" ")).toHaveLength(12);
   });
 });
 
