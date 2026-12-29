@@ -5,11 +5,12 @@ import type { TodayDashboard } from "../api/timekeeping-types";
 import { TodayPeopleCard } from "./today-people-card";
 
 const mobile = vi.hoisted(() => ({ value: false }));
+const remind = vi.hoisted(() => vi.fn());
 vi.mock("@mui/material/useMediaQuery", () => ({ default: () => mobile.value }));
 vi.mock("./use-punch-remind", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useReminderNow: () => new Date(),
-  usePunchRemind: () => ({ remind: vi.fn(), isPending: () => false }),
+  usePunchRemind: () => ({ remind, isPending: () => false }),
 }));
 const data: TodayDashboard = { people: [
   { userId: "1", name: "Nguyễn An", schoolId: "s", status: "PRESENT", firstIn: null, lastOut: null, lateMinutes: 0 },
@@ -95,6 +96,12 @@ describe.each([["table", false], ["phone cards", true]])("TodayPeopleCard remind
     expect(screen.getByRole("button", { name: "Nhắc lại Chị C" })).toBeInTheDocument();
     expect(screen.getByText("Đã nhắc 1 lần · 5 phút trước")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Anh D|Bác E/ })).not.toBeInTheDocument();
+  });
+
+  it("reminds the person on the row pressed", () => {
+    show({ isToday: true });
+    fireEvent.click(screen.getByRole("button", { name: "Nhắc Cô A" }));
+    expect(remind).toHaveBeenLastCalledWith("a", "Cô A");
   });
 
   it("has no button and no 'Đã nhắc … trước' line on a past day", () => {

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TodayDashboard } from "../api/timekeeping-types";
@@ -17,8 +17,8 @@ const DATA: TodayDashboard = {
   reminders: [{ userId: "u2", name: "Trần C", at: new Date().toISOString(), remindedBy: "Admin A" }],
 };
 
-function renderPage() {
-  h.admin.today.mockResolvedValueOnce(DATA);
+function renderPage(data: TodayDashboard = DATA) {
+  h.admin.today.mockResolvedValueOnce(data);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = () => <QueryClientProvider client={client}><AdminTodayPage /></QueryClientProvider>;
   const view = render(tree());
@@ -35,6 +35,14 @@ describe("AdminTodayPage reminders", () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "Đã nhắc hôm nay (1 người)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nhắc lại Trần C" })).toBeInTheDocument();
+  });
+
+  it("gives no button in the action items to someone who cannot be reminded", async () => {
+    renderPage({ ...DATA, people: [{ userId: "u2", name: "Trần C", status: "NOT_PUNCHED", canRemind: false }] });
+    const heading = await screen.findByText("Cần xử lý ngay");
+    const card = within(heading.parentElement as HTMLElement);
+    expect(card.getByText("Trần C:")).toBeInTheDocument();
+    expect(card.queryByRole("button", { name: /^Nhắc/ })).not.toBeInTheDocument();
   });
 
   it("has neither the history nor a button on a past day", async () => {

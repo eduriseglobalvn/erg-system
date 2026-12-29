@@ -261,7 +261,7 @@ describe("AdminTimekeepingMobile reminders", () => {
 });
 
 describe("AdminTimekeepingMobile canRemind", () => {
-  it("has no button on a card whose person cannot be reminded, and does not point to the list above", async () => {
+  it("has no button on a card whose person cannot be reminded, and does not promise reminding from the list above", async () => {
     renderMobile({ ...TODAY, people: [{ userId: "u2", name: "Trần C", status: "NOT_PUNCHED", canRemind: false }] });
     fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
     expect(screen.getByText("Trần C chưa chấm, có tiết lúc 07:30")).toBeInTheDocument();
