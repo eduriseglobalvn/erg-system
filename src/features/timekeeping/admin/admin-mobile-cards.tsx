@@ -10,6 +10,7 @@ import type { ActionItem, ApprovalItem, RecentPunch } from "../api/timekeeping-t
 import { CardRow, PunchCard } from "../components/punch/punch-card";
 import { requestTimeText, requestTitle } from "../components/requests/request-model";
 import { PUNCH_STATUS, punchPlace, punchTimeText, verifyText } from "./punch-status";
+import { RemindButton } from "./remind-button";
 import type { SchoolOption } from "./school-filter";
 import { nameInitials } from "@/domain/formatters/format-initials";
 
@@ -83,16 +84,17 @@ export function OutOfZoneCard({ busy, item, onAccept, onDetail, onReject, punch 
 }
 
 /** Not punched yet: Nhắc sends the reminder, Xem chi tiết opens the timesheet. */
-export function MissingCard({ busy, item, onDetail, onRemind }: Handlers & { item: ActionItem; onRemind: () => void }) {
+export function MissingCard({ busy, item, onDetail, onRemind, reminded }: Handlers & { item: ActionItem; onRemind: () => void; reminded: string | null }) {
   const name = item.userName ?? "—";
   return (
     <ItemCard
       actions={
         <>
           <ErgButton aria-label={`Xem chi tiết ${name}`} onClick={onDetail} size="small" variant="outlined">Xem chi tiết</ErgButton>
-          <ErgButton aria-label={`Nhắc ${name}`} disabled={busy} onClick={onRemind} size="small" variant="outlined">Nhắc</ErgButton>
+          <RemindButton disabled={busy} name={name} onClick={onRemind} reminded={Boolean(reminded)} sx={{ minHeight: 44 }} variant="outlined" />
         </>
       }
+      detail={reminded ?? undefined}
       meta={item.label ?? ""}
       title={name}
     />

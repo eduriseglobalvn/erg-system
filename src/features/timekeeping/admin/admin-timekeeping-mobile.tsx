@@ -23,11 +23,12 @@ import { PunchCard } from "../components/punch/punch-card";
 import { dayMonth } from "../components/my-timesheet/timesheet-summary";
 import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobile-cards";
+import { reminderSummary } from "./punch-reminders";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RejectReasonDialog } from "./reject-reason-dialog";
 import { TodayPeopleCard } from "./today-people-card";
 import { useAdminSearch } from "./use-admin-search";
-import { usePunchRemind } from "./use-punch-remind";
+import { usePunchRemind, useReminderNow } from "./use-punch-remind";
 
 const APPROVALS = "/employees/teacher-absence";
 type Tab = "pending" | "missing" | "outside";
@@ -71,6 +72,7 @@ export function AdminTimekeepingMobile() {
   const decision = useApprovalDecision();
   const punchReview = usePunchReview();
   const { remind, isPending: isReminding } = usePunchRemind();
+  const now = useReminderNow();
   const [tab, setTab] = useState<Tab>("pending");
   const [rejecting, setRejecting] = useState<Rejecting | null>(null);
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
@@ -111,7 +113,7 @@ export function AdminTimekeepingMobile() {
   } else if (tab === "missing") {
     // Reminding only means something today.
     body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${fullList}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
-      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={() => remind(item.userId as string, item.userName)} />
+      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} reminded={reminderSummary(data?.reminders, item.userId ?? "", now)} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={() => remind(item.userId as string, item.userName)} />
     ));
   } else {
     body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
@@ -157,7 +159,7 @@ export function AdminTimekeepingMobile() {
             <Count label="Chưa chấm" tone="error" value={data.notPunched} />
             <Count label="Nghỉ" value={data.leave} />
           </PunchCard>
-          <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
+          <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} isToday={isToday} schools={schools.data ?? []} />
           <Tabs aria-label="Việc cần xử lý" onChange={(_, next: Tab) => setTab(next)} sx={segmentedTabs} value={tab} variant="fullWidth">
             <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" />
             <Tab label={`Cần nhắc (${isToday ? missing.length : 0})`} value="missing" />
@@ -168,7 +170,7 @@ export function AdminTimekeepingMobile() {
             <ErgButton onClick={() => go(`${APPROVALS}${schoolQuery}`)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
           ) : null}
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {fullList}.</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. {data.people ? "Người còn lại nhắc được ở danh sách bên trên." : `Xem đủ người chưa chấm ${fullList}.`}</Typography>
           ) : null}
           <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
         </>

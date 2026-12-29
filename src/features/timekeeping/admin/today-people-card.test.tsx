@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { TodayDashboard } from "../api/timekeeping-types";
@@ -5,6 +6,11 @@ import { TodayPeopleCard } from "./today-people-card";
 
 const mobile = vi.hoisted(() => ({ value: false }));
 vi.mock("@mui/material/useMediaQuery", () => ({ default: () => mobile.value }));
+vi.mock("./use-punch-remind", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useReminderNow: () => new Date(),
+  usePunchRemind: () => ({ remind: vi.fn(), isPending: () => false }),
+}));
 const data: TodayDashboard = { people: [
   { userId: "1", name: "Nguyễn An", schoolId: "s", status: "PRESENT", firstIn: null, lastOut: null, lateMinutes: 0 },
   { userId: "2", name: "Trần Bình", schoolId: null, status: "NOT_PUNCHED", firstIn: null, lastOut: null, lateMinutes: 0 },
@@ -56,5 +62,49 @@ describe("TodayPeopleCard", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Trần Bình")).toBeInTheDocument();
     mobile.value = false;
+  });
+});
+
+const notPunched = (userId: string, name: string, extra: object) => ({ userId, name, status: "NOT_PUNCHED" as const, ...extra });
+const ROSTER: TodayDashboard = {
+  people: [
+    notPunched("a", "Cô A", { canRemind: true, periodNote: "SOON" }),
+    notPunched("b", "Thầy B", { canRemind: true, periodNote: "TODAY" }),
+    notPunched("c", "Chị C", { canRemind: true, periodNote: "NONE" }),
+    notPunched("d", "Anh D", { canRemind: false, periodNote: null }),
+    { userId: "e", name: "Bác E", status: "PRESENT", canRemind: false },
+  ],
+  reminders: [{ userId: "c", at: new Date(Date.now() - 5 * 60_000).toISOString() }],
+};
+
+describe.each([["table", false], ["phone cards", true]])("TodayPeopleCard reminders (%s)", (_, phone) => {
+  const show = (props: { isToday: boolean; data?: TodayDashboard }) => {
+    mobile.value = phone;
+    const client = new QueryClient();
+    render(<QueryClientProvider client={client}><TodayPeopleCard data={props.data ?? ROSTER} isToday={props.isToday} schools={[]} /></QueryClientProvider>);
+    mobile.value = false;
+  };
+
+  it("says each person's lesson note and offers Nhắc to whoever can be reminded", () => {
+    show({ isToday: true });
+    expect(screen.getByText("Có tiết trong 30 phút tới · chưa chấm công")).toBeInTheDocument();
+    expect(screen.getByText("Hôm nay có tiết · chưa chấm công")).toBeInTheDocument();
+    expect(screen.getByText("Hôm nay không có tiết · chưa chấm công")).toBeInTheDocument();
+    expect(screen.getByText("Chưa chấm công")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nhắc Cô A" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nhắc lại Chị C" })).toBeInTheDocument();
+    expect(screen.getByText("Đã nhắc 1 lần · 5 phút trước")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Anh D|Bác E/ })).not.toBeInTheDocument();
+  });
+
+  it("has no button on a past day", () => {
+    show({ isToday: false });
+    expect(screen.queryByRole("button", { name: /^Nhắc/ })).not.toBeInTheDocument();
+  });
+
+  it("copes with a backend that sends neither reminders nor canRemind", () => {
+    show({ isToday: true, data: { people: [notPunched("a", "Cô A", {})] } });
+    expect(screen.getByText("Chưa chấm công")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Nhắc/ })).not.toBeInTheDocument();
   });
 });

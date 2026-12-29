@@ -82,11 +82,12 @@ export function AdminTodayPage() {
       ) : (
         <>
           <TodayKpiRow data={data} />
-          <TodayPeopleCard key={`${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
+          <TodayPeopleCard key={`${schoolId}:${date}`} data={data} isToday={date === today} schools={schools.data ?? []} />
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" } }}>
             <PunchInHistogram buckets={data.inBuckets ?? []} shiftStart={hhmm(shift?.startTime) || undefined} />
             <ActionItemsCard
               items={data.actionItems ?? []}
+              reminders={data.reminders}
               onReview={setReviewing}
               onOpen={(item) => go(`${APPROVALS}?id=${encodeURIComponent(item.targetId ?? "")}`)}
               onView={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)}

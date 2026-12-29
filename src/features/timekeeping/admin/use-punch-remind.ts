@@ -4,12 +4,21 @@ import { toast } from "sonner";
 import { timekeepingAdminApi } from "../api/timekeeping-admin-api";
 import { adminKeys } from "../api/timekeeping-admin-query";
 import { timekeepingKeys } from "../api/timekeeping-query";
+import { useServerClock } from "../hooks/use-server-clock";
+import { useServerNow } from "../hooks/use-server-now";
 import { requestErrorText } from "../components/requests/request-model";
 
 const REMIND_KEY = [...timekeepingKeys.root, "admin", "remind"] as const;
 type Press = { userId: string; name: string; key: string };
 
 const pressKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+/** Server time for "N phút trước", refreshed every minute. */
+export function useReminderNow(): Date {
+  const clock = useServerClock();
+  useServerNow(clock.now, 60_000);
+  return clock.now();
+}
 
 /** Punch reminders from any list: only the person being sent is locked, and the board reloads afterwards. */
 export function usePunchRemind() {
