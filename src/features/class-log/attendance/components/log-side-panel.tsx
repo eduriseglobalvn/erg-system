@@ -23,7 +23,7 @@ function LogFields({ m, period }: Props) {
     m.students.filter((student) => m.marks[student.id] === mark).map((student) => `${student.name} (${suffix})`);
   const away = [...names("absentUnexcused", "K"), ...names("absentExcused", "P"), ...names("late", "muộn")];
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Box sx={{ alignItems: "start", columnGap: 4, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", rowGap: 1.5 }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
         <Box sx={{ alignItems: "center", display: "flex" }}>
           <Typography color="text.secondary" variant="caption">Tiết thực tế</Typography>
@@ -77,7 +77,7 @@ function LogFields({ m, period }: Props) {
 }
 
 function SaveButton({ m }: Pick<Props, "m">) {
-  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ flex: "none", minHeight: 44 }} variant="contained">{attendanceCopy.save}</ErgButton>;
+  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ alignSelf: "flex-start", flex: "none", minHeight: 44, minWidth: { md: 220 } }} variant="contained">{attendanceCopy.save}</ErgButton>;
 }
 const draftNote = (m: PeriodAttendanceController) => (m.draftAt ? `Nháp ${formatTimeVi(m.draftAt)}, chưa lưu` : "");
 

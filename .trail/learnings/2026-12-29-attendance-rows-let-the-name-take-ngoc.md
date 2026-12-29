@@ -3,7 +3,7 @@ title: "Attendance rows let the name take the space left and wrap, because windo
 author: Ngoc
 date: 2026-12-29
 branch: fix/attendance-names-small-screens
-cost: { minutes: 57, tokens: 535186 }
+cost: { minutes: 59, tokens: 551361 }
 id: l-c666720e
 scope: repo
 status: active
@@ -29,6 +29,8 @@ touches:
 - The selected "Có mặt" is neutral (white, dark text). 46 green pills were louder than the few absent pupils, who are what the teacher needs to see; those cells are tinted instead.
 - Left/right arrows move by one pupil, up/down by one row, because the list is now a grid.
 - On 29/12/2026 the user saw three layouts on a wide monitor and asked to go back to the first: one pupil per row, green "Có mặt", page capped at 1240px, blank space on the right of a very wide window. This takes over from the column and cell-board decisions saved earlier the same day.
+- The user picked this from preview images on 29/12/2026: on wide screens a name far from its buttons makes teachers mark the wrong pupil, so the list is held to a narrow width and the log panel fills the rest. This takes over from the capped page saved earlier the same day.
+- The log fields flow into two or three columns when their panel is wide, so nothing stretches across a whole monitor.
 
 ## Tried and ruled out
 - Container queries: they need Safari 16 and the oldest pupil/teacher devices run Safari 15.
@@ -38,6 +40,7 @@ touches:
 - Rows split into two or three columns: names stayed far from their buttons and the columns ended at different heights. This takes over from the column decision made earlier the same day.
 - Rows in two or three columns filling the width: the user found it odd looking.
 - A board of pupil cells with marks under the name and neutral "Có mặt": built and tested, the user preferred the rows.
+- A full-width list with the buttons moved next to the name: it left a large blank area inside every row.
 
 ## Watch out
 - Check the page at 1536px with the sidebar open, not only at 1280 and 1920: the old layout looked fine at both.
@@ -52,3 +55,7 @@ In the code: src/features/class-log/attendance/components/student-attendance-lis
 - Do not widen the page or split the list again to fill the right side without asking the user first.
 
 In the code: maxWidth 1240 in src/features/class-log/attendance/components/period-attendance-page.tsx; rows in student-attendance-list.tsx. The two dropped layouts are in commits 17f0a83a and a2152996.
+- Blank space under the log panel on very wide screens is known and accepted.
+- Show the user preview images before changing this layout again.
+
+In the code: `minmax(0, 648px) minmax(260px, 1fr)` in src/features/class-log/attendance/components/period-attendance-page.tsx; auto-fit grid in log-side-panel.tsx.

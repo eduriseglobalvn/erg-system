@@ -58,7 +58,8 @@ function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: 
   if (m.rosterQuery.isError) roster = <LoadError onRetry={() => void m.rosterQuery.refetch()} />;
   else if (m.rosterQuery.isPending) roster = <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box>;
   return (
-    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { lg: "minmax(0, 1fr) 300px", md: "minmax(0, 1fr) 260px", xs: "minmax(0, 1fr)" } }}>
+    // The list stops at 648px so the marks stay beside the name; the log takes the rest of the width.
+    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { md: "minmax(0, 648px) minmax(260px, 1fr)", xs: "minmax(0, 1fr)" } }}>
       <Box sx={{ ...cardSx, minWidth: 0, overflow: "hidden" }}>
         <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
           <Typography color="text.secondary" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>
@@ -120,7 +121,7 @@ export function PeriodAttendancePage() {
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, maxWidth: view === "period" ? 1240 : undefined, p: { md: 3, xs: 2 } }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: { md: 3, xs: 2 } }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: { sm: 1.5, xs: 1 } }}>
         <Typography component="h1" sx={{ flex: "1 1 170px", order: { sm: 0, xs: -2 } }} variant="h1">{m.group ? `${attendanceCopy.title} ${m.group.className}` : attendanceCopy.title}</Typography>
         {m.pendingCount > 0 ? <ErgStatusChip label={`${attendanceCopy.offlinePending} (${m.pendingCount})`} tone="warning" /> : null}

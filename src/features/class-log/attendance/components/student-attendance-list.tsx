@@ -56,7 +56,7 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
                 {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
               </Typography>
             </Box>
-            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", flex: "1 1 280px" }}>
+            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", flex: "1 1 300px" }}>
               {ATTENDANCE_MARKS.map((mark) => {
                 const on = current === mark;
                 const tint = MARK_TINT[mark];
