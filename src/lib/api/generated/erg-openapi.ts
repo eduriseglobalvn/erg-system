@@ -11805,6 +11805,7 @@ export interface components {
             readonly ref?: string;
         };
         readonly ExplanationContext: {
+            readonly approvers?: readonly components["schemas"]["ApproverRef"][];
             readonly attemptedIn?: string;
             readonly evidence?: readonly components["schemas"]["EvidenceView"][];
             /** Format: int32 */
@@ -25674,6 +25675,7 @@ export interface operations {
     readonly submit: {
         readonly parameters: {
             readonly query?: {
+                readonly approver?: string;
                 readonly replaces?: string;
             };
             readonly header?: never;

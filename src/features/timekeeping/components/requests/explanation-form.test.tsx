@@ -65,6 +65,21 @@ describe("ExplanationForm (G09)", () => {
     await waitFor(() => expect(h.api.createRequest).toHaveBeenCalledWith({ type: "EXPLANATION", workDate: "2026-10-14", note: "Kẹt xe" }));
   });
 
+  it("sends the explanation to the suggested person, or to the one the teacher picks", async () => {
+    const approvers = [
+      { userId: "m1", displayName: "Quản lý A", title: "Quản lý trực tiếp", resolver: "MANAGER", stepNo: 1 },
+      { userId: "p1", displayName: "Trưởng phòng B", title: "Trưởng phòng đào tạo", resolver: "PDT", stepNo: 1 },
+    ];
+    renderForm({ ...CTX, approvers });
+    h.api.createRequest.mockResolvedValue({ id: "r9", status: "DRAFT" });
+    h.api.submitRequest.mockResolvedValue({ id: "r9", status: "PENDING" });
+    expect(await screen.findByRole("radio", { name: /Quản lý A/ })).toBeChecked();
+    await waitFor(() => expect(screen.getByLabelText("Giờ ra đề nghị")).toHaveValue("11:30"));
+    fireEvent.click(screen.getByRole("radio", { name: /Trưởng phòng B/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("r9", undefined, "p1"));
+  });
+
   it("asks for the IN time of a missing IN, and does not fill in the shift start", async () => {
     renderForm(CTX, { ...DAY, missing: "IN" });
     expect(await screen.findByLabelText("Giờ vào đề nghị")).toHaveValue("");

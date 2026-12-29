@@ -105,6 +105,7 @@ type Step = NonNullable<RequestView["steps"]>[number];
 
 function roleLabel(resolver: string | undefined): string {
   if (!resolver || resolver === "MANAGER") return "Quản lý trực tiếp";
+  if (resolver === "PDT") return "Phòng đào tạo";
   const role = resolver.replace(/^SCHOOL_ROLE:/, "");
   return role === "VICE_PRINCIPAL" ? "Phó hiệu trưởng" : role;
 }
