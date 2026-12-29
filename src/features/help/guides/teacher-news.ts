@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Trứng PET ấp nhanh hơn: trứng đầu tiên và Thường 20°, Hiếm 30°, Sử thi 40°, Huyền thoại 60° (trước đây 30°, 45°, 60°, 100°). Trứng ngẫu nhiên không cho biết hạng ngay: mỗi mốc trứng nở hoặc phát sáng lên hạng. Giá mới: Trứng Thường 250 xu, ngẫu nhiên 400 xu, Hiếm 900 xu, Sử thi 5 ngọc. Trứng tuần tạm ngừng bán.",
+      note: "Nói với học sinh: «Trứng các em đang ấp vẫn giữ nguyên và được áp mốc mới, có quả sẽ nở ngay.»",
+    },
+    {
       text: "«Bài đã giao» nay chia hai bảng: «Đang diễn ra» ở trên, «Đã kết thúc» ở dưới. Bài quá hạn nộp hiện «Hết hạn», không còn ghi «Đang diễn ra». Bài đang diễn ra có nút «Kết thúc» để dừng sớm: em đang làm dở bị thu bài và chấm theo các câu đã làm, em chưa làm thì không có điểm. Muốn mở lại thì bấm vào bài và chọn «Đổi thời gian».",
       note: "Nói với học sinh: «Khi thầy cô kết thúc bài, bài đang làm sẽ tự nộp và chấm những câu em đã làm. Em nhớ làm sớm, đừng để dở.»",
     },

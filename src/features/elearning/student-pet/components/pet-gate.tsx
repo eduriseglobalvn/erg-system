@@ -9,14 +9,14 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { formatDateVi, inputDateToVi, todayInput } from "@/domain/formatters/format-date";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
+import { BoughtEgg, PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
 import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { hatchSummary, isRetired, PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetHatchStage } from "@/features/elearning/student-pet/components/pet-hatch-stage";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, eggArt, giftSeen, hideToday, isHiddenToday, leftSeen, markGiftSeen, markLeftSeen, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, eggArt, eggReady, eggTier, giftSeen, hideToday, isHiddenToday, leftSeen, markClimbsSeen, markGiftSeen, markLeftSeen, newClimb, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, TIER_LABELS, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { ACT_GAP_MS, RECENT_LINES, chatAct, fedAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
 import { usePetClearSpot } from "@/features/elearning/student-pet/pet-clear-spot";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
@@ -47,6 +47,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   }
   const [leftClosed, setLeftClosed] = useState(false);
   const [giftClosed, setGiftClosed] = useState(false);
+  const [, setClimbsClosed] = useState(0);
   const [revealed, setRevealed] = useState<StudentPet | null>(null);
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: !hidden });
   // As large as the screen allows: over a quarter of its short side. An egg only waits, so it stays small.
@@ -79,7 +80,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const [act, setAct] = useState<(PetAct & { align: "left" | "center" | "right" }) | null>(null);
   const talk = useRef<TalkContext | null>(null);
   useEffect(() => {
-    talk.current = data ? { mood, name: petName(data), species: data.species, student: givenName(studentName), dueToday: dueCount > 0, dueCount, day: new Date().getDay(), eggReady: data.eggs.some((egg) => egg.warmth >= egg.need), streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
+    talk.current = data ? { mood, name: petName(data), species: data.species, student: givenName(studentName), dueToday: dueCount > 0, dueCount, day: new Date().getDay(), eggReady: data.eggs.some(eggReady), streak: data.streak, expToNext: data.nextStageAt == null ? null : data.nextStageAt - data.growth, seeds: data.seeds, hour: new Date().getHours() } : null;
   });
   // The bubble sits over the head; next to a screen edge it grows inwards.
   const recent = useRef<string[]>([]);
@@ -123,6 +124,9 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const giftAt = data.recent.find((e) => e.kind === "GIFT")?.at;
   const gift = giftAt && !giftClosed && !giftSeen(accountId, giftAt) ? giftAt : null;
   const closeGift = () => { if (giftAt) markGiftSeen(accountId, giftAt); setGiftClosed(true); };
+  // A random egg that glowed up to a new rarity: told once a step.
+  const climbed = left || gift ? null : newClimb(accountId, data.eggs);
+  const closeClimb = () => { markClimbsSeen(accountId, data.eggs); setClimbsClosed((n) => n + 1); };
   const closeLeft = () => { if (data.leftPet) markLeftSeen(accountId, data.leftPet.at); setLeftClosed(true); };
   // Hatched, but the student closed the choice: the button stays an egg and says what it waits for.
   const unchosen = data.hatched && !data.species;
@@ -227,6 +231,13 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
         <ErgDialog open onClose={closeGift} maxWidth="xs" fullWidth title="Mừng bạn quay lại!" description="Bạn được tặng 1 trứng ngẫu nhiên vì đã nộp bài trở lại sau nhiều ngày nghỉ. Trứng nằm ở Cửa hàng, kệ Trứng."
           actions={<ErgButton onClick={() => { closeGift(); close(); onOpenShop(); }}>Xem trứng</ErgButton>}>
           <Box sx={{ display: "flex", justifyContent: "center" }}><PetFigure hatched={false} species={null} stage={1} size={96} /></Box>
+        </ErgDialog>
+      ) : null}
+      {climbed ? (
+        <ErgDialog open onClose={closeClimb} maxWidth="xs" fullWidth title={`Trứng phát sáng, lên hạng ${TIER_LABELS[eggTier(climbed.rarity)]}!`}
+          description={eggReady(climbed) ? "Trứng đã đủ ấm. Vào Cửa hàng, kệ Trứng để mở nhé." : climbed.rarity === "S" ? `Trong trứng là một thú Huyền thoại. Ấm đủ ${climbed.need}° là nở.` : `Chắc chắn nở ra thú ${TIER_LABELS[eggTier(climbed.rarity)]} hoặc hiếm hơn. Ấm đủ ${climbed.need}° là nở hoặc lên hạng tiếp.`}
+          actions={<ErgButton onClick={() => { closeClimb(); close(); onOpenShop(); }}>Xem trứng</ErgButton>}>
+          <Box sx={{ display: "flex", justifyContent: "center" }}><BoughtEgg egg={climbed} size={150} /></Box>
         </ErgDialog>
       ) : null}
       {revealed || (!left && unchosen && !data.firstPick && !chooseDismissed) ? (

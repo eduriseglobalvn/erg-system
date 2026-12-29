@@ -1,4 +1,5 @@
-import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
+import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
+import type { PetEgg, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { todayInput } from "@/domain/formatters/format-date";
 import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted-store";
 
@@ -114,15 +115,37 @@ export function petLine(mood: PetMood): string {
 /** An egg warms up one degree a piece of work and one a streak day: "12°/30°". */
 export const warmthText = (pet: Pick<StudentPet, "warmth" | "hatchWarmth">) => `${pet.warmth}°/${pet.hatchWarmth}°`;
 
-const ELEMENT_LABELS: Record<string, string> = { gio: "Gió", dat: "Đất", lua: "Lửa", nuoc: "Nước", sam: "Sấm", anhsang: "Ánh sáng" };
-export const elementLabel = (element: string) => ELEMENT_LABELS[element] ?? element;
 /** PetEgg.rarity holds a PetTier; anything else shows as a common egg. */
 export const eggTier = (rarity: string): PetTier => (rarity in TIER_LABELS ? (rarity as PetTier) : "C");
 /** The art folder in public/pets/egg; null for the first egg, which has no element. */
 export const eggArt = (pet: Pick<StudentPet, "eggElement" | "eggRarity">) => (pet.eggElement && pet.eggRarity ? `${pet.eggElement}_${pet.eggRarity}` : null);
 
-/** PetEngine: correct answers to hatch by rarity, and the random egg's odds in percent (public). */
-export const EGG_NEED: Record<PetTier, number> = { C: 30, B: 45, A: 60, S: 100 };
+const PAINT = { C: "common", B: "rare", A: "epic", S: "legend" } as const;
+export const tierPaint = (tier: PetTier) => ergPetShopTokens.rarity[PAINT[tier]];
+/** One picture a rarity for the eggs that keep their element until the hatch. */
+export const TIER_EGG: Record<PetTier, string> = { C: "gio_C", B: "nuoc_B", A: "lua_A", S: "anhsang_S" };
+export const eggReady = (egg: Pick<PetEgg, "warmth" | "need">) => egg.warmth >= egg.need;
+/** Still at its first step, a climbing egg can hold any rarity: it looks like the random egg on sale. */
+const unknownYet = (egg: PetEgg) => egg.climbs && egg.rarity === "C" && !eggReady(egg);
+export const boughtEggArt = (egg: PetEgg) => (egg.element ? `${egg.element}_${egg.rarity}` : unknownYet(egg) ? "random" : TIER_EGG[eggTier(egg.rarity)]);
+/** What the student knows of an egg: a climbing one is only sure of the step it reached. */
+export function eggLabel(egg: PetEgg): string {
+  if (unknownYet(egg)) return "Chưa rõ hạng";
+  const label = TIER_LABELS[eggTier(egg.rarity)];
+  return egg.climbs && egg.rarity !== "S" && !eggReady(egg) ? `Từ ${label} trở lên` : label;
+}
+
+const climbSeenKey = (accountId: string) => `erg.student-pet.climb-seen.${accountId}`;
+/** The climbing egg that reached a rarity the student was not told about yet. */
+export function newClimb(accountId: string, eggs: readonly PetEgg[]): PetEgg | null {
+  const seen = getPersistedJsonValue<Record<string, string>>(climbSeenKey(accountId), {});
+  return eggs.find((egg) => egg.climbs && egg.rarity !== "C" && seen[egg.id] !== egg.rarity) ?? null;
+}
+export const markClimbsSeen = (accountId: string, eggs: readonly PetEgg[]) =>
+  setPersistedJsonValue(climbSeenKey(accountId), Object.fromEntries(eggs.filter((egg) => egg.climbs).map((egg) => [egg.id, egg.rarity])));
+
+/** PetEngine: degrees to hatch by rarity, and the random egg's odds in percent (public). */
+export const EGG_NEED: Record<PetTier, number> = { C: 20, B: 30, A: 40, S: 60 };
 export const EGG_ODDS: Record<PetTier, number> = { C: 60, B: 28, A: 10, S: 2 };
 /** PetEngine.odds: an EGG_LEGEND event multiplies the Legendary share and takes the extra from Common. */
 export const eggOdds = (legend = 1): Record<PetTier, number> => {
@@ -139,11 +162,10 @@ export const EGG_SLOTS = 3;
 export const PET_PLACES = 2;
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
 export const EGG_OFFERS = {
-  random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 150, gems: 0 },
-  common: { key: "egg_c", name: "Trứng Thường", coins: 100, gems: 0 },
-  rare: { key: "egg_b", name: "Trứng Hiếm", coins: 400, gems: 0 },
-  epic: { key: "egg_a", name: "Trứng Sử thi", coins: 0, gems: 3 },
-  weekly: { key: "egg_week", name: "Trứng tuần", coins: 400, gems: 0 },
+  random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 400, gems: 0 },
+  common: { key: "egg_c", name: "Trứng Thường", coins: 250, gems: 0 },
+  rare: { key: "egg_b", name: "Trứng Hiếm", coins: 900, gems: 0 },
+  epic: { key: "egg_a", name: "Trứng Sử thi", coins: 0, gems: 5 },
 } as const;
 export type EggOffer = (typeof EGG_OFFERS)[keyof typeof EGG_OFFERS];
 /** Egg slots in use: the bought eggs plus the first place's egg while it has not hatched. */
@@ -222,7 +244,9 @@ export const SHOP_ITEMS: readonly { key: string; name: string; slot: WearSlot; c
   { key: "cape", name: "Áo choàng", slot: "body", coins: 200, gems: 0 },
 ];
 export const FOOD = { key: "food", coins: 10, gems: 0, fullness: 25 } as const;
-export const itemName = (key: string | null | undefined) => (key === FOOD.key ? "Thức ăn" : [...SHOP_ITEMS, ...Object.values(EGG_OFFERS)].find((i) => i.key === key)?.name ?? "Món đồ");
+/** Off sale since 30/12/2026; old purchases still show in the coin history. */
+const WEEKLY_EGG = { key: "egg_week", name: "Trứng tuần" };
+export const itemName = (key: string | null | undefined) => (key === FOOD.key ? "Thức ăn" : [...SHOP_ITEMS, ...Object.values(EGG_OFFERS), WEEKLY_EGG].find((i) => i.key === key)?.name ?? "Món đồ");
 export type ItemRarity = "common" | "rare" | "epic" | "legend";
 export const RARITY_LABELS: Record<ItemRarity, string> = { common: "Thường", rare: "Hiếm", epic: "Sử thi", legend: "Huyền thoại" };
 /** Shop frame colour by price: gems are legendary, 180+ xu epic, 120+ xu rare. */
