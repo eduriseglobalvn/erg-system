@@ -9,8 +9,9 @@ export function normalizeRoadmapQuery(query: string): string {
 
 export function filterRoadmapStages(
   stages: CurriculumRoadmapStage[],
-  normalizedQuery: string,
+  query: string,
 ): CurriculumRoadmapStage[] {
+  const normalizedQuery = normalizeRoadmapQuery(query);
   return stages
     .map((stage) => ({
       ...stage,

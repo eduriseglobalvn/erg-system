@@ -22,6 +22,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
+import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+
 /**
  * Draws PET models (public/pets3d/<species>.glb: one file with every motion, the wearables and, for a legendary, its effects).
  * One WebGL context for the whole page: a browser allows only a handful, and a screen can show many PETs. Each figure is
@@ -169,7 +171,7 @@ function meshNamed(root: Object3D, material: string): Mesh | null {
 }
 
 /** The cape as drawn, in parts of the body's height: half the hem's width and how far above the feet it ends; `hem`: the part of its length that is gold. */
-const CAPE = { half: 0.42, above: 0.1, hem: 0.14, red: "#E11D2E", blue: "#1D4ED8", gold: "#FFC22E" };
+const CAPE = { half: 0.42, above: 0.1, hem: 0.14 };
 /** On a red PET a red cape cannot be told from the body. */
 const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo"]);
 
@@ -184,8 +186,8 @@ export function spreadCape(mesh: Mesh, body: Box3, species: string) {
   const tall = body.max.y - body.min.y;
   const flare = Math.max(0, (CAPE.half * tall) / ((box.max.x - box.min.x) / 2) - 1);
   const longer = Math.max(0, box.min.y - body.min.y - CAPE.above * tall);
-  const cloth = new Color(RED_SPECIES.has(species) ? CAPE.blue : CAPE.red);
-  const gold = new Color(CAPE.gold);
+  const cloth = new Color(RED_SPECIES.has(species) ? tokens.petCape.blue : tokens.petCape.red);
+  const gold = new Color(tokens.petCape.gold);
   const position: number[] = [];
   const color: number[] = [];
   for (let i = 0; i < from.count; i++) {
@@ -197,7 +199,7 @@ export function spreadCape(mesh: Mesh, body: Box3, species: string) {
   mesh.geometry.setAttribute("color", new Float32BufferAttribute(color, 3));
   mesh.geometry.computeBoundingBox();
   mesh.geometry.computeBoundingSphere();
-  material.color.set("#FFFFFF");
+  material.color.setScalar(1);
   material.vertexColors = true;
 }
 

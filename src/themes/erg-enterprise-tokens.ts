@@ -19,6 +19,8 @@ export const ergEnterpriseTokens = {
     ],
     fire: "#EA580C",
   },
+  // Cape of a PET (3D cloth, so stronger than the page's colours); a red PET wears the blue one.
+  petCape: { red: "#E11D2E", blue: "#1D4ED8", gold: "#FFC22E" },
   // Type roles without a theme variant: tier name on "Bậc của bạn" (34/700), big rank number in the position ring (30/700).
   type: {
     display: { fontSize: 34, fontWeight: 700, lineHeight: 1.1 },
