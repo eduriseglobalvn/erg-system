@@ -2,6 +2,7 @@ import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-q
 import { toast } from "sonner";
 
 import { timekeepingAdminApi } from "../api/timekeeping-admin-api";
+import { newIdempotencyKey } from "../api/timekeeping-api";
 import { adminKeys } from "../api/timekeeping-admin-query";
 import { timekeepingKeys } from "../api/timekeeping-query";
 import { useServerClock } from "../hooks/use-server-clock";
@@ -10,8 +11,6 @@ import { requestErrorText } from "../components/requests/request-model";
 
 const REMIND_KEY = [...timekeepingKeys.root, "admin", "remind"] as const;
 type Press = { userId: string; name: string; key: string };
-
-const pressKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 /** Server time for "N phút trước", refreshed every minute. */
 export function useReminderNow(): Date {
@@ -41,7 +40,7 @@ export function usePunchRemind() {
     remind(userId: string, name?: string | null) {
       // read from the cache, not from render state: a double press lands before the next render
       if (queryClient.isMutating({ mutationKey: REMIND_KEY, predicate: (m) => (m.state.variables as Press).userId === userId })) return;
-      mutate({ userId, name: name || "người này", key: pressKey() });
+      mutate({ userId, name: name || "người này", key: newIdempotencyKey() });
     },
     isPending: (userId: string | null | undefined) => sending.includes(userId ?? ""),
   };
