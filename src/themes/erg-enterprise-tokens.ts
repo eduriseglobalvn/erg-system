@@ -106,6 +106,8 @@ export const ergEnterpriseTokens = {
     body: '"Be Vietnam Pro", "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',
   },
+  // Office apps in the colours of their own icons.
+  office: { word: "#185ABD", excel: "#107C41", powerpoint: "#C43E1C" },
   // Role radii follow the floating sidebar (KE_HOACH_REFACTOR_UI.md 3.1); xs–xl stay for older code.
   radius: {
     xs: 6,

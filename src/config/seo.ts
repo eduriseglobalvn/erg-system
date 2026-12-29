@@ -49,6 +49,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/teacher/homework": "Bài đã giao",
   "/teacher/homework/assign": "Giao bài",
   "/teacher/homework/exercise-bank": "Kho luyện tập",
+  "/teacher/homework/office-exams": "Đề thực hành Office",
   "/teacher/games": "Trò chơi",
   "/teacher/homework/progress": "Tiến độ bài tập",
   "/teacher/homework/student-groups": "Nhóm học sinh",
