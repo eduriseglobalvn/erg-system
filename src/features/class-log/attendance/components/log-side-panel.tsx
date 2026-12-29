@@ -7,7 +7,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
-import { ergMobileDockAnchor, ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
+import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatTimeVi } from "@/domain/formatters/format-date";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
@@ -103,22 +103,26 @@ export function LogSidePanel({ m, period }: Props) {
   );
 }
 
-/** Below 900px: pinned over the list, so saving never needs a scroll past 46 pupils. It follows the dock down when that hides; sticky already counts the padding <main> keeps for the dock, so that is taken off. */
+/** Height the "Cài ERG" banner takes while it shows. */
+const BANNER = "var(--erg-pwa-banner-lift, 0px)";
+/** Below 900px: pinned over the list, so saving never needs a scroll past 46 pupils. It follows the dock down when that hides and stays above the install banner. Fixed, not sticky: sticky cannot rise above the top of the list, which pushed the open log off short screens. */
 export function LogBar({ m, period }: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <Box sx={{ ...cardSx, bottom: `calc(${ergMobileDockAnchor(8)} - ${ergMobileDockClearance()})`, boxShadow: shadow.float, display: "flex", flexDirection: "column", gap: 1.5, p: 1.25, position: "sticky", zIndex: 2, "&::after": { bgcolor: "background.default", content: "\"\"", height: 24, insetInline: "-1px", position: "absolute", top: "calc(100% + 1px)" } }}>
-      {open ? <Box sx={{ maxHeight: "60vh", overflowY: "auto" }}><LogFields m={m} period={period} /></Box> : null}
-      {period.locked ? <Locked /> : null}
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-        <ButtonBase aria-expanded={open} onClick={() => setOpen(!open)} sx={{ borderRadius: `${radius.control}px`, flex: 1, gap: 0.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, px: 0.5, textAlign: "left" }}>
-          <ExpandMoreIcon sx={{ color: "text.secondary", transform: open ? undefined : "rotate(180deg)" }} />
-          <Box sx={{ minWidth: 0 }}>
-            <Typography component="span" noWrap sx={{ display: "block" }} variant="subtitle2">Sổ đầu bài</Typography>
-            <Typography color="text.secondary" component="span" noWrap sx={{ display: "block" }} variant="caption">{draftNote(m) || m.lessonTitle || attendanceCopy.noCurriculum}</Typography>
-          </Box>
-        </ButtonBase>
-        {period.locked ? null : <SaveButton m={m} />}
+    <Box sx={{ height: `calc(66px + ${BANNER})` }}>
+      <Box sx={{ ...cardSx, bottom: `calc(${BANNER} + ${ergMobileDockAnchor(8)})`, boxShadow: shadow.float, display: "flex", flexDirection: "column", gap: 1.5, insetInline: 16, p: 1.25, position: "fixed", zIndex: 2, "&::after": { bgcolor: "background.default", content: "\"\"", height: `calc(24px + ${BANNER})`, insetInline: "-1px", position: "absolute", top: "calc(100% + 1px)" } }}>
+        {open ? <Box sx={{ maxHeight: `max(96px, calc(100vh - 230px - ${BANNER}))`, overflowY: "auto" }}><LogFields m={m} period={period} /></Box> : null}
+        {period.locked ? <Locked /> : null}
+        <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+          <ButtonBase aria-expanded={open} onClick={() => setOpen(!open)} sx={{ borderRadius: `${radius.control}px`, flex: 1, gap: 0.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, px: 0.5, textAlign: "left" }}>
+            <ExpandMoreIcon sx={{ color: "text.secondary", transform: open ? undefined : "rotate(180deg)" }} />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography component="span" noWrap sx={{ display: "block" }} variant="subtitle2">Sổ đầu bài</Typography>
+              <Typography color="text.secondary" component="span" noWrap sx={{ display: "block" }} variant="caption">{draftNote(m) || m.lessonTitle || attendanceCopy.noCurriculum}</Typography>
+            </Box>
+          </ButtonBase>
+          {period.locked ? null : <SaveButton m={m} />}
+        </Box>
       </Box>
     </Box>
   );

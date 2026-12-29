@@ -3,7 +3,7 @@ title: "Attendance rows let the name take the space left and wrap, because windo
 author: Ngoc
 date: 2026-12-29
 branch: fix/attendance-names-small-screens
-cost: { minutes: 69, tokens: 608193 }
+cost: { minutes: 75, tokens: 647403 }
 id: l-c666720e
 scope: repo
 status: active
@@ -18,6 +18,7 @@ touches:
   - src/features/help/guides/teacher-guide.ts
   - src/features/help/guides/teacher-news.ts
   - src/test/e2e/class-log-teaching-hours.spec.ts
+  - src/components/pwa/pwa-install-banner.tsx
 ---
 
 ## Decided
@@ -32,6 +33,8 @@ touches:
 - The user picked this from preview images on 29/12/2026: on wide screens a name far from its buttons makes teachers mark the wrong pupil, so the list is held to a narrow width and the log panel fills the rest. This takes over from the capped page saved earlier the same day.
 - The log fields flow into two or three columns when their panel is wide, so nothing stretches across a whole monitor.
 - The bottom menu slides away on scroll, but the space the page reserves for it stays. A sticky bar at zero therefore floated 88px above the edge with pupils showing underneath. Its offset now follows the menu and takes the reserved space off, and a strip in the page colour covers what is below it.
+- Fixed, because a sticky bar cannot rise above the top of its list: on a short phone, opening the class log at the top of the page pushed the save button off the screen. This takes over from the sticky offset saved earlier the same day.
+- The bar adds the height of the "Cài ERG" banner, which covered the save button on a real phone session.
 
 ## Tried and ruled out
 - Container queries: they need Safari 16 and the oldest pupil/teacher devices run Safari 15.
@@ -64,3 +67,6 @@ In the code: `minmax(0, 648px) minmax(260px, 1fr)` in src/features/class-log/att
 - The round island button in local screenshots is a developer tool, not part of the app.
 
 In the code: `ergMobileDockAnchor(8) - ergMobileDockClearance()` in LogBar, src/features/class-log/attendance/components/log-side-panel.tsx.
+- Sample-data checks do not show the install banner. Check phone screens with it showing, and with the log open at the top of the page on a 320x568 screen.
+
+In the code: LogBar in src/features/class-log/attendance/components/log-side-panel.tsx, `--erg-pwa-banner-lift` set by src/components/pwa/pwa-install-banner.tsx.
