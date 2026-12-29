@@ -7,7 +7,7 @@ export type Phase = "ROLL" | "ROLLED" | "FLY" | "QUESTION" | "RESULT" | "DEAL" |
 export type Purpose = "BUY" | "RENT" | "UPGRADE" | "FEE" | "DUEL" | "BONUS";
 export type BellKind = "GOLD" | "MARKET" | "ORAL";
 
-export type Seat = { id: string; name: string; pos: number; cash: number; worth: number; energy: number; shield: boolean; pet: string | null; petStage: number; online: boolean };
+export type Seat = { id: string; name: string; pos: number; cash: number; worth: number; energy: number; shield: boolean; detained: boolean; pet: string | null; petStage: number; online: boolean };
 export type Plot = { owner: string; level: number; rent: number };
 export type Ask = { purpose: Purpose; tile: number; startsAt: number; deadline: number; rival: string | null; answered: string[]; question: unknown; marks: Record<string, boolean> | null };
 /**
@@ -53,7 +53,7 @@ export function readTable(raw: unknown): TableView | null {
   if (!isObject(raw) || !Array.isArray(raw.seats) || typeof raw.phase !== "string" || typeof raw.active !== "string") return null;
   const seats = raw.seats.filter(isObject).map((seat): Seat => ({
     id: String(seat.id), name: str(seat.name) ?? "Bạn cùng bàn", pos: num(seat.pos) % TILES.length, cash: num(seat.cash), worth: num(seat.worth),
-    energy: num(seat.energy), shield: seat.shield === true, pet: str(seat.pet), petStage: num(seat.petStage), online: seat.online !== false,
+    energy: num(seat.energy), shield: seat.shield === true, detained: seat.detained === true, pet: str(seat.pet), petStage: num(seat.petStage), online: seat.online !== false,
   }));
   const plots: Record<number, Plot> = {};
   for (const [tile, plot] of Object.entries(isObject(raw.plots) ? raw.plots : {})) {
