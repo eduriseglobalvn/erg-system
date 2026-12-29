@@ -55,7 +55,7 @@ import { AnnouncementToast } from "@/features/elearning/student-dashboard/compon
 import { AccountView } from "@/features/elearning/student-dashboard/components/student-account-view";
 import { AnnouncementsView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
 import { isHandedIn } from "@/features/elearning/student-dashboard/utils/assignment-board";
-import { AssignmentsView, filterAssignments, owedCount, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
+import { StudentAssignments, filterAssignments, owedCount, type AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import {
   StudentQuizAssignmentMissing,
   StudentQuizNotReady,
@@ -304,8 +304,8 @@ export function StudentDashboardWorkspaceRuntime() {
         />
       ) : null}
       {activePage === "assignments" ? (
-        <AssignmentsView
-          key={assignmentsFilter} initialFilter={assignmentsFilter} assignments={assignments} copy={copy} mobile={surface === "mobile-web"}
+        <StudentAssignments
+          key={assignmentsFilter} initialFilter={assignmentsFilter} assignments={assignments} copy={copy} mobile={surface === "mobile-web"} officePortal={quizRuntimePortal}
           onAskTeacher={() => handlePageChange("announcements")} onOpenAssignment={openAssignment}
           hasMore={studentDashboardQuery.data?.assignmentsHasMore === true} loading={studentDashboardQuery.isLoading} loadingMore={studentDashboardQuery.isPlaceholderData} onLoadMore={loadMoreAssignments} failed={studentDashboardQuery.isError}
         />

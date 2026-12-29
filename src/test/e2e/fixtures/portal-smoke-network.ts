@@ -43,6 +43,12 @@ export async function setupPortalNetwork(page: Page, portal: SmokePortal) {
       return;
     }
 
+    // A list endpoint: `{}` would crash the student's "Bài tập" page.
+    if (url.pathname === API_ENDPOINTS.lms.practiceMine) {
+      await json(route, []);
+      return;
+    }
+
     await json(route, {});
   });
 

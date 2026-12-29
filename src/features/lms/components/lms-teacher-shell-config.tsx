@@ -8,6 +8,7 @@ import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
 import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
+import DesktopWindowsRoundedIcon from "@mui/icons-material/DesktopWindowsRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
 import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
@@ -94,6 +95,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
           { id: "assign-homework", label: "Giao bài", icon: <AddTaskRoundedIcon />, path: teacherPath("/homework/assign") },
           { id: "homework-list", label: "Bài đã giao", icon: <AssignmentRoundedIcon />, path: teacherPath("/homework") },
           { id: "exercise-bank", label: "Kho luyện tập", icon: <LibraryBooksRoundedIcon />, path: teacherPath("/homework/exercise-bank") },
+          { id: "office-exams", label: "Đề thực hành Office", icon: <DesktopWindowsRoundedIcon />, path: teacherPath("/homework/office-exams") },
           { id: "games", label: "Trò chơi", icon: <SportsEsportsRoundedIcon />, path: teacherPath("/games") },
           { id: "resources", label: LEARNING_RESOURCE_WORKSPACE_LABEL, icon: <FolderRoundedIcon />, path: teacherPath("/resources"), ...(RESOURCES_ENABLED ? {} : { badge: RESOURCES_COMING_SOON_BADGE }) },
         ],
@@ -174,6 +176,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Bài tập", icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign") },
   { group: "Bài tập", icon: <AssignmentRoundedIcon />, label: "Bài đã giao", path: teacherPath("/homework") },
   { group: "Bài tập", icon: <LibraryBooksRoundedIcon />, label: "Kho luyện tập", path: teacherPath("/homework/exercise-bank") },
+  { group: "Bài tập", icon: <DesktopWindowsRoundedIcon />, label: "Đề thực hành Office", path: teacherPath("/homework/office-exams") },
   { group: "Bài tập", icon: <SportsEsportsRoundedIcon />, label: "Trò chơi", path: teacherPath("/games") },
   ...resourcesEntry.map(({ label, path }) => ({ group: "Bài tập" as const, icon: <FolderRoundedIcon />, label, path })),
   { group: "Lớp học", icon: <SchoolRoundedIcon />, label: "Học sinh", path: teacherPath("/homework/class") },
@@ -212,6 +215,7 @@ export function resolveLmsMobileSection(pathname: string): LmsMobileSection | nu
 const MOBILE_TITLES: Array<[string, string]> = [
   ["/homework/assign", "Giao bài"],
   ["/homework/exercise-bank", "Kho luyện tập"],
+  ["/homework/office-exams", "Đề thực hành Office"],
   ["/games", "Trò chơi"],
   ["/messages", CHAT_ENTRY_LABEL],
   ["/homework/progress", "Tiến độ học tập"],

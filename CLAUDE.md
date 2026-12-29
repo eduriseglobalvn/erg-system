@@ -84,7 +84,7 @@ CI: `.github/workflows/ci.yml`. Mọi GitHub Action phải ghim theo SHA.
 
 - **Mọi PR nhắm `dev`**, kể cả fix gấp; cắt nhánh từ `origin/dev`. CI chỉ chạy typecheck + lint + verify (không test, build, budget, E2E); merge vào `dev` không deploy.
 - **Lên production chỉ khi chủ dự án yêu cầu deploy main:** một PR `dev` → `main` chạy đủ bộ CI rồi deploy một lần. Dùng **merge commit, KHÔNG squash** (squash làm `dev` lệch `main`). Không mở PR thẳng vào `main`.
-- Thay đổi giáo viên cần biết (sửa lỗi họ báo, đổi luật điểm/XP/trứng): PR có mục `## Tin cho giáo viên` viết dễ hiểu, kèm câu để nói lại với học sinh. Chủ dự án duyệt nội dung rồi mới gắn nhãn `bao-giao-vien`, vì gắn nhãn là gửi vào nhóm Zalo giáo viên. Thêm cùng nội dung vào chương «Có gì mới» (`src/features/help/guides/teacher-news.ts`). Chi tiết: `ops/bot/README.md` ở repo backend.
+- Thay đổi giáo viên cần biết (sửa lỗi họ báo, đổi luật điểm/XP/trứng): PR `dev` → `main` có mục `## Tin cho giáo viên` gộp mọi thay đổi của bản đó, viết dễ hiểu, kèm câu để nói lại với học sinh. BOT tự gửi mục này vào nhóm Zalo giáo viên khi bản đó đã chạy trên trang thật, không chờ duyệt (chủ dự án chốt 29/12/2026), nên phải đúng trước khi gộp. Muốn báo riêng ngoài bản phát hành: chủ dự án duyệt nội dung rồi gắn nhãn `bao-giao-vien`; đừng gắn khi bản phát hành đã có cùng nội dung. Thêm cùng nội dung vào chương «Có gì mới» (`src/features/help/guides/teacher-news.ts`). Chi tiết: `ops/bot/README.md` ở repo backend.
 - Vì PR vào `dev` không chạy test, tự chạy `bun run test` cho phần mình sửa trước khi mở PR.
 
 ## 🔐 Auth và route

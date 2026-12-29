@@ -41,6 +41,9 @@ export function describeEvent(event: TownEvent, nameOf: (id: string) => string):
     case "salary": return `${who} qua Cổng trường: +${amount}`;
     case "flew": return `${who} đi xe buýt nhanh tới ${tileName(event.to)}`;
     case "card": return `${who} mở hộp: ${CARDS[Number(event.card)] ?? ""}`;
+    case "detained": return `${who} bị giám thị gọi về phòng: lượt sau phải đổ đôi mới đi`;
+    case "stayed": return `${who} không đổ được đôi, ngồi lại phòng giám thị`;
+    case "freed": return `${who} đổ đôi, ra khỏi phòng giám thị`;
     case "canteen": return `${who} ghé Căng tin: PET đầy năng lượng`;
     case "bought": return `${who} mua ${tileName(event.tile)}, xây ${LEVELS[Number(event.level)] ?? "Quầy"}: ${amount}`;
     case "taken": return `${who} mua lại ${tileName(event.tile)} của ${nameOf(String(event.from))} với ${amount}`;
