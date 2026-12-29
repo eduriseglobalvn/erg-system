@@ -35,6 +35,8 @@ export type UpdateLmsAssignmentInput = {
   maxDurationMinutes?: number | null;
   teacherNote?: string | null;
   status?: string | null;
+  /** Ends the assignment at the server's current time and collects the attempts still running. */
+  endNow?: boolean;
 };
 
 export type UpdateLmsAssignmentRecipientsInput = {
@@ -156,6 +158,7 @@ export async function updateLmsAssignment(input: UpdateLmsAssignmentInput): Prom
     body: JSON.stringify({
       attemptLimit: input.attemptLimit,
       dueAt: input.dueAt,
+      endNow: input.endNow,
       maxDurationMinutes: input.maxDurationMinutes,
       startAt: input.startAt,
       status: input.status,
