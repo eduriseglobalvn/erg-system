@@ -1,12 +1,5 @@
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import GroupAddRoundedIcon from "@mui/icons-material/GroupAddRounded";
-import MergeRoundedIcon from "@mui/icons-material/MergeRounded";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import IconButton from "@mui/material/IconButton";
+import ButtonBase from "@mui/material/ButtonBase";
 import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -15,99 +8,122 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
 import { useState } from "react";
+
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
-import { useLocation, useNavigate } from "@tanstack/react-router";
-import { ClassImportDialog } from "@/features/lcms/school-management/components/class-import-dialog";
+import { type SchoolRowAction, SchoolRowMenu } from "@/features/lcms/school-management/components/school-list-parts";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { panelTableSx, SchoolPager, SchoolPanel, Segments } from "@/features/lcms/school-management/components/school-ui";
+import type { SchoolTeacher } from "@/features/lcms/school-management/components/setup/school-class-coverage";
 import { SchoolClassMergeDialog, SchoolClassRenameDialog } from "@/features/lcms/school-management/components/setup/school-class-dialogs";
-import { SchoolClassTeachersDialog } from "@/features/lcms/school-management/components/setup/school-class-teachers-dialog";
-import { SchoolStepSurface } from "@/features/lcms/school-management/components/setup/school-step-surface";
-import { useSchoolClassTeachers } from "@/features/lcms/school-management/hooks/use-school-class-teachers";
-import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
+import type { SchoolSetupDialog } from "@/features/lcms/school-management/components/setup/use-school-setup-dialogs";
+import { usePage } from "@/features/lcms/school-management/components/use-page";
+import type { SchoolClass } from "@/features/lcms/school-management/types/school-management-types";
 import { schoolTypeMeta, schoolTypeUsesGrades } from "@/features/lcms/school-management/types/school-type-config";
-import type { SchoolClass, StudentImportRow } from "@/features/lcms/school-management/types/school-management-types";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-export function SchoolStructureStep() {
-  const { addClasses, isSaving, mergeClasses, removeClasses, renameClass, selectedSchool, updateClassGrade } = useSchoolManagementContext();
-  const location = useLocation();
-  const navigate = useNavigate();
-  // The students tab opens only after the new logins were seen: leaving at once would close their dialog.
-  const goToStudents = () => {
-    const search = new URLSearchParams(location.searchStr);
-    search.set("schoolId", selectedSchool!.id);
-    search.set("step", "3");
-    void navigate({ href: `${location.pathname}?${search.toString()}` });
-  };
-  const { credentialsDialog, importStudents } = useStudentImportWithAccounts(goToStudents);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [teachersOpen, setTeachersOpen] = useState(false);
-  const [mergeOpen, setMergeOpen] = useState(false);
+const ALL = "all";
+const UNGRADED = "none";
+
+/** The classes of the school: grade, teachers, size, and what can be done with each. */
+export function SchoolStructureStep({ onOpenScores, openDialog, teachers }: { onOpenScores: (classId: string) => void; openDialog: (dialog: SchoolSetupDialog) => void; teachers: SchoolTeacher[] }) {
+  const { isSaving, mergeClasses, removeClasses, renameClass, selectedSchool: school, updateClassGrade } = useSchoolManagementContext();
+  const [grade, setGrade] = useState(ALL);
+  const [merging, setMerging] = useState(false);
   const [renaming, setRenaming] = useState<SchoolClass | null>(null);
-  const [pendingRemoval, setPendingRemoval] = useState<SchoolClass[] | null>(null);
-  const canManageClasses = Boolean(selectedSchool?.permissions?.canManageClasses);
-  const classTeachers = useSchoolClassTeachers(selectedSchool?.id, canManageClasses).query.data?.assignments ?? [];
-  const teacherNames = (classId: string) => classTeachers.filter((item) => item.classId === classId).map((item) => item.teacherName).join(", ");
-  if (!selectedSchool) return null;
-  const meta = schoolTypeMeta[selectedSchool.schoolType];
-  const usesGrades = schoolTypeUsesGrades(selectedSchool.schoolType);
-  const emptyClasses = selectedSchool.classes.filter((classroom) => classroom.studentCount === 0 && classroom.version !== undefined);
-  const removalHasStudents = pendingRemoval?.some((classroom) => classroom.studentCount > 0) ?? false;
-  const gradesInUse = usesGrades ? selectedSchool.grades.map((grade) => ({ grade, classCount: selectedSchool.classes.filter((classroom) => classroom.grade === grade).length })).filter((item) => item.classCount > 0) : [];
-  const unassignedCount = usesGrades ? selectedSchool.classes.filter((classroom) => !selectedSchool.grades.includes(classroom.grade)).length : 0;
+  const [removing, setRemoving] = useState<SchoolClass[] | null>(null);
+  const classes = [...(school?.classes ?? [])].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+  const knownGrades = school?.grades ?? [];
+  const gradeOf = (item: SchoolClass) => (knownGrades.includes(item.grade) ? item.grade : UNGRADED);
+  const page = usePage(classes.filter((item) => grade === ALL || gradeOf(item) === grade), 20, grade);
+  if (!school) return null;
 
-  async function handleImport(classes: Array<Omit<SchoolClass, "id" | "homeroomTeacher">>, students?: StudentImportRow[]) {
-    // With students, the new classes go in the same request: a failed import leaves no classes behind.
-    if (!students?.length) {
-      if (classes.length > 0) await addClasses(classes);
-      return;
-    }
-    const classMap = new Map(selectedSchool?.classes.filter((c) => c.name).map((c) => [c.name.trim().toLowerCase(), c.id]));
-    if (!(await importStudents(students, (row) => classMap.get(row.className.trim().toLowerCase()), classes))) goToStudents();
-  }
+  const meta = schoolTypeMeta[school.schoolType];
+  const label = meta.classLabel.toLowerCase();
+  const usesGrades = schoolTypeUsesGrades(school.schoolType);
+  const canManage = Boolean(school.permissions?.canManageClasses);
+  const gradesInUse = [...knownGrades, UNGRADED].filter((item) => classes.some((classroom) => gradeOf(classroom) === item));
+  const empty = classes.filter((item) => item.studentCount === 0 && item.version !== undefined);
+  const removalHasStudents = removing?.some((item) => item.studentCount > 0) ?? false;
+  const teacherNames = (item: SchoolClass) => teachers.filter((teacher) => teacher.classes.some(({ id }) => id === item.id)).map((teacher) => teacher.name).join(", ") || item.homeroomTeacher;
 
-  return <>
-    <SchoolStepSurface
-      action={<>
-        {canManageClasses && selectedSchool.classes.length > 1 ? <Button onClick={() => setMergeOpen(true)} startIcon={<MergeRoundedIcon />} variant="outlined">Gộp lớp</Button> : null}
-        {canManageClasses && selectedSchool.classes.length ? <Button onClick={() => setTeachersOpen(true)} startIcon={<GroupAddRoundedIcon />} variant="outlined">Giáo viên phụ trách</Button> : null}
-        <Button onClick={() => setDialogOpen(true)} startIcon={<AddRoundedIcon />} variant="contained">Tạo / nhập {meta.classLabel.toLowerCase()}</Button>
-      </>}
-      description={`${selectedSchool.classes.length} ${meta.classLabel.toLowerCase()} · năm học ${selectedSchool.academicYear}${usesGrades ? "" : " · không dùng khối"}`}
-      title={meta.classLabel}
-    >
-      {/* Grades come from the school type; only those in use are listed, so the row stays one line. */}
-      {usesGrades || unassignedCount || (canManageClasses && emptyClasses.length) ? (
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-          {gradesInUse.map(({ grade, classCount }) => <Chip key={grade} label={`Khối ${grade} · ${classCount} lớp`} size="small" variant="outlined" />)}
-          {usesGrades && !gradesInUse.length ? <Typography color="text.secondary" variant="body2">{meta.description}</Typography> : null}
-          {unassignedCount ? <Chip color="warning" label={`${unassignedCount} lớp cần gán lại khối`} size="small" /> : null}
-          {canManageClasses && emptyClasses.length ? <Button color="error" onClick={() => setPendingRemoval(emptyClasses)} size="small" startIcon={<DeleteOutlineRoundedIcon />} sx={{ ml: { sm: "auto" } }} variant="text">Xóa {emptyClasses.length} lớp chưa có học sinh</Button> : null}
-        </Box>
-      ) : null}
-      <TableContainer sx={{ border: "1px solid", borderColor: "divider", borderRadius: `${t.radius.sm}px`, maxHeight: { md: "calc(100vh - 330px)" }, minHeight: { md: 240 } }}><Table size="small" stickyHeader><TableHead><TableRow><TableCell>{meta.classLabel}</TableCell>{usesGrades ? <TableCell>Khối</TableCell> : null}<TableCell>Giáo viên phụ trách</TableCell><TableCell align="right">Sĩ số</TableCell>{canManageClasses ? <TableCell aria-label="Thao tác" /> : null}</TableRow></TableHead><TableBody>
-        {selectedSchool.classes.map((classroom) => <TableRow hover key={classroom.id}><TableCell sx={{ fontWeight: "fontWeightMedium" }}>{classroom.name}</TableCell>{usesGrades ? <TableCell><TextField aria-label={`Khối của lớp ${classroom.name}`} disabled={classroom.version === undefined} helperText={classroom.version === undefined ? "Chưa thể đổi khối của lớp này ở đây." : undefined} onChange={(event) => void updateClassGrade(classroom.id, event.target.value)} select size="small" value={classroom.grade} sx={{ minWidth: 105 }}><MenuItem disabled value="">Chưa gán</MenuItem>{selectedSchool.grades.map((grade) => <MenuItem key={grade} value={grade}>Khối {grade}</MenuItem>)}</TextField></TableCell> : null}<TableCell sx={{ color: teacherNames(classroom.id) || classroom.homeroomTeacher ? "text.primary" : "text.secondary" }}>{teacherNames(classroom.id) || classroom.homeroomTeacher || "Chưa phân công"}</TableCell><TableCell align="right">{classroom.studentCount}</TableCell>{canManageClasses ? <TableCell align="right" sx={{ whiteSpace: "nowrap" }}><Tooltip title="Đổi tên lớp"><span><IconButton aria-label={`Đổi tên lớp ${classroom.name}`} disabled={classroom.version === undefined} onClick={() => setRenaming(classroom)} size="small"><EditOutlinedIcon fontSize="small" /></IconButton></span></Tooltip><Tooltip title={classroom.studentCount ? "Ngừng lớp (lưu trữ)" : "Xóa lớp"}><span><IconButton aria-label={`${classroom.studentCount ? "Ngừng" : "Xóa"} lớp ${classroom.name}`} color="error" disabled={classroom.version === undefined} onClick={() => setPendingRemoval([classroom])} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></span></Tooltip></TableCell> : null}</TableRow>)}
-        {!selectedSchool.classes.length ? <TableRow><TableCell colSpan={(usesGrades ? 4 : 3) + (canManageClasses ? 1 : 0)} sx={{ color: "text.secondary", py: 5, textAlign: "center" }}>Chưa có lớp. Chọn “Tạo / nhập” để thêm thủ công, từ Excel hoặc Google Sheets.</TableCell></TableRow> : null}
-      </TableBody></Table></TableContainer>
-    </SchoolStepSurface>
-    {dialogOpen ? <ClassImportDialog classLabel={meta.classLabel} existingClassNames={selectedSchool.classes.map((classroom) => classroom.name)} grades={selectedSchool.grades} onClose={() => setDialogOpen(false)} onImport={handleImport} usesGrades={usesGrades} /> : null}
-    {teachersOpen ? <SchoolClassTeachersDialog classes={selectedSchool.classes} onClose={() => setTeachersOpen(false)} schoolId={selectedSchool.id} /> : null}
-    {mergeOpen ? <SchoolClassMergeDialog classes={selectedSchool.classes} onClose={() => setMergeOpen(false)} onMerge={mergeClasses} saving={isSaving} /> : null}
-    {renaming ? <SchoolClassRenameDialog classroom={renaming} existingNames={selectedSchool.classes.map((classroom) => classroom.name)} onClose={() => setRenaming(null)} onRename={(name) => renameClass(renaming.id, name)} saving={isSaving} /> : null}
-    {credentialsDialog}
-    <ErgConfirmDialog
-      confirmLabel={removalHasStudents ? "Ngừng lớp" : "Xóa"}
-      description={pendingRemoval?.length === 1 ? `${removalHasStudents ? "Ngừng" : "Xóa"} lớp ${pendingRemoval[0].name}?` : `Xóa ${pendingRemoval?.length ?? 0} lớp: ${pendingRemoval?.map((classroom) => classroom.name).join(", ") ?? ""}?`}
-      destructive
-      impact={removalHasStudents ? "Lớp còn học sinh sẽ ngừng hoạt động và được lưu trữ (ẩn khỏi danh sách), không xóa: dữ liệu học sinh, điểm danh và công dạy giữ nguyên. Muốn chuyển học sinh sang lớp khác, hãy dùng «Gộp lớp»." : "Lớp chưa có học sinh sẽ bị xóa hẳn; có thể nhập lại lớp cùng tên."}
-      loading={isSaving}
-      onCancel={() => setPendingRemoval(null)}
-      onConfirm={() => { if (pendingRemoval) void removeClasses(pendingRemoval.map((classroom) => classroom.id)).finally(() => setPendingRemoval(null)); }}
-      open={Boolean(pendingRemoval)}
-      title={removalHasStudents ? "Ngừng lớp" : "Xóa lớp"}
-    />
-  </>;
+  const actionsOf = (item: SchoolClass): SchoolRowAction[] => {
+    const editable = canManage && item.version !== undefined;
+    return [
+      { label: "Bảng điểm", onClick: () => onOpenScores(item.id) },
+      ...(editable ? [{ label: "Đổi tên", onClick: () => setRenaming(item) }] : []),
+      ...(canManage ? [{ label: "Phân công giáo viên", onClick: () => openDialog({ kind: "teachers" }) }] : []),
+      ...(canManage && classes.length > 1 ? [{ label: "Gộp lớp", onClick: () => setMerging(true) }] : []),
+      ...(editable ? [{ danger: true, label: item.studentCount ? "Ngừng lớp" : "Xóa lớp", onClick: () => setRemoving([item]) }] : []),
+    ];
+  };
+
+  return (
+    <>
+      <SchoolPanel
+        action={usesGrades && gradesInUse.length > 1 ? <Segments label="Khối" onChange={setGrade} options={[[ALL, "Tất cả"], ...gradesInUse.map((item) => [item, item === UNGRADED ? "Chưa gán khối" : `Khối ${item}`] as const)]} value={grade} /> : undefined}
+        title={classes.length ? `${classes.length} ${label}` : `Chưa có ${label}`}
+      >
+        {classes.length ? (
+          <TableContainer>
+            <Table aria-label={meta.classLabel} sx={{ ...panelTableSx, minWidth: 560 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>{meta.classLabel}</TableCell>
+                  {usesGrades ? <TableCell>Khối</TableCell> : null}
+                  <TableCell>Giáo viên phụ trách</TableCell>
+                  <TableCell align="right">Sĩ số</TableCell>
+                  <TableCell aria-label="Thao tác" sx={{ width: 56 }} />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {page.items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <ButtonBase onClick={() => onOpenScores(item.id)} sx={{ borderRadius: 1, typography: "subtitle2", "&:hover": { color: "primary.main" }, "&:focus-visible": { boxShadow: t.shadow.focus } }}>{item.name}</ButtonBase>
+                    </TableCell>
+                    {usesGrades ? (
+                      <TableCell sx={{ py: "0 !important" }}>
+                        <TextField
+                          disabled={item.version === undefined}
+                          onChange={(event) => void updateClassGrade(item.id, event.target.value)}
+                          select
+                          size="small"
+                          slotProps={{ input: { disableUnderline: true }, select: { displayEmpty: true, SelectDisplayProps: { "aria-label": `Khối của lớp ${item.name}` } } }}
+                          value={gradeOf(item) === UNGRADED ? "" : item.grade}
+                          variant="standard"
+                        >
+                          <MenuItem disabled value="">Chưa gán</MenuItem>
+                          {knownGrades.map((value) => <MenuItem key={value} value={value}>Khối {value}</MenuItem>)}
+                        </TextField>
+                      </TableCell>
+                    ) : null}
+                    <TableCell sx={teacherNames(item) ? undefined : { color: t.statusTint.warning.color }}>{teacherNames(item) || "Chưa phân công"}</TableCell>
+                    <TableCell align="right">{item.studentCount}</TableCell>
+                    <TableCell align="right" sx={{ py: "0 !important" }}><SchoolRowMenu actions={actionsOf(item)} label={`Thao tác với lớp ${item.name}`} /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        ) : <Box sx={{ alignItems: "center", color: "text.secondary", display: "flex", flexWrap: "wrap", gap: 1.5, typography: "body2" }}>Thêm tay, từ Excel hoặc Google Sheets.<ErgButton onClick={() => openDialog({ kind: "classes" })} variant="outlined">Thêm {label}</ErgButton></Box>}
+        <SchoolPager page={page} />
+        {canManage && empty.length ? <ErgButton color="error" onClick={() => setRemoving(empty)} size="small" sx={{ alignSelf: "flex-start" }} variant="text">Xóa {empty.length} lớp chưa có học sinh</ErgButton> : null}
+      </SchoolPanel>
+      {merging ? <SchoolClassMergeDialog classes={classes} onClose={() => setMerging(false)} onMerge={mergeClasses} saving={isSaving} /> : null}
+      {renaming ? <SchoolClassRenameDialog classroom={renaming} existingNames={classes.map((item) => item.name)} onClose={() => setRenaming(null)} onRename={(name) => renameClass(renaming.id, name)} saving={isSaving} /> : null}
+      <ErgConfirmDialog
+        confirmLabel={removalHasStudents ? "Ngừng lớp" : "Xóa"}
+        description={removing?.length === 1 ? `${removalHasStudents ? "Ngừng" : "Xóa"} lớp ${removing[0].name}?` : `Xóa ${removing?.length ?? 0} lớp: ${removing?.map((item) => item.name).join(", ") ?? ""}?`}
+        destructive
+        impact={removalHasStudents ? "Lớp còn học sinh sẽ ngừng hoạt động và được lưu trữ (ẩn khỏi danh sách), không xóa: dữ liệu học sinh, điểm danh và công dạy giữ nguyên. Muốn chuyển học sinh sang lớp khác, hãy dùng «Gộp lớp»." : "Lớp chưa có học sinh sẽ bị xóa hẳn; có thể nhập lại lớp cùng tên."}
+        loading={isSaving}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => { if (removing) void removeClasses(removing.map((item) => item.id)).finally(() => setRemoving(null)); }}
+        open={Boolean(removing)}
+        title={removalHasStudents ? "Ngừng lớp" : "Xóa lớp"}
+      />
+    </>
+  );
 }

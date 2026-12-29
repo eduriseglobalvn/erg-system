@@ -15,6 +15,7 @@ import {
   LearningResourceLibraryPage,
   LmsAccountPage,
   LmsLoginLogsPage,
+  OfficeExamsPage,
   ScoreSheetPanel,
   StudentGroupsPage,
   TeachingSchedulePanel,
@@ -123,6 +124,15 @@ export function TeacherExerciseBankRoute() {
         onBack={() => void m.navigate({ href: back })}
         onAssign={(exerciseTitle) => m.handleLocalAssignmentCreated(exerciseTitle, "Kho bài tập", back)}
       />
+    </Suspense>
+  );
+}
+
+export function TeacherOfficeExamsRoute() {
+  const m = useLmsTeacherShellModel();
+  return (
+    <Suspense fallback={null}>
+      <OfficeExamsPage classes={m.classes} selectedClassId={m.selectedClass?.id} />
     </Suspense>
   );
 }

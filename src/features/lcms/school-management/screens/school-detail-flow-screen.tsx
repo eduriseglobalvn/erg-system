@@ -1,91 +1,125 @@
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
+import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useCallback, useRef } from "react";
+import { type ReactNode, useCallback, useRef } from "react";
+
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { useAdminShellModel } from "@/features/lcms/admin-shell-context";
 import { SchoolArchiveAction } from "@/features/lcms/school-management/components/school-archive-action";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
-import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
-import { SchoolAcademicYearStep } from "@/features/lcms/school-management/components/setup/school-academic-year-step";
+import { SchoolPage } from "@/features/lcms/school-management/components/school-page";
+import { classCoverage } from "@/features/lcms/school-management/components/setup/school-class-coverage";
 import { SchoolCurriculumStep } from "@/features/lcms/school-management/components/setup/school-curriculum-step";
 import { SchoolInformationStep, type SchoolStepLeaveGuard } from "@/features/lcms/school-management/components/setup/school-information-step";
-import { SCHOOL_SETUP_OVERVIEW, schoolSetupSections } from "@/features/lcms/school-management/components/setup/school-setup-sections";
-import { SchoolSetupSummary } from "@/features/lcms/school-management/components/setup/school-setup-summary";
-import { SchoolSetupTabs } from "@/features/lcms/school-management/components/setup/school-setup-tabs";
+import { schoolSetupOverview } from "@/features/lcms/school-management/components/setup/school-setup-facts";
+import { SchoolSetupOverview } from "@/features/lcms/school-management/components/setup/school-setup-overview";
+import { SCHOOL_SETUP_OVERVIEW, SCHOOL_TEACHERS_STEP, schoolSetupSections } from "@/features/lcms/school-management/components/setup/school-setup-sections";
+import { type SchoolSetupTab, SchoolSetupTabs, type SchoolSetupView } from "@/features/lcms/school-management/components/setup/school-setup-tabs";
 import { SchoolStructureStep } from "@/features/lcms/school-management/components/setup/school-structure-step";
-import { SchoolStudentsStep } from "@/features/lcms/school-management/components/setup/school-students-step";
+import { SchoolStudentsStep, studentsStepStatus } from "@/features/lcms/school-management/components/setup/school-students-step";
+import { SchoolTeachersStep } from "@/features/lcms/school-management/components/setup/school-teachers-step";
+import { useSchoolSetupDialogs } from "@/features/lcms/school-management/components/setup/use-school-setup-dialogs";
+import { SchoolAcademicYearPanel } from "@/features/lcms/school-management/components/school-academic-year-panel";
+import { useSchoolClassTeachers } from "@/features/lcms/school-management/hooks/use-school-class-teachers";
+import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
+import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
+import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 
-type SetupView = number | typeof SCHOOL_SETUP_OVERVIEW;
+const WAITING = { status: "withdrawal" } as const;
 
 export default function SchoolDetailFlowScreen() {
-  const { selectedSchool } = useSchoolManagementContext();
+  const { schools, selectedSchool: school } = useSchoolManagementContext();
+  const { canAccess } = useAdminShellModel();
   const location = useLocation();
   const navigate = useNavigate();
   const leaveGuard = useRef<SchoolStepLeaveGuard | null>(null);
   const setLeaveGuard = useCallback((guard: SchoolStepLeaveGuard | null) => { leaveGuard.current = guard; }, []);
-  const backToList = <Button onClick={() => void navigate({ href: adminPath("/schools/list") })} startIcon={<ArrowBackRoundedIcon />} variant="outlined">Danh sách trường</Button>;
+  const { dialogs, openDialog } = useSchoolSetupDialogs(() => open(3));
+  const { downloadAccounts, exporting } = useStudentAccountsDownload(school?.id);
+  const canManage = Boolean(school?.permissions?.canManageClasses);
+  const assignments = useSchoolClassTeachers(school?.id, canManage).query.data?.assignments;
+  const waiting = useSchoolStudents(school?.id, WAITING, 0, 1).data?.totalItems ?? 0;
 
-  if (!selectedSchool) {
-    return (
-      <SchoolPageShell action={backToList} description="Đang tải dữ liệu trường học..." title="Thiết lập trường">
-        <Paper variant="outlined" sx={{ display: "grid", gap: 2, p: 3 }}>
-          <Skeleton height={40} variant="rounded" width="40%" />
-          <Skeleton height={240} variant="rounded" />
-        </Paper>
-      </SchoolPageShell>
-    );
-  }
+  const back = <ErgButton onClick={() => leave(() => void navigate({ href: adminPath("/schools/list") }))} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ alignSelf: "flex-start", mb: -1, ml: -1 }} variant="text">Danh sách trường</ErgButton>;
+  if (!school) return <SchoolPage back={back} title="Trường học"><Box aria-label="Đang tải dữ liệu trường" role="status" sx={{ display: "grid", gap: 2 }}><Skeleton height={44} variant="rounded" /><Skeleton height={104} variant="rounded" /><Skeleton height={320} variant="rounded" /></Box></SchoolPage>;
 
-  const sections = schoolSetupSections(selectedSchool);
-  const nextMissing = sections.find((section) => !section.done);
-  const stepParam = new URLSearchParams(location.searchStr).get("step");
-  const parsedStep = stepParam === null || stepParam === "" ? Number.NaN : Number(stepParam);
-  // A named section opens that section. With none named, a school still being set up opens on the first section
-  // that lacks data, and a finished one on its overview.
-  const view: SetupView = sections.some((section) => section.step === parsedStep)
-    ? parsedStep
-    : stepParam === null && nextMissing ? nextMissing.step : SCHOOL_SETUP_OVERVIEW;
-  const content = view === SCHOOL_SETUP_OVERVIEW ? null : [
-    <SchoolInformationStep key="information" onLeaveGuard={setLeaveGuard} />,
-    <SchoolAcademicYearStep key="academic-year" />,
-    <SchoolStructureStep key="structure" />,
-    <SchoolStudentsStep key="students" />,
-    <SchoolCurriculumStep key="curriculum" />,
-  ][view];
-  // While the school is being set up, the screen offers the next section that still lacks data.
-  const following = view === SCHOOL_SETUP_OVERVIEW ? undefined : sections.find((section) => !section.done && section.step > view);
+  const meta = schoolTypeMeta[school.schoolType];
+  const archived = school.status === "archived";
+  const sections = schoolSetupSections(school);
+  // Without the right to manage classes the assignments are not readable, so there is nothing to say about teachers.
+  const coverage = assignments ? classCoverage(school.classes, assignments) : null;
+  const tabs: SchoolSetupTab[] = [{ label: "Tổng quan", view: SCHOOL_SETUP_OVERVIEW }, ...sections.map(({ count, label, step }) => ({ count, label, view: step }))];
+  if (canManage) tabs.splice(3, 0, { count: coverage?.teachers.length, label: "Giáo viên", view: SCHOOL_TEACHERS_STEP });
+  const params = new URLSearchParams(location.searchStr);
+  const step = Number(params.get("step") || Number.NaN);
+  const status = studentsStepStatus(params.get("status"));
+  const view: SchoolSetupView = tabs.some((tab) => tab.view === step) ? step : SCHOOL_SETUP_OVERVIEW;
 
-  /** Opens a section or the overview, through the unsaved-changes guard of the section being left. */
-  function open(next: SetupView) {
-    if (next === view) return;
-    const go = () => {
-      const search = new URLSearchParams(location.searchStr);
-      search.set("schoolId", selectedSchool!.id);
-      search.set("step", String(next));
-      void navigate({ href: `${adminPath("/schools/detail")}?${search.toString()}` });
-    };
-    const guard = leaveGuard.current;
-    if (guard) guard(go);
+  /** Runs `go` through the unsaved-changes guard of the section on screen. */
+  function leave(go: () => void) {
+    if (leaveGuard.current) leaveGuard.current(go);
     else go();
   }
 
+  function open(next: SchoolSetupView, withStatus?: string) {
+    if (next === view && !withStatus) return;
+    leave(() => {
+      const search = new URLSearchParams(location.searchStr);
+      search.set("schoolId", school!.id);
+      search.set("step", String(next));
+      if (withStatus) search.set("status", withStatus);
+      else search.delete("status");
+      void navigate({ href: `${adminPath("/schools/detail")}?${search.toString()}` });
+    });
+  }
+
+  function openScreen(path: string, extra = "") {
+    leave(() => void navigate({ href: `${adminPath(path)}?schoolId=${encodeURIComponent(school!.id)}${extra}` }));
+  }
+
+  const overview = schoolSetupOverview({
+    coverage,
+    listed: schools.find((item) => item.id === school.id),
+    open,
+    openDialog,
+    openSchedule: canAccess(adminPath("/calendar")) ? () => leave(() => void navigate({ href: adminPath("/calendar") })) : undefined,
+    school,
+    sections,
+    waiting,
+  });
+  const openScores = (classId: string) => openScreen("/schools/scores", `&classId=${encodeURIComponent(classId)}`);
+  const content: Record<string, ReactNode> = {
+    0: <><SchoolInformationStep onLeaveGuard={setLeaveGuard} />{archived ? null : <Box><SchoolArchiveAction /></Box>}</>,
+    1: <SchoolAcademicYearPanel />,
+    2: <SchoolStructureStep onOpenScores={openScores} openDialog={openDialog} teachers={coverage?.teachers ?? []} />,
+    3: <SchoolStudentsStep initialStatus={status} key={status} />,
+    4: <SchoolCurriculumStep />,
+    [SCHOOL_TEACHERS_STEP]: coverage ? <SchoolTeachersStep openDialog={openDialog} {...coverage} /> : <Skeleton height={320} variant="rounded" />,
+    [SCHOOL_SETUP_OVERVIEW]: <SchoolSetupOverview {...overview} />,
+  };
+
   return (
-    <SchoolPageShell action={<><SchoolArchiveAction />{backToList}</>} title="Thiết lập trường">
-      <SchoolSetupTabs onChange={open} sections={sections} value={view} />
-      {view === SCHOOL_SETUP_OVERVIEW ? <SchoolSetupSummary onOpen={open} sections={sections} /> : (
-        <Box sx={{ minWidth: 0 }}>
-          {content}
-          {following ? (
-            <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 2 }}>
-              <Button endIcon={<ArrowForwardRoundedIcon />} onClick={() => open(following.step)} variant="outlined">Tiếp theo: {following.label}</Button>
-            </Box>
-          ) : null}
-        </Box>
+    <SchoolPage
+      actions={archived ? <SchoolArchiveAction /> : (
+        <>
+          {canAccess(adminPath("/schools/reports")) ? <ErgButton onClick={() => openScreen("/schools/reports")} variant="outlined">Xem giám sát</ErgButton> : null}
+          <ErgButton disabled={!school.studentCount} loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton>
+          <ErgButton disabled={!school.classes.length} onClick={() => openDialog({ kind: "students" })} startIcon={<FileUploadRoundedIcon />} variant="outlined">Nhập {meta.learnerLabel.toLowerCase()}</ErgButton>
+          <ErgButton onClick={() => openDialog({ kind: "classes" })} startIcon={<AddRoundedIcon />} variant="contained">Thêm lớp</ErgButton>
+        </>
       )}
-    </SchoolPageShell>
+      back={back}
+      facts={overview.line}
+      nav={<SchoolSetupTabs onChange={open} tabs={tabs} value={view} />}
+      title={school.name}
+    >
+      {content[view]}
+      {dialogs}
+    </SchoolPage>
   );
 }

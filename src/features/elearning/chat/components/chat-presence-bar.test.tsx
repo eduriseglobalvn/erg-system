@@ -12,9 +12,9 @@ const contact = (userId: string, displayName: string, role: string, academicClas
   ({ userId, displayName, role, academicClassId, classLabel: academicClassId }) as ChatContact;
 
 const onOpened = vi.fn();
-const bar = () => render(
+const bar = (layout: "row" | "card" = "row") => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ChatPresenceBar classId="k1" onOpened={onOpened} />
+    <ChatPresenceBar classId="k1" layout={layout} onOpened={onOpened} />
   </QueryClientProvider>,
 );
 
@@ -32,11 +32,25 @@ afterEach(() => { cleanup(); resetPresence(); });
 describe("chat presence bar", () => {
   it("presenceBarCountsOnlineClassmates", async () => {
     bar();
-    expect(await screen.findByText("Đang hoạt động · 0")).toBeInTheDocument();
+    await waitFor(() => expect(loadContacts).toHaveBeenCalled());
+    expect(screen.queryByRole("region", { name: "Đang hoạt động" })).toBeNull();
     act(() => applySnapshot([{ userId: "u1" }, { userId: "u3" }, { userId: "u4" }]));
-    expect(screen.getByText("Đang hoạt động · 1")).toBeInTheDocument();
+    expect(await screen.findByText("1 bạn")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Bảo Ngọc/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Đức Huy|Cô Hạnh|Lớp Khác/ })).toBeNull();
+  });
+
+  it("the side card keeps the rest of a big class behind «Xem tất cả»", async () => {
+    const many = Array.from({ length: 24 }, (_, i) => contact(`m${i}`, `Bạn Số ${i}`, "STUDENT", "k1"));
+    vi.mocked(loadContacts).mockResolvedValue(many);
+    applySnapshot(many.map(({ userId }) => ({ userId })));
+    bar("card");
+    expect(await screen.findByText("24 bạn")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Bạn Số/ })).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: "Xem tất cả (24)" }));
+    expect(screen.getAllByRole("button", { name: /^Bạn Số/ })).toHaveLength(24);
+    fireEvent.click(screen.getByRole("button", { name: "Thu gọn" }));
+    expect(screen.getAllByRole("button", { name: /^Bạn Số/ })).toHaveLength(8);
   });
 
   it("nhanTinOpensDirectConversation", async () => {

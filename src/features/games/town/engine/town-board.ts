@@ -54,7 +54,7 @@ export const TILES: readonly Tile[] = [
   box,
   plot("Xưởng Mỹ thuật", 6, 300),
   plot("Phòng Múa", 6, 320),
-  { kind: "recess", name: "Giờ ra chơi", icon: "🌳" },
+  { kind: "recess", name: "Giám thị gọi", icon: "📢" },
   plot("Sân bóng", 7, 340),
   plot("Hồ bơi", 7, 340),
   box,

@@ -13,6 +13,13 @@ export const teacherNews: HelpChapter = {
       text: "«Điểm danh»: không còn nút lưu. Cả lớp mặc định «Có mặt», thầy cô chỉ bấm vào em vắng hoặc muộn là hệ thống tự lưu. Dạy nhiều tiết liền thì các tiết sau tự đổi theo tiết đầu. Tiết thực tế và nhận xét nay chỉ ghi ở «Sổ đầu bài». Tên học sinh hiện đủ trên mọi cỡ màn hình.",
     },
     {
+      text: "«Bài đã giao» nay chia hai bảng: «Đang diễn ra» ở trên, «Đã kết thúc» ở dưới. Bài quá hạn nộp hiện «Hết hạn», không còn ghi «Đang diễn ra». Bài đang diễn ra có nút «Kết thúc» để dừng sớm: em đang làm dở bị thu bài và chấm theo các câu đã làm, em chưa làm thì không có điểm. Muốn mở lại thì bấm vào bài và chọn «Đổi thời gian».",
+      note: "Nói với học sinh: «Khi thầy cô kết thúc bài, bài đang làm sẽ tự nộp và chấm những câu em đã làm. Em nhớ làm sớm, đừng để dở.»",
+    },
+    {
+      text: "Đã tích «Ghi nhớ đăng nhập» thì mở lại ứng dụng hoặc trang chủ LMS là vào thẳng, không phải nhập lại mật khẩu. Giáo viên được giữ 7 ngày kể từ lần dùng gần nhất, tối đa 30 ngày.",
+    },
+    {
       text: "Quên chấm công: giải trình được cho ngày trong vòng 31 ngày trở lại (trước đây 3 ngày), khi kỳ công của tháng đó chưa chốt. Mỗi tháng có số lượt giải trình giới hạn, máy hiện số lượt còn lại.",
     },
     {

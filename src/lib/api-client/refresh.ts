@@ -8,6 +8,7 @@ import {
   type StoredAuthSession,
 } from "@/platform/auth/api/auth-token-storage";
 import { getOrCreateBrowserDeviceId } from "@/platform/auth/api/browser-device-id";
+import { isBffAuthEnabled } from "@/platform/auth/bff/auth-mode";
 import {
   ACCOUNT_DISABLED,
   ApiClientError,
@@ -84,6 +85,15 @@ export async function refreshStoredAuthSession(portal?: StoredAuthSession["porta
   inFlightRefreshRequests.set(key, request);
   request.finally(() => inFlightRefreshRequests.delete(key));
   return request;
+}
+
+/**
+ * Startup on "/" (where the installed app opens) or "/login": trade the remembered sign-in for a fresh token before the
+ * first render. The guards of the other pages do this themselves; these two have none and asked for the password again.
+ */
+export async function restoreRememberedStaffSession(pathname = window.location.pathname) {
+  if (isBffAuthEnabled() || !/^\/(login\/?)?$/.test(pathname) || getStoredAccessToken()) return;
+  await refreshStoredAuthSession();
 }
 
 /** One refresh at a time across tabs: the backend treats a reused rotated refresh token as theft and revokes every session of the account. */

@@ -43,6 +43,7 @@ export const API_ENDPOINTS = {
     unlockLogin: (userId: string) => `${adminUsersRoot}/${encodeApiPathSegment(userId)}/unlock-login` as ContractPath,
   },
   auth: {
+    appCode: "/api/v1/auth/app-code" as ContractPath,
     csrf: "/api/v1/auth/csrf" as ContractPath,
     login: "/api/v1/auth/login" satisfies ContractPath,
     logout: "/api/v1/auth/logout" satisfies ContractPath,
@@ -169,6 +170,21 @@ export const API_ENDPOINTS = {
     onboard: `${amsRoot}/onboard` as ContractPath,
   },
   lms: {
+    practiceAssignments: "/api/v1/lms/practice/assignments" satisfies ContractPath,
+    practiceProgress: (assignmentId: string) => `${lmsRoot}/practice/assignments/${encodeApiPathSegment(assignmentId)}/progress` as ContractPath,
+    practiceStudentAttempts: (assignmentId: string, studentId: string) =>
+      `${lmsRoot}/practice/assignments/${encodeApiPathSegment(assignmentId)}/students/${encodeApiPathSegment(studentId)}/attempts` as ContractPath,
+    practiceRetake: (assignmentId: string, studentId: string) =>
+      `${lmsRoot}/practice/assignments/${encodeApiPathSegment(assignmentId)}/students/${encodeApiPathSegment(studentId)}/retake` as ContractPath,
+    practiceAttemptFiles: (assignmentId: string, attemptId: string) =>
+      `${lmsRoot}/practice/assignments/${encodeApiPathSegment(assignmentId)}/attempts/${encodeApiPathSegment(attemptId)}/files` as ContractPath,
+    practiceMine: "/api/v1/lms/practice/me/assignments" as ContractPath,
+    practiceDrafts: "/api/v1/lms/practice/drafts" as ContractPath,
+    practiceDraft: (draftId: string) => `${lmsRoot}/practice/drafts/${encodeApiPathSegment(draftId)}` as ContractPath,
+    practiceDraftPublish: (draftId: string) => `${lmsRoot}/practice/drafts/${encodeApiPathSegment(draftId)}/publish` as ContractPath,
+    practiceDraftFile: (draftId: string, fileId: string) => `${lmsRoot}/practice/drafts/${encodeApiPathSegment(draftId)}/files/${encodeApiPathSegment(fileId)}` as ContractPath,
+    practiceDraftUpload: (draftId: string, projectId: string, kind: string, name: string) =>
+      `${`${lmsRoot}/practice/drafts/${encodeApiPathSegment(draftId)}/projects/${encodeApiPathSegment(projectId)}/files/${encodeApiPathSegment(kind)}` as ContractPath}?name=${encodeURIComponent(name)}` as ContractPath,
     assignments: "/api/v1/lms/assignments" satisfies ContractPath,
     assignment: (assignmentId: string) => `${lmsRoot}/assignments/${encodeApiPathSegment(assignmentId)}` as ContractPath,
     assignmentRecipients: (assignmentId: string) => `${lmsRoot}/assignments/${encodeApiPathSegment(assignmentId)}/recipients` as ContractPath,

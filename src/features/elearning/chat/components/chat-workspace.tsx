@@ -136,7 +136,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   if (mobile && role === "STUDENT") {
     return (
       <>
-        <ChatMobileList contacts={contacts} supportOnly={supportOnly} onGroup={() => setGrouping("create")} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
+        <ChatMobileList contacts={contacts} supportOnly={supportOnly} onGroup={() => setGrouping("create")} onOpenPerson={openPerson} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
           {loadError}
           {conversations.isLoading ? <ContentPendingSkeleton /> : (
             <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list(false)}</Box>

@@ -1262,6 +1262,38 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/auth/app-code": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["appCode"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/app-code/exchange": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["exchangeAppCode"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/auth/login": {
         readonly parameters: {
             readonly query?: never;
@@ -3998,6 +4030,118 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/practice/drafts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["listPracticeDrafts"];
+        readonly put?: never;
+        readonly post: operations["createPracticeDraft"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/practice/drafts/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getPracticeDraft"];
+        readonly put: operations["savePracticeDraft"];
+        readonly post?: never;
+        readonly delete: operations["deletePracticeDraft"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/practice/drafts/{id}/files/{fileId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["practiceDraftFile"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["deletePracticeDraftFile"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/practice/drafts/{id}/package": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["practiceDraftPackage"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/practice/drafts/{id}/projects/{projectId}/files/{kind}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put: operations["putPracticeDraftFile"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/practice/drafts/{id}/publish": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["publishPracticeDraft"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lms/practice/drafts/{id}/trial": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["storePracticeDraftTrial"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/practice/exams": {
         readonly parameters: {
             readonly query?: never;
@@ -6575,6 +6719,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseAppCodeResponse: {
+            readonly data?: components["schemas"]["AppCodeResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseApprovalDetail: {
             readonly data?: components["schemas"]["ApprovalDetail"];
             readonly errors?: unknown;
@@ -8027,6 +8182,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListPracticeDraftSummary: {
+            readonly data?: readonly components["schemas"]["PracticeDraftSummary"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListPracticeExam: {
             readonly data?: readonly components["schemas"]["PracticeExam"][];
             readonly errors?: unknown;
@@ -8596,6 +8762,17 @@ export interface components {
         };
         readonly ApiResponsePracticeAssignment: {
             readonly data?: components["schemas"]["PracticeAssignment"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponsePracticeDraft: {
+            readonly data?: components["schemas"]["PracticeDraft"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -9473,6 +9650,14 @@ export interface components {
             readonly statusCode?: number;
             /** Format: date-time */
             readonly timestamp?: string;
+        };
+        readonly AppCodeRequest: {
+            readonly code: string;
+            readonly deviceId: string;
+            readonly deviceName?: string;
+        };
+        readonly AppCodeResponse: {
+            readonly code?: string;
         };
         readonly ApprovalComment: {
             readonly comment?: string;
@@ -10959,6 +11144,15 @@ export interface components {
             readonly passScore?: number;
             /** Format: int32 */
             readonly taskCount?: number;
+            readonly title?: string;
+        };
+        readonly CreatePracticeDraftRequest: {
+            readonly app?: string;
+            readonly course?: string;
+            /** Format: int32 */
+            readonly minutes?: number;
+            /** Format: int32 */
+            readonly passScore?: number;
             readonly title?: string;
         };
         readonly CreatePrintJob: {
@@ -12772,6 +12966,103 @@ export interface components {
             readonly taskCount?: number;
             readonly tasks?: readonly components["schemas"]["PracticeTaskResult"][];
         };
+        readonly PracticeDraft: {
+            readonly app?: string;
+            readonly classNames?: readonly string[];
+            /** Format: int64 */
+            readonly contentVersion?: number;
+            readonly course?: string;
+            readonly examId?: string;
+            readonly id?: string;
+            /** Format: int32 */
+            readonly minutes?: number;
+            readonly missing?: readonly string[];
+            readonly ownerName?: string;
+            /** Format: int32 */
+            readonly passScore?: number;
+            /** Format: int32 */
+            readonly projectCount?: number;
+            readonly projects?: readonly components["schemas"]["PracticeDraftProject"][];
+            readonly publishedAt?: string;
+            readonly publishedCurrent?: boolean;
+            readonly state?: string;
+            /** Format: int32 */
+            readonly taskCount?: number;
+            readonly title?: string;
+            readonly trial?: components["schemas"]["PracticeDraftTrial"];
+            readonly updatedAt?: string;
+            /** Format: int64 */
+            readonly version?: number;
+        };
+        readonly PracticeDraftCheck: {
+            readonly hint?: string;
+            readonly menu?: boolean;
+            readonly noKeys?: boolean;
+            readonly op?: string;
+            readonly path?: string;
+            readonly steps?: readonly components["schemas"]["PracticeDraftStep"][];
+            readonly value?: unknown;
+        };
+        readonly PracticeDraftFile: {
+            readonly id?: string;
+            readonly name?: string;
+            /** Format: int64 */
+            readonly size?: number;
+        };
+        readonly PracticeDraftProject: {
+            readonly answer?: components["schemas"]["PracticeDraftFile"];
+            readonly extras?: readonly components["schemas"]["PracticeDraftFile"][];
+            readonly id?: string;
+            readonly starter?: components["schemas"]["PracticeDraftFile"];
+            readonly suggestions?: readonly components["schemas"]["PracticeDraftSuggestion"][];
+            readonly tasks?: readonly components["schemas"]["PracticeDraftTask"][];
+            readonly title?: string;
+        };
+        readonly PracticeDraftStep: {
+            readonly id?: string;
+            readonly name?: string;
+        };
+        readonly PracticeDraftSuggestion: {
+            readonly before?: string;
+            readonly hint?: string;
+            readonly op?: string;
+            readonly path?: string;
+            readonly value?: unknown;
+        };
+        readonly PracticeDraftSummary: {
+            readonly app?: string;
+            readonly classNames?: readonly string[];
+            readonly course?: string;
+            readonly examId?: string;
+            readonly id?: string;
+            /** Format: int32 */
+            readonly minutes?: number;
+            readonly ownerName?: string;
+            /** Format: int32 */
+            readonly passScore?: number;
+            /** Format: int32 */
+            readonly projectCount?: number;
+            readonly publishedAt?: string;
+            readonly publishedCurrent?: boolean;
+            readonly state?: string;
+            /** Format: int32 */
+            readonly taskCount?: number;
+            readonly title?: string;
+            readonly updatedAt?: string;
+        };
+        readonly PracticeDraftTask: {
+            readonly checks?: readonly components["schemas"]["PracticeDraftCheck"][];
+            readonly help?: string;
+            readonly id?: string;
+            readonly skill?: string;
+            readonly text?: string;
+        };
+        readonly PracticeDraftTrial: {
+            readonly appVersion?: string;
+            readonly at?: string;
+            readonly machine?: string;
+            readonly projects?: readonly components["schemas"]["PracticeTrialProject"][];
+        };
         readonly PracticeExam: {
             readonly app?: string;
             readonly course?: string;
@@ -12825,6 +13116,28 @@ export interface components {
             /** Format: int32 */
             readonly taskIndex?: number;
             readonly text?: string;
+        };
+        readonly PracticeTrialProject: {
+            readonly projectId?: string;
+            readonly tasks?: readonly components["schemas"]["PracticeTrialTask"][];
+        };
+        readonly PracticeTrialProjectResult: {
+            readonly projectId?: string;
+            readonly suggestions?: readonly components["schemas"]["PracticeDraftSuggestion"][];
+            readonly tasks?: readonly components["schemas"]["PracticeTrialTask"][];
+        };
+        readonly PracticeTrialRequest: {
+            readonly appVersion?: string;
+            /** Format: int64 */
+            readonly contentVersion?: number;
+            readonly machine?: string;
+            readonly projects?: readonly components["schemas"]["PracticeTrialProjectResult"][];
+        };
+        readonly PracticeTrialTask: {
+            readonly answerPasses?: boolean;
+            readonly hint?: string;
+            readonly starterPasses?: boolean;
+            readonly taskId?: string;
         };
         readonly PreferenceUpdateItemRequest: {
             readonly emailEnabled?: boolean;
@@ -13505,6 +13818,22 @@ export interface components {
         readonly SaveDraftResponse: {
             /** Format: int64 */
             readonly docVersion?: number;
+        };
+        readonly SavePracticeDraftProject: {
+            readonly id?: string;
+            readonly tasks?: readonly components["schemas"]["PracticeDraftTask"][];
+            readonly title?: string;
+        };
+        readonly SavePracticeDraftRequest: {
+            readonly course?: string;
+            /** Format: int32 */
+            readonly minutes?: number;
+            /** Format: int32 */
+            readonly passScore?: number;
+            readonly projects?: readonly components["schemas"]["SavePracticeDraftProject"][];
+            readonly title?: string;
+            /** Format: int64 */
+            readonly version?: number;
         };
         readonly SaveQuestionRequest: {
             readonly answer?: unknown;
@@ -14397,11 +14726,25 @@ export interface components {
             readonly overdueRequests?: number;
             /** Format: int64 */
             readonly pendingRequests?: number;
+            readonly people?: readonly components["schemas"]["TodayPerson"][];
             /** Format: int32 */
             readonly present?: number;
             readonly recentPunches?: readonly components["schemas"]["RecentPunch"][];
             /** Format: int32 */
             readonly total?: number;
+        };
+        readonly TodayPerson: {
+            /** Format: date-time */
+            readonly firstIn?: string;
+            /** Format: date-time */
+            readonly lastOut?: string;
+            /** Format: int32 */
+            readonly lateMinutes?: number;
+            readonly name?: string;
+            readonly schoolId?: string;
+            /** @enum {string} */
+            readonly status?: "NOT_PUNCHED" | "PRESENT" | "BUSINESS" | "LEAVE" | "OFF";
+            readonly userId?: string;
         };
         readonly TodayView: {
             readonly allowOutside?: boolean;
@@ -14484,6 +14827,7 @@ export interface components {
             readonly attemptLimit?: number;
             /** Format: date-time */
             readonly dueAt?: string;
+            readonly endNow?: boolean;
             readonly kind?: string;
             /** Format: int32 */
             readonly maxDurationMinutes?: number;
@@ -17129,6 +17473,50 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    readonly appCode: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAppCodeResponse"];
+                };
+            };
+        };
+    };
+    readonly exchangeAppCode: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AppCodeRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAuthResponse"];
                 };
             };
         };
@@ -22020,6 +22408,266 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponsePracticeRetakeGrant"];
+                };
+            };
+        };
+    };
+    readonly listPracticeDrafts: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListPracticeDraftSummary"];
+                };
+            };
+        };
+    };
+    readonly createPracticeDraft: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreatePracticeDraftRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
+                };
+            };
+        };
+    };
+    readonly getPracticeDraft: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
+                };
+            };
+        };
+    };
+    readonly savePracticeDraft: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SavePracticeDraftRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
+                };
+            };
+        };
+    };
+    readonly deletePracticeDraft: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    readonly practiceDraftFile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly fileId: string;
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": string;
+                };
+            };
+        };
+    };
+    readonly deletePracticeDraftFile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly fileId: string;
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
+                };
+            };
+        };
+    };
+    readonly practiceDraftPackage: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": string;
+                };
+            };
+        };
+    };
+    readonly putPracticeDraftFile: {
+        readonly parameters: {
+            readonly query: {
+                readonly name: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+                readonly kind: string;
+                readonly projectId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/octet-stream": string;
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
+                };
+            };
+        };
+    };
+    readonly publishPracticeDraft: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
+                };
+            };
+        };
+    };
+    readonly storePracticeDraftTrial: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PracticeTrialRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePracticeDraft"];
                 };
             };
         };

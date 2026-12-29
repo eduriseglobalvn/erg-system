@@ -10,36 +10,27 @@ import Typography from "@mui/material/Typography";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ChatContact } from "../api/chat-api";
-import { usePresence } from "../realtime/presence-store";
-import { ChatAvatar } from "./chat-avatar";
-import { uniqueContacts } from "./chat-online-panel";
+import { OnlineFace, onlineFaceSx, onlineRowSx, useOnlineContacts } from "./chat-online-face";
+import type { RailPerson } from "./chat-online-panel";
 import { InboxSegment } from "./inbox-segment";
 import { IosPushBanner } from "./ios-push-banner";
-
-function OnlinePerson({ contact }: { contact: ChatContact }) {
-  if (!usePresence(contact.userId).online) return null;
-  const name = contact.displayName ?? "";
-  return (
-    <Box sx={{ alignItems: "center", display: "flex", flex: "0 0 64px", flexDirection: "column", minWidth: 0 }}>
-      <ChatAvatar name={name} role={contact.role} userId={contact.userId} />
-      <Typography noWrap sx={{ maxWidth: "100%" }} variant="caption">{name.split(" ").slice(-2).join(" ")}</Typography>
-    </Box>
-  );
-}
 
 const roundSx = { bgcolor: t.color.surface };
 
 /** Phone list screen (artifact «Mobile: Hộp thư › Tin nhắn»); `children` is the conversation list or its loading state. */
-export function ChatMobileList({ children, contacts, onCompose, onGroup, onReport, onShowNotices, supportOnly = false }: {
+export function ChatMobileList({ children, contacts, onCompose, onGroup, onOpenPerson, onReport, onShowNotices, supportOnly = false }: {
   children: ReactNode;
   contacts: readonly ChatContact[];
   onCompose: () => void;
   onGroup: () => void;
+  /** A tap on someone in the online row. */
+  onOpenPerson: (person: RailPerson) => void;
   onReport: () => void;
   onShowNotices: () => void;
   /** Only the chat with IT: no groups, new messages or online row. */
   supportOnly?: boolean;
 }) {
+  const online = useOnlineContacts(contacts);
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
@@ -53,9 +44,11 @@ export function ChatMobileList({ children, contacts, onCompose, onGroup, onRepor
       </Box>
       <InboxSegment onChange={(value) => { if (value === "notes") onShowNotices(); }} value="messages" />
       <IosPushBanner />
-      {supportOnly ? null : (
-        <Box aria-label="Đang hoạt động" role="group" sx={{ display: "flex", gap: 1, overflowX: "auto", py: 0.5 }}>
-          {uniqueContacts(contacts).slice(0, 30).map((contact) => <OnlinePerson contact={contact} key={contact.userId} />)}
+      {supportOnly || !online.length ? null : (
+        <Box aria-label="Đang hoạt động" role="group" sx={onlineRowSx}>
+          {online.map((contact) => (
+            <Button aria-label={contact.displayName ?? undefined} key={`${contact.role}:${contact.userId}`} onClick={() => onOpenPerson(contact)} sx={onlineFaceSx} variant="text"><OnlineFace contact={contact} /></Button>
+          ))}
         </Box>
       )}
       {children}

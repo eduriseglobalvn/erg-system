@@ -32,7 +32,7 @@ beforeEach(() => vi.clearAllMocks());
 it("sets the dates of the school's current year", async () => {
   render(<SchoolAcademicYearPanel />);
   expect(screen.getByText("Năm học 2026–2027")).toBeInTheDocument();
-  expect(screen.getByRole("list", { name: "Năm học khác" }).textContent).toBe("2025–2026 · 05/09/2025 — 31/05/2026 · Đã khóa");
+  expect(screen.getByRole("table", { name: "Năm học khác" }).textContent).toContain("2025–202605/09/2025 – 31/05/2026Đã khóa");
   expect(screen.getByRole("button", { name: "Lưu ngày" })).toBeDisabled();
 
   expect(screen.getByLabelText("Ngày bắt đầu năm học").dataset.format).toBe("DD/MM/YYYY");

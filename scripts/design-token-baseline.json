@@ -179,10 +179,6 @@
     "hex": 21,
     "font": 0
   },
-  "src/features/audit/components/audit-table.tsx": {
-    "hex": 0,
-    "font": 3
-  },
   "src/features/audit/components/audit-trail-workspace.tsx": {
     "hex": 0,
     "font": 1
@@ -305,7 +301,7 @@
   },
   "src/features/employee-management/components/employee-detail/roles-tab.tsx": {
     "hex": 1,
-    "font": 6
+    "font": 5
   },
   "src/features/employee-management/components/employee-detail/sessions-tab.tsx": {
     "hex": 1,
@@ -320,7 +316,7 @@
     "font": 5
   },
   "src/features/games/hack/hack-tokens.ts": {
-    "hex": 29,
+    "hex": 26,
     "font": 0
   },
   "src/features/games/pop/engine/pop-model.ts": {
@@ -383,17 +379,9 @@
     "hex": 0,
     "font": 2
   },
-  "src/features/lcms/admin-content/admin-content-menu.ts": {
-    "hex": 0,
-    "font": 1
-  },
   "src/features/lcms/admin-content/components/admin-content-overview.tsx": {
     "hex": 0,
     "font": 4
-  },
-  "src/features/lcms/admin-menu.tsx": {
-    "hex": 0,
-    "font": 9
   },
   "src/features/lcms/admin-operations/components/admin-operations-center-management.tsx": {
     "hex": 8,
@@ -424,7 +412,7 @@
     "font": 19
   },
   "src/features/lcms/admin-operations/components/curriculum-roadmap/roadmap-stage.tsx": {
-    "hex": 40,
+    "hex": 38,
     "font": 18
   },
   "src/features/lcms/admin-operations/components/curriculum-roadmap/roadmap-summary-bar.tsx": {
@@ -436,7 +424,7 @@
     "font": 10
   },
   "src/features/lcms/admin-operations/components/curriculum-roadmap/roadmap-topic-card.tsx": {
-    "hex": 29,
+    "hex": 26,
     "font": 17
   },
   "src/features/lcms/admin-operations/components/curriculum-teaching-plan-dialog.tsx": {
@@ -509,7 +497,7 @@
   },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-structure-screen/subject-rail.tsx": {
     "hex": 18,
-    "font": 4
+    "font": 3
   },
   "src/features/lcms/admin-operations/components/learning-resource-authoring-upload-screen.tsx": {
     "hex": 1,
@@ -667,10 +655,6 @@
     "hex": 0,
     "font": 12
   },
-  "src/features/lcms/school-management/components/school-analytics-workspace.tsx": {
-    "hex": 9,
-    "font": 17
-  },
   "src/features/lcms/school-management/components/school-form-dialog.tsx": {
     "hex": 0,
     "font": 3
@@ -679,31 +663,11 @@
     "hex": 8,
     "font": 15
   },
-  "src/features/lcms/school-management/components/school-page-shell.tsx": {
-    "hex": 0,
-    "font": 1
-  },
-  "src/features/lcms/school-management/components/school-page-toolbar.tsx": {
-    "hex": 3,
-    "font": 9
-  },
   "src/features/lcms/school-management/components/school-reviews-panel.tsx": {
     "hex": 0,
     "font": 3
   },
-  "src/features/lcms/school-management/components/school-structure-panel.tsx": {
-    "hex": 0,
-    "font": 5
-  },
-  "src/features/lcms/school-management/components/setup/school-curriculum-step.tsx": {
-    "hex": 0,
-    "font": 23
-  },
   "src/features/lcms/school-management/components/setup/school-enrollment-dialog.tsx": {
-    "hex": 0,
-    "font": 1
-  },
-  "src/features/lcms/school-management/components/setup/school-information-step.tsx": {
     "hex": 0,
     "font": 1
   },
@@ -719,61 +683,9 @@
     "hex": 0,
     "font": 3
   },
-  "src/features/lcms/school-management/components/students/school-student-directory-workspace.tsx": {
-    "hex": 8,
-    "font": 19
-  },
-  "src/features/lcms/school-management/components/students/school-student-directory/apple-metric-card.tsx": {
-    "hex": 1,
-    "font": 3
-  },
-  "src/features/lcms/school-management/components/students/school-student-directory/student-directory-utils.ts": {
-    "hex": 23,
-    "font": 0
-  },
-  "src/features/lcms/school-management/components/students/school-student-directory/student-profile-drawer.tsx": {
-    "hex": 6,
-    "font": 17
-  },
-  "src/features/lcms/school-management/components/students/school-student-directory/table-head-cell-sx.ts": {
-    "hex": 0,
-    "font": 1
-  },
-  "src/features/lcms/school-management/components/students/student-scope-navigator.tsx": {
-    "hex": 2,
-    "font": 10
-  },
-  "src/features/lcms/school-management/components/training/training-chart-data.ts": {
-    "hex": 8,
-    "font": 0
-  },
-  "src/features/lcms/school-management/components/training/training-charts.tsx": {
-    "hex": 7,
-    "font": 6
-  },
-  "src/features/lcms/school-management/components/training/training-diagnostic-panels.tsx": {
-    "hex": 0,
-    "font": 10
-  },
-  "src/features/lcms/school-management/components/training/training-insight-drawer.tsx": {
-    "hex": 0,
-    "font": 21
-  },
-  "src/features/lcms/school-management/components/training/training-monitoring-table.tsx": {
-    "hex": 0,
-    "font": 4
-  },
-  "src/features/lcms/school-management/components/training/training-monitoring-workspace.tsx": {
-    "hex": 3,
-    "font": 15
-  },
   "src/features/lcms/school-management/screens/school-classes-screen.tsx": {
     "hex": 8,
     "font": 17
-  },
-  "src/features/lcms/school-management/screens/school-directory-screen.tsx": {
-    "hex": 23,
-    "font": 22
   },
   "src/features/lcms/school-management/screens/school-enrollments-screen.tsx": {
     "hex": 0,
@@ -789,10 +701,6 @@
   },
   "src/features/lcms/school-management/screens/school-profile-screen.tsx": {
     "hex": 0,
-    "font": 2
-  },
-  "src/features/lcms/school-management/screens/school-students-screen.tsx": {
-    "hex": 1,
     "font": 2
   },
   "src/features/lcms/school-management/screens/school-subjects-screen.tsx": {
@@ -826,14 +734,6 @@
   "src/features/lms/components/lms-account-page.tsx": {
     "hex": 0,
     "font": 5
-  },
-  "src/features/lms/components/lms-teacher-shell-config.tsx": {
-    "hex": 0,
-    "font": 8
-  },
-  "src/features/lms/components/lms-teacher-shell-frame.tsx": {
-    "hex": 0,
-    "font": 10
   },
   "src/features/lms/components/lms-teacher-shell-presentation.tsx": {
     "hex": 6,

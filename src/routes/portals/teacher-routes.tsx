@@ -65,6 +65,7 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   homework: page("TeacherHomeworkRoute"),
   "homework/assign": TeacherAssignHomeworkWithTheme,
   "homework/exercise-bank": page("TeacherExerciseBankRoute"),
+  "homework/office-exams": page("TeacherOfficeExamsRoute"),
   "homework/progress": page("TeacherHomeworkProgressRoute"),
   "homework/class": page("TeacherClassManagementRoute"),
   "homework/student-groups": page("TeacherStudentGroupsRoute"),
