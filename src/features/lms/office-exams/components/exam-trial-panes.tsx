@@ -15,6 +15,7 @@ import { Card } from "./exam-parts";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
+import { ERG_EXAM_DOWNLOAD_URL } from "@/features/lms/office-exams/erg-exam-app";
 import { projectHeading } from "@/features/lms/office-exams/office-exam-rules";
 import { isStepsCheck, type ExamDraft, type ExamTask, type TaskTrial } from "@/features/lms/office-exams/office-exam-types";
 
@@ -112,7 +113,7 @@ export function ExamTrialPanes({ draft, onOpenTask, onRetry, waiting }: ExamTria
         <Stack component="ol" spacing={1.5} sx={{ listStyle: "decimal", m: 0, mt: 1.5, pl: 2.5 }}>
           {HOW.map(([title, text]) => <li key={title}><Typography variant="subtitle2">{title}</Typography><Typography sx={{ color: "text.secondary" }} variant="body2">{text}</Typography></li>)}
         </Stack>
-        <Alert severity="info" sx={{ mt: 2 }}>App không mở? Máy cần có Windows, Office bản desktop và ERG Exam đã cài.</Alert>
+        <Alert severity="info" sx={{ mt: 2 }}>App không mở? Máy cần có Windows, Office bản desktop và ERG Exam đã cài. <Link href={ERG_EXAM_DOWNLOAD_URL}>Tải ERG Exam</Link></Alert>
       </Card>
     </Box>
   );
