@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import InfoIcon from "@mui/icons-material/InfoOutlined";
 import Box from "@mui/material/Box";
@@ -8,6 +9,7 @@ import Typography from "@mui/material/Typography";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatTimeVi } from "@/domain/formatters/format-date";
+import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 import { attendanceCopy } from "../attendance-copy";
@@ -77,7 +79,7 @@ function LogFields({ m, period }: Props) {
 }
 
 function SaveButton({ m }: Pick<Props, "m">) {
-  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ alignSelf: "flex-start", flex: "none", minHeight: 44, minWidth: { md: 220 } }} variant="contained">{attendanceCopy.save}</ErgButton>;
+  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ flex: "none", minHeight: 44, minWidth: { md: 220 } }} variant="contained">{attendanceCopy.save}</ErgButton>;
 }
 const draftNote = (m: PeriodAttendanceController) => (m.draftAt ? `Nháp ${formatTimeVi(m.draftAt)}, chưa lưu` : "");
 
@@ -85,11 +87,16 @@ const Locked = () => <Typography color="text.secondary" role="status" variant="c
 
 /** From 900px: the column beside the list. */
 export function LogSidePanel({ m, period }: Props) {
+  const navigate = useNavigate();
   return (
     <Box sx={{ ...cardSx, display: "flex", flexDirection: "column", gap: 1.5, p: 2, position: "sticky", top: 16 }}>
       <Typography component="h2" variant="subtitle1">Sổ đầu bài</Typography>
       <LogFields m={m} period={period} />
-      {period.locked ? <Locked /> : <SaveButton m={m} />}
+      {period.locked ? <Locked /> : null}
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+        {period.locked ? null : <SaveButton m={m} />}
+        <ErgButton onClick={() => void navigate({ href: teacherPath("/class-log") })} sx={{ minHeight: 44 }} variant="text">Mở sổ đầu bài tuần này ›</ErgButton>
+      </Box>
       {m.draftAt ? <Typography color="text.secondary" variant="caption">{draftNote(m)}</Typography> : null}
     </Box>
   );
