@@ -83,7 +83,7 @@ export function petMeshShown(material: string, state: Pick<PetFigureState, "worn
 export const petFrameDue = (elapsed: number, saving: boolean) => elapsed >= (saving ? SAVING_MS : SMOOTH_MS) - EARLY_MS;
 
 type Shared = { renderer: WebGLRenderer; env: Texture };
-type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number; wide: number };
+export type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number; wide: number };
 type Figure = {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -157,7 +157,8 @@ function getShared(): Shared | null {
 
 const materialName = (object: Object3D) => ((object as Mesh).material as Material | undefined)?.name ?? "";
 
-function loadModel(species: string): Promise<Model> {
+/** The model of a species, loaded once for every screen that draws it: clone the scene, never change or dispose it. */
+export function loadModel(species: string): Promise<Model> {
   let model = models.get(species);
   if (!model) {
     const loader = new GLTFLoader();
