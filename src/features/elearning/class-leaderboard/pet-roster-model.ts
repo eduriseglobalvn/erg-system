@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { formatDateViHcm } from "@/domain/formatters/format-date";
 import { givenName } from "@/domain/formatters/format-initials";
 import type { LeaderboardClass, PetRosterStudent } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
@@ -19,11 +20,11 @@ export function petRosterRows(students: readonly PetRosterStudent[], classes: re
 
 /** With a tier or species picked, only the matching PETs of each student are kept, and students without one drop out. */
 export function filterPetRoster(rows: readonly PetRosterRow[], filter: PetRosterFilter): PetRosterRow[] {
-  const search = filter.search.trim().toLocaleLowerCase("vi");
+  const search = foldSearchText(filter.search);
   const kept = rows.filter((row) =>
     (!filter.school || row.schoolName === filter.school)
     && (!filter.classId || row.classId === filter.classId)
-    && (!search || (row.name ?? "").toLocaleLowerCase("vi").includes(search)));
+    && (!search || foldSearchText(row.name ?? "").includes(search)));
   if (!filter.tier && !filter.species) return kept;
   return kept
     .map((row) => ({ ...row, species: row.species.filter((pet) => (!filter.tier || tierOf(pet.species) === filter.tier) && (!filter.species || pet.species === filter.species)) }))

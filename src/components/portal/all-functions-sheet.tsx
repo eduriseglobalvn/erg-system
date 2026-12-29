@@ -5,6 +5,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 import {
@@ -53,8 +54,8 @@ export function toSections(groups: MenuGroup[]): Section[] {
 function searchSections(sections: Section[], query: string): Section[] {
   if (!query) return sections;
   return sections.flatMap((section) => {
-    if (section.label.toLocaleLowerCase("vi-VN").includes(query)) return [section];
-    const items = section.items.filter((item) => item.label.toLocaleLowerCase("vi-VN").includes(query));
+    if (foldSearchText(section.label).includes(query)) return [section];
+    const items = section.items.filter((item) => foldSearchText(item.label).includes(query));
     return items.length ? [{ ...section, items }] : [];
   });
 }
@@ -86,7 +87,7 @@ export function AllFunctionsSheet({
   const isPhone = useMediaQuery("(max-width:899px)");
   const sections = useMemo(() => toSections(menuGroups), [menuGroups]);
   const visible = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("vi-VN");
+    const query = foldSearchText(search);
     if (query || !dockPaths) return searchSections(sections, query);
     return sections.map((section) => ({ ...section, items: section.items.filter((item) => !dockPaths.includes(item.path)) }));
   }, [dockPaths, sections, search]);

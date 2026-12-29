@@ -61,13 +61,25 @@ export const STATUS_CHIP: Record<NonNullable<RequestView["status"]>, { label: st
   CANCELLED: { label: "Đã huỷ", tone: "neutral" },
 };
 
+/** An explanation of a late arrival or early leave: unlike one of a missing punch it has no reason code. */
+export const explainsTiming = (r: Pick<RequestView, "type" | "explanationReason">) => r.type === "EXPLANATION" && !r.explanationReason;
+
+/** "Đi muộn 129 phút · Về sớm 20 phút" */
+export const timingText = ({ late, early }: { late: number; early: number }) =>
+  [late > 0 ? `Đi muộn ${late} phút` : "", early > 0 ? `Về sớm ${early} phút` : ""].filter(Boolean).join(" · ");
+
 export function requestTitle(r: RequestView): string {
+  if (explainsTiming(r)) return "Giải trình đi muộn, về sớm";
   const base = r.type === "LEAVE" && r.leaveKind ? (r.leaveKind === "ANNUAL" ? "Nghỉ phép năm" : LEAVE_KIND_LABEL[r.leaveKind]) : TYPE_TITLE[r.type ?? "LEAVE"];
   return r.days ? `${base} · ${unitsVi(r.days)} ngày` : base;
 }
 
 /** An explanation: its day and the time it proposes. Else "14/11/2026 – 15/11/2026", or one day with its half ("Buổi sáng"). */
 export function requestTimeText(r: RequestView): string {
+  if (explainsTiming(r)) {
+    const punched = [r.proposedIn ? `vào muộn ${hhmm(r.proposedIn)}` : "", r.proposedOut ? `ra sớm ${hhmm(r.proposedOut)}` : ""];
+    return [formatDateVi(r.workDate), ...punched].filter(Boolean).join(" · ");
+  }
   if (r.type === "EXPLANATION") {
     const proposed = r.proposedIn ? `vào ${hhmm(r.proposedIn)}` : r.proposedOut ? `ra ${hhmm(r.proposedOut)}` : "";
     return [formatDateVi(r.workDate), proposed].filter(Boolean).join(" · ");

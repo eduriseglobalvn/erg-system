@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import { loadQuizEditorDraft, useDeleteQuizEditorQuizMutation, usePublishQuizEditorDraftMutation } from "@/features/lcms/quiz/quiz-editor";
 import { ApiClientError } from "@/lib/api-client/errors";
@@ -58,11 +59,11 @@ export function useQuestionBankWorkspaceController({ contentScope, copy }: { con
   const activeSubject = useMemo(() => findQuestionBankSubject(subjects, subjectId), [subjectId, subjects]);
   const activeLevel = useMemo(() => findQuestionBankLevel(activeSubject, levelId), [activeSubject, levelId]);
   const searchedQuizzes = useMemo(() => quizzes.filter((quiz) => {
-    const normalizedSearch = debouncedSearchValue.trim().toLowerCase();
+    const normalizedSearch = foldSearchText(debouncedSearchValue);
     // The subject and level pickers narrow the list; before, they only changed the heading.
     // An off-curriculum package has no subject or level of its own, so the pickers never hide it.
     const inLevel = quiz.offCurriculum || ((!activeSubject.id || quiz.subjectId === activeSubject.id) && (!activeLevel.id || quiz.levelId === activeLevel.id));
-    return inLevel && (!normalizedSearch || `${quiz.title} ${quiz.subjectLabel} ${quiz.levelLabel} ${quiz.topicLabels.join(" ")}`.toLowerCase().includes(normalizedSearch)) && canUseInScope(quiz.scope, contentScope);
+    return inLevel && (!normalizedSearch || foldSearchText(`${quiz.title} ${quiz.subjectLabel} ${quiz.levelLabel} ${quiz.topicLabels.join(" ")}`).includes(normalizedSearch)) && canUseInScope(quiz.scope, contentScope);
   }), [activeLevel.id, activeSubject.id, contentScope, debouncedSearchValue, quizzes]);
   const visibleQuizzes = useMemo(() => searchedQuizzes.filter((quiz) => quizKind === "all" || quiz.kind === quizKind), [quizKind, searchedQuizzes]);
   const quizKindCounts = useMemo(() => ({ all: searchedQuizzes.length, train: searchedQuizzes.filter((quiz) => quiz.kind === "train").length, test: searchedQuizzes.filter((quiz) => quiz.kind === "test").length }), [searchedQuizzes]);

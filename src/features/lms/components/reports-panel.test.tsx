@@ -6,8 +6,8 @@ import { ReportsPanel } from "./reports-panel";
 import { buildSubmissionTrend, completionBand, filterRunsByPeriod, studentsNeedingSupport, summarizeRuns } from "./reports-panel-data";
 import type { AssignmentRun, ClassroomStudent } from "@/domain/school/classroom-types";
 
-const run = (id: string, dueLabel: string, completionRate = 50): AssignmentRun => ({
-  activeClasses: 1, completionRate, dueLabel, id, inProgressCount: 0, needsReviewCount: 0,
+const run = (id: string, dueAt: string | null, completionRate = 50): AssignmentRun => ({
+  activeClasses: 1, completionRate, dueAt, dueLabel: "Hạn 05/11/2026", id, inProgressCount: 0, needsReviewCount: 0,
   subjectLabel: "Toán", submittedCount: 0, targetLevel: "9A1", title: `Bài ${id}`,
 });
 
@@ -28,10 +28,15 @@ describe("ReportsPanel", () => {
 describe("reports data helpers", () => {
   const now = new Date("2026-11-05T00:00:00Z");
 
-  it("filters runs by due date and keeps runs with unparsable labels", () => {
-    const runs = [run("a", "2026-11-01T00:00:00Z"), run("b", "2026-08-01T00:00:00Z"), run("c", "Sau 7 ngày")];
+  it("filters runs by due date and keeps runs without one", () => {
+    const runs = [run("a", "2026-11-01T00:00:00Z"), run("b", "2026-08-01T00:00:00Z"), run("c", null)];
     expect(filterRunsByPeriod(runs, "30", now).map((r) => r.id)).toEqual(["a", "c"]);
     expect(filterRunsByPeriod(runs, "all", now)).toHaveLength(3);
+  });
+
+  it("reads the due date, not its dd/MM label, which a browser takes as a month first (#543)", () => {
+    const early = { ...run("a", "2026-11-03T10:00:00Z"), dueLabel: "03/11/2026 17:00" };
+    expect(filterRunsByPeriod([early], "7", now)).toEqual([early]);
   });
 
   it("builds chart rows with clamped rates", () => {

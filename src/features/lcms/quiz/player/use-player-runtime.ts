@@ -62,6 +62,7 @@ export function usePlayerRuntime({
     const viewer = getCurrentElearningViewerSession();
     return {
       accountId: identityAccountId ?? viewer?.id,
+      learner: Boolean(viewer?.learnerPortal),
       portal: runtimePortal,
       tenantId: getDefaultTenantId(),
     };

@@ -4,12 +4,12 @@ export type ReportPeriod = "7" | "30" | "all";
 
 const DAY_MS = 86_400_000;
 
-/** Keeps runs whose due date falls inside the period; runs with an unparsable due label are kept. */
+/** Keeps runs whose due date falls inside the period; runs without a due date are kept. */
 export function filterRunsByPeriod(runs: AssignmentRun[], period: ReportPeriod, now: Date = new Date()): AssignmentRun[] {
   if (period === "all") return runs;
   const since = now.getTime() - Number(period) * DAY_MS;
   return runs.filter((run) => {
-    const due = Date.parse(run.dueLabel);
+    const due = run.dueAt ? Date.parse(run.dueAt) : Number.NaN;
     return Number.isNaN(due) || due >= since;
   });
 }
