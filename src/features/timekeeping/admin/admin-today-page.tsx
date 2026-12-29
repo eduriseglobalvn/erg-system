@@ -23,6 +23,7 @@ import { exportTodayPunches } from "./export-timesheet";
 import { PunchInHistogram } from "./punch-in-histogram";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RecentPunchesTable } from "./recent-punches-table";
+import { RemindedTodayCard } from "./reminded-today-card";
 import { SchoolFilter } from "./school-filter";
 import { TodayPeopleCard } from "./today-people-card";
 import { TodayKpiRow } from "./today-kpi-row";
@@ -83,6 +84,7 @@ export function AdminTodayPage() {
         <>
           <TodayKpiRow data={data} />
           <TodayPeopleCard key={`${schoolId}:${date}`} data={data} isToday={date === today} schools={schools.data ?? []} />
+          {date === today ? <RemindedTodayCard key={`reminded:${schoolId}`} reminders={data.reminders} /> : null}
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" } }}>
             <PunchInHistogram buckets={data.inBuckets ?? []} shiftStart={hhmm(shift?.startTime) || undefined} />
             <ActionItemsCard

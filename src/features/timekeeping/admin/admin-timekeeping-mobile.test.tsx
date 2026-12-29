@@ -258,3 +258,20 @@ describe("AdminTimekeepingMobile reminders", () => {
     expect(screen.getByText("Chỉ hiện người có tiết trong 30 phút tới. Người còn lại nhắc được ở danh sách bên trên.")).toBeInTheDocument();
   });
 });
+
+describe("AdminTimekeepingMobile reminded today", () => {
+  const reminders = [{ userId: "u2", name: "Trần C", at: new Date().toISOString(), remindedBy: "Admin A" }];
+
+  it("closes the Cần nhắc tab with the day's reminders", async () => {
+    renderMobile({ ...TODAY, reminders });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
+    expect(screen.getByRole("heading", { name: "Đã nhắc hôm nay (1 người)" })).toBeInTheDocument();
+  });
+
+  it("is not shown for a past day", async () => {
+    h.search = { date: "2026-11-06" };
+    renderMobile({ ...TODAY, reminders });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (0)" }));
+    expect(screen.queryByRole("heading", { name: /Đã nhắc hôm nay/ })).not.toBeInTheDocument();
+  });
+});

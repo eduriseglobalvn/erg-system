@@ -25,6 +25,7 @@ import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobile-cards";
 import { reminderSummary } from "./punch-reminders";
 import { PunchReviewDialog } from "./punch-review-dialog";
+import { RemindedTodayCard } from "./reminded-today-card";
 import { RejectReasonDialog } from "./reject-reason-dialog";
 import { TodayPeopleCard } from "./today-people-card";
 import { useAdminSearch } from "./use-admin-search";
@@ -172,6 +173,7 @@ export function AdminTimekeepingMobile() {
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
             <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. {data.people ? "Người còn lại nhắc được ở danh sách bên trên." : `Xem đủ người chưa chấm ${fullList}.`}</Typography>
           ) : null}
+          {tab === "missing" && isToday ? <RemindedTodayCard key={`reminded:${schoolId}`} reminders={data.reminders} /> : null}
           <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
         </>
       )}
