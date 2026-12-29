@@ -51,12 +51,12 @@ const teacherGuide: HelpGuide = {
       id: "diem-danh",
       title: "Điểm danh và ghi sổ đầu bài",
       steps: [
-        { text: "Vào «Điểm danh». Chọn ngày và tiết đang dạy.", note: "Chỉ hiện tiết có trong thời khoá biểu của bạn." },
+        { text: "Vào «Điểm danh». Chọn ngày, rồi chọn lớp và tiết ở hàng nút phía trên danh sách.", note: "Chỉ hiện tiết có trong thời khoá biểu của bạn." },
         { text: "Mặc định mọi học sinh là «Có mặt». Đổi sang «Vắng P» (có phép), «Vắng K» (không phép) hoặc «Muộn» cho từng em." },
-        { text: "Chọn bài dạy theo khung chương trình và ghi nhận xét tiết học." },
-        { text: "Nhấn «Lưu điểm danh & ghi sổ».", note: "Dạy nhiều tiết liền cùng lớp, cùng môn: chỉ cần lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Em «Muộn» tính là «Có mặt» ở tiết sau. Có em về giữa chừng thì mở tiết sau để sửa; bài dạy và nhận xét vẫn ghi riêng từng tiết." },
+        { text: "Ở khung «Sổ đầu bài», chọn «Tiết thực tế» và ghi nhận xét tiết học. Tên bài tự đổi theo tiết.", note: "Trên điện thoại, bấm «Sổ đầu bài» cạnh nút lưu để mở phần này." },
+        { text: "Nhấn «Lưu & ghi sổ».", note: "Dạy nhiều tiết liền cùng lớp, cùng môn: chỉ cần lưu tiết đầu, các tiết sau chưa điểm danh được lưu theo. Em «Muộn» tính là «Có mặt» ở tiết sau. Có em về giữa chừng thì mở tiết sau để sửa; bài dạy và nhận xét vẫn ghi riêng từng tiết." },
         {
-          text: "Mất mạng khi đang lưu? Tiết đó hiện «Offline · chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi. Tiết nào máy chủ không nhận thì trang «Điểm danh» hiện «Mở lại» để xem và lưu lại.",
+          text: "Mất mạng khi đang lưu? Trang «Điểm danh» hiện «Chờ đồng bộ». Không cần nhập lại; khi có mạng, máy tự gửi. Tiết nào máy chủ không nhận thì trang «Điểm danh» hiện «Mở lại» để xem và lưu lại.",
           warning: "Đừng xoá dữ liệu trình duyệt hay đăng xuất khi còn tiết đang chờ gửi.",
         },
         { text: "Xem lại cả tuần ở «Sổ đầu bài». Có thể «In sổ» hoặc «Xuất Excel»." },

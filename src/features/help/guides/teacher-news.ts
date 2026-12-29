@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "«Điểm danh»: tên học sinh hiện đủ trên mọi cỡ màn hình, không còn bị các nút che mất. Các tiết trong ngày nằm thành một hàng nút phía trên danh sách. Nút lưu nay tên là «Lưu & ghi sổ»; trên điện thoại nút này luôn ở cuối màn hình, bấm «Sổ đầu bài» bên cạnh để chọn bài và ghi nhận xét.",
+    },
+    {
       text: "Quên chấm công: giải trình được cho ngày trong vòng 31 ngày trở lại (trước đây 3 ngày), khi kỳ công của tháng đó chưa chốt. Mỗi tháng có số lượt giải trình giới hạn, máy hiện số lượt còn lại.",
     },
     {

@@ -1,153 +1,117 @@
+import { useState } from "react";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import InfoIcon from "@mui/icons-material/InfoOutlined";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
-import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-import type { CurriculumLessonRow } from "../attendance-api";
 import { attendanceCopy } from "../attendance-copy";
-import { shortDateLabel, type AttendanceMark, type AttendanceStudent, type LessonLogPeriod, type MarkMap } from "../attendance-model";
+import type { LessonLogPeriod } from "../attendance-model";
+import type { PeriodAttendanceController } from "../use-period-attendance";
 
-type Props = {
-  actualPeriod: number;
-  comment: string;
-  compact?: boolean;
-  curriculumRows: CurriculumLessonRow[];
-  draftAt: number | null;
-  lessonTitle: string | null;
-  /** Every KCT period taught in this period: one, or several picked together. */
-  lessons: number[];
-  marks: MarkMap;
-  onActualPeriod: (value: number) => void;
-  onComment: (value: string) => void;
-  onLessons: (picked: number[]) => void;
-  onOpenLog: () => void;
-  onSave: () => void;
-  period: LessonLogPeriod;
-  saving: boolean;
-  students: AttendanceStudent[];
-};
+const { color, radius, shadow, size } = ergEnterpriseTokens;
+const cardSx = { bgcolor: color.surface, border: `1px solid ${color.border}`, borderRadius: `${radius.card}px` } as const;
+type Props = { m: PeriodAttendanceController; period: LessonLogPeriod };
 
-const Field = ({ children, label, source }: { children: React.ReactNode; label: string; source?: string }) => (
-  <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-    <Typography color="text.secondary" component="span" variant="caption">
-      {label}{source ? <Typography color={source.startsWith("GV") ? "primary.main" : "text.secondary"} component="span" variant="caption"> · {source}</Typography> : null}
-    </Typography>
-    {children}
-  </Box>
-);
-
-const ReadOnly = ({ children, tone }: { children: React.ReactNode; tone?: "danger" }) => (
-  <Typography
-    sx={{
-      bgcolor: ergEnterpriseTokens.color.surfaceMuted,
-      border: `1px solid ${ergEnterpriseTokens.color.divider}`,
-      borderRadius: `${ergEnterpriseTokens.radius.control}px`,
-      color: tone === "danger" ? ergEnterpriseTokens.classLog.absentK.color : "text.primary",
-      minHeight: 36,
-      px: 1.25,
-      py: 0.75,
-    }}
-    variant="body2"
-  >
-    {children}
-  </Typography>
-);
-
-/** "Ghi vào sổ đầu bài": right column on desktop, bottom sheet on the phone (`compact`). */
-export function LogSidePanel({
-  actualPeriod, comment, compact = false, curriculumRows, draftAt, lessonTitle, lessons, marks, onActualPeriod, onComment, onLessons, onOpenLog, onSave, period, saving, students,
-}: Props) {
-  const absentLabel = students
-    .filter((student) => (marks[student.id] ?? "present") !== "present" && marks[student.id] !== "late")
-    .map((student) => (marks[student.id] === "absentExcused" ? `${student.name} (P)` : `${student.name} (K)`));
-  const late = students.filter((student) => (marks[student.id] as AttendanceMark | undefined) === "late").map((student) => student.name);
-  const options = curriculumRows.length ? curriculumRows.map((row) => ({ label: `Tiết ${row.period}`, value: row.period })) : null;
-
-  const actualField = options ? (
-    <ErgSelect
-      onChange={(event) => {
-        const picked = (event.target.value as unknown as number[]).map(Number);
-        if (picked.length) onLessons(picked);
-      }}
-      options={options}
-      size="small"
-      slotProps={{ htmlInput: { "aria-label": "Tiết thực tế" }, select: { multiple: true, renderValue: (value) => `Tiết ${[...(value as number[])].sort((a, b) => a - b).join(", ")}` } }}
-      value={lessons}
-    />
-  ) : (
-    <ErgTextField
-      compact
-      onChange={(event) => onActualPeriod(Math.max(1, Number(event.target.value) || 1))}
-      slotProps={{ htmlInput: { "aria-label": "Tiết thực tế", inputMode: "numeric", min: 1 } }}
-      type="number"
-      value={actualPeriod}
-    />
-  );
-  const commentField = (
-    <ErgTextField
-      compact={compact}
-      minRows={compact ? 1 : 2}
-      multiline={!compact}
-      onChange={(event) => onComment(event.target.value)}
-      placeholder={attendanceCopy.commentPlaceholder}
-      slotProps={{ htmlInput: { "aria-label": "Nhận xét tiết học", maxLength: 500 } }}
-      value={comment}
-    />
-  );
-  const lesson = lessonTitle ?? attendanceCopy.noCurriculum;
-
-  const saveButton = period.locked
-    ? <Typography role="status" sx={{ color: "text.secondary" }} variant="caption">{attendanceCopy.locked}</Typography>
-    : <ErgButton loading={saving} onClick={onSave} sx={{ minHeight: compact ? 46 : 44 }} variant="contained">{attendanceCopy.save}</ErgButton>;
-
-  if (compact) {
-    return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        <Box sx={{ alignItems: "center", display: "flex" }}>
-          <Typography sx={{ flex: 1 }} variant="subtitle2">Ghi vào sổ đầu bài</Typography>
-          <Typography color="text.secondary" variant="caption">PPCT {period.ppctPeriod}</Typography>
-        </Box>
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Box sx={{ flex: "none", width: 120 }}><Field label="Tiết thực tế" source="GV sửa được">{actualField}</Field></Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}><Field label="Bài dạy"><ReadOnly>{lesson}</ReadOnly></Field></Box>
-        </Box>
-        {commentField}
-        {saveButton}
-      </Box>
-    );
-  }
-
+function LogFields({ m, period }: Props) {
+  const names = (mark: "absentExcused" | "absentUnexcused" | "late", suffix: string) =>
+    m.students.filter((student) => m.marks[student.id] === mark).map((student) => `${student.name} (${suffix})`);
+  const away = [...names("absentUnexcused", "K"), ...names("absentExcused", "P"), ...names("late", "muộn")];
   return (
-    <Box sx={{ bgcolor: ergEnterpriseTokens.color.surface, border: `1px solid ${ergEnterpriseTokens.color.border}`, borderRadius: `${ergEnterpriseTokens.radius.card}px`, display: "flex", flexDirection: "column", gap: 1.5, p: 2 }}>
-      <Box>
-        <Typography variant="subtitle1">Ghi vào sổ đầu bài</Typography>
-        <Typography color="text.secondary" variant="caption">{period.className} · {shortDateLabel(period.date)}</Typography>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+        <Box sx={{ alignItems: "center", display: "flex" }}>
+          <Typography color="text.secondary" variant="caption">Tiết thực tế</Typography>
+          <ErgIconButton label="Dạy chậm hoặc nhanh hơn PPCT thì đổi tiết ở đây, tên bài tự đổi theo. Dạy nhiều bài thì chọn thêm tiết." size="small">
+            <InfoIcon sx={{ fontSize: size.iconSm }} />
+          </ErgIconButton>
+          <Typography color="text.secondary" sx={{ ml: "auto" }} variant="caption">PPCT: tiết {period.ppctPeriod}</Typography>
+        </Box>
+        {m.curriculumRows.length ? (
+          <ErgSelect
+            disabled={period.locked}
+            onChange={(event) => {
+              const picked = (event.target.value as unknown as number[]).map(Number);
+              if (picked.length) m.setLessons(picked);
+            }}
+            options={m.curriculumRows.map((row) => ({ label: `Tiết ${row.period}`, value: row.period }))}
+            size="small"
+            slotProps={{ htmlInput: { "aria-label": "Tiết thực tế" }, select: { multiple: true, renderValue: (value) => `Tiết ${[...(value as number[])].sort((a, b) => a - b).join(", ")}` } }}
+            value={m.lessons}
+          />
+        ) : (
+          <ErgTextField
+            compact
+            onChange={(event) => m.setActualPeriod(Math.max(1, Number(event.target.value) || 1))}
+            slotProps={{ htmlInput: { "aria-label": "Tiết thực tế", inputMode: "numeric", min: 1 } }}
+            type="number"
+            value={m.actualPeriod}
+          />
+        )}
+        <Typography variant="body2">{m.lessonTitle ?? attendanceCopy.noCurriculum}</Typography>
       </Box>
-      <Field label="Tiết theo PPCT" source="tự lấy từ khung chương trình"><ReadOnly>Tiết {period.ppctPeriod}</ReadOnly></Field>
-      <Field label="Tiết thực tế" source="GV sửa được">{actualField}</Field>
-      <Field label="Bài dạy" source="theo tiết thực tế"><ReadOnly>{lesson}</ReadOnly></Field>
-      <Field label="Học sinh vắng" source="từ điểm danh bên trái">
-        <ReadOnly tone={absentLabel.length ? "danger" : undefined}>
-          {absentLabel.length || late.length ? [absentLabel.join(", "), late.length ? `${late.join(", ")} muộn` : ""].filter(Boolean).join(" · ") : "Không có"}
-        </ReadOnly>
-      </Field>
-      <Field label="Nhận xét tiết học" source="GV nhập">{commentField}</Field>
-      <Typography
-        sx={{ bgcolor: ergEnterpriseTokens.classLog.late.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: ergEnterpriseTokens.classLog.late.color, p: 1.25 }}
-        variant="caption"
-      >
-        Bài dạy đổi theo Tiết thực tế. Nếu dạy chậm/nhanh hơn PPCT, sửa Tiết thực tế: hệ thống tra lại tên bài từ khung chương trình. Một tiết dạy nhiều bài thì chọn thêm các tiết tương ứng.
-      </Typography>
-      {draftAt ? (
-        <Typography color="success.main" variant="caption">
-          Đã lưu nháp {formatTimeVi(draftAt)} · mất mạng vẫn lưu, có mạng tự đồng bộ
-        </Typography>
+      {away.length ? (
+        <Box>
+          <Typography color="text.secondary" variant="caption">Vắng, muộn</Typography>
+          <Typography variant="body2">{away.join(", ")}</Typography>
+        </Box>
       ) : null}
-      {saveButton}
-      <ErgButton onClick={onOpenLog} variant="text">Mở sổ đầu bài tuần này ›</ErgButton>
+      <ErgTextField
+        compact
+        disabled={period.locked}
+        maxRows={4}
+        minRows={2}
+        multiline
+        onChange={(event) => m.setComment(event.target.value)}
+        placeholder={attendanceCopy.commentPlaceholder}
+        slotProps={{ htmlInput: { "aria-label": "Nhận xét tiết học", maxLength: 500 } }}
+        value={m.comment}
+      />
+    </Box>
+  );
+}
+
+function SaveButton({ m }: Pick<Props, "m">) {
+  return <ErgButton loading={m.saving} onClick={() => void m.save()} sx={{ flex: "none", minHeight: 44 }} variant="contained">{attendanceCopy.save}</ErgButton>;
+}
+const draftNote = (m: PeriodAttendanceController) => (m.draftAt ? `Nháp ${formatTimeVi(m.draftAt)}, chưa lưu` : "");
+
+const Locked = () => <Typography color="text.secondary" role="status" variant="caption">{attendanceCopy.locked}</Typography>;
+
+/** From 900px: the column beside the list. */
+export function LogSidePanel({ m, period }: Props) {
+  return (
+    <Box sx={{ ...cardSx, display: "flex", flexDirection: "column", gap: 1.5, p: 2, position: "sticky", top: 16 }}>
+      <Typography component="h2" variant="subtitle1">Sổ đầu bài</Typography>
+      <LogFields m={m} period={period} />
+      {period.locked ? <Locked /> : <SaveButton m={m} />}
+      {m.draftAt ? <Typography color="text.secondary" variant="caption">{draftNote(m)}</Typography> : null}
+    </Box>
+  );
+}
+
+/** Below 900px: pinned over the list, so saving never needs a scroll past 46 pupils. `bottom: 0` is above the dock: sticky already counts the padding <main> keeps for it. */
+export function LogBar({ m, period }: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Box sx={{ ...cardSx, bottom: 0, boxShadow: shadow.float, display: "flex", flexDirection: "column", gap: 1.5, p: 1.25, position: "sticky", zIndex: 2 }}>
+      {open ? <LogFields m={m} period={period} /> : null}
+      {period.locked ? <Locked /> : null}
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
+        <ButtonBase aria-expanded={open} onClick={() => setOpen(!open)} sx={{ borderRadius: `${radius.control}px`, flex: 1, gap: 0.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, px: 0.5, textAlign: "left" }}>
+          <ExpandMoreIcon sx={{ color: "text.secondary", transform: open ? undefined : "rotate(180deg)" }} />
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="span" noWrap sx={{ display: "block" }} variant="subtitle2">Sổ đầu bài</Typography>
+            <Typography color="text.secondary" component="span" noWrap sx={{ display: "block" }} variant="caption">{draftNote(m) || m.lessonTitle || attendanceCopy.noCurriculum}</Typography>
+          </Box>
+        </ButtonBase>
+        {period.locked ? null : <SaveButton m={m} />}
+      </Box>
     </Box>
   );
 }
