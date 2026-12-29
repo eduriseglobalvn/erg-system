@@ -10,18 +10,18 @@ import { ErgSelect, ErgTextField } from "@/components/erg-mui/erg-form";
 import { formatTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-import { attendanceCopy, markLabels } from "../attendance-copy";
+import { attendanceCopy } from "../attendance-copy";
 import type { LessonLogPeriod } from "../attendance-model";
 import type { PeriodAttendanceController } from "../use-period-attendance";
-import { MARK_TINT } from "./student-attendance-list";
 
 const { color, radius, shadow, size } = ergEnterpriseTokens;
 const cardSx = { bgcolor: color.surface, border: `1px solid ${color.border}`, borderRadius: `${radius.card}px` } as const;
 type Props = { m: PeriodAttendanceController; period: LessonLogPeriod };
 
 function LogFields({ m, period }: Props) {
-  const away = (["absentUnexcused", "absentExcused", "late"] as const).flatMap((mark) =>
-    m.students.filter((student) => m.marks[student.id] === mark).map((student) => ({ ...student, mark })));
+  const names = (mark: "absentExcused" | "absentUnexcused" | "late", suffix: string) =>
+    m.students.filter((student) => m.marks[student.id] === mark).map((student) => `${student.name} (${suffix})`);
+  const away = [...names("absentUnexcused", "K"), ...names("absentExcused", "P"), ...names("late", "muộn")];
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
@@ -58,12 +58,7 @@ function LogFields({ m, period }: Props) {
       {away.length ? (
         <Box>
           <Typography color="text.secondary" variant="caption">Vắng, muộn</Typography>
-          {away.map((student) => (
-            <Box key={student.id} sx={{ alignItems: "baseline", display: "flex", gap: 1, justifyContent: "space-between", py: 0.25 }}>
-              <Typography component="span" sx={{ minWidth: 0 }} variant="body2">{student.name}</Typography>
-              <Typography component="span" sx={{ color: MARK_TINT[student.mark].color, flex: "none", fontWeight: "fontWeightBold" }} variant="caption">{markLabels[student.mark]}</Typography>
-            </Box>
-          ))}
+          <Typography variant="body2">{away.join(", ")}</Typography>
         </Box>
       ) : null}
       <ErgTextField

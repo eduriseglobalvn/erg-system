@@ -3,7 +3,7 @@ title: "Attendance rows let the name take the space left and wrap, because windo
 author: Ngoc
 date: 2026-12-29
 branch: fix/attendance-names-small-screens
-cost: { minutes: 53, tokens: 525427 }
+cost: { minutes: 57, tokens: 535186 }
 id: l-c666720e
 scope: repo
 status: active
@@ -28,6 +28,7 @@ touches:
 - The user rejected the two or three column row list on 29/12/2026 as odd looking. Each pupil is now one cell with the marks right under the name; as many cells per row as fit. This fills any width and keeps name and buttons together.
 - The selected "Có mặt" is neutral (white, dark text). 46 green pills were louder than the few absent pupils, who are what the teacher needs to see; those cells are tinted instead.
 - Left/right arrows move by one pupil, up/down by one row, because the list is now a grid.
+- On 29/12/2026 the user saw three layouts on a wide monitor and asked to go back to the first: one pupil per row, green "Có mặt", page capped at 1240px, blank space on the right of a very wide window. This takes over from the column and cell-board decisions saved earlier the same day.
 
 ## Tried and ruled out
 - Container queries: they need Safari 16 and the oldest pupil/teacher devices run Safari 15.
@@ -35,6 +36,8 @@ touches:
 - A 1240px cap on the page: it kept names close to their buttons but left the right side blank.
 - One full-width column: at 1920px the name sat about 800px away from its buttons, hard to follow across the row.
 - Rows split into two or three columns: names stayed far from their buttons and the columns ended at different heights. This takes over from the column decision made earlier the same day.
+- Rows in two or three columns filling the width: the user found it odd looking.
+- A board of pupil cells with marks under the name and neutral "Có mặt": built and tested, the user preferred the rows.
 
 ## Watch out
 - Check the page at 1536px with the sidebar open, not only at 1280 and 1920: the old layout looked fine at both.
@@ -46,3 +49,6 @@ In the code: `columns: "520px 3"` in src/features/class-log/attendance/component
 - Below about 272px per cell the four marks no longer fit on one line.
 
 In the code: src/features/class-log/attendance/components/student-attendance-list.tsx (grid, `minmax(min(100%, 272px), 1fr)`), arrow keys in use-period-attendance.ts.
+- Do not widen the page or split the list again to fill the right side without asking the user first.
+
+In the code: maxWidth 1240 in src/features/class-log/attendance/components/period-attendance-page.tsx; rows in student-attendance-list.tsx. The two dropped layouts are in commits 17f0a83a and a2152996.

@@ -119,15 +119,12 @@ export function usePeriodAttendance() {
   }, [accountId, draft, key, locked, marks, seenNow]);
 
   /** Keys 1-4 mark the active student then move to the next row. */
-  const onKeyDown = useCallback((event: { currentTarget: EventTarget; key: string; preventDefault: () => void; target: EventTarget }) => {
+  const onKeyDown = useCallback((event: { key: string; preventDefault: () => void; target: EventTarget }) => {
     if ((event.target as HTMLElement).tagName === "INPUT" || (event.target as HTMLElement).tagName === "TEXTAREA") return;
     const index = visibleStudents.findIndex((student) => student.id === activeStudentId);
-    // The list is a grid: left/right move by one pupil, up/down by one row.
-    const columns = getComputedStyle(event.currentTarget as Element).gridTemplateColumns.split(" ").length;
-    const step = { ArrowDown: columns, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns }[event.key];
-    if (step) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      const next = Math.min(Math.max(index < 0 ? 0 : index + step, 0), visibleStudents.length - 1);
+      const next = Math.min(Math.max(index + (event.key === "ArrowDown" ? 1 : -1), 0), visibleStudents.length - 1);
       setActiveStudentId(visibleStudents[next]?.id ?? null);
       return;
     }

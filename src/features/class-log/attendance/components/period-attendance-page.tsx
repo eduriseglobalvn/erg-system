@@ -58,26 +58,26 @@ function PeriodView({ group, m, period, wide }: M & { group: RailGroup; period: 
   if (m.rosterQuery.isError) roster = <LoadError onRetry={() => void m.rosterQuery.refetch()} />;
   else if (m.rosterQuery.isPending) roster = <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box>;
   return (
-    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xl: "minmax(0, 1fr) 360px", lg: "minmax(0, 1fr) 300px", md: "minmax(0, 1fr) 260px", xs: "minmax(0, 1fr)" } }}>
+    <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { lg: "minmax(0, 1fr) 300px", md: "minmax(0, 1fr) 260px", xs: "minmax(0, 1fr)" } }}>
       <Box sx={{ ...cardSx, minWidth: 0, overflow: "hidden" }}>
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, p: 1.5 }}>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
           <Typography color="text.secondary" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>
           <Counts m={m} />
-          <Box sx={{ display: "flex", flex: "1 1 260px", gap: 1, maxWidth: { md: 380 }, ml: { md: "auto" } }}>
-            <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
-            <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ flex: "none", height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
-          </Box>
         </Box>
         {group.periods.length > 1 ? (
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.5, px: 1.5 }}>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
             <Tabs aria-label="Chọn tiết" onChange={(_, value: number) => m.selectPeriod(value)} sx={ergSegmentedTabsSx} value={period.periodNo}>
               {group.periods.map((item) => <Tab key={item.periodNo} label={`Tiết ${item.periodNo}`} value={item.periodNo} />)}
             </Tabs>
             {m.nextPeriod ? <ErgButton onClick={m.applyToNext} variant="text">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
           </Box>
         ) : null}
+        <Box sx={{ alignItems: "center", display: "flex", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
+          <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm học sinh…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh" } }} value={m.search} />
+          <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
+        </Box>
         {roster}
-        {wide ? <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: 1.5, py: 1 }} variant="caption">{attendanceCopy.shortcuts}</Typography> : null}
+        {wide ? <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: 2, py: 1 }} variant="caption">{attendanceCopy.shortcuts}</Typography> : null}
       </Box>
       {wide ? <LogSidePanel m={m} period={period} /> : <LogBar key={group.key} m={m} period={period} />}
     </Box>
@@ -120,7 +120,7 @@ export function PeriodAttendancePage() {
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: { md: 3, xs: 2 } }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, maxWidth: view === "period" ? 1240 : undefined, p: { md: 3, xs: 2 } }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: { sm: 1.5, xs: 1 } }}>
         <Typography component="h1" sx={{ flex: "1 1 170px", order: { sm: 0, xs: -2 } }} variant="h1">{m.group ? `${attendanceCopy.title} ${m.group.className}` : attendanceCopy.title}</Typography>
         {m.pendingCount > 0 ? <ErgStatusChip label={`${attendanceCopy.offlinePending} (${m.pendingCount})`} tone="warning" /> : null}

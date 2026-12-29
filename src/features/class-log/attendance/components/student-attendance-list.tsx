@@ -26,48 +26,40 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** One cell per pupil, like a class board: the marks sit right under the name at every width, and only pupils who are late or away carry colour. Columns follow the card, not the window. */
+/** The name takes what is left and wraps; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
 export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
-    <Box
-      aria-label="Danh sách học sinh"
-      onKeyDown={onKeyDown}
-      role="group"
-      sx={{ borderTop: `1px solid ${color.divider}`, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 272px), 1fr))", mb: "-1px", mr: "-1px", outline: "none" }}
-      tabIndex={0}
-    >
+    <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ outline: "none" }} tabIndex={0}>
       {students.map((student, index) => {
         const current = marks[student.id] ?? "present";
         const name = splitStudentName(student.name);
-        const away = current !== "present";
         return (
           <Box
             key={student.id}
             onClick={() => onActive(student.id)}
             sx={{
-              bgcolor: away ? MARK_TINT[current].bg : undefined,
-              borderBottom: `1px solid ${color.divider}`,
-              borderRight: `1px solid ${color.divider}`,
-              boxShadow: student.id === activeStudentId ? `inset 0 0 0 2px ${color.primary}` : undefined,
+              alignItems: "center",
+              bgcolor: student.id === activeStudentId ? color.primarySofter : current === "absentUnexcused" ? classLog.rowAbsent : undefined,
+              borderTop: `1px solid ${color.divider}`,
+              columnGap: 1.5,
               display: "flex",
-              flexDirection: "column",
-              gap: 1,
-              justifyContent: "space-between",
-              p: 1.5,
+              flexWrap: "wrap",
+              px: { md: 2, xs: 1.5 },
+              py: { md: 0.5, xs: 1 },
+              rowGap: 0.75,
             }}
           >
-            <Box sx={{ alignItems: "baseline", display: "flex", gap: 1 }}>
-              <Typography component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
+            <Box sx={{ alignItems: "baseline", display: "flex", flex: "999 1 190px", gap: 1, minWidth: 0 }}>
+              <Typography color="text.secondary" component="span" sx={{ flex: "none", lineHeight: "inherit", textAlign: "right", width: 20 }} variant="caption">{index + 1}</Typography>
+              <Typography component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
                 {name.family} <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
               </Typography>
-              <Typography color="text.secondary" component="span" sx={{ flex: "none" }} variant="caption">{index + 1}</Typography>
             </Box>
-            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: away ? color.surface : color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex" }}>
+            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", flex: "1 1 280px" }}>
               {ATTENDANCE_MARKS.map((mark) => {
                 const on = current === mark;
                 const tint = MARK_TINT[mark];
-                const quiet = mark === "present";
                 return (
                   <ButtonBase
                     aria-checked={on}
@@ -76,12 +68,12 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
                     onClick={() => onMark(student.id, mark)}
                     role="radio"
                     sx={{
-                      bgcolor: on ? (quiet ? color.surface : tint.bg) : "transparent",
-                      border: `1px solid ${on ? (quiet ? color.border : tint.edge) : "transparent"}`,
+                      bgcolor: on ? tint.bg : "transparent",
+                      border: `1px solid ${on ? tint.edge : "transparent"}`,
                       borderRadius: `${radius.control}px`,
-                      color: on ? (quiet ? "text.primary" : tint.color) : color.textMuted,
+                      color: on ? tint.color : color.textMuted,
                       flex: "1 1 0",
-                      height: { md: 32, xs: 44 },
+                      height: { md: 34, xs: 44 },
                       minWidth: 0,
                     }}
                   >
