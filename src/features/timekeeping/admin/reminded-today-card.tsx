@@ -33,7 +33,7 @@ export function RemindedTodayCard({ reminders }: { reminders: readonly PunchRemi
           {(open ? people : people.slice(0, PREVIEW)).map(([id, times]) => {
             const punchedInAt = times.find((t) => t.punchedInAt)?.punchedInAt;
             return (
-              <Box component="li" key={id} sx={{ borderColor: "divider", borderTop: 1, overflowWrap: "anywhere", py: 1 }}>
+              <Box component="li" key={id} sx={{ borderTop: 1, borderColor: "divider", overflowWrap: "anywhere", py: 1 }}>
                 <Typography variant="subtitle2">{times[0].name ?? "—"}</Typography>
                 {times.map((time, i) => (
                   <Typography color="text.secondary" component="div" key={time.at} variant="body2">
