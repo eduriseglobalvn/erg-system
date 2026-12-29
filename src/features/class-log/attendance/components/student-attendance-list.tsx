@@ -26,11 +26,11 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** The name takes what is left and wraps; when there is not enough room for both, the buttons drop under it. Follows the card, not the window. */
+/** The name takes what is left and wraps; when there is not enough room for both, the buttons drop under it. On a wide card the list runs in 2 or 3 columns, read top to bottom. Follows the card, not the window. */
 export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyDown, onMark, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
-    <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ outline: "none" }} tabIndex={0}>
+    <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ columnGap: 0, columnRule: `1px solid ${color.divider}`, columns: "520px 3", outline: "none" }} tabIndex={0}>
       {students.map((student, index) => {
         const current = marks[student.id] ?? "present";
         const name = splitStudentName(student.name);
@@ -42,6 +42,7 @@ export function StudentAttendanceList({ activeStudentId, marks, onActive, onKeyD
               alignItems: "center",
               bgcolor: student.id === activeStudentId ? color.primarySofter : current === "absentUnexcused" ? classLog.rowAbsent : undefined,
               borderTop: `1px solid ${color.divider}`,
+              breakInside: "avoid",
               columnGap: 1.5,
               display: "flex",
               flexWrap: "wrap",
