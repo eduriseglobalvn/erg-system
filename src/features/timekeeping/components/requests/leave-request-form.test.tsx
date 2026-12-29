@@ -54,13 +54,15 @@ describe("LeaveRequestForm (G08)", () => {
   });
 
   it("asks the server again 300 ms after the dates change, not on every keystroke", async () => {
+    // The form starts on today: a fixed near date fails on the day it becomes today.
+    const later = `${new Date().getFullYear() + 1}-12-30`;
     renderForm();
     await screen.findByText(/Phép năm còn 8,5/);
     const before = h.api.previewLeave.mock.calls.length;
-    fireEvent.change(screen.getByLabelText("Đến ngày"), { target: { value: "2026-12-30" } });
+    fireEvent.change(screen.getByLabelText("Đến ngày"), { target: { value: later } });
     expect(h.api.previewLeave.mock.calls.length).toBe(before);
     await waitFor(() => expect(h.api.previewLeave.mock.calls.length).toBe(before + 1));
-    expect(h.api.previewLeave.mock.calls.at(-1)?.[0]).toMatchObject({ to: "2026-12-30", kind: "ANNUAL", part: "FULL" });
+    expect(h.api.previewLeave.mock.calls.at(-1)?.[0]).toMatchObject({ to: later, kind: "ANNUAL", part: "FULL" });
   });
 
   it("keeps the form open and shows the server message when the balance is not enough", async () => {
