@@ -39,7 +39,9 @@ export function ActionItemsCard({ items, reminders, people, isToday = true, onOp
       ) : (
         <Box component="ul" sx={{ listStyle: "none", m: 0, mt: 1, p: 0 }}>
           {shown.map((item) => {
-            const reminded = isToday && item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId ? reminderSummary(reminders, item.userId, now) : null;
+            // the person Nhắc and the reminded line are about, if any
+            const userId = isToday && item.kind === "NOT_PUNCHED_PERIOD_SOON" ? item.userId : undefined;
+            const reminded = userId ? reminderSummary(reminders, userId, now) : null;
             return (
             <Box component="li" key={`${item.kind}-${item.targetId}`} sx={{ alignItems: "center", borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", py: 1 }}>
               <Typography sx={{ flex: 1, minWidth: 180 }} variant="body2">
@@ -49,8 +51,8 @@ export function ActionItemsCard({ items, reminders, people, isToday = true, onOp
                 {reminded ? <Box component="span" sx={{ color: "text.secondary", display: "block" }}>{reminded}</Box> : null}
               </Typography>
               <Box sx={{ display: "flex", gap: 0.5 }}>
-                {isToday && item.kind === "NOT_PUNCHED_PERIOD_SOON" && item.userId && mayRemind(people, item.userId) ? (
-                  <RemindButton disabled={isPending(item.userId)} name={item.userName} onClick={() => remind(item.userId as string, item.userName)} reminded={Boolean(reminded)} />
+                {userId && mayRemind(people, userId) ? (
+                  <RemindButton disabled={isPending(userId)} name={item.userName} onClick={() => remind(userId, item.userName)} reminded={Boolean(reminded)} />
                 ) : null}
                 <ErgButton aria-label={`Xem ${item.userName ?? ""}`.trim()} onClick={() => (item.kind === "PUNCH_REVIEW" && onReview ? onReview(item) : onView(item))} size="small" variant="text">Xem</ErgButton>
                 {item.kind === "REQUEST_OVERDUE" ? (
