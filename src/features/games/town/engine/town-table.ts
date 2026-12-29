@@ -136,5 +136,15 @@ export const leastBid = ({ bid, bidder }: Pick<Auction, "bid" | "bidder">) => (b
 /** The squares a player owns, in the order of the board. */
 export const squaresOf = (table: Pick<TableView, "plots">, id: string) => Object.entries(table.plots).filter(([, { owner }]) => owner === id).map(([tile]) => Number(tile));
 
+/** Who stands on the same square after this throw, the meeting with `meId` first; null when nobody met. */
+export function meetingOf({ seats, plots }: Pick<TableView, "seats" | "plots">, meId: string): { tile: number; ids: string[]; race: boolean } | null {
+  const landed = seats.filter(({ detained, flying }) => !detained && !flying);
+  const met = landed.filter((seat) => landed.some((other) => other !== seat && other.pos === seat.pos));
+  const tile = (met.find(({ id }) => id === meId) ?? met[0])?.pos;
+  if (tile === undefined) return null;
+  const { kind } = TILES[tile];
+  return { tile, ids: met.filter(({ pos }) => pos === tile).map(({ id }) => id).sort((a, b) => Number(b === meId) - Number(a === meId)), race: (kind === "plot" || kind === "bus") && !plots[tile] };
+}
+
 /** What happened since the last throw: the story of this round. */
 export const roundEvents = ({ events }: Pick<TableView, "events">) => events.slice(events.findLastIndex(({ type }) => type === "rolled") + 1);

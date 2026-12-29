@@ -14,14 +14,14 @@ import { remainingMs, type RoomViewState } from "@/features/games/room-state";
 import type { HandCard } from "@/features/games/town/engine/town-board";
 import { playSound, wakeSound } from "@/features/games/town/engine/town-sound";
 import type { StagePet } from "@/features/games/town/engine/town-stage";
-import { readTable, type TownEvent } from "@/features/games/town/engine/town-table";
+import { meetingOf, readTable, type TownEvent } from "@/features/games/town/engine/town-table";
 import { CardTarget, TownDialog } from "@/features/games/town/student/town-dialogs";
 import { TownHud } from "@/features/games/town/student/town-hud";
 import { useTownLayout } from "@/features/games/town/student/town-layout";
 import { GOLD, nameIn, NIGHT, Seconds, stageSx } from "@/features/games/town/student/town-parts";
 import { OfferMaker, OfferReply } from "@/features/games/town/student/town-trade";
 import { useTownStage } from "@/features/games/town/student/use-town-stage";
-import { askCopy, describeEvent } from "@/features/games/town/ui/town-copy";
+import { askCopy, describeEvent, meetingCopy } from "@/features/games/town/ui/town-copy";
 import { QuestionCard } from "@/features/games/ui/question-card";
 import { useNow } from "@/features/games/use-now";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
@@ -156,6 +156,7 @@ export function TownMatch({ state, me, send }: TownMatchProps) {
 
   const [picked, setPicked] = useState<{ card: HandCard; round: number } | null>(null);
   const [trading, setTrading] = useState(false);
+  const meeting = table?.phase === "WALK" ? meetingOf(table, meId) : null;
   const note = table ? (table.events.map((event) => describeEvent(event, nameOf)).findLast((line) => line !== null) ?? null) : null;
   const left = layout.insets.left;
   const offer = table?.offers.find(({ to }) => to === meId);
@@ -177,7 +178,7 @@ export function TownMatch({ state, me, send }: TownMatchProps) {
       <Box ref={stageRef} sx={{ position: "absolute", inset: 0 }} />
       {table && mine ? (
         <TownHud
-          table={table} meId={meId} at={at} running={running} held={held} act={send} layout={layout} note={note}
+          table={table} meId={meId} at={at} running={running} held={held} act={send} layout={layout} note={note} meeting={meeting && meetingCopy(meeting.ids.map(nameOf), meeting.tile, meeting.race)}
           clock={<Clock state={state} />}
           rank={state.leaderboard?.me ? String(state.leaderboard.me.rank) : ""}
           onPlay={(chosen) => setPicked({ card: chosen, round: table.round })}
