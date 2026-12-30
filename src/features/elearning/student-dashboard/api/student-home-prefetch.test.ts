@@ -71,3 +71,18 @@ test("sends nothing when nobody is signed in or there is no API", async () => {
   expect(mocks.dashboard).not.toHaveBeenCalled();
   expect(mocks.rank).not.toHaveBeenCalled();
 });
+
+test("sends nothing once the cache knows the dashboard: a tab change or coming back to the home asks for nothing at mount", async () => {
+  const { appQueryClient } = await import("@/lib/query-client");
+  const { studentDashboardQueryOptions } = await import("@/features/elearning/student-dashboard/api/student-dashboard-query");
+  const { getDefaultTenantId } = await import("@/lib/graphql-client");
+  appQueryClient.setQueryData(studentDashboardQueryOptions({ accountId: "student-a", tenantId: getDefaultTenantId() }).queryKey, { profile: { id: "student-a" } });
+  try {
+    startStudentHomeRequests();
+    await settle();
+    expect(mocks.dashboard).not.toHaveBeenCalled();
+    expect(mocks.pet).not.toHaveBeenCalled();
+  } finally {
+    appQueryClient.clear();
+  }
+});

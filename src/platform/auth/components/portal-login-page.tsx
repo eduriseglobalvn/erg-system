@@ -31,9 +31,11 @@ type PortalLoginPageProps = {
   badge?: string;
   title?: string;
   description?: string;
+  /** Called with the destination as soon as a sign-in succeeds, before the navigation starts. */
+  onSignedIn?: (path: string) => void;
 };
 
-export function PortalLoginPage({ badge, description, portal, title }: PortalLoginPageProps) {
+export function PortalLoginPage({ badge, description, onSignedIn, portal, title }: PortalLoginPageProps) {
   const auth = useAuthSession(portal);
   const location = useLocation();
   const navigate = useNavigate();
@@ -75,6 +77,7 @@ export function PortalLoginPage({ badge, description, portal, title }: PortalLog
     // post-login deep link such as /student; otherwise the guard can see the
     // pre-login route context for one navigation tick.
     // Only reached after a successful sign-in.
+    onSignedIn?.(path);
     startNoelHandover();
     window.setTimeout(() => void navigate({ href: path, replace: true }), 0);
   };
