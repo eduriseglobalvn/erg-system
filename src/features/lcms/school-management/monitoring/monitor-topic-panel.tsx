@@ -17,6 +17,9 @@ const PAGE_SIZE = 12;
 /** What the bars stand for, and the one topic (by its name) or the one school or class they are narrowed to. */
 export type TopicFocus = { by: "topic" | "unit"; topic: string; unitId: string };
 
+/** "Chủ đề 1: Máy tính" as "1. Máy tính": on a phone the prefix would take the whole label. */
+const shortTopic = (name: string) => name.replace(/^Chủ đề\s+(\d+)\s*[:.\-–]\s*/i, "$1. ");
+
 type TopicLine = { count: MonitorTopicCount; id: string; name: string };
 
 /** One bar per topic, or per school or class; whatever nobody was given work in is left out. */
@@ -46,7 +49,7 @@ export function MonitorTopicPanel({ focus, onFocus, view }: { focus: TopicFocus;
     : { label: "Chủ đề", options: [{ label: "Mọi chủ đề", value: ALL }, ...view.monitor.topics.map((name) => ({ label: name, value: name }))], value: focus.topic };
 
   return (
-    <SchoolPanel action={<LegendRow items={LEGEND} />} grow={HALF} title="Điểm theo chủ đề">
+    <SchoolPanel action={<LegendRow items={LEGEND} />} grow={HALF} title={`Điểm theo chủ đề từ ${view.since}`}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25 }}>
         <Segments label="Xem điểm" onChange={(by) => onFocus({ by, topic: ALL, unitId: ALL })} options={[["topic", "Theo chủ đề"], ["unit", `Theo ${view.unitWord}`]]} value={focus.by} />
         <ErgSelect
@@ -68,7 +71,7 @@ export function MonitorTopicPanel({ focus, onFocus, view }: { focus: TopicFocus;
             return {
               bars: parts.map(([color, , part]) => ({ color, share: share(part) })),
               id,
-              name,
+              name: shortTopic(name),
               onClick: () => onFocus(byTopic ? { by: "unit", topic: id, unitId: ALL } : { by: "topic", topic: ALL, unitId: id }),
               tip: `${name}: ${parts.map(([, word, part]) => `${word} ${formatPercent(share(part))} (${formatCount(part)})`).join(", ")}`,
               value: `${formatPercent(share(count.good))} tốt`,

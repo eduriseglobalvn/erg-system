@@ -7,29 +7,22 @@ import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, XAxis, YAxis } from "recharts";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgLiveIndicator } from "@/components/erg-mui/erg-live-indicator";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ErgStatTile } from "@/components/erg-mui/erg-stat-tile";
-import {
-  ErgChartContainer,
-  ErgChartTooltip,
-  ErgChartTooltipContent,
-  type ErgChartConfig,
-} from "@/components/erg-mui/charts/erg-chart";
 import { ergChartPalette } from "@/components/erg-mui/charts/erg-chart-theme";
 import {
-  buildSubmissionTrend,
   completionBand,
+  completionRows,
   filterRunsByPeriod,
   studentsNeedingSupport,
   summarizeRuns,
   type ReportPeriod,
 } from "@/features/lms/components/reports-panel-data";
 import type { AssignmentRun, ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
-import { ergLightColor } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 interface ReportsPanelProps {
@@ -43,7 +36,6 @@ interface ReportsPanelProps {
   updatedAt?: Date;
 }
 
-const chartConfig = { completionRate: { color: ergChartPalette.blue, label: "Hoàn thành (%)" } } satisfies ErgChartConfig;
 const BAND_COLOR = { good: ergChartPalette.emerald, fair: ergChartPalette.amber, low: ergChartPalette.red } as const;
 const BAND_LEGEND = [["good", "Từ 80%"], ["fair", "50–79%"], ["low", "Dưới 50%"]] as const;
 const periodOptions = [
@@ -59,10 +51,40 @@ function initials(name: string) {
   return name.trim().split(/\s+/).slice(-2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
+const FIRST_ROWS = 10;
+
+/** One bar per assignment with its whole title: names that begin alike stay apart. The dark mark is the average. */
+function CompletionBars({ average, rows }: { average: number | null; rows: ReturnType<typeof completionRows> }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <Box component="ul" sx={{ display: "grid", gap: 1.25, listStyle: "none", m: 0, mt: 2, p: 0 }}>
+        {(all ? rows : rows.slice(0, FIRST_ROWS)).map((row) => (
+          <Box component="li" key={row.id} sx={{ alignItems: "center", columnGap: 1.5, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr) 44px", sm: "minmax(0, 2fr) minmax(0, 3fr) 44px" }, rowGap: 0.5 }}>
+            <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, minWidth: 0 }}>
+              <Typography variant="body2">{row.title}</Typography>
+              {row.due ? <Typography color="text.secondary" component="p" variant="caption">Hạn {row.due}</Typography> : null}
+            </Box>
+            <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: "0 4px 4px 0", height: 14, position: "relative" }}>
+              <Box sx={{ bgcolor: BAND_COLOR[completionBand(row.rate)], borderRadius: "inherit", height: "100%", width: `${row.rate}%` }} />
+              {average === null ? null : <Box sx={{ bgcolor: t.monitor.mean, bottom: -3, left: `${average}%`, position: "absolute", top: -3, width: 2 }} />}
+            </Box>
+            <Typography sx={{ fontVariantNumeric: "tabular-nums", textAlign: "right" }} variant="subtitle2">{row.rate}%</Typography>
+          </Box>
+        ))}
+      </Box>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", mt: 1.5 }}>
+        <Typography color="text.secondary" variant="caption">{average === null ? "" : `Vạch đen: trung bình ${average}%`}</Typography>
+        {rows.length > FIRST_ROWS ? <ErgButton onClick={() => setAll(!all)} size="small" variant="text">{all ? "Thu gọn" : `Xem cả ${rows.length} bài`}</ErgButton> : null}
+      </Box>
+    </>
+  );
+}
+
 export function ReportsPanel({ selectedClass, selectedSchoolName, classes = [], runs = [], students = [], onClassChange, updatedAt }: ReportsPanelProps) {
   const [period, setPeriod] = useState<ReportPeriod>("30");
   const inPeriod = useMemo(() => filterRunsByPeriod(runs, period), [period, runs]);
-  const trend = useMemo(() => buildSubmissionTrend(inPeriod), [inPeriod]);
+  const rows = useMemo(() => completionRows(inPeriod), [inPeriod]);
   const summary = useMemo(() => summarizeRuns(inPeriod), [inPeriod]);
   const supportList = useMemo(() => studentsNeedingSupport(students), [students]);
   const averageTone = summary.average == null ? "primary" : ({ good: "success", fair: "warning", low: "danger" } as const)[completionBand(summary.average)];
@@ -111,31 +133,10 @@ export function ReportsPanel({ selectedClass, selectedSchoolName, classes = [], 
               ))}
             </Box>
           </Box>
-          {trend.length === 0 ? (
+          {rows.length === 0 ? (
             <ErgEmptyState description="Giao bài cho lớp để xem tỷ lệ hoàn thành theo từng bài." title="Chưa có bài giao trong kỳ này" />
           ) : (
-            <Box sx={{ height: 300, mt: 2 }}>
-              <ErgChartContainer aria-label="Tỷ lệ hoàn thành theo bài giao" config={chartConfig}>
-                <BarChart accessibilityLayer data={trend} margin={{ left: 0, right: 8, top: 20 }}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis axisLine={false} dataKey="name" tickLine={false} tickMargin={8} />
-                  <YAxis axisLine={false} domain={[0, 100]} tickFormatter={(value: number) => `${value}%`} tickLine={false} width={40} />
-                  <ErgChartTooltip content={<ErgChartTooltipContent />} cursor={{ fill: ergLightColor.primarySofter }} />
-                  {summary.average != null ? (
-                    <ReferenceLine
-                      label={{ fill: ergChartPalette.axis, fontSize: t.type.micro.fontSize, position: "insideTopRight", value: `TB ${summary.average}%` }}
-                      stroke={ergChartPalette.axis}
-                      strokeDasharray="4 4"
-                      y={summary.average}
-                    />
-                  ) : null}
-                  <Bar dataKey="completionRate" maxBarSize={56} radius={[8, 8, 0, 0]}>
-                    {trend.map((row) => <Cell fill={BAND_COLOR[completionBand(row.completionRate)]} key={row.id} />)}
-                    <LabelList dataKey="completionRate" fill={ergChartPalette.axis} fontSize={t.type.note.fontSize} formatter={(value: unknown) => `${String(value)}%`} position="top" />
-                  </Bar>
-                </BarChart>
-              </ErgChartContainer>
-            </Box>
+            <CompletionBars average={summary.average} key={`${selectedClass?.id}|${period}`} rows={rows} />
           )}
         </Paper>
         <Paper component="article" sx={cardSx}>

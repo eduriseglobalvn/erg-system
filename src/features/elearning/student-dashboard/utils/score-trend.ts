@@ -8,6 +8,7 @@ export type ScoreTrend = { points: ScorePoint[]; average: number; averageLabel: 
 const RECENT = 3;
 /** Under 0,3 điểm apart counts as "giữ đều": one careless question should not read as a slide. */
 const STEP = 0.3;
+const GOOD = 8;
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const one = (value: number) => formatViNumber(Math.round(value * 10) / 10);
 
@@ -36,15 +37,17 @@ export function scoreTrend(items: StudentDashboardAssignment[]): ScoreTrend | nu
   const recent = mean(tens.slice(-recentCount));
   const before = mean(tens.slice(0, -recentCount));
   const direction = recent - before >= STEP ? "up" : before - recent >= STEP ? "down" : "flat";
+  // Still from 8 up: a small step down from a very good start is no reason to worry a student.
+  const stillGood = direction === "down" && recent >= GOOD;
   const recentLabel = recentCount > 1 ? `${recentCount} bài gần nhất trung bình ${one(recent)} điểm` : `Bài gần nhất ${one(recent)} điểm`;
   return {
     average,
     averageLabel: one(average),
-    direction,
+    direction: stillGood ? "flat" : direction,
     points,
-    primary: direction === "up" ? "Điểm của em đang tăng" : direction === "down" ? "Điểm của em đang giảm" : "Điểm của em đang giữ đều",
+    primary: direction === "up" ? "Điểm của em đang tăng" : stillGood ? "Điểm của em vẫn ở mức tốt" : direction === "down" ? "Điểm của em đang giảm" : "Điểm của em đang giữ đều",
     secondary: direction === "flat"
       ? `Trung bình ${one(average)} điểm qua ${tens.length} bài.`
-      : `${recentLabel}, các bài trước đó ${one(before)}.${direction === "down" ? " Vào Tự ôn luyện lại chủ đề còn yếu nhé." : ""}`,
+      : `${recentLabel}, các bài trước đó ${one(before)}.${direction === "down" && !stillGood ? " Vào Tự ôn luyện lại chủ đề còn yếu nhé." : ""}`,
   };
 }

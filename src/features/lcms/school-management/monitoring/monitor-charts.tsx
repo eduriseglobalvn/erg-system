@@ -16,14 +16,15 @@ export type ChartSeries = {
   kind?: "line";
   label: string;
 };
-/** `values` positions the marks, `texts` is what the tooltip says. */
+/** `values` positions the marks, `texts` is what the tooltip says. A value is null when nothing was measured, which is not the same as 0. */
 export type ChartPoint = { heading?: string; label: string; texts: Record<string, string>; values: Record<string, number | null> };
 
 type LabelBox = { height?: number | string; value?: unknown; width?: number | string; x?: number | string; y?: number | string };
 
-/** The figure inside its part of the column, left out where it would not fit. */
-function InsideLabel({ box, format, onDark }: { box: LabelBox; format: (value: number) => string; onDark: boolean }) {
+/** The figure inside its part of the column, left out where it would not fit. `zero`: a measured 0 is written on the axis, so it is not taken for a gap. */
+function InsideLabel({ box, format, onDark, zero }: { box: LabelBox; format: (value: number) => string; onDark: boolean; zero: boolean }) {
   const [height, width, x, y] = [box.height, box.width, box.x, box.y].map(Number);
+  if (zero && box.value === 0) return <text fill={t.color.textMuted} fontSize={t.type.note.fontSize} textAnchor="middle" x={x + width / 2} y={y - 6}>{format(0)}</text>;
   if (typeof box.value !== "number" || !(height >= 18) || !(width >= 34)) return null;
   return <text dominantBaseline="central" fill={onDark ? t.color.surface : t.color.text} fontSize={t.type.note.fontSize} textAnchor="middle" x={x + width / 2} y={y + height / 2}>{format(box.value)}</text>;
 }
@@ -32,8 +33,10 @@ function InsideLabel({ box, format, onDark }: { box: LabelBox; format: (value: n
  * Columns over time, stacked from the bottom in series order, with straight lines for comparisons. `sinceFirst` starts the
  * axis at the first point that has a figure, so the weeks before a school began never leave a hole.
  */
-export function MonitorTrendChart({ domain, format, height, label, points, series, sinceFirst = false }: {
+export function MonitorTrendChart({ domain, empty = "Chưa có số liệu.", format, height, label, points, series, sinceFirst = false }: {
   domain: [number, number];
+  /** Said in place of a chart that would have nothing to draw. */
+  empty?: string;
   format: (value: number) => string;
   height: number;
   label: string;
@@ -43,13 +46,13 @@ export function MonitorTrendChart({ domain, format, height, label, points, serie
 }) {
   const start = sinceFirst ? firstWithData(points) : 0;
   const shown = points.slice(start);
-  if (shown.every((point) => Object.values(point.values).every((value) => value === null))) {
-    return <Box sx={{ color: "text.secondary", typography: "body2" }}>Chưa có số liệu.</Box>;
+  if (shown.every((point) => Object.values(point.values).every((value) => !value))) {
+    return <Box sx={{ color: "text.secondary", typography: "body2" }}>{empty}</Box>;
   }
   const ticks = [0, 1, 2, 3, 4].map((i) => domain[0] + ((domain[1] - domain[0]) * i) / 4);
   const config = Object.fromEntries(series.map((item) => [item.key, { color: item.color, label: item.label }]));
   const columns = series.filter((item) => item.kind !== "line");
-  const rows = shown.map((point) => ({ ...point.values, label: point.label, point }));
+  const rows = shown.map((point, index) => ({ ...point.values, index, point }));
 
   return (
     <>
@@ -58,7 +61,8 @@ export function MonitorTrendChart({ domain, format, height, label, points, serie
         <ErgChartContainer aria-label={label} config={config} sx={{ inset: 0, minHeight: 0, position: "absolute", "& .recharts-cartesian-axis-tick-value": { fontSize: t.type.note.fontSize } }}>
           <ComposedChart barCategoryGap="22%" data={rows} margin={{ bottom: 0, left: 0, right: 12, top: 8 }}>
             <CartesianGrid vertical={false} />
-            <XAxis axisLine={false} dataKey="label" interval="preserveStartEnd" minTickGap={8} padding={columns.length ? undefined : { left: 24, right: 12 }} tickLine={false} tickMargin={8} />
+            {/* Placed by order, not by label: two hand-ins of one day are two points. */}
+            <XAxis axisLine={false} dataKey="index" interval="preserveStartEnd" minTickGap={8} padding={columns.length ? undefined : { left: 24, right: 12 }} tickFormatter={(index: number) => shown[index]?.label ?? ""} tickLine={false} tickMargin={8} />
             <YAxis allowDataOverflow axisLine={false} domain={domain} interval={0} tickFormatter={format} tickLine={false} ticks={ticks} width={44} />
             <ErgChartTooltip
               content={({ active, payload }) => {
@@ -67,8 +71,8 @@ export function MonitorTrendChart({ domain, format, height, label, points, serie
               }}
             />
             {columns.map((item, i) => (
-              <ChartBar dataKey={item.key} fill={`var(--color-${item.key})`} isAnimationActive={false} key={item.key} maxBarSize={72} radius={i === columns.length - 1 ? [4, 4, 0, 0] : 0} stackId="all" stroke={t.color.surface} strokeWidth={columns.length > 1 ? 1.5 : 0}>
-                <LabelList content={(box) => <InsideLabel box={box as LabelBox} format={format} onDark={item.color === t.monitor.good} />} dataKey={item.key} />
+              <ChartBar dataKey={item.key} fill={`var(--color-${item.key})`} isAnimationActive={false} key={item.key} maxBarSize={72} minPointSize={columns.length === 1 ? 1 : 0} radius={i === columns.length - 1 ? [4, 4, 0, 0] : 0} stackId="all" stroke={t.color.surface} strokeWidth={columns.length > 1 ? 1.5 : 0}>
+                <LabelList content={(box) => <InsideLabel box={box as LabelBox} format={format} onDark={item.color === t.monitor.good} zero={columns.length === 1} />} dataKey={item.key} />
               </ChartBar>
             ))}
             {series.filter((item) => item.kind === "line").map((item) => (
@@ -82,9 +86,9 @@ export function MonitorTrendChart({ domain, format, height, label, points, serie
   );
 }
 
-/** Index of the first point with a figure above zero; 0 when no point has one. */
+/** Index of the first point where something was measured, a real zero included; 0 when no point has a figure. */
 export function firstWithData(points: ReadonlyArray<Pick<ChartPoint, "values">>): number {
-  return Math.max(0, points.findIndex((point) => Object.values(point.values).some((value) => value !== null && value > 0)));
+  return Math.max(0, points.findIndex((point) => Object.values(point.values).some((value) => value !== null)));
 }
 
 function PointCard({ point, series }: { point: ChartPoint; series: ReadonlyArray<ChartSeries> }) {

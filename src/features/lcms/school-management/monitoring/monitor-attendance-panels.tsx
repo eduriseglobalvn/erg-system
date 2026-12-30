@@ -89,6 +89,7 @@ export function MonitorAttendancePanels({ view }: { view: MonitorView }) {
       <SchoolPanel action={<LegendRow items={[[m.weak, "Không phép"], [m.excused, "Có phép"]]} />} grow={NARROW} title="Tỉ lệ vắng theo tuần">
         <MonitorTrendChart
           domain={[0, top]}
+          empty={view.weeks.some((week) => week.turns > 0) ? "Không có em nào vắng." : undefined}
           format={(value) => `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`}
           height={360}
           label="Tỉ lệ vắng có phép và không phép qua các tuần"

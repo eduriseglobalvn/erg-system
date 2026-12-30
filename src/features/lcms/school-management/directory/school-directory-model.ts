@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 
 import { foldSearchText } from "@/domain/formatters/search-text";
-import { attendanceRate, change, type Change, didRate, lastWeek, quality, type QualityLevel, qualityLevel, QUALITY_META } from "@/features/lcms/school-management/monitoring/monitor-model";
+import { attendanceRate, change, type Change, didRate, lastWeek, quality, type QualityLevel, qualityLevel, qualityTrend, QUALITY_META } from "@/features/lcms/school-management/monitoring/monitor-model";
 import type { MonitorUnit } from "@/features/lcms/school-management/monitoring/training-monitor-api";
 import { isWorkingSchool, type PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
@@ -37,7 +37,7 @@ export function directoryRows(schools: ReadonlyArray<PartnerSchool>, units: Read
     const working = isWorkingSchool(school);
     const unit = working ? byId.get(school.id) : undefined;
     const week = unit ? lastWeek(unit) : undefined;
-    const trend = unit ? unit.weeks.map(quality) : [];
+    const trend = unit ? qualityTrend(unit.weeks) : [];
     const now = week ? quality(week) : null;
     const missingTeachers = unit ? unit.classCount - unit.classesWithTeacher : null;
     const classes = school.classCount ?? school.classes.length;

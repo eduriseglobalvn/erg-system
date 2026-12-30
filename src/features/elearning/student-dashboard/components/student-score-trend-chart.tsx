@@ -1,5 +1,5 @@
 import Box from "@mui/material/Box";
-import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ErgChartContainer, ErgChartTooltip, type ErgChartConfig } from "@/components/erg-mui/charts/erg-chart";
 import type { ScorePoint, ScoreTrend } from "@/features/elearning/student-dashboard/utils/score-trend";
@@ -35,29 +35,22 @@ export function ScoreTrendChart({ height, summary, trend }: { height: number; su
       config={config}
       sx={{ height, minHeight: 0, "& .recharts-reference-line text": { fill: t.color.textMuted, fontFamily: "inherit", fontSize: (theme) => theme.typography.caption.fontSize } }}
     >
-      <AreaChart data={rows} margin={{ left: 0, right: 12, top: 12 }}>
-        <defs>
-          <linearGradient id="student-score-trend" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="5%" stopColor="var(--color-ten)" stopOpacity={0.28} />
-            <stop offset="95%" stopColor="var(--color-ten)" stopOpacity={0.02} />
-          </linearGradient>
-        </defs>
+      <LineChart data={rows} margin={{ left: 0, right: 12, top: 12 }}>
         <CartesianGrid vertical={false} />
         <XAxis axisLine={false} dataKey="index" interval="preserveStartEnd" minTickGap={36} padding={{ left: 16, right: 16 }} tickFormatter={(index: number) => rows[index]?.day ?? ""} tickLine={false} />
         <YAxis axisLine={false} domain={[0, 10]} tickLine={false} ticks={TICKS} width={28} />
         <ReferenceLine label={{ position: labelPosition, value: `Trung bình ${trend.averageLabel}` }} stroke={t.color.textMuted} strokeDasharray="4 4" y={trend.average} />
         <ErgChartTooltip content={<ScoreTip />} />
-        <Area
+        <Line
           activeDot={{ r: 6, stroke: t.color.surface, strokeWidth: 2 }}
           dataKey="ten"
           dot={{ fill: "var(--color-ten)", fillOpacity: 1, r: 4, stroke: t.color.surface, strokeWidth: 2 }}
-          fill="url(#student-score-trend)"
           isAnimationActive={false}
           stroke="var(--color-ten)"
           strokeWidth={2}
-          type="monotone"
+          type="linear"
         />
-      </AreaChart>
+      </LineChart>
     </ErgChartContainer>
   );
 }
