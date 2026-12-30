@@ -13,6 +13,9 @@ export const teacherNews: HelpChapter = {
       text: "Bảng điểm, «Sổ điểm nhập tay»: đổi xếp loại học sinh nay lưu được cả xếp loại và nhận xét. Lớp học một môn thì máy tự chọn môn, lớp nhiều môn thì thầy cô chọn môn trước, lần sau máy nhớ. Bấm biểu tượng ghi chú cạnh xếp loại để xem hoặc sửa nhận xét. Ở «Theo dõi học sinh», xếp loại tính theo điểm trung bình và chỉ để xem.",
     },
     {
+      text: "Biểu đồ dễ đọc hơn. «Báo cáo lớp» ghi đủ tên và hạn của từng bài, bài mới nhất ở trên. Tiến độ bài tập giữ điểm lẻ: 9,5/10 không còn hiện thành 10/10. «Bài nộp các lớp tôi dạy» và «Điểm trung bình theo ngày» bắt đầu từ ngày đầu tiên có bài nộp. Trong Thi đua, «Bậc xếp hạng» và «Chi tiết XP» không còn báo lỗi khi lớp có em chưa xếp bậc.",
+    },
+    {
       text: "Thêm 14 loài PET, cả bộ nay có 32 loài: đủ 12 con giáp và 4 thần thú, thêm Gián, Chim cánh cụt, Sóc bay, Cá mập con, Lạc Điểu Thần. Tỷ lệ ra từng hạng giữ nguyên. Thú đầu tiên vẫn chọn trong Hổ trắng, Rồng lửa, Đại bàng vàng, Sư tử.",
     },
     {

@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import Skeleton from "@mui/material/Skeleton";
 import { useQuery } from "@tanstack/react-query";
 
-import { SchoolPanel, SchoolPanelRow } from "@/features/lcms/school-management/components/school-ui";
+import { LegendRow, SchoolPanel, SchoolPanelRow } from "@/features/lcms/school-management/components/school-ui";
 import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { formatCount } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { classSummary, GOOD_SCORE, WEAK_SCORE } from "@/features/lcms/school-management/scores/class-summary-model";
@@ -21,7 +21,7 @@ export function ClassSummaryCards({ classId, className }: { classId: string; cla
   const most = Math.max(1, ...summary.bins.map((bin) => bin.count));
   return (
     <SchoolPanelRow>
-      <SchoolPanel action={<Box sx={{ color: "text.secondary", ...t.type.small }}>{data.students.length} học sinh</Box>} grow={THIRD} title={`Lớp ${className}`}>
+      <SchoolPanel action={<Box sx={{ color: "text.secondary", ...t.type.small }}>{data.students.length} học sinh · bài Luyện tập</Box>} grow={THIRD} title={`Lớp ${className}`}>
         <Box sx={{ columnGap: 1.5, display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 2.25 }}>
           {([["Điểm trung bình", summary.average], [`Em đạt từ ${GOOD_SCORE}`, summary.good], [`Em dưới ${WEAK_SCORE}`, summary.weak], ["Bài còn thiếu", summary.missing]] as const).map(([label, value]) => (
             <Box key={label}>
@@ -44,7 +44,7 @@ export function ClassSummaryCards({ classId, className }: { classId: string; cla
           />
         </SchoolPanel>
       ) : null}
-      <SchoolPanel grow={THIRD} title="Phân bố điểm trong lớp">
+      <SchoolPanel action={<LegendRow items={[[t.monitor.good, `Từ ${GOOD_SCORE}`], [t.monitor.pass, `${WEAK_SCORE}–${GOOD_SCORE - 1}`], [t.monitor.weak, `Dưới ${WEAK_SCORE}`]]} />} grow={THIRD} title="Phân bố điểm trong lớp">
         <Box aria-label="Số học sinh theo mức điểm" component="ol" sx={{ alignItems: "flex-end", display: "flex", flex: 1, gap: 0.75, listStyle: "none", m: 0, minHeight: 210, p: 0 }}>
           {summary.bins.map((bin) => (
             <Box component="li" key={bin.from} sx={{ alignItems: "center", display: "flex", flex: "1 1 0", flexDirection: "column", height: "100%", justifyContent: "flex-end", minWidth: 0 }}>

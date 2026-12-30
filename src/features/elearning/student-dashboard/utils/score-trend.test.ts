@@ -28,6 +28,10 @@ describe("scoreTrend", () => {
     expect(scoreTrend([make(1, 8), make(2, 8.2)])).toMatchObject({ direction: "flat", primary: "Điểm của em đang giữ đều" });
   });
 
+  it("does not call a small step down from a very good start a fall", () => {
+    expect(scoreTrend([make(1, 9.8), make(2, 9.1)])).toMatchObject({ direction: "flat", primary: "Điểm của em vẫn ở mức tốt", secondary: "Bài gần nhất 9,1 điểm, các bài trước đó 9,8." });
+  });
+
   it("uses the score that counts: the best hand-in of a practice", () => {
     const trend = scoreTrend([make(1, 5, { kind: "PRACTICE", bestScorePercent: 90 }), make(2, 7)])!;
     expect(trend.points[0].ten).toBe(9);

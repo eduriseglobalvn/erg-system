@@ -11,7 +11,7 @@ import { type ReactNode, useState } from "react";
 import { panelTableSx, QualityChip, SchoolPager, SchoolPanel, Segments } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
 import { changeColor } from "@/features/lcms/school-management/monitoring/monitor-kpis";
-import { attendanceRate, averageScore, change, didRate, formatCount, formatPercent, formatPercent1, goodRate, lastWeek, lessonLogRate, quality, qualityLevel } from "@/features/lcms/school-management/monitoring/monitor-model";
+import { attendanceRate, averageScore, change, didRate, formatCount, formatPercent, formatPercent1, goodRate, lastWeek, lessonLogRate, quality, qualityLevel, qualityTrend } from "@/features/lcms/school-management/monitoring/monitor-model";
 import type { MonitorView } from "@/features/lcms/school-management/monitoring/monitor-view";
 import { QualityTrend } from "@/features/lcms/school-management/monitoring/quality-trend";
 import type { MonitorUnit } from "@/features/lcms/school-management/monitoring/training-monitor-api";
@@ -64,7 +64,7 @@ export function MonitorRankingPanel({ view }: { view: MonitorView }) {
           <TableBody>
             {page.items.map((unit) => {
               const week = lastWeek(unit);
-              const trend = unit.weeks.slice(-view.weekCount).map(quality);
+              const trend = qualityTrend(unit.weeks.slice(-view.weekCount));
               const now = quality(week);
               const step = change(now, trend.find((value) => value !== null) ?? null, true);
               const logs = lessonLogRate(week);

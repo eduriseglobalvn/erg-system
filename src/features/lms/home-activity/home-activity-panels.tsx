@@ -153,7 +153,7 @@ export function activityStripItems(kpis: ActivityKpi[], extra: ActivityStripItem
   ];
 }
 
-/** Four numbers in one bordered strip, each with its week-over-week change and a 7-day area line. */
+/** Four numbers in one bordered strip, each with its week-over-week change and the last 7 days as small columns. */
 export function ActivityKpiStrip({ items, loading }: { items: ActivityStripItem[]; loading: boolean }) {
   return (
     <Box component="section" aria-label="Số liệu chính" sx={{ ...panelSx, display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, overflow: "hidden", p: 0 }}>
@@ -176,7 +176,7 @@ export function ActivityKpiStrip({ items, loading }: { items: ActivityStripItem[
             )}
             <Box sx={{ minHeight: 20, mt: 0.25 }}>{loading ? null : item.hint}</Box>
           </Box>
-          <Box sx={{ mt: "auto", pt: 1 }}>{!loading && item.spark ? <ActivitySparkline values={item.spark} /> : null}</Box>
+          <Box sx={{ mt: "auto", pb: 1.5, pt: 1, px: 2.5 }}>{!loading && item.spark ? <ActivitySparkline values={item.spark} /> : null}</Box>
         </Box>
       ))}
     </Box>

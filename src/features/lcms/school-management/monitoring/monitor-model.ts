@@ -56,17 +56,32 @@ export const leftRate = (unit: MonitorUnit) => percent(unit.now.left, unit.stude
  * work or score there is nothing to call quality.
  */
 export function quality(week: MonitorWeek): number | null {
+  const known = qualityParts(week);
+  return known && weighted(known);
+}
+
+type QualityPart = readonly [key: keyof typeof QUALITY_WEIGHTS, value: number];
+const weighted = (parts: ReadonlyArray<QualityPart>) => parts.reduce((sum, [key, value]) => sum + QUALITY_WEIGHTS[key] * value, 0) / parts.reduce((sum, [key]) => sum + QUALITY_WEIGHTS[key], 0);
+
+function qualityParts(week: MonitorWeek): QualityPart[] | null {
   const score = week.scored > 0 ? week.scoreSum / week.scored : null;
   const participation = didRate(week);
   if (score === null && participation === null) return null;
-  const parts: Array<[number, number | null]> = [
-    [QUALITY_WEIGHTS.score, score],
-    [QUALITY_WEIGHTS.participation, participation],
-    [QUALITY_WEIGHTS.attendance, attendanceRate(week)],
-    [QUALITY_WEIGHTS.lessonLog, lessonLogRate(week)],
-  ];
-  const known = parts.filter((part): part is [number, number] => part[1] !== null);
-  return known.reduce((sum, [weight, value]) => sum + weight * value, 0) / known.reduce((sum, [weight]) => sum + weight, 0);
+  const parts = [["score", score], ["participation", participation], ["attendance", attendanceRate(week)], ["lessonLog", lessonLogRate(week)]] as const;
+  return parts.flatMap(([key, value]) => (value === null ? [] : [[key, value] as const]));
+}
+
+/**
+ * Quality week by week, every week judged on the parts the latest one has. A week that misses one of them is null: the
+ * weeks before a school marked attendance would otherwise be another formula, and the step to it not a real change.
+ */
+export function qualityTrend(weeks: ReadonlyArray<MonitorWeek>): Array<number | null> {
+  const all = weeks.map(qualityParts);
+  const keys = all.findLast((parts) => parts !== null)?.map(([key]) => key) ?? [];
+  return all.map((parts) => {
+    const same = parts?.filter(([key]) => keys.includes(key)) ?? [];
+    return same.length > 0 && same.length === keys.length ? weighted(same) : null;
+  });
 }
 
 export type QualityLevel = "good" | "fair" | "review" | "none";

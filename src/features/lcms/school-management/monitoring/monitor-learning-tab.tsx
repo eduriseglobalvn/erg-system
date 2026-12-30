@@ -126,6 +126,7 @@ function PracticeAndTestPanel({ view }: { view: MonitorView }) {
           label={`Điểm luyện tập và kiểm tra ở từng ${view.unitWord}`}
         />
       )}
+      {rows.length ? <Box sx={{ color: "text.secondary", ...t.type.note }}>Số dưới cột: kiểm tra cao hơn hay thấp hơn luyện tập bao nhiêu điểm</Box> : null}
       <SchoolPager page={page} />
     </SchoolPanel>
   );

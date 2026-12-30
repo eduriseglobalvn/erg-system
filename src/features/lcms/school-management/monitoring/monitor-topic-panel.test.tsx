@@ -12,6 +12,7 @@ const view = {
   monitor: { topics: ["Mạng", "Bảng tính", "Chưa giao"] },
   rows: [row("a", "THCS A", [count(10, 5), count(10, 1), count(0, 0)]), row("b", "THCS B", [count(30, 30), count(0, 0), count(0, 0)])],
   school: null,
+  since: "05/10",
   unitWord: "trường",
 } as unknown as MonitorView;
 
@@ -40,6 +41,6 @@ it("shows one chart: topics over all schools, then the schools of a topic, then 
 
 it("starts a weekly chart at the first week with a figure and keeps a gap after it", () => {
   const week = (value: number | null) => ({ values: { did: value, none: value } });
-  expect(firstWithData([week(null), week(0), week(40), week(null), week(50)])).toBe(2);
-  expect(firstWithData([week(null), week(0)])).toBe(0);
+  expect(firstWithData([week(null), week(null), week(0), week(null), week(50)])).toBe(2);
+  expect(firstWithData([week(null), week(null)])).toBe(0);
 });
