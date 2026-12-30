@@ -22,7 +22,11 @@ export const CrmPage = lazy(() =>
     default: module.CrmPage,
   })),
 );
-export const StudentPage = lazy(() => import("@/app/pages/student/student-page"));
+export const StudentPage = lazy(() => {
+  // Beside the page's own chunks, not after them.
+  void import("@/features/elearning/student-dashboard/api/prefetch-student-home").then((m) => m.prefetchStudentHome()).catch(() => undefined);
+  return import("@/app/pages/student/student-page");
+});
 export const StudentGamesPage = lazy(() => import("@/app/pages/student/student-games-page"));
 export const StudentGameRoomPage = lazy(() => import("@/app/pages/student/student-game-room-page"));
 export const LearningOutcomesPage = lazy(() => import("@/app/pages/shared/learning-outcomes-page"));
