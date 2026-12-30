@@ -250,7 +250,7 @@ export const maiStaff = (eve: boolean, phone: boolean) => ({
     ? { aspectRatio: "343 / 132", height: 132, pointerEvents: "none", position: "absolute", right: 0, top: 0 }
     : { ...art("1108 / 184", 1108, 370, 0.45), width: "min(1108px, calc((100% - 370px) / 0.45), calc((100% - 460px) / 0.54))" },
   copy: (phone
-    ? { p: "6px 0 0 14px", position: "relative", width: "66%" }
+    ? { p: "6px 0 8px 14px", position: "relative", width: "66%" }
     : { p: "5px 0 0 28px", position: "relative", width: "46%", minWidth: 370, "@media (min-width:1101px)": { pt: "22px" } }) as ChromeSx,
   greeting: { color: C.gold, fontSize: phone ? 18 : 24, lineHeight: 1.26, ...(phone ? null : { "@media (min-width:1101px)": { whiteSpace: "nowrap" } }) },
   sub: { fontSize: 14, m: 0 },
