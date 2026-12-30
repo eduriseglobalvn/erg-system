@@ -57,7 +57,7 @@ describe("PetEggShelf", () => {
   });
 
   it("tells only the step a climbing egg reached, until it is ready", () => {
-    const eggs = [egg("a", { element: null, climbs: true, rarity: "C", need: 20, warmth: 5, incubating: true }), egg("b", { element: null, climbs: true, rarity: "B", need: 30, warmth: 22 }), egg("c", { element: null, climbs: true, rarity: "A", need: 40, warmth: 40 })];
+    const eggs = [egg("a", { element: "", climbs: true, rarity: "C", need: 20, warmth: 5, incubating: true }), egg("b", { element: "", climbs: true, rarity: "B", need: 30, warmth: 22 }), egg("c", { element: "", climbs: true, rarity: "A", need: 40, warmth: 40 })];
     show({ ...companion, eggs });
     expect(screen.getByText("Chưa rõ hạng")).toBeInTheDocument();
     expect(screen.getByText("Đang ấp · 5° / 20°: nở hoặc lên hạng")).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("PetEggShelf", () => {
   });
 
   it("tells a climb once a step", () => {
-    const at = (rarity: string) => [egg("climb", { element: null, climbs: true, rarity })];
+    const at = (rarity: string) => [egg("climb", { element: "", climbs: true, rarity })];
     expect(newClimb("s9", at("C"))).toBeNull();
     expect(newClimb("s9", at("B"))?.id).toBe("climb");
     markClimbsSeen("s9", at("B"));
