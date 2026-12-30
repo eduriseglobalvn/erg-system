@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studentDashboardQueryKeys } from "@/features/elearning/student-dashboard/api/student-dashboard-query";
+import { studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { useStudentPushRefresh } from "@/features/elearning/student-dashboard/hooks/use-student-push-refresh";
 
 const realtime = vi.hoisted(() => ({ topics: [] as (string | null)[], onFrame: null as null | (() => void) }));
@@ -31,21 +32,53 @@ function setup(accountId?: string | null) {
   return { invalidate, view };
 }
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+const dashboardReload = { queryKey: studentDashboardQueryKeys.root, refetchType: "active" };
 
 describe("useStudentPushRefresh", () => {
   it("reloads the student dashboard when a student push arrives (e.g. a new assignment)", () => {
     const { invalidate } = setup();
     push({ portal: "ELEARNING" });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: studentDashboardQueryKeys.root });
+    expect(invalidate).not.toHaveBeenCalled(); // each device waits its own moment, so a whole class does not ask at once
+    vi.advanceTimersByTime(8_000);
+    expect(invalidate).toHaveBeenCalledWith(dashboardReload);
+  });
+
+  it("joins the topic nudge and the push of one assignment, and only marks rank and pet as old", () => {
+    const { invalidate } = setup("user-1");
+    realtime.onFrame?.();
+    push({ portal: "elearning" });
+    vi.advanceTimersByTime(20_000);
+    expect(invalidate).toHaveBeenCalledTimes(3);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: studentPetKeys.root, refetchType: "none" });
+
+    realtime.onFrame?.();
+    vi.advanceTimersByTime(8_000);
+    expect(invalidate).toHaveBeenCalledTimes(6);
+  });
+
+  it("does not reload a hidden tab", () => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const { invalidate } = setup();
+    push({ portal: "elearning" });
+    vi.advanceTimersByTime(8_000);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: studentDashboardQueryKeys.root, refetchType: "none" });
   });
 
   it("ignores teacher pushes, other messages and stops after unmount", () => {
     const { invalidate, view } = setup();
     push({ portal: "lms" });
     push({}, "other");
+    vi.advanceTimersByTime(8_000);
+    push({ portal: "elearning" });
     view.unmount();
     push({ portal: "elearning" });
+    vi.advanceTimersByTime(8_000);
     expect(invalidate).not.toHaveBeenCalled();
   });
 
@@ -54,7 +87,8 @@ describe("useStudentPushRefresh", () => {
     const { invalidate } = setup("user-1");
     expect(realtime.topics.at(-1)).toBe("student:user-1");
     realtime.onFrame?.();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: studentDashboardQueryKeys.root });
+    vi.advanceTimersByTime(8_000);
+    expect(invalidate).toHaveBeenCalledWith(dashboardReload);
   });
 
   it("follows nothing without an account", () => {
