@@ -11,19 +11,17 @@ import { QUERY_POLICIES } from "@/lib/query-policy";
 import {
   ackNotification,
   fetchNotificationDetail,
-  fetchNotificationFeed,
   markNotificationRead,
   notificationQueryKeys,
   resolveNotificationQueryScope,
 } from "../api/notification-api";
+import { importantFeedQueryOptions } from "../api/important-feed-query";
 import type { NotificationFeedItem, NotificationPortal } from "../api/notification-types";
 import { UNREAD_POLL_MS } from "../hooks/use-unread-notification-count";
 import { useQuizActive } from "../push/use-html-flags";
 import { inboxSourceLabel, needsAck, priorityLabel } from "./inbox-filters";
 import { NoticeStrip } from "./notice-strip";
 
-/** Same page as the student Hộp thư (StudentInboxView), so both read one cache entry. */
-const FEED_SIZE = 50;
 const SNOOZE_KEY = "erg.important-notification.snoozed";
 
 /**
@@ -60,10 +58,7 @@ export function ImportantNotificationHost({ portal, urgentOnly = false }: { port
   // The banner shows the short text; "Xem đầy đủ" loads the whole message into it.
   const [expanded, setExpanded] = useState("");
   const feed = useQuery({
-    queryKey: notificationQueryKeys.inbox(portal, "all", 0, FEED_SIZE, scope),
-    queryFn: ({ signal }) => fetchNotificationFeed({ portal, status: "all", page: 0, size: FEED_SIZE }, signal),
-    staleTime: QUERY_POLICIES.realtime.staleTime,
-    gcTime: QUERY_POLICIES.realtime.gcTime,
+    ...importantFeedQueryOptions(portal),
     refetchInterval: UNREAD_POLL_MS,
     refetchOnWindowFocus: true,
   });

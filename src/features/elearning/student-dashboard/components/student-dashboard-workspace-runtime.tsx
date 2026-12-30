@@ -287,10 +287,8 @@ export function StudentDashboardWorkspaceRuntime() {
     />
   ) : null;
   // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
-  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} urgentOnly={surface === "mobile-web" && activePage !== "overview"} onOpen={handlePageChange} /> : null;
   const dashboardViews = (
-    <>
-      {importantNotifications}
+    <StudentBanners accountId={account?.id} portal={account ? quizRuntimePortal : null} petSpecies={pet?.species} urgentOnly={surface === "mobile-web" && activePage !== "overview"} onOpen={handlePageChange}>
       {studentDashboardQuery.isError ? (
         <Alert action={<Button variant="text" color="inherit" onClick={() => void studentDashboardQuery.refetch()} size="small" sx={{ minHeight: 44 }}>Thử lại</Button>} severity="error" sx={{ borderRadius: 2.5, color: "error.dark", mb: 2 }}>Không thể tải bảng học tập từ máy chủ.</Alert>
       ) : null}
@@ -351,7 +349,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
         />
       ) : null}
-    </>
+    </StudentBanners>
   );
 
   if (surface === "mobile-web") {
