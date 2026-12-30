@@ -163,6 +163,9 @@ export async function loadLmsClassWorkspace(input: LmsClassWorkspaceInput, signa
   return validateResponse(response, isLmsClassWorkspaceResponse, "lms.class-workspace").lms.classWorkspace;
 }
 
+/** What the student lists need of a class: a class workspace has it, and so does each entry of `loadLmsClassRosters`. */
+export type LmsClassRoster = { classInfo: Pick<LmsClassInfo, "id" | "schoolId" | "name" | "grade">; students: { items: LmsStudent[] } };
+
 function isLmsClassWorkspaceResponse(
   value: unknown,
 ): value is { lms: { classWorkspace: LmsClassWorkspace } } {
@@ -174,7 +177,7 @@ function isLmsClassWorkspaceResponse(
 }
 
 export function mapClassWorkspaceToStudents(
-  workspace: LmsClassWorkspace,
+  workspace: LmsClassRoster,
   selectedClass?: ClassroomSnapshot,
 ): ClassroomStudent[] {
   const classInfo = workspace.classInfo;

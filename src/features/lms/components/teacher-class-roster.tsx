@@ -27,7 +27,7 @@ export function useTeacherClassWorkspace(selectedClass?: ClassroomSnapshot) {
         classId,
         page: 0,
         schoolId: selectedClass?.schoolId,
-        size: 50,
+        size: 200,
         studentStatus: "active",
       }, signal),
     enabled: hasApiBase() && Boolean(classId),

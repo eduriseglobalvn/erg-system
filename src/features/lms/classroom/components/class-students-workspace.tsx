@@ -129,7 +129,7 @@ export function ClassStudentsWorkspace({
         classId: selectedClassId,
         page: 0,
         schoolId: selectedSchoolId,
-        size: 50,
+        size: 200,
         studentStatus: "active",
       }, signal),
     enabled: apiBacked && Boolean(selectedClassId),

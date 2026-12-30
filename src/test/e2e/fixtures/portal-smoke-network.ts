@@ -90,6 +90,8 @@ function graphQlData(operationName: string) {
       };
     case "LmsTeacherHomeworkWorkspace":
       return { lms: { teacherHomeworkWorkspace: { assignments: emptyPage, classOptions: [], overdueStudents: emptyPage, pendingReviews: emptyPage, summary: {} } } };
+    case "LmsClassRosters":
+      return { lms: { classRosters: [{ id: "class-smoke", students: [] }] } };
     case "LmsClassWorkspace":
       return { lms: { classWorkspace: { assignments: emptyPage, classInfo: { id: "class-smoke" }, students: emptyPage } } };
     case "LmsAssignmentProgressWorkspace":

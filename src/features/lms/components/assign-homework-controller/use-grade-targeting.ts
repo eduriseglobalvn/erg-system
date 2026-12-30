@@ -1,14 +1,9 @@
 import { useState } from "react";
-import { useQueries } from "@tanstack/react-query";
 
 import { filterAssignStudents, resolveAssignHomeworkClassStudents } from "@/features/lms/components/assign-homework-student-utils";
-import {
-  lmsAssignmentReadQueryKeys,
-  lmsReadPersistMeta,
-} from "@/features/lms/api/lms-assignment-command-query";
-import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
+import { useLmsClassRosters } from "@/features/lms/api/lms-class-rosters-query";
+import { mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
-import { QUERY_POLICIES } from "@/lib/query-policy";
 
 export function useGradeTargeting({
   classes,
@@ -31,34 +26,13 @@ export function useGradeTargeting({
   const [selectedGradeStudentIdsByClass, setSelectedGradeStudentIdsByClass] = useState<Record<string, string[]>>({});
 
   const gradeClasses = classes.filter((classroom) => classroom.gradeLabel === selectedGradeLabel);
-  const gradeClassWorkspaceQueries = useQueries({
-    queries: gradeClasses.map((classroom) => ({
-      gcTime: QUERY_POLICIES.offlineCore.gcTime,
-      meta: lmsReadPersistMeta(),
-      queryFn: ({ signal }) =>
-        loadLmsClassWorkspace({
-          assignmentPage: 0,
-          assignmentSize: 20,
-          assignmentStatus: "active",
-          classId: classroom.id,
-          page: 0,
-          schoolId: classroom.schoolId,
-          size: 200,
-          studentStatus: "active",
-        }, signal),
-      queryKey: lmsAssignmentReadQueryKeys.classWorkspace({
-        classId: classroom.id,
-        schoolId: classroom.schoolId,
-        usage: "assign-homework-grade",
-      }),
-      refetchOnWindowFocus: false,
-      staleTime: QUERY_POLICIES.transactional.staleTime,
-      enabled: apiBacked && targetType === "grade" && Boolean(classroom.id),
-    })),
-  });
+  const gradeRosters = useLmsClassRosters(
+    gradeClasses.map((classroom) => classroom.id).filter(Boolean),
+    { enabled: apiBacked && targetType === "grade" },
+  );
   const gradeStudentsByClass = new Map(
-    gradeClasses.map((classroom, index) => {
-      const workspace = gradeClassWorkspaceQueries[index]?.data;
+    gradeClasses.map((classroom) => {
+      const workspace = gradeRosters.data?.get(classroom.id);
       const workspaceClassStudents = workspace ? mapClassWorkspaceToStudents(workspace, classroom) : undefined;
       return [
         classroom.id,
@@ -151,7 +125,6 @@ export function useGradeTargeting({
     selectedGradeStudentIdsByClass,
     setSelectedGradeStudentIdsByClass,
     gradeClasses,
-    gradeClassWorkspaceQueries,
     gradeStudentsByClass,
     getGradeStudentsForClassId,
     gradeStudentIdsByClass,

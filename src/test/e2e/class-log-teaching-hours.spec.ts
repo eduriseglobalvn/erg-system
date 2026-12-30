@@ -138,10 +138,7 @@ test("GV: diem danh theo tiet roi luu vao so dau bai (1440)", async ({ page }) =
   await mockCurriculum(page);
   const calls = await mockGraphQl(page, {
     ClassLogTeacherDayPeriods: ({ variables }) => ({ lms: { teacherDayPeriods: [period({ date: String(variables.date) }), period({ date: String(variables.date), periodNo: 2, actualPeriod: 11 })] } }),
-    LmsClassWorkspace: () => ({ lms: { classWorkspace: {
-      tenantId: "erg", classInfo: { id: "c4", name: "6A4" }, students: { items: students, page: 0, size: 100, totalItems: 3, totalPages: 1, hasNext: false, hasPrevious: false },
-      assignments: { items: [], page: 0, size: 1, totalItems: 0, totalPages: 0, hasNext: false, hasPrevious: false },
-    } } }),
+    LmsClassRosters: () => ({ lms: { classRosters: [{ id: "c4", name: "6A4", students }] } }),
     ClassLogLessonCurriculum: () => ({ lms: { lessonLogCurriculum: curriculumRows } }),
     ClassLogSaveAttendanceAndLog: ({ variables }) => ({ saveAttendanceAndLog: period({ absentees: [{ studentId: "s2", shortName: "Bảo", excused: false }], version: (variables.input as { expectedVersion?: number }).expectedVersion ?? 0 }) }),
   });
