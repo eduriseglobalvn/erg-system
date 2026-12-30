@@ -9,11 +9,13 @@ import { AdminTimekeepingMobile } from "./admin-timekeeping-mobile";
 const h = vi.hoisted(() => ({
   admin: { today: vi.fn(), reviewPunch: vi.fn(), remind: vi.fn() },
   api: { approvals: vi.fn(), approve: vi.fn(), reject: vi.fn() },
+  school: { rows: vi.fn() },
   navigate: vi.fn(),
   search: {} as Record<string, string>,
 }));
 vi.mock("../api/timekeeping-admin-api", () => ({ timekeepingAdminApi: h.admin }));
 vi.mock("../api/timekeeping-api", () => ({ timekeepingApi: h.api }));
+vi.mock("../api/school-punch-api", () => ({ schoolPunchApi: h.school }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => h.navigate, useSearch: () => h.search }));
 vi.mock("../api/timekeeping-admin-query", async (importOriginal) => ({
@@ -37,6 +39,7 @@ const APPROVALS: ApprovalPage = {
 function renderMobile(dashboard: TodayDashboard = TODAY) {
   h.admin.today.mockResolvedValue(dashboard);
   h.api.approvals.mockResolvedValue(APPROVALS);
+  h.school.rows.mockResolvedValue({ rows: [{ userId: "x", name: "Người Tại Trường", inState: "PENDING", outState: "NOT_OPEN" }] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   // A fresh element each time, so a rerender reads the changed `h.search`.
   const tree = () => <QueryClientProvider client={client}><AdminTimekeepingMobile /></QueryClientProvider>;
@@ -59,6 +62,11 @@ describe("AdminTimekeepingMobile (A05)", () => {
     const punches = screen.getByRole("region", { name: "Lượt chấm gần nhất" });
     expect(roster.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(tabs.compareDocumentPosition(punches) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("tracks the extra punch at school too, above the queues", async () => {
+    renderMobile();
+    const name = await screen.findByText("Người Tại Trường");
+    expect(name.compareDocumentPosition(screen.getByRole("tablist", { name: "Việc cần xử lý" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it("resets the roster search after changing school", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);

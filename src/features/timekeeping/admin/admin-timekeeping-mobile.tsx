@@ -26,6 +26,7 @@ import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobil
 import { mayRemind, reminderSummary } from "./punch-reminders";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RemindedTodayCard } from "./reminded-today-card";
+import { SchoolPunchTodayCard } from "./school-punch-today-card";
 import { RejectReasonDialog } from "./reject-reason-dialog";
 import { TodayPeopleCard } from "./today-people-card";
 import { useAdminSearch } from "./use-admin-search";
@@ -161,6 +162,7 @@ export function AdminTimekeepingMobile() {
             <Count label="Nghỉ" value={data.leave} />
           </PunchCard>
           <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} isToday={isToday} schools={schools.data ?? []} />
+          <SchoolPunchTodayCard date={date} isToday={isToday} key={`school:${schoolId}:${date}`} schoolId={schoolId} />
           <Tabs aria-label="Việc cần xử lý" onChange={(_, next: Tab) => setTab(next)} sx={segmentedTabs} value={tab} variant="fullWidth">
             <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" />
             <Tab label={`Cần nhắc (${isToday ? missing.length : 0})`} value="missing" />
