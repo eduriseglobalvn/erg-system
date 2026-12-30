@@ -15,6 +15,7 @@ export const PET_SPECIES = [
   { key: "chuot", name: "Chuột", tier: "C" },
   { key: "heo", name: "Heo", tier: "C" },
   { key: "gian", name: "Gián", tier: "C" },
+  { key: "coc", name: "Cóc Tài Lộc", tier: "C" },
   { key: "canhcut", name: "Chim cánh cụt", tier: "C" },
   { key: "caotuyet", name: "Cáo tuyết", tier: "B" },
   { key: "gautrucdo", name: "Gấu trúc đỏ", tier: "B" },
@@ -24,6 +25,8 @@ export const PET_SPECIES = [
   { key: "ngua", name: "Ngựa", tier: "B" },
   { key: "khi", name: "Khỉ", tier: "B" },
   { key: "ga", name: "Gà trống", tier: "B" },
+  { key: "cachep", name: "Cá Chép Đỏ", tier: "B" },
+  { key: "en", name: "Én Xuân", tier: "B" },
   { key: "socbay", name: "Sóc bay", tier: "B" },
   { key: "hotrang", name: "Hổ trắng", tier: "A" },
   { key: "ronglua", name: "Rồng lửa", tier: "A" },
@@ -32,6 +35,7 @@ export const PET_SPECIES = [
   { key: "ran", name: "Rắn ngọc", tier: "A" },
   { key: "de", name: "Dê vàng", tier: "A" },
   { key: "camap", name: "Cá mập con", tier: "A" },
+  { key: "cong", name: "Công Ngũ Sắc", tier: "A" },
   { key: "phuonghoang", name: "Hỏa Phượng Hoàng", tier: "S" },
   { key: "thanhlong", name: "Thanh Long Thần", tier: "S" },
   { key: "cuuvi", name: "Cửu Vĩ Thiên Hồ", tier: "S" },
@@ -40,7 +44,18 @@ export const PET_SPECIES = [
   { key: "langbang", name: "Băng Lang Vương", tier: "S" },
   { key: "huyenvu", name: "Huyền Vũ", tier: "S" },
   { key: "lacdieu", name: "Lạc Điểu Thần", tier: "S" },
+  { key: "nien", name: "Niên Thú", tier: "S" },
 ] as const satisfies ReadonlyArray<{ key: string; name: string; tier: PetTier }>;
+
+/** PetEngine.TET: these hatch only from the Tết egg, and no other egg holds them. */
+const TET_KEYS: ReadonlySet<string> = new Set(["coc", "cachep", "en", "cong", "nien"]);
+export const isTet = (key: string) => TET_KEYS.has(key);
+/** The species of the eggs sold all year. */
+export const YEAR_SPECIES = PET_SPECIES.filter((s) => !isTet(s.key));
+export const TET_SPECIES = PET_SPECIES.filter((s) => isTet(s.key));
+/** PetEngine.TET_FROM and TET_TO, both days included. */
+export const TET_SALE = { from: "2027-01-18", to: "2027-02-14" } as const;
+export const tetOnSale = (day = todayInput()) => day >= TET_SALE.from && day <= TET_SALE.to;
 
 
 export type PetMotion = "idle" | "nod" | "happy" | "sad" | "shake" | "fast" | "yawn" | "remind" | "combo" | "eat" | "sleep" | "hungry";
@@ -141,9 +156,12 @@ export const TIER_EGG: Record<PetTier, string> = { C: "gio_C", B: "nuoc_B", A: "
 export const eggReady = (egg: Pick<PetEgg, "warmth" | "need">) => egg.warmth >= egg.need;
 /** Still at its first step, a climbing egg can hold any rarity: it looks like the random egg on sale. */
 const unknownYet = (egg: PetEgg) => egg.climbs && egg.rarity === "C" && !eggReady(egg);
-export const boughtEggArt = (egg: PetEgg) => (egg.element ? `${egg.element}_${egg.rarity}` : unknownYet(egg) ? "random" : TIER_EGG[eggTier(egg.rarity)]);
+/** The red and gold egg: the Tết one keeps it at every step. */
+export const TET_EGG_ART = "lua_B";
+export const boughtEggArt = (egg: PetEgg) => (egg.tet ? TET_EGG_ART : egg.element ? `${egg.element}_${egg.rarity}` : unknownYet(egg) ? "random" : TIER_EGG[eggTier(egg.rarity)]);
 /** What the student knows of an egg: a climbing one is only sure of the step it reached. */
-export function eggLabel(egg: PetEgg): string {
+export const eggLabel = (egg: PetEgg): string => (egg.tet ? `Tết · ${stepLabel(egg)}` : stepLabel(egg));
+function stepLabel(egg: PetEgg): string {
   if (unknownYet(egg)) return "Chưa rõ hạng";
   const label = TIER_LABELS[eggTier(egg.rarity)];
   return egg.climbs && egg.rarity !== "S" && !eggReady(egg) ? `Từ ${label} trở lên` : label;
@@ -166,17 +184,18 @@ export const eggOdds = (legend = 1): Record<PetTier, number> => {
   const s = Math.round(EGG_ODDS.S * legend * 100) / 100;
   return { ...EGG_ODDS, S: s, C: Math.round((EGG_ODDS.C - (s - EGG_ODDS.S)) * 100) / 100 };
 };
-/** PetEngine.draw: the share of one species among the eggs of its rarity, in percent; factor is an EGG_SPECIES event's. Null for an unknown species. */
+/** PetEngine.draw: the share of one species among the eggs of its rarity, in percent; factor is an EGG_SPECIES event's. Null for an unknown or a Tết species, which has no event. */
 export function speciesShare(key: string | null | undefined, factor = 1): number | null {
-  const tier = PET_SPECIES.find((s) => s.key === key)?.tier;
+  const tier = YEAR_SPECIES.find((s) => s.key === key)?.tier;
   if (!tier) return null;
-  return (100 * factor) / (PET_SPECIES.filter((s) => s.tier === tier).length - 1 + factor);
+  return (100 * factor) / (YEAR_SPECIES.filter((s) => s.tier === tier).length - 1 + factor);
 }
 export const EGG_SLOTS = 3;
 export const PET_PLACES = 2;
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
 export const EGG_OFFERS = {
   random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 400, gems: 0 },
+  tet: { key: "egg_tet", name: "Trứng Tết", coins: 600, gems: 0 },
   common: { key: "egg_c", name: "Trứng Thường", coins: 250, gems: 0 },
   rare: { key: "egg_b", name: "Trứng Hiếm", coins: 900, gems: 0 },
   epic: { key: "egg_a", name: "Trứng Sử thi", coins: 0, gems: 5 },

@@ -26,8 +26,10 @@ await page.addInitScript(() => {
   window.requestAnimationFrame = (f) => ((next = f), 1);
   window.turn = (ms) => { now += ms; const f = next; next = null; f?.(now); };
 });
-await page.route("**/bake", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+await page.route("**/bake", (route) => route.fulfill({ contentType: "text/html", body: '<!doctype html><script type="module" src="/@vite/client"></script>' }));
 await page.goto(`${process.env.BASE ?? "http://localhost:3001"}/bake`);
+// The client sets the values of vite.config's define, which the stage reads.
+await page.waitForFunction(() => "__PET_MODEL_VERSIONS__" in globalThis);
 for (const key of species) {
   const { frames, legendary } = await page.evaluate(async ({ key, SIDE, STEP_MS, IDLE_MS, WAVE_MS }) => {
     const { mountPetFigure } = await import("/src/features/elearning/student-pet/pet-stage-3d.ts");

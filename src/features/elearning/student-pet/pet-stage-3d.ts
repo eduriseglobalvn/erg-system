@@ -177,7 +177,7 @@ function meshNamed(root: Object3D, material: string): Mesh | null {
 /** The cape as drawn, in parts of the body's height: half the hem's width and how far above the feet it ends; `hem`: the part of its length that is gold. */
 const CAPE = { half: 0.42, above: 0.1, hem: 0.14 };
 /** On a red PET a red cape cannot be told from the body. */
-const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo", "ga"]);
+const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo", "ga", "cachep"]);
 
 /** The file's cape hangs hidden behind the body: spread it to the sides and down to the legs, with a gold hem. The neck stays where it is. */
 export function spreadCape(mesh: Mesh, body: Box3, species: string) {
@@ -207,6 +207,15 @@ export function spreadCape(mesh: Mesh, body: Box3, species: string) {
   material.vertexColors = true;
 }
 
+/** The jumps rise 0.3 of a body, more than the frame has above the head: keep this part of it. The bones' z is up. */
+const JUMP_KEEP = 0.55;
+function lowerJump(gltf: GLTF) {
+  for (const { name, values } of gltf.animations.find((c) => c.name === "jump")?.tracks ?? []) {
+    if (!/^(hips|fx_\w+)\.position$/.test(name)) continue;
+    for (let i = 5; i < values.length; i += 3) values[i] = Math.min(values[i], values[2] + (values[i] - values[2]) * JUMP_KEEP);
+  }
+}
+
 /** The model of a species, loaded once for every screen that draws it: clone the scene, never change or dispose it. */
 export function loadModel(species: string): Promise<Model> {
   let model = models.get(species);
@@ -219,6 +228,7 @@ export function loadModel(species: string): Promise<Model> {
     });
     model = loader.loadAsync(petModelUrl(species)).then((gltf) => {
       gltf.scene.updateMatrixWorld(true);
+      lowerJump(gltf);
       const box = new Box3();
       gltf.scene.traverse((object) => {
         if (materialName(object) === "pet") box.expandByObject(object);
