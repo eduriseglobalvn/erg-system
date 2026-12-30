@@ -4,7 +4,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { PET_SPECIES, type PetTier, speciesName, TIER_LABELS } from "@/features/elearning/student-pet/pet-model";
+import { type PetTier, speciesName, TIER_LABELS, YEAR_SPECIES } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 /** only: the other species show but cannot be picked (the first, free choice). */
@@ -12,12 +12,12 @@ type Props = { value: string; onChange: (species: string) => void; stage: number
 
 const TIERS: PetTier[] = ["C", "B", "A", "S"];
 
-/** Every species as one radio group, in rows by rarity; the legendary row is dark so its glow shows. */
+/** Every species but the Tết ones as one radio group, in rows by rarity; the legendary row is dark so its glow shows. */
 export function PetSpeciesPicker({ value, onChange, stage, size, only }: Props) {
   return (
     <Stack role="radiogroup" aria-label="Loài PET" spacing={1.5}>
       {TIERS.map((tier) => {
-        const species = PET_SPECIES.filter((s) => s.tier === tier);
+        const species = YEAR_SPECIES.filter((s) => s.tier === tier);
         const dark = tier === "S";
         return (
           <Stack key={tier} spacing={0.75}>

@@ -16,8 +16,9 @@ import { PetHatchStage } from "@/features/elearning/student-pet/components/pet-h
 import { cardGrid, PriceButton, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import {
   boughtEggArt, EGG_NEED, eggLabel, eggOdds, EGG_OFFERS, eggReady, EGG_SLOTS, eggArt, eggsHeld, eggTier, itemPrice, markClimbsSeen, PET_PLACES,
-  petName, speciesName, TIER_EGG, TIER_LABELS, tierPaint, viNumber, type EggOffer, type PetTier,
+  petName, speciesName, TET_EGG_ART, TET_SALE, TET_SPECIES, tetOnSale, TIER_EGG, TIER_LABELS, tierPaint, viNumber, type EggOffer, type PetTier,
 } from "@/features/elearning/student-pet/pet-model";
+import { inputDateToVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { accountId: string; pet: StudentPet; wallet: StudentWallet; actionOf: (offer: EggOffer) => CardAction };
@@ -92,6 +93,25 @@ const Line = ({ label, value }: { label: string; value: string }) => (
   <Stack direction="row" spacing={1} sx={{ alignSelf: "stretch", justifyContent: "space-between", typography: "body2" }}><span>{label}</span><b>{value}</b></Stack>
 );
 
+const isRolled = (offer: EggOffer) => offer.key === EGG_OFFERS.random.key || offer.key === EGG_OFFERS.tet.key;
+const rolledArt = (offer: EggOffer) => (offer.key === EGG_OFFERS.tet.key ? TET_EGG_ART : "random");
+
+/** An egg whose rarity is rolled: wide, with its odds. */
+function RolledOffer({ offer, text, note, odds, action, busy, onBuy }: { offer: EggOffer; text: string; note?: string; odds: Record<PetTier, number>; action: CardAction; busy: boolean; onBuy: () => void }) {
+  return (
+    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ ...card, alignItems: "center" }}>
+      <EggFigure egg={rolledArt(offer)} size={112} />
+      <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0, width: "100%" }}>
+        <Typography sx={tokens.type.smallStrong}>{offer.name}</Typography>
+        <Typography variant="body2" color="text.secondary">{text}</Typography>
+        <Odds odds={odds} />
+        {note ? <Typography variant="caption" color="text.secondary">{note}</Typography> : null}
+      </Stack>
+      <Stack sx={{ width: { xs: "100%", sm: 160 } }}><PriceButton price={offer} action={action} disabled={busy} onClick={onBuy} /></Stack>
+    </Stack>
+  );
+}
+
 /** Shop shelf "Trứng": the student's egg slots and PET places, then the eggs on sale. */
 export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const queryClient = useQueryClient();
@@ -101,6 +121,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const legend = running("EGG_LEGEND");
   const speed = running("EGG_SPEED");
   const odds = eggOdds(legend?.multiplier);
+  const legendNote = legend ? `Đang có sự kiện "${legend.title}": Huyền thoại ${percent(eggOdds().S)} → ${percent(odds.S)}, tính lúc mua.` : undefined;
   const petKey = studentPetKeys.mine(accountId);
   const [confirm, setConfirm] = useState<EggOffer | null>(null);
   const [bought, setBought] = useState<PetEgg | null>(null);
@@ -179,16 +200,10 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
 
       <Stack spacing={1}>
         <Heading title="Trứng đang bán" note="Loài và hệ trong trứng ẩn cho đến khi nở." />
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ ...card, alignItems: "center" }}>
-          <EggFigure egg="random" size={112} />
-          <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0, width: "100%" }}>
-            <Typography sx={tokens.type.smallStrong}>{EGG_OFFERS.random.name}</Typography>
-            <Typography variant="body2" color="text.secondary">Hạng ẩn, lộ dần khi ấp: đủ {EGG_NEED.C}°, {EGG_NEED.B}°, {EGG_NEED.A}° thì trứng nở hoặc phát sáng lên hạng. Lên Huyền thoại thì nở ở {EGG_NEED.S}°.</Typography>
-            <Odds odds={odds} />
-            {legend ? <Typography variant="caption" color="text.secondary">{`Đang có sự kiện "${legend.title}": Huyền thoại ${percent(eggOdds().S)} → ${percent(odds.S)}, tính lúc mua.`}</Typography> : null}
-          </Stack>
-          <Stack sx={{ width: { xs: "100%", sm: 160 } }}><PriceButton price={EGG_OFFERS.random} action={action(EGG_OFFERS.random)} disabled={busy} onClick={() => setConfirm(EGG_OFFERS.random)} /></Stack>
-        </Stack>
+        {tetOnSale() ? <RolledOffer {...offerProps(EGG_OFFERS.tet)} odds={odds} note={legendNote}
+          text={`Bán đến hết ngày ${inputDateToVi(TET_SALE.to)}. Chỉ trứng này nở ra ${TET_SPECIES.length} PET Tết: ${TET_SPECIES.map((s) => s.name).join(", ")}. Hạng ẩn và lên hạng khi ấp như trứng ngẫu nhiên. Hết ngày bán, trứng đã mua vẫn ấp tiếp.`} /> : null}
+        <RolledOffer {...offerProps(EGG_OFFERS.random)} odds={odds} note={legendNote}
+          text={`Hạng ẩn, lộ dần khi ấp: đủ ${EGG_NEED.C}°, ${EGG_NEED.B}°, ${EGG_NEED.A}° thì trứng nở hoặc phát sáng lên hạng. Lên Huyền thoại thì nở ở ${EGG_NEED.S}°.`} />
         <Box sx={cardGrid}>
           <OfferCard {...offerProps(EGG_OFFERS.common)} tier="C" egg={TIER_EGG.C} note={`Cần ấm đủ ${EGG_NEED.C}° để nở`} />
           <OfferCard {...offerProps(EGG_OFFERS.rare)} tier="B" egg={TIER_EGG.B} note={`Cần ấm đủ ${EGG_NEED.B}° để nở`} />
@@ -201,12 +216,12 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         </Box>
       </Stack>
 
-      <ErgDialog open={confirm !== null} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth title={`Mua ${confirm?.name.toLowerCase() ?? "trứng"}?`}
-        description={confirm?.key === EGG_OFFERS.random.key ? "Hạng và loài ngẫu nhiên theo tỉ lệ dưới đây, lộ dần trong lúc ấp." : undefined}
+      <ErgDialog open={confirm !== null} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth title={`Mua ${confirm?.name.replace("Trứng", "trứng") ?? "trứng"}?`}
+        description={confirm && isRolled(confirm) ? "Hạng và loài ngẫu nhiên theo tỉ lệ dưới đây, lộ dần trong lúc ấp." : undefined}
         actions={<><Button variant="text" onClick={() => setConfirm(null)}>Huỷ</Button><ErgButton loading={buy.isPending} onClick={() => confirm && buy.mutate(confirm.key)}>Mua{confirm ? ` · ${itemPrice(confirm)}` : ""}</ErgButton></>}>
         {confirm ? (
           <Stack spacing={1.25} sx={{ alignItems: "center" }}>
-            {confirm.key === EGG_OFFERS.random.key ? <><EggFigure egg="random" size={112} /><Odds odds={odds} /></> : null}
+            {isRolled(confirm) ? <><EggFigure egg={rolledArt(confirm)} size={112} /><Odds odds={odds} /></> : null}
             <Line label="Ví sau khi mua" value={after} />
             <Line label="Ô trứng sau khi mua" value={`${held + 1} / ${EGG_SLOTS}${held + 1 >= EGG_SLOTS ? " (đầy)" : ""}`} />
             {resting ? <Typography variant="body2" color="warning.main" sx={{ alignSelf: "stretch" }}>Bạn đã nuôi đủ {PET_PLACES} PET. Trứng đủ ấm phải chờ đến khi có ô nuôi trống mới mở được.</Typography> : null}
@@ -215,7 +230,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         ) : null}
       </ErgDialog>
 
-      <ErgDialog open={bought !== null} onClose={() => setBought(null)} maxWidth="xs" fullWidth title={bought ? (bought.climbs ? "Bạn nhận được trứng ngẫu nhiên!" : `Bạn nhận được trứng ${TIER_LABELS[eggTier(bought.rarity)]}!`) : ""}
+      <ErgDialog open={bought !== null} onClose={() => setBought(null)} maxWidth="xs" fullWidth title={bought ? (bought.tet ? "Bạn nhận được trứng Tết!" : bought.climbs ? "Bạn nhận được trứng ngẫu nhiên!" : `Bạn nhận được trứng ${TIER_LABELS[eggTier(bought.rarity)]}!`) : ""}
         description={bought ? `Loài bên trong là bí mật. Mỗi bài +1°, đủ ${bought.need}° là nở${bought.climbs && bought.rarity !== "S" ? " hoặc phát sáng lên hạng" : ""}.` : undefined}
         actions={<>
           {bought && pet.hatched && !bought.incubating && !eggReady(bought) ? <Button variant="outlined" disabled={incubate.isPending} onClick={() => incubate.mutate(bought.id)}>Ấp quả này trước</Button> : null}
