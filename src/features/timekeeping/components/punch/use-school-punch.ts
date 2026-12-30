@@ -49,11 +49,14 @@ export function useRefetchAt(schools: readonly SchoolPunchToday[] | undefined, n
     .filter((value) => !Number.isNaN(value));
   const key = instants.join();
   useEffect(() => {
-    const ahead = key.split(",").map((value) => Number(value) - now().getTime()).filter((ms) => ms > 0);
-    // Only today's windows matter; anything further than a day would also overflow the timer.
-    const next = Math.min(...ahead);
-    if (!(next < 86_400_000)) return;
-    const timer = setTimeout(() => void refetch(), next + 1000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Armed again after each instant: the answer may be the same windows, which would not re-run this effect.
+    const arm = () => {
+      const next = Math.min(...key.split(",").map((value) => Number(value) - now().getTime() + 1000).filter((ms) => ms > 1000));
+      // Only today's windows matter; anything further than a day would also overflow the timer.
+      if (next < 86_400_000) timer = setTimeout(() => { void refetch(); arm(); }, next);
+    };
+    arm();
     return () => clearTimeout(timer);
   }, [key, now, refetch]);
 }
