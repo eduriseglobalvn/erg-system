@@ -27,24 +27,19 @@ vi.mock("@/features/lms/api/lms-assignment-command-api", () => ({
   }),
 }));
 
-vi.mock("@/features/lms/api/lms-classroom-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/lms/api/lms-classroom-api")>();
+vi.mock("@/features/lms/api/lms-class-rosters-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/lms/api/lms-class-rosters-api")>();
   return {
     ...actual,
-    loadLmsClassWorkspace: vi.fn().mockResolvedValue({
-      classInfo: { id: "class-6a1", name: "Lớp 6A1", grade: "6", schoolId: "school-erg-alpha" },
+    loadLmsClassRosters: vi.fn(async (classIds: string[]) => classIds.map((id) => ({
+      classInfo: { id, name: "Lớp 6A1", grade: "6", schoolId: "school-erg-alpha" },
       students: {
         items: [
           { id: "s1", fullName: "Nguyễn Văn A", status: "ACTIVE", studentCode: "HS01" },
           { id: "s2", fullName: "Trần Thị B", status: "ACTIVE", studentCode: "HS02" },
         ],
-        page: 0,
-        size: 50,
-        totalItems: 2,
-        totalPages: 1,
       },
-      assignments: { items: [], page: 0, size: 50, totalItems: 0, totalPages: 0 },
-    }),
+    }))),
   };
 });
 

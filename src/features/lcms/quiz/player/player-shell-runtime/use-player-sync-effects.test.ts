@@ -8,11 +8,12 @@ vi.mock("@/features/lcms/quiz/quiz-runtime", () => ({ replayOfflineQuizAttemptQu
 
 type Props = { drafts: Record<string, AnswerPayload>; currentIndex: number };
 
-function setup(save = vi.fn().mockResolvedValue(null)) {
+function setup(save = vi.fn().mockResolvedValue(null), checkedAnswersRef?: UsePlayerSyncEffectsArgs["checkedAnswersRef"]) {
   const base: Omit<UsePlayerSyncEffectsArgs, "drafts" | "currentIndex"> = {
     activePackage: { contentHash: "hash-1", quizVersion: "1", quiz: { settings: { mode: "testing" } } } as never,
     activeSession: { attemptId: "att-1", serverStarted: true, clientEvents: [{ id: "e1" }], updatedAt: "now" } as never,
     attemptCompleted: false,
+    checkedAnswersRef,
     attemptScope: { portal: "elearning", tenantId: "t" },
     networkOnline: true,
     runtimePortal: "elearning",
@@ -44,6 +45,29 @@ describe("usePlayerSyncEffects draft saving", () => {
     expect(save).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("a checked practice answer already stored is not sent again as a draft", async () => {
+    let finish = (_stored: boolean) => {};
+    const checked = { answer: { choiceId: "a" }, attemptId: "att-1", questionId: "q1", save: new Promise<boolean>((resolve) => { finish = resolve; }) };
+    const { rerender, save, sent } = setup(vi.fn().mockResolvedValue(null), { current: [checked] });
+    rerender({ drafts: { q1: { choiceId: "a" } }, currentIndex: 1 });
+    await flush();
+    finish(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(save).not.toHaveBeenCalled();
+    rerender({ drafts: { q1: { choiceId: "a" }, q2: { choiceId: "b" } }, currentIndex: 2 });
+    await flush();
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].answers).toEqual({ q2: { choiceId: "b" } });
+  });
+
+  it("a checked answer the server did not take still goes out with the draft", async () => {
+    const checked = { answer: { choiceId: "a" }, attemptId: "att-1", questionId: "q1", save: Promise.resolve(false) };
+    const { rerender, sent } = setup(vi.fn().mockResolvedValue(null), { current: [checked] });
+    rerender({ drafts: { q1: { choiceId: "a" } }, currentIndex: 1 });
+    await flush();
+    expect(sent()[0].answers).toEqual({ q1: { choiceId: "a" } });
   });
 
   it("sends only questions changed since the last successful save, null for cleared ones, and no events", async () => {

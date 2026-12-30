@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
 import { foldSearchText } from "@/domain/formatters/search-text";
-import { QUERY_POLICIES } from "@/lib/query-policy";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
@@ -21,12 +19,11 @@ import { sortByStudentName } from "@/domain/school/student-name-order";
 import {
   useCreateLmsStudentGroupMutation,
   useDeleteLmsStudentGroupMutation,
-  lmsAssignmentReadQueryKeys,
-  lmsReadPersistMeta,
   useLmsStudentGroupsQuery,
   useUpdateLmsStudentGroupMutation,
 } from "@/features/lms/api/lms-assignment-command-query";
-import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
+import { useLmsClassRosters } from "@/features/lms/api/lms-class-rosters-query";
+import { mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import { hasApiBase } from "@/lib/api-client";
 import {
   GroupColorPicker,
@@ -90,31 +87,10 @@ export function StudentGroupsPage({
     },
     [apiBacked, classFilter, classes],
   );
-  const studentRosterQueries = useQueries({
-    queries: studentRosterClasses.map((classroom) => ({
-      enabled: apiBacked && Boolean(classroom.id),
-      gcTime: QUERY_POLICIES.offlineCore.gcTime,
-      meta: lmsReadPersistMeta(),
-      queryFn: ({ signal }) =>
-        loadLmsClassWorkspace({
-          assignmentPage: 0,
-          assignmentSize: 20,
-          assignmentStatus: "active",
-          classId: classroom.id,
-          page: 0,
-          schoolId: classroom.schoolId,
-          size: 200,
-          studentStatus: "active",
-        }, signal),
-      queryKey: lmsAssignmentReadQueryKeys.classWorkspace({
-        classId: classroom.id,
-        schoolId: classroom.schoolId,
-        usage: "student-groups-roster",
-      }),
-      refetchOnWindowFocus: false,
-      staleTime: QUERY_POLICIES.transactional.staleTime,
-    })),
-  });
+  const studentRosters = useLmsClassRosters(
+    useMemo(() => studentRosterClasses.map((classroom) => classroom.id).filter(Boolean), [studentRosterClasses]),
+    { enabled: apiBacked },
+  );
   const createGroupMutation = useCreateLmsStudentGroupMutation();
   const updateGroupMutation = useUpdateLmsStudentGroupMutation();
   const deleteGroupMutation = useDeleteLmsStudentGroupMutation();
@@ -137,16 +113,16 @@ export function StudentGroupsPage({
   }, [apiBacked, studentGroupsQuery.data]);
 
   const groupsErrorMessage = resolveStudentGroupsError(
-    studentGroupsQuery.error ?? studentRosterQueries.find((query) => query.error)?.error,
+    studentGroupsQuery.error ?? studentRosters.error,
   );
   const currentGroup = groups.find((group) => group.id === selectedGroupId) ?? groups[0];
   const studentRoster = useMemo(() => {
     if (!apiBacked) return classroomStudents;
-    return sortByStudentName(studentRosterClasses.flatMap((classroom, index) => {
-      const workspace = studentRosterQueries[index]?.data;
+    return sortByStudentName(studentRosterClasses.flatMap((classroom) => {
+      const workspace = studentRosters.data?.get(classroom.id);
       return workspace ? mapClassWorkspaceToStudents(workspace, classroom) : [];
     }), (student) => student.name);
-  }, [apiBacked, studentRosterClasses, studentRosterQueries]);
+  }, [apiBacked, studentRosterClasses, studentRosters.data]);
   const groupStudents = useMemo(
     () => studentRoster.filter((student) => currentGroup?.studentIds.includes(student.id)),
     [currentGroup, studentRoster],

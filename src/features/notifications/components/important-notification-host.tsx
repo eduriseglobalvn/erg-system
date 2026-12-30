@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -17,13 +17,15 @@ import {
   resolveNotificationQueryScope,
 } from "../api/notification-api";
 import type { NotificationFeedItem, NotificationPortal } from "../api/notification-types";
-import { UNREAD_POLL_MS } from "../hooks/use-unread-notification-count";
+import { useUnreadNotificationQuery } from "../hooks/use-unread-notification-count";
 import { useQuizActive } from "../push/use-html-flags";
 import { inboxSourceLabel, needsAck, priorityLabel } from "./inbox-filters";
 import { NoticeStrip } from "./notice-strip";
 
 /** Same page as the student Hộp thư (StudentInboxView), so both read one cache entry. */
 const FEED_SIZE = 50;
+/** The list follows the unread count; this only covers a count that stayed equal (one read elsewhere, one new). */
+const FEED_FALLBACK_MS = 5 * 60_000;
 const SNOOZE_KEY = "erg.important-notification.snoozed";
 
 /**
@@ -64,10 +66,20 @@ export function ImportantNotificationHost({ portal, urgentOnly = false }: { port
     queryFn: ({ signal }) => fetchNotificationFeed({ portal, status: "all", page: 0, size: FEED_SIZE }, signal),
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.realtime.gcTime,
-    refetchInterval: UNREAD_POLL_MS,
+    refetchInterval: FEED_FALLBACK_MS,
     refetchOnWindowFocus: true,
   });
-  const queue = importantNotificationQueue(feed.data?.items ?? [], new Set([...snoozed, ...done]), feed.dataUpdatedAt)
+  // One small request a minute; the list is loaded again only when the number moved.
+  const unread = useUnreadNotificationQuery(portal);
+  const seenUnread = useRef(unread.data?.unread);
+  const { refetch } = feed;
+  useEffect(() => {
+    const next = unread.data?.unread;
+    const before = seenUnread.current;
+    seenUnread.current = next;
+    if (before !== undefined && next !== undefined && before !== next) void refetch();
+  }, [refetch, unread.data?.unread]);
+  const queue = importantNotificationQueue(feed.data?.items ?? [], new Set([...snoozed, ...done]), Math.max(feed.dataUpdatedAt, unread.dataUpdatedAt))
     .filter((entry) => !urgentOnly || needsAck(entry) || entry.priorityLevel === "URGENT");
   const item = queue[0];
   const detail = useQuery({

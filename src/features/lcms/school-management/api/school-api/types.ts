@@ -186,6 +186,16 @@ export type OperationsWorkspace = {
 };
 
 /** Counts over a school's students, computed in SQL (the list itself is paged). */
+/** What the admin home and the audience picker need of a school; the whole scope comes in one request. */
+export type SchoolOverview = {
+  id: string;
+  studentCount: number;
+  assignedStudentCount: number;
+  /** Grade codes ("7") of the current school year. */
+  grades: string[];
+  classes: Array<{ id: string; name: string; grade: string; homeroomTeacher: string }>;
+};
+
 export type SchoolStudentStats = { total: number; atRisk: number; studying: number; profileComplete: number; assigned: number };
 
 export type SchoolStudentRow = { id: string; code?: string | null; fullName: string; birthDate?: string | null; grade?: string | null; className?: string | null; guardianPhone?: string | null; subjectIds: string[]; status: string; averageScore?: number | null; username?: string | null; classId?: string | null; version?: string | null; withdrawalRequestedAt?: string | null; withdrawalReason?: string | null; withdrawalRequestedByName?: string | null };

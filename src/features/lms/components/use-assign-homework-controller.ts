@@ -12,12 +12,12 @@ import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/ques
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 import {
   lmsAssignmentReadQueryKeys,
-  lmsReadPersistMeta,
   useCreateLmsAssignmentMutation,
 } from "@/features/lms/api/lms-assignment-command-query";
 import { useClassLevelIds } from "@/features/lms/api/class-subject-options";
 import { loadReassignPreview } from "@/features/lms/api/lms-assignment-command-api";
-import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
+import { useLmsClassRosters } from "@/features/lms/api/lms-class-rosters-query";
+import { mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import { buildAvailableSubjects } from "@/features/lms/components/assign-homework-controller/build-available-subjects";
 import { useAssignHomeworkSubmit } from "@/features/lms/components/assign-homework-controller/use-assign-homework-submit";
 import { filterResourceTopics, formatSelectedResourceLabel } from "@/features/lms/components/assign-homework-controller/assign-homework-resource-utils";
@@ -89,33 +89,12 @@ export function useAssignHomeworkController({
 
     return matchedStudents.length > 0 ? matchedStudents : getClassStudents(defaultClassId);
   };
-  const classWorkspaceQuery = useQuery({
-    queryKey: lmsAssignmentReadQueryKeys.classWorkspace({
-      classId: assignmentClass?.id,
-      schoolId: assignmentClass?.schoolId,
-      usage: "assign-homework",
-    }),
-    queryFn: ({ signal }) =>
-      loadLmsClassWorkspace({
-        assignmentPage: 0,
-        assignmentSize: 50,
-        assignmentStatus: "active",
-        classId: assignmentClass?.id ?? assignmentClassId,
-        page: 0,
-        schoolId: assignmentClass?.schoolId,
-        size: 200,
-        studentStatus: "active",
-      }, signal),
-    enabled: apiBacked && targetType !== "grade" && Boolean(assignmentClass?.id ?? assignmentClassId),
-    placeholderData: keepPreviousData,
-    staleTime: QUERY_POLICIES.transactional.staleTime,
-    gcTime: QUERY_POLICIES.offlineCore.gcTime,
-    meta: lmsReadPersistMeta(),
-    refetchOnWindowFocus: false,
-  });
+  const classId = assignmentClass?.id ?? assignmentClassId;
+  const classRosterQuery = useLmsClassRosters(classId ? [classId] : [], { enabled: apiBacked && targetType !== "grade" });
+  const classRoster = classRosterQuery.data?.get(classId);
   const workspaceStudents = useMemo(
-    () => (classWorkspaceQuery.data ? mapClassWorkspaceToStudents(classWorkspaceQuery.data, assignmentClass) : undefined),
-    [assignmentClass, classWorkspaceQuery.data],
+    () => (classRoster ? mapClassWorkspaceToStudents(classRoster, assignmentClass) : undefined),
+    [assignmentClass, classRoster],
   );
   const students = useMemo(
     () =>
@@ -139,7 +118,6 @@ export function useAssignHomeworkController({
     selectedGradeStudentIdsByClass,
     setSelectedGradeStudentIdsByClass,
     gradeClasses,
-    gradeClassWorkspaceQueries,
     gradeStudentsByClass,
     getGradeStudentsForClassId,
     gradeStudentIdsByClass,
@@ -453,7 +431,7 @@ export function useAssignHomeworkController({
     setValidationError,
     isSubmitting,
     availableSubjects,
-    isClassLoading: classWorkspaceQuery.isLoading,
+    isClassLoading: classRosterQuery.isLoading,
     isMobile,
     apiBacked,
     subject,
@@ -464,11 +442,9 @@ export function useAssignHomeworkController({
     activeAssignmentGroups,
     groupSourceOptions,
     getFallbackStudentsForClass,
-    classWorkspaceQuery,
     workspaceStudents,
     students,
     gradeClasses,
-    gradeClassWorkspaceQueries,
     gradeStudentsByClass,
     getGradeStudentsForClassId,
     gradeStudentIdsByClass,

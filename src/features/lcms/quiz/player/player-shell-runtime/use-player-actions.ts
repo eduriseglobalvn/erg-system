@@ -1,4 +1,6 @@
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
+
+import type { CheckedAnswerSave } from "./use-player-sync-effects";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -42,6 +44,8 @@ export type UsePlayerActionsArgs = {
   attemptCompleted: boolean;
   attemptExpired: boolean;
   attemptScope: { accountId?: string; portal: QuizRuntimePortal; tenantId: string };
+  /** Checked answers being stored; the draft save reads it (usePlayerSyncEffects). */
+  checkedAnswersRef?: RefObject<CheckedAnswerSave[]>;
   drafts: Record<string, AnswerPayload>;
   isTrainingMode: boolean;
   portableOffline: boolean;
@@ -78,6 +82,7 @@ export function usePlayerActions({
   attemptCompleted,
   attemptExpired,
   attemptScope,
+  checkedAnswersRef,
   drafts,
   isTrainingMode,
   portableOffline,
@@ -294,7 +299,7 @@ export function usePlayerActions({
       return;
     }
     try {
-      await saveAttemptAnswerAsync({
+      const save = saveAttemptAnswerAsync({
         attemptId: nextSession.attemptId,
         payload: {
           answer: normalizedAnswer,
@@ -304,6 +309,13 @@ export function usePlayerActions({
         portal: runtimePortal,
         questionId: activeQuestion.id,
       });
+      checkedAnswersRef?.current.push({
+        answer: normalizedAnswer,
+        attemptId: nextSession.attemptId,
+        questionId: activeQuestion.id,
+        save: save.then(() => true, () => false),
+      });
+      await save;
     } catch (error) {
       void (async () => {
         const capability = await getOfflineQuizSnapshot({
@@ -355,6 +367,7 @@ export function usePlayerActions({
     activeSession,
     attemptCompleted,
     attemptScope,
+    checkedAnswersRef,
     drafts,
     isTrainingMode,
     portableOffline,

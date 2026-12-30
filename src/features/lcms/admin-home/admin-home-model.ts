@@ -1,4 +1,5 @@
 import type { EmployeeItem } from "@/lib/api/models/employee-management";
+import type { SchoolOverview } from "@/features/lcms/school-management/api/school-management-api";
 import { isWorkingSchool, type PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 
 export type AdminHomeTask = {
@@ -35,7 +36,7 @@ export type AdminHomeSummary = {
 const hasTeacher = (name: string) => Boolean(name.trim()) && name.trim() !== "Chưa phân công";
 
 /**
- * The admin home from real records only: the school directory, each school's operations
+ * The admin home from real records only: the school directory, each school's overview
  * (classes and learners) when loaded, and the staff list. Tasks are the gaps those records show.
  */
 /** Whole percent, rounded down: 2512/2514 reads 99%, and 100% only when nothing is missing. */
@@ -45,13 +46,14 @@ export function wholePercent(part: number, total: number) {
 
 export function buildAdminHomeSummary(
   directory: PartnerSchool[],
-  details: Map<string, PartnerSchool>,
+  overviews: SchoolOverview[],
   staff: { users: EmployeeItem[]; total: number } | null,
 ): AdminHomeSummary {
+  const details = new Map(overviews.map((school) => [school.id, school]));
   const schools = directory.filter(isWorkingSchool).map((school): AdminHomeSchoolRow => {
     const detail = details.get(school.id);
-    const studentCount = detail?.studentStats?.total ?? school.studentCount ?? 0;
-    const placed = detail?.studentStats?.assigned ?? null;
+    const studentCount = detail?.studentCount ?? school.studentCount ?? 0;
+    const placed = detail?.assignedStudentCount ?? null;
     return {
       id: school.id,
       name: school.name,
@@ -62,7 +64,6 @@ export function buildAdminHomeSummary(
     };
   });
 
-  const loaded = [...details.values()];
   const staffNeverSignedIn = staff ? staff.users.filter((person) => person.status === "ACTIVE" && !person.last_login_at).length : null;
 
   // One task per school, so each opens that school with the matching filter instead of whichever school is the default.
@@ -73,7 +74,7 @@ export function buildAdminHomeSummary(
       tasks.push({ id: `empty-${school.id}`, title: `${school.name} chưa có học sinh`, detail: "Nhập danh sách học sinh để bắt đầu xếp lớp.", path: `/schools/students${at}&import=1`, tone: "warning" });
     }
     const detail = details.get(school.id);
-    const unplaced = detail?.studentStats ? detail.studentStats.total - detail.studentStats.assigned : 0;
+    const unplaced = detail ? detail.studentCount - detail.assignedStudentCount : 0;
     if (unplaced > 0) {
       tasks.push({ id: `unplaced-${school.id}`, title: `${unplaced} học sinh chưa được xếp môn`, detail: `${school.name}. Học sinh chưa có môn sẽ không nhận được bài tập.`, path: `/schools/students${at}&status=unplaced`, tone: "error" });
     }
@@ -91,7 +92,7 @@ export function buildAdminHomeSummary(
     activeSchoolCount: schools.filter((school) => school.status === "active").length,
     studentCount: schools.reduce((sum, school) => sum + school.studentCount, 0),
     classCount: schools.reduce((sum, school) => sum + school.classCount, 0),
-    placedStudents: loaded.reduce((sum, school) => sum + (school.studentStats?.assigned ?? 0), 0),
+    placedStudents: schools.reduce((sum, school) => sum + (details.get(school.id)?.assignedStudentCount ?? 0), 0),
     staffCount: staff ? staff.total : null,
     staffNeverSignedIn,
     schools,

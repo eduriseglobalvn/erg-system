@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EmployeeItem } from "@/lib/api/models/employee-management";
+import type { SchoolOverview } from "@/features/lcms/school-management/api/school-management-api";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 
 import { buildAdminHomeSummary, wholePercent } from "./admin-home-model";
@@ -11,7 +12,9 @@ const school = (patch: Partial<PartnerSchool>): PartnerSchool => ({
   subjects: [], reviews: [], ...patch,
 });
 
-const stats = (total: number, assigned: number) => ({ total, assigned, atRisk: 0, studying: total, profileComplete: total });
+const overview = (id: string, studentCount: number, assignedStudentCount: number, homeroomTeacher: string): SchoolOverview => ({
+  id, studentCount, assignedStudentCount, grades: [], classes: [{ id: "c1", name: "9A1", grade: "9", homeroomTeacher }],
+});
 
 const person = (id: string, last: string | null): EmployeeItem => ({
   id, email: `${id}@erg`, fullName: id, status: "ACTIVE", roles: [], isProfileCompleted: true, teacherType: "REGULAR" as const, last_login_at: last, createdAt: "",
@@ -19,7 +22,7 @@ const person = (id: string, last: string | null): EmployeeItem => ({
 
 describe("buildAdminHomeSummary", () => {
   it("leaves paused and archived schools out of counts and tasks", () => {
-    const summary = buildAdminHomeSummary([school({ id: "a" }), school({ id: "p", status: "paused" }), school({ id: "x", status: "archived" })], new Map(), null);
+    const summary = buildAdminHomeSummary([school({ id: "a" }), school({ id: "p", status: "paused" }), school({ id: "x", status: "archived" })], [], null);
 
     expect(summary.schools.map((row) => row.id)).toEqual(["a"]);
     expect(summary.schoolCount).toBe(1);
@@ -29,13 +32,7 @@ describe("buildAdminHomeSummary", () => {
   it("counts from the loaded detail and lists only real gaps", () => {
     const tcd = school({ id: "tcd", name: "THCS A", studentCount: 3, classCount: 1 });
     const vd = school({ id: "vd", name: "THCS B", status: "onboarding", studentCount: 0, classCount: 0 });
-    const detail = school({
-      ...tcd,
-      studentStats: stats(3, 1),
-      classes: [{ id: "c1", name: "9A1", grade: "9", homeroomTeacher: "Chưa phân công", studentCount: 3 }],
-    });
-
-    const summary = buildAdminHomeSummary([tcd, vd], new Map([["tcd", detail]]), { users: [person("a", null), person("b", "2026-11-03")], total: 14 });
+    const summary = buildAdminHomeSummary([tcd, vd], [overview("tcd", 3, 1, "")], { users: [person("a", null), person("b", "2026-11-03")], total: 14 });
 
     expect(summary).toMatchObject({ schoolCount: 2, activeSchoolCount: 1, studentCount: 3, classCount: 1, placedStudents: 1, staffCount: 14, staffNeverSignedIn: 1 });
     expect(summary.schools[0].placedRate).toBeCloseTo(1 / 3);
@@ -53,8 +50,8 @@ describe("buildAdminHomeSummary", () => {
   });
 
   it("has no tasks when everything is in place", () => {
-    const ready = school({ id: "r", studentStats: stats(1, 1), classes: [{ id: "c", name: "6A", grade: "6", homeroomTeacher: "Cô Mai", studentCount: 1 }] });
-    const summary = buildAdminHomeSummary([ready], new Map([["r", ready]]), { users: [person("a", "2026-11-01")], total: 1 });
+    const ready = school({ id: "r" });
+    const summary = buildAdminHomeSummary([ready], [overview("r", 1, 1, "Cô Mai")], { users: [person("a", "2026-11-01")], total: 1 });
     expect(summary.tasks).toEqual([]);
   });
 });

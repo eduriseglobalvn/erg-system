@@ -5,15 +5,14 @@ import { expect, test, vi } from "vitest";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 
 vi.mock("@/lib/api-client", async (importOriginal) => ({ ...(await importOriginal<object>()), hasApiBase: () => true }));
-vi.mock("@/features/lms/api/lms-classroom-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/lms/api/lms-classroom-api")>();
+vi.mock("@/features/lms/api/lms-class-rosters-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/lms/api/lms-class-rosters-api")>();
   return {
     ...actual,
-    loadLmsClassWorkspace: vi.fn(async ({ classId }: { classId: string }) => ({
-      assignments: { items: [], totalElements: 0 },
-      classInfo: { grade: 9, id: classId, name: classId.toUpperCase(), schoolId: "school-1" },
-      students: { items: [{ academicClassId: classId, fullName: `Học sinh ${classId}`, id: `s-${classId}`, status: classId === "8a1" ? "PENDING_APPROVAL" : "ACTIVE" }], totalElements: 1 },
-    })),
+    loadLmsClassRosters: vi.fn(async (classIds: string[]) => classIds.map((classId) => ({
+      classInfo: { grade: "9", id: classId, name: classId.toUpperCase(), schoolId: "school-1" },
+      students: { items: [{ academicClassId: classId, fullName: `Học sinh ${classId}`, id: `s-${classId}`, status: classId === "8a1" ? "PENDING_APPROVAL" : "ACTIVE" }] },
+    }))),
   };
 });
 

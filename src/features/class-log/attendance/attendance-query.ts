@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useCurriculumTreeQuery } from "@/features/lms/api/curriculum-tree-api";
-import { loadLmsClassWorkspace } from "@/features/lms/api/lms-classroom-api";
+import { loadLmsClassRosters } from "@/features/lms/api/lms-class-rosters-api";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 import type { OfflineTeachingCommandResult } from "@/features/lms/offline-teaching";
 import { QUERY_POLICIES } from "@/lib/query-policy";
@@ -34,8 +34,9 @@ export function useRosterQuery(classId: string | undefined) {
     enabled: Boolean(classId),
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
     queryFn: async ({ signal }): Promise<AttendanceStudent[]> => {
-      const workspace = await loadLmsClassWorkspace({ assignmentSize: 1, classId: classId!, size: 100 }, signal);
-      const students = workspace.students.items.map((student) => ({ id: student.id, name: student.fullName || student.username || student.studentCode || student.id }));
+      const [roster] = await loadLmsClassRosters([classId!], false, signal);
+      if (!roster) throw new Error("Không tìm thấy lớp để điểm danh.");
+      const students = roster.students.items.map((student) => ({ id: student.id, name: student.fullName || student.username || student.studentCode || student.id }));
       return sortByStudentName(students, (student) => student.name);
     },
     queryKey: attendanceQueryKeys.roster(classId ?? ""),

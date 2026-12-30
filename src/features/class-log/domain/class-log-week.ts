@@ -24,6 +24,11 @@ export function mondayOf(iso: string) {
   return addDays(iso, day === 0 ? -6 : 1 - day);
 }
 
+/** School week of the Monday `weekStart`, as the backend counts it: week 1 holds the first day of the school year. */
+export function schoolWeekNo(yearFrom: string, weekStart: string) {
+  return Math.round((parseIso(weekStart).getTime() - parseIso(mondayOf(yearFrom)).getTime()) / (7 * 86_400_000)) + 1;
+}
+
 export function currentWeekStart() {
   return mondayOf(todayInput());
 }
