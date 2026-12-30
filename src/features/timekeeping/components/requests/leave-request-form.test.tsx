@@ -102,7 +102,7 @@ describe("LeaveRequestForm (G08)", () => {
     h.api.submitRequest.mockResolvedValue({ id: "new1", status: "PENDING" });
     pickForm();
     fireEvent.click(screen.getByRole("button", { name: "Gửi đơn" }));
-    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("new1", "old1", undefined));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("new1", "old1"));
     expect(h.api.attachRequestForm.mock.invocationCallOrder[0]).toBeLessThan(h.api.submitRequest.mock.invocationCallOrder[0]);
     expect(h.api.cancelRequest).not.toHaveBeenCalled();
   });
@@ -148,7 +148,7 @@ describe("LeaveRequestForm (G08)", () => {
     pickForm();
     expect(screen.getByText("Đã chọn: don-nghi-phep.docx")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Gửi đơn" }));
-    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("r1", undefined, undefined));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("r1", undefined));
     expect(h.api.attachRequestForm).toHaveBeenCalledWith("r1", DOCX);
     expect(h.api.attachRequestForm.mock.invocationCallOrder[0]).toBeLessThan(h.api.submitRequest.mock.invocationCallOrder[0]);
   });
@@ -159,7 +159,7 @@ describe("LeaveRequestForm (G08)", () => {
     h.api.updateRequest.mockResolvedValue({ id: "d1", status: "DRAFT" });
     h.api.submitRequest.mockResolvedValue({ id: "d1", status: "PENDING" });
     fireEvent.click(screen.getByRole("button", { name: "Gửi đơn" }));
-    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("d1", undefined, undefined));
+    await waitFor(() => expect(h.api.submitRequest).toHaveBeenCalledWith("d1", undefined));
     expect(h.api.attachRequestForm).not.toHaveBeenCalled();
   });
 });

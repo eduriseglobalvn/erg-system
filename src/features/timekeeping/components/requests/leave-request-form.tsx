@@ -63,7 +63,7 @@ export function LeaveRequestForm({ date, initial }: { date?: string; initial?: R
   const send = (sendIt: boolean) => {
     if (sendIt) setSendAttempted(true);
     const blocked = hasErrors(errors) || (sendIt && formMissing);
-    void submit.run(blocked ? null : toCommand(values), sendIt, { form: formFile.file });
+    void submit.run(blocked ? null : toCommand(values), sendIt, formFile.file);
   };
   const single = (part: DayPart, from: string) => {
     form.setFieldValue("part", part);

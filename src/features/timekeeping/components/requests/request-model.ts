@@ -105,14 +105,15 @@ type Step = NonNullable<RequestView["steps"]>[number];
 
 function roleLabel(resolver: string | undefined): string {
   if (!resolver || resolver === "MANAGER") return "Quản lý trực tiếp";
-  if (resolver === "PDT") return "Phòng đào tạo";
+  if (resolver === "ADMIN") return "Quản trị, phòng đào tạo";
   const role = resolver.replace(/^SCHOOL_ROLE:/, "");
   return role === "VICE_PRINCIPAL" ? "Phó hiệu trưởng" : role;
 }
 
 function groupStep(group: Step[], isCurrent: boolean): TimelineStep {
   const role = roleLabel(group[0].resolver);
-  const names = [...new Set(group.map((s) => s.approverName).filter(Boolean))].join(", ");
+  // Every admin holds this step until one of them acts: name the group, not each of them.
+  const names = group[0].resolver === "ADMIN" && group.length > 1 ? "" : [...new Set(group.map((s) => s.approverName).filter(Boolean))].join(", ");
   const acted = group.find((s) => s.status === "APPROVED" || s.status === "REJECTED");
   const parts: string[] = names ? [role] : [];
   let state: TimelineStep["state"] = "todo";

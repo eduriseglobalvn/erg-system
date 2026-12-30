@@ -88,8 +88,8 @@ export const timekeepingApi = {
   },
   requestForm: (id: string) => client().request<Blob>(endpoints.requests.form(id), { responseType: "blob", cache: "no-store" }),
   approvalForm: (requestId: string) => client().request<Blob>(endpoints.approvals.form(requestId), { responseType: "blob", cache: "no-store" }),
-  /** `replaces`: the pending request this one takes the place of; the server cancels it only if this one is accepted. `approver`: who an explanation goes to. */
-  submitRequest: (id: string, replaces?: string, approver?: string) => client().request<RequestView>(withQuery(endpoints.requests.submit(id), { replaces, approver }), { method: "POST" }),
+  /** `replaces`: the pending request this one takes the place of; the server cancels it only if this one is accepted. */
+  submitRequest: (id: string, replaces?: string) => client().request<RequestView>(withQuery(endpoints.requests.submit(id), { replaces }), { method: "POST" }),
   cancelRequest: (id: string) => client().request<RequestView>(endpoints.requests.cancel(id), { method: "POST" }),
   remindRequest: (id: string) => client().request<RequestView>(endpoints.requests.remind(id), { method: "POST" }),
   myRequests: (params: { status?: string; page?: number; size?: number } = {}, signal?: AbortSignal) =>

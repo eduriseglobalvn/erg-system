@@ -3,7 +3,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { todayInput } from "@/domain/formatters/format-date";
@@ -13,7 +13,6 @@ import { useTimekeepingDay } from "../../api/timekeeping-query";
 import type { RequestView } from "../../api/timekeeping-types";
 import { CardRow, IconTile, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
-import { ApproverChoice } from "./approver-choice";
 import { ChipChoice } from "./chip-choice";
 import { ApproverList } from "./leave-preview-summary";
 import { REASON_LABEL, explainsTiming, timingText } from "./request-model";
@@ -54,8 +53,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
     } as ExplanationFormValues,
   });
   const values = useStore(form.store, (state) => state.values);
-  const context = useExplanationContext(values.date || undefined);
-  const ctx = context.data;
+  const ctx = useExplanationContext(values.date || undefined).data;
   const day = useTimekeepingDay(values.date || undefined).data;
   const edited = useRef(Boolean(initial?.proposedOut));
 
@@ -76,9 +74,6 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
   const timing = day?.status ? day.status === "LATE_EARLY" : Boolean(initial && explainsTiming(initial));
   const explained = useTimingExplanation(values.date || undefined);
   const minutes = editingPending ? { late: day?.lateMinutes ?? 0, early: day?.earlyMinutes ?? 0 } : explained.openMinutes(day);
-  const approvers = ctx?.approvers ?? [];
-  const [picked, setPicked] = useState(() => initial?.steps?.find((s) => s.status === "WAITING")?.approverId);
-  const approver = (approvers.find((a) => a.userId === picked) ?? approvers[0])?.userId;
   const errors = validateExplanation(values, timing ? "TIMING" : missingIn ? "IN" : "OUT");
   const shown = submit.attempted ? errors : {};
   const remaining = timing ? undefined : ctx?.remaining; // a late day uses up none of the month's explanations
@@ -93,7 +88,6 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
             note: values.note.trim() || undefined,
           },
       true,
-      { approver },
     );
 
   return (
@@ -103,7 +97,6 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
       onBack={() => nav.toList()}
       onSubmit={send}
       pending={submit.pending}
-      submitDisabled={Boolean(values.date) && context.isPending}
       submitLabel="Gửi giải trình"
       title="Giải trình chấm công"
       badge={remaining === undefined ? null : (
@@ -191,7 +184,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
         <form.Field name="note">
           {(field) => <RequestField error={shown.note} helper={timing ? "Được duyệt thì không bị trừ số phút này" : undefined} label={timing ? "Lý do" : "Ghi chú"} multiline onChange={field.handleChange} value={field.state.value} />}
         </form.Field>
-        {approver ? <ApproverChoice approvers={approvers} onChange={setPicked} value={approver} /> : <ApproverList />}
+        <ApproverList note="Gửi đến tất cả quản trị và phòng đào tạo. Một người duyệt là xong." />
       </Box>
     </RequestFormFrame>
   );

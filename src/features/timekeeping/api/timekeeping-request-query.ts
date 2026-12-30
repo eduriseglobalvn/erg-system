@@ -65,11 +65,11 @@ export function useSaveRequest(editing?: RequestView) {
     networkMode: "always",
     retry: false,
     meta: { silent: true }, // the form shows the failure inline
-    mutationFn: async ({ command, send, form, approver }: { command: RequestCommand; send: boolean; form?: File | null; approver?: string }): Promise<RequestView> => {
+    mutationFn: async ({ command, send, form }: { command: RequestCommand; send: boolean; form?: File | null }): Promise<RequestView> => {
       const saved = draftId.current ? await timekeepingApi.updateRequest(draftId.current, command) : await timekeepingApi.createRequest(command);
       draftId.current = saved.id;
       if (form) await timekeepingApi.attachRequestForm(saved.id as string, form);
-      return send ? timekeepingApi.submitRequest(saved.id as string, editing?.status === "PENDING" ? editing.id : undefined, approver) : saved;
+      return send ? timekeepingApi.submitRequest(saved.id as string, editing?.status === "PENDING" ? editing.id : undefined) : saved;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: timekeepingKeys.root }),
   });
