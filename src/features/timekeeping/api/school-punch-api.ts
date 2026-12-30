@@ -2,7 +2,7 @@ import { getBackOfficePortal } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { createApiClient } from "@/lib/api/create-api-client";
 import { withQuery } from "./timekeeping-api";
-import type { SchoolAssignment, SchoolAssignmentCommand, SchoolCandidate, SchoolPeriodOptions } from "./school-punch-types";
+import type { SchoolAssignment, SchoolAssignmentCommand, SchoolCandidate, SchoolPeriodOptions } from "./timekeeping-types";
 
 const client = () => createApiClient({ portal: getBackOfficePortal(), auth: "required" });
 const endpoints = API_ENDPOINTS.timekeeping.admin;

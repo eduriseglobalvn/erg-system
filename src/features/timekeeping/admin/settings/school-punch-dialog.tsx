@@ -20,7 +20,7 @@ import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { todayInput } from "@/domain/formatters/format-date";
 import { matchesStudentName } from "@/domain/school/student-name-order";
 import { useSaveSchoolAssignment, useSchoolCandidates, useSchoolPeriodOptions } from "../../api/school-punch-query";
-import type { SchoolAssignment } from "../../api/school-punch-types";
+import type { SchoolAssignment } from "../../api/timekeeping-types";
 import { requestErrorText } from "../../components/requests/request-model";
 import type { SchoolOption } from "../school-filter";
 import { MISSING_SLOT, slotText, validateAssignment, type AssignmentForm } from "./school-punch-model";

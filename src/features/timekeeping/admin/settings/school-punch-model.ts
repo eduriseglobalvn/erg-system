@@ -1,4 +1,4 @@
-import type { SchoolAssignmentStatus, SchoolSlot } from "../../api/school-punch-types";
+import type { SchoolAssignmentStatus, SchoolSlot } from "../../api/timekeeping-types";
 
 const weekdayVi = (weekday: number) => (weekday === 7 ? "Chủ nhật" : `Thứ ${weekday + 1}`);
 

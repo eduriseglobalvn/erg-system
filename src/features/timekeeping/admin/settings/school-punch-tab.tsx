@@ -10,7 +10,7 @@ import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { useSchoolAssignments, useStopSchoolAssignment } from "../../api/school-punch-query";
-import type { SchoolAssignment } from "../../api/school-punch-types";
+import type { SchoolAssignment } from "../../api/timekeeping-types";
 import { useTimekeepingSchools } from "../../api/timekeeping-admin-query";
 import { useSites } from "../../api/timekeeping-config-query";
 import { requestErrorText } from "../../components/requests/request-model";

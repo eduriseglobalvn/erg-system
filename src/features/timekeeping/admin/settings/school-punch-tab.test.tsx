@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClientError } from "@/lib/api-client/errors";
-import type { SchoolAssignment, SchoolSlot } from "../../api/school-punch-types";
+import type { SchoolAssignment, SchoolSlot } from "../../api/timekeeping-types";
 import { SchoolPunchPanel } from "./school-punch-tab";
 import { TimekeepingSettingsPage } from "./timekeeping-settings-page";
 

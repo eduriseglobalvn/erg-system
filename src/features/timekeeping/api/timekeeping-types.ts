@@ -117,3 +117,11 @@ export function noAnswer(error: unknown): boolean {
   const status = (error as { status?: unknown } | null)?.status;
   return typeof status !== "number" || status === 0 || status === 408;
 }
+
+// The extra punch at school (#584). The server sends every field of these; the contract only marks them optional.
+export type SchoolSlot = Required<Schemas["SchoolSlot"]>;
+export type SchoolAssignment = Omit<Required<Schemas["SchoolAssignment"]>, "slots"> & { slots: readonly SchoolSlot[] };
+export type SchoolAssignmentStatus = SchoolAssignment["status"];
+export type SchoolAssignmentCommand = Required<Schemas["SchoolAssignmentCommand"]>;
+export type SchoolCandidate = Required<Schemas["SchoolCandidate"]>;
+export type SchoolPeriodOptions = { hasSite: boolean; slots: readonly SchoolSlot[] };

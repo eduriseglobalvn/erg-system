@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { schoolPunchApi as api } from "./school-punch-api";
-import type { SchoolAssignmentCommand } from "./school-punch-types";
+import type { SchoolAssignmentCommand } from "./timekeeping-types";
 import { timekeepingKeys } from "./timekeeping-query";
 
 const root = [...timekeepingKeys.root, "admin", "school-assignments"] as const;
