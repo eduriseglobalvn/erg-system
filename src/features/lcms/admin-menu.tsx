@@ -73,7 +73,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
         tone: "blue",
         icon: <InboxRoundedIcon />,
         path: "/notifications",
-        description: "Hộp thư thông báo; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
+        description: "Đơn chờ duyệt và thông báo gửi đến bạn; soạn và gửi thông báo, thông báo đẩy cho giáo viên, học viên.",
       }),
     ],
   },
@@ -213,10 +213,10 @@ export function withTimekeepingMenuState(groups: MenuGroup[], canAccess: (path: 
   return groups.map((group) => ({ ...group, items: group.items.flatMap(refine) }));
 }
 
-/** Shows the unread inbox count on the top-level "Hộp thư" item. */
-export function withNotificationBadge(groups: MenuGroup[], unread = 0): MenuGroup[] {
-  if (unread <= 0) return groups;
-  const badge = unread > 99 ? "99+" : String(unread);
+/** Shows what waits in the inbox (unread messages and requests to approve) on the top-level "Hộp thư" item. */
+export function withNotificationBadge(groups: MenuGroup[], count = 0): MenuGroup[] {
+  if (count <= 0) return groups;
+  const badge = count > 99 ? "99+" : String(count);
   return groups.map((group) => ({ ...group, items: group.items.map((menuItem) => (menuItem.id === "admin-notifications" ? { ...menuItem, badge } : menuItem)) }));
 }
 

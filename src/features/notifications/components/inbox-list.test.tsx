@@ -89,23 +89,6 @@ test("empty unread inbox says so", async () => {
   expect(await screen.findByText("Không còn thông báo chưa đọc.")).toBeInTheDocument();
 });
 
-test("admin received tab uses Tất cả / Cần xử lý / Từ trường / Hệ thống", async () => {
-  wrap(<InboxList portal="lcms" workspace="ADMIN" onOpen={vi.fn()} />);
-  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Tất cả", "Cần xử lý", "Từ trường", "Hệ thống"]);
-  await screen.findByRole("list", { name: "Danh sách thông báo" });
-  fireEvent.click(screen.getByRole("tab", { name: "Cần xử lý" }));
-  expect(within(await screen.findByRole("list", { name: "Danh sách thông báo" })).getAllByRole("button")).toHaveLength(1);
-  expect(feed.calls.at(-1)).toMatchObject({ status: "all", size: 100 });
-});
-
-test("Cần xử lý with nothing to ack is honest about scanning recent messages only", async () => {
-  feed.items = [item("a")];
-  wrap(<InboxList portal="lcms" workspace="ADMIN" onOpen={vi.fn()} />);
-  await screen.findByRole("list", { name: "Danh sách thông báo" });
-  fireEvent.click(screen.getByRole("tab", { name: "Cần xử lý" }));
-  expect(await screen.findByText("Không có thông báo cần xử lý trong các tin gần đây.")).toBeInTheDocument();
-});
-
 test("titled inbox: unread count on Tất cả and a mark-all-read action that clears it", async () => {
   feed.unreadCount = 2;
   wrap(<InboxList portal="elearning" workspace="STUDENT" title="Hộp thư" onOpen={vi.fn()} />);

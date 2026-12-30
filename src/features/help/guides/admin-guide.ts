@@ -97,10 +97,10 @@ const adminGuide: HelpGuide = {
       id: "hop-thu",
       title: "Hộp thư và gửi thông báo",
       steps: [
-        { text: "«Hộp thư» có bốn ô: «Nhận» (thông báo gửi tới bạn), «Đã gửi», «Lên lịch» và «Nháp»." },
+        { text: "«Hộp thư» có hai ô: «Nhận» và «Gửi đi». Trong «Nhận», đơn chấm công chờ duyệt nằm trên cùng, bấm «Duyệt» hoặc «Từ chối» ngay tại đó; tin nhắn hỗ trợ của cùng một người gộp thành một dòng, bấm để xem từng tin." },
         { text: "Nhấn «Gửi thông báo» để soạn thông báo cho giáo viên hoặc học sinh. Chọn người nhận, viết nội dung, rồi chọn «Gửi ngay» hoặc «Hẹn giờ».", warning: "Kiểm tra lại người nhận trước khi gửi." },
-        { text: "Ô «Đã gửi» cho biết số thông báo đã gửi trong tháng, tỉ lệ đã xem và số người chưa xác nhận đã đọc. Nhấn vào một thông báo để xem chi tiết." },
-        { text: "Số trên mục «Hộp thư» ở menu là số thông báo bạn chưa đọc." },
+        { text: "Trong «Gửi đi» có «Đã gửi», «Lên lịch» và «Nháp». «Đã gửi» cho biết số thông báo đã gửi trong tháng, tỉ lệ đã xem và số người chưa xác nhận đã đọc. Nhấn vào một thông báo để xem chi tiết." },
+        { text: "Số trên mục «Hộp thư» ở menu là số tin chưa đọc cộng số đơn chờ duyệt." },
       ],
     },
     {
@@ -117,11 +117,11 @@ const adminGuide: HelpGuide = {
       steps: [
         { text: "«Chấm công» → «Chấm công hôm nay»: ai đã chấm vào, chấm ra trong ngày." },
         { text: "Lượt chấm có nhãn như «Chấm ngoài vùng 180 m» cần bạn xem lại và quyết định." },
-        { text: "«Duyệt đơn»: mở từng đơn, đọc lý do, rồi nhấn «Duyệt» hoặc «Từ chối». Duyệt nhầm thì mở lại đơn và nhấn «Thu hồi đơn», công ngày đó được tính lại." },
+        { text: "«Duyệt đơn»: tài khoản Quản trị, Giám đốc và Phòng đào tạo duyệt được mọi loại đơn, một người duyệt là xong. Mở từng đơn, đọc lý do, rồi nhấn «Duyệt» hoặc «Từ chối». Duyệt nhầm thì mở lại đơn và nhấn «Thu hồi đơn», công ngày đó được tính lại." },
         { text: "Sửa công một ngày bị sai: vào «Bảng công», nhấn vào ô ngày của người đó, sửa giờ vào hoặc giờ ra, ghi lý do rồi «Lưu sửa công».", note: "Giáo viên nhận được thông báo và mọi lần sửa đều có nhật ký. Kỳ đã chốt thì phải «Mở lại kỳ» trước." },
         { text: "«Bảng công» và «Công tiết dạy»: xem tổng công theo tháng. Có thể «Xuất Excel»." },
         { text: "Chốt tháng: hệ thống báo trước nếu còn người trong hạn giải trình (31 ngày kể từ ngày thiếu) hoặc còn tiết chưa báo giảng. Chỉ nhấn «Vẫn chốt» khi chắc chắn; tháng công tiết dạy đã chốt vẫn có «Mở lại tháng»." },
-        { text: "«Cấu hình chấm công»: ca làm và chính sách công dùng chung cả công ty; địa điểm và quy trình duyệt theo từng cơ sở; ngày nghỉ (nút «Thêm ngày nghỉ»).", warning: "Sửa cấu hình ảnh hưởng tới cả trung tâm. Chỉ người phụ trách mới nên sửa." },
+        { text: "«Cấu hình chấm công»: ca làm và chính sách công dùng chung cả công ty; địa điểm theo từng cơ sở; ngày nghỉ (nút «Thêm ngày nghỉ»).", warning: "Sửa cấu hình ảnh hưởng tới cả trung tâm. Chỉ người phụ trách mới nên sửa." },
       ],
     },
     installChapter([

@@ -8,7 +8,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import type { LeavePreview } from "../../api/timekeeping-types";
 import { unitsVi } from "../my-timesheet/timesheet-summary";
 import { CardRow, PunchCard } from "../punch/punch-card";
-import { nameInitials } from "@/domain/formatters/format-initials";
+import { APPROVER_NOTE } from "./request-model";
 
 const { statusTint } = ergEnterpriseTokens;
 
@@ -59,35 +59,18 @@ export function AffectedPeriods({ periods }: { periods: LeavePreview["affectedPe
           </CardRow>
         ))}
       </Box>
-      <Typography color="text.secondary" component="p" sx={{ pb: 1.75, px: 2 }} variant="caption">Tổ trưởng thấy tiết còn thiếu khi duyệt</Typography>
+      <Typography color="text.secondary" component="p" sx={{ pb: 1.75, px: 2 }} variant="caption">Người duyệt thấy tiết còn thiếu khi duyệt</Typography>
     </PunchCard>
   );
 }
 
-const initials = nameInitials;
-
-const avatar = { alignItems: "center", bgcolor: statusTint.info.bg, borderRadius: "50%", color: statusTint.info.color, display: "flex", flexShrink: 0, justifyContent: "center", typography: "caption" } as const;
-
-export function ApproverList({ approvers, note = "Người duyệt tự chọn theo quy trình của trường" }: { approvers?: LeavePreview["approvers"]; note?: string }) {
+/** Every request goes to the same people, so the form says who instead of listing them all. */
+export function ApproverNote() {
   return (
     <Box sx={{ display: "grid", gap: 0.75 }}>
       <Typography color="text.secondary" component="h2" variant="subtitle2">Người duyệt</Typography>
-      <PunchCard sx={{ display: "grid", gap: 1.5, px: 2, py: 1.75 }}>
-        {approvers?.length ? (
-          <Box component="ol" sx={{ display: "grid", gap: 1.5, listStyle: "none", m: 0, p: 0 }}>
-            {approvers.map((approver, index) => (
-              <Box component="li" key={`${approver.stepNo}-${approver.userId ?? index}`} sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
-                <Box aria-label={`Bước ${approver.stepNo ?? index + 1}`} sx={{ ...avatar, height: 28, width: 28 }}>{approver.stepNo ?? index + 1}</Box>
-                <Box aria-hidden sx={{ ...avatar, height: 36, typography: "subtitle2", width: 36 }}>{initials(approver.displayName ?? "")}</Box>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2">{approver.displayName ?? ""}</Typography>
-                  {approver.title ? <Typography color="text.secondary" variant="caption">{approver.title}</Typography> : null}
-                </Box>
-              </Box>
-            ))}
-          </Box>
-        ) : null}
-        <Typography color="text.secondary" variant="caption">{note}</Typography>
+      <PunchCard sx={{ px: 2, py: 1.75 }}>
+        <Typography color="text.secondary" variant="caption">{APPROVER_NOTE}</Typography>
       </PunchCard>
     </Box>
   );

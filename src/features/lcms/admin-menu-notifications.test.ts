@@ -11,11 +11,12 @@ it("lists Hộp thư as a top-level admin item pointing at the inbox", () => {
   expect(notificationsItem()).toMatchObject({ path: "/admin/notifications" });
 });
 
-it("shows it to admins and to PĐT staff who can send campaigns, hides it otherwise", () => {
+it("shows it to admins, senders and approvers, hides it otherwise", () => {
   const visibleWith = (...permissions: string[]) => notificationsItem(filterAdminMenuGroups(ADMIN_MENU_GROUPS, (path) => canNavigateToAdminPath(path, permissions)));
   expect(visibleWith("lms.admin")).toBeDefined();
   expect(visibleWith("notification.campaign.send")).toBeDefined();
-  expect(visibleWith("timekeeping.approve")).toBeUndefined();
+  expect(visibleWith("timekeeping.approve")).toBeDefined();
+  expect(visibleWith("lms.schedule.read")).toBeUndefined();
 });
 
 it("badges the unread count, capped at 99+", () => {

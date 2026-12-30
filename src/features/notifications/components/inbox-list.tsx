@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import Box from "@mui/material/Box";
@@ -20,15 +20,12 @@ import { InboxItem } from "./inbox-item";
 import { MarkAllReadButton } from "./mark-all-read-button";
 
 const INBOX_SIZE = 50;
-// shortcut: the API has no ack filter, so "Cần xử lý" scans the newest 100 (the server page cap); add a server filter when that is not enough.
-const ACTION_SCAN_SIZE = 100;
 
 const EMPTY_LABEL: Partial<Record<InboxFilter, string>> = {
   UNREAD: "Không còn thông báo chưa đọc.",
-  ACTION: "Không có thông báo cần xử lý trong các tin gần đây.",
 };
 
-const COMPOSE_LABEL: Record<InboxWorkspace, string> = { ADMIN: "Gửi thông báo", TEACHER: "Soạn thông báo", STUDENT: "" };
+const COMPOSE_LABEL: Record<InboxWorkspace, string> = { TEACHER: "Soạn thông báo", STUDENT: "" };
 
 type InboxListProps = {
   portal: NotificationPortal;
@@ -36,21 +33,18 @@ type InboxListProps = {
   onOpen: (item: InboxItemData) => void;
   /** Renders the page heading; leave out when the page has its own. */
   title?: string;
-  /** Shows the primary send action ("Soạn thông báo" / "Gửi thông báo"). Pass it only when the session may send. */
+  /** Shows the primary send action ("Soạn thông báo"). Pass it only when the session may send. */
   onCompose?: () => void;
-  /** Action under the "nothing here yet" message, e.g. a send button. */
-  emptyAction?: ReactNode;
 };
 
-export function InboxList({ portal, workspace, onOpen, title, onCompose, emptyAction }: InboxListProps) {
+export function InboxList({ portal, workspace, onOpen, title, onCompose }: InboxListProps) {
   const filters = inboxFiltersFor(workspace);
   const [filter, setFilter] = useState<InboxFilter>("ALL");
   // Unread comes from the server (status=unread), so it is right past the first page; SCHOOL/SYSTEM split the newest page.
   const status = filter === "UNREAD" ? "unread" : "all";
-  const size = filter === "ACTION" ? ACTION_SCAN_SIZE : INBOX_SIZE;
   const query = useQuery({
-    queryKey: notificationQueryKeys.inbox(portal, status, 0, size, resolveNotificationQueryScope(portal)),
-    queryFn: ({ signal }) => fetchNotificationFeed({ portal, status, page: 0, size }, signal),
+    queryKey: notificationQueryKeys.inbox(portal, status, 0, INBOX_SIZE, resolveNotificationQueryScope(portal)),
+    queryFn: ({ signal }) => fetchNotificationFeed({ portal, status, page: 0, size: INBOX_SIZE }, signal),
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.realtime.gcTime,
   });
@@ -100,7 +94,7 @@ export function InboxList({ portal, workspace, onOpen, title, onCompose, emptyAc
       ) : (
         EMPTY_LABEL[filter]
           ? <ErgEmptyState title={EMPTY_LABEL[filter]} />
-          : <ErgEmptyState title="Chưa có thông báo." description="Thông báo gửi đến bạn sẽ hiện ở đây." action={emptyAction} />
+          : <ErgEmptyState title="Chưa có thông báo." description="Thông báo gửi đến bạn sẽ hiện ở đây." />
       )}
     </Box>
   );
