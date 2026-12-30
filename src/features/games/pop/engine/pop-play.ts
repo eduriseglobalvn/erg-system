@@ -1,6 +1,6 @@
 // The running table in the browser: takes what the server says, walks the student's own player one square ahead of
 // the server's answer, and says where everybody is drawn right now. No DOM here, so the rules of walking are tested.
-import { applyEvent, free, phaseAt, type PopEvent, type PopPawn, type PopTable } from "@/features/games/pop/engine/pop-model";
+import { CHEST, applyEvent, free, held, phaseAt, type PopEvent, type PopPawn, type PopTable } from "@/features/games/pop/engine/pop-model";
 import type { Facing, PopSheet } from "@/features/games/pop/engine/pop-sheet";
 import { BREAK_MS, PUFF_FADE_MS, type PawnShow } from "@/features/games/pop/engine/pop-view";
 
@@ -11,6 +11,8 @@ const LONG_AGO = -1e9;
 const CHAIN_MS = 60;
 /** The legs keep moving this long after a step, so a run does not stutter between squares. */
 const RUN_ON_MS = 50;
+/** A held key bumps a chest once, not every frame. */
+const BUMP_EVERY_MS = 500;
 
 type Walk = { fromX: number; fromY: number; toX: number; toY: number; start: number; dur: number; facing: Facing; flip: boolean };
 type Send = (type: "pop.move" | "pop.drop", data: { x: number; y: number } | Record<string, never>) => void;
@@ -22,6 +24,7 @@ export class PopPlay {
   blasts: { cell: number; from: number }[] = [];
   breaking: { cell: number; from: number }[] = [];
   private readonly walks = new Map<string, Walk>();
+  private bumpedAt = LONG_AGO;
   private readonly me: string;
   private readonly send: Send;
 
@@ -79,8 +82,8 @@ export class PopPlay {
         const pawn = table.pawns.get(event.id);
         const walk = this.walks.get(event.id);
         if (!pawn) continue;
-        // Into the bubble or out of it: the player is where the server has it.
-        if (!walk || !before || (before.down > 0) !== (pawn.down > 0)) this.stand(pawn);
+        // In a bubble, soaked back to the seat, at a chest, or just out of one of these: the player is where the server has it.
+        if (!walk || !before || held(before) || held(pawn)) this.stand(pawn);
       }
     }
     return changed;
@@ -95,28 +98,40 @@ export class PopPlay {
     this.stand(pawn);
   }
 
-  /** Called every frame with the key held, if any: starts the next step when the last one is done. */
+  /**
+   * Called every frame with the key held or tapped, if any: starts the next step when the last one is done.
+   * False while the last step is still under way: a tapped key waits for its turn.
+   */
   step(dir: Dir | null, t: number, ms: number) {
     const { table } = this;
     const pawn = table?.pawns.get(this.me);
     const walk = this.walks.get(this.me);
-    if (!table || !pawn || !walk || !dir || pawn.down > 0 || pawn.away) return;
+    if (!table || !pawn || !walk || !dir || held(pawn)) return true;
     const end = walk.start + walk.dur;
-    if (ms < end || phaseAt(table.rules, t).station) return;
+    if (ms < end) return false;
+    if (phaseAt(table.rules, t).intro) return true;
     const [dx, dy] = DELTA[dir];
     PopPlay.face(walk, dx, dy);
-    if (!free(table, pawn.x + dx, pawn.y + dy)) return;
+    if (table.cells[(pawn.y + dy) * table.w + pawn.x + dx] === CHEST && pawn.x + dx >= 0 && pawn.x + dx < table.w) {
+      // Walking into a golden chest opens it; the server says who was first.
+      if (ms - this.bumpedAt < BUMP_EVERY_MS) return true;
+      this.bumpedAt = ms;
+      this.send("pop.move", { x: pawn.x + dx, y: pawn.y + dy });
+      return true;
+    }
+    if (!free(table, pawn.x + dx, pawn.y + dy)) return true;
     Object.assign(walk, { fromX: pawn.x, fromY: pawn.y, toX: pawn.x + dx, toY: pawn.y + dy, start: ms - end < CHAIN_MS ? end : ms, dur: table.rules.stepMs[pawn.speed] ?? 250 });
     pawn.x += dx;
     pawn.y += dy;
     this.send("pop.move", { x: pawn.x, y: pawn.y });
+    return true;
   }
 
   /** Asks the server to drop a water balloon; it appears when the server says so. */
   drop(t: number) {
     const { table } = this;
     const pawn = table?.pawns.get(this.me);
-    if (!table || !pawn || pawn.down > 0 || phaseAt(table.rules, t).station) return;
+    if (!table || !pawn || held(pawn) || phaseAt(table.rules, t).intro) return;
     this.send("pop.drop", {});
   }
 
