@@ -52,3 +52,19 @@ test("never persists timekeeping clock/today queries or any mutation, even pause
   expect(shouldDehydratePersistedQuery({ ...persisted, queryKey: ["timekeeping", "month", "2026-11"] } as never)).toBe(true);
   expect(shouldDehydratePersistedMutation()).toBe(false);
 });
+
+test("a scope function is read on every save, so the cache follows the account that signed in", async () => {
+  const { createQueryPersister } = await import("@/lib/query-persistence");
+  let scope = "lms:TEACHER:default:anonymous";
+  const written: string[] = [];
+  const persister = createQueryPersister(() => scope, (key) => written.push(key));
+  const client = { timestamp: Date.now(), buster: QUERY_CACHE_BUSTER, clientState: { mutations: [], queries: [] } };
+
+  scope = "lms:STUDENT:default:student-1";
+  await persister.persistClient(client);
+
+  expect(written).toEqual(["lms:STUDENT:default:student-1"]);
+  expect(await persister.restoreClient()).toEqual(client);
+  scope = "lms:TEACHER:default:anonymous";
+  expect(await persister.restoreClient()).toBeUndefined();
+});

@@ -116,7 +116,9 @@ export function useLmsTeacherShellController() {
     queryKey: lmsAssignmentReadQueryKeys.homeworkWorkspace(tenantId, account?.id, selectedClassId),
     meta: lmsReadPersistMeta(tenantId, account?.id),
     queryFn: ({ signal }) => loadLmsTeacherHomeworkWorkspace({ academicClassId: selectedClassId || undefined, page: 0, size: 50, status: "active", tenantId }, signal),
-    enabled: apiBacked && shouldLoadHomeworkWorkspace,
+    // Until the class list is known the class is "": that request (every class of the teacher, the heaviest form) was
+    // sent on each page load and thrown away as soon as the class in the bar resolved.
+    enabled: apiBacked && shouldLoadHomeworkWorkspace && !bootstrapQuery.isPending,
     staleTime: QUERY_POLICIES.offlineCore.staleTime,
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
     refetchOnWindowFocus: false,

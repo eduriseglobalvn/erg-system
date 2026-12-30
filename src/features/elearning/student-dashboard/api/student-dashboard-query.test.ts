@@ -101,3 +101,25 @@ test("builds an API loading profile only from the active viewer session", () => 
   });
   expect(createStudentDashboardLoadingProfile(null).name).toBe("");
 });
+
+test("the first page takes the request the route started early, once, and only for the same account", async () => {
+  const { startEarly } = await import("@/lib/query-head-start");
+  const { STUDENT_DASHBOARD_HEAD_START } = await import("@/features/elearning/student-dashboard/api/student-dashboard-query");
+  const early = { assignments: [], assignmentsHasMore: true, profile: { id: "student-a" }, teacherAnnouncements: [] };
+  const signal = new AbortController().signal;
+  const scope = { accountId: "student-a", tenantId: "erg" };
+
+  void startEarly(STUDENT_DASHBOARD_HEAD_START, "student-a", async () => early);
+  await expect(studentDashboardQueryOptions(scope).queryFn({ signal })).resolves.toBe(early);
+  expect(loadStudentDashboardDataMock).not.toHaveBeenCalled();
+
+  // Handed out: a refetch goes to the server.
+  await studentDashboardQueryOptions(scope).queryFn({ signal });
+  expect(loadStudentDashboardDataMock).toHaveBeenCalledTimes(1);
+
+  // A longer list and another account never read an early first page.
+  void startEarly(STUDENT_DASHBOARD_HEAD_START, "student-a", async () => early);
+  await studentDashboardQueryOptions({ ...scope, assignmentLimit: 100 }).queryFn({ signal });
+  await studentDashboardQueryOptions({ ...scope, accountId: "student-b" }).queryFn({ signal });
+  expect(loadStudentDashboardDataMock).toHaveBeenCalledTimes(3);
+});

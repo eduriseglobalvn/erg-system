@@ -21,6 +21,8 @@ import type {
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
 import PetDocument from "./student-pet.graphql?raw";
+import { takeEarly } from "@/lib/query-head-start";
+import { getCurrentElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
 
 export type StudentPet = StudentPetFieldsFragment;
 export type PetEgg = PetEggFieldsFragment;
@@ -33,7 +35,11 @@ export const studentPetKeys = {
 
 const base = () => ({ portal: "elearning" as const, query: PetDocument, tenantId: getDefaultTenantId() });
 
+export const MY_PET_HEAD_START = "student-pet";
+
 export async function loadMyPet(signal?: AbortSignal): Promise<StudentPet> {
+  const early = takeEarly<StudentPet>(MY_PET_HEAD_START, getCurrentElearningViewerSession()?.id);
+  if (early) return early;
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningMyPetQuery, ElearningMyPetQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyPet", signal, variables: { tenantId } });
   return validateResponse(response, (v): v is ElearningMyPetQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myPet), "elearning.my-pet").elearning.myPet;

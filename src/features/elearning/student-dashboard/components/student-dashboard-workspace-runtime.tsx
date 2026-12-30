@@ -38,8 +38,8 @@ import { StudentInboxView } from "@/features/elearning/student-dashboard/compone
 import { StudentBanners } from "@/features/elearning/student-dashboard/components/student-banners";
 import { useStudentChat } from "@/features/elearning/chat/components/use-student-chat";
 import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
-import type { DashboardCopy, StudentDockPageKey, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
-import { STUDENT_PAGE_TITLES } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import { STUDENT_PAGE_TITLES, type DashboardCopy, type StudentDockPageKey, type StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import { StudentWorkSwitch } from "@/features/elearning/student-dashboard/components/student-work-switch";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
 import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, pickPriorityAssignment, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { useDebouncedCallback } from "@/hooks/use-paced-callback";
@@ -116,7 +116,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const dashboardProfile = studentDashboardQuery.data?.profile ?? createStudentDashboardLoadingProfile(account);
   // Only the class XP tab inside "Rank" depends on the teacher's switch; rank and XP are always there.
   const leaderboardEnabled = dashboardProfile.leaderboardEnabled === true;
-  const sidebarData = useStudentSidebarData({ accountId: account?.id, classId: dashboardProfile.classId ?? "", leaderboardEnabled });
+  const sidebarData = useStudentSidebarData({ accountId: account?.id, assignments: studentDashboardQuery.data?.assignments, classId: dashboardProfile.classId ?? "", leaderboardEnabled });
   // The class board names the class; the session's className is a job title («Giáo viên») for students signed in through the shared login.
   const boardClass = sidebarData.className && !/^lớp\s/i.test(sidebarData.className) ? `Lớp ${sidebarData.className}` : sidebarData.className;
   const assignments = useMemo(
@@ -287,10 +287,9 @@ export function StudentDashboardWorkspaceRuntime() {
     />
   ) : null;
   // Signed-in viewers only (the teacher preview included, on the same portal as its inbox).
-  const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} urgentOnly={surface === "mobile-web" && activePage !== "overview"} onOpen={handlePageChange} /> : null;
   const dashboardViews = (
-    <>
-      {importantNotifications}
+    <StudentBanners accountId={account?.id} portal={account ? quizRuntimePortal : null} petSpecies={pet?.species} urgentOnly={surface === "mobile-web" && activePage !== "overview"} onOpen={handlePageChange}>
+      {surface === "mobile-web" && account ? <StudentWorkSwitch page={activePage} onPageChange={handlePageChange} /> : null}
       {studentDashboardQuery.isError ? (
         <Alert action={<Button variant="text" color="inherit" onClick={() => void studentDashboardQuery.refetch()} size="small" sx={{ minHeight: 44 }}>Thử lại</Button>} severity="error" sx={{ borderRadius: 2.5, color: "error.dark", mb: 2 }}>Không thể tải bảng học tập từ máy chủ.</Alert>
       ) : null}
@@ -298,7 +297,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
           assignmentsHasMore={studentDashboardQuery.data?.assignmentsHasMore === true} completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
-          openAssignments={openAssignments} overdueAssignments={overdueAssignments} priorityAssignment={priorityAssignment}
+          openAssignments={openAssignments} overdueAssignments={overdueAssignments} practiceOpen={Boolean(account)} priorityAssignment={priorityAssignment}
           profile={boardClass ? { ...dashboardProfile, className: boardClass } : dashboardProfile} surface={surface} onOpenAssignment={openAssignment}
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}
         />
@@ -351,7 +350,7 @@ export function StudentDashboardWorkspaceRuntime() {
           onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
         />
       ) : null}
-    </>
+    </StudentBanners>
   );
 
   if (surface === "mobile-web") {

@@ -4,23 +4,21 @@
 // and destroy() frees everything it made.
 import {
   BoxGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, ExtrudeGeometry, HemisphereLight, IcosahedronGeometry, InstancedMesh,
-  LinearFilter, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene,
+  LinearFilter, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene,
   Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, WebGLRenderer, type BufferGeometry, type Material, type Texture,
 } from "three";
 
-import { CRATE, WALL, seatColor, type PopTable } from "@/features/games/pop/engine/pop-model";
+import { CHEST, CHEST_SHUT, CRATE, WALL, reachOf, seatColor, type PopTable } from "@/features/games/pop/engine/pop-model";
 import { SHEET, frameOf, type PopSheet } from "@/features/games/pop/engine/pop-sheet";
-import { POWER_ITEMS, THEMES, crateColor, itemArt, themeNo, type PopTheme } from "@/features/games/pop/engine/pop-theme";
+import { POWER_ITEMS, THEMES, chestArt, crateColor, itemArt, themeNo, type PopTheme } from "@/features/games/pop/engine/pop-theme";
 import { BREAK_MS, HUD_ROOM, fuse, puffSize, scatter, type PawnShow, type PopFrame, type PopView } from "@/features/games/pop/engine/pop-view";
 
 const PIXEL_RATIOS = [1.5, 1, 0.75] as const;
 const FOV = 36;
-/** Where the camera stands from the middle of the board: up, and back towards the player. */
-const LOOK_FROM = new Vector3(0, 1, 0.6).normalize();
-/** How near the camera stands, as a share of the distance that shows the whole board: it follows the player instead. */
-const ZOOM = 0.66;
-/** Share of the way the camera closes in on the player in a frame. */
-const FOLLOW = 0.12;
+/** Where the camera stands from the middle of the board: nearly overhead, so no block hides the square behind it. */
+const LOOK_FROM = new Vector3(0, 1, 0.42).normalize();
+/** Blocks are low for the same reason. */
+const BLOCK_HIGH = 0.66;
 const PAWN_SIZE = 1.5;
 /** A character is a flat picture facing the camera, so it leans back into the wall behind it: drawn this much nearer the camera, the wall no longer cuts its head off. */
 const PAWN_NEARER = 0.6;
@@ -187,13 +185,17 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
   const kernels = many(new SphereGeometry(0.3, 14, 10).scale(1, 1.12, 1), lambert({ color: "#ffffff", emissive: "#0c3f7a" }), 32);
   const puffs = many(new IcosahedronGeometry(0.42, 1), lambert({ color: "#8fdcff", emissive: "#1d6fb0", flatShading: true }), 300);
   const stars = many(starShape(), lambert({ color: "#ffcf33", emissive: "#7a5200" }), 64);
-  const gems = many(new OctahedronGeometry(0.24, 0), lambert({ color: "#5fe3ff", emissive: "#0b5a7a", flatShading: true }), 64);
+  const chests = many(box, lambert({ map: keep(textureOf(chestArt())) }), 8);
+  // Where the water of the balloons on the board will be: a player sees which squares to leave.
+  const warnLook = keep(new MeshBasicMaterial({ color: "#0a6cff", transparent: true, opacity: 0.5, depthWrite: false }));
+  const warns = many(new PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2), warnLook, SQUARES);
   const rings = many(new RingGeometry(0.3, 0.46, 24).rotateX(-Math.PI / 2), keep(new MeshBasicMaterial({ color: "#ffffff" })), SEATS);
   // A power lies as a badge tilted towards the camera.
   const badge = new PlaneGeometry(0.78, 0.78).rotateX(-0.75);
   const powers = POWER_ITEMS.map((item) => ({ item, mesh: many(badge, keep(new MeshBasicMaterial({ map: keep(textureOf(itemArt(item))), alphaTest: 0.5 })), 64) }));
   const bubbles = many(new SphereGeometry(0.74, 16, 12), keep(new MeshBasicMaterial({ color: "#c9f0ff", transparent: true, opacity: 0.38, depthWrite: false })), SEATS);
-  const shields = many(new SphereGeometry(0.66, 14, 10), keep(new MeshBasicMaterial({ color: "#a8ecff", transparent: true, opacity: 0.34, depthWrite: false })), SEATS);
+  // Around a player who is answering at a chest: nothing reaches them.
+  const halos = many(new SphereGeometry(0.7, 14, 10), keep(new MeshBasicMaterial({ color: "#ffe27a", transparent: true, opacity: 0.4, depthWrite: false })), SEATS);
   const arrow = new Mesh(keep(new ConeGeometry(0.16, 0.3, 4).rotateX(Math.PI)), keep(new MeshBasicMaterial({ color: "#ffd84d" })));
   scene.add(arrow);
 
@@ -238,7 +240,7 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
     if (colors && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
 
-  /** Pulls the camera back until the whole board, its rim and a standing player fit the window under the score panels. */
+  /** Pulls the camera back until the whole board, its rim and a standing player fit the window. */
   function frameBoard() {
     const { w, h } = size;
     if (!w) return;
@@ -261,21 +263,9 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       }));
       distance *= reach / 0.94;
     }
-    // Nearer than that, when the board is big enough to walk about in: the camera then follows the player.
-    const near = w * h > 60 ? ZOOM : 1;
-    stand = distance * near;
-    const halfWide = Math.tan((FOV * Math.PI) / 360) * camera.aspect * stand * 0.86;
-    roam = { x: Math.max(0, w / 2 + 0.9 - halfWide), z: (1 - near) * (h / 2 + 1.2) };
-    aim.set(Math.min(roam.x, Math.max(-roam.x, aim.x)), 0, Math.min(roam.z, Math.max(-roam.z, aim.z)));
-    look();
-  }
-
-  let stand = 20;
-  let roam = { x: 0, z: 0 };
-  const aim = new Vector3();
-  function look() {
-    camera.position.copy(aim).addScaledVector(LOOK_FROM, stand);
-    camera.lookAt(aim);
+    // The whole board, always: a player has to see every rival and every balloon.
+    camera.position.copy(target).addScaledVector(LOOK_FROM, distance);
+    camera.lookAt(target);
     camera.updateMatrixWorld();
   }
 
@@ -315,13 +305,17 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       const z = Math.floor(cell / w) - (h - 1) / 2;
       if (wallCount >= SQUARES || crateCount >= SQUARES) return;
       if (kind === WALL) {
-        spot.position.set(x, 0.45, z);
+        spot.position.set(x, BLOCK_HIGH / 2, z);
         spot.rotation.set(0, 0, 0);
-        spot.scale.set(0.96, 0.9, 0.96);
+        spot.scale.set(0.96, BLOCK_HIGH, 0.96);
         spot.updateMatrix();
         walls.setMatrixAt(wallCount++, spot.matrix);
       } else if (kind === CRATE) {
-        place(crates, crateCount, x, 0.41, z, 0.86);
+        spot.position.set(x, BLOCK_HIGH * 0.45, z);
+        spot.rotation.set(0, 0, 0);
+        spot.scale.set(0.86, BLOCK_HIGH * 0.9, 0.86);
+        spot.updateMatrix();
+        crates.setMatrixAt(crateCount, spot.matrix);
         crates.setColorAt(crateCount++, tint.set(crateColor(THEMES[dressed], cell)));
       }
     });
@@ -365,6 +359,9 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
 
   const nearer = new Vector3();
   const pale = new Color("#e6f7ff");
+  const shut = new Color("#8d8d8d");
+  const open = new Color("#ffffff");
+  const wet = new Set<number>();
   function draw(frame: PopFrame) {
     if (dead) return;
     const { table, t, ms, calm } = frame;
@@ -377,15 +374,36 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
     const wave = (period: number, phase = 0) => (calm ? 0 : Math.sin(ms / period + phase));
 
     let count = 0;
+    wet.clear();
     for (const kernel of table.kernels.values()) {
       const [x, z] = at(kernel.cell);
       const hot = fuse(kernel.at, t, table.rules.fuseMs);
-      // A water balloon: swells faster and pales as its time runs out.
+      // A water balloon in its owner's colour: swells faster and pales as its time runs out.
       const swell = calm ? 1 : 1 + 0.1 * Math.sin(ms / (110 - 70 * hot)) + 0.12 * hot;
       place(kernels, count, x, 0.3, z, swell);
-      kernels.setColorAt(count++, tint.set("#2f9bff").lerp(pale, Math.max(0, hot * 1.6 - 0.6)));
+      kernels.setColorAt(count++, tint.set(seatColor(kernel.seat)).lerp(pale, Math.max(0, hot * 1.6 - 0.6)));
+      for (const cell of reachOf(table, kernel)) wet.add(cell);
     }
     flush(kernels, count, true);
+
+    count = 0;
+    for (const cell of wet) {
+      if (table.cells[cell] === CRATE || count >= SQUARES) continue;
+      const [x, z] = at(cell);
+      place(warns, count++, x, 0.04, z);
+    }
+    flush(warns, count);
+    warnLook.opacity = 0.6 + 0.15 * wave(120);
+
+    count = 0;
+    table.cells.forEach((kind, cell) => {
+      if ((kind !== CHEST && kind !== CHEST_SHUT) || count >= 8) return;
+      const [x, z] = at(cell);
+      const ready = kind === CHEST;
+      place(chests, count, x, ready ? 0.4 + 0.04 * wave(300, cell) : 0.3, z, ready ? 0.8 : 0.6);
+      chests.setColorAt(count++, ready ? open : shut);
+    });
+    flush(chests, count, true);
 
     count = 0;
     for (const { cell, from } of frame.blasts) {
@@ -405,13 +423,12 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       const gone = (ms - from) / BREAK_MS;
       if (gone < 0 || gone >= 1 || count >= 32) continue;
       const [x, z] = at(cell);
-      place(broken, count, x, 0.41 + gone * 0.5, z, 0.86 * (1 - gone), gone * 2.4);
+      place(broken, count, x, 0.3 + gone * 0.5, z, 0.8 * (1 - gone), gone * 2.4);
       broken.setColorAt(count++, tint.set(crateColor(THEMES[dressed], cell)));
     }
     flush(broken, count, true);
 
     let starCount = 0;
-    let gemCount = 0;
     const powerCounts = powers.map(() => 0);
     for (const [cell, item] of table.items) {
       const [x, z] = at(cell);
@@ -419,25 +436,13 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       const turn = calm ? 0.4 : ms / 600 + cell;
       const power = powers.findIndex((one) => one.item === item);
       if (item === "STAR" && starCount < 64) place(stars, starCount++, x, y, z, 1, turn);
-      else if (item === "GEM" && gemCount < 64) place(gems, gemCount++, x, y, z, 1, turn);
       else if (power >= 0 && powerCounts[power] < 64) place(powers[power].mesh, powerCounts[power]++, x, y, z, 1 + 0.05 * wave(260, cell));
     }
     flush(stars, starCount);
-    flush(gems, gemCount);
     powers.forEach((one, index) => flush(one.mesh, powerCounts[index]));
 
-    // The camera closes in on the player, and stops where the board ends.
-    const mine = frame.pawns.find((show) => show.me);
-    if (mine && (roam.x > 0 || roam.z > 0)) {
-      const wantX = Math.min(roam.x, Math.max(-roam.x, mine.x - (w - 1) / 2));
-      const wantZ = Math.min(roam.z, Math.max(-roam.z, mine.y - (h - 1) / 2 + 0.6));
-      const pull = calm ? 1 : FOLLOW;
-      aim.set(aim.x + (wantX - aim.x) * pull, 0, aim.z + (wantZ - aim.z) * pull);
-      look();
-    }
-
     let ringCount = 0;
-    let shieldCount = 0;
+    let haloCount = 0;
     let bubbleCount = 0;
     const shown = new Set<string>();
     arrow.visible = false;
@@ -448,10 +453,10 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       shown.add(pawn.id);
       const x = show.x - (w - 1) / 2;
       const z = show.y - (h - 1) / 2;
-      // Caught: floats in a bubble on its square until the time is up or a right answer lets it out.
-      const bubbled = pawn.down > 0;
-      // Just back or just shielded: blinks; without motion it stays half see-through instead.
-      const safe = !bubbled && t < pawn.safe;
+      // Trapped: floats in a bubble on its square until a right answer lets it out or the bubble bursts.
+      const bubbled = pawn.trap > 0;
+      // Soaked and drying at the seat, or just back: blinks; without motion it stays visible instead.
+      const safe = !bubbled && (pawn.down > 0 || t < pawn.safe);
       piece.sprite.visible = !pawn.away && (!safe || calm || Math.floor(ms / 110) % 2 === 0);
       piece.tag.visible = !pawn.away;
       if (pawn.away) continue;
@@ -475,7 +480,7 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       } else {
         place(rings, ringCount, x, 0.03, z, show.me ? 1.12 : 1);
         rings.setColorAt(ringCount++, tint.set(seatColor(pawn.seat)));
-        if (pawn.shield) place(shields, shieldCount++, x, 0.6, z, 1 + 0.04 * wave(200));
+        if (pawn.chest && haloCount < SEATS) place(halos, haloCount++, x, 0.62, z, 1 + 0.04 * wave(200));
         if (show.me) {
           arrow.visible = true;
           arrow.position.set(x, 2.02 + 0.08 * wave(220), z);
@@ -484,7 +489,7 @@ export function startPop3d(parent: HTMLElement, onLost: () => void): PopView {
       }
     }
     flush(rings, ringCount, true);
-    flush(shields, shieldCount);
+    flush(halos, haloCount);
     flush(bubbles, bubbleCount);
     for (const [id, piece] of pieces) {
       if (shown.has(id)) continue;

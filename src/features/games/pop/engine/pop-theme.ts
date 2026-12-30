@@ -33,8 +33,36 @@ export const themeNo = (round: number) => ((round % THEMES.length) + THEMES.leng
 const WATER = "#3fb6ff";
 const INK = "#143a66";
 export const ITEM_PIXELS = 64;
-/** The things that lift a power; a star and a gem are drawn by each board itself. */
+/** The things that lift a power; a star is drawn by each board itself. */
 export const POWER_ITEMS = ["MORE", "REACH", "FAST"] as const satisfies readonly PopItem[];
+
+const GOLD = "#ffc933";
+const GOLD_DARK = "#b9770e";
+
+/** A golden chest seen from one side: a dark frame, a lid line and a big question mark. */
+export function chestArt(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = ITEM_PIXELS;
+  canvas.height = ITEM_PIXELS;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(0, 0, ITEM_PIXELS, ITEM_PIXELS);
+  ctx.strokeStyle = GOLD_DARK;
+  ctx.lineWidth = 7;
+  ctx.strokeRect(3, 3, 58, 58);
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(3, 20);
+  ctx.lineTo(61, 20);
+  ctx.stroke();
+  ctx.font = "900 40px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = INK;
+  ctx.fillText("?", 32, 42);
+  return canvas;
+}
 
 const arts = new Map<PopItem, HTMLCanvasElement>();
 

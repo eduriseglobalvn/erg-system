@@ -1,8 +1,8 @@
 // The maze drawn flat on a 2D canvas: what a machine without WebGL, or one too slow for the 3D board, plays on.
 // Same table, same players, same pictures; only the look from above is plain.
-import { CRATE, WALL, seatColor } from "@/features/games/pop/engine/pop-model";
+import { CHEST, CHEST_SHUT, CRATE, WALL, reachOf, seatColor } from "@/features/games/pop/engine/pop-model";
 import { SHEET, frameOf } from "@/features/games/pop/engine/pop-sheet";
-import { ITEM_PIXELS, THEMES, crateColor, itemArt, themeNo } from "@/features/games/pop/engine/pop-theme";
+import { ITEM_PIXELS, THEMES, chestArt, crateColor, itemArt, themeNo } from "@/features/games/pop/engine/pop-theme";
 import { BREAK_MS, HUD_ROOM, fuse, puffSize, type PopFrame, type PopView } from "@/features/games/pop/engine/pop-view";
 
 export function startPopFlat(parent: HTMLElement): PopView {
@@ -12,6 +12,7 @@ export function startPopFlat(parent: HTMLElement): PopView {
   parent.appendChild(canvas);
   const ctx = canvas.getContext("2d");
   let ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const chest = chestArt();
 
   function resize() {
     canvas.width = Math.max(1, Math.round(parent.clientWidth * ratio));
@@ -53,8 +54,22 @@ export function startPopFlat(parent: HTMLElement): PopView {
         ctx.strokeStyle = "rgba(0,0,0,.28)";
         ctx.lineWidth = Math.max(2, tile * 0.07);
         ctx.strokeRect(x + tile * 0.12, y + tile * 0.12, tile * 0.76, tile * 0.76);
+      } else if (kind === CHEST || kind === CHEST_SHUT) {
+        // A chest that was just opened is pale until it can be opened again.
+        ctx.globalAlpha = kind === CHEST ? 1 : 0.4;
+        ctx.drawImage(chest, x + tile * 0.1, y + tile * 0.1, tile * 0.8, tile * 0.8);
+        ctx.globalAlpha = 1;
       }
     });
+
+    // Where the water of the balloons on the board will be.
+    const wet = new Set<number>();
+    for (const kernel of table.kernels.values()) for (const cell of reachOf(table, kernel)) wet.add(cell);
+    ctx.fillStyle = `rgba(10,108,255,${calm ? 0.6 : 0.6 + 0.15 * Math.sin(ms / 120)})`;
+    for (const cell of wet) {
+      if (table.cells[cell] === CRATE) continue;
+      ctx.fillRect(left + (cell % w) * tile + 2, top + Math.floor(cell / w) * tile + 2, tile - 4, tile - 4);
+    }
 
     for (const { cell, from } of frame.breaking) {
       const gone = (ms - from) / BREAK_MS;
@@ -67,18 +82,17 @@ export function startPopFlat(parent: HTMLElement): PopView {
 
     for (const [cell, item] of table.items) {
       const [x, y] = mid(cell);
-      if (item !== "GEM" && item !== "STAR") {
+      if (item !== "STAR") {
         ctx.drawImage(itemArt(item), 0, 0, ITEM_PIXELS, ITEM_PIXELS, x - tile * 0.36, y - tile * 0.36, tile * 0.72, tile * 0.72);
         continue;
       }
-      ctx.fillStyle = item === "GEM" ? "#5fe3ff" : "#ffcf33";
-      ctx.strokeStyle = item === "GEM" ? "#0b5a7a" : "#7a5200";
+      ctx.fillStyle = "#ffcf33";
+      ctx.strokeStyle = "#7a5200";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      const points = item === "GEM" ? 4 : 10;
-      for (let point = 0; point < points; point++) {
-        const radius = tile * (item === "GEM" ? 0.26 : point % 2 ? 0.13 : 0.28);
-        const angle = (point / points) * Math.PI * 2 - Math.PI / 2;
+      for (let point = 0; point < 10; point++) {
+        const radius = tile * (point % 2 ? 0.13 : 0.28);
+        const angle = (point / 10) * Math.PI * 2 - Math.PI / 2;
         ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
       }
       ctx.closePath();
@@ -90,8 +104,8 @@ export function startPopFlat(parent: HTMLElement): PopView {
       const [x, y] = mid(kernel.cell);
       const hot = fuse(kernel.at, t, table.rules.fuseMs);
       const swell = calm ? 1 : 1 + 0.1 * Math.sin(ms / (110 - 70 * hot)) + 0.12 * hot;
-      ctx.fillStyle = hot > 0.75 ? "#e6f7ff" : "#2f9bff";
-      ctx.strokeStyle = seatColor(kernel.seat);
+      ctx.fillStyle = hot > 0.75 ? "#e6f7ff" : seatColor(kernel.seat);
+      ctx.strokeStyle = "#143a66";
       ctx.lineWidth = Math.max(2, tile * 0.08);
       ctx.beginPath();
       ctx.ellipse(x, y, tile * 0.26 * swell, tile * 0.32 * swell, 0, 0, Math.PI * 2);
@@ -118,10 +132,10 @@ export function startPopFlat(parent: HTMLElement): PopView {
     for (const show of [...frame.pawns].sort((a, b) => a.y - b.y)) {
       const { pawn } = show;
       if (pawn.away) continue;
-      const bubbled = pawn.down > 0;
+      const bubbled = pawn.trap > 0;
       const x = left + (show.x + 0.5) * tile;
       const y = top + (show.y + 0.5) * tile;
-      const safe = !bubbled && t < pawn.safe;
+      const safe = !bubbled && (pawn.down > 0 || t < pawn.safe);
       ctx.globalAlpha = safe ? 0.55 : 1;
       ctx.strokeStyle = seatColor(pawn.seat);
       ctx.lineWidth = Math.max(3, tile * (show.me ? 0.14 : 0.09));
@@ -137,8 +151,8 @@ export function startPopFlat(parent: HTMLElement): PopView {
         ctx.drawImage(show.sheet, (index % SHEET.columns) * SHEET.frame, Math.floor(index / SHEET.columns) * SHEET.frame, SHEET.frame, SHEET.frame, (-side * SHEET.ox) / SHEET.frame, (-side * SHEET.oy) / SHEET.frame, side, side);
         ctx.restore();
       }
-      if (pawn.shield || bubbled) {
-        ctx.fillStyle = bubbled ? "rgba(201,240,255,.6)" : "rgba(168,236,255,.35)";
+      if (pawn.chest || bubbled) {
+        ctx.fillStyle = bubbled ? "rgba(201,240,255,.6)" : "rgba(255,226,122,.45)";
         ctx.beginPath();
         ctx.arc(x, y - tile * 0.2, tile * 0.62, 0, Math.PI * 2);
         ctx.fill();
