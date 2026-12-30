@@ -12,7 +12,6 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import NativeSelect from "@mui/material/NativeSelect";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
@@ -87,7 +86,6 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   const [classificationFilter, setClassificationFilter] = useState<Classification | "all">("all");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
-  const [manualClassifications, setManualClassifications] = useState<Record<string, Classification>>({});
   const debouncedSearchValue = useDebouncedValue(searchValue);
   const apiBacked = hasApiBase();
   // Render one layout only: both used to mount (one hidden by CSS), doubling the cost of a whole grade roster.
@@ -171,7 +169,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     const keyword = foldSearchText(debouncedSearchValue);
 
     return scopeStudents.filter((student) => {
-      const classification = getStudentClassification(student, manualClassifications);
+      const classification = getStudentClassification(student);
       const matchesKeyword =
         !keyword ||
         foldSearchText(`${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`).includes(keyword);
@@ -184,7 +182,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
       return matchesKeyword && matchesClassification && matchesProgress;
     });
-  }, [classificationFilter, debouncedSearchValue, manualClassifications, progressFilter, scopeStudents]);
+  }, [classificationFilter, debouncedSearchValue, progressFilter, scopeStudents]);
 
   const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
   const detailStudent = students.find((student) => student.id === detailStudentId) ?? null;
@@ -194,26 +192,22 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     setDetailStudentId(student.id);
   }
 
-  // Same control in the table (≥1200px) and in the list rows below it.
-  const classificationSelect = (student: (typeof visibleStudents)[number]) => {
-    const classification = getStudentClassification(student, manualClassifications);
+  // Read-only: this band follows the average score. A teacher's own classification is kept per subject, in Bảng điểm › Sổ điểm nhập tay;
+  // a select here looked saved but was lost on reload (#671).
+  const classificationTag = (student: (typeof visibleStudents)[number]) => {
+    const classification = getStudentClassification(student);
     return (
-      <NativeSelect
-        disableUnderline
-        value={classification}
-        onChange={(event) => setManualClassifications((current) => ({ ...current, [student.id]: event.target.value as Classification }))}
-        inputProps={{ "aria-label": `Xếp loại ${student.name}`, "data-classification-select": "true", "data-classification": classification } as object}
+      <Box
+        component="span"
+        aria-label={`Xếp loại ${student.name}: ${classification}`}
+        role="img"
         sx={[
           classificationSx(classification),
-          { border: 1, borderRadius: 999, fontWeight: "fontWeightBold", height: 32, typography: "caption", width: "100%", "& select": { pr: "20px !important", textAlign: "center", textAlignLast: "center" } },
+          { alignItems: "center", border: 1, borderRadius: 999, display: "flex", fontWeight: "fontWeightBold", height: 32, justifyContent: "center", typography: "caption", width: "100%" },
         ]}
       >
-        {classificationOptions.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </NativeSelect>
+        {classification}
+      </Box>
     );
   };
 
@@ -315,7 +309,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                   {student.hasProgressData === false ? "Tiến độ —" : `Tiến độ ${student.progressRate}%`} · Điểm TB {student.averageScore} · {student.completedAssignments} bài xong
                 </Typography>
               </ButtonBase>
-              <Box sx={{ flexShrink: 0, width: 72 }}>{classificationSelect(student)}</Box>
+              <Box sx={{ flexShrink: 0, width: 72 }}>{classificationTag(student)}</Box>
             </ListItem>
           ))}
           {visibleStudents.length === 0 ? (
@@ -366,7 +360,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                     <TableCell sx={[stickyBodySx(304, 96), { color: "text.secondary", fontWeight: "fontWeightMedium" }]}>
                       {student.className}
                     </TableCell>
-                    <TableCell sx={stickyBodySx(400, 112)}>{classificationSelect(student)}</TableCell>
+                    <TableCell sx={stickyBodySx(400, 112)}>{classificationTag(student)}</TableCell>
                     <TableCell sx={{ textAlign: "left !important", width: 340 }}>
                       <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{student.currentAssignment}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.5 }}>{student.currentStage}</Typography>
@@ -478,8 +472,7 @@ function toneSx(tone: Tone) {
   return { bgcolor: SOFT_FILL[tone], borderColor: `${tone}.main`, color: `${tone}.main` } as const;
 }
 
-function getStudentClassification(student: ClassroomStudent, manual: Record<string, Classification>): Classification {
-  if (manual[student.id]) return manual[student.id];
+function getStudentClassification(student: ClassroomStudent): Classification {
   return gradeBandFor(student.averageScore, student.status === "support");
 }
 

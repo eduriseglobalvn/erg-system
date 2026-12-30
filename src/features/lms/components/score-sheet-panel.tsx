@@ -30,6 +30,8 @@ export function ScoreSheetPanel({ selectedClass, selectedSchoolName, students }:
           bonusScores={controller.bonusScores}
           onCommitScore={controller.commitScore}
           getClassification={controller.getClassification}
+          getClassificationComment={controller.getClassificationComment}
+          onEditClassificationComment={controller.editClassificationComment}
           getStudentState={controller.getStudentState}
           offlineColumnName={controller.offlineColumnName}
           onOfflineColumnNameChange={controller.setOfflineColumnName}

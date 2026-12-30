@@ -25,9 +25,11 @@ type MobileScoreSheetPanelProps = {
   addOfflineColumn: () => void;
   bonusScores: Record<string, string>;
   getClassification: (student: ClassroomStudent) => Classification;
+  getClassificationComment: (student: ClassroomStudent) => string;
   getStudentState: (student: ClassroomStudent) => StudentState;
   offlineColumnName: string;
   onOfflineColumnNameChange: (value: string) => void;
+  onEditClassificationComment: (student: ClassroomStudent) => void;
   onCommitScore: (columnId: string, studentId: string, value?: string) => void;
   onOpenStudentDetail: (student: ClassroomStudent) => void;
   onRequestClassificationChange: (student: ClassroomStudent, next: Classification) => void;
@@ -69,10 +71,12 @@ export function MobileScoreSheetPanel({
   addOfflineColumn,
   bonusScores,
   getClassification,
+  getClassificationComment,
   getStudentState,
   offlineColumnName,
   onOfflineColumnNameChange,
   onCommitScore,
+  onEditClassificationComment,
   onOpenStudentDetail,
   onRequestClassificationChange,
   onSearchQueryChange,
@@ -169,6 +173,7 @@ export function MobileScoreSheetPanel({
             {visibleStudents.map((student, studentIndex) => {
               const state = getStudentState(student);
               const classification = getClassification(student);
+              const classificationComment = getClassificationComment(student);
               return (
                 <Box
                   component="article"
@@ -218,6 +223,15 @@ export function MobileScoreSheetPanel({
                       Đổi loại
                     </ErgButton>
                   </Box>
+                  {classificationComment ? (
+                    <ButtonBase
+                      aria-label={`Sửa nhận xét xếp loại của ${student.name}`}
+                      onClick={() => onEditClassificationComment(student)}
+                      sx={{ color: "text.secondary", display: "block", minHeight: 44, mt: 1, overflowWrap: "anywhere", textAlign: "left", typography: "body2", width: "100%" }}
+                    >
+                      {`Nhận xét: ${classificationComment}`}
+                    </ButtonBase>
+                  ) : null}
                   <Box sx={{ mt: 1.5, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
                     {scoreColumns.slice(0, 4).map((column, columnIndex) => (
                       <ButtonBase
