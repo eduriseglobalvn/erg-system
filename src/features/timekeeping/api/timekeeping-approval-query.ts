@@ -14,11 +14,12 @@ const ADMIN = [...timekeepingKeys.root, "admin"] as const;
 /** First page only: the backend cap for bulk approve is 50, so one page of 50 is also the selectable set. */
 export const APPROVALS_PAGE_SIZE = 50;
 
-export function useApprovals(filters: ApprovalFilters, enabled = true) {
+export function useApprovals(filters: ApprovalFilters, enabled = true, refetchInterval: number | false = false) {
   return useQuery({
     queryKey: [...APPROVALS, "list", filters] as const,
     queryFn: ({ signal }) => timekeepingApi.approvals({ ...filters, page: 0, size: APPROVALS_PAGE_SIZE }, signal),
     enabled,
+    refetchInterval,
     placeholderData: keepPreviousData,
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.sensitive.gcTime,

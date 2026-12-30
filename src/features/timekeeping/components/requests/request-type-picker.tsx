@@ -9,7 +9,7 @@ import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-botto
 import type { RequestType } from "../../api/timekeeping-types";
 import { IconTile, PunchCard, type TkTone } from "../punch/punch-card";
 import { REQUEST_ICON } from "./request-list-item";
-import { FORM_TYPE } from "./request-model";
+import { APPROVER_NOTE, FORM_TYPE } from "./request-model";
 import { useRequestsNav } from "./use-requests-nav";
 
 type Choice = { type: RequestType; title: string; description: string; tone: TkTone };
@@ -28,7 +28,6 @@ const GROUPS: Array<{ name: string; items: Choice[] }> = [
 ];
 
 const TITLE = "Tạo đơn mới";
-const SUBTITLE = "Người duyệt tự chọn theo quy trình của trường";
 
 /** G07: choose what to request. Choosing opens the matching form; nothing here is sent. */
 export function RequestTypePicker() {
@@ -39,7 +38,7 @@ export function RequestTypePicker() {
         <ErgIconButton label="Quay lại" onClick={() => nav.toList()}><ArrowBackIcon /></ErgIconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h1" variant="h4">{TITLE}</Typography>
-          <Typography color="text.secondary" variant="caption">{SUBTITLE}</Typography>
+          <Typography color="text.secondary" variant="caption">{APPROVER_NOTE}</Typography>
         </Box>
       </Box>
       <RequestTypeList />
@@ -51,7 +50,7 @@ export function RequestTypePicker() {
 export function RequestTypeSheet() {
   const nav = useRequestsNav();
   return (
-    <MobileBottomSheet description={SUBTITLE} onOpenChange={(open) => { if (!open) nav.toList(true); }} open title={TITLE}>
+    <MobileBottomSheet description={APPROVER_NOTE} onOpenChange={(open) => { if (!open) nav.toList(true); }} open title={TITLE}>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
         <RequestTypeList />
       </Box>

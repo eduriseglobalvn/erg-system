@@ -13,9 +13,6 @@ import type {
   HolidayImportResult,
   HolidayImportRow,
   PeriodLockView,
-  PolicyCommand,
-  PolicyConfig,
-  PolicyVersions,
   PunchReviewCommand,
   RecentPunch,
   RemindResult,
@@ -71,9 +68,6 @@ export const timekeepingAdminApi = {
   companySettings: (signal?: AbortSignal) => client().request<CompanySettings>(endpoints.companySettings, { signal, cache: "no-store" }),
   saveCompanySettings: (body: CompanySettingsCommand) =>
     client().request<CompanySettings>(endpoints.companySettings, { method: "PUT", body: JSON.stringify(body) }),
-  policy: (schoolId: string, signal?: AbortSignal) => client().request<PolicyVersions>(endpoints.policy(schoolId), { signal, cache: "no-store" }),
-  savePolicy: (schoolId: string, body: PolicyCommand) =>
-    client().request<PolicyConfig>(endpoints.policy(schoolId), { method: "PUT", body: JSON.stringify(body) }),
   // Days off apply to the whole system: no schoolId.
   holidays: (year: number, signal?: AbortSignal) =>
     client().request<HolidayConfig[]>(withQuery(endpoints.holidays, { year }), { signal, cache: "no-store" }),

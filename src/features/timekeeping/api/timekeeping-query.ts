@@ -59,6 +59,8 @@ export function usePendingApprovalCount(enabled: boolean) {
     enabled,
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.realtime.gcTime,
+    // Like the unread count beside it: a new request shows on the menu without a reload.
+    refetchInterval: 60_000,
   });
 }
 

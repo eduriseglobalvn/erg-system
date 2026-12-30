@@ -414,7 +414,6 @@ export const API_ENDPOINTS = {
       saturdayMode: (date: string) => `${timekeepingRoot}/admin/saturday-modes/${encodeApiPathSegment(date)}` as ContractPath,
       remoteRules: "/api/v1/timekeeping/admin/remote-rules" satisfies ContractPath,
       remoteRule: (id: string) => `${timekeepingRoot}/admin/remote-rules/${encodeApiPathSegment(id)}` as ContractPath,
-      policy: (schoolId: string) => `${timekeepingRoot}/admin/policies/${encodeApiPathSegment(schoolId)}` as ContractPath,
     },
   },
 } as const;

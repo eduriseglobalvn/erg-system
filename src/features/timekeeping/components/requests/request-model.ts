@@ -93,6 +93,8 @@ export function requestTimeText(r: RequestView): string {
 const NETWORK_MESSAGE = "Không kết nối được máy chủ, thử lại. Thông tin bạn nhập vẫn được giữ.";
 const GENERIC_MESSAGE = "Có lỗi xảy ra, thử lại.";
 
+export const APPROVER_NOTE = "Gửi đến tất cả quản trị và phòng đào tạo. Một người duyệt là xong.";
+
 /** The server's Vietnamese message only for 4xx answers (422 leave, 409 overlap/locked, 422 no approver, 429 remind); a fixed text for network and server failures. */
 export function requestErrorText(error: unknown): string {
   const status = (error as { status?: unknown } | null)?.status;

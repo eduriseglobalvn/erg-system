@@ -4,13 +4,12 @@ import { QUERY_POLICIES } from "@/lib/query-policy";
 import { timekeepingAdminApi as api } from "./timekeeping-admin-api";
 import { timekeepingKeys } from "./timekeeping-query";
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-query-keys";
-import { timekeepingErrorCode, type CompanySettings, type CompanySettingsCommand, type HolidayCommand, type HolidayImportRow, type PolicyCommand, type RemoteRuleCommand, type SaturdayMode, type ShiftCommand, type SiteCommand } from "./timekeeping-types";
+import { timekeepingErrorCode, type CompanySettings, type CompanySettingsCommand, type HolidayCommand, type HolidayImportRow, type RemoteRuleCommand, type SaturdayMode, type ShiftCommand, type SiteCommand } from "./timekeeping-types";
 
 const configRoot = [...timekeepingKeys.root, "admin", "config"] as const;
 const keys = {
   company: () => [...configRoot, "company"] as const,
   sites: (schoolId: string) => [...configRoot, "sites", schoolId] as const,
-  policy: (schoolId: string) => [...configRoot, "policy", schoolId] as const,
   holidays: (year: number) => [...configRoot, "holidays", year] as const,
   holidayImport: (year: number) => [...configRoot, "holiday-import", year] as const,
   saturdayModes: (month: string) => [...configRoot, "saturday-modes", month] as const,
@@ -22,8 +21,6 @@ const fresh = { staleTime: QUERY_POLICIES.sensitive.staleTime, gcTime: QUERY_POL
 
 export const useSites = (schoolId: string) =>
   useQuery({ queryKey: keys.sites(schoolId), queryFn: ({ signal }) => api.sites(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
-export const usePolicy = (schoolId: string) =>
-  useQuery({ queryKey: keys.policy(schoolId), queryFn: ({ signal }) => api.policy(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
 /** Company policy and shifts; 403 for a manager of single schools. */
 export const useCompanySettings = () =>
   useQuery({ queryKey: keys.company(), queryFn: ({ signal }) => api.companySettings(signal), retry: false, ...fresh });
@@ -74,7 +71,6 @@ export function useSaveCompanySettings() {
     return refreshWorkViews(client);
   } });
 }
-export const useSavePolicy = () => useConfigMutation(({ schoolId, body }: { schoolId: string; body: PolicyCommand }) => api.savePolicy(schoolId, body));
 
 /** A day off changes the teaching periods and the timesheet, so those lists are refetched too. */
 function useHolidayMutation<TVars, TResult>(mutationFn: (vars: TVars) => Promise<TResult>) {

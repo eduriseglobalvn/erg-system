@@ -45,9 +45,9 @@ describe("route/resource/action permission matrix", () => {
     expect(routePermissionForPath(path, workspace)).toMatchObject({ permission });
   });
 
-  it.each(["/admin/notifications", "/admin/notifications/n1"])("opens the admin inbox %s with lms.admin or the send permission", (path) => {
+  it.each(["/admin/notifications", "/admin/notifications/n1"])("opens the admin inbox %s with lms.admin, the send or the approve permission", (path) => {
     const entry = routePermissionForPath(path, "ADMIN");
-    expect(entry).toMatchObject({ path: "/admin/notifications", permission: "lms.admin", alternatePermissions: ["notification.campaign.send"] });
+    expect(entry).toMatchObject({ path: "/admin/notifications", permission: "lms.admin", alternatePermissions: ["notification.campaign.send", "timekeeping.approve"] });
     expect(routePermissionForPath("/admin/notifications/compose", "ADMIN")?.alternatePermissions).toBeUndefined();
   });
 

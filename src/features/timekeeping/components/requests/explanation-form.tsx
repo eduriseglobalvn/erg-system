@@ -14,7 +14,7 @@ import type { RequestView } from "../../api/timekeeping-types";
 import { CardRow, IconTile, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { ChipChoice } from "./chip-choice";
-import { ApproverList } from "./leave-preview-summary";
+import { ApproverNote } from "./leave-preview-summary";
 import { REASON_LABEL, explainsTiming, timingText } from "./request-model";
 import { RequestField } from "./request-field";
 import { RequestFormFrame } from "./request-form-frame";
@@ -184,7 +184,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
         <form.Field name="note">
           {(field) => <RequestField error={shown.note} helper={timing ? "Được duyệt thì không bị trừ số phút này" : undefined} label={timing ? "Lý do" : "Ghi chú"} multiline onChange={field.handleChange} value={field.state.value} />}
         </form.Field>
-        <ApproverList note="Gửi đến tất cả quản trị và phòng đào tạo. Một người duyệt là xong." />
+        <ApproverNote />
       </Box>
     </RequestFormFrame>
   );
