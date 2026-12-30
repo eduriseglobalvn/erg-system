@@ -116,7 +116,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const dashboardProfile = studentDashboardQuery.data?.profile ?? createStudentDashboardLoadingProfile(account);
   // Only the class XP tab inside "Rank" depends on the teacher's switch; rank and XP are always there.
   const leaderboardEnabled = dashboardProfile.leaderboardEnabled === true;
-  const sidebarData = useStudentSidebarData({ accountId: account?.id, classId: dashboardProfile.classId ?? "", leaderboardEnabled });
+  const sidebarData = useStudentSidebarData({ accountId: account?.id, assignments: studentDashboardQuery.data?.assignments, classId: dashboardProfile.classId ?? "", leaderboardEnabled });
   // The class board names the class; the session's className is a job title («Giáo viên») for students signed in through the shared login.
   const boardClass = sidebarData.className && !/^lớp\s/i.test(sidebarData.className) ? `Lớp ${sidebarData.className}` : sidebarData.className;
   const assignments = useMemo(

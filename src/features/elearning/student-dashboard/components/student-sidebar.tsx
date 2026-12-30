@@ -192,7 +192,7 @@ export function StudentSidebar({ activePage, avatarUrl, data, initials, name, sh
       {data.streakNudge ? (
         <Box data-design="streak-nudge" sx={{ alignItems: "center", bgcolor: t.fireTint.card, border: 1, borderColor: t.fireTint.border, borderRadius: `${t.radius.card}px`, color: t.fireTint.ink, display: "flex", gap: 1.25, px: 1.5, py: 1.25 }}>
           <LocalFireDepartmentRoundedIcon sx={{ color: t.fireTint.icon }} />
-          <Typography sx={{ fontWeight: "fontWeightBold", lineHeight: 1.35 }} variant="caption">{`Làm 1 bài hôm nay để giữ chuỗi ${data.streakNudge} ngày`}</Typography>
+          <Typography sx={{ fontWeight: "fontWeightBold", lineHeight: 1.35 }} variant="caption">{data.streakNudge}</Typography>
         </Box>
       ) : null}
       {noelTime === "evening" ? <NoelSidebarGround time="evening" /> : null}
