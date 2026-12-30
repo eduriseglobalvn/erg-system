@@ -1,5 +1,6 @@
 import { apiRequest, hasApiBase } from "@/lib/api-client";
 import { ApiClientError } from "@/lib/api-client/errors";
+import { withHandInRetries } from "@/features/lcms/quiz/quiz-runtime/api/hand-in-retry";
 import { shouldUseLocalQuizRuntimeFallback } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-fallback";
 import { DEFAULT_QUIZ_RUNTIME_PORTAL } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-normalization-utils";
 import { gradeFinalAttemptLocally, isServerAttemptSnapshot, normalizeSubmitResponse } from "@/features/lcms/quiz/quiz-runtime/api/quiz-runtime-submit-model";
@@ -109,7 +110,7 @@ export async function submitFinalAttempt(input: SubmitAttemptInput): Promise<Att
   }
 
   try {
-    const response = await apiRequest<BackendSubmitAttemptResponse>(
+    const response = await withHandInRetries(() => apiRequest<BackendSubmitAttemptResponse>(
       API_ENDPOINTS.lms.attemptSubmit(input.attemptId),
       {
         portal: input.portal ?? DEFAULT_QUIZ_RUNTIME_PORTAL,
@@ -119,7 +120,7 @@ export async function submitFinalAttempt(input: SubmitAttemptInput): Promise<Att
         },
         body: JSON.stringify(input.payload),
       },
-    );
+    ));
 
     return normalizeSubmitResponse(response, input);
   } catch (error) {
