@@ -38,8 +38,8 @@ import { StudentInboxView } from "@/features/elearning/student-dashboard/compone
 import { StudentBanners } from "@/features/elearning/student-dashboard/components/student-banners";
 import { useStudentChat } from "@/features/elearning/chat/components/use-student-chat";
 import { enCopy, viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
-import type { DashboardCopy, StudentDockPageKey, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
-import { STUDENT_PAGE_TITLES } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import { STUDENT_PAGE_TITLES, type DashboardCopy, type StudentDockPageKey, type StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
+import { StudentWorkSwitch } from "@/features/elearning/student-dashboard/components/student-work-switch";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
 import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, pickPriorityAssignment, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { useDebouncedCallback } from "@/hooks/use-paced-callback";
@@ -290,7 +290,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const importantNotifications = account ? <StudentBanners accountId={account.id} portal={quizRuntimePortal} petSpecies={pet?.species} urgentOnly={surface === "mobile-web" && activePage !== "overview"} onOpen={handlePageChange} /> : null;
   const dashboardViews = (
     <>
-      {importantNotifications}
+      {importantNotifications}{surface === "mobile-web" && account ? <StudentWorkSwitch page={activePage} onPageChange={handlePageChange} /> : null}
       {studentDashboardQuery.isError ? (
         <Alert action={<Button variant="text" color="inherit" onClick={() => void studentDashboardQuery.refetch()} size="small" sx={{ minHeight: 44 }}>Thử lại</Button>} severity="error" sx={{ borderRadius: 2.5, color: "error.dark", mb: 2 }}>Không thể tải bảng học tập từ máy chủ.</Alert>
       ) : null}
@@ -298,7 +298,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
           assignmentsHasMore={studentDashboardQuery.data?.assignmentsHasMore === true} completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
-          openAssignments={openAssignments} overdueAssignments={overdueAssignments} priorityAssignment={priorityAssignment}
+          openAssignments={openAssignments} overdueAssignments={overdueAssignments} practiceOpen={Boolean(account)} priorityAssignment={priorityAssignment}
           profile={boardClass ? { ...dashboardProfile, className: boardClass } : dashboardProfile} surface={surface} onOpenAssignment={openAssignment}
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}
         />

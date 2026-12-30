@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Tự ôn trên điện thoại: học sinh thấy ngay thẻ «Tự ôn» ở «Tổng quan», và nút «Tự ôn» trên đầu trang «Bài tập». Trước đây trên điện thoại phải vào «Hồ sơ» mới thấy.",
+      note: "Nói với học sinh: «Trên điện thoại, em vào Bài tập rồi chọn Tự ôn ở trên cùng.»",
+    },
+    {
       text: "«Điểm danh»: không còn nút lưu. Cả lớp mặc định «Có mặt», thầy cô chỉ bấm vào em vắng hoặc muộn là hệ thống tự lưu. Dạy nhiều tiết liền thì các tiết sau tự đổi theo tiết đầu. Tiết thực tế và nhận xét nay chỉ ghi ở «Sổ đầu bài». Tên học sinh hiện đủ trên mọi cỡ màn hình.",
     },
     {

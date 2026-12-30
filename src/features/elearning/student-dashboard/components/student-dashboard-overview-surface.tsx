@@ -20,6 +20,7 @@ export function StudentDashboardOverviewSurface({
   discussionPreview,
   openAssignments,
   overdueAssignments,
+  practiceOpen,
   priorityAssignment,
   profile,
   surface,
@@ -35,6 +36,7 @@ export function StudentDashboardOverviewSurface({
   discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>;
   openAssignments: StudentDashboardAssignment[];
   overdueAssignments: StudentDashboardAssignment[];
+  practiceOpen: boolean;
   priorityAssignment?: StudentDashboardAssignment;
   profile: StudentDashboardProfile;
   surface: DashboardSurface;
@@ -51,6 +53,7 @@ export function StudentDashboardOverviewSurface({
         copy={copy}
         openAssignments={openAssignments}
         overdueAssignments={overdueAssignments}
+        practiceOpen={practiceOpen}
         priorityAssignment={priorityAssignment}
         profile={profile}
         onOpenAssignment={onOpenAssignment}

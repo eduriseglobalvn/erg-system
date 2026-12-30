@@ -32,8 +32,8 @@ export function StudentDashboardBottomDock({
     // No box of its own: it only hands the dock the colour of the icons' soft layer.
     <Box sx={newYear ? newYear.dockSx : season ? noelStudentSx.dock : { display: "contents" }}>
       <ErgMobileDock
-        // Phone chat lives under Hộp thư.
-        activeId={activePage === "messages" ? "announcements" : activePage}
+        // Phone chat lives under Hộp thư, Tự ôn under Bài tập.
+        activeId={activePage === "messages" ? "announcements" : activePage === "practice" ? "assignments" : activePage}
         ariaLabel="Điều hướng học sinh"
         // The shell is only mounted on phone-width surfaces (useIsMobile, 768px), which no MUI breakpoint matches.
         hideAt="never"
