@@ -13,7 +13,7 @@ export const teacherNews: HelpChapter = {
       text: "Thêm 14 loài PET, cả bộ nay có 32 loài: đủ 12 con giáp và 4 thần thú, thêm Gián, Chim cánh cụt, Sóc bay, Cá mập con, Lạc Điểu Thần. Tỷ lệ ra từng hạng giữ nguyên. Thú đầu tiên vẫn chọn trong Hổ trắng, Rồng lửa, Đại bàng vàng, Sư tử.",
     },
     {
-      text: "Chấm công: vào muộn hoặc ra sớm thì ngay sau khi chấm, máy hiện hộp hỏi thầy cô có muốn giải trình không. Chưa kịp thì mở «Công của tôi», bấm vào ngày đó và chọn «Giải trình». Được duyệt thì ngày đó không bị trừ phút, số phút muộn vẫn hiện. Loại giải trình này không tính vào số lượt giải trình quên chấm của tháng.",
+      text: "Chấm công: vào muộn hoặc ra sớm thì ngay sau khi chấm, máy hiện hộp hỏi thầy cô có muốn giải trình không. Chưa kịp thì mở «Công của tôi», bấm vào ngày đó và chọn «Giải trình». Đơn giải trình gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong. Được duyệt thì ngày đó không bị trừ phút, số phút muộn vẫn hiện. Loại giải trình này không tính vào số lượt giải trình quên chấm của tháng.",
     },
     {
       text: "Tự ôn: câu đã bấm xem đáp án thì không sửa được nữa, kể cả khi tải lại trang hay mở trên máy khác. Nộp bài xong, học sinh thấy ngay số XP nhận được.",

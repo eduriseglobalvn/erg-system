@@ -184,7 +184,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
         <form.Field name="note">
           {(field) => <RequestField error={shown.note} helper={timing ? "Được duyệt thì không bị trừ số phút này" : undefined} label={timing ? "Lý do" : "Ghi chú"} multiline onChange={field.handleChange} value={field.state.value} />}
         </form.Field>
-        <ApproverList />
+        <ApproverList note="Gửi đến tất cả quản trị và phòng đào tạo. Một người duyệt là xong." />
       </Box>
     </RequestFormFrame>
   );
