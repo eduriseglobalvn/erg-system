@@ -2,11 +2,17 @@ name: deploy-production
 
 # Merge to staging -> CI green -> that commit goes to the staging stack. Merge staging into main -> CI green ->
 # the same code goes to production. Both stacks are on the ERG server. No script to run by hand.
-# - It runs at any hour. The server builds the image itself, which takes every core for minutes.
+# - It runs at any hour. This workflow builds the image and pushes it to ghcr.io; the server pulls it, and builds it
+#   itself (every core, for minutes) only when it cannot use that image.
+# - The image bakes in the VITE_* values (public Firebase web config, and on staging VITE_API_BASE and
+#   VITE_ERG_HOST_SUFFIX). Keep them as variables of the GitHub environment (production, staging), equal to the
+#   VITE_* lines of the server's /opt/erg/fe/.env (/opt/erg-stg/fe/.env): the server refuses an image built from other values.
+# - The image package must be public (GitHub > Packages > erg-system > Package settings > Change visibility), or the
+#   server logged in to ghcr.io with a read:packages token.
 # - "Run workflow" deploys again by hand, optionally a chosen commit.
 # - The job reaches the server through the Cloudflare tunnel with a key that can only run
-#   the backend repo's ops/docker/ci-entry.sh (status/deploy). The server builds the image with
-#   deploy/docker/deploy.sh, switches, health-checks and rolls back by itself; this workflow only hands over the source.
+#   the backend repo's ops/docker/ci-entry.sh (status/deploy). The server runs deploy/docker/deploy.sh: it switches,
+#   health-checks and rolls back by itself; this workflow hands over the source and the built image.
 # Moving to another server: change DEPLOY_HOST and DEPLOY_HOST_KEY below and the DEPLOY_SSH_KEY secret.
 on:
   workflow_run:
@@ -30,6 +36,7 @@ on:
 permissions:
   contents: read
   actions: read
+  packages: write # pushes the built image to ghcr.io
 
 concurrency:
   group: deploy-${{ (github.event.workflow_run.head_branch == 'staging' || inputs.environment == 'staging') && 'staging' || 'production' }}
@@ -37,6 +44,8 @@ concurrency:
 
 env:
   DEPLOY_TARGET: frontend
+  # deploy/docker/deploy.sh pulls this name with the tag <sha> (staging: <sha>-stg), its ERG_FE_IMAGE_REPO default.
+  IMAGE_REPO: ghcr.io/eduriseglobalvn/erg-system
   CI_WORKFLOW_FILE: ci.yml
   DEPLOY_HOST: ssh.erg.edu.vn
   DEPLOY_USER: erg
@@ -98,6 +107,35 @@ jobs:
           printf '%s\n' 'Host erg-prod' "  HostName $DEPLOY_HOST" "  User $DEPLOY_USER" '  IdentityFile ~/.ssh/deploy' \
             '  IdentitiesOnly yes' '  StrictHostKeyChecking yes' '  ServerAliveInterval 30' \
             '  ProxyCommand cloudflared access ssh --hostname %h' > ~/.ssh/config
+      - name: Build the image and push it to ghcr.io
+        # Never a reason to stop: without the image the server builds it itself, as it always did.
+        continue-on-error: true
+        shell: bash
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          # Variables of this job's GitHub environment; only the VITE_* ones are used.
+          VARS_JSON: ${{ toJSON(vars) }}
+        run: |
+          if [ "$(ssh erg-prod "status $DEPLOY_TARGET$TARGET_SUFFIX")" = "$SHA" ]; then
+            echo "${SHA:0:7} is already running: no image needed."; exit 0
+          fi
+          # Same two fingerprints as deploy/docker/deploy.sh computes on the server (SHELL_REV, ENV_REV).
+          shell_rev=$(cat Dockerfile docker-compose.yml deploy/docker/* deploy/nginx/* | sha256sum | cut -c1-16)
+          jq -r 'to_entries[] | select(.key | test("^VITE_[A-Za-z0-9_]+$")) | select(.value != "") | "\(.key)=\(.value)"' \
+            <<<"$VARS_JSON" | LC_ALL=C sort > "$RUNNER_TEMP/vite.env"
+          env_rev=$(sha256sum < "$RUNNER_TEMP/vite.env" | cut -c1-16)
+          build_args=()
+          while IFS= read -r line; do build_args+=(--build-arg "$line"); done < "$RUNNER_TEMP/vite.env"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use >/dev/null
+          docker buildx build --platform linux/amd64 "${build_args[@]}" \
+            --label "org.opencontainers.image.revision=$SHA" --label "vn.erg.fe.shell=$shell_rev" --label "vn.erg.fe.env=$env_rev" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --cache-from "type=registry,ref=$IMAGE_REPO:buildcache$TARGET_SUFFIX" \
+            --cache-to "type=registry,ref=$IMAGE_REPO:buildcache$TARGET_SUFFIX,mode=max" \
+            --push -t "$IMAGE_REPO:$SHA$TARGET_SUFFIX" .
+          echo "Pushed $IMAGE_REPO:$SHA$TARGET_SUFFIX (${#build_args[@]} build values)" >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         shell: bash
         env:

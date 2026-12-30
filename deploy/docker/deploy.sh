@@ -7,7 +7,7 @@
 # By hand from a checkout:
 #   git -c core.autocrlf=false archive <sha> | ssh erg@ssh.erg.edu.vn \
 #     'rm -rf /opt/erg/fe-src && mkdir -p /opt/erg/fe-src && tar xf - -C /opt/erg/fe-src && bash /opt/erg/fe-src/deploy/docker/deploy.sh <sha>'
-# Steps: build the image, copy its files into the volume the running nginx serves (assets first, index.html
+# Steps: pull the image GitHub built (or build it here), copy its files into the volume the running nginx serves (assets first, index.html
 # and sw.js last), and go back to the previous release when the new one is not served.
 # The nginx container on 127.0.0.1:8081 (the Cloudflare tunnel's target) also carries /api and /ws, so it is
 # left running: it is recreated only when its own definition changed (SHELL_REV below).
@@ -115,14 +115,30 @@ switch() { # $1 release to serve, $2 image for the container when it has to be r
 
 install -d -m 700 "$FE_DIR"; [ -f "$FE_ENV" ] || install -m 600 /dev/null "$FE_ENV"
 
-log "build $IMAGE"
+log "get $IMAGE"
 build_args=()
 while IFS= read -r line; do if [[ $line == VITE_*=* ]]; then build_args+=(--build-arg "$line"); fi; done < "$FE_ENV"
 # Everything that shapes the container rather than the files it serves. A deploy that leaves these alone
 # only swaps files, so no API call or socket is cut.
 SHELL_REV=$(cat "$SRC/Dockerfile" "$SRC/docker-compose.yml" "$SRC"/deploy/docker/* "$SRC"/deploy/nginx/* | sha256sum | cut -c1-16)
-DOCKER_BUILDKIT=1 nice -n 10 docker build -q "${build_args[@]}" \
-  --label org.opencontainers.image.revision="$SHA" --label vn.erg.fe.shell="$SHELL_REV" -t "$IMAGE" "$SRC" >/dev/null
+# The image is built by GitHub Actions (.github/workflows/deploy.yml) and only pulled here, so a deploy no longer takes this
+# machine's cores and RAM. It is used only when its labels say it is this commit, this container definition and exactly
+# the VITE_* values of $FE_ENV (GitHub reads them from the environment's variables; a difference would ship a build
+# without push notifications). Otherwise (nothing to pull, a variable missing on GitHub, a deploy by hand): build here.
+ENV_REV=$({ grep -E '^VITE_[A-Za-z0-9_]+=.' "$FE_ENV" || true; } | tr -d '\r' | LC_ALL=C sort | sha256sum | cut -c1-16)
+REMOTE=${ERG_FE_IMAGE_REPO:-ghcr.io/eduriseglobalvn/erg-system}:$SHA$SUFFIX
+BUILT_BY=GitHub
+if timeout 600 docker pull -q "$REMOTE" >/dev/null 2>&1 \
+  && [ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "vn.erg.fe.shell"}} {{index .Config.Labels "vn.erg.fe.env"}}' "$REMOTE" 2>/dev/null)" = "$SHA $SHELL_REV $ENV_REV" ]; then
+  docker tag "$REMOTE" "$IMAGE"
+  docker rmi "$REMOTE" >/dev/null 2>&1 || true # drops only the extra name
+else
+  BUILT_BY=server
+  log "build $IMAGE on the server (no usable image on GitHub)"
+  DOCKER_BUILDKIT=1 nice -n 10 docker build -q "${build_args[@]}" \
+    --label org.opencontainers.image.revision="$SHA" --label vn.erg.fe.shell="$SHELL_REV" --label vn.erg.fe.env="$ENV_REV" \
+    -t "$IMAGE" "$SRC" >/dev/null
+fi
 
 log "switch to $IMAGE"
 RUNNING=$(docker inspect -f '{{.Config.Image}}' "$NAME" 2>/dev/null || true)
@@ -149,12 +165,12 @@ echo "$SHA" > "$FE_DIR/DEPLOYED"
 # itself runs is in use, so docker refuses to remove it.
 docker images "$NAME" --format '{{.Repository}}:{{.Tag}}' | grep -vxF -e "$IMAGE" -e "${PREVIOUS:-$IMAGE}" \
   | xargs -r docker rmi >/dev/null 2>&1 || true
-log "deployed $SHA (previous release: ${PREVIOUS:-none}, container recreated: $RECREATE)"
+log "deployed $SHA (previous release: ${PREVIOUS:-none}, container recreated: $RECREATE, image built by: $BUILT_BY)"
 HOW="⚡ không gián đoạn"
 [ "$RECREATE" = 0 ] || HOW="⚠️ đã ngắt vài giây vì cấu hình nginx đổi"
 BEFORE=${PREVIOUS#*:}
 [ -z "$BEFORE" ] || BEFORE=$'\n'"↩️ Bản trước <code>${BEFORE:0:7}</code>"
 notify "✅ <b>Frontend đã lên bản mới</b> <code>${SHA:0:7}</code>
-⏱ $((SECONDS / 60)) phút · $HOW$CHANGES
+⏱ $((SECONDS / 60)) phút · $HOW · image build ở $BUILT_BY$CHANGES
 
 $(cheer)$BEFORE"
