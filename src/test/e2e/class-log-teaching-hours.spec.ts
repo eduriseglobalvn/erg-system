@@ -149,8 +149,9 @@ test("GV: diem danh theo tiet roi luu vao so dau bai (1440)", async ({ page }) =
   await expect(page.getByRole("group", { name: "Danh sách học sinh" })).toContainText("Trần Bảo", { timeout: 15_000 });
 
   await page.getByRole("radio", { name: "Trần Bảo: Vắng K" }).click();
-  await page.getByRole("button", { name: "Lưu điểm danh & ghi sổ" }).click();
-  await expect.poll(() => calls.ClassLogSaveAttendanceAndLog?.length).toBe(1);
+  // No save button: the click saves period 1 by itself, then period 2 of the same double lesson.
+  await expect.poll(() => calls.ClassLogSaveAttendanceAndLog?.length ?? 0).toBeGreaterThan(0);
+  await expect(page.getByText(/^Đã lưu/)).toBeVisible();
   const input = calls.ClassLogSaveAttendanceAndLog?.[0]?.variables.input as { records: { studentId: string; status: string }[]; eventId: string; actualPeriod: number };
   expect(input.eventId).toBe("e1");
   expect(input.records).toHaveLength(3);

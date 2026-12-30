@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiClientError } from "@/lib/api-client/errors";
 
-import { attendanceErrorMessage, attendanceSavedMessage, countLabel, markLabels } from "./attendance-copy";
+import { attendanceErrorMessage, countLabel, markLabels, savedLabel } from "./attendance-copy";
 
 describe("countLabel", () => {
   it("lowercases only the first letter", () => {
@@ -20,16 +20,10 @@ describe("attendanceErrorMessage", () => {
   });
 });
 
-describe("attendanceSavedMessage", () => {
-  const saved = { className: "6/1", periodNo: 1 };
-
-  it("names every period the save covered", () => {
-    expect(attendanceSavedMessage({ ...saved, attendancePeriods: [1, 2] })).toBe("Đã lưu điểm danh tiết 1 và 2 lớp 6/1, ghi sổ đầu bài tiết 1.");
-    expect(attendanceSavedMessage({ ...saved, attendancePeriods: [1, 2, 3] })).toBe("Đã lưu điểm danh tiết 1, 2 và 3 lớp 6/1, ghi sổ đầu bài tiết 1.");
-  });
-
-  it("keeps the short message for one period", () => {
-    expect(attendanceSavedMessage({ ...saved, attendancePeriods: [1] })).toBe("Đã lưu điểm danh và ghi sổ đầu bài.");
-    expect(attendanceSavedMessage(saved)).toBe("Đã lưu điểm danh và ghi sổ đầu bài.");
+describe("savedLabel", () => {
+  it("names the periods only when the change reached more than one", () => {
+    expect(savedLabel([4])).toBe("Đã lưu");
+    expect(savedLabel([4, 5])).toBe("Đã lưu tiết 4 và 5");
+    expect(savedLabel([1, 2, 3])).toBe("Đã lưu tiết 1, 2 và 3");
   });
 });
