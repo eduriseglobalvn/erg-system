@@ -12,7 +12,14 @@ export type HomeActivityHour = { hour: number; today: number; average: number };
 /** Hand-ins of the last 7 days, oldest first, today last. */
 export type HomeActivitySchool = { schoolId: string; submissions: number[] };
 /** `GET /api/v1/lms/home/activity`: every series is continuous, `days` is oldest first and ends today. */
-export type HomeActivity = { today: string; days: HomeActivityDay[]; hours: HomeActivityHour[]; schools: HomeActivitySchool[] };
+export type HomeActivity = {
+  today: string;
+  days: HomeActivityDay[];
+  hours: HomeActivityHour[];
+  schools: HomeActivitySchool[];
+  /** The same weekday last week up to the current time of day; missing from a backend older than this page. */
+  lastWeekSoFar?: { submissions: number; activeStudents: number };
+};
 /** Frame `delta` of topic `activity:home`: what the last few seconds add to today and to one hour. */
 export type HomeActivityDelta = {
   date: string;
@@ -70,6 +77,16 @@ export function activityDayRows(days: readonly HomeActivityDay[], range: number)
   return days.slice(-range).map((day) => ({ date: day.date, label: dayLabel(day.date), practice: day.practice, test: day.test, score: averageScore([day]) }));
 }
 
+export type ActivityHourRow = { label: string; today: number | null; average: number };
+
+/** The current hour in Vietnam, whatever the device's time zone. */
+export const vietnamHour = (now = new Date()) => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Ho_Chi_Minh" }).format(now));
+
+/** Chart rows of the day by hour; an hour still to come has no value, which is not the same as zero hand-ins. */
+export function activityHourRows(hours: readonly HomeActivityHour[], currentHour: number): ActivityHourRow[] {
+  return hours.map(({ hour, today, average }) => ({ label: `${hour}h`, today: hour > currentHour && today === 0 ? null : today, average }));
+}
+
 export type ActivityTrend = { direction: "up" | "down" | "flat"; text: string };
 
 /** Change against the earlier value as a percent; null when there is nothing to compare with. */
@@ -93,12 +110,12 @@ export type ActivityKpi = {
   spark: number[];
 };
 
-/** The three activity numbers of the home page: today against the same weekday last week, the score against the 7 days before. */
+/** The three activity numbers of the home page: today so far against last week up to the same time, the score against the 7 days before. */
 export function activityKpis(data: HomeActivity): ActivityKpi[] {
   const week = data.days.slice(-7);
   const before = data.days.slice(-14, -7);
   const today = week[week.length - 1];
-  const lastWeek = data.days[data.days.length - 8];
+  const lastWeek = data.lastWeekSoFar;
   const total = (day: HomeActivityDay | undefined) => (day ? day.practice + day.test : 0);
   const score = averageScore(week);
   const scoreBefore = averageScore(before);
@@ -109,15 +126,15 @@ export function activityKpis(data: HomeActivity): ActivityKpi[] {
       label: "Học sinh hoạt động hôm nay",
       value: today ? String(today.activeStudents ?? 0) : null,
       trend: percentTrend(today?.activeStudents ?? 0, lastWeek?.activeStudents ?? null),
-      trendLabel: "so với cùng ngày tuần trước",
+      trendLabel: "so với cùng giờ tuần trước",
       spark: week.map((day) => day.activeStudents ?? 0),
     },
     {
       id: "submissions",
       label: "Bài nộp hôm nay",
       value: today ? String(total(today)) : null,
-      trend: percentTrend(total(today), lastWeek ? total(lastWeek) : null),
-      trendLabel: "so với cùng ngày tuần trước",
+      trend: percentTrend(total(today), lastWeek?.submissions ?? null),
+      trendLabel: "so với cùng giờ tuần trước",
       spark: week.map(total),
     },
     {
