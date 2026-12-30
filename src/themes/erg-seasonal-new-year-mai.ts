@@ -157,7 +157,7 @@ function page(time: NoelTime): ChromeSx {
     // Icons and outlined buttons that sit on the paper get a white seat; the sidebar is left as it is.
     "& [data-erg-page='header'] .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
     // Not the wish button, which sits on the banner's lacquer.
-    "& main .MuiButton-outlined:not(.erg-on-art)": { backgroundColor: "#FFFDFA" },
+    "& main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled)": { backgroundColor: "#FFFDFA" },
     // The header's search seat: its grey is faint even on white.
     "& [data-erg-search]": { backgroundColor: "#FFFDFA", borderColor: edge, "& span": { color: "#573F33" } },
     // Blue words straight on the paper (not on a white card) need a deeper ink; filled buttons keep theirs.
