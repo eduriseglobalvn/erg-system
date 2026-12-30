@@ -31,6 +31,7 @@ export function SchoolPunchCard({ school, date, online, maxAccuracyM = 100, prim
     if (view.wantsGps) requestGps();
   }, [view.wantsGps, requestGps]);
 
+  const failed = error && !(error.direction === "OUT" ? school.out : school.in) ? error.message : "";
   const title = `Tại trường ${school.schoolName ?? ""}`.trim();
   const press = () => {
     if (!geo.reading || !school.nextDirection) return;
@@ -52,7 +53,7 @@ export function SchoolPunchCard({ school, date, online, maxAccuracyM = 100, prim
       </Box>
       <StatusLine icon={LocationOnIcon} text={view.message} tone={view.tone} />
       {view.late ? <Typography color="text.secondary" variant="body2">{view.late}</Typography> : null}
-      {error ? <Typography color="error" role="alert" variant="body2">{error}</Typography> : null}
+      {failed ? <Typography color="error" role="alert" variant="body2">{failed}</Typography> : null}
       {view.retryGps ? <ErgButton onClick={requestGps} variant="outlined">Thử lại vị trí</ErgButton> : null}
       {view.button ? (
         <ErgButton disabled={view.button.disabled} loading={isPending} onClick={press} sx={{ minHeight: 44 }} variant={primary ? "contained" : "outlined"}>{view.button.label}</ErgButton>

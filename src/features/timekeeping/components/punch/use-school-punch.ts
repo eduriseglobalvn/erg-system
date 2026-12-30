@@ -14,7 +14,8 @@ const NETWORK_MESSAGE = "Không kết nối được máy chủ. Bấm lại đ�
  */
 export function useSchoolPunch() {
   const client = useQueryClient();
-  const [error, setError] = useState("");
+  // The direction goes with it: once today shows that punch, the message is out of date.
+  const [error, setError] = useState<{ direction: SchoolPunchCommand["direction"]; message: string }>();
   // isPending reaches the button a tick late; this closes it at the press.
   const sending = useRef(false);
   const { mutate, isPending } = useMutation({
@@ -24,11 +25,11 @@ export function useSchoolPunch() {
       client.removeQueries({ queryKey: slot });
       toast.success(result.messageVi ?? (result.direction === "OUT" ? "Đã chấm ra tại trường" : "Đã chấm vào tại trường"));
     },
-    onError: (failure, { slot }) => {
+    onError: (failure, { body, slot }) => {
       const status = (failure as { status?: number }).status ?? 0;
       const unknown = noAnswer(failure) || status >= 500;
       if (!unknown) client.removeQueries({ queryKey: slot });
-      setError(unknown || !(failure instanceof Error) ? NETWORK_MESSAGE : failure.message);
+      setError({ direction: body.direction, message: unknown || !(failure instanceof Error) ? NETWORK_MESSAGE : failure.message });
     },
     // Success or refusal, what may be pressed next is the server's to say.
     onSettled: () => {
@@ -42,7 +43,7 @@ export function useSchoolPunch() {
     const slot = ["timekeeping", "lost-school-punch", date, body.schoolId ?? "", body.direction ?? ""];
     const key = client.getQueryData<string>(slot) ?? newIdempotencyKey();
     client.setQueryData(slot, key);
-    setError("");
+    setError(undefined);
     mutate({ body, key, slot });
   };
   return { submit, error, isPending };

@@ -86,6 +86,19 @@ describe("the «Tại trường» block", () => {
     expect(h.api.schoolPunch).toHaveBeenCalledTimes(1);
   });
 
+  it("drops the retry advice once today shows the punch arrived after all", async () => {
+    const after = { ...SCHOOL, in: { serverTime: at("13:45"), lateMinutes: 0 }, nextDirection: "OUT" as const, blockCode: "NOT_OPEN_YET" };
+    h.api.today.mockResolvedValueOnce({ ...COMPANY_TODAY, schoolPunches: [SCHOOL] }).mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: [after] });
+    h.api.schoolPunch.mockRejectedValue(new ApiClientError("down", "X", 0));
+    open();
+    const school = await block();
+    fireEvent.click(school.getByRole("button", { name: "Chấm vào tại trường" }));
+    expect(await school.findByText("Đã vào lúc 13:45")).toBeInTheDocument();
+    await waitFor(() => expect(h.api.schoolPunch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(school.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("keeps the key when the answer never came, and takes a new one after a refusal", async () => {
     h.api.schoolPunch
       .mockRejectedValueOnce(new ApiClientError("down", "X", 0))
