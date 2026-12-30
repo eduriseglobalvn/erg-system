@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box";
 
 import { ErgSelect } from "@/components/erg-mui/erg-form";
-import { LegendRow, SchoolPager, SchoolPanel, Segments } from "@/features/lcms/school-management/components/school-ui";
+import { HALF, LegendRow, SchoolPager, SchoolPanel, Segments } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
 import { BarRows } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { formatCount, formatPercent, percent, sumTopics } from "@/features/lcms/school-management/monitoring/monitor-model";
@@ -46,7 +46,7 @@ export function MonitorTopicPanel({ focus, onFocus, view }: { focus: TopicFocus;
     : { label: "Chủ đề", options: [{ label: "Mọi chủ đề", value: ALL }, ...view.monitor.topics.map((name) => ({ label: name, value: name }))], value: focus.topic };
 
   return (
-    <SchoolPanel action={<LegendRow items={LEGEND} />} title="Điểm theo chủ đề">
+    <SchoolPanel action={<LegendRow items={LEGEND} />} grow={HALF} title="Điểm theo chủ đề">
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25 }}>
         <Segments label="Xem điểm" onChange={(by) => onFocus({ by, topic: ALL, unitId: ALL })} options={[["topic", "Theo chủ đề"], ["unit", `Theo ${view.unitWord}`]]} value={focus.by} />
         <ErgSelect
@@ -61,7 +61,7 @@ export function MonitorTopicPanel({ focus, onFocus, view }: { focus: TopicFocus;
       </Box>
       {lines.length ? (
         <BarRows
-          nameWidth="clamp(104px, 20vw, 240px)"
+          nameWidth="clamp(104px, 14vw, 170px)"
           rows={page.items.map(({ count, id, name }) => {
             const share = (part: number) => percent(part, count.assigned) ?? 0;
             const parts = [[m.good, "tốt", count.good], [m.pass, "đạt", count.done - count.good - count.weak], [m.weak, "dưới 500", count.weak], [m.none, "chưa làm", count.assigned - count.done]] as const;

@@ -123,6 +123,9 @@ export function BarRows({ mean, nameWidth, rows, valueWidth }: { mean?: number |
             display: "grid",
             gap: 1.25,
             gridTemplateColumns: `${typeof nameWidth === "number" ? `${nameWidth}px` : nameWidth} minmax(0, 1fr) ${valueWidth}px`,
+            // A short list spreads out to fill the card when a taller one stands beside it.
+            flex: "1 1 auto",
+            maxHeight: 52,
             minHeight: { xs: 36, sm: 29 },
             textAlign: "left",
             ...t.type.small,
