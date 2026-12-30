@@ -11,7 +11,7 @@ import type { PetEgg, StudentPet } from "@/features/elearning/student-pet/api/st
 import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetEggShelf } from "./pet-egg-shelf";
 
-const egg = (id: string, more: Partial<PetEgg> = {}): PetEgg => ({ id, element: "nuoc", rarity: "B", warmth: 0, need: 45, incubating: false, climbs: false, ...more });
+const egg = (id: string, more: Partial<PetEgg> = {}): PetEgg => ({ id, element: "nuoc", rarity: "B", warmth: 0, need: 45, incubating: false, climbs: false, tet: false, ...more });
 const base: StudentPet = {
   warmth: 12, hatchWarmth: 30, firstPick: true, paused: false, hatched: false, hatchedAt: null, species: null, name: null, growth: 0, stage: 1, stageFrom: 0, nextStageAt: 200,
   bonusPct: 0, seeds: 0, fullness: 0, sad: false, hatchStats: null, recent: [], streak: 0, streakDays: [], hungryDays: 0, leftPet: null,
@@ -57,7 +57,7 @@ describe("PetEggShelf", () => {
   });
 
   it("tells only the step a climbing egg reached, until it is ready", () => {
-    const eggs = [egg("a", { element: null, climbs: true, rarity: "C", need: 20, warmth: 5, incubating: true }), egg("b", { element: null, climbs: true, rarity: "B", need: 30, warmth: 22 }), egg("c", { element: null, climbs: true, rarity: "A", need: 40, warmth: 40 })];
+    const eggs = [egg("a", { element: "", climbs: true, rarity: "C", need: 20, warmth: 5, incubating: true }), egg("b", { element: "", climbs: true, rarity: "B", need: 30, warmth: 22 }), egg("c", { element: "", climbs: true, rarity: "A", need: 40, warmth: 40 })];
     show({ ...companion, eggs });
     expect(screen.getByText("Chưa rõ hạng")).toBeInTheDocument();
     expect(screen.getByText("Đang ấp · 5° / 20°: nở hoặc lên hạng")).toBeInTheDocument();
@@ -66,8 +66,27 @@ describe("PetEggShelf", () => {
     expect(screen.queryByText("Từ Sử thi trở lên")).not.toBeInTheDocument();
   });
 
+  it("sells the Tết egg on its days only and marks the bought one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 17, 12) });
+    try {
+      const { unmount } = show({ ...companion, eggs: [egg("t", { element: "", climbs: true, tet: true, rarity: "C", need: 20 })] });
+      expect(screen.queryByRole("button", { name: "600 xu" })).not.toBeInTheDocument();
+      expect(screen.getByText("Tết · Chưa rõ hạng")).toBeInTheDocument();
+      unmount();
+      vi.setSystemTime(new Date(2027, 0, 18, 0, 5));
+      api.buyPetEgg.mockResolvedValue(egg("e1", { element: "", climbs: true, tet: true, rarity: "C", need: 20 }));
+      show(companion);
+      fireEvent.click(screen.getByRole("button", { name: "600 xu" }));
+      fireEvent.click(screen.getByRole("button", { name: "Mua · 600 xu" }));
+      await waitFor(() => expect(screen.getByText("Bạn nhận được trứng Tết!")).toBeInTheDocument());
+      expect(api.buyPetEgg.mock.calls[0][0]).toBe("egg_tet");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("tells a climb once a step", () => {
-    const at = (rarity: string) => [egg("climb", { element: null, climbs: true, rarity })];
+    const at = (rarity: string) => [egg("climb", { element: "", climbs: true, rarity })];
     expect(newClimb("s9", at("C"))).toBeNull();
     expect(newClimb("s9", at("B"))?.id).toBe("climb");
     markClimbsSeen("s9", at("B"));

@@ -8,7 +8,7 @@ import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetPreviewDialog } from "@/features/elearning/student-pet/components/pet-preview-dialog";
 import { Row } from "@/features/elearning/student-pet/components/pet-growth";
 import { cardGrid } from "@/features/elearning/student-pet/components/pet-shop-shelves";
-import { EGG_ODDS, HAND_IN_EXP_MAX, PET_SPECIES, PRACTICE_EXP_PER_DAY, TIER_LABELS, type ItemRarity, type PetTier } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, HAND_IN_EXP_MAX, isTet, PET_SPECIES, PRACTICE_EXP_PER_DAY, TET_SPECIES, TIER_LABELS, YEAR_SPECIES, type ItemRarity, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
@@ -16,11 +16,11 @@ const TIERS: PetTier[] = ["S", "A", "B", "C"];
 const TIER_PAINT: Record<PetTier, ItemRarity> = { C: "common", B: "rare", A: "epic", S: "legend" };
 
 /** How a species of this tier is got. */
-const howToGet = (tier: PetTier) =>
-  tier === "S" ? "Chỉ có trong trứng ngẫu nhiên" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
+const howToGet = (tier: PetTier, tet = false) =>
+  tet ? "Chỉ có trong trứng Tết" : tier === "S" ? "Chỉ có trong trứng ngẫu nhiên" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
 
-/** One species' chance in a random egg without an event: the rarity's odds shared evenly, "2,5%". */
-const speciesOdds = (tier: PetTier) => `${(EGG_ODDS[tier] / PET_SPECIES.filter((s) => s.tier === tier).length).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
+/** One species' chance in a random (or Tết) egg without an event: the rarity's odds shared evenly, "2,5%". */
+const speciesOdds = (tier: PetTier, tet = false) => `${(EGG_ODDS[tier] / (tet ? TET_SPECIES : YEAR_SPECIES).filter((s) => s.tier === tier).length).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
 
 /**
  * Every species by rarity, the rarest first; tap one to see it move and what each level gives.
@@ -59,7 +59,7 @@ export function PetCollection({ collected, mine, worn }: { collected: readonly s
                         <PetFigure hatched species={s.key} stage={6} size={120} view="loop" />
                       </Box>
                       <Typography sx={tokens.type.smallStrong}>{s.name}</Typography>
-                      <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? (s.key === mine?.species ? "Đang nuôi" : "Đã có") : "Chưa có"}</Typography>
+                      <Typography sx={{ ...tokens.type.small, color: got ? "success.main" : "text.secondary" }}>{got ? (s.key === mine?.species ? "Đang nuôi" : "Đã có") : isTet(s.key) ? "Chưa có · trứng Tết" : "Chưa có"}</Typography>
                     </ButtonBase>
                   </Box>
                 );
@@ -74,8 +74,8 @@ export function PetCollection({ collected, mine, worn }: { collected: readonly s
       {shown ? (
         <PetPreviewDialog key={shown.key} open title={shown.name} species={shown.key} stage={own && mine ? mine.stage : 6} worn={own ? worn : []} onClose={() => setOpen(null)}>
           <Row left="Độ hiếm" right={TIER_LABELS[shown.tier]} strong />
-          <Row left="Cách có" right={howToGet(shown.tier)} strong />
-          <Row left="Tỷ lệ trong trứng ngẫu nhiên" right={speciesOdds(shown.tier)} strong />
+          <Row left="Cách có" right={howToGet(shown.tier, isTet(shown.key))} strong />
+          <Row left={isTet(shown.key) ? "Tỷ lệ trong trứng Tết" : "Tỷ lệ trong trứng ngẫu nhiên"} right={speciesOdds(shown.tier, isTet(shown.key))} strong />
           <Row left="Bộ sưu tập" right={collected.includes(shown.key) ? (own ? "Đang nuôi" : "Đã có") : "Chưa có"} strong />
         </PetPreviewDialog>
       ) : null}
