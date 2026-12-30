@@ -132,7 +132,7 @@ export function MobileScoreSheetPanel({
             value={selectedSubject}
             onChange={(event) => onSelectedSubjectChange(String(event.target.value))}
             options={[{ value: "", label: "Chọn môn" }, ...subjectOptions.map((subject) => ({ value: subject.id, label: subject.name }))]}
-            slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
+            slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
             sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
           />
         </Box>

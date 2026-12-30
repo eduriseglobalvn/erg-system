@@ -52,7 +52,6 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const [pickedSubject, setSelectedSubject] = useState("");
   const [classificationFilter, setClassificationFilter] = useState<Classification[]>(classificationOptions);
   const [classificationSort, setClassificationSort] = useState<ClassificationSort>(null);
-  const [localClassifications, setLocalClassifications] = useState<Record<string, Classification>>({});
   const [pendingClassification, setPendingClassification] = useState<PendingClassification>(null);
   const [classificationComment, setClassificationComment] = useState("");
   const [studentStates, setStudentStates] = useState<Record<string, StudentState>>({});
@@ -65,7 +64,9 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const identity = resolveAcademicRecordIdentity();
   const subjectOptions = useClassSubjectOptions(selectedClass?.schoolId, selectedClass?.id).options;
   // A subject picked for another class does not carry over: scores are stored by the class's own KCT subject id.
-  const selectedSubject = subjectOptions.some((item) => item.id === pickedSubject) ? pickedSubject : "";
+  // A class with a single subject needs no pick.
+  const onlySubject = subjectOptions.length === 1 ? subjectOptions[0].id : "";
+  const selectedSubject = subjectOptions.some((item) => item.id === pickedSubject) ? pickedSubject : onlySubject;
   const gradebookScope = {
     ...identity,
     classId: selectedClass?.id,
@@ -80,14 +81,14 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const noteMutation = useUpsertGradebookStudentNoteMutation(gradebookScope);
   const notes = gradebookQuery.data?.notes;
   const notesByStudent = useMemo(() => new Map((notes ?? []).map((note) => [note.studentId, note])), [notes]);
-  // Saved classifications come from the server; a change saved in this session wins until the refetch lands.
+  // Per subject: a save writes its note into the gradebook query, so no local copy is kept.
   const manualClassifications = useMemo(() => {
     const saved: Record<string, Classification> = {};
     for (const note of notes ?? []) {
       if (note.classification && classificationOptions.includes(note.classification as Classification)) saved[note.studentId] = note.classification as Classification;
     }
-    return { ...saved, ...localClassifications };
-  }, [localClassifications, notes]);
+    return saved;
+  }, [notes]);
   const bonusScores = useMemo(() => {
     const saved: Record<string, string> = {};
     for (const note of notes ?? []) if (note.bonusScore != null) saved[note.studentId] = String(note.bonusScore);
@@ -176,6 +177,23 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     setBonusDrafts((current) => ({ ...current, [studentId]: score.replace(",", ".") }));
   }
 
+  /** Classification and bonus are stored per subject; tells the teacher what is missing when none is selected. */
+  function requireSubject(action: string) {
+    if (selectedSubject) return true;
+    toast.warning(subjectOptions.length
+      ? `Chọn môn học trước khi ${action}.`
+      : "Chưa thấy môn học của lớp này. Thầy cô tải lại trang; nếu vẫn trống, nhờ quản trị gán môn cho lớp.");
+    return false;
+  }
+
+  function clearBonusDraft(studentId: string) {
+    setBonusDrafts((current) => {
+      const next = { ...current };
+      delete next[studentId];
+      return next;
+    });
+  }
+
   function saveStudentNote(studentId: string, change: { bonusScore?: number | null; classification?: Classification; comment?: string }) {
     if (!selectedClass?.id || !selectedSubject) return Promise.reject(new Error("Chưa chọn lớp hoặc môn"));
     const current = notesByStudent.get(studentId);
@@ -201,12 +219,12 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
       return;
     }
     if (value === (notesByStudent.get(studentId)?.bonusScore ?? null)) return;
+    if (!requireSubject("nhập điểm +/-")) {
+      clearBonusDraft(studentId);
+      return;
+    }
     saveStudentNote(studentId, { bonusScore: value }).then(
-      () => setBonusDrafts((current) => {
-        const next = { ...current };
-        delete next[studentId];
-        return next;
-      }),
+      () => clearBonusDraft(studentId),
       () => toast.error("Chưa lưu được điểm +/-. Thầy cô thử lại."),
     );
   }
@@ -290,7 +308,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
 
   function requestClassificationChange(student: ClassroomStudent, next: Classification) {
     const previous = getStudentClassification(student, manualClassifications);
-    if (previous === next) return;
+    if (previous === next || !requireSubject("đổi xếp loại")) return;
     setPendingClassification({ student, from: previous, to: next });
     setClassificationComment("");
   }
@@ -300,7 +318,6 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     const { student, to } = pendingClassification;
     saveStudentNote(student.id, { classification: to, comment: classificationComment.trim() }).then(
       () => {
-        setLocalClassifications((current) => ({ ...current, [student.id]: to }));
         setPendingClassification(null);
         setClassificationComment("");
         toast.success("Đã cập nhật xếp loại");

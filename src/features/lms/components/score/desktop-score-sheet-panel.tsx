@@ -54,7 +54,7 @@ export function DesktopScoreSheetPanel({ controller, overlays, selectedClass, se
               value={controller.selectedSubject}
               onChange={(event) => controller.setSelectedSubject(String(event.target.value))}
               options={[{ value: "", label: "Chọn môn" }, ...controller.subjectOptions.map((subject) => ({ value: subject.id, label: subject.name }))]}
-              slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
+              slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
               sx={{ minWidth: 160 }}
             />
             <ErgSearchField

@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Sổ điểm nhập tay: đã sửa lỗi không lưu được xếp loại, nhận xét và điểm +/- khi chưa chọn môn. Lớp chỉ có một môn thì máy tự chọn môn đó. Lớp có nhiều môn thì thầy cô chọn môn ở ô «Chọn môn» trước, rồi mới đổi xếp loại. Xếp loại và điểm +/- lưu riêng theo từng môn.",
+    },
+    {
       text: "PET mùa Tết: Trứng Tết giá 600 xu, bán từ 18/01 đến 14/02/2027, là trứng duy nhất nở ra 5 PET mới: Cóc Tài Lộc, Cá Chép Đỏ, Én Xuân, Công Ngũ Sắc, Niên Thú. Tỷ lệ từng hạng như trứng ngẫu nhiên. Các trứng khác không ra 5 loài này.",
       note: "Nói với học sinh: «Hết 14/02 là ngừng bán, nhưng trứng đã mua vẫn ấp tiếp và PET giữ mãi.»",
     },
