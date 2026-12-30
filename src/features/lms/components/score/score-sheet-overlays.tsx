@@ -1,16 +1,19 @@
 import Add from "@mui/icons-material/Add";
 import Lock from "@mui/icons-material/Lock";
-import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { CSSProperties } from "react";
 
+import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import { StudentProfileDetailDrawer } from "@/features/lms/classroom/components/student-profile-detail-drawer";
 import {
   getClassificationChipSx,
 } from "./score-sheet-model";
 import type { PendingClassification, ScoreSheetController } from "./use-score-sheet-controller";
+
+/** The server refuses a longer comment. */
+const MAX_CLASSIFICATION_COMMENT = 500;
 
 export function ScoreSheetOverlays({ controller }: { controller: ScoreSheetController }) {
   const selectedStudent = controller.selectedStudent;
@@ -87,6 +90,7 @@ export function ScoreSheetOverlays({ controller }: { controller: ScoreSheetContr
           }}
           onCommentChange={controller.setClassificationComment}
           onSave={controller.saveClassificationChange}
+          saving={controller.notePending}
         />
       )}
     </>
@@ -110,56 +114,52 @@ const menuItemStyle: CSSProperties = {
 function ClassificationChangeDialog({
   comment,
   pending,
+  saving,
   onCancel,
   onCommentChange,
   onSave,
 }: {
   comment: string;
   pending: Exclude<PendingClassification, null>;
+  saving: boolean;
   onCancel: () => void;
   onCommentChange: (value: string) => void;
   onSave: () => void;
 }) {
-  const canSave = comment.trim().length > 0;
+  const changed = pending.from !== pending.to;
   return (
-    <div
-      style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 200 }}
-      onClick={onCancel}
+    <ErgDialog
+      actions={
+        <>
+          <ErgButton disabled={saving} onClick={onCancel} variant="outlined">Hủy</ErgButton>
+          <ErgButton disabled={!comment.trim()} loading={saving} onClick={onSave}>Lưu thay đổi</ErgButton>
+        </>
+      }
+      maxWidth="xs"
+      onClose={saving ? undefined : onCancel}
+      open
+      title={changed ? "Đổi xếp loại học sinh" : "Nhận xét xếp loại"}
     >
-      <div style={{ width: 460, maxWidth: "90vw", backgroundColor: "white", borderRadius: 8, overflow: "hidden" }} onClick={(event) => event.stopPropagation()}>
-        <div style={{ padding: 16, borderBottom: "1px solid #e5e7eb" }}>
-          <Typography sx={{ fontWeight: 600 }}>Đổi xếp loại học sinh</Typography>
-          <Typography sx={{ fontSize: 13, color: "#6b7280", mt: 0.5 }}>{pending.student.name}</Typography>
-        </div>
-        <div style={{ padding: 16 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Chip label={pending.from} sx={getClassificationChipSx(pending.from)} />
-            <Typography sx={{ color: "#6b7280" }}>→</Typography>
+      <Typography color="text.secondary" variant="body2">{pending.student.name}</Typography>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", my: 2 }}>
+        <Chip label={pending.from} sx={getClassificationChipSx(pending.from)} />
+        {changed ? (
+          <>
+            <Typography color="text.secondary">→</Typography>
             <Chip label={pending.to} sx={getClassificationChipSx(pending.to)} />
-          </Stack>
-          <div style={{ marginTop: 16 }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 500, mb: 0.5, color: "#6b7280" }}>Comment bắt buộc</Typography>
-            <textarea
-              value={comment}
-              onChange={(event) => onCommentChange(event.target.value)}
-              placeholder="Nhập lý do đổi xếp loại..."
-              autoFocus
-              style={{ width: "100%", minHeight: 80, padding: 12, borderRadius: 8, border: "1px solid #e5e7eb", fontSize: 14, resize: "vertical" }}
-            />
-          </div>
-        </div>
-        <div style={{ padding: 16, borderTop: "1px solid #e5e7eb", display: "flex", justifyContent: "flex-end", gap: 8 }}>
-          <Button onClick={onCancel} variant="outlined" sx={{ borderRadius: 1.5, textTransform: "none" }}>Hủy</Button>
-          <Button
-            onClick={onSave}
-            disabled={!canSave}
-            variant="contained"
-            sx={{ textTransform: "none" }}
-          >
-            Lưu thay đổi
-          </Button>
-        </div>
-      </div>
-    </div>
+          </>
+        ) : null}
+      </Stack>
+      <ErgTextField
+        autoFocus
+        label="Nhận xét (bắt buộc)"
+        minRows={3}
+        multiline
+        onChange={(event) => onCommentChange(event.target.value)}
+        placeholder="Nhập lý do đổi xếp loại..."
+        slotProps={{ htmlInput: { maxLength: MAX_CLASSIFICATION_COMMENT } }}
+        value={comment}
+      />
+    </ErgDialog>
   );
 }

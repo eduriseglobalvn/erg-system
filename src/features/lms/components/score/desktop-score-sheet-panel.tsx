@@ -29,6 +29,8 @@ const { statusTint } = ergEnterpriseTokens;
 
 export function DesktopScoreSheetPanel({ controller, overlays, selectedClass, selectedSchoolName, students }: DesktopScoreSheetPanelProps) {
   const filterActive = controller.classificationFilter.length < classificationOptions.length;
+  // One subject leaves nothing to choose: it is shown, not asked.
+  const onlySubject = controller.subjectOptions.length === 1 ? controller.subjectOptions[0] : null;
   const hasEditableColumn = controller.editableColumns.length > 0;
 
   return (
@@ -48,15 +50,19 @@ export function DesktopScoreSheetPanel({ controller, overlays, selectedClass, se
           {controller.offlinePending ? <Chip label="Đang chờ đồng bộ" size="small" color="warning" /> : null}
 
           <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
-            <ErgSelect
-              size="small"
-              fullWidth={false}
-              value={controller.selectedSubject}
-              onChange={(event) => controller.setSelectedSubject(String(event.target.value))}
-              options={[{ value: "", label: "Chọn môn" }, ...controller.subjectOptions.map((subject) => ({ value: subject.id, label: subject.name }))]}
-              slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
-              sx={{ minWidth: 160 }}
-            />
+            {onlySubject ? (
+              <Chip label={`Môn ${onlySubject.name}`} variant="outlined" />
+            ) : (
+              <ErgSelect
+                size="small"
+                fullWidth={false}
+                value={controller.selectedSubject}
+                onChange={(event) => controller.setSelectedSubject(String(event.target.value))}
+                options={[{ value: "", label: "Chọn môn" }, ...controller.subjectOptions.map((subject) => ({ value: subject.id, label: subject.name }))]}
+                slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
+                sx={{ minWidth: 160 }}
+              />
+            )}
             <ErgSearchField
               compact
               fullWidth={false}

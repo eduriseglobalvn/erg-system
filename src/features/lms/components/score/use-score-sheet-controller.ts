@@ -13,12 +13,13 @@ import {
   useUpsertGradebookScoreMutation,
   useUpsertGradebookStudentNoteMutation,
 } from "@/features/lms/api/lms-academic-record-query";
-import { useClassSubjectOptions } from "@/features/lms/api/class-subject-options";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useVirtualList } from "@/hooks/use-virtual-list";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { disableStudentLogin, unlockStudentLogin } from "@/features/lms/api/lms-student-credential-api";
 import { runtimeFixturesEnabled } from "@/lib/runtime-fixtures";
+import { useTeacherClassSubject } from "./teacher-class-subject";
+import { readLastSubject, writeLastSubject } from "./last-subject";
 import { describePaste, isBlockPaste, parseClipboardGrid, parseScoreInput, planScorePaste } from "./score-paste";
 import {
   baseScoreColumns,
@@ -49,10 +50,9 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const [manualScores, setManualScores] = useState<Record<string, string>>({});
   const [bonusDrafts, setBonusDrafts] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState("");
-  const [pickedSubject, setSelectedSubject] = useState("");
+  const [pickedSubject, setPickedSubject] = useState<string | null>(null);
   const [classificationFilter, setClassificationFilter] = useState<Classification[]>(classificationOptions);
   const [classificationSort, setClassificationSort] = useState<ClassificationSort>(null);
-  const [localClassifications, setLocalClassifications] = useState<Record<string, Classification>>({});
   const [pendingClassification, setPendingClassification] = useState<PendingClassification>(null);
   const [classificationComment, setClassificationComment] = useState("");
   const [studentStates, setStudentStates] = useState<Record<string, StudentState>>({});
@@ -63,9 +63,12 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const tableScrollRef = useRef<HTMLDivElement>(null);
   const debouncedSearchQuery = useDebouncedValue(searchQuery);
   const identity = resolveAcademicRecordIdentity();
-  const subjectOptions = useClassSubjectOptions(selectedClass?.schoolId, selectedClass?.id).options;
+  const classSubject = useTeacherClassSubject(identity.accountId, identity.tenantId, selectedClass?.schoolId, selectedClass?.id);
+  const subjectOptions = classSubject.options;
   // A subject picked for another class does not carry over: scores are stored by the class's own KCT subject id.
-  const selectedSubject = subjectOptions.some((item) => item.id === pickedSubject) ? pickedSubject : "";
+  // The timetable decides; only when it cannot, the subject used last time. Without a subject nothing can be saved.
+  const wantedSubject = pickedSubject ?? (classSubject.current || readLastSubject(identity.accountId, selectedClass?.id));
+  const selectedSubject = subjectOptions.some((item) => item.id === wantedSubject) ? wantedSubject : "";
   const gradebookScope = {
     ...identity,
     classId: selectedClass?.id,
@@ -80,14 +83,14 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const noteMutation = useUpsertGradebookStudentNoteMutation(gradebookScope);
   const notes = gradebookQuery.data?.notes;
   const notesByStudent = useMemo(() => new Map((notes ?? []).map((note) => [note.studentId, note])), [notes]);
-  // Saved classifications come from the server; a change saved in this session wins until the refetch lands.
+  // Saved classifications of the open subject; a save writes its answer into this query at once.
   const manualClassifications = useMemo(() => {
     const saved: Record<string, Classification> = {};
     for (const note of notes ?? []) {
       if (note.classification && classificationOptions.includes(note.classification as Classification)) saved[note.studentId] = note.classification as Classification;
     }
-    return { ...saved, ...localClassifications };
-  }, [localClassifications, notes]);
+    return saved;
+  }, [notes]);
   const bonusScores = useMemo(() => {
     const saved: Record<string, string> = {};
     for (const note of notes ?? []) if (note.bonusScore != null) saved[note.studentId] = String(note.bonusScore);
@@ -176,6 +179,27 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     setBonusDrafts((current) => ({ ...current, [studentId]: score.replace(",", ".") }));
   }
 
+  function setSelectedSubject(subjectId: string) {
+    setPickedSubject(subjectId);
+    writeLastSubject(identity.accountId, selectedClass?.id, subjectId);
+  }
+
+  /** Why a note cannot be saved now. The saved note must come fresh from the server first: a save overwrites every field of it. */
+  function noteBlocker() {
+    if (classSubject.isLoading) return "Sổ điểm chưa tải xong. Thầy cô thử lại sau giây lát.";
+    if (!selectedSubject) return "Chọn môn học trước khi xếp loại hoặc nhập điểm +/-.";
+    if (!gradebookQuery.data || !gradebookQuery.isFetchedAfterMount) return "Sổ điểm chưa tải xong. Thầy cô thử lại sau giây lát.";
+    return null;
+  }
+
+  function clearBonusDraft(studentId: string) {
+    setBonusDrafts((current) => {
+      const next = { ...current };
+      delete next[studentId];
+      return next;
+    });
+  }
+
   function saveStudentNote(studentId: string, change: { bonusScore?: number | null; classification?: Classification; comment?: string }) {
     if (!selectedClass?.id || !selectedSubject) return Promise.reject(new Error("Chưa chọn lớp hoặc môn"));
     const current = notesByStudent.get(studentId);
@@ -194,6 +218,12 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   function saveBonusScore(studentId: string) {
     const draft = bonusDrafts[studentId];
     if (draft === undefined) return;
+    const blocker = noteBlocker();
+    if (blocker) {
+      clearBonusDraft(studentId);
+      toast.warning(blocker);
+      return;
+    }
     const trimmed = draft.trim();
     const value = trimmed === "" || trimmed === "-" ? null : Number(trimmed);
     if (value !== null && (!Number.isFinite(value) || Math.abs(value) > 10)) {
@@ -202,11 +232,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     }
     if (value === (notesByStudent.get(studentId)?.bonusScore ?? null)) return;
     saveStudentNote(studentId, { bonusScore: value }).then(
-      () => setBonusDrafts((current) => {
-        const next = { ...current };
-        delete next[studentId];
-        return next;
-      }),
+      () => clearBonusDraft(studentId),
       () => toast.error("Chưa lưu được điểm +/-. Thầy cô thử lại."),
     );
   }
@@ -291,19 +317,35 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   function requestClassificationChange(student: ClassroomStudent, next: Classification) {
     const previous = getStudentClassification(student, manualClassifications);
     if (previous === next) return;
+    // Said before the dialog opens, so the teacher never types a comment that cannot be saved (#671).
+    const blocker = noteBlocker();
+    if (blocker) {
+      toast.warning(blocker);
+      return;
+    }
     setPendingClassification({ student, from: previous, to: next });
     setClassificationComment("");
   }
 
+  /** Comment of a saved classification; empty when the student has none. */
+  function getClassificationComment(student: ClassroomStudent) {
+    return notesByStudent.get(student.id)?.classificationComment ?? "";
+  }
+
+  function editClassificationComment(student: ClassroomStudent) {
+    const saved = getStudentClassification(student, manualClassifications);
+    setPendingClassification({ student, from: saved, to: saved });
+    setClassificationComment(getClassificationComment(student));
+  }
+
   function saveClassificationChange() {
-    if (!pendingClassification || !classificationComment.trim()) return;
+    if (!pendingClassification || !classificationComment.trim() || noteMutation.isPending) return;
     const { student, to } = pendingClassification;
     saveStudentNote(student.id, { classification: to, comment: classificationComment.trim() }).then(
       () => {
-        setLocalClassifications((current) => ({ ...current, [student.id]: to }));
         setPendingClassification(null);
         setClassificationComment("");
-        toast.success("Đã cập nhật xếp loại");
+        toast.success("Đã lưu xếp loại và nhận xét");
       },
       () => toast.error("Chưa lưu được xếp loại. Thầy cô thử lại."),
     );
@@ -349,11 +391,14 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     enableStudent,
     filteredStudents,
     filterAnchor,
+    editClassificationComment,
+    getClassificationComment,
     getClassification: (student: ClassroomStudent) => getStudentClassification(student, manualClassifications),
     getStudentState: (student: ClassroomStudent) => studentStateOf(studentStates, student),
     manualClassifications,
     manualScores,
     measuredVirtualRows,
+    notePending: noteMutation.isPending,
     notice,
     offlinePending: isPendingAcademicRecordMutation(scoreMutation.data),
     offlineColumnName,

@@ -14,6 +14,9 @@ export const teacherNews: HelpChapter = {
       note: "Nói với học sinh: «Hết 14/02 là ngừng bán, nhưng trứng đã mua vẫn ấp tiếp và PET giữ mãi.»",
     },
     {
+      text: "Bảng điểm, «Sổ điểm nhập tay»: đổi xếp loại học sinh nay lưu được cả xếp loại và nhận xét. Máy tự lấy môn theo lịch dạy của thầy cô ở lớp đó; chỉ khi lớp nhiều môn mà thầy cô chưa có lịch thì mới cần chọn. Bấm biểu tượng ghi chú cạnh xếp loại để xem hoặc sửa nhận xét. Ở «Theo dõi học sinh», xếp loại tính theo điểm trung bình và chỉ để xem.",
+    },
+    {
       text: "Đơn nghỉ phép, công tác và làm việc tại nhà nay duyệt giống giải trình: gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong, không còn chờ hai bước.",
     },
     {
