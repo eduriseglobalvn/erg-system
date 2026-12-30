@@ -177,9 +177,13 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
     setBonusDrafts((current) => ({ ...current, [studentId]: score.replace(",", ".") }));
   }
 
-  /** Classification and bonus are stored per subject; tells the teacher what is missing when none is selected. */
-  function requireSubject(action: string) {
-    if (selectedSubject) return true;
+  /** Classification and bonus are stored per subject and overwritten together, so a save needs a subject and its saved notes. */
+  function canSaveNote(action: string) {
+    if (selectedSubject && notes) return true;
+    if (selectedSubject) {
+      toast.warning("Bảng điểm chưa tải xong. Thầy cô đợi chút hoặc tải lại trang rồi thử lại.");
+      return false;
+    }
     toast.warning(subjectOptions.length
       ? `Chọn môn học trước khi ${action}.`
       : "Chưa thấy môn học của lớp này. Thầy cô tải lại trang; nếu vẫn trống, nhờ quản trị gán môn cho lớp.");
@@ -195,7 +199,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   }
 
   function saveStudentNote(studentId: string, change: { bonusScore?: number | null; classification?: Classification; comment?: string }) {
-    if (!selectedClass?.id || !selectedSubject) return Promise.reject(new Error("Chưa chọn lớp hoặc môn"));
+    if (!selectedClass?.id || !selectedSubject || !notes) return Promise.reject(new Error("Chưa chọn lớp, môn hoặc bảng điểm chưa tải xong"));
     const current = notesByStudent.get(studentId);
     // The server overwrites every field, so the fields not being changed are sent back as they are.
     return noteMutation.mutateAsync({
@@ -219,7 +223,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
       return;
     }
     if (value === (notesByStudent.get(studentId)?.bonusScore ?? null)) return;
-    if (!requireSubject("nhập điểm +/-")) {
+    if (!canSaveNote("nhập điểm +/-")) {
       clearBonusDraft(studentId);
       return;
     }
@@ -308,7 +312,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
 
   function requestClassificationChange(student: ClassroomStudent, next: Classification) {
     const previous = getStudentClassification(student, manualClassifications);
-    if (previous === next || !requireSubject("đổi xếp loại")) return;
+    if (previous === next || !canSaveNote("đổi xếp loại")) return;
     setPendingClassification({ student, from: previous, to: next });
     setClassificationComment("");
   }

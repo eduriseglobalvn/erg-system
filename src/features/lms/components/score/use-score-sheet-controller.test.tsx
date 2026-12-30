@@ -8,6 +8,7 @@ import { classroomSnapshots, classroomStudents } from "@/test/fixtures/mock-clas
 import { useScoreSheetController } from "./use-score-sheet-controller";
 
 const mocks = vi.hoisted(() => ({
+  loadGradebook: vi.fn(),
   notes: {} as Record<string, unknown[]>,
   subjects: [] as { id: string; name: string }[],
   upsertNote: vi.fn(),
@@ -23,7 +24,7 @@ vi.mock("@/features/lms/api/class-subject-options", () => ({
 }));
 vi.mock("@/features/lms/api/lms-academic-record-api", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  loadGradebookWorkspace: async ({ subjectId }: { subjectId: string }) => ({ columns: [], notes: mocks.notes[subjectId] ?? [], scores: [] }),
+  loadGradebookWorkspace: mocks.loadGradebook,
   upsertGradebookStudentNote: mocks.upsertNote,
 }));
 
@@ -37,9 +38,18 @@ function renderController() {
   return renderHook(() => useScoreSheetController(students, selectedClass), { wrapper }).result;
 }
 
+/** Opens the dialog once the saved notes are loaded. */
+async function openClassificationDialog(controller: ReturnType<typeof renderController>) {
+  await waitFor(() => {
+    act(() => controller.current.requestClassificationChange(student, "E"));
+    expect(controller.current.pendingClassification).not.toBeNull();
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.notes = {};
+  mocks.loadGradebook.mockImplementation(async ({ subjectId }) => ({ columns: [], notes: mocks.notes[subjectId] ?? [], scores: [] }));
   mocks.upsertNote.mockImplementation(async (input) => {
     const note = { ...input, updatedAt: "2026-12-30T00:00:00Z", version: 1 };
     mocks.notes[input.subjectId] = [note];
@@ -50,7 +60,7 @@ beforeEach(() => {
 test("a class with one subject saves the classification and comment without picking the subject", async () => {
   mocks.subjects = [{ id: "tin", name: "Tin học" }];
   const controller = renderController();
-  act(() => controller.current.requestClassificationChange(student, "E"));
+  await openClassificationDialog(controller);
   act(() => controller.current.setClassificationComment(" Nói chuyện nhiều "));
   act(() => controller.current.saveClassificationChange());
 
@@ -81,11 +91,36 @@ test("a classification saved in one subject does not show in another", async () 
   const controller = renderController();
   const original = controller.current.getClassification(student);
   act(() => controller.current.setSelectedSubject("tin"));
-  act(() => controller.current.requestClassificationChange(student, "E"));
+  await openClassificationDialog(controller);
   act(() => controller.current.setClassificationComment("Quậy"));
   act(() => controller.current.saveClassificationChange());
   await waitFor(() => expect(controller.current.getClassification(student)).toBe("E"));
 
   act(() => controller.current.setSelectedSubject("anh"));
   expect(controller.current.getClassification(student)).toBe(original);
+});
+
+test("nothing is saved while the saved notes are not loaded, so the old bonus and classification are not wiped", async () => {
+  mocks.subjects = [{ id: "tin", name: "Tin học" }];
+  mocks.loadGradebook.mockRejectedValue(new Error("offline"));
+  const controller = renderController();
+  await waitFor(() => expect(mocks.loadGradebook).toHaveBeenCalled());
+
+  act(() => controller.current.requestClassificationChange(student, "E"));
+  expect(controller.current.pendingClassification).toBeNull();
+  act(() => controller.current.updateBonusScore(student.id, "1"));
+  act(() => controller.current.saveBonusScore(student.id));
+  expect(controller.current.bonusScores[student.id]).toBeUndefined();
+  expect(toast.warning).toHaveBeenCalledTimes(2);
+  expect(mocks.upsertNote).not.toHaveBeenCalled();
+});
+
+test("changing the classification sends the saved bonus back", async () => {
+  mocks.subjects = [{ id: "tin", name: "Tin học" }];
+  mocks.notes = { tin: [{ bonusScore: 2, classification: null, classificationComment: null, studentId: student.id, updatedAt: "2026-12-29T00:00:00Z", version: 1 }] };
+  const controller = renderController();
+  await openClassificationDialog(controller);
+  act(() => controller.current.setClassificationComment("Quậy"));
+  act(() => controller.current.saveClassificationChange());
+  await waitFor(() => expect(mocks.upsertNote).toHaveBeenCalledWith(expect.objectContaining({ bonusScore: 2, classification: "E" })));
 });
