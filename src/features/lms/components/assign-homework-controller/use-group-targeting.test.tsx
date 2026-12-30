@@ -56,7 +56,7 @@ describe("useGroupTargeting cross-class groups", () => {
     await waitFor(() => expect(result.current.activeAssignmentGroups.find((group) => group.id === "g-hsg")?.crossClass).toBe(true));
     expect(vi.mocked(loadLmsStudentGroups).mock.calls[0][0]).toMatchObject({ classId: undefined });
     // One request for every class, never one per class (#642).
-    expect(vi.mocked(loadLmsClassRosters).mock.calls.map(([classIds]) => classIds)).toEqual([["class-x", "class-y"]]);
+    expect(vi.mocked(loadLmsClassRosters).mock.calls.map(([classIds, includeProgress]) => [classIds, includeProgress])).toEqual([[["class-x", "class-y"], true]]);
     expect(result.current.activeAssignmentGroups.map((group) => group.id)).toEqual(["g-hsg", "g-one"]);
     expect(result.current.activeAssignmentGroups.find((group) => group.id === "g-one")?.crossClass).toBe(false);
 

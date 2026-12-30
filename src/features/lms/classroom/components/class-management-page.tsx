@@ -114,7 +114,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   }, [resolvedScopeId, schoolClasses, scopeGroups, scopeMode, selectedClass]);
   const rosterQueries = useLmsClassRosters(
     useMemo(() => rosterClasses.map((classroom) => classroom.id).filter(Boolean), [rosterClasses]),
-    { enabled: apiBacked, includeProgress: true },
+    { enabled: apiBacked },
   );
   const rosterLoading = apiBacked && rosterQueries.isLoading;
   const rosterError = apiBacked && rosterQueries.isError;

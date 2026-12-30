@@ -9,15 +9,16 @@ const byClassId = (rosters: LmsClassRoster[]) => new Map(rosters.map((roster) =>
 
 /**
  * The students of several classes, by class id. One request for all of them: never open one class workspace per class,
- * that is what took every database connection on 29/12 (erg-system#642).
+ * that is what took every database connection on 29/12 (erg-system#642). Scores and newest attempts always come along:
+ * each list fed by this shows "Bài hiện tại" or the last attempt, and without them everyone reads as "Chưa làm bài nào".
  */
-export function useLmsClassRosters(classIds: string[], { enabled, includeProgress = false }: { enabled: boolean; includeProgress?: boolean }) {
+export function useLmsClassRosters(classIds: string[], { enabled }: { enabled: boolean }) {
   return useQuery({
     enabled: enabled && classIds.length > 0,
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
     meta: lmsReadPersistMeta(),
-    queryFn: ({ signal }) => loadLmsClassRosters(classIds, includeProgress, signal),
-    queryKey: lmsAssignmentReadQueryKeys.classRosters(classIds, includeProgress),
+    queryFn: ({ signal }) => loadLmsClassRosters(classIds, true, signal),
+    queryKey: lmsAssignmentReadQueryKeys.classRosters(classIds, true),
     refetchOnWindowFocus: false,
     select: byClassId,
     staleTime: QUERY_POLICIES.transactional.staleTime,
