@@ -1,73 +1,52 @@
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
-import CheckroomRoundedIcon from "@mui/icons-material/CheckroomRounded";
-import EggRoundedIcon from "@mui/icons-material/EggRounded";
-import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
-import LockRoundedIcon from "@mui/icons-material/LockRounded";
-import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
-import RestaurantRoundedIcon from "@mui/icons-material/RestaurantRounded";
-import SportsEsportsRoundedIcon from "@mui/icons-material/SportsEsportsRounded";
-import type { ReactNode } from "react";
 
 import { ergChipTabsSx } from "@/components/erg-mui";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { itemPrice, itemRarity, RARITY_LABELS, SHOP_ITEMS, type WearSlot } from "@/features/elearning/student-pet/pet-model";
+import { EggFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { OwnedTick, PriceButton, RarityChip, ShopArt, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-kit";
+import { itemRarity, TIER_EGG, type SHOP_ITEMS, type WearSlot } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
-import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
+import { ergPetShopTokens as shop } from "@/themes/erg-pet-shop-tokens";
 
-export type ShopShelf = "pet" | "wear" | "food" | "eggs" | "pets";
+export type ShopShelf = "pet" | "wear" | "eggs" | "pets";
 /** mine: only what the student already bought. */
 export type SlotFilter = "all" | "mine" | WearSlot;
 type ShopItem = (typeof SHOP_ITEMS)[number];
-/** What the card's button does: buy at a price, cannot afford yet, put on, take off. */
-export type CardAction = { kind: "buy" } | { kind: "short"; text: string } | { kind: "wear" } | { kind: "unwear" };
 
-const shop = ergPetShopTokens;
-const SHELVES: { key: ShopShelf; label: string; icon: ReactNode }[] = [
-  { key: "pet", label: "PET của tôi", icon: <FavoriteRoundedIcon /> },
-  { key: "wear", label: "Đồ mặc", icon: <CheckroomRoundedIcon /> },
-  { key: "food", label: "Thức ăn", icon: <RestaurantRoundedIcon /> },
-  { key: "eggs", label: "Trứng", icon: <EggRoundedIcon /> },
-  { key: "pets", label: "Bộ sưu tập", icon: <PetsRoundedIcon /> },
-];
-// shortcut: a placeholder without an API yet; turn into a shelf when Wayground lands.
-const SOON: { label: string; icon: ReactNode }[] = [
-  { label: "Dùng ở Wayground", icon: <SportsEsportsRoundedIcon /> },
-];
+const PetFace = ({ species }: { species: string }) => (
+  <Box component="img" src={`${import.meta.env.BASE_URL}pets3d/${species}.webp`} alt="" draggable={false} sx={{ width: 44, height: 44, objectFit: "contain" }} />
+);
 const FILTERS: { key: SlotFilter; label: string }[] = [
   { key: "all", label: "Tất cả" }, { key: "mine", label: "Của tôi" }, { key: "hat", label: "Mũ" }, { key: "face", label: "Mặt" }, { key: "neck", label: "Cổ" }, { key: "body", label: "Thân" },
 ];
 
-const tile = {
-  flex: "none", width: { xs: 112, sm: "auto" }, minHeight: 84, p: 1.5, gap: 0.75, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between",
-  borderRadius: `${tokens.radius.card}px`, border: "1px solid", textAlign: "left", ...tokens.type.smallStrong,
-} as const;
-
-export function ShelfTiles({ shelf, onShelf }: { shelf: ShopShelf; onShelf: (s: ShopShelf) => void }) {
+/** The four shelves, each with its own picture; all of them fit a phone's width. */
+export function ShelfTabs({ shelf, species, onShelf }: { shelf: ShopShelf; species: string | null; onShelf: (s: ShopShelf) => void }) {
+  const shelves: { key: ShopShelf; label: string; art: ReactNode }[] = [
+    { key: "pet", label: "PET của tôi", art: species ? <PetFace species={species} /> : <EggFigure egg={null} size={40} /> },
+    { key: "wear", label: "Đồ mặc", art: <ShopArt name="witch" size={40} /> },
+    { key: "eggs", label: "Trứng", art: <EggFigure egg={TIER_EGG.A} size={40} /> },
+    { key: "pets", label: "Bộ sưu tập", art: <PetFace species="kylan" /> },
+  ];
   return (
-    <Box sx={{ display: { xs: "flex", sm: "grid" }, gridTemplateColumns: "repeat(auto-fill, minmax(136px, 1fr))", gap: 1, overflowX: { xs: "auto", sm: "visible" }, pb: { xs: 0.5, sm: 0 } }}>
-      {SHELVES.map((s) => (
-        <ButtonBase key={s.key} aria-pressed={shelf === s.key} onClick={() => onShelf(s.key)}
-          sx={{ ...tile, bgcolor: shelf === s.key ? "primary.main" : "background.paper", color: shelf === s.key ? "primary.contrastText" : "text.primary", borderColor: shelf === s.key ? "primary.main" : "divider" }}>
-          {s.icon}
-          {s.label}
-        </ButtonBase>
-      ))}
-      {SOON.map((s) => (
-        <Stack key={s.label} aria-disabled sx={{ ...tile, display: "flex", bgcolor: "background.default", color: "text.secondary", borderColor: "divider", borderStyle: "dashed" }}>
-          <Stack direction="row" sx={{ width: "100%", justifyContent: "space-between" }}>
-            {s.icon}
-            <Box component="span" sx={{ ...tokens.type.microStrong, display: "inline-flex", alignItems: "center", gap: 0.25, px: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: "action.hover" }}>
-              <LockRoundedIcon fontSize="inherit" />Sắp có
-            </Box>
-          </Stack>
-          {s.label}
-        </Stack>
-      ))}
+    <Box role="tablist" aria-label="Kệ của cửa hàng" sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: { xs: 0.5, sm: 1 }, p: 0.5, borderRadius: `${tokens.radius.shell}px`, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
+      {shelves.map((s) => {
+        const on = shelf === s.key;
+        return (
+          <ButtonBase key={s.key} role="tab" aria-selected={on} onClick={() => onShelf(s.key)}
+            sx={{ flexDirection: { xs: "column", sm: "row" }, gap: { xs: 0.25, sm: 1 }, minHeight: { xs: 74, sm: 60 }, px: 0.5, borderRadius: `${tokens.radius.card}px`, textAlign: "center", ...tokens.type.label,
+              bgcolor: on ? "primary.main" : "transparent", color: on ? "primary.contrastText" : "text.secondary", transition: `background-color ${tokens.motion.duration.fast}ms`,
+              "& img": { transition: `transform ${tokens.motion.duration.base}ms ${tokens.motion.easing.emphasized}`, transform: on ? "scale(1.12)" : "none" } }}>
+            <Box aria-hidden component="span" sx={{ display: "grid", placeItems: "center", width: 44, height: 44 }}>{s.art}</Box>
+            {s.label}
+          </ButtonBase>
+        );
+      })}
     </Box>
   );
 }
@@ -80,51 +59,28 @@ export function SlotTabs({ value, onChange }: { value: SlotFilter; onChange: (v:
   );
 }
 
-export const cardGrid = { display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(180px, 1fr))" }, gap: 1.5 } as const;
+export const cardGrid = { display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(172px, 1fr))" }, gap: 1.5 } as const;
 
-/** The card's button: gold coin or blue gem price, a grey "missing" note, or put on / take off once owned. */
-export function PriceButton({ price, action, disabled, onClick }: { price: { coins: number; gems: number }; action: CardAction; disabled: boolean; onClick: () => void }) {
-  const paint = action.kind === "buy" ? (price.gems > 0 ? shop.gem : shop.coin) : null;
-  const label = action.kind === "buy" ? itemPrice(price) : action.kind === "short" ? action.text : action.kind === "wear" ? "Mặc" : "Cởi ra";
-  return (
-    <ButtonBase onClick={onClick} disabled={disabled || action.kind === "short"}
-      sx={{
-        width: "100%", py: 0.875, borderRadius: `${tokens.radius.control}px`, ...tokens.type.smallStrong,
-        ...(paint
-          ? { background: paint.bg, color: paint.ink, boxShadow: `inset 0 -2px 0 ${paint.edge}` }
-          : action.kind === "short"
-            ? { bgcolor: "action.disabledBackground", color: "text.disabled" }
-            : { border: "1px solid", borderColor: action.kind === "wear" ? "primary.main" : "divider", color: action.kind === "wear" ? "primary.main" : "text.primary" }),
-        "&.Mui-disabled": action.kind === "short" ? {} : { opacity: 0.6 },
-        transition: `transform ${tokens.motion.duration.fast}ms`, "&:active": { transform: "translateY(1px)" },
-      }}>
-      {label}
-    </ButtonBase>
-  );
-}
+type ItemCardProps = { item: ShopItem; owned: boolean; worn: boolean; trying: boolean; action: CardAction; busy: boolean; onTry: () => void; onAction: () => void };
 
-type ItemCardProps = { item: ShopItem; model: { species: string; stage: number }; owned: boolean; worn: boolean; action: CardAction; busy: boolean; onOpen: () => void; onAction: () => void };
-
-/** The picture opens the item up close; the button under it buys, puts on or takes off. */
-export function ItemCard({ item, model, owned, worn, action, busy, onOpen, onAction }: ItemCardProps) {
+/** The item by itself on its rarity's colour. The picture tries it on the PET above; the button under it buys, puts on or takes off. */
+export function ItemCard({ item, owned, worn, trying, action, busy, onTry, onAction }: ItemCardProps) {
   const rarity = itemRarity(item);
-  const paint = shop.rarity[rarity];
   return (
-    <Stack spacing={1} sx={{ p: 1.25, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: paint.edge, bgcolor: "background.paper" }}>
-      <ButtonBase aria-label={`Xem ${item.name}`} onClick={onOpen}
-        sx={{ position: "relative", justifyContent: "center", borderRadius: `${tokens.radius.control}px`, background: `radial-gradient(circle at 50% 40%, ${paint.glow}, ${paint.bg})` }}>
-        <PetFigure hatched species={model.species} stage={model.stage} size={104} worn={[item.key]} view="still" />
-        <Box component="span" sx={{ position: "absolute", top: 6, left: 6, ...tokens.type.microStrong, px: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: paint.edge, color: paint.ink }}>
-          {RARITY_LABELS[rarity]}
-        </Box>
-        {worn || owned ? (
-          <Box component="span" sx={{ position: "absolute", top: 6, right: 6, ...tokens.type.microStrong, px: 0.75, borderRadius: `${tokens.radius.chip}px`, bgcolor: worn ? "success.main" : "primary.main", color: "common.white" }}>
-            {worn ? "Đang mặc" : "Đã có"}
-          </Box>
-        ) : null}
+    <Stack sx={{ borderRadius: `${tokens.radius.card}px`, border: "1px solid", borderColor: trying ? "primary.main" : "divider", outline: trying ? "2px solid" : "none", outlineColor: "primary.main", outlineOffset: -1, bgcolor: "background.paper", overflow: "hidden" }}>
+      <ButtonBase aria-label={`Thử ${item.name}`} aria-pressed={trying} onClick={onTry}
+        sx={{ position: "relative", height: 132, background: shop.rarity[rarity].tint, "& img": { transition: `transform ${tokens.motion.duration.base}ms ${tokens.motion.easing.emphasized}`, transform: trying ? "scale(1.08)" : "none" }, "@media (hover: hover)": { "&:hover img": { transform: "scale(1.08)" } } }}>
+        <ShopArt name={item.key} size={104} />
+        <Box component="span" sx={{ position: "absolute", top: 8, left: 8 }}><RarityChip rarity={rarity} /></Box>
+        {owned ? <Box component="span" sx={{ position: "absolute", top: 8, right: 8 }}><OwnedTick /></Box> : null}
       </ButtonBase>
-      <Typography sx={{ ...tokens.type.smallStrong, textAlign: "center" }}>{item.name}</Typography>
-      <PriceButton price={item} action={action} disabled={busy} onClick={onAction} />
+      <Stack spacing={1} sx={{ p: 1.25 }}>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+          <Typography noWrap variant="subtitle2" component="h3">{item.name}</Typography>
+          {worn || owned ? <Typography sx={{ ...tokens.type.micro, color: worn ? "success.main" : "text.secondary", flex: "none" }}>{worn ? "Đang mặc" : "Đã có"}</Typography> : null}
+        </Stack>
+        <PriceButton price={item} action={action} disabled={busy} onClick={onAction} />
+      </Stack>
     </Stack>
   );
 }

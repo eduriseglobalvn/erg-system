@@ -1,22 +1,34 @@
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 
 import { ErgButton } from "@/components/erg-mui";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PetEvent, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
-import { Bar, PetGrowth, Row } from "@/features/elearning/student-pet/components/pet-growth";
+import { BoughtEgg } from "@/features/elearning/student-pet/components/pet-art";
+import { Row } from "@/features/elearning/student-pet/components/pet-growth";
+import { HowItWorks, Meter, panel, PriceButton, ShopArt, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-kit";
 import {
-  eggLabel, eggReady, HAND_IN_EXP_MAX, MOOD_LABELS, petLine, petMood, petName, PRACTICE_EXP_PER_DAY, signed, SLEEP_AFTER_DAYS,
-  STAGE_FROM, streakWeek, viNumber, WAKE_FULLNESS,
+  eggReady, eggTier, FOOD, HAND_IN_EXP_MAX, handInsToNext, HUNGRY_BELOW, MOOD_LABELS, petMood, petName, PRACTICE_EXP_PER_DAY, ROAM_FROM_STAGE, signed, SLEEP_AFTER_DAYS,
+  STAGE_FROM, stageSpan, stageUnlock, streakWeek, tierPaint, viNumber, WAKE_FULLNESS,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
+import { ergPetShopTokens as shop } from "@/themes/erg-pet-shop-tokens";
 
 type Props = {
   pet: StudentPet;
+  foodAction: CardAction;
+  busy: boolean;
   feeding: boolean;
+  onBuyFood: () => void;
+  onShowEggs: () => void;
   onFeed: () => void;
   onDoAssignments: () => void;
   onShowCollection: () => void;
@@ -24,8 +36,6 @@ type Props = {
   roaming: boolean | null;
   onToggleRoam: () => void;
 };
-
-const Caption = ({ children }: { children: string }) => <Typography sx={{ ...tokens.type.label, color: "text.secondary", textTransform: "uppercase" }}>{children}</Typography>;
 
 /** A row of the egg's "Gần đây" list (rows written under older rules keep their numbers). */
 function eventText(e: PetEvent): [string, string] {
@@ -67,110 +77,180 @@ function HungerWarning({ pet, onDoAssignments }: { pet: StudentPet; onDoAssignme
   );
 }
 
-function EggBody({ pet }: { pet: StudentPet }) {
-  const week = streakWeek(pet.streakDays);
+function StreakWeek({ pet }: { pet: StudentPet }) {
   return (
-    <>
-      <Stack spacing={0.75}>
-        <Typography variant="body2" sx={{ fontWeight: tokens.type.label.fontWeight }}>Chuỗi {pet.streak} ngày liền</Typography>
-        <Stack direction="row" spacing={0.5} aria-label={`Chuỗi ${pet.streak} ngày, 7 ngày gần nhất`}>
-          {week.map((d) => (
-            <Stack key={d.day} spacing={0.25} sx={{ flex: 1, alignItems: "center" }}>
-              <Box aria-label={`${d.label}: ${d.done ? "đã nộp" : "chưa nộp"}`} sx={{ width: "100%", height: 8, borderRadius: tokens.radius.chip, bgcolor: d.done ? "primary.main" : "divider", outline: d.today ? "2px solid" : "none", outlineColor: "primary.light", outlineOffset: 1 }} />
-              <Typography sx={{ ...tokens.type.small, color: d.today ? "text.primary" : "text.secondary" }}>{d.label}</Typography>
-            </Stack>
-          ))}
-        </Stack>
+    <Stack spacing={0.75}>
+      <Typography sx={tokens.type.smallStrong}>Chuỗi {pet.streak} ngày liền</Typography>
+      <Stack direction="row" spacing={0.5} aria-label={`Chuỗi ${pet.streak} ngày, 7 ngày gần nhất`}>
+        {streakWeek(pet.streakDays).map((d) => (
+          <Stack key={d.day} spacing={0.5} sx={{ flex: 1, alignItems: "center" }}>
+            <Box aria-label={`${d.label}: ${d.done ? "đã nộp" : "chưa nộp"}`} sx={{ display: "grid", placeItems: "center", width: 30, height: 30, borderRadius: "50%", background: d.done ? shop.meter.warm : undefined, bgcolor: d.done ? undefined : "action.hover", color: "common.white", outline: d.today ? "2px solid" : "none", outlineColor: "primary.main", outlineOffset: 2 }}>
+              {d.done ? <CheckRoundedIcon sx={{ fontSize: tokens.size.iconSm }} /> : null}
+            </Box>
+            <Typography sx={{ ...tokens.type.micro, color: d.today ? "text.primary" : "text.secondary" }}>{d.label}</Typography>
+          </Stack>
+        ))}
       </Stack>
-      <Stack spacing={0.75}>
-        <Caption>Làm bài làm trứng ấm lên</Caption>
-        <Row left="Mỗi bài tập, lần nộp đầu, đúng từ nửa số câu" right="+1°" />
-        <Row left="Mỗi phần tự ôn, lần đầu trong tuần đúng từ nửa số câu" right="+1°" />
-        <Row left="Mỗi ngày tính nhiều nhất, gồm cả bài tập và tự ôn" right="3 bài" />
-        <Row left="Mỗi ngày giữ được chuỗi nộp bài" right="+1°" />
-        <Row left="Bỏ bài, sai quá nửa hoặc nộp bừa: không cộng, không trừ" right="0" />
-      </Stack>
-    </>
+    </Stack>
   );
 }
 
-const card = { p: 2, borderRadius: `${tokens.radius.card}px`, border: "1px solid", borderColor: "divider", bgcolor: "background.paper" } as const;
+const Chip = ({ good = false, children }: { good?: boolean; children: ReactNode }) => (
+  <Box component="span" sx={{ ...tokens.type.label, px: 1.25, py: 0.5, borderRadius: `${tokens.radius.chip}px`, bgcolor: good ? tokens.statusTint.success.bg : tokens.statusTint.neutral.bg, color: good ? tokens.statusTint.success.color : tokens.statusTint.neutral.color }}>{children}</Box>
+);
+
+const EVENT_ART: Record<string, string> = { FEED: "seed", GIFT: "gem", STREAK: "coin" };
+
+/** The six levels as a path: done, the one it is at, the ones ahead. */
+function LevelPath({ stage }: { stage: number }) {
+  return (
+    <Stack direction="row" sx={{ alignItems: "center", width: "100%" }}>
+      {STAGE_FROM.map((from, i) => {
+        const level = i + 1;
+        const here = level === stage;
+        return (
+          <Box key={from} sx={{ display: "flex", alignItems: "center", flex: i ? 1 : "none" }}>
+            {i ? <Box sx={{ flex: 1, height: 4, bgcolor: level <= stage ? shop.levelInk : "divider" }} /> : null}
+            <Stack component="span" sx={{ flex: "none", width: here ? 40 : 28, height: here ? 40 : 28, borderRadius: "50%", alignItems: "center", justifyContent: "center", ...(here ? tokens.type.smallStrong : tokens.type.label), background: level <= stage ? shop.meter.level : undefined, bgcolor: level <= stage ? undefined : "action.hover", color: level <= stage ? "common.white" : "text.secondary", boxShadow: here ? shop.levelRing : undefined }}>{level}</Stack>
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+}
 
 /** The shop's first shelf: how the PET (or the egg) is doing, feeding, its level and what happened lately. */
-export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollection, roaming, onToggleRoam }: Props) {
+export function PetCare({ pet, foodAction, busy, feeding, onFeed, onBuyFood, onDoAssignments, onShowCollection, onShowEggs, roaming, onToggleRoam }: Props) {
   const mood = petMood(pet);
   const name = petName(pet);
   const recent = pet.recent.slice(0, 5);
+  const span = stageSpan(pet);
+  const low = pet.fullness < HUNGRY_BELOW;
   // A full egg waiting to be opened comes before the one being filled.
   const incubating = pet.eggs.find(eggReady) ?? pet.eggs.find((egg) => egg.incubating);
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5, alignItems: "start" }}>
-      {pet.hatched ? (
-        <Stack spacing={1.25} sx={card}>
-          <Caption>Tình trạng</Caption>
-          <Typography variant="body2">{petLine(mood)}</Typography>
-          <Row left={MOOD_LABELS[mood]} right={pet.bonusPct > 0 ? `Thưởng +${pet.bonusPct}% XP` : "Chưa thưởng XP"} strong />
-          {pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} onDoAssignments={onDoAssignments} /> : null}
-          <Row left="No bụng" right={`${pet.fullness}%`} strong />
-          <Bar value={pet.fullness} label="No bụng" color={pet.fullness < 30 ? tokens.statusTint.warning.dot : "primary.main"} />
-          <Row left="Mỗi ngày còn bài chưa nộp" right="−20%" />
-          <Row left="Cho ăn 1 hạt" right="+25%" />
-          <Row left={`Đói 0% suốt ${SLEEP_AFTER_DAYS} ngày: ${name} ngủ đông, nộp 1 bài là thức`} right="không mất PET" />
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-            <Typography variant="body2" sx={{ flex: 1 }}>Bạn có <b>{pet.seeds} hạt</b>. Mỗi bài nộp đúng hạn tặng 1 đến 3 hạt.</Typography>
-            <ErgButton loading={feeding} disabled={pet.seeds < 1 || pet.fullness >= 100} onClick={onFeed}>Cho ăn 1 hạt</ErgButton>
-          </Stack>
-        </Stack>
-      ) : (
-        <Stack spacing={1.25} sx={card}>
-          <Caption>Ấp trứng</Caption>
-          <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{pet.hatchWarmth}°</Box></Typography>
-          <Bar value={(pet.warmth / pet.hatchWarmth) * 100} label="Độ ấm của trứng" />
-          <Typography variant="body2" color="text.secondary">Mỗi bài đúng từ nửa số câu làm trứng ấm thêm 1°, tối đa 3 bài mỗi ngày. Giữ chuỗi thêm 1° mỗi ngày. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
-          <EggBody pet={pet} />
-          <ErgButton onClick={onDoAssignments}>Làm bài để ấp trứng</ErgButton>
-        </Stack>
-      )}
-
-      {pet.hatched ? (
-        <Stack spacing={1.25} sx={card}>
-          <Caption>Cấp độ</Caption>
-          <PetGrowth pet={pet} />
-          <ButtonBase aria-label="Xem 6 cấp của PET trong bộ sưu tập" onClick={onShowCollection} sx={{ display: "flex", gap: 0.5, borderRadius: `${tokens.radius.control}px` }}>
-            {STAGE_FROM.map((from, i) => (
-              <Stack key={from} sx={{ flex: 1, alignItems: "center", py: 0.5, borderRadius: `${tokens.radius.control}px`, bgcolor: i + 1 === pet.stage ? tokens.color.primarySofter : "transparent", color: i + 1 <= pet.stage ? "text.primary" : "text.secondary" }}>
-                <Typography sx={tokens.type.smallStrong}>Cấp {i + 1}</Typography>
-                <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{viNumber(from)}</Typography>
+    <Stack spacing={1.5}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5, alignItems: "start" }}>
+        {pet.hatched ? (
+          <Stack spacing={1.5} sx={panel}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+              <ShopArt name="food" size={64} />
+              <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+                  <Typography variant="subtitle1" component="h2">No bụng</Typography>
+                  <Typography sx={{ ...tokens.type.stat, color: low ? "error.main" : "text.primary" }}>{pet.fullness}%</Typography>
+                </Stack>
+                <Meter value={pet.fullness} label="No bụng" tone="food" />
               </Stack>
-            ))}
-          </ButtonBase>
-          <Row left="Mỗi bài nộp (lần đầu): điểm hệ 10 × 2" right={`tối đa +${HAND_IN_EXP_MAX}`} />
-          <Row left="Tự ôn: mỗi câu đúng +1" right={`tối đa +${PRACTICE_EXP_PER_DAY} mỗi ngày`} />
-          <Row left="Cho ăn không cộng EXP" right="0" />
-          {incubating ? (
-            <>
-              <Row left={`Trứng đang ấp: ${eggLabel(incubating)}`} right={eggReady(incubating) ? (pet.restingPet ? "Đủ ấm, chờ ô nuôi trống" : "Đủ ấm, mở ở kệ Trứng") : `${incubating.warmth}° / ${incubating.need}°`} strong />
-              <Bar value={(incubating.warmth / incubating.need) * 100} label="Độ ấm của trứng đang ấp" />
-            </>
-          ) : null}
-        </Stack>
-      ) : null}
-
-      <Stack spacing={1.25} sx={card}>
-        <Caption>Gần đây</Caption>
-        {recent.length ? recent.map((e) => { const [l, r] = eventText(e); return <Row key={e.id} left={l} right={r} strong />; }) : <Typography variant="body2" color="text.secondary">Chưa có gì. Nộp bài là có dòng đầu tiên.</Typography>}
-      </Stack>
-
-      <Stack spacing={1.25} sx={card}>
-        <Caption>Trên màn hình</Caption>
-        <Typography variant="body2" color="text.secondary">{pet.hatched ? `${name} ở góc màn hình ở mọi trang: tự chơi, trò chuyện, đòi ăn khi đói và xem bạn làm bài. Bấm vào ${name} để trò chuyện, giữ và kéo để đổi chỗ.` : "Quả trứng ở góc màn hình ở mọi trang. Giữ và kéo để đổi chỗ."}</Typography>
-        {roaming === null ? (pet.hatched ? <Typography variant="body2" color="text.secondary">Lên cấp 2, {name} sẽ tự chạy nhảy quanh màn hình.</Typography> : null) : (
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-            <Typography variant="body2" sx={{ flex: 1 }}>{roaming ? `${name} đang tự chạy nhảy quanh màn hình.` : `${name} đang đứng yên một chỗ.`}</Typography>
-            <Button variant="outlined" size="small" aria-pressed={roaming} onClick={onToggleRoam}>{roaming ? "Cho đứng yên" : "Cho chạy nhảy"}</Button>
+            </Stack>
+            <Stack direction="row" sx={{ gap: 0.75, flexWrap: "wrap" }}>
+              <Chip>{MOOD_LABELS[mood]}</Chip>
+              <Chip good={pet.bonusPct > 0}>{pet.bonusPct > 0 ? `Thưởng +${pet.bonusPct}% XP` : "Chưa thưởng XP"}</Chip>
+            </Stack>
+            {pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} onDoAssignments={onDoAssignments} /> : null}
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
+              <Stack spacing={0.5}>
+                <ErgButton loading={feeding} disabled={busy || pet.seeds < 1 || pet.fullness >= 100} onClick={onFeed} sx={{ minHeight: 44 }}>Cho ăn 1 hạt</ErgButton>
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifyContent: "center", ...tokens.type.note, color: "text.secondary" }}><ShopArt name="seed" size={18} /><span>Bạn có <b>{pet.seeds} hạt</b></span></Stack>
+              </Stack>
+              <Stack spacing={0.5}>
+                <PriceButton price={FOOD} action={foodAction} disabled={busy} onClick={onBuyFood} />
+                <Typography sx={{ ...tokens.type.note, color: "text.secondary", textAlign: "center" }}>Mua thức ăn khi hết hạt</Typography>
+              </Stack>
+            </Box>
+          </Stack>
+        ) : (
+          <Stack spacing={1.5} sx={panel}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+              <Typography variant="subtitle1" component="h2">Độ ấm của trứng</Typography>
+              <Typography sx={tokens.type.stat}>{pet.warmth}°<Box component="span" sx={{ ...tokens.type.small, color: "text.secondary" }}>/{pet.hatchWarmth}°</Box></Typography>
+            </Stack>
+            <Meter value={pet.warmth} max={pet.hatchWarmth} label="Độ ấm của trứng" tone="warm" />
+            <Typography variant="body2" color="text.secondary">Mỗi bài đúng từ nửa số câu làm trứng ấm thêm 1°. Đủ {pet.hatchWarmth}° là trứng nở.</Typography>
+            <StreakWeek pet={pet} />
+            <ErgButton onClick={onDoAssignments} sx={{ minHeight: 44 }}>Làm bài để ấp trứng</ErgButton>
           </Stack>
         )}
+
+        {pet.hatched ? (
+          <Stack spacing={1.5} sx={panel}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+              <Typography variant="subtitle1" component="h2">Cấp {pet.stage}</Typography>
+              <Typography sx={tokens.type.smallStrong}>{span ? `${viNumber(span.done)} / ${viNumber(span.total)} EXP` : `${viNumber(pet.growth)} EXP`}</Typography>
+            </Stack>
+            <ButtonBase aria-label="Xem 6 cấp của PET trong bộ sưu tập" onClick={onShowCollection} sx={{ borderRadius: `${tokens.radius.control}px`, py: 0.5 }}><LevelPath stage={pet.stage} /></ButtonBase>
+            <Meter value={span ? span.done : 1} max={span ? span.total : 1} label="Tiến độ lên cấp" tone="level" />
+            {span ? (
+              <Box>
+                <Typography variant="body2">Lên cấp {pet.stage + 1}: <b>{stageUnlock(pet.stage + 1, pet.species)}</b></Typography>
+                <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>Còn {viNumber(span.total - span.done)} EXP, khoảng {handInsToNext(span.total - span.done)} bài điểm 10</Typography>
+              </Box>
+            ) : <Typography variant="body2" color="text.secondary">Đã đạt cấp cao nhất.</Typography>}
+          </Stack>
+        ) : null}
+
+        {pet.hatched && incubating ? (
+          <ButtonBase onClick={onShowEggs} sx={{ ...panel, gap: 1.5, justifyContent: "flex-start", textAlign: "left" }}>
+            <Box sx={{ flex: "none", display: "grid", placeItems: "center", width: 64, height: 64, borderRadius: `${tokens.radius.control}px`, background: tierPaint(eggTier(incubating.rarity)).tint }}><BoughtEgg egg={incubating} size={58} /></Box>
+            <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+                <Typography variant="subtitle2" component="h2">{eggReady(incubating) ? "Trứng đủ ấm, mở thôi!" : "Trứng đang ấp"}</Typography>
+                <Typography sx={tokens.type.smallStrong}>{incubating.warmth}° / {incubating.need}°</Typography>
+              </Stack>
+              <Meter value={incubating.warmth} max={incubating.need} label="Độ ấm của trứng đang ấp" tone="warm" height={8} />
+            </Stack>
+            <ChevronRightRoundedIcon sx={{ color: "text.secondary" }} />
+          </ButtonBase>
+        ) : null}
+
+        {roaming === null ? null : (
+          <Stack direction="row" spacing={1.5} sx={{ ...panel, alignItems: "center" }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="subtitle2" component="h2" id="pet-roam">Cho {name} chạy nhảy</Typography>
+              <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{roaming ? "Đang tự chạy quanh màn hình ở mọi trang." : "Đang đứng yên một chỗ. Giữ và kéo để đổi chỗ."}</Typography>
+            </Box>
+            <Switch checked={roaming} onChange={onToggleRoam} slotProps={{ input: { "aria-labelledby": "pet-roam" } }} />
+          </Stack>
+        )}
+      </Box>
+
+      <Stack spacing={1} sx={panel}>
+        <Typography variant="subtitle1" component="h2">Gần đây</Typography>
+        {recent.length ? recent.map((e) => {
+          const [left, right] = eventText(e);
+          const lost = right.startsWith("−");
+          return (
+            <Stack key={e.id} direction="row" spacing={1.25} sx={{ alignItems: "center", py: 0.25 }}>
+              <Box sx={{ flex: "none", display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: "50%", bgcolor: "action.hover" }}>
+                {EVENT_ART[e.kind] ? <ShopArt name={EVENT_ART[e.kind]} size={22} /> : <MenuBookRoundedIcon sx={{ fontSize: tokens.size.iconSm, color: "primary.main" }} />}
+              </Box>
+              <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{left}</Typography>
+              <Typography sx={{ ...tokens.type.smallStrong, flex: "none", color: lost ? "error.main" : right.startsWith("+") ? "success.main" : "text.secondary" }}>{right}</Typography>
+            </Stack>
+          );
+        }) : <Typography variant="body2" color="text.secondary">Chưa có gì. Nộp bài là có dòng đầu tiên.</Typography>}
       </Stack>
-    </Box>
+
+      {pet.hatched ? (
+        <HowItWorks title="Nuôi PET thế nào?">
+          <Row left="Mỗi bài nộp đúng hạn tặng" right="1 đến 3 hạt" strong />
+          <Row left="Cho ăn 1 hạt (không cộng EXP)" right="+25% no bụng" strong />
+          <Row left="Mỗi ngày còn bài chưa nộp" right="−20% no bụng" strong />
+          <Row left={`Đói 0% suốt ${SLEEP_AFTER_DAYS} ngày: ${name} ngủ đông, nộp 1 bài là thức`} right="Không mất PET" strong />
+          <Row left="Mỗi bài nộp lần đầu: điểm hệ 10 × 2" right={`Tối đa +${HAND_IN_EXP_MAX} EXP`} strong />
+          <Row left="Tự ôn: mỗi câu đúng +1" right={`Tối đa +${PRACTICE_EXP_PER_DAY} EXP mỗi ngày`} strong />
+          <Typography variant="body2" color="text.secondary">Không bao giờ tụt cấp. Thưởng XP tắt khi PET đói hoặc buồn.{pet.stage < ROAM_FROM_STAGE ? ` Lên cấp ${ROAM_FROM_STAGE}, ${name} sẽ tự chạy nhảy quanh màn hình.` : ""}</Typography>
+        </HowItWorks>
+      ) : (
+        <HowItWorks title="Ấp trứng thế nào?">
+          <Row left="Mỗi bài tập, lần nộp đầu, đúng từ nửa số câu" right="+1°" strong />
+          <Row left="Mỗi phần tự ôn, lần đầu trong tuần đúng từ nửa số câu" right="+1°" strong />
+          <Row left="Mỗi ngày tính nhiều nhất, gồm cả bài tập và tự ôn" right="3 bài" strong />
+          <Row left="Mỗi ngày giữ được chuỗi nộp bài" right="+1°" strong />
+          <Row left="Bỏ bài, sai quá nửa hoặc nộp bừa: không cộng, không trừ" right="0" strong />
+          <Typography variant="body2" color="text.secondary">Quả trứng ở góc màn hình ở mọi trang. Giữ và kéo để đổi chỗ.</Typography>
+        </HowItWorks>
+      )}
+    </Stack>
   );
 }
