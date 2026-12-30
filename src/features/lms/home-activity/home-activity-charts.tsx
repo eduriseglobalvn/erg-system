@@ -1,4 +1,4 @@
-import { Area, AreaChart, Bar, BarChart, BarStack, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, BarStack, CartesianGrid, ComposedChart, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import {
   ErgChartContainer,
@@ -27,18 +27,10 @@ const scoreConfig = { score: { label: "Điểm TB", color: t.color.success } } s
 const margin = { left: 0, right: 8, top: 8 };
 const chartSx = { height: 260, minHeight: 0 };
 
-/** Top-to-bottom fade under an area line, one gradient per series key. */
-function Fade({ id, series }: { id: string; series: string }) {
-  return (
-    <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-      <stop offset="5%" stopColor={`var(--color-${series})`} stopOpacity={0.5} />
-      <stop offset="95%" stopColor={`var(--color-${series})`} stopOpacity={0.06} />
-    </linearGradient>
-  );
-}
-
 const BAR_MAX = 72;
 const BAR_RADIUS = 4;
+/** From here on a dot per day would run into the next. */
+const MANY_DAYS = 31;
 const barCursor = { fill: t.color.divider };
 
 /** Hand-ins per day, "Kiểm tra" on top of "Luyện tập": the column is the day's total, each part its own number. */
@@ -81,14 +73,13 @@ export function HoursChart({ rows, summary }: { rows: ActivityHourRow[]; summary
 export function ScoreChart({ rows, summary }: { rows: ActivityDayRow[]; summary: string }) {
   return (
     <ErgChartContainer aria-label={summary} config={scoreConfig} sx={chartSx}>
-      <AreaChart data={rows} margin={margin}>
-        <defs><Fade id="home-activity-score" series="score" /></defs>
+      <LineChart data={rows} margin={margin}>
         <CartesianGrid vertical={false} />
         <XAxis axisLine={false} dataKey="label" interval="preserveStartEnd" minTickGap={28} tickLine={false} />
         <YAxis axisLine={false} domain={[0, 10]} tickCount={6} tickLine={false} width={36} />
         <ErgChartTooltip content={<ErgChartTooltipContent />} />
-        <Area connectNulls dataKey="score" fill="url(#home-activity-score)" isAnimationActive={false} name="score" stroke="var(--color-score)" strokeWidth={2} type="monotone" />
-      </AreaChart>
+        <Line connectNulls dataKey="score" dot={rows.length > MANY_DAYS ? false : { fill: "var(--color-score)", r: 3, strokeWidth: 0 }} isAnimationActive={false} name="score" stroke="var(--color-score)" strokeWidth={2} type="linear" />
+      </LineChart>
     </ErgChartContainer>
   );
 }

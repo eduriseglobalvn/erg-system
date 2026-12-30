@@ -25,6 +25,9 @@ function metrics(d: AmsDashboard, canSeeCost: boolean): ErgMetricItem[] {
 
 const percent = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
+/** What the three counts leave out, so the bars always add up to the total. */
+const elsewhere = (d: AmsDashboard) => d.assetTotal - d.deployed - d.inStock - d.inRepair;
+
 function StatusBar({ label, value, total }: { label: string; value: number; total: number }) {
   return (
     <Box sx={{ mb: 1.5 }}>
@@ -54,6 +57,7 @@ export function DashboardView() {
                 <StatusBar label="Đang ở trường" total={d.assetTotal} value={d.deployed} />
                 <StatusBar label="Trong kho" total={d.assetTotal} value={d.inStock} />
                 <StatusBar label="Đang sửa chữa" total={d.assetTotal} value={d.inRepair} />
+                {elsewhere(d) > 0 ? <StatusBar label="Cho mượn, mất hoặc thanh lý" total={d.assetTotal} value={elsewhere(d)} /> : null}
               </AmsCard>
               <AmsCard subtitle={`${d.schoolsOnboarded}/${d.schoolsTotal} trường đã nghiệm thu`} title="Tiến độ đưa trường vào sổ">
                 <LinearProgress aria-label="Tiến độ trường" value={percent(d.schoolsOnboarded, d.schoolsTotal)} variant="determinate" />

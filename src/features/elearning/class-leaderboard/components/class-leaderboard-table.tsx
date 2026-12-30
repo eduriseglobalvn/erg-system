@@ -172,7 +172,7 @@ export function ClassLeaderboardTable({ entries, total, skipPodium = false, onOp
       {skipPodium && !phone ? (
         <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", px: 2.5, pb: 1.5, pt: 2 }}>
           <Typography component="h2" variant="h6">Bảng xếp hạng</Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>Thanh = XP so với bạn dẫn đầu</Typography>
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>Thanh = tổng XP qua các bậc, so với bạn dẫn đầu</Typography>
         </Box>
       ) : null}
       <Box role="list">

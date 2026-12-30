@@ -9,6 +9,11 @@ export function scoreRatio(row: Pick<StudentProgressRow, "score" | "scoreMax">):
   return Math.max(0, Math.min(row.score / (row.scoreMax ?? 100), 1));
 }
 
+/** "9,5/10", "812/1000", "85/100": a decimal only on a small scale, where it counts. */
+export function scoreOnScale({ score, scoreMax = 100 }: Pick<StudentProgressRow, "score" | "scoreMax">): string {
+  return `${(score ?? 0).toLocaleString("vi-VN", { maximumFractionDigits: scoreMax < 100 ? 1 : 0, useGrouping: false })}/${scoreMax}`;
+}
+
 /** Đỏ dưới 50%, vàng từ 50% đến dưới 80%, xanh từ 80% (the "Đã nộp" tiles). */
 export function scoreTone(ratio: number | null): ScoreTone | null {
   if (ratio === null) return null;
@@ -41,7 +46,7 @@ export function averageScoreLabel(rows: readonly StudentProgressRow[]): string {
   const scales = new Set(graded.map((row) => row.scoreMax ?? 100));
   if (scales.size === 1) {
     const max = [...scales][0];
-    return `${Math.round(graded.reduce((sum, row) => sum + (row.score ?? 0), 0) / graded.length)}/${max}`;
+    return scoreOnScale({ score: graded.reduce((sum, row) => sum + (row.score ?? 0), 0) / graded.length, scoreMax: max });
   }
   return `${Math.round((graded.reduce((sum, row) => sum + (scoreRatio(row) ?? 0), 0) / graded.length) * 100)}%`;
 }
@@ -59,7 +64,7 @@ export function feedEvents(previous: ReadonlyMap<string, StudentProgressRow>, ro
     if (!before) continue;
     const push = (text: string) => out.push({ at, key: `${row.id}:${at}:${out.length}`, name: row.name, text });
     if (row.status === "completed" && before.status !== "completed") {
-      push(typeof row.score === "number" ? `nộp bài · ${row.score}/${row.scoreMax ?? 100}` : "nộp bài");
+      push(typeof row.score === "number" ? `nộp bài · ${scoreOnScale(row)}` : "nộp bài");
       continue;
     }
     if (row.status === "inprogress" && before.status === "notstarted") push("mở bài");

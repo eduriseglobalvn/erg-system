@@ -1,3 +1,4 @@
+import { formatDateVi } from "@/domain/formatters/format-date";
 import type { AssignmentRun, ClassroomStudent } from "@/domain/school/classroom-types";
 
 export type ReportPeriod = "7" | "30" | "all";
@@ -16,12 +17,13 @@ export function filterRunsByPeriod(runs: AssignmentRun[], period: ReportPeriod, 
 
 const clampRate = (rate: number) => Math.round(Math.max(0, Math.min(100, rate)));
 
-export function buildSubmissionTrend(runs: AssignmentRun[]) {
-  return runs.map((run) => ({
-    completionRate: clampRate(run.completionRate),
-    id: run.id,
-    name: run.title.length > 18 ? `${run.title.slice(0, 17)}…` : run.title,
-  }));
+const dueTime = (run: AssignmentRun) => (run.dueAt ? Date.parse(run.dueAt) : Number.NaN) || Number.POSITIVE_INFINITY;
+
+/** One row per assignment, the latest due date first; assignments without one are still open and lead. */
+export function completionRows(runs: AssignmentRun[]) {
+  return [...runs]
+    .sort((left, right) => (dueTime(left) === dueTime(right) ? 0 : dueTime(right) - dueTime(left)))
+    .map((run) => ({ due: run.dueAt ? formatDateVi(run.dueAt).slice(0, 5) : "", id: run.id, rate: clampRate(run.completionRate), title: run.title }));
 }
 
 /** Color band of a completion rate: good ≥ 80, fair 50–79, low < 50. */

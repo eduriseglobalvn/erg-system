@@ -17,7 +17,6 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
   const totalStudents = school.studentStats?.total ?? school.studentCount ?? 0;
   const atRisk = school.studentStats?.atRisk ?? 0;
   const activeStudents = school.studentStats?.studying ?? 0;
-  const profileComplete = school.studentStats?.profileComplete ?? 0;
 
   const percentOf = (value: number) => (totalStudents ? Math.round((value / totalStudents) * 100) : 0);
 
@@ -70,13 +69,6 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
       label: "Cần giáo viên hỗ trợ",
       percent: percentOf(atRisk),
       value: atRisk,
-    },
-    {
-      barColor: ergEnterpriseTokens.color.primary,
-      bgBar: ergAlpha(ergEnterpriseTokens.color.primary, 0.12),
-      label: "Đã đủ hồ sơ học vụ",
-      percent: percentOf(profileComplete),
-      value: profileComplete,
     },
   ];
 
@@ -159,9 +151,6 @@ export function SchoolOverviewPanel({ school }: { school: PartnerSchool }) {
         >
           <Typography sx={{ color: ergEnterpriseTokens.color.text, fontSize: "1.05rem", fontWeight: 600, letterSpacing: "-0.015em" }}>
             Tình trạng học sinh
-          </Typography>
-          <Typography sx={{ color: ergEnterpriseTokens.color.textMuted, fontSize: "0.8rem", mt: 0.25 }}>
-            Tỷ lệ được tính từ dữ liệu học sinh thực tế mà backend trả về cho trường này.
           </Typography>
 
           <Box sx={{ mt: 3 }}>

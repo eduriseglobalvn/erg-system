@@ -26,7 +26,7 @@ export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: Readonl
             heading: `Tuần ${dayMonth(monitor.weeks[i].start)} – ${dayMonth(monitor.weeks[i].end)}`,
             label: dayMonth(monitor.weeks[i].start),
             texts: { late: `${formatCount(week.lessons - week.lessonsOnTime)} tiết`, onTime: `${formatCount(week.lessonsOnTime)} tiết` },
-            values: { late: week.lessons - week.lessonsOnTime, onTime: week.lessonsOnTime },
+            values: week.lessons ? { late: week.lessons - week.lessonsOnTime, onTime: week.lessonsOnTime } : { late: null, onTime: null },
           }))}
           series={[{ color: colors.onTime, key: "onTime", label: "Đúng hạn" }, { color: colors.late, key: "late", label: "Trễ hoặc thiếu" }]}
           sinceFirst

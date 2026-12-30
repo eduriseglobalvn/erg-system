@@ -3,8 +3,9 @@ import Skeleton from "@mui/material/Skeleton";
 import { useQuery } from "@tanstack/react-query";
 
 import { formatDateVi } from "@/domain/formatters/format-date";
+import { LegendRow } from "@/features/lcms/school-management/components/school-ui";
 import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
-import { dayMonth, formatCount } from "@/features/lcms/school-management/monitoring/monitor-model";
+import { formatCount } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { classScoreBoardQuery } from "@/features/lms/api/lms-class-score-board-query";
 import { type ClassScoreBoard, percentOf } from "@/features/lms/api/lms-class-score-board-api";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -40,13 +41,16 @@ export function StudentProgress({ average, classId, studentId }: { average: numb
       </Box>
       {recent.length > 1 ? (
         <Box sx={{ display: "grid", gap: 1 }}>
-          <Box sx={{ typography: "subtitle2" }}>{recent.length} lần nộp gần nhất</Box>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between" }}>
+            <Box sx={{ typography: "subtitle2" }}>{recent.length} lần nộp gần nhất</Box>
+            <LegendRow items={[[t.monitor.good, "Điểm"], [t.monitor.mean, "Mức tốt (800)"]]} />
+          </Box>
           <MonitorTrendChart
             domain={[0, 1000]}
             format={formatCount}
             height={168}
             label={`Điểm ${recent.length} lần nộp gần nhất`}
-            points={recent.map((item) => ({ heading: item.title, label: dayMonth(item.at), texts: { good: "800", score: formatCount(item.score) }, values: { good: 800, score: item.score } }))}
+            points={recent.map((item) => ({ heading: item.title, label: formatDateVi(item.at).slice(0, 5), texts: { good: "800", score: formatCount(item.score) }, values: { good: 800, score: item.score } }))}
             series={[{ color: t.monitor.good, key: "score", label: "Điểm" }, { color: t.monitor.mean, dashed: true, kind: "line", key: "good", label: "Mức tốt" }]}
           />
         </Box>
