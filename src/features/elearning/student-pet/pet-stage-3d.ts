@@ -49,6 +49,10 @@ export type PetFigureState = {
 export type PetFigureHandle = { update: (state: PetFigureState) => void; dispose: () => void };
 
 const BASE = `${import.meta.env.BASE_URL}pets3d`;
+/** Species to content hash, made by vite.config.ts. */
+declare const __PET_MODEL_VERSIONS__: Record<string, string>;
+/** Kept by the browser and Cloudflare for a year (deploy/nginx): the content hash gives a changed model a new address. */
+export const petModelUrl = (species: string) => `${BASE}/${species}.glb?v=${__PET_MODEL_VERSIONS__[species]}`;
 /** Side of the shared drawing buffer in device pixels; no figure is drawn larger. */
 const MAX = 512;
 const FOV = 25;
@@ -213,7 +217,7 @@ export function loadModel(species: string): Promise<Model> {
       parser.textureLoader = new TextureLoader(parser.options.manager);
       return { name: "ERG_textures_by_img" };
     });
-    model = loader.loadAsync(`${BASE}/${species}.glb`).then((gltf) => {
+    model = loader.loadAsync(petModelUrl(species)).then((gltf) => {
       gltf.scene.updateMatrixWorld(true);
       const box = new Box3();
       gltf.scene.traverse((object) => {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
 /// <reference types="vitest/config" />
@@ -13,6 +14,12 @@ const devHttpsPfx = path.resolve(__dirname, "certs/erg-dev.pfx");
 // Top-level copies only: nested ones (x-date-pickers bundles its own @mui/utils) stay with their owner.
 const muiModules = /^(?!.*node_modules.*node_modules).*node_modules[\\/](@mui[\\/](material|system|utils|styled-engine|private-theming|icons-material)|@emotion|@popperjs|react-transition-group|stylis|clsx|hoist-non-react-statics|react-is|prop-types)[\\/]/;
 
+/** Each PET model's content hash: nginx lets browsers keep a model for a year, so a changed file needs a new URL. */
+const petModels = path.resolve(__dirname, "public/pets3d");
+const petModelVersions = Object.fromEntries(
+  fs.readdirSync(petModels).filter((file) => file.endsWith(".glb")).map((file) => [file.slice(0, -4), createHash("sha1").update(fs.readFileSync(path.join(petModels, file))).digest("hex").slice(0, 8)]),
+);
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const backendUrl = env.BACKEND_URL?.trim();
@@ -25,6 +32,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    define: { __PET_MODEL_VERSIONS__: JSON.stringify(petModelVersions) },
     plugins: [
     react(),
     tailwindcss(),

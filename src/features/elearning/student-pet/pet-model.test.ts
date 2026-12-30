@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { EGG_ODDS, eggOdds, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { chatAct, fedAct, givenName, idleAct, talkLines, tapAct, tapLines } from "@/features/elearning/student-pet/pet-talk";
-import { petMeshShown } from "@/features/elearning/student-pet/pet-stage-3d";
+import { petMeshShown, petModelUrl } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 3, h, m);
@@ -86,6 +86,8 @@ describe("pet model", () => {
     const files = ["pets/egg/idle.webp", "pets/egg/random/idle.webp", ...eggs.flatMap((e) => [`pets/egg/${e}/idle.webp`, `pets/egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [`pets3d/${s.key}.glb`, `pets3d/${s.key}.webp`, `pets3d/${s.key}.loop.webp`])];
     expect(files).toHaveLength(2 + 14 * 2 + 32 * 3);
     expect(files.filter((f) => !existsSync(`public/${f}`))).toEqual([]);
+    // Models are cached for a year: each address carries its file's hash.
+    expect(PET_SPECIES.filter((s) => !/\.glb\?v=[0-9a-f]{8}$/.test(petModelUrl(s.key)))).toEqual([]);
   });
 
   it("shows only the worn items, and a legendary's effects by level", () => {
