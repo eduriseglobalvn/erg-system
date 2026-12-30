@@ -1,3 +1,4 @@
+import { ApiClientError } from "@/lib/api-client/errors";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { createQuizPackage } from "@/domain/quiz/assessment-engine";
@@ -550,4 +551,61 @@ test("syncs attempt event logs and fails on BE conflicts", async () => {
       },
     }),
   ).rejects.toThrow("Sync attempt conflict: package_hash");
+});
+
+function handInInput() {
+  const quizPackage = createQuizPackage(sampleQuiz);
+  const payload = buildClientSubmitPayload({
+    answers: {},
+    attemptId: "attempt-1",
+    clientEvents: [],
+    quizPackage,
+    startedAt: "2026-06-19T01:00:00.000Z",
+    submittedAt: "2026-06-19T01:05:00.000Z",
+  });
+  return { attemptId: "attempt-1", idempotencyKey: "submit-key-1", payload, quiz: sampleQuiz, quizPackage };
+}
+
+test("a hand-in refused by a busy server is sent again by itself with the same key", async () => {
+  vi.useFakeTimers();
+  try {
+    apiRequestMock
+      .mockRejectedValueOnce(new ApiClientError("busy", "HTTP_503", 503))
+      .mockRejectedValueOnce(new ApiClientError("Failed to fetch", "NETWORK_ERROR", 0))
+      .mockResolvedValueOnce({ score: 0, maxScore: 1, percent: 0, passed: false } as never);
+
+    const handIn = submitFinalAttempt(handInInput());
+    await vi.advanceTimersByTimeAsync(10_000);
+    await handIn;
+
+    expect(apiRequestMock).toHaveBeenCalledTimes(3);
+    for (const call of apiRequestMock.mock.calls) {
+      expect(call[1]).toEqual(expect.objectContaining({ headers: { "X-Idempotency-Key": "submit-key-1" } }));
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a hand-in the server answers with a refusal is not sent again", async () => {
+  apiRequestMock.mockRejectedValueOnce(new ApiClientError("package_hash conflict", "BAD_REQUEST", 400));
+
+  await expect(submitFinalAttempt(handInInput())).rejects.toMatchObject({ status: 400 });
+  expect(apiRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test("a hand-in still refused after four more tries fails with the last error", async () => {
+  vi.useFakeTimers();
+  try {
+    apiRequestMock.mockRejectedValue(new ApiClientError("busy", "HTTP_503", 503));
+
+    const handIn = submitFinalAttempt(handInInput());
+    const settled = expect(handIn).rejects.toMatchObject({ status: 503 });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settled;
+
+    expect(apiRequestMock).toHaveBeenCalledTimes(5);
+  } finally {
+    vi.useRealTimers();
+  }
 });
