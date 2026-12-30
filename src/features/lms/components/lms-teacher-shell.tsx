@@ -31,7 +31,7 @@ export function LmsTeacherShell() {
       <PunchReminderDialog
         enabled={canNavigateToLmsPath(teacherPath("/timekeeping"), model.grantedPermissions, model.deniedPermissions)}
         pathname={model.pathname}
-        onOpen={() => void model.navigate({ href: teacherPath("/timekeeping") })}
+        onOpen={(hash) => void model.navigate({ href: `${teacherPath("/timekeeping")}${hash}` })}
       />
       <Suspense fallback={null}><TeacherOfflineSync /></Suspense>
     </LmsTeacherShellContext.Provider>

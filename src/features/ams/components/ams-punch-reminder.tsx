@@ -11,7 +11,7 @@ export function AmsPunchReminder({ menuGroups }: { menuGroups: ReturnType<typeof
     <PunchReminderDialog
       enabled={menuGroups.some((group) => group.items.some((entry) => entry.id === "ams-timekeeping"))}
       pathname={pathname}
-      onOpen={() => void navigate({ href: "/ams/timekeeping" })}
+      onOpen={(hash) => void navigate({ href: `/ams/timekeeping${hash}` })}
     />
   );
 }

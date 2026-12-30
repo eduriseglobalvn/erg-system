@@ -163,3 +163,39 @@ describe("PunchReminderDialog", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });
+
+describe("the reminder at a school (#584)", () => {
+  const SCHOOL = { schoolId: "s1", schoolName: "Cơ sở A", periodStart: "2027-01-06T14:00:00+07:00", periodEnd: "2027-01-06T15:30:00+07:00", reminder: "IN" as const };
+
+  it("comes before the daily one, says it is at the school and opens that block", async () => {
+    api.today.mockResolvedValue({ ...IN, schoolPunches: [SCHOOL] });
+    const { onOpen } = setup();
+    expect(await screen.findByRole("dialog", { name: "Bạn chưa chấm vào tại trường" })).toBeInTheDocument();
+    expect(screen.getByText("Cơ sở A · tiết 14:00–15:30")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Chấm ngay" }));
+    expect(onOpen).toHaveBeenCalledWith("#tai-truong");
+  });
+
+  it("is put off per school, then the daily one shows", async () => {
+    api.today.mockResolvedValue({ ...IN, schoolPunches: [{ ...SCHOOL, reminder: "OUT" }, { ...SCHOOL, schoolId: "s2", schoolName: "Cơ sở B" }] });
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Để sau" }));
+    expect(screen.getByRole("dialog", { name: "Bạn chưa chấm vào tại trường" })).toBeInTheDocument();
+    expect(screen.getByText("Cơ sở B · tiết 14:00–15:30")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Để sau" }));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: TITLE_IN })).toBeInTheDocument());
+  });
+
+  it("is never derived: an open punch without the server's reminder shows nothing", async () => {
+    api.today.mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: [{ ...SCHOOL, reminder: undefined, nextDirection: "OUT" }] });
+    setup();
+    await expectNoDialog();
+  });
+
+  it("opens the daily screen without a hash for the daily reminder", async () => {
+    api.today.mockResolvedValue({ ...IN, schoolPunches: [] });
+    const { onOpen } = setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Chấm ngay" }));
+    expect(onOpen).toHaveBeenCalledWith("");
+  });
+});

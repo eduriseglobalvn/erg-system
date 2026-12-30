@@ -25,7 +25,8 @@ type PunchReminderDialogProps = {
   /** May this user punch at all. */
   enabled: boolean;
   pathname: string;
-  onOpen: () => void;
+  /** `hash` scrolls the punch screen to the block the reminder is about; "" for the daily punch. */
+  onOpen: (hash: string) => void;
 };
 
 /** "You have not punched" popup. The server decides when (`today.reminder`); this only decides where it may show. */
@@ -40,8 +41,12 @@ export function PunchReminderDialog({ enabled, pathname, onOpen }: PunchReminder
   const [openedFrom, setOpenedFrom] = useState<string | null>(null);
   if (openedFrom !== null && openedFrom !== pathname) setOpenedFrom(null);
 
-  const reminder = today?.reminder;
-  const key = `${getAuthScope("lms").accountId}:${today?.date}:${reminder}`;
+  // One popup at a time; the school's first, its window is the shorter one. The server alone says who is reminded.
+  const account = getAuthScope("lms").accountId;
+  const keyOf = (what: string) => `${account}:${today?.date}:${what}`;
+  const school = today?.schoolPunches?.find((s) => s.reminder && !dismissedThisOpen.has(keyOf(`${s.schoolId}:${s.reminder}`)));
+  const reminder = school?.reminder ?? today?.reminder;
+  const key = keyOf(school ? `${school.schoolId}:${reminder}` : `${reminder}`);
   const show = mayShow && !isError && Boolean(reminder) && !quizActive && !fullscreen
     && !dismissedThisOpen.has(key) && openedFrom !== pathname;
   useEffect(() => {
@@ -62,15 +67,16 @@ export function PunchReminderDialog({ enabled, pathname, onOpen }: PunchReminder
       actions={
         <>
           <ErgButton onClick={later} variant="text">Để sau</ErgButton>
-          <ErgButton onClick={() => { setOpenedFrom(pathname); onOpen(); }} variant="contained">Chấm ngay</ErgButton>
+          <ErgButton onClick={() => { setOpenedFrom(pathname); onOpen(school ? "#tai-truong" : ""); }} variant="contained">Chấm ngay</ErgButton>
         </>
       }
       maxWidth="xs"
       onClose={later}
       open
-      title={reminder === "OUT" ? "Bạn chưa chấm ra" : "Bạn chưa chấm vào"}
+      title={`Bạn chưa chấm ${reminder === "OUT" ? "ra" : "vào"}${school ? " tại trường" : ""}`}
     >
-      {shift ? <Typography variant="body2">{`${shift.name ?? "Ca"}, ${hhmm(shift.start)} – ${hhmm(shift.end)}`}</Typography> : null}
+      {school ? <Typography variant="body2">{`${school.schoolName ?? ""} · tiết ${hhmm(school.periodStart)}–${hhmm(school.periodEnd)}`}</Typography>
+        : shift ? <Typography variant="body2">{`${shift.name ?? "Ca"}, ${hhmm(shift.start)} – ${hhmm(shift.end)}`}</Typography> : null}
     </ErgDialog>
   );
 }
