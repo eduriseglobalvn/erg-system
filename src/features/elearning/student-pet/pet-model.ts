@@ -6,26 +6,40 @@ import { getPersistedJsonValue, setPersistedJsonValue } from "@/stores/persisted
 export type PetTier = "C" | "B" | "A" | "S";
 export const TIER_LABELS: Record<PetTier, string> = { C: "Thường", B: "Hiếm", A: "Sử thi", S: "Huyền thoại" };
 
-/** The 18 species of the 3D set (PetEngine.SPECIES); keys are also the model files in public/pets3d. A hatched egg can become any of them. */
+/** The 32 species of the 3D set (PetEngine.SPECIES); keys are also the model files in public/pets3d. A hatched egg can become any of them. */
 export const PET_SPECIES = [
   { key: "cu", name: "Cú mèo nâu", tier: "C" },
   { key: "meo", name: "Mèo mướp", tier: "C" },
   { key: "tho", name: "Thỏ trắng", tier: "C" },
   { key: "shiba", name: "Cún Shiba", tier: "C" },
+  { key: "chuot", name: "Chuột", tier: "C" },
+  { key: "heo", name: "Heo", tier: "C" },
+  { key: "gian", name: "Gián", tier: "C" },
+  { key: "canhcut", name: "Chim cánh cụt", tier: "C" },
   { key: "caotuyet", name: "Cáo tuyết", tier: "B" },
   { key: "gautrucdo", name: "Gấu trúc đỏ", tier: "B" },
   { key: "soi", name: "Sói xám", tier: "B" },
   { key: "huou", name: "Hươu sao", tier: "B" },
+  { key: "trau", name: "Trâu", tier: "B" },
+  { key: "ngua", name: "Ngựa", tier: "B" },
+  { key: "khi", name: "Khỉ", tier: "B" },
+  { key: "ga", name: "Gà trống", tier: "B" },
+  { key: "socbay", name: "Sóc bay", tier: "B" },
   { key: "hotrang", name: "Hổ trắng", tier: "A" },
   { key: "ronglua", name: "Rồng lửa", tier: "A" },
   { key: "daibang", name: "Đại bàng vàng", tier: "A" },
   { key: "sutu", name: "Sư tử", tier: "A" },
+  { key: "ran", name: "Rắn ngọc", tier: "A" },
+  { key: "de", name: "Dê vàng", tier: "A" },
+  { key: "camap", name: "Cá mập con", tier: "A" },
   { key: "phuonghoang", name: "Hỏa Phượng Hoàng", tier: "S" },
   { key: "thanhlong", name: "Thanh Long Thần", tier: "S" },
   { key: "cuuvi", name: "Cửu Vĩ Thiên Hồ", tier: "S" },
   { key: "kylan", name: "Kim Kỳ Lân", tier: "S" },
   { key: "bachho", name: "Bạch Hổ Lôi Thần", tier: "S" },
   { key: "langbang", name: "Băng Lang Vương", tier: "S" },
+  { key: "huyenvu", name: "Huyền Vũ", tier: "S" },
+  { key: "lacdieu", name: "Lạc Điểu Thần", tier: "S" },
 ] as const satisfies ReadonlyArray<{ key: string; name: string; tier: PetTier }>;
 
 
@@ -171,8 +185,8 @@ export type EggOffer = (typeof EGG_OFFERS)[keyof typeof EGG_OFFERS];
 /** Egg slots in use: the bought eggs plus the first place's egg while it has not hatched. */
 export const eggsHeld = (pet: Pick<StudentPet, "hatched" | "eggs">) => pet.eggs.length + (pet.hatched ? 0 : 1);
 
-/** The first species choice is free among these; later eggs draw at random on the server. */
-export const FIRST_PICK_TIER: PetTier = "A";
+/** PetEngine.STARTER: the first species choice is free among these; later eggs draw at random on the server. */
+export const FIRST_PICKS: readonly string[] = ["hotrang", "ronglua", "daibang", "sutu"];
 export const tierOf = (key: string | null | undefined): PetTier | null => PET_SPECIES.find((s) => s.key === key)?.tier ?? null;
 
 /** Growth inside the current stage, as the board's "23 / 100 điểm lớn"; null at the last stage. */

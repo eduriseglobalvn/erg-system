@@ -45,7 +45,7 @@ const studentGuide: HelpGuide = {
       steps: [
         { text: "Làm đúng bao nhiêu phần thì được bấy nhiêu phần XP. Sai quá nửa số câu hoặc nộp bừa thì được 0 XP. Xem đủ luật ở «Rank», thẻ «Cách tính XP»." },
         { text: "Mỗi bài đúng từ nửa số câu làm trứng ấm thêm 1°, nhiều nhất 3 bài mỗi ngày, tính cả bài thầy cô giao và Tự ôn. Giữ được chuỗi nộp bài thì thêm 1° mỗi ngày." },
-        { text: "Trứng đầu tiên cần 20°, nở ra em được chọn 1 trong 4 thú Sử thi. Trứng mua sau: Thường 20°, Hiếm 30°, Sử thi 40°, Huyền thoại 60°." },
+        { text: "Trứng đầu tiên cần 20°, nở ra em được chọn 1 trong 4 thú: Hổ trắng, Rồng lửa, Đại bàng vàng, Sư tử. Trứng mua sau: Thường 20°, Hiếm 30°, Sử thi 40°, Huyền thoại 60°." },
         { text: "Vào «Cửa hàng», kệ Trứng để mua trứng. Trứng ngẫu nhiên có 60% Thường, 28% Hiếm, 10% Sử thi, 2% Huyền thoại. Hạng ẩn cho tới lúc ấp: đủ 20°, 30°, 40° thì trứng nở hoặc phát sáng lên hạng.", note: "Khi có sự kiện, tỷ lệ mới hiện ở banner và ở kệ Trứng." },
         { text: "PET no và vui thì thưởng thêm 3% đến 15% XP. PET đói thì cho ăn hạt; mỗi bài nộp đúng hạn được 1 đến 3 hạt." },
         { text: "Bỏ bài thì PET buồn và em bị trừ XP. Trứng không bị trừ độ ấm." },
