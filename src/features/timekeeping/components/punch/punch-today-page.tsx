@@ -1,5 +1,4 @@
 import CalendarViewMonthIcon from "@mui/icons-material/CalendarViewMonth";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import EditDocumentIcon from "@mui/icons-material/EditDocument";
 import FingerprintIcon from "@mui/icons-material/Fingerprint";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
@@ -29,6 +28,9 @@ import { hhmm, hms, weekdayDateVi } from "./punch-format";
 import { OfflineTap } from "./offline-tap";
 import { useLostPunch } from "./use-punch-attempt";
 import { TodaySummaryCard } from "./today-summary-card";
+import { SchoolPunchCard } from "./school-punch-card";
+import { StatusLine } from "./status-line";
+import { useRefetchAt } from "./use-school-punch";
 
 function shiftLine(today: TodayView) {
   const shift = today.shift;
@@ -53,18 +55,6 @@ function blockedReason(today: TodayView | undefined, online: boolean): string | 
   if (today.blockCode) return today.blockReason ?? "Chưa chấm công được";
   if (!today.nextDirection) return "Hôm nay không còn lượt chấm nào";
   return null;
-}
-
-/** Tinted status line under the punch button (canvas: green "Trong vùng …" row). */
-function StatusLine({ icon: Icon, text, tone }: { icon: typeof LocationOnIcon; text: string; tone: TkTone }) {
-  const tint = ergEnterpriseTokens.statusTint[tone];
-  return (
-    <Box sx={{ alignItems: "center", bgcolor: tint.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: tint.color, display: "flex", gap: 1, px: 1.5, py: 1, width: "100%" }}>
-      <Icon aria-hidden fontSize="small" sx={{ color: tint.dot }} />
-      <Typography role="status" sx={{ flex: 1, minWidth: 0 }} variant="body2">{text}</Typography>
-      {tone === "success" ? <CheckCircleIcon aria-hidden fontSize="small" sx={{ color: tint.dot }} /> : null}
-    </Box>
-  );
 }
 
 /** G01: today's punch status and the entry to G02. */
@@ -94,6 +84,15 @@ export function PunchTodayPage() {
     : today && needsGps ? zoneStatus(today, geo.reading, geo.error) : null;
   // What the server offers. After OUT it offers nothing, and the button label comes from `today.out` instead.
   const direction = today?.nextDirection ?? "IN";
+  // The extra punch at school (#584); absent or empty for everyone else, and then nothing below changes.
+  const schools = today?.schoolPunches ?? [];
+  useRefetchAt(today?.schoolPunches, clock.now, refetch);
+  const primarySchool = blocked !== null && !lost.stored ? schools.findIndex((s) => s.nextDirection && !s.blockCode) : -1;
+  const hasSchools = schools.length > 0;
+  useEffect(() => {
+    // The reminder and the push notification open the page at the block they are about.
+    if (hasSchools && window.location.hash === "#tai-truong") document.getElementById("tai-truong")?.scrollIntoView?.({ block: "start" });
+  }, [hasSchools]);
   const time = clock.ready ? hms(serverNow) : "--:--:--";
   const { color, radius } = ergEnterpriseTokens;
 
@@ -106,6 +105,7 @@ export function PunchTodayPage() {
         </ErgIconButton>
       </Box>
       <PunchCard sx={{ alignItems: "center", display: "grid", gap: 1.75, justifyItems: "center", px: 2, py: 2.5 }}>
+        {hasSchools ? <Typography component="h2" sx={{ justifySelf: "start" }} variant="h6">Công ngày</Typography> : null}
         <Box sx={{ display: "grid", justifyItems: "center" }}>
           <Typography color="text.secondary" variant="caption">{weekdayDateVi(serverNow)}</Typography>
           <Typography component="p" sx={{ fontVariantNumeric: "tabular-nums" }} variant="h1">
@@ -136,6 +136,11 @@ export function PunchTodayPage() {
         {status && !lost.stored ? <StatusLine icon={blocked ? InfoOutlinedIcon : LocationOnIcon} text={status.text} tone={status.tone} /> : null}
         {!online && !lost.stored && !today?.out ? <OfflineTap direction={direction} /> : null}
       </PunchCard>
+      {hasSchools ? (
+        <Box id="tai-truong" sx={{ display: "grid", gap: 1.75 }}>
+          {schools.map((school, i) => <SchoolPunchCard date={today?.date ?? ""} key={school.schoolId} maxAccuracyM={today?.maxAccuracyM} online={online} primary={i === primarySchool} school={school} />)}
+        </Box>
+      ) : null}
       {today ? <TodaySummaryCard today={today} /> : null}
       <MonthStatsCard onOpenTimesheet={() => go("/timekeeping/timesheet")} serverNow={serverNow} />
       <ErgButton
