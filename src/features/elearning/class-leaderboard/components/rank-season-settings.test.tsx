@@ -50,8 +50,8 @@ describe("RankSeasonSettings (BUG-100)", () => {
 
   it("shows the real rate of a factor and refuses one over 3", async () => {
     expect(eventEffect("EGG_LEGEND", 3, "")).toBe("Trứng ngẫu nhiên: Huyền thoại 2% → 6%, Thường 60% → 56%. Hiếm 28% và Sử thi 10% giữ nguyên.");
-    expect(eventEffect("EGG_SPECIES", 3, "meo")).toBe("Trong trứng cùng độ hiếm: Mèo mướp 25% → 50%.");
-    expect(eventEffect("EGG_SPECIES", 2, "cuuvi")).toContain("16,7% → 28,6%");
+    expect(eventEffect("EGG_SPECIES", 3, "meo")).toBe("Trong trứng cùng độ hiếm: Mèo mướp 12,5% → 30%.");
+    expect(eventEffect("EGG_SPECIES", 2, "cuuvi")).toContain("12,5% → 22,2%");
     expect(eventEffect("EGG_SPEED", 1.4, "")).toContain("chưa có tác dụng");
     expect(eventEffect("EGG_SPEED", 1.5, "")).toContain("2° thay vì 1°");
     renderWithQuery(<RankSeasonSettings portal="lcms" />);

@@ -173,7 +173,7 @@ function meshNamed(root: Object3D, material: string): Mesh | null {
 /** The cape as drawn, in parts of the body's height: half the hem's width and how far above the feet it ends; `hem`: the part of its length that is gold. */
 const CAPE = { half: 0.42, above: 0.1, hem: 0.14 };
 /** On a red PET a red cape cannot be told from the body. */
-const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo"]);
+const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo", "ga"]);
 
 /** The file's cape hangs hidden behind the body: spread it to the sides and down to the legs, with a gold hem. The neck stays where it is. */
 export function spreadCape(mesh: Mesh, body: Box3, species: string) {

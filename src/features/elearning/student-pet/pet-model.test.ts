@@ -70,7 +70,7 @@ describe("pet model", () => {
   });
 
   it("moves by tier: the rarer the PET, the richer the reaction", () => {
-    expect(PET_SPECIES.map((s) => s.tier).join("")).toBe("CCCCBBBBAAAASSSSSS");
+    expect(PET_SPECIES.map((s) => s.tier).join("")).toBe("C".repeat(8) + "B".repeat(9) + "A".repeat(7) + "S".repeat(8));
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("cu", e))).toEqual(["nod", "sad", "nod", "yawn", "happy"]);
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("soi", e))).toEqual(["happy", "shake", "fast", "yawn", "happy"]);
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("ronglua", e))).toEqual(["happy", "shake", "fast", "yawn", "combo"]);
@@ -83,8 +83,8 @@ describe("pet model", () => {
   it("has art for every egg, and a 3D model with a still image for every species", () => {
     // Every element and rarity that has a species (PetEngine.ELEMENTS on the backend).
     const eggs = ["gio_C", "dat_C", "lua_C", "gio_B", "dat_B", "lua_B", "nuoc_B", "gio_A", "lua_A", "sam_A", "lua_S", "nuoc_S", "sam_S", "anhsang_S"];
-    const files = ["pets/egg/idle.webp", "pets/egg/random/idle.webp", ...eggs.flatMap((e) => [`pets/egg/${e}/idle.webp`, `pets/egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [`pets3d/${s.key}.glb`, `pets3d/${s.key}.webp`])];
-    expect(files).toHaveLength(2 + 14 * 2 + 18 * 2);
+    const files = ["pets/egg/idle.webp", "pets/egg/random/idle.webp", ...eggs.flatMap((e) => [`pets/egg/${e}/idle.webp`, `pets/egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [`pets3d/${s.key}.glb`, `pets3d/${s.key}.webp`, `pets3d/${s.key}.loop.webp`])];
+    expect(files).toHaveLength(2 + 14 * 2 + 32 * 3);
     expect(files.filter((f) => !existsSync(`public/${f}`))).toEqual([]);
   });
 
