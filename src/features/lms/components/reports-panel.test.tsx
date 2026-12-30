@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ReportsPanel } from "./reports-panel";
-import { buildSubmissionTrend, completionBand, filterRunsByPeriod, studentsNeedingSupport, summarizeRuns } from "./reports-panel-data";
+import { completionBand, completionRows, filterRunsByPeriod, studentsNeedingSupport, summarizeRuns } from "./reports-panel-data";
 import type { AssignmentRun, ClassroomStudent } from "@/domain/school/classroom-types";
 
 const run = (id: string, dueAt: string | null, completionRate = 50): AssignmentRun => ({
@@ -39,8 +39,11 @@ describe("reports data helpers", () => {
     expect(filterRunsByPeriod([early], "7", now)).toEqual([early]);
   });
 
-  it("builds chart rows with clamped rates", () => {
-    expect(buildSubmissionTrend([run("a", "", 140)])[0]?.completionRate).toBe(100);
+  it("builds one row per assignment, newest first, with the whole title", () => {
+    const long = { ...run("b", "2026-11-03T18:00:00Z", 140), title: "Chủ đề 1: Máy tính và cộng đồng, bài luyện tập số 2" };
+    const rows = completionRows([run("a", "2026-11-01T00:00:00Z"), long, run("c", null)]);
+    expect(rows.map((row) => row.id)).toEqual(["c", "b", "a"]);
+    expect(rows[1]).toEqual({ due: "04/11", id: "b", rate: 100, title: long.title });
   });
 
   it("summarizes runs and bands completion rates", () => {

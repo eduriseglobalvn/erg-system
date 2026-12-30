@@ -7,7 +7,7 @@ import {
   applyActivityDelta,
   averageScore,
   percentTrend,
-  sparklinePaths,
+  sparkBars,
   vietnamHour,
   type HomeActivity,
   type HomeActivityDay,
@@ -66,6 +66,19 @@ describe("activity numbers", () => {
     expect(rows[0].score).toBeNull();
   });
 
+  it("starts at the first day with a hand-in, keeping at least a week", () => {
+    const days = activity({ practice: 3 }, {}, {}, {}, {}, {}, {}, {}, { practice: 2 }).days;
+    expect(activityDayRows(days, 30).map((row) => row.label)[0]).toBe("16/12");
+    expect(activityDayRows(days, 30)).toHaveLength(9);
+    expect(activityDayRows(activity({ practice: 3 }).days, 30)).toHaveLength(7);
+  });
+
+  it("skips the quiet night, not one with hand-ins", () => {
+    const night = (today: number) => Array.from({ length: 24 }, (_, hour) => ({ hour, today: hour === 2 ? today : 0, average: hour < 6 ? 0.1 : 4 }));
+    expect(activityHourRows(night(0), 9)[0].label).toBe("6h");
+    expect(activityHourRows(night(1), 9)[0].label).toBe("2h");
+  });
+
   it("leaves the hours still to come empty and keeps a real zero", () => {
     const hours = [{ hour: 0, today: 19, average: 1 }, { hour: 7, today: 0, average: 2 }, { hour: 8, today: 0, average: 3 }];
     expect(activityHourRows(hours, 7).map((row) => row.today)).toEqual([19, 0, null]);
@@ -84,7 +97,7 @@ describe("activity numbers", () => {
     expect(submissions).toMatchObject({ value: "6", trend: { direction: "up", text: "+50%" } });
     expect(submissions.spark).toEqual([0, 0, 0, 0, 0, 0, 6]);
     expect(score).toMatchObject({ value: "8,0", trend: { direction: "up", text: "+1,0" } });
-    expect(score.spark).toEqual([8, 8, 8, 8, 8, 8, 8]);
+    expect(score.spark).toBeUndefined();
   });
 
   it("shows no trend without a figure for last week, and no score before the first graded hand-in", () => {
@@ -95,13 +108,10 @@ describe("activity numbers", () => {
   });
 });
 
-describe("sparklinePaths", () => {
-  it("draws from the left edge to the right edge and closes the area on the baseline", () => {
-    expect(sparklinePaths([0, 10], 100, 20)).toEqual({ line: "M0.0,19.0L100.0,1.0", area: "M0.0,19.0L100.0,1.0L100,20L0,20Z" });
-  });
-
-  it("stays flat on the baseline for all zeros and needs two points", () => {
-    expect(sparklinePaths([0, 0, 0], 100, 20)?.line).toBe("M0.0,19.0L50.0,19.0L100.0,19.0");
-    expect(sparklinePaths([4], 100, 20)).toBeNull();
+describe("sparkBars", () => {
+  it("draws a column per day from the baseline and none for a day without hand-ins", () => {
+    expect(sparkBars([0, 10], 100, 20)).toEqual([{ height: 0, width: 35, x: 7.5, y: 20 }, { height: 20, width: 35, x: 57.5, y: 0 }]);
+    // One hand-in beside a thousand is still seen.
+    expect(sparkBars([1, 1000], 100, 20)[0].height).toBe(1.5);
   });
 });

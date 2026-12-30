@@ -14,6 +14,7 @@ import {
   scoreTone,
   wrongStreak,
   type FeedEvent,
+  scoreOnScale,
 } from "@/features/lms/components/live-progress/class-overview-model";
 import type { QuestionSummary } from "@/features/lms/components/live-progress/live-answer-review";
 import { byAttention, presenceCopy, type StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
@@ -147,7 +148,7 @@ function ScoreTile({ onOpen, row }: { onOpen: (id: string) => void; row: Student
   const tone = scoreTone(scoreRatio(row));
   const tint = t.statusTint[tone ?? "neutral"];
   const wrong = countMarks(row.marks, "w");
-  const score = typeof row.score === "number" ? `${row.score}/${row.scoreMax ?? 100}` : "Chờ chấm";
+  const score = typeof row.score === "number" ? scoreOnScale(row) : "Chờ chấm";
   return (
     <ButtonBase
       onClick={() => onOpen(row.id)}

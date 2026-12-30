@@ -749,7 +749,8 @@ function scoreFromReportStudent(student: AssignmentReportStudentRow) {
 /** The graded score on its own scale (800/1000) when the attempt carries one; otherwise the percentage (/100). */
 function rawScoreOf(attempt: AssignmentProgressAttempt | null | undefined): Pick<StudentProgressRow, "score" | "scoreMax"> {
   if (attempt && typeof attempt.score === "number" && typeof attempt.maxScore === "number" && attempt.maxScore > 0) {
-    return { score: Math.round(attempt.score), scoreMax: Math.round(attempt.maxScore) };
+    // One decimal stays: 9,5/10 must not read as 10/10.
+    return { score: Math.round(attempt.score * 10) / 10, scoreMax: Math.round(attempt.maxScore) };
   }
   return { score: scoreFromAttempt(attempt) };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { change, niceTop, percent, quality, qualityLevel, sumWeeks } from "./monitor-model";
+import { change, niceTop, percent, quality, qualityLevel, qualityTrend, sumWeeks } from "./monitor-model";
 import type { MonitorWeek } from "./training-monitor-api";
 
 const EMPTY = sumWeeks([]);
@@ -15,6 +15,16 @@ describe("training monitor model", () => {
   it("judges a school on the parts it has, and not at all without work", () => {
     expect(quality(week({ assigned: 10, done: 10, scoreSum: 900, scored: 10 }))).toBeCloseTo((0.4 * 90 + 0.25 * 100) / 0.65);
     expect(quality(week({ turns: 20, lessons: 4, lessonsOnTime: 4 }))).toBeNull();
+  });
+
+  it("compares weeks on the parts the latest one has", () => {
+    const before = week({ assigned: 10, done: 8, scoreSum: 560, scored: 8 });
+    const now = week({ ...before, turns: 20, absent: 10 });
+    // Attendance joined only now: the week before is another formula, not a fall.
+    expect(qualityTrend([before, now])).toEqual([null, quality(now)]);
+    // Attendance stopped: both weeks are judged without it.
+    expect(qualityTrend([now, before])).toEqual([quality(before), quality(before)]);
+    expect(qualityTrend([week({}), week({ turns: 3 })])).toEqual([null, null]);
   });
 
   it("reads the level from the rounded figure", () => {

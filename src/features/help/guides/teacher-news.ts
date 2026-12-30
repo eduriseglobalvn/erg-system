@@ -10,6 +10,12 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Đơn nghỉ phép, công tác và làm việc tại nhà nay duyệt giống giải trình: gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong, không còn chờ hai bước.",
+    },
+    {
+      text: "Biểu đồ dễ đọc hơn. «Báo cáo lớp» ghi đủ tên và hạn của từng bài, bài mới nhất ở trên. Tiến độ bài tập giữ điểm lẻ: 9,5/10 không còn hiện thành 10/10. «Bài nộp các lớp tôi dạy» và «Điểm trung bình theo ngày» bắt đầu từ ngày đầu tiên có bài nộp. Trong Thi đua, «Bậc xếp hạng» và «Chi tiết XP» không còn báo lỗi khi lớp có em chưa xếp bậc.",
+    },
+    {
       text: "Thêm 14 loài PET, cả bộ nay có 32 loài: đủ 12 con giáp và 4 thần thú, thêm Gián, Chim cánh cụt, Sóc bay, Cá mập con, Lạc Điểu Thần. Tỷ lệ ra từng hạng giữ nguyên. Thú đầu tiên vẫn chọn trong Hổ trắng, Rồng lửa, Đại bàng vàng, Sư tử.",
     },
     {

@@ -43,11 +43,12 @@ export function MonitorStudentsTab({ view }: { view: MonitorView }) {
       <SchoolPanelRow>
         <SchoolPanel grow={WIDE} title="Số em cần quan tâm theo tuần">
           <MonitorTrendChart
+            empty="Không có em nào cần quan tâm."
             domain={[0, niceTop(Math.max(...view.weeks.map((w) => w.watch)))]}
             format={(value) => formatCount(value)}
             height={310}
             label="Số học sinh cần quan tâm qua các tuần"
-            points={view.weeks.map((w, i) => ({ heading: `Tuần ${view.weekLabels[i]}`, label: view.weekLabels[i], texts: { watch: `${formatCount(w.watch)} em` }, values: { watch: w.watch } }))}
+            points={view.weeks.map((w, i) => ({ heading: `Tuần ${view.weekLabels[i]}`, label: view.weekLabels[i], texts: { watch: `${formatCount(w.watch)} em` }, values: { watch: w.watch || w.assigned || w.turns ? w.watch : null } }))}
             series={[{ color: t.monitor.weak, key: "watch", label: "Cần quan tâm" }]}
             sinceFirst
           />

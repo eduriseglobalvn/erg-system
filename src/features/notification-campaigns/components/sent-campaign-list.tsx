@@ -1,4 +1,3 @@
-import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import Box from "@mui/material/Box";
 import List from "@mui/material/List";
@@ -7,7 +6,7 @@ import ListItemButton from "@mui/material/ListItemButton";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgEmptyState, ErgErrorState, ErgStatusChip } from "@/components/erg-mui";
-import { formatDateTimeVi, formatDateVi } from "@/domain/formatters/format-date";
+import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -123,25 +122,5 @@ export function SentCampaignList({ box, onEdit, onOpen }: RowActions & { box: Ca
     <List aria-label={BOX_COPY[box].label} disablePadding sx={cardSx}>
       {campaigns.map((campaign) => <CampaignRow key={campaign.id} campaign={campaign} onEdit={onEdit} onOpen={onOpen} />)}
     </List>
-  );
-}
-
-/** N15 "Gửi gần nhất": the newest of the sender's sent campaigns (same cache as the Đã gửi box). */
-export function LatestSentCard() {
-  const latest = useCampaigns("SENT", true).data?.items?.[0];
-  if (!latest) return null;
-  return (
-    <Box component="section" aria-label="Gửi gần nhất" sx={{ ...cardSx, display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5 }}>
-      <Box aria-hidden sx={{ display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: "50%", bgcolor: "success.main", color: "common.white" }}>
-        <CampaignRoundedIcon fontSize="small" />
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>{["Gửi gần nhất", formatDateVi(latest.sentAt)].filter(Boolean).join(" · ")}</Typography>
-        <Typography variant="body2" noWrap sx={{ fontWeight: "fontWeightBold" }}>{latest.title}</Typography>
-        <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>
-          {[audienceScopeLabel(latest.audience), `${formatCountVi(latest.recipientCount ?? 0)} người`, `đã xem ${viewedPercent(latest)}%`].filter(Boolean).join(" · ")}
-        </Typography>
-      </Box>
-    </Box>
   );
 }

@@ -37,7 +37,7 @@ describe("admin dock visibility", () => {
   it("shows Chấm công only with timekeeping.manage", () => {
     const only = (permissions: string[]) => visibleAdminDockItems((path) => canNavigateToAdminPath(path, permissions)).map((item) => item.id);
     expect(only(["timekeeping.manage"])).toEqual(["timekeeping", "all"]);
-    expect(only(["timekeeping.approve"])).toEqual(["all"]);
+    expect(only(["timekeeping.approve"])).toEqual(["inbox", "all"]);
   });
 
   it("hides tabs the session has no permission for, but keeps Tất cả", () => {

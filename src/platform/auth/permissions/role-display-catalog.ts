@@ -17,7 +17,7 @@ function roleMeta(label: string, badgeTone: RoleTone, description: string): Role
 
 export const ROLE_DISPLAY_CATALOG: Record<string, RoleDisplayMeta> = {
   "system.super_admin": roleMeta("Quản trị", "purple", "Toàn quyền hệ thống."),
-  director: roleMeta("Giám đốc", "info", "Chỉ xem toàn bộ, không thêm, sửa, xoá."),
+  director: roleMeta("Giám đốc", "info", "Xem toàn bộ và duyệt đơn chấm công, không thêm, sửa, xoá phần khác."),
   pdt_operator: roleMeta("Phòng đào tạo", "info", "Toàn quyền đào tạo, trừ CRM và nhật ký."),
   operations: roleMeta("Vận hành", "info", "Chỉ xem phần LMS."),
   "lms.instructor": roleMeta("Giáo viên", "success", "Chỉ lớp mình dạy."),

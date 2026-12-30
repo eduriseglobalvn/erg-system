@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import type { LivePresence } from "@/features/lms/components/assignment-progress-live";
+import { scoreOnScale } from "@/features/lms/components/live-progress/class-overview-model";
 import { QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -47,7 +48,7 @@ const presenceBadge: Record<LivePresence, { label: string; tone: "info" | "neutr
 
 /** "800/1000": the score on the scale the server graded it, so teacher and student read the same figure. */
 export function scoreLabel(row: Pick<ProgressMobileRow, "score" | "scoreMax">, empty = "-") {
-  return row.score === null ? empty : `${row.score}/${row.scoreMax ?? 100}`;
+  return row.score === null ? empty : scoreOnScale(row);
 }
 
 export function initialsOf(name: string) {
