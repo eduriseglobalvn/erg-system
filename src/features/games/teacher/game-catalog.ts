@@ -63,12 +63,12 @@ export const GAMES: Record<GameType, CatalogGame> = {
     note: "Bước sau: chọn bài và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ.",
   },
   DIG: {
-    name: "Đảo Ẩn Số",
+    name: "Vượt Bãi Mìn",
     logo: digLogo,
     stage: `url("${digBackdrop}") 50% 50% / cover`,
     accent: cyan[900],
-    blurb: "Trả lời đúng để lấy lượt, dời những con cua sao cho mỗi ô số có đúng bấy nhiêu con cua nằm kề. Khớp hết thì sang bãi rộng hơn.",
-    facts: [["Cách chơi", "Mỗi bạn một bãi cát"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bãi cát", "3D, có bản 2D cho máy yếu"]],
+    blurb: "Cả lớp đua qua bãi mìn 3D tới rương kho báu. Con số dưới chân cho biết có mấy quả mìn sát bên; đạp mìn là nổ, văng về trại. Trả lời đúng để lấy máy dò mìn.",
+    facts: [["Cách chơi", "Cả lớp đua trên cùng một bãi"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bàn chơi", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn bài và thời lượng. Trò này chơi trên máy tính, bằng chuột hoặc bàn phím.",
   },
   POP: {

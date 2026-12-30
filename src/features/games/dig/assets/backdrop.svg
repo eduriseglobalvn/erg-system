@@ -2,7 +2,8 @@
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb9ee"/><stop offset="1" stop-color="#c9f0fb"/></linearGradient>
     <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35b4d4"/><stop offset="1" stop-color="#14779d"/></linearGradient>
-    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dfad"/><stop offset="1" stop-color="#dcb873"/></linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd66e"/><stop offset="1" stop-color="#58a84a"/></linearGradient>
+    <g id="mine"><rect x="-9" y="-40" width="18" height="15" fill="#606878"/><path d="M0-39q15-18 27-6" stroke="#96703e" stroke-width="6" fill="none"/><circle cx="29" cy="-44" r="8" fill="#ff961e"/><circle r="30" fill="#242834"/><circle cx="-11" cy="-11" r="6" fill="#fff" opacity=".8"/></g>
   </defs>
   <rect width="1600" height="900" fill="url(#sky)"/>
   <circle cx="1280" cy="170" r="90" fill="#ffe27a"/><circle cx="1280" cy="170" r="130" fill="#ffe27a" opacity=".25"/>
@@ -10,8 +11,10 @@
   <rect y="430" width="1600" height="470" fill="url(#sea)"/>
   <g fill="#2f8f4b"><ellipse cx="260" cy="432" rx="190" ry="46"/><ellipse cx="1380" cy="434" rx="150" ry="34"/></g>
   <g stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45" fill="none"><path d="M120 520q40-16 80 0t80 0"/><path d="M700 560q40-16 80 0t80 0"/><path d="M1180 500q40-16 80 0t80 0"/><path d="M420 640q40-16 80 0t80 0"/><path d="M1000 660q40-16 80 0t80 0"/></g>
-  <path d="M0 760q400-110 800-60t800-40v240H0z" fill="#d6f4fb" opacity=".7"/>
-  <path d="M0 790q400-110 800-60t800-40v210H0z" fill="url(#sand)"/>
-  <g transform="translate(150 610)"><path d="M0 200q14-110 46-200" stroke="#9a6b3f" stroke-width="22" fill="none" stroke-linecap="round"/><g fill="#3fa55b"><path d="M46 0q-110-50-190 20q100-30 190-20z"/><path d="M46 0q110-60 200 0q-110-20-200 0z"/><path d="M46 0q-60-100-170-90q110 20 170 90z"/><path d="M46 0q50-110 160-110q-100 40-160 110z"/></g></g>
-  <g transform="translate(1390 720)"><path d="M-30 0l-22-26M30 0l22-26" stroke="#8e1b1b" stroke-width="9" stroke-linecap="round"/><circle cx="-56" cy="-34" r="17" fill="#e5483f"/><circle cx="56" cy="-34" r="17" fill="#e5483f"/><ellipse cx="0" cy="4" rx="42" ry="28" fill="#e5483f"/><circle cx="-15" cy="-20" r="11" fill="#fff"/><circle cx="15" cy="-20" r="11" fill="#fff"/><circle cx="-15" cy="-20" r="5" fill="#20242c"/><circle cx="15" cy="-20" r="5" fill="#20242c"/></g>
+  <path d="M0 760q400-110 800-60t800-40v240H0z" fill="#f0dca4" opacity=".9"/>
+  <path d="M0 790q400-110 800-60t800-40v210H0z" fill="url(#grass)"/>
+  <g transform="translate(170 640)"><rect x="-10" y="60" width="20" height="90" fill="#8c603a"/><path d="M0-70l70 90h-140z" fill="#50ba68"/><path d="M0-10l86 100h-172z" fill="#3ca85a"/></g>
+  <g transform="translate(1250 700)"><rect x="-6" y="0" width="12" height="120" fill="#785432"/><rect x="-46" y="-80" width="92" height="92" rx="8" transform="rotate(45 0 -34)" fill="#ffcc28"/><rect x="-6" y="-66" width="12" height="40" fill="#28241e"/><rect x="-6" y="-16" width="12" height="12" fill="#28241e"/></g>
+  <g transform="translate(1440 760)"><rect x="-4" y="-110" width="8" height="130" fill="#f0f0f0"/><path d="M4-110l70 26-70 26z" fill="#e83430"/></g>
+  <use href="#mine" transform="translate(420 820)"/><use href="#mine" transform="translate(1080 836) scale(.8)"/>
 </svg>
