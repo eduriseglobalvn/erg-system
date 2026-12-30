@@ -11,11 +11,13 @@ const WARM_AFTER_MS = 1_200;
 
 const studentRequests = () => import("@/features/elearning/student-dashboard/api/student-home-prefetch");
 
-/** The same imports as the routes use, so the browser keeps one copy. Exported for the tests, which replace them. */
+/**
+ * The same imports as the routes use, so the browser keeps one copy. Exported for the tests, which replace them.
+ * Students only: the same warm-up for the teacher home was measured (alternating runs, CPU slowed 2x) and made no
+ * clear difference, 1.77 s against 1.82 s, because that home fetches most of its code after it has mounted.
+ */
 export const homeLoaders = {
   STUDENT: (): Promise<unknown> => Promise.all([import("@/app/pages/student/student-page"), studentRequests()]),
-  TEACHER: (): Promise<unknown> => Promise.all([import("@/app/pages/teacher/teacher-page"), import("@/features/lms/components/lms-teacher-route-pages")]),
-  ADMIN: (): Promise<unknown> => Promise.all([import("@/app/pages/admin/admin-page"), import("@/features/lcms/admin-route-pages")]),
   studentRequests,
 };
 
@@ -29,13 +31,15 @@ function readHint(): CanonicalLmsWorkspace | undefined {
 }
 
 function warm(home: CanonicalLmsWorkspace | undefined) {
+  if ((home ?? "STUDENT") !== "STUDENT") return Promise.resolve(undefined);
   // A failed fetch here is not an error: the route asks again when it needs the code.
-  return homeLoaders[home ?? "STUDENT"]().catch(() => undefined);
+  return homeLoaders.STUDENT().catch(() => undefined);
 }
 
 /**
- * On the sign-in page, once it has settled: fetch the home this device signed in to last time. A device that never
- * signed in gets the student home, which is what most sign-ins lead to and what the slowest devices open.
+ * On the sign-in page, once it has settled: fetch the student home's code, unless this device last signed in to a
+ * staff home or the address asks for one. A device that never signed in counts as a student's: that is what most
+ * sign-ins lead to and what the slowest devices open.
  * Not on a saving or slow connection. Returns the cancel function.
  */
 export function warmLikelyHome(redirect: string | null): () => void {

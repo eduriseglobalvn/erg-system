@@ -8,8 +8,6 @@ vi.mock("@/lib/network-quality", () => ({ getAdaptiveLoadingPolicy: () => policy
 const requests = vi.fn();
 const loads = () => ({
   student: vi.spyOn(homeLoaders, "STUDENT").mockResolvedValue(undefined),
-  teacher: vi.spyOn(homeLoaders, "TEACHER").mockResolvedValue(undefined),
-  admin: vi.spyOn(homeLoaders, "ADMIN").mockResolvedValue(undefined),
   requests: vi.spyOn(homeLoaders, "studentRequests").mockResolvedValue({ startStudentHomeRequests: requests } as never),
 });
 let load: ReturnType<typeof loads>;
@@ -33,25 +31,25 @@ test("a device that never signed in gets the student home's code, a little after
   expect(load.student).not.toHaveBeenCalled();
   await settle();
   expect(load.student).toHaveBeenCalledTimes(1);
-  expect(load.teacher).not.toHaveBeenCalled();
   // Code only: nobody is signed in, so no request may leave.
   expect(requests).not.toHaveBeenCalled();
 });
 
-test("the home of the last sign-in on this device is the one fetched, and a redirect in the address wins over it", async () => {
+test("a device that last signed in to a staff home, or an address that asks for one, fetches nothing", async () => {
   startHomeAfterSignIn("/teacher?tab=home");
-  await settle();
-  expect(load.teacher).toHaveBeenCalledTimes(1);
-  expect(requests).not.toHaveBeenCalled();
-
   warmLikelyHome(null);
   await settle();
-  expect(load.teacher).toHaveBeenCalledTimes(2);
-  expect(load.student).not.toHaveBeenCalled();
+  expect(window.localStorage.getItem("erg.home-hint")).toBe("TEACHER");
 
+  window.localStorage.clear();
   warmLikelyHome("/admin/users");
   await settle();
-  expect(load.admin).toHaveBeenCalledTimes(1);
+  expect(load.student).not.toHaveBeenCalled();
+  expect(requests).not.toHaveBeenCalled();
+
+  warmLikelyHome("/student?tab=account");
+  await settle();
+  expect(load.student).toHaveBeenCalledTimes(1);
 });
 
 test("a student's sign-in starts the home's requests at once", async () => {
@@ -74,9 +72,9 @@ test("nothing is fetched on a saving or slow connection, or when the page is lef
 
 test("a destination outside the three homes is ignored, and a failed fetch is not an error", async () => {
   startHomeAfterSignIn("/onboarding");
-  load.teacher.mockRejectedValue(new Error("offline"));
-  startHomeAfterSignIn("/teacher");
+  expect(window.localStorage.getItem("erg.home-hint")).toBeNull();
+  load.student.mockRejectedValue(new Error("offline"));
+  startHomeAfterSignIn("/student");
   await settle();
-  expect(window.localStorage.getItem("erg.home-hint")).toBe("TEACHER");
-  expect(load.student).not.toHaveBeenCalled();
+  expect(requests).toHaveBeenCalledTimes(1);
 });
