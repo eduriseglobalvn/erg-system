@@ -159,7 +159,7 @@ function page(time: NoelTime): ChromeSx {
     // Blue words straight on the paper (not on a white card) need a deeper ink; filled buttons keep theirs.
     "& [data-erg-page='main'] :is(.MuiButton-text.MuiButton-colorPrimary, .MuiLink-root):not(.MuiPaper-root *)": { color: "#0058B0" },
     "& [data-erg-page='main'] .MuiToggleButton-root.Mui-selected": { color: "#004F9E" },
-    "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-selected)": { color: "#573F33" },
+    "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-selected)": { color: "#573F33", backgroundColor: "#FFFDFA", borderColor: edge },
     "@media (hover: hover)": {
       "& [data-erg-page='header'] .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
     },
