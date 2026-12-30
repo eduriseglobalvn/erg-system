@@ -1,79 +1,48 @@
-// The board as the server tells it, read for the screen. No rule is decided here: the server checks every move.
+// What the screen works out from the field the server tells: where a step leads, what a square is, what to say.
 import type { DigData } from "@/features/games/game-types";
 
-/** No square there: the board has a gap. */
-export const HOLE = -2;
-/** A square without a mine: it shows how many mines touch it. */
-export const FREE = -1;
+export const HIDDEN = -1;
 export const MINE = 9;
-/** A mine that cannot be moved. */
-export const LOCKED = 10;
 
-export const isMine = (value: number) => value >= MINE;
+type Shape = Pick<DigData, "cols" | "rows" | "campEvery">;
 
-/** How many of the eight squares around one hold a mine. */
-export function around(cells: readonly number[], side: number, cell: number): number {
-  const [x, y] = [cell % side, Math.floor(cell / side)];
-  let count = 0;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const [nx, ny] = [x + dx, y + dy];
-      if ((dx !== 0 || dy !== 0) && nx >= 0 && ny >= 0 && nx < side && ny < side && isMine(cells[ny * side + nx])) count += 1;
-    }
-  }
-  return count;
+/** A camp is a row without mines: the shore, every few rows from it, and the row of the chest. A blast throws back to one. */
+export const isCamp = (view: Shape, row: number) => row === 0 || (view.rows - 1 - row) % view.campEvery === 0;
+
+/** The square one step from where the player stands; -1 when that is off the field. Up is towards the chest. */
+export function beside(view: Pick<DigData, "cols" | "rows" | "at">, dx: number, dy: number): number {
+  const [x, y] = [(view.at % view.cols) + dx, Math.floor(view.at / view.cols) + dy];
+  return x < 0 || y < 0 || x >= view.cols || y >= view.rows ? -1 : y * view.cols + x;
 }
 
-/** The squares as they would stand if the mine in hand were put down on `over`; as they are when that is no move. */
-export function preview(cells: readonly number[], held: number, over: number): readonly number[] {
-  if (held < 0 || over < 0 || cells[held] !== MINE || cells[over] !== FREE) return cells;
-  const next = cells.slice();
-  next[held] = FREE;
-  next[over] = MINE;
-  return next;
+/** Whether a square is one step from the player, side by side. */
+export const isNext = (view: Pick<DigData, "cols" | "at">, cell: number) =>
+  Math.abs((cell % view.cols) - (view.at % view.cols)) + Math.abs(Math.floor(cell / view.cols) - Math.floor(view.at / view.cols)) === 1;
+
+const say = (view: DigData, cell: number) => {
+  const value = view.cells[cell];
+  if (cell < 0 || value === undefined) return "hết bãi";
+  if (value === MINE) return "có mìn";
+  if (value === HIDDEN) return isCamp(view, Math.floor(cell / view.cols)) ? "trại an toàn" : "chưa biết";
+  return value === 0 ? "an toàn, số 0" : `an toàn, số ${value}`;
+};
+
+/** For a screen reader: the number under the player and what lies on each side. */
+export function describeSpot(view: DigData): string {
+  const under = view.cells[view.at] ?? 0;
+  const row = view.rows - Math.floor(view.at / view.cols);
+  return `Hàng ${row} trên ${view.rows}. Ô bạn đứng ghi số ${under}. Phía trước: ${say(view, beside(view, 0, -1))}. Trái: ${say(view, beside(view, -1, 0))}. Phải: ${say(view, beside(view, 1, 0))}. Phía sau: ${say(view, beside(view, 0, 1))}.`;
 }
 
-/** The next square in the direction of an arrow key, over any gap; where it stood when there is none. */
-export function step(cells: readonly number[], side: number, cell: number, dx: number, dy: number): number {
-  let [x, y] = [(cell % side) + dx, Math.floor(cell / side) + dy];
-  while (x >= 0 && y >= 0 && x < side && y < side) {
-    if (cells[y * side + x] !== HOLE) return y * side + x;
-    [x, y] = [x + dx, y + dy];
-  }
-  return cell;
-}
-
-/** The square nearest the middle of the board, where the cursor starts. */
-export function middle(cells: readonly number[], side: number): number {
-  const centre = (side - 1) / 2;
-  let best = 0;
-  let near = Infinity;
-  cells.forEach((value, cell) => {
-    const far = Math.abs((cell % side) - centre) + Math.abs(Math.floor(cell / side) - centre);
-    if (value !== HOLE && far < near) [best, near] = [cell, far];
-  });
-  return best;
-}
-
-/** One square in words, for a screen reader. */
-export function describeCell({ side, cells }: DigData, cell: number): string {
-  const value = cells[cell];
-  const count = around(cells, side, cell);
-  const what = value === HOLE ? "không có ô" : value === LOCKED ? "một quả mìn bị khoá" : value === MINE ? "một quả mìn" : count === 0 ? "ô trống" : count === 1 ? "số 1, đúng rồi" : `số ${count}, còn sai`;
-  return `Hàng ${Math.floor(cell / side) + 1}, cột ${(cell % side) + 1}: ${what}`;
-}
-
-export const HINT_NOTE = "Gợi ý: bấm quả mìn đang sáng, rồi bấm ô có khung vàng.";
-
-/** What changed since the last view, in one line; null when nothing worth saying did. */
-export function describeChange(before: DigData | null, now: DigData): string | null {
-  if (before && before.level < now.level) return `Màn ${now.level}.${now.cells.includes(LOCKED) ? " Quả mìn có ổ khoá thì không dời được." : " Dời mìn để mọi con số đều là 1."}`;
-  if (!before) return null;
-  if (!before.hint && now.hint) return HINT_NOTE;
-  if (before.cells.every((value, cell) => value === now.cells[cell])) return null;
-  if (now.done) return `Xong màn ${now.level}! Được ${now.gained} điểm.`;
-  if (now.hint) return HINT_NOTE;
-  if (now.wrong < before.wrong) return `Tốt lắm! Còn ${now.wrong} ô chưa về 1.`;
-  if (now.wrong > before.wrong) return `Ô sai nhiều hơn rồi: còn ${now.wrong} ô chưa về 1.`;
-  return `Còn ${now.wrong} ô chưa về 1.`;
+/** What to tell the player when the field changes; null when a plain step needs no words. */
+export function describeChange(before: DigData, after: DigData): string | null {
+  if (after.level !== before.level) return `Bãi ${after.level}. Chạy tới rương kho báu!`;
+  if (after.done && !before.done) return `Mở được rương! Về thứ ${after.place}, được ${after.gained} điểm.`;
+  if (after.blasts > before.blasts) return "Bùm! Bạn đạp trúng mìn và văng về trại. Quả mìn đó đã được cắm cờ.";
+  if (after.used > before.used) return "Máy dò đã soi các ô quanh bạn.";
+  const [was, now] = [Math.floor(before.at / before.cols), Math.floor(after.at / after.cols)];
+  if (now < was && isCamp(after, now)) return "Tới trại an toàn. Nếu nổ, bạn sẽ quay về đây.";
+  const under = after.cells[after.at] ?? 0;
+  if (after.at !== before.at && under > 0) return `Ô này ghi ${under}: có ${under} quả mìn nằm sát bên.`;
+  return null;
 }

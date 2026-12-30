@@ -18,6 +18,7 @@ import type {
   RoomEndedData,
   RoomStatus,
   DigData,
+  DigRunner,
   RoundData,
   ServerMessage,
   TownAnswered,
@@ -63,6 +64,8 @@ export type RoomViewState = {
   round: RoundData | null;
   /** DIG: the player's board. */
   dig: DigData | null;
+  /** Where everybody of the room stands in the DIG game. */
+  digCrowd: DigRunner[];
   /** Hải Chiến Tri Thức: the player's group; null in every other game. */
   sea: SeaView | null;
   /** Host only. */
@@ -107,6 +110,7 @@ export const initialRoomViewState: RoomViewState = {
   teams: [],
   round: null,
   dig: null,
+  digCrowd: [],
   sea: null,
   players: [],
   town: null,
@@ -217,6 +221,8 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       return { ...next, me: message.data.me, hacked: { by: message.data.by, amount: message.data.amount, seq: message.seq } };
     case "dig":
       return { ...next, dig: message.data };
+    case "dig.crowd":
+      return { ...next, digCrowd: message.data.crowd };
     case "town":
       return { ...next, town: { view: message.data, at: nowMs } };
     case "town.answered":

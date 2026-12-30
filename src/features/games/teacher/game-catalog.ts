@@ -63,12 +63,12 @@ export const GAMES: Record<GameType, CatalogGame> = {
     note: "Bước sau: chọn bài và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ.",
   },
   DIG: {
-    name: "Dò Mìn Ngược",
+    name: "Vượt Bãi Mìn",
     logo: digLogo,
     stage: `url("${digBackdrop}") 50% 50% / cover`,
     accent: cyan[900],
-    blurb: "Dò mìn kiểu ngược: mìn nằm lộ sẵn, mỗi ô hiện số mìn sát nó. Dời mìn sao cho mọi con số đều là 1 là xong màn. Trả lời đúng để lấy chìa khoá mở màn kế.",
-    facts: [["Cách chơi", "Mỗi bạn một bàn, cả lớp cùng màn"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bàn chơi", "3D, có bản 2D cho máy yếu"]],
+    blurb: "Cả lớp đua qua bãi mìn 3D tới rương kho báu. Con số dưới chân cho biết có mấy quả mìn sát bên; đạp mìn là nổ, văng về trại. Trả lời đúng để lấy máy dò mìn.",
+    facts: [["Cách chơi", "Cả lớp đua trên cùng một bãi"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bàn chơi", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn bài và thời lượng. Trò này chơi trên máy tính, bằng chuột hoặc bàn phím.",
   },
   POP: {

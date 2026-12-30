@@ -1,5 +1,5 @@
 // The only door between the LMS and the board: three.js is fetched here, and only when the machine can draw it.
-import type { DigEvents, DigStage } from "@/features/games/dig/engine/dig-stage";
+import type { DigEvents, DigMark, DigStage } from "@/features/games/dig/engine/dig-stage";
 import { startFlatDig } from "@/features/games/dig/engine/dig-stage-2d";
 import type { DigData } from "@/features/games/game-types";
 
@@ -19,15 +19,14 @@ function hasWebGL(): boolean {
  */
 export function startDig(parent: HTMLElement, events: DigEvents, onKind: (kind: DigStage["kind"]) => void): DigStage {
   let view: DigData | null = null;
-  let held = -1;
-  let cursor = -1;
+  let crowd: readonly DigMark[] = [];
   let gone = false;
   let stage: DigStage = startFlatDig(parent, events);
-  /** The 3D board while it is still getting ready behind the flat one. */
+  /** The 3D field while it is still getting ready behind the flat one. */
   let coming: DigStage | null = null;
   const hand = (to: DigStage) => {
-    if (view) to.setView(view, held);
-    to.setCursor(cursor);
+    if (view) to.setView(view);
+    to.setCrowd(crowd);
   };
   const flat = () => {
     if (gone) return;
@@ -53,7 +52,7 @@ export function startDig(parent: HTMLElement, events: DigEvents, onKind: (kind: 
         });
         hand(coming);
       })
-      // No WebGL after all, or the 3D code did not load: the flat board is already there.
+      // No WebGL after all, or the 3D code did not load: the flat field is already there.
       .catch(() => gone || onKind("2d"));
   } else onKind("2d");
 
@@ -61,16 +60,15 @@ export function startDig(parent: HTMLElement, events: DigEvents, onKind: (kind: 
     get kind() {
       return stage.kind;
     },
-    setView: (next, inHand) => {
+    setView: (next) => {
       view = next;
-      held = inHand;
-      stage.setView(next, inHand);
-      coming?.setView(next, inHand);
+      stage.setView(next);
+      coming?.setView(next);
     },
-    setCursor: (cell) => {
-      cursor = cell;
-      stage.setCursor(cell);
-      coming?.setCursor(cell);
+    setCrowd: (marks) => {
+      crowd = marks;
+      stage.setCrowd(marks);
+      coming?.setCrowd(marks);
     },
     destroy: () => {
       gone = true;

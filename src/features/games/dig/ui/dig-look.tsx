@@ -1,9 +1,10 @@
-// The words and the look of Dò Mìn Ngược around the board: waiting room, countdown, notices, result, and the teacher's screens.
+// The words and the look of Vượt Bãi Mìn around the field: waiting room, countdown, notices, result, and the teacher's screens.
+import DirectionsRunIcon from "@mui/icons-material/DirectionsRun";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import KeyIcon from "@mui/icons-material/Key";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
 import LooksThreeIcon from "@mui/icons-material/Looks3";
-import OpenWithIcon from "@mui/icons-material/OpenWith";
+import RadarIcon from "@mui/icons-material/Radar";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import Box from "@mui/material/Box";
 
 import logoUrl from "@/features/games/assets/logos/dig.svg";
@@ -15,15 +16,15 @@ import type { HostGame } from "@/features/games/teacher/host/host-ui";
 import { GameCountdown, GameLobby, GameNotice, GameResult, type GameLook, type NoticeAction } from "@/features/games/ui/game-screens";
 import type { RoundCopy } from "@/features/games/ui/question-card";
 
-export const DIG_NAME = "Dò Mìn Ngược";
-/** The whole rule, in one line, as every screen says it. */
-export const DIG_GOAL = "Dời mìn để mọi con số đều là 1";
+export const DIG_NAME = "Vượt Bãi Mìn";
+/** The whole game, in one line, as every screen says it. */
+export const DIG_GOAL = "Chạy tới rương kho báu, đừng đạp mìn!";
 /** Above the TanStack devtools button, as the other games; notices go one above. */
 export const DIG_STAGE_Z = 100001;
 
-export const DIG_ROUND_COPY: RoundCopy<"UNLOCK"> = { UNLOCK: { title: "Lấy chìa khoá", hint: "Trả lời đúng được 1 chìa khoá" } };
+export const DIG_ROUND_COPY: RoundCopy<"SCAN"> = { SCAN: { title: "Lấy máy dò", hint: "Trả lời đúng được 1 máy dò mìn" } };
 
-/** The mine of the game, as a picture for the result and the teacher's screens. */
+/** The badge of the game, as a picture for the result and the teacher's screens. */
 export function DigAvatar({ size }: { size: number; pose?: "idle" | "jump"; red?: boolean }) {
   return <Box component="img" src={logoUrl} alt="" aria-hidden sx={{ display: "block", flex: "none", height: size, width: size, borderRadius: "22%" }} />;
 }
@@ -34,14 +35,15 @@ const LOOK: GameLook = {
   // Quoted: a small SVG comes inlined as a data URI, which holds brackets and quotes.
   backdrop: `url("${backdropUrl}") 50% 50% / cover`,
   rules: [
-    { icon: <LooksThreeIcon />, text: "Mỗi ô hiện số quả mìn nằm sát nó (cả 8 ô xung quanh). Số 1 là đúng, số 2 trở lên là còn sai." },
-    { icon: <OpenWithIcon />, text: "Bấm một quả mìn để nhấc lên, bấm ô muốn đặt xuống. Dời bao nhiêu lần cũng được, không mất gì." },
-    { icon: <EmojiEventsIcon />, text: "Khi mọi con số đều là 1 thì xong màn: được 100 điểm, làm ít bước được thưởng thêm tới 50 điểm." },
-    { icon: <KeyIcon />, text: "Trả lời đúng 1 câu được 1 chìa khoá. Chìa khoá mở màn kế tiếp, hoặc đổi lấy một gợi ý khi bí." },
-    { icon: <KeyboardIcon />, text: "Bàn phím: mũi tên chọn ô, Space nhấc mìn lên hoặc đặt xuống, Esc trả mìn về chỗ, H xin gợi ý." },
+    { icon: <DirectionsRunIcon />, text: "Chạy từng ô từ bờ tới rương kho báu ở cuối bãi. Mìn nằm giấu dưới cỏ." },
+    { icon: <LooksThreeIcon />, text: "Ô bạn đã đứng hiện một con số: có bấy nhiêu quả mìn nằm sát ô đó (cả 8 ô xung quanh). Số 0 là an toàn mọi phía." },
+    { icon: <WarningAmberIcon />, text: "Đạp trúng mìn là nổ tung, văng về trại gần nhất (hàng đá xám không có mìn). Không bị trừ điểm, quả mìn đó được cắm cờ." },
+    { icon: <RadarIcon />, text: "Trả lời đúng 1 câu được 1 máy dò: soi hết mìn trong 2 ô quanh bạn. Sau mỗi lần nổ sẽ có một câu hỏi." },
+    { icon: <EmojiEventsIcon />, text: "Mở rương được 100 điểm; ai tới trước được thưởng nhiều hơn, không nổ lần nào được thêm 30 điểm. Rồi sang bãi khó hơn." },
+    { icon: <KeyboardIcon />, text: "Bàn phím: mũi tên để đi, Space để dùng máy dò. Hoặc bấm chuột vào ô sáng cạnh bạn." },
   ],
   hero: <DigAvatar size={104} />,
-  mode: { name: "Đơn", hint: "Cả lớp chơi cùng những màn giống nhau, mỗi bạn một bàn. Xếp hạng theo điểm.", group: "Nhóm" },
+  mode: { name: "Đơn", hint: "Cả lớp đua trên cùng một bãi mìn và thấy nhau đang chạy. Xếp hạng theo điểm.", group: "Nhóm" },
   score: { mine: "Bạn được", unit: "điểm", top: "điểm cao nhất" },
   overlayZ: DIG_STAGE_Z + 1,
 };
@@ -52,6 +54,6 @@ export const DigCountdown = ({ state }: { state: RoomViewState }) => <GameCountd
 export const DigNotice = ({ backdrop = false, title, text, action, secondaryAction }: { backdrop?: boolean; title: string; text: string; action?: NoticeAction; secondaryAction?: NoticeAction }) => <GameNotice look={LOOK} backdrop={backdrop} title={title} text={text} action={action} secondaryAction={secondaryAction} />;
 export const DigResult = ({ ended, onLeave }: { ended: RoomEndedData; onLeave: () => void }) => <GameResult look={LOOK} ended={ended} onLeave={onLeave} />;
 
-export const DIG_HOST_GAME: HostGame = { name: DIG_NAME, logo: logoUrl, backdrop: backdropUrl, fieldName: "Các bàn mìn", Avatar: DigAvatar };
-/** The server reports the points as the score and the number of the board where other games count lives. */
-export const DIG_HOST_COPY: HostCopy = { unit: "điểm", top: "điểm cao nhất", now: "Điểm", best: "Điểm xếp hạng", lives: { label: "Màn số" }, playing: "Đang dời mìn" };
+export const DIG_HOST_GAME: HostGame = { name: DIG_NAME, logo: logoUrl, backdrop: backdropUrl, fieldName: "Bãi mìn", Avatar: DigAvatar };
+/** The server reports the points as the score and the number of the field where other games count lives. */
+export const DIG_HOST_COPY: HostCopy = { unit: "điểm", top: "điểm cao nhất", now: "Điểm", best: "Điểm xếp hạng", lives: { label: "Bãi số" }, playing: "Đang vượt bãi mìn" };

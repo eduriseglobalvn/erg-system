@@ -1,6 +1,6 @@
 // The minefield in 3D: low-poly pieces built in code, lit without shadows, and drawn only while something moves.
-// Made for school computers with 4 GB and integrated graphics: the squares are one instanced mesh, the mines four, the
-// numbers one texture, a few dozen draw calls in all. Everything it creates is freed by destroy().
+// Made for school computers with 4 GB and integrated graphics: the squares are one instanced mesh, the found mines five,
+// the other runners two, the numbers one texture; a few dozen draw calls in all. Everything it creates is freed by destroy().
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, Group,
   HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PerspectiveCamera, Plane,
@@ -8,26 +8,30 @@ import {
   type Material,
 } from "three";
 
-import { GOLD, PLAIN, RIGHT, STEEL, WRONG, drawHint, drawLock, drawNumber } from "@/features/games/dig/engine/dig-draw";
-import type { DigEvents, DigStage } from "@/features/games/dig/engine/dig-stage";
-import { FREE, HOLE, LOCKED, around, isMine, preview } from "@/features/games/dig/engine/dig-view";
+import { GOLD, ME, TINTS, drawNumber, tone } from "@/features/games/dig/engine/dig-draw";
+import type { DigEvents, DigMark, DigStage } from "@/features/games/dig/engine/dig-stage";
+import { HIDDEN, MINE, isCamp, isNext } from "@/features/games/dig/engine/dig-view";
 import type { DigData } from "@/features/games/game-types";
 
-const MOST = 8 * 8;
-const MOST_MINES = 12;
+/** The largest field: 9 squares wide, 17 long. */
+const MOST = 9 * 17;
+const MOST_MINES = 64;
+const MOST_RUNNERS = 60;
 const MAX_PIXEL_RATIO = 1.5;
-const FACE_PIXELS = 1024;
-const FOV = 36;
-const TALL = 0.36;
-const FACE_Y = TALL + 0.012;
-const MINE_Y = TALL + 0.3;
-const LIFT = 0.55;
-const RISE_MS = 260;
-const RISE_STEP_MS = 22;
-const HOP_MS = 320;
-const PUFF_MS = 600;
+/** The numbers of the whole field are painted on one canvas, this many pixels a square. */
+const FACE_PX = 56;
+const FACE_WIDE = 512;
+const FACE_HIGH = 1024;
+const FOV = 40;
+/** How high a square stands: grass nobody has walked on, and everything that is known. */
+const HIGH = 0.34;
+const LOW = 0.12;
+const HOP_MS = 130;
+const FLY_MS = 760;
+const BLAST_MS = 700;
+const SWEEP_MS = 650;
 const CONFETTI_MS = 2200;
-/** Frames slower than this, many in a row, send the game to the flat board. */
+/** Frames slower than this, many in a row, send the game to the flat field. */
 const SLOW_FRAME_MS = 66;
 const SLOW_FRAMES = 24;
 
@@ -118,32 +122,6 @@ function rock(radius: number) {
   return group;
 }
 
-/** The water around the island, painted once: pale over the sand bank, two lines of foam, deep blue further out. */
-function lagoon(deep: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
-  const pen = canvas.getContext("2d");
-  if (pen) {
-    const water = pen.createRadialGradient(256, 256, 256 * 0.3, 256, 256, 256);
-    water.addColorStop(0, "rgb(190,244,240)");
-    water.addColorStop(0.16, "rgb(96,214,220)");
-    water.addColorStop(0.5, "rgb(40,170,204)");
-    water.addColorStop(1, deep);
-    pen.fillStyle = water;
-    pen.fillRect(0, 0, 512, 512);
-    pen.strokeStyle = "rgba(255,255,255,.8)";
-    [[0.375, 5], [0.43, 2.5], [0.5, 1.5]].forEach(([radius, width]) => {
-      pen.lineWidth = width;
-      pen.beginPath();
-      pen.arc(256, 256, 256 * radius, 0, Math.PI * 2);
-      pen.stroke();
-    });
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 /** Specks thrown up from one spot: dust where a mine lands, coloured paper over a finished board. */
 function specks(count: number, size: number, colors: readonly string[]) {
   const geometry = new BufferGeometry();
@@ -158,6 +136,45 @@ function specks(count: number, size: number, colors: readonly string[]) {
   return points;
 }
 
+/** The runner: boots, a shirt in the given colour, a head and a yellow helmet. Stands on y = 0, faces +z. */
+function runner(shirt: string) {
+  const group = new Group();
+  const legs = new Mesh(new CylinderGeometry(0.13, 0.15, 0.22, 8), lambert("rgb(60,64,80)"));
+  legs.position.y = 0.11;
+  const chest = new Mesh(new CylinderGeometry(0.2, 0.17, 0.3, 8), lambert(shirt));
+  chest.position.y = 0.36;
+  const head = new Mesh(new SphereGeometry(0.17, 10, 8), lambert("rgb(250,214,180)"));
+  head.position.y = 0.64;
+  const helmet = new Mesh(new SphereGeometry(0.19, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lambert("rgb(255,204,40)"));
+  helmet.position.y = 0.67;
+  const pack = new Mesh(new BoxGeometry(0.24, 0.24, 0.12), lambert("rgb(150,96,52)"));
+  pack.position.set(0, 0.38, -0.2);
+  group.add(legs, chest, head, helmet, pack);
+  return group;
+}
+
+/** The treasure chest; `lid` turns around its back edge. */
+function chest() {
+  const group = new Group();
+  const box = new Mesh(new BoxGeometry(1.5, 0.7, 0.9), lambert("rgb(150,92,44)"));
+  box.position.y = 0.35;
+  const band = new Mesh(new BoxGeometry(1.54, 0.12, 0.94), lambert(GOLD));
+  band.position.y = 0.62;
+  const lid = new Group();
+  const cover = new Mesh(new BoxGeometry(1.5, 0.3, 0.9), lambert("rgb(176,110,52)"));
+  cover.position.set(0, 0.15, 0.45);
+  const lock = new Mesh(new BoxGeometry(0.2, 0.3, 0.08), lambert(GOLD));
+  lock.position.set(0, 0.02, 0.92);
+  lid.add(cover, lock);
+  lid.position.set(0, 0.7, -0.45);
+  // The gold inside, seen once the lid is up.
+  const glow = new Mesh(new BoxGeometry(1.3, 0.1, 0.7), new MeshBasicMaterial({ color: "rgb(255,226,90)" }));
+  glow.position.y = 0.68;
+  glow.visible = false;
+  group.add(box, band, lid, glow, shade(1.3));
+  return { group, lid, glow };
+}
+
 export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () => void, onShown: () => void): DigStage {
   const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -168,84 +185,88 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
   parent.append(canvas);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(FOV, 1, 1, 120);
+  const camera = new PerspectiveCamera(FOV, 1, 1, 140);
   scene.add(new HemisphereLight("rgb(234,248,255)", "rgb(170,214,150)", 1.7));
   const sun = new DirectionalLight("rgb(255,244,214)", 1.6);
   sun.position.set(4, 8, 3);
   scene.add(sun);
 
-  // ---- the island: `land` is a disc of radius 1, scaled with the side of the board; the squares are 1 wide ------
-  const DEEP = "rgb(22,128,176)";
-  const land = new Group();
-  const sea = new Mesh(new CircleGeometry(90, 24), new MeshBasicMaterial({ color: DEEP }));
+  // ---- the land: a meadow in the sea, bare earth under the squares, the chest at the far end -----------------------
+  const sea = new Mesh(new CircleGeometry(110, 24), new MeshBasicMaterial({ color: "rgb(40,160,204)" }));
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = -0.5;
-  const shallows = new Mesh(new CircleGeometry(3, 48), new MeshBasicMaterial({ map: lagoon(DEEP) }));
-  shallows.rotation.x = -Math.PI / 2;
-  shallows.position.y = -0.47;
-  const beach = new Mesh(new CylinderGeometry(1.04, 1.1, 0.3, 48), lambert("rgb(238,214,160)"));
-  beach.position.y = -0.33;
-  const meadow = new Mesh(new CylinderGeometry(0.97, 1.03, 0.5, 48), lambert("rgb(124,202,98)"));
+  const beach = new Mesh(new BoxGeometry(1, 0.3, 1), lambert("rgb(238,214,160)"));
+  beach.position.y = -0.36;
+  const meadow = new Mesh(new BoxGeometry(1, 0.5, 1), lambert("rgb(132,204,104)"));
   meadow.position.y = -0.25;
-  land.add(shallows, beach, meadow);
-  scene.add(sea, land);
-  // Where the things on the grass stand, in half sides of the board from its middle.
-  const props: { node: Object3D; x: number; z: number; turn: number }[] = [
-    { node: tree(), x: -1.1, z: -1.02, turn: 0.4 },
-    { node: tree(), x: 1.14, z: -0.94, turn: 2.6 },
-    { node: tree(), x: -1.14, z: 0.97, turn: 4.4 },
-    { node: sign(), x: 1.28, z: 0.2, turn: -0.5 },
-    { node: sign(), x: -1.3, z: -0.4, turn: 0.6 },
-    { node: flag(), x: 1.22, z: 0.68, turn: 0.3 },
-    { node: flag(), x: -1.26, z: 0.42, turn: 1.1 },
-    { node: flag(), x: 0.45, z: -1.3, turn: 0.2 },
-    { node: bush(), x: -0.5, z: -1.32, turn: 0 },
-    { node: bush(), x: 0.9, z: -1.3, turn: 1 },
-    { node: rock(0.42), x: 1.15, z: 1.0, turn: 0 },
-    { node: rock(0.28), x: 0.86, z: 1.22, turn: 1 },
-    { node: rock(0.3), x: -1.38, z: 0.05, turn: 2 },
+  const earth = new Mesh(new PlaneGeometry(1, 1), lambert("rgb(134,108,74)"));
+  earth.rotation.x = -Math.PI / 2;
+  earth.position.y = 0.02;
+  const prize = chest();
+  scene.add(sea, beach, meadow, earth, prize.group);
+  // What stands beside the field: which side, how far along it (0 the shore, 1 the chest), how far out.
+  const props: { node: Object3D; side: number; along: number; out: number }[] = [
+    { node: tree(), side: -1, along: 0.12, out: 1.7 },
+    { node: tree(), side: 1, along: 0.3, out: 2.1 },
+    { node: tree(), side: -1, along: 0.62, out: 2.0 },
+    { node: tree(), side: 1, along: 0.86, out: 1.7 },
+    { node: sign(), side: 1, along: 0.04, out: 1.2 },
+    { node: sign(), side: -1, along: 0.4, out: 1.2 },
+    { node: flag(), side: -1, along: 1.02, out: 0.4 },
+    { node: flag(), side: 1, along: 1.02, out: 0.4 },
+    { node: bush(), side: 1, along: 0.56, out: 1.5 },
+    { node: bush(), side: -1, along: 0.84, out: 1.4 },
+    { node: rock(0.4), side: -1, along: 0.26, out: 1.4 },
+    { node: rock(0.3), side: 1, along: 0.7, out: 1.3 },
   ];
   scene.add(...props.map(({ node }) => node));
-  // Bare earth under the squares, so the gaps between them and the cut-out ones read as ground.
-  const EARTH = "rgb(134,108,74)";
-  const ground = new Mesh(new PlaneGeometry(1, 1), lambert(EARTH));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = 0.02;
-  scene.add(ground);
 
-  // ---- squares, numbers, mines -----------------------------------------------------------------------------------
-  const tiles = new InstancedMesh(new CylinderGeometry(0.4 * Math.SQRT2, 0.47 * Math.SQRT2, TALL, 4).rotateY(Math.PI / 4), new MeshLambertMaterial({ flatShading: true }), MOST);
+  // ---- squares, numbers, found mines, runners ----------------------------------------------------------------------
+  const tiles = new InstancedMesh(new BoxGeometry(0.94, 1, 0.94).translate(0, 0.5, 0), new MeshLambertMaterial({ flatShading: true }), MOST);
   tiles.frustumCulled = false;
   const faceCanvas = document.createElement("canvas");
-  faceCanvas.width = faceCanvas.height = FACE_PIXELS;
+  faceCanvas.width = FACE_WIDE;
+  faceCanvas.height = FACE_HIGH;
   const faceTexture = new CanvasTexture(faceCanvas);
   faceTexture.colorSpace = SRGBColorSpace;
   const faces = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: faceTexture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   faces.rotation.x = -Math.PI / 2;
-  faces.position.y = FACE_Y;
-  // A mine in four pieces, each one instanced mesh for all the mines of the board.
+  faces.position.y = LOW + 0.012;
+  // A found mine in five pieces, each one instanced mesh for all of them: ball, cap, spark, pole and flag.
   const pieces = [
-    { mesh: new InstancedMesh(new SphereGeometry(0.3, 14, 10), lambert("rgb(44,48,62)"), MOST_MINES), at: new Vector3(0, 0, 0) },
-    { mesh: new InstancedMesh(new CylinderGeometry(0.09, 0.11, 0.12, 8), lambert("rgb(120,128,146)"), MOST_MINES), at: new Vector3(0, 0.31, 0) },
-    { mesh: new InstancedMesh(new SphereGeometry(0.07, 6, 5), new MeshBasicMaterial({ color: "rgb(255,150,30)" }), MOST_MINES), at: new Vector3(0.05, 0.42, 0) },
-    { mesh: new InstancedMesh(new SphereGeometry(0.07, 6, 5), new MeshBasicMaterial({ color: "rgb(236,240,250)" }), MOST_MINES), at: new Vector3(-0.12, 0.16, 0.2) },
+    { mesh: new InstancedMesh(new SphereGeometry(0.26, 12, 8), lambert("rgb(44,48,62)"), MOST_MINES), at: new Vector3(0, 0.2, 0) },
+    { mesh: new InstancedMesh(new CylinderGeometry(0.08, 0.1, 0.1, 8), lambert("rgb(120,128,146)"), MOST_MINES), at: new Vector3(0, 0.47, 0) },
+    { mesh: new InstancedMesh(new SphereGeometry(0.06, 6, 5), new MeshBasicMaterial({ color: "rgb(236,240,250)" }), MOST_MINES), at: new Vector3(-0.1, 0.32, 0.18) },
+    { mesh: new InstancedMesh(new CylinderGeometry(0.025, 0.025, 0.9, 5), lambert("rgb(250,250,250)"), MOST_MINES), at: new Vector3(0.28, 0.45, -0.2) },
+    { mesh: new InstancedMesh(new ConeGeometry(0.16, 0.34, 3).rotateZ(-Math.PI / 2).scale(1, 1, 0.2), faceted("rgb(232,52,48)"), MOST_MINES), at: new Vector3(0.46, 0.76, -0.2) },
   ];
-  for (const { mesh } of pieces) mesh.frustumCulled = false;
-  const ring = new Mesh(new TorusGeometry(0.64, 0.05, 4, 4), new MeshBasicMaterial({ color: GOLD }));
-  ring.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
+  const bodies = new InstancedMesh(new CylinderGeometry(0.17, 0.15, 0.42, 8).translate(0, 0.21, 0), new MeshLambertMaterial(), MOST_RUNNERS);
+  const heads = new InstancedMesh(new SphereGeometry(0.15, 8, 6).translate(0, 0.55, 0), lambert("rgb(250,214,180)"), MOST_RUNNERS);
+  for (const mesh of [...pieces.map((piece) => piece.mesh), bodies, heads]) {
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+  }
+  const hero = runner(ME);
+  hero.scale.setScalar(1.25);
+  const heroShade = shade(0.32);
+  const ring = new Mesh(new TorusGeometry(1, 0.05, 4, 32), new MeshBasicMaterial({ color: "rgb(120,240,255)", transparent: true, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
   ring.visible = false;
-  const dust = specks(28, 0.14, ["rgb(214,196,160)", "rgb(170,150,116)"]);
+  const fire = new Mesh(new SphereGeometry(0.5, 10, 8), new MeshBasicMaterial({ color: "rgb(255,170,40)", transparent: true, depthWrite: false }));
+  fire.visible = false;
+  const bits = specks(48, 0.24, ["rgb(255,200,60)", "rgb(255,110,40)", "rgb(90,80,70)", "rgb(255,240,200)"]);
   const confetti = specks(180, 0.2, ["rgb(255,210,31)", "rgb(255,93,115)", "rgb(61,220,151)", "rgb(74,163,255)", "rgb(255,255,255)"]);
-  scene.add(tiles, faces, ...pieces.map(({ mesh }) => mesh), ring, dust, confetti);
+  scene.add(tiles, faces, ...pieces.map(({ mesh }) => mesh), bodies, heads, heroShade, hero, ring, fire, bits, confetti);
 
-  // ---- drawing only while something moves ---------------------------------------------------------------------
+  // ---- drawing only while something moves --------------------------------------------------------------------------
   const moves = new Set<(now: number, elapsed: number) => boolean>();
   let frame = 0;
   let last = 0;
   let slow = 0;
   let dead = false;
-  /** Hidden until the first picture of a board is there, so the flat board stays up while the shaders are made. */
+  /** Hidden until the first picture of a field is there, so the flat field stays up while the shaders are made. */
   let shownYet = false;
+  let view: DigData | null = null;
   const tick = (now: number) => {
     frame = 0;
     if (dead) return;
@@ -253,12 +274,12 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     last = now;
     for (const move of moves) if (move(now, elapsed)) moves.delete(move);
     renderer.render(scene, camera);
-    if (!shownYet && side) {
+    if (!shownYet && view) {
       shownYet = true;
       canvas.style.visibility = "visible";
       onShown();
     }
-    // For the trial scripts: what one frame costs.
+    // For the trial scripts: what one frame costs, and where a square is on the screen.
     if (import.meta.env.DEV) Object.assign(window, { __digInfo: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, at: where } });
     if (moves.size === 0) {
       last = 0;
@@ -272,23 +293,43 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
     if (!frame && !dead) frame = requestAnimationFrame(tick);
   };
 
-  let side = 0;
-  /** For the trial scripts: where on the screen the middle of a square is. */
+  let [cols, rows] = [1, 1];
+  const spot = (cell: number, into = new Vector3()) => into.set((cell % cols) + 0.5 - cols / 2, LOW, Math.floor(cell / cols) + 0.5 - rows / 2);
   const where = (cell: number) => {
     const box = canvas.getBoundingClientRect();
-    const point = new Vector3((cell % side) + 0.5 - side / 2, TALL, Math.floor(cell / side) + 0.5 - side / 2).project(camera);
+    const point = spot(cell).project(camera);
     return [box.left + ((point.x + 1) / 2) * box.width, box.top + ((1 - point.y) / 2) * box.height];
+  };
+
+  // ---- the camera walks behind the runner --------------------------------------------------------------------------
+  /** The point on the ground the camera keeps in view. */
+  const eye = new Vector3();
+  let back = 1;
+  let shakeUntil = 0;
+  let heroMove: ((now: number, elapsed: number) => boolean) | null = null;
+  const aim = (now: number) => {
+    const shake = now < shakeUntil ? 0.3 : 0;
+    camera.position.set(eye.x + (Math.random() - 0.5) * shake, 7.8 * back + (Math.random() - 0.5) * shake, eye.z + 6.4 * back);
+    // Looking ahead of the runner: the way to go fills the picture, and the runner stands clear of the button at the bottom.
+    camera.lookAt(eye.x, 0, eye.z - 1.6);
+  };
+  const follow = (now: number, elapsed: number) => {
+    const pull = quick ? 1 : 1 - Math.exp(-elapsed / 170);
+    const [toX, toZ] = [hero.position.x * 0.55, hero.position.z];
+    eye.x += (toX - eye.x) * pull;
+    eye.z += (toZ - eye.z) * pull;
+    aim(now);
+    heroShade.position.set(hero.position.x, LOW + 0.014, hero.position.z);
+    return now >= shakeUntil && !heroMove && Math.abs(toX - eye.x) < 0.004 && Math.abs(toZ - eye.z) < 0.004;
   };
   const fit = () => {
     const [width, height] = [Math.max(1, parent.clientWidth), Math.max(1, parent.clientHeight)];
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // As close as shows the whole board with its shore: the height decides on a wide screen, the width on a narrow one.
-    const reach = ((side || 8) * 0.5 + 2.1) / Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(reach * 1.02, (reach / camera.aspect) * 1.08);
-    camera.position.set(0, distance * 0.86, distance * 0.52);
-    camera.lookAt(0, 0, 0.4);
+    // Further back on a narrow screen and for a wide field, so the whole width of the field stays in the picture.
+    back = Math.max(1, 1.55 / camera.aspect, (cols + 4) / 12 / Math.min(1.9, camera.aspect) * 1.8);
     camera.updateProjectionMatrix();
+    moves.add(follow);
     draw();
   };
   const observer = new ResizeObserver(fit);
@@ -300,155 +341,202 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
   };
   canvas.addEventListener("webglcontextlost", onContextLost);
 
-  // ---- what is on the board ---------------------------------------------------------------------------------------
-  let view: DigData | null = null;
-  let cursor = -1;
-  let held = -1;
-  /** The squares as drawn: the view, or the view with the mine in hand put where the cursor is. */
-  let shown: readonly number[] = [];
-  /** The square whose mine floats: the one in hand, where the cursor would put it. */
-  let lifted = -1;
-
-  const spot = (cell: number, into = new Vector3()) => into.set((cell % side) + 0.5 - side / 2, 0, Math.floor(cell / side) + 0.5 - side / 2);
+  // ---- what is on the field ----------------------------------------------------------------------------------------
   const dummy = new Object3D();
-  const [plain, right, wrong, steel, earth, mixed] = [new Color(PLAIN), new Color(RIGHT), new Color(WRONG), new Color(STEEL), new Color(EARTH), new Color()];
-  /** How far each square has risen, 0 to 1, and how long it still waits before it starts. */
-  const height = new Float32Array(MOST).fill(1);
-  const wait = new Float32Array(MOST);
-  /** When the mine of a square started to hop; 0 for no hop. */
-  const hopAt = new Float64Array(MOST);
+  const paints = new Map<string, Color>();
+  const paint = (name: string) => paints.get(name) ?? paints.set(name, new Color(name)).get(name)!;
+  const [mixed, white] = [new Color(), new Color("rgb(255,255,255)")];
+  /** How high each square stands now, and how high it should. */
+  const height = new Float32Array(MOST).fill(HIGH);
+  const want = new Float32Array(MOST).fill(HIGH);
 
   const placeTile = (cell: number) => {
-    const value = shown[cell];
-    const up = value === HOLE ? 0 : height[cell];
-    const count = value === FREE ? around(shown, side, cell) : 0;
-    spot(cell, dummy.position);
-    dummy.position.y = (TALL * up) / 2;
-    dummy.scale.set(up > 0 ? 1 : 0, Math.max(0.001, up), up > 0 ? 1 : 0);
+    spot(cell, dummy.position).setY(0);
+    dummy.scale.set(1, height[cell], 1);
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     tiles.setMatrixAt(cell, dummy.matrix);
-    tiles.setColorAt(cell, mixed.copy(earth).lerp(value === LOCKED ? steel : count === 1 ? right : count > 1 ? wrong : plain, up));
+  };
+  /** Squares sink to the ground as they become known. */
+  const settle = (_now: number, elapsed: number) => {
+    let moving = false;
+    for (let cell = 0; cell < cols * rows; cell++) {
+      const gap = want[cell] - height[cell];
+      if (gap === 0) continue;
+      height[cell] = quick || Math.abs(gap) < 0.004 ? want[cell] : height[cell] + gap * Math.min(1, elapsed / 90);
+      placeTile(cell);
+      moving ||= height[cell] !== want[cell];
+    }
+    tiles.instanceMatrix.needsUpdate = true;
+    return !moving;
   };
 
-  const placeMines = (now: number) => {
-    let count = 0;
-    let hopping = false;
-    shown.forEach((value, cell) => {
-      if (!isMine(value) || count >= MOST_MINES) return;
-      const since = hopAt[cell] ? (now - hopAt[cell]) / HOP_MS : 1;
-      if (since < 1) hopping = true;
-      else hopAt[cell] = 0;
-      const base = spot(cell).setY(MINE_Y * height[cell] + (cell === lifted ? LIFT : 0) + (since < 1 ? Math.sin(Math.PI * Math.max(0, since)) * 0.4 : 0));
-      for (const { mesh, at } of pieces) {
-        dummy.position.copy(base).add(at);
-        dummy.scale.setScalar(height[cell] > 0.5 ? 1 : 0);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(count, dummy.matrix);
-      }
-      count += 1;
+  /** Everything that follows from the view: colours and heights of the squares, the numbers, the found mines. */
+  const show = () => {
+    if (!view) return;
+    const now = view;
+    const pen = faceCanvas.getContext("2d");
+    pen?.clearRect(0, 0, FACE_WIDE, FACE_HIGH);
+    let mines = 0;
+    now.cells.forEach((value, cell) => {
+      const row = Math.floor(cell / cols);
+      want[cell] = value === HIDDEN && !isCamp(now, row) ? HIGH : LOW;
+      // The squares a step can go to are lighter: that is where the arrow keys lead.
+      const near = !now.done && isNext(now, cell) && value !== MINE;
+      tiles.setColorAt(cell, mixed.copy(paint(tone(now, cell))).lerp(white, near ? 0.38 : 0));
+      if (value === MINE && mines < MOST_MINES) {
+        for (const { mesh, at } of pieces) {
+          spot(cell, dummy.position).add(at);
+          dummy.scale.setScalar(1);
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(mines, dummy.matrix);
+        }
+        mines += 1;
+      } else if (pen && value > 0) drawNumber(pen, value, ((cell % cols) + 0.5) * FACE_PX, (row + 0.5) * FACE_PX, FACE_PX);
     });
     for (const { mesh } of pieces) {
-      mesh.count = count;
+      mesh.count = mines;
       mesh.instanceMatrix.needsUpdate = true;
     }
-    return hopping;
-  };
-
-  /** Squares rise, mines hop: runs until all of it has settled. */
-  const settle = (now: number, elapsed: number) => {
-    let rising = false;
-    for (let cell = 0; cell < side * side; cell++) {
-      if (height[cell] >= 1) continue;
-      rising = true;
-      if (wait[cell] > 0) wait[cell] -= elapsed;
-      else height[cell] = Math.min(1, height[cell] + elapsed / RISE_MS);
-      placeTile(cell);
-    }
-    tiles.instanceMatrix.needsUpdate = true;
-    if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
-    return !placeMines(now) && !rising;
-  };
-
-  /** Everything that follows from the view, the mine in hand and the cursor. */
-  const paint = () => {
-    if (!view) return;
-    shown = preview(view.cells, held, cursor);
-    lifted = held < 0 ? -1 : shown === view.cells ? held : cursor;
-    const pen = faceCanvas.getContext("2d");
-    if (!pen) return;
-    const size = FACE_PIXELS / side;
-    const { hint } = view;
-    pen.clearRect(0, 0, FACE_PIXELS, FACE_PIXELS);
-    shown.forEach((value, cell) => {
-      placeTile(cell);
-      if (value === HOLE) return;
-      const [cx, cy] = [((cell % side) + 0.5) * size, (Math.floor(cell / side) + 0.5) * size];
-      if (hint && held < 0 && (cell === hint[0] || cell === hint[1])) drawHint(pen, cell === hint[1], cx, cy, size);
-      if (value === LOCKED) drawLock(pen, cx, cy, size);
-      else if (value === FREE) drawNumber(pen, around(shown, side, cell), cx, cy, size);
-    });
-    tiles.instanceMatrix.needsUpdate = true;
     if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
     faceTexture.needsUpdate = true;
-    ring.visible = cursor >= 0 && cursor < side * side && view.cells[cursor] !== HOLE;
-    if (ring.visible) spot(cursor, ring.position).setY(TALL + 0.06);
     moves.add(settle);
     draw();
   };
 
-  /** A new board: the island grows with it, and the squares rise from one corner to the other. */
+  /** A new field: the land, the chest and the things beside it take its size, and the runner stands on the shore. */
   const lay = (next: DigData) => {
-    side = next.side;
-    tiles.count = side * side;
-    faces.scale.set(side, side, 1);
-    const grass = side * 0.72 + 2.4;
-    land.scale.set(grass, 1, grass);
-    const half = side / 2 + 0.2;
-    props.forEach(({ node, x, z, turn }) => {
-      node.position.x = x * (half + 0.9);
-      node.position.z = z * (half + 0.9);
-      node.rotation.y = turn;
-    });
-    ground.scale.set(side + 0.5, side + 0.5, 1);
-    for (let cell = 0; cell < side * side; cell++) {
-      height[cell] = quick ? 1 : 0;
-      wait[cell] = ((cell % side) + Math.floor(cell / side)) * RISE_STEP_MS;
-      hopAt[cell] = 0;
+    cols = next.cols;
+    rows = next.rows;
+    tiles.count = cols * rows;
+    for (let cell = 0; cell < cols * rows; cell++) {
+      height[cell] = next.cells[cell] === HIDDEN && !isCamp(next, Math.floor(cell / cols)) ? HIGH : LOW;
+      want[cell] = height[cell];
+      placeTile(cell);
     }
+    tiles.instanceMatrix.needsUpdate = true;
+    faces.scale.set(cols, rows, 1);
+    const [u, v] = [(cols * FACE_PX) / FACE_WIDE, (rows * FACE_PX) / FACE_HIGH];
+    faceTexture.repeat.set(u, v);
+    faceTexture.offset.set(0, 1 - v);
+    earth.scale.set(cols + 0.3, rows + 0.3, 1);
+    meadow.scale.set(cols + 9, 1, rows + 12);
+    meadow.position.z = -1.5;
+    beach.scale.set(cols + 10.4, 1, rows + 13.4);
+    beach.position.z = -1.5;
+    prize.group.position.set(0, 0, -rows / 2 - 1.1);
+    prize.lid.rotation.x = 0;
+    prize.glow.visible = false;
+    props.forEach(({ node, side, along, out }, index) => {
+      node.position.set(side * (cols / 2 + out), 0, rows / 2 - along * rows);
+      node.rotation.y = index * 1.7;
+    });
+    if (heroMove) moves.delete(heroMove);
+    heroMove = null;
+    spot(next.at, hero.position);
+    hero.rotation.set(0, Math.PI, 0);
+    eye.set(hero.position.x * 0.55, 0, hero.position.z);
+    confetti.visible = false;
     fit();
   };
 
-  /** Dust flies where a mine is put down. */
-  const puff = (cell: number) => {
-    if (quick) return;
-    const at = spot(cell);
-    const throws = Array.from({ length: 28 }, () => new Vector3(Math.random() - 0.5, 0.6 + Math.random(), Math.random() - 0.5).multiplyScalar(2.2));
-    const grains = dust.geometry.getAttribute("position") as BufferAttribute;
+  const act = (move: (now: number, elapsed: number) => boolean) => {
+    if (heroMove) moves.delete(heroMove);
+    heroMove = move;
+    moves.add(move);
+    moves.add(follow);
+    draw();
+  };
+  const face = (to: Vector3) => {
+    if (to.x !== hero.position.x || to.z !== hero.position.z) hero.rotation.y = Math.atan2(to.x - hero.position.x, to.z - hero.position.z);
+  };
+  /** One step: a small jump to the next square. */
+  const hop = (cell: number) => {
+    const [from, to] = [hero.position.clone(), spot(cell)];
+    face(to);
+    hero.rotation.x = 0;
+    if (quick) {
+      hero.position.copy(to);
+      return act(() => !(heroMove = null));
+    }
     let start = 0;
-    dust.visible = true;
-    moves.add((now) => {
+    act((now) => {
       start ||= now;
-      const done = Math.min(1, (now - start) / PUFF_MS);
-      const seconds = (now - start) / 1000;
-      throws.forEach((speed, index) => grains.setXYZ(index, at.x + speed.x * seconds, Math.max(TALL, TALL + 0.1 + speed.y * seconds - 4.5 * seconds * seconds), at.z + speed.z * seconds));
-      grains.needsUpdate = true;
-      (dust.material as PointsMaterial).opacity = 1 - done;
-      if (done >= 1) dust.visible = false;
+      const done = Math.min(1, (now - start) / HOP_MS);
+      hero.position.lerpVectors(from, to, done).setY(LOW + Math.sin(Math.PI * done) * 0.28);
+      if (done >= 1) heroMove = null;
       return done >= 1;
     });
   };
 
-  /** Coloured paper over a board where every number is 1, and every mine hops, one after the other. */
-  const cheer = () => {
-    if (quick) return;
-    const start = performance.now();
-    shown.forEach((value, cell) => {
-      if (isMine(value)) hopAt[cell] = start + ((cell % side) + Math.floor(cell / side)) * 40;
+  /** A mine goes off: fire and bits where it lay, the picture shakes, and the runner flies back to the camp. */
+  const boom = (mine: number, camp: number) => {
+    const [from, at, to] = [hero.position.clone(), spot(mine), spot(camp)];
+    face(at);
+    if (quick) {
+      hero.position.copy(to);
+      return act(() => !(heroMove = null));
+    }
+    const throws = Array.from({ length: 48 }, () => new Vector3(Math.random() - 0.5, 0.5 + Math.random(), Math.random() - 0.5).multiplyScalar(5));
+    const grains = bits.geometry.getAttribute("position") as BufferAttribute;
+    let start = 0;
+    let burst = 0;
+    act((now) => {
+      start ||= now;
+      const since = now - start;
+      if (since < HOP_MS) {
+        hero.position.lerpVectors(from, at, since / HOP_MS).setY(LOW + Math.sin((Math.PI * since) / HOP_MS) * 0.2);
+        return false;
+      }
+      if (!burst) {
+        burst = now;
+        shakeUntil = now + 380;
+        bits.visible = fire.visible = true;
+        fire.position.copy(at).setY(0.4);
+      }
+      const blast = Math.min(1, (now - burst) / BLAST_MS);
+      const seconds = (now - burst) / 1000;
+      throws.forEach((speed, index) => grains.setXYZ(index, at.x + speed.x * seconds, Math.max(0.05, 0.3 + speed.y * seconds - 7 * seconds * seconds), at.z + speed.z * seconds));
+      grains.needsUpdate = true;
+      (bits.material as PointsMaterial).opacity = 1 - blast;
+      fire.scale.setScalar(1 + blast * 5);
+      (fire.material as MeshBasicMaterial).opacity = Math.max(0, 0.9 - blast * 2.4);
+      const flight = Math.min(1, (now - burst) / FLY_MS);
+      hero.position.lerpVectors(at, to, flight).setY(LOW + Math.sin(Math.PI * flight) * 2.6);
+      hero.rotation.x = flight < 1 ? flight * Math.PI * 4 : 0;
+      if (blast < 1 || flight < 1) return false;
+      bits.visible = fire.visible = false;
+      hero.rotation.set(0, Math.PI, 0);
+      heroMove = null;
+      return true;
     });
+  };
+
+  /** The scan: a ring of light runs out from the runner over the squares it shows. */
+  const sweep = () => {
+    if (quick) return;
+    let start = 0;
+    ring.visible = true;
+    ring.position.copy(hero.position).setY(HIGH + 0.08);
+    moves.add((now) => {
+      start ||= now;
+      const done = Math.min(1, (now - start) / SWEEP_MS);
+      ring.scale.setScalar(0.3 + done * 3.2);
+      (ring.material as MeshBasicMaterial).opacity = 1 - done;
+      if (done >= 1) ring.visible = false;
+      return done >= 1;
+    });
+    draw();
+  };
+
+  /** The chest opens and coloured paper rains over the far end of the field. */
+  const cheer = () => {
+    prize.lid.rotation.x = -1.9;
+    prize.glow.visible = true;
+    if (quick) return draw();
     const paper = confetti.geometry.getAttribute("position") as BufferAttribute;
-    const starts = Array.from({ length: paper.count }, () => new Vector3((Math.random() - 0.5) * (side + 4), 4 + Math.random() * 5, (Math.random() - 0.5) * (side + 2)));
+    const starts = Array.from({ length: paper.count }, () => new Vector3((Math.random() - 0.5) * (cols + 3), 3 + Math.random() * 5, -rows / 2 - 1 + (Math.random() - 0.3) * 5));
     let began = 0;
     confetti.visible = true;
     moves.add((now) => {
@@ -460,52 +548,75 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
       if (done >= 1) confetti.visible = false;
       return done >= 1;
     });
+    draw();
   };
 
-  // ---- the mouse -------------------------------------------------------------------------------------------------
+  // ---- the other runners: where they stand now, and where they are going -------------------------------------------
+  let crowd: readonly DigMark[] = [];
+  const standing: Vector3[] = [];
+  const stand = (mark: DigMark) => spot(mark.at).add(new Vector3(((mark.tint % 3) - 1) * 0.24, 0, ((Math.floor(mark.tint / 3) % 3) - 1) * 0.24 - 0.05));
+  const drift = (_now: number, elapsed: number) => {
+    let moving = false;
+    crowd.slice(0, MOST_RUNNERS).forEach((mark, index) => {
+      const to = stand(mark);
+      const at = standing[index];
+      if (quick || at.distanceToSquared(to) < 0.0004) at.copy(to);
+      else {
+        at.lerp(to, Math.min(1, elapsed / 110));
+        moving = true;
+      }
+      dummy.position.copy(at);
+      dummy.scale.setScalar(0.9);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      bodies.setMatrixAt(index, dummy.matrix);
+      heads.setMatrixAt(index, dummy.matrix);
+    });
+    bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+    return !moving;
+  };
+
+  // ---- the mouse ---------------------------------------------------------------------------------------------------
   const ray = new Raycaster();
-  const top = new Plane(new Vector3(0, 1, 0), -TALL);
+  const top = new Plane(new Vector3(0, 1, 0), -LOW);
   const hit = new Vector3();
-  const cellAt = (event: MouseEvent) => {
+  const onClick = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect();
     ray.setFromCamera(new Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2), camera);
-    if (!side || !view || !ray.ray.intersectPlane(top, hit)) return -1;
-    const [x, y] = [Math.floor(hit.x + side / 2), Math.floor(hit.z + side / 2)];
-    return x < 0 || y < 0 || x >= side || y >= side || view.cells[y * side + x] === HOLE ? -1 : y * side + x;
+    if (!view || !ray.ray.intersectPlane(top, hit)) return;
+    const [x, y] = [Math.floor(hit.x + cols / 2), Math.floor(hit.z + rows / 2)];
+    if (x >= 0 && y >= 0 && x < cols && y < rows) events.onStep(y * cols + x);
   };
-  const pick = (back: boolean) => (event: MouseEvent) => {
-    event.preventDefault();
-    const cell = cellAt(event);
-    if (cell >= 0 || back) events.onPick(cell, back);
-  };
-  canvas.addEventListener("click", pick(false));
-  canvas.addEventListener("contextmenu", pick(true));
-  canvas.addEventListener("mousemove", (event) => events.onHover(cellAt(event)));
-  canvas.addEventListener("mouseleave", () => events.onHover(-1));
+  canvas.addEventListener("click", onClick);
 
   return {
     kind: "3d",
-    setView: (next, inHand) => {
+    setView: (next) => {
       if (dead) return;
-      const fresh = !view || view.level !== next.level || view.side !== next.side;
-      const before = fresh ? null : view;
+      const before = view && view.level === next.level && view.cols === next.cols && view.rows === next.rows ? view : null;
       view = next;
-      held = inHand;
-      if (fresh) lay(next);
-      paint();
-      if (before) {
-        next.cells.forEach((value, cell) => {
-          if (!isMine(value) || isMine(before.cells[cell])) return;
-          if (!quick) hopAt[cell] = performance.now();
-          puff(cell);
-        });
-        if (!before.done && next.done) cheer();
-      }
+      if (!before) lay(next);
+      show();
+      if (!before) return;
+      if (next.blasts > before.blasts) boom(next.blast, next.at);
+      else if (next.at !== before.at) hop(next.at);
+      if (next.used > before.used) sweep();
+      if (next.done && !before.done) cheer();
     },
-    setCursor: (cell) => {
-      if (dead || cell === cursor) return;
-      cursor = cell;
-      paint();
+    setCrowd: (marks) => {
+      if (dead) return;
+      // Somebody came or left: everybody stands where they are, without sliding across the field.
+      if (marks.length !== crowd.length) {
+        standing.length = 0;
+        marks.forEach((mark) => standing.push(stand(mark)));
+      }
+      crowd = marks;
+      const count = Math.min(marks.length, MOST_RUNNERS);
+      bodies.count = heads.count = count;
+      for (let index = 0; index < count; index++) bodies.setColorAt(index, paint(TINTS[marks[index].tint % TINTS.length]));
+      if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+      moves.add(drift);
+      draw();
     },
     destroy: () => {
       dead = true;
@@ -513,6 +624,7 @@ export function startDig3d(parent: HTMLElement, events: DigEvents, onLost: () =>
       observer.disconnect();
       moves.clear();
       canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("click", onClick);
       free(scene);
       renderer.dispose();
       renderer.forceContextLoss();
