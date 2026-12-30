@@ -208,14 +208,12 @@ export async function loadLmsAssignmentProgressWorkspace(
   ).lms.assignmentProgressWorkspace;
 }
 
-const ROSTER_PAGE_SIZE = 50;
-// shortcut: stops at 20 pages (1000 students); an assignment to a whole grade beyond that needs server-side filtering.
-const ROSTER_MAX_PAGES = 20;
+/** Most recipients the server puts in one page; attempts and missing/late stay at 50. */
+const ROSTER_PAGE_SIZE = 500;
+// shortcut: stops at 4 pages (2000 students); an assignment beyond that needs server-side filtering.
+const ROSTER_MAX_PAGES = 4;
 
-/**
- * The workspace with every recipient: the server caps a page at 50, so the remaining recipient pages are fetched
- * and appended. Attempts and missing/late stay as in the first page.
- */
+/** The workspace with every recipient: a grade fits in one request, a larger assignment appends the pages after it. */
 export async function loadLmsAssignmentProgressRoster(
   input: Omit<LmsAssignmentProgressWorkspaceInput, "page" | "size">,
   signal?: AbortSignal,

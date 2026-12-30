@@ -127,7 +127,6 @@ export function HomeworkProgressPage({
   const live = useAssignmentLiveProgress(apiBacked && selectedRunId ? selectedRunId : null);
   // Answers behind the marks (teacher only, with keys): desktop chips, the drawer and "Theo câu hỏi".
   const answersQuery = useLiveProgressQuestions(apiBacked && selectedRunId ? selectedRunId : null);
-  useInvalidateOnLiveAnswers(apiBacked && selectedRunId ? selectedRunId : null, live.rows);
   const packageIndex = useMemo(() => packageIndexOf(answersQuery.data), [answersQuery.data]);
 
   const selectedRun = runs.find((run) => run.id === selectedRunId);
@@ -191,6 +190,8 @@ export function HomeworkProgressPage({
   const [editingTiming, setEditingTiming] = useState(false);
   const [view, setView] = useState<ProgressView>("class");
   const [openStudentId, setOpenStudentId] = useState<string | null>(null);
+  // The student list colours its chips from the live marks; the answers show in the other views and in the drawer.
+  useInvalidateOnLiveAnswers(apiBacked && selectedRunId ? selectedRunId : null, live.rows, view !== "students" || isMobile || Boolean(openStudentId));
   const openRow = openStudentId ? progressRows.find((row) => row.id === openStudentId || row.userId === openStudentId) : undefined;
   const hasMarks = progressRows.some((row) => row.marks);
   const canViewQuestions = hasMarks || questionSummaries.length > 0;
@@ -227,9 +228,19 @@ export function HomeworkProgressPage({
   const canPoll = Boolean(apiBacked && selectedRunId);
   useEffect(() => {
     if (!canPoll) return;
-    // Live rows carry answers at once; scores are graded server-side, so the snapshot still reloads (BE cache 30 s).
-    const timer = setInterval(() => refreshRef.current?.(), connection === "live" ? 30_000 : 15_000);
-    return () => clearInterval(timer);
+    // Live rows carry the answers and a hand-in reloads the scores by itself: while live this is only a safety net.
+    let missed = false;
+    const reload = () => {
+      missed = document.visibilityState === "hidden";
+      if (!missed) refreshRef.current?.();
+    };
+    const catchUp = () => { if (missed) reload(); };
+    const timer = setInterval(reload, connection === "live" ? 120_000 : 15_000);
+    document.addEventListener("visibilitychange", catchUp);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", catchUp);
+    };
   }, [canPoll, connection]);
   const feed = useLiveFeed(selectedRunId, progressRows);
   const needsReviewCount = assignmentReportQuery.data?.needsReviewCount ?? progressQuery.data?.summary.needsReviewCount ?? selectedRun?.needsReviewCount ?? 0;

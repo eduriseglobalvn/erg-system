@@ -1,8 +1,8 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { getSchoolDirectory, getSchoolOperations, schoolManagementQueryKeys } from "@/features/lcms/school-management/api/school-management-api";
-import { isWorkingSchool, type PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
+import { getSchoolDirectory, getSchoolOverviews, schoolManagementQueryKeys } from "@/features/lcms/school-management/api/school-management-api";
+import { isWorkingSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { lmsAssignmentReadQueryKeys, useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
 import { loadLmsTeacherHomeworkWorkspace } from "@/features/lms/api/lms-teacher-homework-api";
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
@@ -27,15 +27,9 @@ export type AudienceDirectory = {
   error: unknown;
 };
 
-// shortcut: classes and grades come from one operations request per school (same cache as Quản lý trường học, max 20 schools); needs a backend list past that.
-const MAX_SCHOOLS = 20;
 const NO_SCHOOLS: never[] = [];
 
 const byLabel = (a: AudienceOption, b: AudienceOption) => a.label.localeCompare(b.label, "vi", { numeric: true });
-
-function combineSchools(results: Array<{ data?: PartnerSchool; isPending: boolean; error: unknown }>) {
-  return { schools: results.flatMap((r) => (r.data ? [r.data] : [])), pending: results.some((r) => r.isPending), error: results.find((r) => r.error)?.error ?? null };
-}
 
 /** Admin: every school / grade / class in the tenant. */
 function useAdminDirectory(scope: AudienceScope, enabled: boolean) {
@@ -50,24 +44,24 @@ function useAdminDirectory(scope: AudienceScope, enabled: boolean) {
     gcTime: QUERY_POLICIES.transactional.gcTime,
   });
   const directoryItems = useMemo(() => (needsDirectory ? directory.data?.items.filter(isWorkingSchool) : undefined) ?? NO_SCHOOLS, [directory.data, needsDirectory]);
-  const details = useQueries({
-    queries: (scope === "GRADE" || scope === "CLASS" ? directoryItems.slice(0, MAX_SCHOOLS) : []).map((school) => ({
-      queryKey: schoolManagementQueryKeys.operations(tenantId, accountId, school.id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => getSchoolOperations(school.id, signal),
-      staleTime: QUERY_POLICIES.realtime.staleTime,
-      gcTime: QUERY_POLICIES.realtime.gcTime,
-    })),
-    combine: combineSchools,
+  const overviews = useQuery({
+    queryKey: schoolManagementQueryKeys.overviews(tenantId, accountId),
+    queryFn: ({ signal }) => getSchoolOverviews(signal),
+    enabled: enabled && (scope === "GRADE" || scope === "CLASS"),
+    staleTime: QUERY_POLICIES.realtime.staleTime,
+    gcTime: QUERY_POLICIES.realtime.gcTime,
   });
   const lists = useMemo(() => {
-    const codes = new Set(details.schools.flatMap((s) => [...s.grades, ...s.classes.map((c) => c.grade)]).filter(Boolean));
+    const names = new Map(directoryItems.map((s) => [s.id, s.name]));
+    const working = overviews.data?.filter((s) => names.has(s.id)) ?? [];
+    const codes = new Set(working.flatMap((s) => [...s.grades, ...s.classes.map((c) => c.grade)]).filter(Boolean));
     return {
       schools: directoryItems.map((s) => ({ id: s.id, label: s.name || s.id })).sort(byLabel),
       grades: [...codes].map((code) => ({ id: code, label: `Khối ${code}` })).sort(byLabel),
-      classes: distinctOptions(details.schools.flatMap((s) => s.classes.map((c) => ({ id: c.id, label: `${c.name} · ${s.name}` })))).sort(byLabel),
+      classes: distinctOptions(working.flatMap((s) => s.classes.map((c) => ({ id: c.id, label: `${c.name} · ${names.get(s.id) ?? ""}` })))).sort(byLabel),
     };
-  }, [details.schools, directoryItems]);
-  return { ...lists, loading: directory.isFetching || details.pending, error: directory.error ?? details.error };
+  }, [overviews.data, directoryItems]);
+  return { ...lists, loading: directory.isFetching || overviews.isLoading, error: directory.error ?? overviews.error };
 }
 
 /** One option per id; options sharing a label (two schools with the same name) get the id tail so they can be told apart (BUG-B-017). */

@@ -1,6 +1,6 @@
 export { ClassLogPage } from "./components/class-log-page";
 export { useSchoolWeekNo } from "./hooks/use-class-log-queries";
-export { loadClassWeek } from "./api/class-log-api";
+export { loadClassYear } from "./api/class-log-api";
 export { classLogQueryKeys } from "./api/class-log-query-keys";
-export { buildAttendanceSheet, weekStartsBetween, type SheetMark } from "./attendance/attendance-sheet-model";
-export { shortDateVi } from "./domain/class-log-week";
+export { buildAttendanceSheet, type SheetMark } from "./attendance/attendance-sheet-model";
+export { schoolWeekNo, shortDateVi } from "./domain/class-log-week";

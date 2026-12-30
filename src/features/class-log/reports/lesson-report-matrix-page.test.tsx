@@ -102,11 +102,7 @@ describe("lesson report matrix page", () => {
   });
 
   it("shows every school and every teacher in one table, a page of 100 periods at a time", async () => {
-    const row = matrix.rows[0]!;
-    api.loadLessonReportMatrix.mockResolvedValue({ ...matrix, rows: [...matrix.rows, { ...row, schoolId: "s2", schoolName: "TH B" }] });
-    review.loadReview.mockImplementation(({ schoolId }: { schoolId: string }) => Promise.resolve(schoolId === "s2"
-      ? [{ ...owing, approval: { ...approval, schoolId: "s2", schoolName: "TH B" }, periods: Array.from({ length: 100 }, (_, i) => period({ eventId: `b${i}`, date: "2026-11-10" })) }]
-      : [done]));
+    review.loadReview.mockResolvedValue([done, { ...owing, approval: { ...approval, schoolId: "s2", schoolName: "TH B" }, periods: Array.from({ length: 100 }, (_, i) => period({ eventId: `b${i}`, date: "2026-11-10" })) }]);
     renderPage();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sổ đầu bài · Tất cả trường");
     expect(await screen.findByText("1–100 / 101 tiết")).toBeInTheDocument();
@@ -116,7 +112,7 @@ describe("lesson report matrix page", () => {
     expect(table.getByText("THCS A")).toBeInTheDocument();
     expect(table.getAllByText("TH B")).toHaveLength(99);
     expect(screen.getByText("1/101 tiết đã ghi sổ")).toBeInTheDocument();
-    expect(review.loadReview.mock.calls.every(([key]) => key.schoolId)).toBe(true);
+    expect(review.loadReview.mock.calls.map(([key]) => key.schoolId)).toEqual([""]);
     fireEvent.click(screen.getByRole("button", { name: "Trang sau" }));
     expect(table.getAllByRole("row")).toHaveLength(2);
   });

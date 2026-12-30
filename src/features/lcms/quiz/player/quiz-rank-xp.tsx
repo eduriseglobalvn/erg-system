@@ -137,9 +137,14 @@ export function QuizRankChip({ target, questionCount }: { target: QuizRankTarget
 }
 
 const REDO_RULE = "Làm lại chỉ được cộng phần cao hơn lần tốt nhất; lần đầu đạt từ 90% được thưởng thêm.";
-/** The backend writes the XP just after the hand-in is saved: look again this often, for this long. */
-const XP_POLL_MS = 2_000;
-const XP_POLL_FOR_MS = 30_000;
+/** The backend writes the XP just after the hand-in is saved: look again 2, 4, 8 and 16 s apart, then stop. */
+const XP_LOOKS_MS = [2_000, 6_000, 14_000, 30_000];
+
+/** Time to the next look; false once the last one passed. A look due within half a second is the one just made. */
+export function nextXpLook(openedAt: number, now = Date.now()): number | false {
+  const due = XP_LOOKS_MS.find((at) => openedAt + at - now > 500);
+  return due === undefined ? false : openedAt + due - now;
+}
 
 /** The XP a self-practice hand-in earned: the ledger's practice row since this run started. A run that beats no earlier one earns nothing. */
 export function QuizSelfPracticeXpNote({ accountId, startedAt }: { accountId: string; startedAt: string }) {
@@ -149,7 +154,7 @@ export function QuizSelfPracticeXpNote({ accountId, startedAt }: { accountId: st
     enabled: Boolean(accountId),
     queryKey: studentRankKeys.mine(accountId),
     queryFn: ({ signal }) => loadMyRank(signal),
-    refetchInterval: ({ state }) => (state.data?.recentChanges?.some(thisRun) || Date.now() - openedAt > XP_POLL_FOR_MS ? false : XP_POLL_MS),
+    refetchInterval: ({ state }) => (state.data?.recentChanges?.some(thisRun) ? false : nextXpLook(openedAt)),
     retry: false,
   });
   const earned = mine.data?.recentChanges?.find(thisRun);
@@ -175,7 +180,7 @@ export function QuizRankResult({ target, startedAt }: { target: QuizRankTarget; 
     enabled: Boolean(target),
     queryKey: studentRankKeys.assignmentChanges(target?.accountId ?? "", target?.assignmentId ?? ""),
     queryFn: ({ signal }) => loadAssignmentRankChanges(target?.assignmentId ?? "", signal),
-    refetchInterval: ({ state }) => (state.data?.some(thisHandIn) || Date.now() - openedAt > XP_POLL_FOR_MS ? false : XP_POLL_MS),
+    refetchInterval: ({ state }) => (state.data?.some(thisHandIn) ? false : nextXpLook(openedAt)),
     retry: false,
   });
   const accountId = target?.accountId;
