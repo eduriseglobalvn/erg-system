@@ -6,6 +6,7 @@ import { classroomSnapshots, classroomStudents } from "@/test/fixtures/mock-clas
 
 const backend = vi.hoisted(() => ({
   notes: [] as Record<string, unknown>[],
+  lessons: [] as Record<string, unknown>[],
   subjects: [] as { id: string; name: string }[],
   toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
   upsert: vi.fn(),
@@ -17,6 +18,10 @@ vi.mock("@/platform/auth/api/auth-storage", async (importOriginal) => ({
   getAuthScope: () => ({ accountId: "teacher-1", tenantId: "erg" }),
 }));
 vi.mock("@/features/lms/api/class-subject-options", () => ({ useClassSubjectOptions: () => ({ isLoading: false, options: backend.subjects }) }));
+vi.mock("@/features/teaching-calendar/api/teaching-calendar-api", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  loadLmsMyTeachingCalendar: async () => ({ events: backend.lessons }),
+}));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/hooks/use-virtual-list", () => ({
   useVirtualList: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ end: 40, index, start: 0 })) }),
@@ -61,6 +66,7 @@ async function classify(to: string, comment: string) {
 beforeEach(() => {
   window.localStorage.clear();
   vi.clearAllMocks();
+  backend.lessons = [];
   backend.notes = [];
   backend.subjects = [{ id: "tin", name: "Tin học" }];
   backend.upsert.mockImplementation(async (input: Record<string, unknown>) => {
@@ -72,7 +78,7 @@ beforeEach(() => {
 
 test("a class with one subject saves the classification and its comment without picking the subject, and shows them after a reload", async () => {
   const view = open();
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Chọn môn học" })).toHaveTextContent("Tin học"));
+  expect(await screen.findByText("Môn Tin học")).toBeTruthy();
   await new Promise((resolve) => setTimeout(resolve, 0));
   await classify("E", "Cần cố gắng");
   await waitFor(() => expect(backend.toast.success).toHaveBeenCalled());
@@ -85,9 +91,10 @@ test("a class with one subject saves the classification and its comment without 
   expect(await screen.findByLabelText(/Nhận xét \(bắt buộc\)/)).toHaveValue("Cần cố gắng");
 });
 
-test("with several subjects it asks for one before the comment is typed, then remembers it", async () => {
+test("with several subjects and no lessons of the teacher it asks for one before the comment is typed, then remembers it", async () => {
   backend.subjects = [{ id: "tin", name: "Tin học" }, { id: "ic3", name: "IC3" }];
   const view = open();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await pick(`Xếp loại ${student.name}`, "E");
   expect(backend.toast.warning).toHaveBeenCalledWith(expect.stringContaining("Chọn môn học"));
   expect(screen.queryByLabelText(/Nhận xét/)).toBeNull();
@@ -101,6 +108,17 @@ test("with several subjects it asks for one before the comment is typed, then re
   open();
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Chọn môn học" })).toHaveTextContent("IC3"));
   await waitFor(() => expect(band()).toHaveTextContent("E"));
+});
+
+test("a class with two subjects opens on the one this teacher has in the timetable, with nothing to choose", async () => {
+  backend.subjects = [{ id: "tin", name: "Tin học" }, { id: "ic3", name: "IC3" }];
+  backend.lessons = [{ classId: selectedClass.id, startAt: "2026-12-28T07:30:00+07:00", subjectId: "ic3", subjectName: "IC3" }];
+  open();
+  expect(await screen.findByText("Môn IC3")).toBeTruthy();
+  expect(screen.queryByRole("combobox", { name: "Chọn môn học" })).toBeNull();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await classify("E", "Yếu phần Excel");
+  await waitFor(() => expect(backend.upsert).toHaveBeenCalledWith(expect.objectContaining({ subjectId: "ic3" })));
 });
 
 test("an old copy of the sheet from the disk cache is replaced by what the server has", async () => {
@@ -123,7 +141,7 @@ test("an old copy of the sheet from the disk cache is replaced by what the serve
 test("a refused save keeps the dialog and the typed comment", async () => {
   backend.upsert.mockRejectedValue(new Error("offline"));
   open();
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Chọn môn học" })).toHaveTextContent("Tin học"));
+  expect(await screen.findByText("Môn Tin học")).toBeTruthy();
   await new Promise((resolve) => setTimeout(resolve, 0));
   await classify("E", "Cần cố gắng");
   await waitFor(() => expect(backend.toast.error).toHaveBeenCalled());

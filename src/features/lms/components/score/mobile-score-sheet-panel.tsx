@@ -131,14 +131,18 @@ export function MobileScoreSheetPanel({
             placeholder="Tìm học sinh"
             sx={{ minWidth: 0, "& .MuiInputBase-root": { height: 44, bgcolor: "background.paper" } }}
           />
-          <ErgSelect
-            size="small"
-            value={selectedSubject}
-            onChange={(event) => onSelectedSubjectChange(String(event.target.value))}
-            options={[{ value: "", label: "Chọn môn" }, ...subjectOptions.map((subject) => ({ value: subject.id, label: subject.name }))]}
-            slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
-            sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
-          />
+          {subjectOptions.length === 1 ? (
+            <Typography variant="body2" sx={{ alignSelf: "center", fontWeight: "fontWeightMedium", textAlign: "right" }}>{`Môn ${subjectOptions[0].name}`}</Typography>
+          ) : (
+            <ErgSelect
+              size="small"
+              value={selectedSubject}
+              onChange={(event) => onSelectedSubjectChange(String(event.target.value))}
+              options={[{ value: "", label: "Chọn môn" }, ...subjectOptions.map((subject) => ({ value: subject.id, label: subject.name }))]}
+              slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn môn học" } } }}
+              sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
+            />
+          )}
         </Box>
 
         {offlinePending ? (

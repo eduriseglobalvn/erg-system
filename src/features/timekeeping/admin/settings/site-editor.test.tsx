@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { PolicyVersions, SiteConfig } from "../../api/timekeeping-types";
+import type { SiteConfig } from "../../api/timekeeping-types";
 import { BLANK_SITE, siteToForm, type SiteForm } from "./settings-model";
 import { SettingsForm } from "./settings-form";
 import { SiteEditor } from "./site-editor";
@@ -17,15 +17,11 @@ vi.mock("../../api/timekeeping-config-query", () => {
     useDeleteRemoteRule: mutation,
     useDeleteSite: mutation,
     useSaveSite: mutation,
-    useSavePolicy: mutation,
     useSaveRemoteRule: mutation,
   };
 });
 
 const SITE: SiteConfig = { id: "s1", schoolId: "sc1", name: "Cơ sở Cầu Giấy", address: "1 Duy Tân", lat: 21.03, lng: 105.78, radiusM: 150, active: true };
-const VERSIONS: PolicyVersions = {
-  current: { lateToleranceMin: 5, lateBlockMin: 15, explanationsPerMonth: 3, explanationWindowDays: 3, annualLeaveDays: 12, seniorityStepYears: 5, lockDayOfMonth: 8, requireFace: true, allowOutside: false, approvalChains: {} },
-};
 
 function Harness({ initial = siteToForm(SITE) }: { initial?: SiteForm }) {
   const [value, setValue] = useState(initial);
@@ -33,7 +29,7 @@ function Harness({ initial = siteToForm(SITE) }: { initial?: SiteForm }) {
 }
 
 const renderForm = () =>
-  render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} versions={VERSIONS} view="sites" />);
+  render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} />);
 const saveButton = () => screen.getByRole("button", { name: "Lưu thay đổi" });
 
 describe("SiteEditor", () => {

@@ -10,7 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
-      text: "Bảng điểm, «Sổ điểm nhập tay»: đổi xếp loại học sinh nay lưu được cả xếp loại và nhận xét. Lớp học một môn thì máy tự chọn môn, lớp nhiều môn thì thầy cô chọn môn trước, lần sau máy nhớ. Bấm biểu tượng ghi chú cạnh xếp loại để xem hoặc sửa nhận xét. Ở «Theo dõi học sinh», xếp loại tính theo điểm trung bình và chỉ để xem.",
+      text: "Bảng điểm, «Sổ điểm nhập tay»: đổi xếp loại học sinh nay lưu được cả xếp loại và nhận xét. Máy tự lấy môn theo lịch dạy của thầy cô ở lớp đó; chỉ khi lớp nhiều môn mà thầy cô chưa có lịch thì mới cần chọn. Bấm biểu tượng ghi chú cạnh xếp loại để xem hoặc sửa nhận xét. Ở «Theo dõi học sinh», xếp loại tính theo điểm trung bình và chỉ để xem.",
+    },
+    {
+      text: "Đơn nghỉ phép, công tác và làm việc tại nhà nay duyệt giống giải trình: gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong, không còn chờ hai bước.",
     },
     {
       text: "Biểu đồ dễ đọc hơn. «Báo cáo lớp» ghi đủ tên và hạn của từng bài, bài mới nhất ở trên. Tiến độ bài tập giữ điểm lẻ: 9,5/10 không còn hiện thành 10/10. «Bài nộp các lớp tôi dạy» và «Điểm trung bình theo ngày» bắt đầu từ ngày đầu tiên có bài nộp. Trong Thi đua, «Bậc xếp hạng» và «Chi tiết XP» không còn báo lỗi khi lớp có em chưa xếp bậc.",

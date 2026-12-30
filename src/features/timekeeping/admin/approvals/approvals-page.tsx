@@ -72,7 +72,7 @@ export function ApprovalsPage() {
   const showList = !isMobile || !search.id;
   const showDetail = !isMobile || Boolean(search.id);
   const mineCount = pending.data;
-  const description = `${mineCount ?? 0} đơn chờ bạn · ${overdue.data ?? 0} quá hạn · Admin được duyệt thay ở mọi bước, có ghi nhật ký`;
+  const description = `${mineCount ?? 0} đơn chờ bạn · ${overdue.data ?? 0} quá hạn · Một người duyệt là xong`;
   const filterWidth = { width: { xs: "100%", sm: 200 } };
 
   return (

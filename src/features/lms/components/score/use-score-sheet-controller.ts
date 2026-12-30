@@ -13,12 +13,12 @@ import {
   useUpsertGradebookScoreMutation,
   useUpsertGradebookStudentNoteMutation,
 } from "@/features/lms/api/lms-academic-record-query";
-import { useClassSubjectOptions } from "@/features/lms/api/class-subject-options";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useVirtualList } from "@/hooks/use-virtual-list";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { disableStudentLogin, unlockStudentLogin } from "@/features/lms/api/lms-student-credential-api";
 import { runtimeFixturesEnabled } from "@/lib/runtime-fixtures";
+import { useTeacherClassSubject } from "./teacher-class-subject";
 import { readLastSubject, writeLastSubject } from "./last-subject";
 import { describePaste, isBlockPaste, parseClipboardGrid, parseScoreInput, planScorePaste } from "./score-paste";
 import {
@@ -63,10 +63,11 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
   const tableScrollRef = useRef<HTMLDivElement>(null);
   const debouncedSearchQuery = useDebouncedValue(searchQuery);
   const identity = resolveAcademicRecordIdentity();
-  const subjectOptions = useClassSubjectOptions(selectedClass?.schoolId, selectedClass?.id).options;
+  const classSubject = useTeacherClassSubject(identity.accountId, identity.tenantId, selectedClass?.schoolId, selectedClass?.id);
+  const subjectOptions = classSubject.options;
   // A subject picked for another class does not carry over: scores are stored by the class's own KCT subject id.
-  // Nothing picked yet: the class's only subject, or the one used last time. Without a subject nothing can be saved.
-  const wantedSubject = pickedSubject ?? (subjectOptions.length === 1 ? subjectOptions[0].id : readLastSubject(identity.accountId, selectedClass?.id));
+  // The timetable decides; only when it cannot, the subject used last time. Without a subject nothing can be saved.
+  const wantedSubject = pickedSubject ?? (classSubject.current || readLastSubject(identity.accountId, selectedClass?.id));
   const selectedSubject = subjectOptions.some((item) => item.id === wantedSubject) ? wantedSubject : "";
   const gradebookScope = {
     ...identity,
@@ -185,6 +186,7 @@ export function useScoreSheetController(students: ClassroomStudent[], selectedCl
 
   /** Why a note cannot be saved now. The saved note must come fresh from the server first: a save overwrites every field of it. */
   function noteBlocker() {
+    if (classSubject.isLoading) return "Sổ điểm chưa tải xong. Thầy cô thử lại sau giây lát.";
     if (!selectedSubject) return "Chọn môn học trước khi xếp loại hoặc nhập điểm +/-.";
     if (!gradebookQuery.data || !gradebookQuery.isFetchedAfterMount) return "Sổ điểm chưa tải xong. Thầy cô thử lại sau giây lát.";
     return null;

@@ -97,8 +97,9 @@ const ADMIN_EXTRA_PERMISSIONS: Record<string, Pick<RoutePermissionEntry, "resour
   employees: { resource: "user", action: "manage", permission: "users.manage" },
   "employees/access-logs": { resource: "user.audit", action: "read", permission: "users.activity.read" },
   "learning-outcomes": { resource: "learning-outcomes", action: "manage", permission: "learning.outcomes.manage" },
-  // Own inbox (children: $notificationId). Senders without lms.admin land here after composing, so the send permission opens it too.
-  notifications: { resource: "notification", action: "read", permission: "lms.admin", alternatePermissions: ["notification.campaign.send"], matchChildren: true },
+  // Own inbox (children: $notificationId). Senders without lms.admin land here after composing, so the send permission opens it too;
+  // requests to approve wait there, so approvers (the director) open it as well.
+  notifications: { resource: "notification", action: "read", permission: "lms.admin", alternatePermissions: ["notification.campaign.send", "timekeeping.approve"], matchChildren: true },
   // Children: /admin/notifications/compose/$campaignId.
   "notifications/compose": { resource: "notification.campaign", action: "send", permission: "notification.campaign.send", matchChildren: true },
   // Lich day (LD F1): xem lich, xep lich (tao hoac sua), bang tong, cai dat di chuyen giua truong.

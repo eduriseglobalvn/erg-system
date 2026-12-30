@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 
 import { todayInput } from "@/domain/formatters/format-date";
 import type { RequestType, RequestView } from "../../api/timekeeping-types";
-import { ApproverList } from "./leave-preview-summary";
+import { ApproverNote } from "./leave-preview-summary";
 import { RequestField } from "./request-field";
 import { RequestFormFrame } from "./request-form-frame";
 import { hasErrors, validateLeave } from "./request-form-schema";
@@ -50,7 +50,7 @@ export function RangeRequestForm({ type, date, initial }: { type: Extract<Reques
             <RequestField error={shown.reason} helper="Lý do chỉ người duyệt nhìn thấy" label="Lý do" multiline onChange={field.handleChange} value={field.state.value} />
           )}
         </form.Field>
-        <ApproverList />
+        <ApproverNote />
       </Box>
     </RequestFormFrame>
   );
