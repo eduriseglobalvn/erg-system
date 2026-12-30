@@ -21,6 +21,10 @@ const studentRedirectRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: "/student",
   staticData: permissionStaticData("/student", "STUDENT"),
+  // Not awaited: the home's requests leave while the page code is still loading, and the page never waits for them.
+  loader: () => {
+    void import("@/features/elearning/student-dashboard/api/student-home-prefetch").then((home) => home.startStudentHomeRequests());
+  },
   component: StudentPage,
 });
 

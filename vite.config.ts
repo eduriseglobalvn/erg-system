@@ -132,7 +132,7 @@ export default defineConfig(({ command, mode }) => {
           // dependencies are fetched in parallel when the route loads instead of as a waterfall.
           // Same for the Tet chunks: each hop waited for the one before while the sign-in wall stood bare.
           if (context.hostType !== "html") {
-            const parallel = /(^|\/)(student-page|login-slot|pack|student-new-year-banner)-/.test(filename) || deps.some((dep) => dep.includes("erg-seasonal-new-year-"));
+            const parallel = /(^|\/)(student-page|student-home-prefetch|login-slot|pack|student-new-year-banner)-/.test(filename) || deps.some((dep) => dep.includes("erg-seasonal-new-year-"));
             return parallel ? deps : [];
           }
           return deps.filter(

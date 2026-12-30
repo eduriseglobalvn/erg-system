@@ -32,35 +32,48 @@ type AsyncStorage = {
   removeItem: (key: string) => Promise<void>;
 };
 
-function memoryStorage(): AsyncStorage {
-  let value: string | undefined;
+function memoryStorage(scopeKey: () => string, onWrite?: (scopeKey: string) => void): AsyncStorage {
+  const values = new Map<string, string>();
   return {
-    getItem: async () => value,
-    setItem: async (_key, next) => { value = next; },
-    removeItem: async () => { value = undefined; },
+    getItem: async () => values.get(scopeKey()),
+    setItem: async (_key, next) => {
+      const scope = scopeKey();
+      onWrite?.(scope);
+      values.set(scope, next);
+    },
+    removeItem: async () => { values.delete(scopeKey()); },
   };
 }
 
-function indexedDbStorage(scopeKey: string): AsyncStorage {
+function indexedDbStorage(scopeKey: () => string, onWrite?: (scopeKey: string) => void): AsyncStorage {
   const store = createErgStore("query-cache");
-  const key = `ERG_QUERY_CACHE:${scopeKey}`;
-  const fallback = memoryStorage();
+  const key = () => `ERG_QUERY_CACHE:${scopeKey()}`;
+  // Used when IndexedDB refuses (private mode, quota): the same scopes, kept for this page only.
+  const fallback = memoryStorage(scopeKey);
   return {
     getItem: async () => {
-      try { return (await get<string>(key, store)) ?? await fallback.getItem(key); } catch { return fallback.getItem(key); }
+      try { return (await get<string>(key(), store)) ?? await fallback.getItem(""); } catch { return fallback.getItem(""); }
     },
     setItem: async (_key, value) => {
-      try { await set(key, value, store); } catch { await fallback.setItem(key, value); }
+      onWrite?.(scopeKey());
+      try { await set(key(), value, store); } catch { await fallback.setItem("", value); }
     },
     removeItem: async () => {
-      try { await del(key, store); } catch { /* storage is best effort */ }
-      await fallback.removeItem(key);
+      try { await del(key(), store); } catch { /* storage is best effort */ }
+      await fallback.removeItem("");
     },
   };
 }
 
-export function createQueryPersister(scopeKey = "anonymous") {
-  const storage = typeof indexedDB === "undefined" ? memoryStorage() : indexedDbStorage(scopeKey);
+/**
+ * `scope` may be a function, read again on every save. PersistQueryClientProvider subscribes its persister once and
+ * ignores later `persistOptions`, so a fixed scope kept saving a signed-in account under the scope of the sign-in page
+ * ("...:anonymous"): the first reload after signing in restored nothing and that copy outlived the session.
+ * `onWrite` reports each scope saved to, so the caller can delete them when the account changes.
+ */
+export function createQueryPersister(scope: string | (() => string) = "anonymous", onWrite?: (scopeKey: string) => void) {
+  const scopeKey = typeof scope === "function" ? scope : () => scope;
+  const storage = typeof indexedDB === "undefined" ? memoryStorage(scopeKey, onWrite) : indexedDbStorage(scopeKey, onWrite);
   return createAsyncStoragePersister({
     storage,
     key: QUERY_CACHE_STORAGE_KEY,
