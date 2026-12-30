@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { newIdempotencyKey, timekeepingApi } from "../../api/timekeeping-api";
 import { timekeepingKeys } from "../../api/timekeeping-query";
+import { hhmm } from "./punch-format";
 import { noAnswer, type SchoolPunchCommand, type SchoolPunchToday } from "../../api/timekeeping-types";
 
 const NETWORK_MESSAGE = "Không kết nối được máy chủ. Bấm lại để thử lại, lượt chấm sẽ không bị trùng.";
@@ -23,7 +24,10 @@ export function useSchoolPunch() {
     mutationFn: ({ body, key }: { body: SchoolPunchCommand; key: string; slot: readonly string[] }) => timekeepingApi.schoolPunch(body, key),
     onSuccess: (result, { slot }) => {
       client.removeQueries({ queryKey: slot });
-      toast.success(result.messageVi ?? (result.direction === "OUT" ? "Đã chấm ra tại trường" : "Đã chấm vào tại trường"));
+      // Not `messageVi`: it does not say which punch this was, and the daily card right below says «Chưa chấm».
+      const time = hhmm(result.serverTime);
+      const late = result.direction !== "OUT" && (result.lateMinutes ?? 0) > 0 ? ` · trễ ${result.lateMinutes} phút` : "";
+      toast.success(`Đã chấm ${result.direction === "OUT" ? "ra" : "vào"} tại trường${time ? ` lúc ${time}` : ""}${late}`);
     },
     onError: (failure, { body, slot }) => {
       const status = (failure as { status?: number }).status ?? 0;

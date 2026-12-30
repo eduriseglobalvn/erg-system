@@ -38,7 +38,7 @@ beforeEach(() => {
   h.geo.error = null;
   h.api.month.mockResolvedValue({});
   h.api.today.mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: [SCHOOL] });
-  h.api.schoolPunch.mockResolvedValue({ direction: "IN", lateMinutes: 0, messageVi: "Đã chấm vào" });
+  h.api.schoolPunch.mockResolvedValue({ direction: "IN", serverTime: at("13:45"), lateMinutes: 0, messageVi: "Đã chấm vào" });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -71,7 +71,7 @@ describe("the «Tại trường» block", () => {
   it("sends only the school punch, with the fix, and reads today again", async () => {
     open();
     fireEvent.click((await block()).getByRole("button", { name: "Chấm vào tại trường" }));
-    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith("Đã chấm vào"));
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith("Đã chấm vào tại trường lúc 13:45"));
     expect(h.api.schoolPunch).toHaveBeenCalledWith({ schoolId: "s1", direction: "IN", lat: 21, lng: 105.8, accuracyM: 20, mockReported: false }, expect.any(String));
     expect(h.api.today.mock.calls.length).toBeGreaterThan(1);
     expect(h.navigate).not.toHaveBeenCalled();
@@ -97,6 +97,16 @@ describe("the «Tại trường» block", () => {
     await waitFor(() => expect(h.api.schoolPunch).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(school.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ direction: "IN" as const, serverTime: at("14:05"), lateMinutes: 5 }, "Đã chấm vào tại trường lúc 14:05 · trễ 5 phút"],
+    [{ direction: "OUT" as const, serverTime: at("15:41") }, "Đã chấm ra tại trường lúc 15:41"],
+  ])("says in the toast that it was the school punch", async (result, text) => {
+    h.api.schoolPunch.mockResolvedValue(result);
+    open();
+    fireEvent.click((await block()).getByRole("button", { name: "Chấm vào tại trường" }));
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith(text));
   });
 
   it("keeps the key when the answer never came, and takes a new one after a refusal", async () => {

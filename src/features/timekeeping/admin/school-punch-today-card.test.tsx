@@ -20,6 +20,8 @@ const ROWS = [
   row("Quên Ra", { inAt: at("14:10"), lateMinutes: 10, inState: "LATE", outState: "MISSING" }),
   row("Vắng Cả", { inState: "MISSING", outState: "MISSING" }),
   row("Đang Dạy", { inAt: at("13:55"), inState: "ON_TIME", outState: "PENDING" }),
+  row("Chờ Ra", { inAt: at("13:55"), inState: "ON_TIME", outState: "NOT_OPEN" }),
+  row("Chưa Vào", { inState: "PENDING", outState: "NOT_OPEN" }),
   row("Chiều Nay", { inState: "NOT_OPEN", outState: "NOT_OPEN" }),
   row("Nghỉ Phép", { onLeave: true, inState: undefined, outState: undefined }),
 ];
@@ -44,7 +46,9 @@ describe("the tracking of the extra punch at school", () => {
     expect(line("Quên Vào")).toHaveTextContent("—15:35Thiếu vào");
     expect(line("Quên Ra")).toHaveTextContent("Trễ 10 phútThiếu ra");
     expect(line("Vắng Cả")).toHaveTextContent("Thiếu vào và ra");
-    expect(line("Đang Dạy")).toHaveTextContent("Đang chờ");
+    expect(line("Đang Dạy")).toHaveTextContent("Đã vào, chưa ra");
+    expect(line("Chờ Ra")).toHaveTextContent("Đã vào, chờ giờ ra");
+    expect(line("Chưa Vào")).toHaveTextContent("Đang chờ");
     expect(line("Chiều Nay")).toHaveTextContent("Chưa tới giờ");
     expect(line("Nghỉ Phép")).toHaveTextContent("Nghỉ có phép");
     expect(api.rows).toHaveBeenCalledWith({ date: "2027-01-06", schoolId: undefined }, expect.anything());
@@ -53,7 +57,7 @@ describe("the tracking of the extra punch at school", () => {
   it("filters complete, missing and late", async () => {
     open();
     await screen.findByText("Đủ Đúng");
-    expect(tab("Tất cả 8")).toBeInTheDocument();
+    expect(tab("Tất cả 10")).toBeInTheDocument();
     fireEvent.click(tab("Đủ 2"));
     expect(screen.queryByText("Quên Vào")).not.toBeInTheDocument();
     fireEvent.click(tab("Thiếu 3"));
