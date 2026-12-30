@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 
-import { MOTION_CLIP, moodMotion, PET_SPECIES, type PetClip, type PetMood, type PetMotion, speciesName, STAGE_COUNT } from "@/features/elearning/student-pet/pet-model";
+import type { PetEgg } from "@/features/elearning/student-pet/api/student-pet-api";
+import { boughtEggArt, eggTier, MOTION_CLIP, moodMotion, PET_SPECIES, type PetClip, type PetMood, type PetMotion, speciesName, STAGE_COUNT, tierPaint } from "@/features/elearning/student-pet/pet-model";
 import type { PetFigureHandle, PetFigureState } from "@/features/elearning/student-pet/pet-stage-3d";
 import { prefersReducedMotion } from "@/lib/platform";
 
@@ -31,6 +32,20 @@ export function EggFigure({ egg, size, hatching = false }: { egg: string | null;
     <Box sx={{ width: size, height: size, flex: "none", transform: CENTER_EGG }}>
       <Box component="img" src={`${BASE}pets/egg/${egg ? `${egg}/` : ""}${hatching && egg ? "hatch" : "idle"}.webp`} alt="Quả trứng" draggable={false} loading="lazy" decoding="async" sx={layer} />
     </Box>
+  );
+}
+
+/** A bought egg; one that climbed glows in the colour of the rarity it reached. */
+export function BoughtEgg({ egg, size }: { egg: PetEgg; size: number }) {
+  const art = <EggFigure egg={boughtEggArt(egg)} size={size} />;
+  if (!egg.climbs || egg.rarity === "C") return art;
+  const paint = tierPaint(eggTier(egg.rarity));
+  return (
+    <Box sx={{
+      borderRadius: "50%", background: `radial-gradient(closest-side, ${paint.edge}, ${paint.glow} 62%, transparent)`,
+      "@keyframes eggGlow": { "50%": { opacity: 0.8, transform: "scale(1.05)" } }, animation: "eggGlow 2s ease-in-out infinite",
+      "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+    }}>{art}</Box>
   );
 }
 

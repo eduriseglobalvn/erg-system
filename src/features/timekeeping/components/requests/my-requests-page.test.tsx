@@ -10,7 +10,7 @@ vi.mock("../../api/timekeeping-api", () => ({ timekeepingApi: h.api }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => h.navigate }));
 
 const LEAVE: RequestView = { id: "r1", code: "DT-2026-0001", type: "LEAVE", leaveKind: "ANNUAL", status: "PENDING", days: 2, fromDate: "2026-11-10", toDate: "2026-11-11", note: "Việc gia đình" };
-const EXPLANATION: RequestView = { id: "r2", type: "EXPLANATION", status: "APPROVED", workDate: "2026-10-14" };
+const EXPLANATION: RequestView = { id: "r2", type: "EXPLANATION", explanationReason: "FORGOT", status: "APPROVED", workDate: "2026-10-14" };
 
 function renderPage(items: RequestView[] = [LEAVE, EXPLANATION]) {
   h.api.myRequests.mockResolvedValue({ items, total: items.length });

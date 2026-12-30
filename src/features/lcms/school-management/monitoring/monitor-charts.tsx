@@ -1,8 +1,7 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
-import { useId } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { Bar as ChartBar, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from "recharts";
 
 import { ErgChartContainer, ErgChartTooltip } from "@/components/erg-mui/charts/erg-chart";
 import { NO_DATA } from "@/features/lcms/school-management/monitoring/monitor-model";
@@ -10,63 +9,82 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type ChartSeries = {
   color: string;
-  /** "line" draws a comparison without a fill. */
   /** Only for a line: a fixed level to compare with. */
   dashed?: boolean;
-  kind?: "area" | "line";
   key: string;
+  /** Columns unless "line". */
+  kind?: "line";
   label: string;
 };
 /** `values` positions the marks, `texts` is what the tooltip says. */
 export type ChartPoint = { heading?: string; label: string; texts: Record<string, string>; values: Record<string, number | null> };
 
-const FADE = { solid: [0.7, 0.12], soft: [0.34, 0.03] } as const;
+type LabelBox = { height?: number | string; value?: unknown; width?: number | string; x?: number | string; y?: number | string };
 
-/** Area chart in the shadcn manner: soft curve, fading fill, white tooltip. Bands stack from the bottom in series order. */
-export function MonitorAreaChart({ domain, format, height, label, points, series, stacked = false }: {
+/** The figure inside its part of the column, left out where it would not fit. */
+function InsideLabel({ box, format, onDark }: { box: LabelBox; format: (value: number) => string; onDark: boolean }) {
+  const [height, width, x, y] = [box.height, box.width, box.x, box.y].map(Number);
+  if (typeof box.value !== "number" || !(height >= 18) || !(width >= 34)) return null;
+  return <text dominantBaseline="central" fill={onDark ? t.color.surface : t.color.text} fontSize={t.type.note.fontSize} textAnchor="middle" x={x + width / 2} y={y + height / 2}>{format(box.value)}</text>;
+}
+
+/**
+ * Columns over time, stacked from the bottom in series order, with straight lines for comparisons. `sinceFirst` starts the
+ * axis at the first point that has a figure, so the weeks before a school began never leave a hole.
+ */
+export function MonitorTrendChart({ domain, format, height, label, points, series, sinceFirst = false }: {
   domain: [number, number];
   format: (value: number) => string;
   height: number;
   label: string;
   points: ReadonlyArray<ChartPoint>;
   series: ReadonlyArray<ChartSeries>;
-  stacked?: boolean;
+  sinceFirst?: boolean;
 }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const [top, bottom] = stacked ? FADE.solid : FADE.soft;
+  const start = sinceFirst ? firstWithData(points) : 0;
+  const shown = points.slice(start);
+  if (shown.every((point) => Object.values(point.values).every((value) => value === null))) {
+    return <Box sx={{ color: "text.secondary", typography: "body2" }}>Chưa có số liệu.</Box>;
+  }
   const ticks = [0, 1, 2, 3, 4].map((i) => domain[0] + ((domain[1] - domain[0]) * i) / 4);
   const config = Object.fromEntries(series.map((item) => [item.key, { color: item.color, label: item.label }]));
-  const rows = points.map((point) => ({ ...point.values, label: point.label, point }));
+  const columns = series.filter((item) => item.kind !== "line");
+  const rows = shown.map((point) => ({ ...point.values, label: point.label, point }));
 
   return (
-    // The chart fills the card when a taller one stands beside it; `height` is what it needs at least.
-    <Box sx={{ flex: "1 1 auto", minHeight: height, position: "relative" }}>
-      <ErgChartContainer aria-label={label} config={config} sx={{ inset: 0, minHeight: 0, position: "absolute", "& .recharts-cartesian-axis-tick-value": { fontSize: t.type.note.fontSize } }}>
-        <ComposedChart data={rows} margin={{ bottom: 0, left: 0, right: 12, top: 8 }}>
-          <defs>
-            {series.map((item) => (
-              <linearGradient id={`${id}-${item.key}`} key={item.key} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="5%" stopColor={`var(--color-${item.key})`} stopOpacity={top} />
-                <stop offset="95%" stopColor={`var(--color-${item.key})`} stopOpacity={bottom} />
-              </linearGradient>
+    <>
+      {/* The chart fills the card when a taller one stands beside it; `height` is what it needs at least. */}
+      <Box sx={{ flex: "1 1 auto", minHeight: height, position: "relative" }}>
+        <ErgChartContainer aria-label={label} config={config} sx={{ inset: 0, minHeight: 0, position: "absolute", "& .recharts-cartesian-axis-tick-value": { fontSize: t.type.note.fontSize } }}>
+          <ComposedChart barCategoryGap="22%" data={rows} margin={{ bottom: 0, left: 0, right: 12, top: 8 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis axisLine={false} dataKey="label" interval="preserveStartEnd" minTickGap={8} padding={columns.length ? undefined : { left: 24, right: 12 }} tickLine={false} tickMargin={8} />
+            <YAxis allowDataOverflow axisLine={false} domain={domain} interval={0} tickFormatter={format} tickLine={false} ticks={ticks} width={44} />
+            <ErgChartTooltip
+              content={({ active, payload }) => {
+                const point = (payload?.[0]?.payload as { point?: ChartPoint } | undefined)?.point;
+                return active && point ? <PointCard point={point} series={columns.length > 1 ? [...series].reverse() : series} /> : null;
+              }}
+            />
+            {columns.map((item, i) => (
+              <ChartBar dataKey={item.key} fill={`var(--color-${item.key})`} isAnimationActive={false} key={item.key} maxBarSize={72} radius={i === columns.length - 1 ? [4, 4, 0, 0] : 0} stackId="all" stroke={t.color.surface} strokeWidth={columns.length > 1 ? 1.5 : 0}>
+                <LabelList content={(box) => <InsideLabel box={box as LabelBox} format={format} onDark={item.color === t.monitor.good} />} dataKey={item.key} />
+              </ChartBar>
             ))}
-          </defs>
-          <CartesianGrid vertical={false} />
-          <XAxis axisLine={false} dataKey="label" interval="preserveStartEnd" minTickGap={16} tickLine={false} tickMargin={8} />
-          <YAxis allowDataOverflow axisLine={false} domain={domain} interval={0} tickFormatter={format} tickLine={false} ticks={ticks} width={44} />
-          <ErgChartTooltip
-            content={({ active, payload }) => {
-              const point = (payload?.[0]?.payload as { point?: ChartPoint } | undefined)?.point;
-              return active && point ? <PointCard point={point} series={stacked ? [...series].reverse() : series} /> : null;
-            }}
-          />
-          {series.map((item) => item.kind === "line"
-            ? <Line dataKey={item.key} dot={false} isAnimationActive={false} key={item.key} stroke={`var(--color-${item.key})`} strokeDasharray={item.dashed ? "4 4" : undefined} strokeWidth={item.dashed ? 1.5 : 2} type="monotone" />
-            : <Area dataKey={item.key} fill={`url(#${id}-${item.key})`} fillOpacity={1} isAnimationActive={false} key={item.key} stackId={stacked ? "all" : undefined} stroke={`var(--color-${item.key})`} strokeWidth={2} type="monotone" />)}
-        </ComposedChart>
-      </ErgChartContainer>
-    </Box>
+            {series.filter((item) => item.kind === "line").map((item) => (
+              <Line connectNulls dataKey={item.key} dot={item.dashed ? false : { fill: item.color, r: 3.5, strokeWidth: 0 }} isAnimationActive={false} key={item.key} stroke={`var(--color-${item.key})`} strokeDasharray={item.dashed ? "4 4" : undefined} strokeWidth={item.dashed ? 1.5 : 2} type="linear" />
+            ))}
+          </ComposedChart>
+        </ErgChartContainer>
+      </Box>
+      {start > 0 ? <Box sx={{ color: "text.secondary", ...t.type.note }}>Có số liệu từ tuần {shown[0].label}</Box> : null}
+    </>
   );
+}
+
+/** Index of the first point with a figure above zero; 0 when no point has one. */
+export function firstWithData(points: ReadonlyArray<Pick<ChartPoint, "values">>): number {
+  return Math.max(0, points.findIndex((point) => Object.values(point.values).some((value) => value !== null && value > 0)));
 }
 
 function PointCard({ point, series }: { point: ChartPoint; series: ReadonlyArray<ChartSeries> }) {
@@ -90,7 +108,7 @@ export type BarRow = { bars: ReadonlyArray<Bar>; id: string; name: string; onCli
 const cap = (share: number) => `${Math.max(0, Math.min(100, share))}%`;
 
 /** One line per school or class: name, bar, figure. `mean` draws a mark across every bar. */
-export function BarRows({ mean, nameWidth, rows, valueWidth }: { mean?: number | null; nameWidth: number; rows: ReadonlyArray<BarRow>; valueWidth: number }) {
+export function BarRows({ mean, nameWidth, rows, valueWidth }: { mean?: number | null; nameWidth: number | string; rows: ReadonlyArray<BarRow>; valueWidth: number }) {
   return (
     <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, justifyContent: "flex-start" }}>
       {rows.map((row) => (
@@ -104,7 +122,10 @@ export function BarRows({ mean, nameWidth, rows, valueWidth }: { mean?: number |
             borderRadius: `${t.radius.xs}px`,
             display: "grid",
             gap: 1.25,
-            gridTemplateColumns: `${nameWidth}px minmax(0, 1fr) ${valueWidth}px`,
+            gridTemplateColumns: `${typeof nameWidth === "number" ? `${nameWidth}px` : nameWidth} minmax(0, 1fr) ${valueWidth}px`,
+            // A short list spreads out to fill the card when a taller one stands beside it.
+            flex: "1 1 auto",
+            maxHeight: 52,
             minHeight: { xs: 36, sm: 29 },
             textAlign: "left",
             ...t.type.small,
@@ -126,12 +147,9 @@ export function BarRows({ mean, nameWidth, rows, valueWidth }: { mean?: number |
   );
 }
 
-export type Column = { faded?: boolean; id: string; name: string; onClick?: () => void; pressed?: boolean; tip: string; tone?: string; value: string } & (
-  | { bars: ReadonlyArray<Bar>; stack?: undefined }
-  | { bars?: undefined; stack: ReadonlyArray<Bar> }
-);
+export type Column = { bars: ReadonlyArray<Bar>; faded?: boolean; id: string; name: string; onClick?: () => void; pressed?: boolean; tip: string; tone?: string; value: string };
 
-/** Columns per school or class: `stack` piles its parts up from the bottom, `bars` puts them side by side. */
+/** Columns side by side, a group per school or class. */
 export function ColumnChart({ axis, columns, height = 260, label }: { axis: ReadonlyArray<string>; columns: ReadonlyArray<Column>; height?: number; label: string }) {
   return (
     <Box aria-label={label} role="group" sx={{ overflowX: "auto" }}>
@@ -152,29 +170,29 @@ export function ColumnChart({ axis, columns, height = 260, label }: { axis: Read
                 onClick={column.onClick}
                 title={column.tip}
                 sx={{
-                  alignItems: column.stack ? "center" : "flex-end",
+                  alignItems: "flex-end",
                   borderRadius: `${t.radius.xs}px`,
                   flex: "1 1 0",
-                  flexDirection: column.stack ? "column-reverse" : "row",
-                  gap: column.stack ? "2px" : "3px",
+                  flexDirection: "row",
+                  gap: "3px",
                   height: "100%",
-                  justifyContent: column.stack ? "flex-start" : "center",
+                  justifyContent: "center",
                   minWidth: 0,
                   opacity: column.faded ? 0.35 : 1,
                   "&:focus-visible": { boxShadow: t.shadow.focus },
                 }}
               >
-                {(column.stack ?? column.bars).map((bar, i, all) => (
+                {column.bars.map((bar, i) => (
                   <Box
                     component="span"
                     key={i}
                     sx={{
                       bgcolor: bar.color,
-                      borderRadius: !column.stack || i === all.length - 1 ? "5px 5px 0 0" : 0,
-                      flexShrink: column.stack ? 1 : 0,
+                      borderRadius: "4px 4px 0 0",
+                      flexShrink: 0,
                       height: cap(bar.share),
-                      maxWidth: column.stack ? 46 : 22,
-                      width: column.stack ? "100%" : "40%",
+                      maxWidth: 22,
+                      width: "40%",
                     }}
                   />
                 ))}

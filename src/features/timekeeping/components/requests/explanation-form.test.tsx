@@ -7,7 +7,7 @@ import type { ExplanationContext } from "../../api/timekeeping-types";
 import { ExplanationForm } from "./explanation-form";
 
 const h = vi.hoisted(() => ({
-  api: { explanationContext: vi.fn(), day: vi.fn(), month: vi.fn(), createRequest: vi.fn(), submitRequest: vi.fn() },
+  api: { explanationContext: vi.fn(), day: vi.fn(), month: vi.fn(), createRequest: vi.fn(), submitRequest: vi.fn(), myRequests: vi.fn() },
   navigate: vi.fn(),
 }));
 vi.mock("../../api/timekeeping-api", () => ({ timekeepingApi: h.api }));
@@ -19,6 +19,7 @@ const DAY = { date: "2026-10-14", missing: "OUT", shift: { name: "Ca sáng", sta
 function renderForm(ctx: ExplanationContext = CTX, day: object = DAY) {
   h.api.explanationContext.mockResolvedValue(ctx);
   h.api.day.mockResolvedValue(day);
+  h.api.myRequests.mockResolvedValue({ items: [] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><ExplanationForm date="2026-10-14" /></QueryClientProvider>);
 }
@@ -48,6 +49,20 @@ describe("ExplanationForm (G09)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
     await waitFor(() => expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringContaining("?id=r9") })));
     expect(h.api.createRequest).toHaveBeenCalledWith({ type: "EXPLANATION", workDate: "2026-10-14", explanationReason: "FORGOT", proposedOut: "11:30" });
+  });
+
+  it("asks only for a reason in words on a late day, and uses none of the month's explanations (#583)", async () => {
+    renderForm(CTX, { ...DAY, earlyMinutes: 0, lateMinutes: 129, missing: undefined, status: "LATE_EARLY" });
+    h.api.createRequest.mockResolvedValue({ id: "r9", status: "DRAFT" });
+    h.api.submitRequest.mockResolvedValue({ id: "r9", status: "PENDING" });
+    expect(await screen.findByText("Đi muộn 129 phút")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByText("Còn 5 lượt")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
+    expect(await screen.findByText("Nhập lý do đi muộn, về sớm")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Lý do"), { target: { value: "Kẹt xe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi giải trình" }));
+    await waitFor(() => expect(h.api.createRequest).toHaveBeenCalledWith({ type: "EXPLANATION", workDate: "2026-10-14", note: "Kẹt xe" }));
   });
 
   it("asks for the IN time of a missing IN, and does not fill in the shift start", async () => {

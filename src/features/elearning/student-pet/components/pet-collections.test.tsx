@@ -6,10 +6,10 @@ import { PetCollection } from "./pet-collections";
 describe("collection", () => {
   it("shows every species by rarity with what is owned, and opens one up close with its levels", () => {
     render(<PetCollection collected={["sutu", "cu", "not-a-species"]} mine={{ species: "sutu", stage: 2 }} worn={[]} />);
-    expect(screen.getByText("Đã có 2 / 18")).toBeInTheDocument();
-    expect(screen.getByText("Huyền thoại · đã có 0 / 6 · Chỉ có trong trứng ngẫu nhiên (mỗi loài 0,33%)")).toBeInTheDocument();
+    expect(screen.getByText("Đã có 2 / 32")).toBeInTheDocument();
+    expect(screen.getByText("Huyền thoại · đã có 0 / 8 · Chỉ có trong trứng ngẫu nhiên (mỗi loài 0,25%)")).toBeInTheDocument();
     expect(screen.getByText("Đang nuôi")).toBeInTheDocument();
-    expect(screen.getAllByText("Chưa có")).toHaveLength(16);
+    expect(screen.getAllByText("Chưa có")).toHaveLength(30);
 
     fireEvent.click(screen.getByRole("button", { name: "Xem Cửu Vĩ Thiên Hồ, Huyền thoại, chưa có" }));
     expect(screen.getByRole("tab", { name: "Nhảy múa" })).toBeInTheDocument();

@@ -21,9 +21,10 @@ export function validateLeave(v: Pick<LeaveFormValues, "from" | "to" | "part" | 
 }
 
 /** The missing time is always needed: without it an approval would not give the day back. The monthly limit and the day window are the admin's settings: only the server judges them. */
-export function validateExplanation(v: ExplanationFormValues, missing: "IN" | "OUT" = "OUT"): Errors<ExplanationFormValues> {
+export function validateExplanation(v: ExplanationFormValues, missing: "IN" | "OUT" | "TIMING" = "OUT"): Errors<ExplanationFormValues> {
   const errors: Errors<ExplanationFormValues> = {};
   if (!v.date) errors.date = "Chọn ngày giải trình";
+  if (missing === "TIMING" && !v.note.trim()) errors.note = "Nhập lý do đi muộn, về sớm";
   if (missing === "IN" && !v.proposedIn) errors.proposedIn = "Chọn giờ vào đề nghị";
   if (missing === "OUT" && !v.proposedOut) errors.proposedOut = "Chọn giờ ra đề nghị";
   return errors;

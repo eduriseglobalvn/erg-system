@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { timekeepingApi } from "./timekeeping-api";
 import { timekeepingKeys } from "./timekeeping-query";
-import type { RequestCommand, RequestView } from "./timekeeping-types";
+import type { DayDetailView, RequestCommand, RequestView } from "./timekeeping-types";
 
 export type LeavePreviewParams = { from: string; to: string; kind: string; part: string };
 
@@ -79,6 +79,25 @@ export function useSaveRequest(editing?: RequestView) {
 export function usePendingExplanation(date: string | undefined) {
   const { data, isPending } = useMyRequests("PENDING");
   return { loading: isPending, request: data?.items?.find((r) => r.type === "EXPLANATION" && r.workDate === date) };
+}
+
+/**
+ * What the teacher already explained of a late or early `date`, pending or approved. The server puts the late arrival in
+ * `proposedIn` and the early leave in `proposedOut` when the explanation is sent.
+ */
+export function useTimingExplanation(date: string | undefined) {
+  const pending = useMyRequests("PENDING");
+  const approved = useMyRequests("APPROVED");
+  const sent = [...(pending.data?.items ?? []), ...(approved.data?.items ?? [])]
+    .filter((r) => r.type === "EXPLANATION" && r.workDate === date && !r.explanationReason);
+  return {
+    loading: pending.isPending || approved.isPending,
+    sent,
+    openMinutes: (day: DayDetailView | undefined) => ({
+      late: sent.some((r) => r.proposedIn) ? 0 : day?.lateMinutes ?? 0,
+      early: sent.some((r) => r.proposedOut) ? 0 : day?.earlyMinutes ?? 0,
+    }),
+  };
 }
 
 export function useCancelRequest() {

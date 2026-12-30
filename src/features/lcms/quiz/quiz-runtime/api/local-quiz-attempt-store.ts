@@ -211,10 +211,14 @@ export const localQuizAttemptStore = {
     const clockSample = policy?.serverTime ?? serverTimeAtStart;
     const serverTimeMs = clockSample ? Date.parse(clockSample) : Number.NaN;
     const serverClockOffsetMs = Number.isFinite(serverTimeMs) ? serverTimeMs - Date.now() : undefined;
+    const checkedHere = new Set(session.clientEvents.filter((event) => event.type === "answer_graded").map((event) => event.questionId));
+    const checkedElsewhere = (result.checkedQuestionIds ?? []).filter((questionId) => !checkedHere.has(questionId));
+    // A checked answer is final on the server, whatever this browser holds.
+    const checkedAnswers = Object.fromEntries(checkedElsewhere.flatMap((questionId) => (result.answers?.[questionId] ? [[questionId, result.answers[questionId]]] : [])));
     const nextSession: LocalQuizAttemptSession = {
       ...session,
       // The server's saved drafts fill in what this browser lost (reload elsewhere, cleared storage); local answers are newer.
-      answers: { ...result.answers, ...session.answers },
+      answers: { ...result.answers, ...session.answers, ...checkedAnswers },
       attemptId: result.attemptId,
       serverStarted: true,
       startedAt: serverStartedAt ?? session.startedAt,
@@ -233,6 +237,7 @@ export const localQuizAttemptStore = {
           serverStartedAt,
           serverTimeAtStart,
         },
+        ...checkedElsewhere.map((questionId) => ({ id: createRuntimeKey("evt"), type: "answer_graded" as const, createdAt: now, questionId })),
       ],
     };
 

@@ -5,6 +5,7 @@ import LibraryBig from "@mui/icons-material/LocalLibrary";
 import LinkIcon from "@mui/icons-material/Link";
 import ListTree from "@mui/icons-material/AccountTree";
 import Skeleton from "@mui/material/Skeleton";
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
 import {
@@ -219,9 +220,9 @@ export function LearningResourceAuthoringWorkspace({ activeLeaf }: { activeLeaf:
     });
   }, [loading, paceStateUpdate, selectedSubject, selectedSubjectId, setSelectedSubjectId, subjects]);
   const filteredSubjects = useMemo(() => {
-    const keyword = debouncedQuery.trim().toLowerCase();
+    const keyword = foldSearchText(debouncedQuery);
     if (!keyword) return subjects;
-    return subjects.filter((subject) => `${subject.label} ${subject.description ?? ""}`.toLowerCase().includes(keyword));
+    return subjects.filter((subject) => foldSearchText(`${subject.label} ${subject.description ?? ""}`).includes(keyword));
   }, [debouncedQuery, subjects]);
   useEffect(() => {
     setScreenOverride(null);

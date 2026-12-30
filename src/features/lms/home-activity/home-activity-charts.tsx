@@ -1,4 +1,4 @@
-import { Area, AreaChart, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, BarStack, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 
 import {
   ErgChartContainer,
@@ -10,7 +10,7 @@ import {
 } from "@/components/erg-mui/charts/erg-chart";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import type { ActivityDayRow, HomeActivityHour } from "./home-activity-model";
+import type { ActivityDayRow, ActivityHourRow } from "./home-activity-model";
 
 // Loaded lazily (home-activity-panels.tsx): recharts stays out of the home page's first chunk.
 
@@ -37,40 +37,40 @@ function Fade({ id, series }: { id: string; series: string }) {
   );
 }
 
-/** Hand-ins per day, "Luyện tập" stacked under "Kiểm tra". */
+const BAR_MAX = 72;
+const BAR_RADIUS = 4;
+const barCursor = { fill: t.color.divider };
+
+/** Hand-ins per day, "Kiểm tra" on top of "Luyện tập": the column is the day's total, each part its own number. */
 export function SubmissionsChart({ rows, summary }: { rows: ActivityDayRow[]; summary: string }) {
   return (
     <ErgChartContainer aria-label={summary} config={submissionsConfig} sx={chartSx}>
-      <AreaChart data={rows} margin={margin}>
-        <defs>
-          <Fade id="home-activity-practice" series="practice" />
-          <Fade id="home-activity-test" series="test" />
-        </defs>
+      <BarChart barCategoryGap="20%" data={rows} margin={margin}>
         <CartesianGrid vertical={false} />
         <XAxis axisLine={false} dataKey="label" interval="preserveStartEnd" minTickGap={28} tickLine={false} />
         <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={36} />
-        <ErgChartTooltip content={<ErgChartTooltipContent />} />
-        <Area dataKey="practice" fill="url(#home-activity-practice)" isAnimationActive={false} name="practice" stackId="handIns" stroke="var(--color-practice)" strokeWidth={2} type="monotone" />
-        <Area dataKey="test" fill="url(#home-activity-test)" isAnimationActive={false} name="test" stackId="handIns" stroke="var(--color-test)" strokeWidth={2} type="monotone" />
+        <ErgChartTooltip cursor={barCursor} content={<ErgChartTooltipContent />} />
+        <BarStack radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}>
+          <Bar dataKey="practice" fill="var(--color-practice)" isAnimationActive={false} maxBarSize={BAR_MAX} name="practice" />
+          <Bar dataKey="test" fill="var(--color-test)" isAnimationActive={false} maxBarSize={BAR_MAX} name="test" />
+        </BarStack>
         <ErgChartLegend content={<ErgChartLegendContent />} />
-      </AreaChart>
+      </BarChart>
     </ErgChartContainer>
   );
 }
 
-/** Today's hand-ins per hour against the average of the same hour over the 7 days before. */
-export function HoursChart({ hours, summary }: { hours: HomeActivityHour[]; summary: string }) {
-  const rows = hours.map((hour) => ({ ...hour, label: `${hour.hour}h` }));
+/** Today's hand-ins per hour (columns, up to the current hour) against the average of that hour over the 7 days before. */
+export function HoursChart({ rows, summary }: { rows: ActivityHourRow[]; summary: string }) {
   return (
     <ErgChartContainer aria-label={summary} config={hoursConfig} sx={chartSx}>
       <ComposedChart data={rows} margin={margin}>
-        <defs><Fade id="home-activity-today" series="today" /></defs>
         <CartesianGrid vertical={false} />
         <XAxis axisLine={false} dataKey="label" interval={2} tickLine={false} />
         <YAxis axisLine={false} tickLine={false} width={36} />
-        <ErgChartTooltip content={<ErgChartTooltipContent />} />
-        <Area dataKey="today" fill="url(#home-activity-today)" isAnimationActive={false} name="today" stroke="var(--color-today)" strokeWidth={2} type="monotone" />
-        <Line dataKey="average" dot={false} isAnimationActive={false} name="average" stroke="var(--color-average)" strokeDasharray="4 3" strokeWidth={2} type="monotone" />
+        <ErgChartTooltip cursor={barCursor} content={<ErgChartTooltipContent />} />
+        <Bar dataKey="today" fill="var(--color-today)" isAnimationActive={false} maxBarSize={BAR_MAX} name="today" radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]} />
+        <Line dataKey="average" dot={false} isAnimationActive={false} name="average" stroke="var(--color-average)" strokeDasharray="4 3" strokeWidth={2} type="linear" />
         <ErgChartLegend content={<ErgChartLegendContent />} />
       </ComposedChart>
     </ErgChartContainer>

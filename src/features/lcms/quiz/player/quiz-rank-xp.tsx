@@ -21,19 +21,22 @@ import type { CrestKey } from "@/themes/erg-tier-crest-tokens";
 /** Whose rank to show: a signed-in student taking an assigned quiz online; null hides the rank UI (teacher preview, portable, self-practice). */
 export type QuizRankTarget = { accountId: string; assignmentId: string } | null;
 
+/** A student in the student portal, or one who signed in on the shared login (their session lives in the lms portal). */
+const isStudentScope = ({ learner, portal }: PlayerRuntime["attemptScope"]) => portal === "elearning" || Boolean(learner);
+
 export function quizRankTarget(rt: Pick<PlayerRuntime, "activeSession" | "attemptScope">, portableOffline: boolean): QuizRankTarget {
-  const { accountId, portal } = rt.attemptScope;
+  const { accountId } = rt.attemptScope;
   if (!rt.activeSession) return null;
   const { assignmentId, quizId } = rt.activeSession;
   // Self-practice runs with the quiz id as assignment id; portable packages use "portable:<id>".
   const assigned = assignmentId !== quizId && !assignmentId.startsWith("portable:");
-  return !portableOffline && portal === "elearning" && accountId && assigned ? { accountId, assignmentId } : null;
+  return !portableOffline && isStudentScope(rt.attemptScope) && accountId && assigned ? { accountId, assignmentId } : null;
 }
 
 /** Signed-in student on a self-practice run (quiz id as assignment id, or a "<quizId>#part<n>" part key). */
 export function isSelfPracticeRun(rt: Pick<PlayerRuntime, "activeSession" | "attemptScope">, portableOffline: boolean): boolean {
-  const { accountId, portal } = rt.attemptScope;
-  if (!rt.activeSession || portableOffline || portal !== "elearning" || !accountId) return false;
+  const { accountId } = rt.attemptScope;
+  if (!rt.activeSession || portableOffline || !isStudentScope(rt.attemptScope) || !accountId) return false;
   const { assignmentId, quizId } = rt.activeSession;
   return assignmentId === quizId || assignmentId.startsWith(`${quizId}#part`);
 }
@@ -44,8 +47,8 @@ const useRank = (target: QuizRankTarget) =>
 
 /** Frame tier of the signed-in student on this run (also self-practice); null for teacher preview, portable and while the rank loads. */
 export function useQuizFrameTier(rt: Pick<PlayerRuntime, "attemptScope">, portableOffline: boolean): CrestKey | null {
-  const { accountId, portal } = rt.attemptScope;
-  const mine = useQuery({ enabled: !portableOffline && portal === "elearning" && Boolean(accountId), queryKey: studentRankKeys.mine(accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
+  const { accountId } = rt.attemptScope;
+  const mine = useQuery({ enabled: !portableOffline && isStudentScope(rt.attemptScope) && Boolean(accountId), queryKey: studentRankKeys.mine(accountId ?? ""), queryFn: ({ signal }) => loadMyRank(signal), retry: false });
   if (!mine.data) return null;
   return emblemOf(asTier(mine.data.tierKey) ?? "go", mine.data.challenger, mine.data.grandmaster);
 }

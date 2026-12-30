@@ -1,6 +1,6 @@
-export type ChainType = "LEAVE" | "EXPLANATION" | "WFH" | "BUSINESS";
+export type ChainType = "LEAVE" | "WFH" | "BUSINESS";
 export type Tier = { minDays: number; steps: string[] };
-/** Only the types an admin customised; the others use the server defaults below. */
+/** Only the types an admin customised; the others use the server defaults below. Explanations have no chain: every admin may approve them. */
 export type Chains = Partial<Record<ChainType, Tier[]>>;
 
 export const MANAGER = "MANAGER";
@@ -12,7 +12,6 @@ export const STEP_OPTIONS = [
 
 export const CHAIN_TYPES: ReadonlyArray<{ type: ChainType; label: string }> = [
   { type: "LEAVE", label: "Nghỉ phép" },
-  { type: "EXPLANATION", label: "Giải trình chấm công" },
   { type: "WFH", label: "Làm việc tại nhà" },
   { type: "BUSINESS", label: "Công tác" },
 ];
@@ -23,7 +22,6 @@ export const DEFAULT_CHAINS: Record<ChainType, Tier[]> = {
     { minDays: 0, steps: [MANAGER] },
     { minDays: 1, steps: [MANAGER, VICE_PRINCIPAL] },
   ],
-  EXPLANATION: [{ minDays: 0, steps: [MANAGER] }],
   WFH: [{ minDays: 0, steps: [MANAGER] }],
   BUSINESS: [{ minDays: 0, steps: [MANAGER, VICE_PRINCIPAL] }],
 };

@@ -2,6 +2,7 @@ import Add from "@mui/icons-material/Add";
 import AutoStories from "@mui/icons-material/AutoStories";
 import Button from "@mui/material/Button";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type { StudioSubject } from "@/features/lcms/admin-operations/types/learning-resource-authoring";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +21,9 @@ export function SubjectRail({
   onBackToSubjects: () => void;
   onCreateSubject?: () => void;
 }) {
-  const normalizedQuery = query.trim().toLocaleLowerCase("vi");
+  const normalizedQuery = foldSearchText(query);
   const visibleSubjects = normalizedQuery
-    ? subjects.filter((subject) => `${subject.label} ${subject.description ?? ""}`.toLocaleLowerCase("vi").includes(normalizedQuery))
+    ? subjects.filter((subject) => foldSearchText(`${subject.label} ${subject.description ?? ""}`).includes(normalizedQuery))
     : subjects;
 
   return (

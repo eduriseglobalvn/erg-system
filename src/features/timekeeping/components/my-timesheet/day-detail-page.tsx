@@ -12,8 +12,9 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
+import { timingText } from "../requests/request-model";
 import { useRequestsNav } from "../requests/use-requests-nav";
-import { usePendingExplanation } from "../../api/timekeeping-request-query";
+import { usePendingExplanation, useTimingExplanation } from "../../api/timekeeping-request-query";
 import { useTimekeepingDay, useTimekeepingMonth } from "../../api/timekeeping-query";
 import type { DayDetailView } from "../../api/timekeeping-types";
 import { dayCodeFor } from "../../model/day-codes";
@@ -75,6 +76,9 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
   const nav = useRequestsNav();
 
   const explainable = day?.status === "MISSING_PUNCH";
+  const timing = useTimingExplanation(date);
+  const lateOrEarly = day?.status === "LATE_EARLY" ? timingText(timing.openMinutes(day)) : "";
+  const timingRequest = day?.status === "LATE_EARLY" ? timing.sent.find((r) => r.status === "PENDING") ?? timing.sent[0] : undefined;
   const locked = Boolean(month?.locked);
   const remaining = day?.explanationsRemaining ?? 0;
   const blockedText = locked ? "Kỳ công đã chốt, không thể giải trình." : remaining <= 0 ? "Đã hết lượt giải trình trong tháng." : null;
@@ -87,7 +91,7 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <PunchCard sx={{ p: 0 }}>
         <PunchRow dayPunch={day.in} label="Vào" lateMinutes={day.lateMinutes} />
-        <PunchRow dayPunch={day.out} label="Ra" missing={day.missing === "OUT"} missingReason={day.missingReason} />
+        <PunchRow dayPunch={day.out} earlyMinutes={day.earlyMinutes} label="Ra" missing={day.missing === "OUT"} missingReason={day.missingReason} />
         <Detail icon={<MenuBookIcon color="primary" />} text={teachingSummary(day)} title="Lịch dạy" />
         <Detail icon={<CalculateIcon />} text={provisionalText(day)} title={day.status === "MISSING_PUNCH" ? "Công tạm tính" : "Công"} />
       </PunchCard>
@@ -110,6 +114,11 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
         ) : (
           <ErgButton fullWidth onClick={() => nav.toForm("explanation", date)} size="large" startIcon={<EditDocumentIcon />} variant={explainVariant}>Giải trình chấm công</ErgButton>
         )
+      ) : null}
+      {timingRequest ? <PendingExplanationNote approved={timingRequest.status === "APPROVED"} onOpen={() => nav.toDetail(timingRequest.id as string)} /> : null}
+      {lateOrEarly && !monthPending && !timing.loading ? (
+        locked ? <Typography color="text.secondary" variant="body2">Kỳ công đã chốt, không thể giải trình.</Typography>
+          : <ErgButton fullWidth onClick={() => nav.toForm("explanation", date)} size="large" startIcon={<EditDocumentIcon />} variant={explainVariant}>{`Giải trình: ${lateOrEarly.toLocaleLowerCase("vi-VN")}`}</ErgButton>
       ) : null}
     </Box>
   );

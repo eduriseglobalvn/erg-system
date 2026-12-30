@@ -1,15 +1,17 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import type {
   CurriculumRoadmapStage,
 } from "@/features/lcms/admin-operations/utils/learning-resource-curriculum-view-model";
 
 export function normalizeRoadmapQuery(query: string): string {
-  return query.trim().toLocaleLowerCase("vi");
+  return foldSearchText(query);
 }
 
 export function filterRoadmapStages(
   stages: CurriculumRoadmapStage[],
-  normalizedQuery: string,
+  query: string,
 ): CurriculumRoadmapStage[] {
+  const normalizedQuery = normalizeRoadmapQuery(query);
   return stages
     .map((stage) => ({
       ...stage,
@@ -18,23 +20,21 @@ export function filterRoadmapStages(
           ...topic,
           lessons: normalizedQuery
             ? topic.lessons.filter((lesson) =>
-                `${lesson.folder.title} ${lesson.folder.description ?? ""}`
-                  .toLocaleLowerCase("vi")
-                  .includes(normalizedQuery),
+                foldSearchText(`${lesson.folder.title} ${lesson.folder.description ?? ""}`).includes(normalizedQuery),
               )
             : topic.lessons,
         }))
         .filter(
           (topic) =>
             !normalizedQuery ||
-            topic.title.toLocaleLowerCase("vi").includes(normalizedQuery) ||
+            foldSearchText(topic.title).includes(normalizedQuery) ||
             topic.lessons.length > 0,
         ),
     }))
     .filter(
       (stage) =>
         !normalizedQuery ||
-        `${stage.level.title} ${stage.level.description ?? ""}`.toLocaleLowerCase("vi").includes(normalizedQuery) ||
+        foldSearchText(`${stage.level.title} ${stage.level.description ?? ""}`).includes(normalizedQuery) ||
         stage.topics.length > 0,
     );
 }

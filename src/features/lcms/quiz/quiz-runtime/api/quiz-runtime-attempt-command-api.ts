@@ -27,7 +27,7 @@ type BackendStartAttemptResponse = {
   attemptId?: string;
   id?: string;
   startedAt?: string;
-  answers?: Record<string, { answer?: unknown } | null>;
+  answers?: Record<string, { answer?: unknown; clientResult?: { checked?: unknown } | null } | null>;
   policySnapshot?: {
     assignmentId?: string;
     quizId?: string;
@@ -79,11 +79,13 @@ export async function startAttempt(input: StartAttemptInput): Promise<StartAttem
     const attempt = response.attempt;
     const policySnapshot = response.policySnapshot ?? attempt?.policySnapshot;
     const answers = savedAnswers(response.answers);
+    const checkedQuestionIds = Object.entries(response.answers ?? {}).flatMap(([questionId, value]) => (value?.clientResult?.checked === true ? [questionId] : []));
     return {
       attemptId,
       startedAt: response.startedAt ?? attempt?.startedAt ?? policySnapshot?.startedAt,
       ...(policySnapshot ? { policySnapshot } : {}),
       ...(answers ? { answers } : {}),
+      ...(checkedQuestionIds.length ? { checkedQuestionIds } : {}),
     };
   } catch (error) {
     if (shouldUseLocalQuizRuntimeFallback(input.quizId, error)) {
@@ -180,7 +182,7 @@ export async function saveAttemptAnswer(input: SaveAttemptAnswerInput): Promise<
     },
   );
 
-  // The server only acknowledges the call (`saved: false`: answers are stored with the draft and at submit), so only a missing body is a failure.
+  // `saved: false` is not a failure: in a test the server only acknowledges the call. Only a missing body is.
   if (!response) {
     throw new Error("Không nhận được phản hồi từ máy chủ khi lưu câu trả lời.");
   }

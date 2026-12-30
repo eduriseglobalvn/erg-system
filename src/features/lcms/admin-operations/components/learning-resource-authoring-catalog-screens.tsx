@@ -14,6 +14,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgEmptyState } from "@/components/erg-mui";
 import type { LearningResourceResourceCard } from "@/features/lms/learning-resources/api/learning-resource-authoring-api";
@@ -159,12 +160,12 @@ export function ResourcesScreen({ subjects, resources, onLifecycleTransitioned }
     resource,
     location: resolveResourceCurriculumLocation(subjects, resource),
   })), [resources, subjects]);
-  const normalizedQuery = query.trim().toLocaleLowerCase("vi");
+  const normalizedQuery = foldSearchText(query);
   const visibleRows = rows.filter(({ resource, location }) => {
     if (subjectId && resource.subjectId !== subjectId) return false;
     if (fileType && (resource.fileTypeBadge || resource.selectedFileType) !== fileType) return false;
     if (!normalizedQuery) return true;
-    return `${resource.title} ${location.pathLabels.join(" ")}`.toLocaleLowerCase("vi").includes(normalizedQuery);
+    return foldSearchText(`${resource.title} ${location.pathLabels.join(" ")}`).includes(normalizedQuery);
   });
 
   return (

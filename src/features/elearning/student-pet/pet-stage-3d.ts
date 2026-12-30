@@ -2,9 +2,12 @@ import {
   type AnimationAction,
   AnimationMixer,
   Box3,
+  Color,
+  Float32BufferAttribute,
   Group,
   type Material,
   type Mesh,
+  type MeshStandardMaterial,
   type Object3D,
   OrthographicCamera,
   PerspectiveCamera,
@@ -18,6 +21,8 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 /**
  * Draws PET models (public/pets3d/<species>.glb: one file with every motion, the wearables and, for a legendary, its effects).
@@ -44,6 +49,10 @@ export type PetFigureState = {
 export type PetFigureHandle = { update: (state: PetFigureState) => void; dispose: () => void };
 
 const BASE = `${import.meta.env.BASE_URL}pets3d`;
+/** Species to content hash, made by vite.config.ts. */
+declare const __PET_MODEL_VERSIONS__: Record<string, string>;
+/** Kept by the browser and Cloudflare for a year (deploy/nginx): the content hash gives a changed model a new address. */
+export const petModelUrl = (species: string) => `${BASE}/${species}.glb?v=${__PET_MODEL_VERSIONS__[species]}`;
 /** Side of the shared drawing buffer in device pixels; no figure is drawn larger. */
 const MAX = 512;
 const FOV = 25;
@@ -83,7 +92,7 @@ export function petMeshShown(material: string, state: Pick<PetFigureState, "worn
 export const petFrameDue = (elapsed: number, saving: boolean) => elapsed >= (saving ? SAVING_MS : SMOOTH_MS) - EARLY_MS;
 
 type Shared = { renderer: WebGLRenderer; env: Texture };
-type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number; wide: number };
+export type Model = { gltf: GLTF; x: number; z: number; feet: number; height: number; wide: number };
 type Figure = {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -157,7 +166,49 @@ function getShared(): Shared | null {
 
 const materialName = (object: Object3D) => ((object as Mesh).material as Material | undefined)?.name ?? "";
 
-function loadModel(species: string): Promise<Model> {
+function meshNamed(root: Object3D, material: string): Mesh | null {
+  let found: Mesh | null = null;
+  root.traverse((object) => {
+    if (!found && (object as Mesh).isMesh && materialName(object) === material) found = object as Mesh;
+  });
+  return found;
+}
+
+/** The cape as drawn, in parts of the body's height: half the hem's width and how far above the feet it ends; `hem`: the part of its length that is gold. */
+const CAPE = { half: 0.42, above: 0.1, hem: 0.14 };
+/** On a red PET a red cape cannot be told from the body. */
+const RED_SPECIES: ReadonlySet<string> = new Set(["ronglua", "phuonghoang", "gautrucdo", "ga"]);
+
+/** The file's cape hangs hidden behind the body: spread it to the sides and down to the legs, with a gold hem. The neck stays where it is. */
+export function spreadCape(mesh: Mesh, body: Box3, species: string) {
+  const material = mesh.material as MeshStandardMaterial;
+  if (!material.name.startsWith("wear_cape_red")) return;
+  const from = mesh.geometry.getAttribute("position");
+  const box = new Box3().setFromBufferAttribute(from as Float32BufferAttribute);
+  const middle = (box.min.x + box.max.x) / 2;
+  const length = box.max.y - box.min.y;
+  const tall = body.max.y - body.min.y;
+  const flare = Math.max(0, (CAPE.half * tall) / ((box.max.x - box.min.x) / 2) - 1);
+  const longer = Math.max(0, box.min.y - body.min.y - CAPE.above * tall);
+  const cloth = new Color(RED_SPECIES.has(species) ? tokens.petCape.blue : tokens.petCape.red);
+  const gold = new Color(tokens.petCape.gold);
+  const position: number[] = [];
+  const color: number[] = [];
+  for (let i = 0; i < from.count; i++) {
+    const down = (box.max.y - from.getY(i)) / length;
+    position.push(middle + (from.getX(i) - middle) * (1 + flare * down), from.getY(i) - longer * down * down, from.getZ(i));
+    (down > 1 - CAPE.hem ? gold : cloth).toArray(color, i * 3);
+  }
+  mesh.geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
+  mesh.geometry.setAttribute("color", new Float32BufferAttribute(color, 3));
+  mesh.geometry.computeBoundingBox();
+  mesh.geometry.computeBoundingSphere();
+  material.color.setScalar(1);
+  material.vertexColors = true;
+}
+
+/** The model of a species, loaded once for every screen that draws it: clone the scene, never change or dispose it. */
+export function loadModel(species: string): Promise<Model> {
   let model = models.get(species);
   if (!model) {
     const loader = new GLTFLoader();
@@ -166,12 +217,19 @@ function loadModel(species: string): Promise<Model> {
       parser.textureLoader = new TextureLoader(parser.options.manager);
       return { name: "ERG_textures_by_img" };
     });
-    model = loader.loadAsync(`${BASE}/${species}.glb`).then((gltf) => {
+    model = loader.loadAsync(petModelUrl(species)).then((gltf) => {
       gltf.scene.updateMatrixWorld(true);
       const box = new Box3();
       gltf.scene.traverse((object) => {
         if (materialName(object) === "pet") box.expandByObject(object);
       });
+      const body = meshNamed(gltf.scene, "pet");
+      if (body) {
+        const shape = new Box3().setFromBufferAttribute(body.geometry.getAttribute("position") as Float32BufferAttribute);
+        gltf.scene.traverse((object) => {
+          if ((object as Mesh).isMesh) spreadCape(object as Mesh, shape, species);
+        });
+      }
       if (box.isEmpty()) box.setFromObject(gltf.scene);
       return { gltf, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, feet: box.min.y, height: box.max.y - box.min.y, wide: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
     });

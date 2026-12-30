@@ -3,7 +3,7 @@ import Skeleton from "@mui/material/Skeleton";
 import { useQuery } from "@tanstack/react-query";
 
 import { formatDateVi } from "@/domain/formatters/format-date";
-import { MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { dayMonth, formatCount } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { classScoreBoardQuery } from "@/features/lms/api/lms-class-score-board-query";
 import { type ClassScoreBoard, percentOf } from "@/features/lms/api/lms-class-score-board-api";
@@ -41,7 +41,7 @@ export function StudentProgress({ average, classId, studentId }: { average: numb
       {recent.length > 1 ? (
         <Box sx={{ display: "grid", gap: 1 }}>
           <Box sx={{ typography: "subtitle2" }}>{recent.length} lần nộp gần nhất</Box>
-          <MonitorAreaChart
+          <MonitorTrendChart
             domain={[0, 1000]}
             format={formatCount}
             height={168}

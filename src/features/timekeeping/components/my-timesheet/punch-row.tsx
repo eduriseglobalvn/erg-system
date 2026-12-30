@@ -8,10 +8,10 @@ import type { DayPunchView } from "../../api/timekeeping-types";
 import { CardRow } from "../punch/punch-card";
 import { hhmm, methodLabel } from "../punch/punch-format";
 
-type PunchRowProps = { label: "Vào" | "Ra"; dayPunch?: DayPunchView; lateMinutes?: number; missing?: boolean; missingReason?: string };
+type PunchRowProps = { label: "Vào" | "Ra"; dayPunch?: DayPunchView; lateMinutes?: number; earlyMinutes?: number; missing?: boolean; missingReason?: string };
 
 /** One Vào/Ra row of G05; the selfie is a signed URL, or a note once the 60-day retention purged it (never a broken image). */
-export function PunchRow({ label, dayPunch, lateMinutes, missing, missingReason }: PunchRowProps) {
+export function PunchRow({ label, dayPunch, lateMinutes, earlyMinutes, missing, missingReason }: PunchRowProps) {
   const punch = dayPunch?.punch;
   const time = hhmm(punch?.serverTime);
   const details = punch
@@ -22,7 +22,7 @@ export function PunchRow({ label, dayPunch, lateMinutes, missing, missingReason 
     ? <ErgStatusChip label="Thiếu" tone="error" />
     : punch && label === "Vào"
       ? lateMinutes ? <ErgStatusChip label={`Muộn ${lateMinutes} phút`} tone="warning" /> : <ErgStatusChip label="Đúng giờ" tone="success" />
-      : null;
+      : punch && earlyMinutes ? <ErgStatusChip label={`Về sớm ${earlyMinutes} phút`} tone="warning" /> : null;
   return (
     <CardRow icon={<Icon color={punch ? "success" : missing ? "error" : "inherit"} />} sx={{ minHeight: 56 }} trailing={chip}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
