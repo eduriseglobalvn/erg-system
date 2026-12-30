@@ -38,6 +38,10 @@ export type SeasonMoment = {
   daysLeft: number;
   /** "Còn N ngày nữa là đến năm Y" or "Chúc mừng năm mới Y"; draw it with shared/greeting-line. */
   greeting: string;
+  /** The day's own line; absent (a day outside the table): the part keeps its fixed words. */
+  line?: string;
+  /** Tết Nguyên Đán: no solar-year wording. */
+  lunar?: boolean;
 };
 
 export type LoginProps = SeasonMoment & {
@@ -87,6 +91,8 @@ export type LeaveProps = { time: SeasonTime; year: number };
 
 export type ChromeSx = SystemStyleObject<Theme>;
 export type ChromeLook = {
+  /** Staff shell behind and above the pages. */
+  pageSx?: ChromeSx;
   /** Sidebar card (also collapsed, and the phone drawer). Staff: ".erg-nav-bottom", ".erg-nav-badge", ".erg-brand-tile", "[aria-current='page']". */
   sidebarSx: ChromeSx;
   /** Phone dock: "& > button", "& > button[data-selected]". */

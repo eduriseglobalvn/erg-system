@@ -2,6 +2,7 @@ import { createElement, useMemo, type ComponentType } from "react";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
 import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
+import { activeStaffTheme } from "@/domain/seasonal/new-year-theme";
 import { isStaffPath } from "@/domain/seasonal/noel-season";
 import { noelDockSx, noelSidebarSx, noelTileSx } from "@/themes/erg-seasonal-noel-sidebar";
 
@@ -20,12 +21,12 @@ export function SeasonGlyph({ as, ...props }: SvgIconProps & { as: ComponentType
 }
 
 // The sidebar is on screen before any effect runs: ask for its chrome at once so it does not flash the default look.
-void loadPart("chrome");
+void loadPart("chrome", activeStaffTheme());
 
 /** The season's staff chrome (menu icons and colours) for this page, or null for the default one. Only /admin and /teacher are decorated. */
 export function useStaffSeasonIcons(pathname = window.location.pathname) {
   const noel = useNoelStaff(pathname);
-  const chrome = usePart("chrome");
+  const chrome = usePart("chrome", activeStaffTheme);
   const time = useNoelTime();
   // Stable between renders: the sidebar memoises its menu on it.
   const season = useMemo(() => {

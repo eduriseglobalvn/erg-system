@@ -7,10 +7,10 @@ import type { NewYearPhase } from "@/components/seasonal/new-year/types";
 import { NoelAuthBackdrop } from "@/components/seasonal/noel-auth-backdrop";
 import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { ERG_ASSETS } from "@/config/seo";
-import { activeNewYearPhase, softImport } from "@/domain/seasonal/new-year-season";
+import { activeStaffPhase, softImport } from "@/domain/seasonal/new-year-season";
 import { activePreview } from "@/domain/seasonal/season-preview";
 import { createErgTheme } from "@/themes/erg-enterprise-theme";
-import { useNewYearPhase } from "@/themes/use-new-year-phase";
+import { useStaffNewYearPhase } from "@/themes/use-new-year-phase";
 import { subscribeSeasonClock, useNoelPhase } from "@/themes/use-noel-phase";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import "@/themes/erg-auth-backdrop.css";
@@ -18,16 +18,16 @@ import "@/themes/erg-auth-backdrop.css";
 // Decoration only: the form is usable while it loads, and without it.
 const NewYearLogin = lazy<ComponentType<{ phase: NewYearPhase; signIn: boolean }>>(() => {
   // The theme's scene is asked for beside the slot, not after it.
-  void softImport(() => import("@/components/seasonal/new-year/pack")).then((pack) => pack.loadPart("login"), () => undefined);
+  void softImport(() => import("@/components/seasonal/new-year/pack")).then((pack) => pack.loadStaffPart("login"), () => undefined);
   return softImport(() => import("@/components/seasonal/new-year/shared/login-slot")).catch(() => ({ default: () => null }));
 });
 
 // A preview's day, else the date (the CSS only reads its day/evening ending; newYearTheme stays out of the shell).
-const wallDay = () => activeNewYearPhase() && (activePreview?.date ?? new Date().getDate());
+const wallDay = () => activeStaffPhase() && (activePreview?.date ?? new Date().getDate());
 
 /** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
 export function AuthPageBackdrop({ children, signIn = false }: { children: ReactNode; signIn?: boolean }) {
-  const phase = useNewYearPhase();
+  const phase = useStaffNewYearPhase();
   const day = useSyncExternalStore(subscribeSeasonClock, wallDay);
   const time = useNoelTime();
   const noel = useNoelPhase() !== null;

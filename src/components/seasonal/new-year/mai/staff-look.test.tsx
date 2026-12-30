@@ -1,0 +1,32 @@
+import { render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { setSeasonPreview, type SeasonPreview } from "@/domain/seasonal/season-preview";
+
+import { useSeasonMoment } from "../shared/use-season-moment";
+import StaffBanner from "./staff-banner";
+
+const Banner = ({ phone = false }) => <StaffBanner {...useSeasonMoment("day", phone)} />;
+const show = (now: Date, phone?: boolean) => {
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  return render(<Banner phone={phone} />);
+};
+const preview = (event: SeasonPreview["event"], date: number) => setSeasonPreview({ event, phase: "day", date, time: null, setTime: () => {} }, (url) => url);
+
+afterEach(() => {
+  vi.useRealTimers();
+  setSeasonPreview(null, (url) => url);
+});
+
+it("carries the day's line, on a phone too", () => {
+  show(new Date(2026, 11, 31, 9), true);
+  expect(screen.getByText("Ăn quả nhớ kẻ trồng cây.")).toBeTruthy();
+});
+
+it("speaks of Tết Đinh Mùi at the lunar new year, never of 2027", () => {
+  preview("tet-am", 0);
+  show(new Date(2026, 11, 30, 9));
+  expect(screen.getByRole("heading").textContent).toBe("Chúc mừng Tết Đinh Mùi");
+  expect(screen.getByText("Năm năm xuân như ý, tuổi tuổi ngày bình an.")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("2027");
+});

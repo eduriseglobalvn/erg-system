@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 import type { DashboardLeafVariant } from "@/layouts/dashboard/types/dashboard-types";
 import { useNavigate } from "@tanstack/react-router";
 import { ERG_FULL_VIEWPORT_FALLBACK, ErgMobileDock, ergMobileDockClearance, type ErgMobileDockItem } from "./erg-mobile-dock";
@@ -86,6 +87,7 @@ export default function ErgPortalLayout({
   searchSheet,
 }: ErgPortalLayoutProps) {
   const navigate = useNavigate();
+  const season = useStaffSeasonIcons();
   const isCompact = useMediaQuery("(max-width:1279px)");
   const isPhone = useMediaQuery("(max-width:899px)");
   const dockAt = mobileDock?.hideAt ?? "md";
@@ -137,7 +139,7 @@ export default function ErgPortalLayout({
     <Box
       data-sidebar-width={sidebarWidth}
       data-testid="erg-portal-shell"
-      sx={{
+      sx={[{
         bgcolor: "background.default",
         display: "grid",
         gridTemplateColumns: isCompact ? "minmax(0, 1fr)" : `${sidebarWidth + SIDEBAR_GUTTER * 2}px minmax(0, 1fr)`,
@@ -154,7 +156,7 @@ export default function ErgPortalLayout({
         "@media (prefers-reduced-motion: reduce)": {
           transition: "none",
         },
-      }}
+      }, season && "pageSx" in season ? season.pageSx ?? null : null]}
     >
       {isCompact ? (
         // With a dock there is no sidebar at all: the sheet replaces the drawer.

@@ -8,7 +8,7 @@ import { NewYearStaffSlot } from "./new-year-staff-slot";
 
 const season = vi.hoisted(() => ({ phase: "day" as "day" | "countdown" | null, maySend: true }));
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock("@/themes/use-new-year-phase", () => ({ useNewYearPhase: () => season.phase }));
+vi.mock("@/themes/use-new-year-phase", () => ({ useNewYearPhase: () => season.phase, useStaffNewYearPhase: () => season.phase }));
 vi.mock("@/platform/auth/api/auth-storage", () => ({ getAuthScope: () => ({ accountId: "gv1" }) }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/notification-campaigns/model/can-send-campaigns", () => ({ canSendCampaigns: () => season.maySend }));

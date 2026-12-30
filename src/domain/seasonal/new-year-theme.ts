@@ -1,5 +1,5 @@
 /* Which of the three Tet themes a day wears. Apart from new-year-season so only the lazy seasonal chunks carry it. */
-import { activeNewYearPhase } from "./new-year-season";
+import { activeNewYearPhase, activeStaffPhase } from "./new-year-season";
 import { activePreview } from "./season-preview";
 
 export type NewYearTheme = "thuyen" | "mai" | "san";
@@ -19,3 +19,5 @@ function shownDate() {
 }
 
 export const activeNewYearTheme = () => (activeNewYearPhase() ? newYearTheme(shownDate()) : null);
+/** For admin, teacher and sign-in pages, which also dress for Tết Nguyên Đán. */
+export const activeStaffTheme = () => (activeStaffPhase() ? newYearTheme(shownDate()) : null);

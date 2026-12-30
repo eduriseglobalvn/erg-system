@@ -42,6 +42,16 @@ export const maiSprite = (cell: number) => ({
 const hover = (styles: object) => ({ "@media (hover: hover)": { "&:hover": styles } });
 const DAY = { side: C.sheet, text: C.brown, muted: C.muted, line: C.line } as const;
 const NIGHT = { side: C.wine, text: C.wineText, muted: C.wineMuted, line: C.wineLine } as const;
+/* Staff rows and dock buttons under the pointer or the keyboard: a fuller fill and the drawing changes ink, so it
+   reads apart from both rest and the solid red of the open page. No border on the tabs. */
+const staffPoint = (eve: boolean) => ({
+  backgroundColor: eve ? "rgba(255,221,150,.24)" : "#F0D2C0",
+  color: eve ? C.gold : C.redDeep,
+  ...(eve ? lic(C.gold, "#FFD452", "rgba(255,212,82,.3)") : lic(C.redDeep, "#8A5600", "rgba(244,184,46,.45)")),
+  "& .MuiTypography-root": { color: "inherit" },
+});
+const staffRing = (eve: boolean) => ({ outline: `2px solid ${eve ? "#FFDD7A" : C.redDeep}`, outlineOffset: "-2px" });
+
 const flowerMark = { ...maiSprite(0), content: '""', height: 32, marginTop: "-16px", right: 4, top: "50%", width: 32 };
 
 function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
@@ -58,13 +68,17 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
     background: `${glow},${tone.side}`, borderColor: tone.line, color: tone.text, ...(eve ? licNight : licDay),
     ...(eve && staff ? { boxShadow: "inset 0 0 0 1px rgba(255,214,140,.18),0 10px 28px rgba(60,20,10,.28)" } : null),
     "& .MuiTypography-root": { color: tone.text },
-    "& .MuiListItemButton-root:not([aria-current])": { color: tone.text, "& .MuiTypography-root": { color: "inherit" }, ...hover({ backgroundColor: eve ? "rgba(255,221,150,.12)" : C.chip, color: tone.text }) },
+    "& .MuiListItemButton-root:not([aria-current])": { color: tone.text, "& .MuiTypography-root": { color: "inherit" }, ...hover(staff ? staffPoint(eve) : { backgroundColor: eve ? "rgba(255,221,150,.12)" : C.chip, color: tone.text }) },
     "& [aria-current='page']": active,
     "& hr": { borderColor: tone.line },
     // Rows stay above the old trunk that climbs the left edge.
     "& .MuiListItemButton-root, & .erg-nav-bottom, & .noel-account": { position: "relative", zIndex: 3 },
     ...(staff
       ? {
+          "& .MuiListItemButton-root:not([aria-current]).Mui-focusVisible": { ...staffPoint(eve), ...staffRing(eve) },
+          "& [aria-current='page'].Mui-focusVisible": staffRing(eve),
+          "& .erg-nav-bottom .MuiIconButton-root.Mui-focusVisible": staffRing(eve),
+          "& .erg-nav-bottom .MuiIconButton-root:hover": staffPoint(eve),
           "& [aria-current='page']:not([aria-label])::after": flowerMark,
           // A count on the open page's row sits beside the flower, not under it.
           "& nav [aria-current='page']": { paddingRight: "40px" },
@@ -114,12 +128,45 @@ const tiles = (time: NoelTime): ChromeLook["tileSx"] => ({
 const activeDock = (ring: boolean) => ({ bgcolor: C.red, color: C.cream, ...licOn, ...(ring ? { boxShadow: "inset 0 0 0 1px rgba(255,221,122,.7)" } : null), "& .MuiTypography-root": { color: C.cream }, ...hover({ bgcolor: C.redDeep }) });
 const avatar = { "& .erg-dock-avatar": { bgcolor: C.chip, color: C.redDeep } };
 
+/* ---------- the staff page behind the cards: warm paper, a step deeper at night (owner's pick, 30/12/2026) ---------- */
+function page(time: NoelTime): ChromeSx {
+  const eve = time === "evening";
+  const ground = eve ? "#EFDCCB" : "#FBF1E4";
+  const edge = eve ? "#D3B69B" : "#DFC7AC";
+  const under = { backgroundColor: eve ? "#E2C7AE" : "#F0DEC7" };
+  return {
+    bgcolor: ground,
+    // The greys of the light scheme are too faint on paper: the same roles, warmer and darker.
+    "--erg-color-surfaceSubtle": ground,
+    "--erg-color-surfaceMuted": "#F8EEE0",
+    "--erg-color-border": edge,
+    "--erg-color-divider": "#EFE2D2",
+    "--erg-color-textMuted": "#5F473A",
+    "--erg-color-textSoft": "#6E5647",
+    "--erg-color-success": "#12692F",
+    "& main, & header": { backgroundColor: ground },
+    "& [data-testid='erg-mobile-dock-backdrop']": { background: `linear-gradient(to top, ${ground} 70%, transparent)` },
+    // Icons and outlined buttons that sit on the paper get a white seat; the sidebar is left as it is.
+    "& header .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
+    // Not the wish button, which sits on the banner's lacquer.
+    "& main .MuiButton-outlined:not(.erg-on-art)": { backgroundColor: "#FFFDFA" },
+    "@media (hover: hover)": {
+      "& header .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
+    },
+  };
+}
+
 export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
+  pageSx: page(time),
   sidebarSx: side(time, true),
-  dockSx:
-    time === "evening"
+  dockSx: {
+    ...(time === "evening"
       ? { bgcolor: C.wine, borderColor: C.wineLine, boxShadow: "0 10px 28px rgba(60,20,10,.35)", ...licNight, "& > button": { color: C.wineText }, "& > button[data-selected]": activeDock(true), ...avatar }
-      : { ...licDay, "& > button[data-selected]": activeDock(false), ...avatar },
+      : { ...licDay, "& > button": { color: C.brown }, "& > button[data-selected]": activeDock(false), ...avatar }),
+    "@media (hover: hover)": { "& > button:not([data-selected]):hover": staffPoint(time === "evening") },
+    "& > button:not([data-selected]):focus-visible": { ...staffPoint(time === "evening"), ...staffRing(time === "evening") },
+    "& > button[data-selected]:focus-visible": staffRing(time === "evening"),
+  },
   tileSx: tiles(time),
 });
 
@@ -184,14 +231,18 @@ export const maiStudent = (eve: boolean, phone: boolean) => ({
   detail: { color: C.tan, fontSize: phone ? 12 : 13, lineHeight: 1.5, m: 0, mt: phone ? "4px" : 1, overflowWrap: "anywhere" },
 } as const);
 
+/* The banner grows instead of clipping a long line, and the flowers give the words their column: the art is at most
+   as wide as what the column leaves (they crossed at 1280px). */
 export const maiStaff = (eve: boolean, phone: boolean) => ({
-  root: { ...lacquer(`staff-bg-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`, eve), borderRadius: "14px", color: C.cream, flexShrink: 0, height: phone ? 132 : 184, overflow: "hidden", position: "relative" },
-  art: phone ? { aspectRatio: "343 / 132", height: "100%", pointerEvents: "none", position: "absolute", right: 0, top: 0 } : art("1108 / 184", 1108, 370, 0.45),
+  root: { ...lacquer(`staff-bg-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`, eve), borderRadius: "14px", color: C.cream, flexShrink: 0, minHeight: phone ? 132 : 184, overflow: "hidden", position: "relative" },
+  art: phone
+    ? { aspectRatio: "343 / 132", height: 132, pointerEvents: "none", position: "absolute", right: 0, top: 0 }
+    : { ...art("1108 / 184", 1108, 370, 0.45), width: "min(1108px, calc((100% - 370px) / 0.45), calc((100% - 460px) / 0.54))" },
   copy: (phone
     ? { p: "6px 0 0 14px", position: "relative", width: "66%" }
     : { p: "5px 0 0 28px", position: "relative", width: "46%", minWidth: 370, "@media (min-width:1101px)": { pt: "22px" } }) as ChromeSx,
   greeting: { color: C.gold, fontSize: phone ? 18 : 24, lineHeight: 1.26, ...(phone ? null : { "@media (min-width:1101px)": { whiteSpace: "nowrap" } }) },
-  sub: { fontSize: 14, m: 0 },
+  sub: { fontSize: phone ? 12 : 14, m: 0 },
   wish: { bgcolor: "rgba(80,10,8,.25)", border: "1px solid #FFE9C8", borderRadius: "10px", color: C.cream, fontWeight: 700, minHeight: 44, mt: phone ? "4px" : "10px", px: 2.25, "&:hover": { bgcolor: "rgba(80,10,8,.45)", borderColor: C.gold }, "&.Mui-focusVisible": { outline: "3px solid #FFDD7A", outlineOffset: "2px" } },
 } as const);
 
