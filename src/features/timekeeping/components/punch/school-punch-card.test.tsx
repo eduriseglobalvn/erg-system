@@ -77,6 +77,15 @@ describe("the «Tại trường» block", () => {
     expect(h.navigate).not.toHaveBeenCalled();
   });
 
+  it("sends one request for two presses before the screen redraws", async () => {
+    open();
+    const button = (await block()).getByRole("button", { name: "Chấm vào tại trường" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalled());
+    expect(h.api.schoolPunch).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the key when the answer never came, and takes a new one after a refusal", async () => {
     h.api.schoolPunch
       .mockRejectedValueOnce(new ApiClientError("down", "X", 0))

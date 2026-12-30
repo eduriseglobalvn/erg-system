@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { newIdempotencyKey, timekeepingApi } from "../../api/timekeeping-api";
@@ -15,6 +15,8 @@ const NETWORK_MESSAGE = "Không kết nối được máy chủ. Bấm lại đ�
 export function useSchoolPunch() {
   const client = useQueryClient();
   const [error, setError] = useState("");
+  // isPending reaches the button a tick late; this closes it at the press.
+  const sending = useRef(false);
   const { mutate, isPending } = useMutation({
     meta: { silent: true },
     mutationFn: ({ body, key }: { body: SchoolPunchCommand; key: string; slot: readonly string[] }) => timekeepingApi.schoolPunch(body, key),
@@ -29,9 +31,14 @@ export function useSchoolPunch() {
       setError(unknown || !(failure instanceof Error) ? NETWORK_MESSAGE : failure.message);
     },
     // Success or refusal, what may be pressed next is the server's to say.
-    onSettled: () => client.invalidateQueries({ queryKey: timekeepingKeys.today }),
+    onSettled: () => {
+      sending.current = false;
+      return client.invalidateQueries({ queryKey: timekeepingKeys.today });
+    },
   });
   const submit = (date: string, body: SchoolPunchCommand) => {
+    if (sending.current) return;
+    sending.current = true;
     const slot = ["timekeeping", "lost-school-punch", date, body.schoolId ?? "", body.direction ?? ""];
     const key = client.getQueryData<string>(slot) ?? newIdempotencyKey();
     client.setQueryData(slot, key);
