@@ -54,7 +54,8 @@ export function AuthFormPanel({
   onRememberMeChange: (rememberMe: boolean) => void;
   onShowPasswordToggle: () => void;
   onLoginFormChange: (value: LoginFormState) => void;
-  onLoginSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  /** Resolves when the server has answered; the form stays locked until then. */
+  onLoginSubmit: (event: FormEvent<HTMLFormElement>) => unknown;
   onForgotPassword: () => void;
   loginTitle?: string;
   loginSubtitle?: string;
@@ -66,8 +67,19 @@ export function AuthFormPanel({
   const [capsLockOn, setCapsLockOn] = useState(false);
   const loginTanstackForm = useForm({
     defaultValues: loginForm,
-    onSubmit: () => onLoginSubmit(createHandledSubmitEvent()),
+    onSubmit: async () => { await onLoginSubmit(createHandledSubmitEvent()); },
   });
+  // A held Enter or a double click submits again before the button is drawn disabled; one login at a time (erg-system#643).
+  const sending = useRef(false);
+  async function submitOnce() {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await loginTanstackForm.handleSubmit();
+    } finally {
+      sending.current = false;
+    }
+  }
 
   function focusPasswordFromEmail(event: KeyboardEvent<HTMLInputElement>) {
     if ((event.key !== "Tab" || event.shiftKey) && event.key !== "Enter") return;
@@ -88,7 +100,7 @@ export function AuthFormPanel({
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void loginTanstackForm.handleSubmit();
+          void submitOnce();
         }}
       >
         <loginTanstackForm.Field
