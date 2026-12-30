@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   api: { today: vi.fn(), month: vi.fn(), schoolPunch: vi.fn() },
   navigate: vi.fn(),
   request: vi.fn(),
+  stop: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
   geo: { reading: { lat: 21, lng: 105.8, accuracyM: 20, at: 0 } as object | null, error: null as string | null },
 }));
@@ -18,7 +19,7 @@ vi.mock("../../api/timekeeping-api", async (importOriginal) => ({ ...(await impo
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => h.navigate }));
 vi.mock("sonner", () => ({ toast: h.toast }));
 vi.mock("../../hooks/use-server-clock", () => ({ useServerClock: () => ({ now: () => new Date("2027-01-06T13:45:00+07:00"), offsetMs: 0, ready: true }) }));
-vi.mock("../../hooks/use-geolocation", () => ({ useGeolocation: () => ({ ...h.geo, request: h.request }) }));
+vi.mock("../../hooks/use-geolocation", () => ({ useGeolocation: () => ({ ...h.geo, request: h.request, stop: h.stop }) }));
 
 const at = (time: string) => `2027-01-06T${time}:00+07:00`;
 const SCHOOL: SchoolPunchToday = {
@@ -149,6 +150,55 @@ describe("the «Tại trường» block", () => {
     expect(school.getByText("Cần có mạng để chấm tại trường")).toBeInTheDocument();
     expect(school.getByRole("button", { name: "Chấm vào tại trường" })).toBeDisabled();
     expect(school.queryByRole("button", { name: /Ghi lại/ })).not.toBeInTheDocument();
+  });
+
+  const seen = () => document.dispatchEvent(new Event("visibilitychange"));
+
+  it("asks for the location again when the phone comes back to the page", async () => {
+    open();
+    await block();
+    h.request.mockClear();
+    seen();
+    expect(h.request).toHaveBeenCalledTimes(1);
+  });
+
+  it("watches the location only while a punch is open", async () => {
+    h.api.today.mockResolvedValueOnce({ ...COMPANY_TODAY, schoolPunches: [SCHOOL] })
+      .mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: [{ ...SCHOOL, nextDirection: "OUT", blockCode: "NOT_OPEN_YET" }] });
+    open();
+    const school = await block();
+    expect(h.stop).not.toHaveBeenCalled();
+    fireEvent.click(school.getByRole("button", { name: "Chấm vào tại trường" }));
+    await waitFor(() => expect(h.stop).toHaveBeenCalled());
+    h.request.mockClear();
+    seen();
+    expect(h.request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the server has moved on to the check-out", { ...COMPANY_TODAY, schoolPunches: [{ ...SCHOOL, nextDirection: "OUT" as const }] }],
+    ["the day has changed", { ...COMPANY_TODAY, date: "2027-01-07", schoolPunches: [SCHOOL] }],
+  ])("drops the retry advice of a lost check-in once %s", async (_, later) => {
+    h.api.today.mockResolvedValueOnce({ ...COMPANY_TODAY, schoolPunches: [SCHOOL] }).mockResolvedValue(later);
+    h.api.schoolPunch.mockRejectedValue(new ApiClientError("down", "X", 0));
+    open();
+    const school = await block();
+    fireEvent.click(school.getByRole("button", { name: "Chấm vào tại trường" }));
+    await waitFor(() => expect(h.api.today.mock.calls.length).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(school.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("never holds a punch back to send it later", async () => {
+    h.api.schoolPunch.mockRejectedValue(new ApiClientError("down", "X", 0));
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: 3 }, queries: { retry: false } } })}><PunchTodayPage /></QueryClientProvider>);
+    const school = await block();
+    onlineManager.setOnline(false);
+    fireEvent.click(school.getByRole("button", { name: "Chấm vào tại trường" }));
+    await waitFor(() => expect(h.api.schoolPunch).toHaveBeenCalledTimes(1));
+    expect(await school.findByRole("alert")).toBeInTheDocument();
+    onlineManager.setOnline(true);
+    expect(h.api.schoolPunch).toHaveBeenCalledTimes(1);
   });
 
   it("gives two schools two blocks", async () => {

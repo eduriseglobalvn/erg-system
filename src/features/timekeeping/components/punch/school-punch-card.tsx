@@ -24,14 +24,24 @@ type Props = {
 /** «Tại trường X» (#584): punched right here with the phone's location, no photo. Separate from the daily punch. */
 export function SchoolPunchCard({ school, date, online, maxAccuracyM = 100, primary }: Props) {
   const geo = useGeolocation();
-  const requestGps = geo.request;
+  const { request: requestGps, stop: stopGps } = geo;
   const { submit, error, isPending } = useSchoolPunch();
   const view = schoolPunchState({ school, geo: geo.reading, geoError: geo.error, online, maxAccuracyM });
   useEffect(() => {
-    if (view.wantsGps) requestGps();
-  }, [view.wantsGps, requestGps]);
+    if (!view.wantsGps) return;
+    requestGps();
+    // Locked in one place and opened in another: ask where the phone is now.
+    const again = () => { if (document.visibilityState === "visible") requestGps(); };
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      stopGps();
+    };
+  }, [view.wantsGps, requestGps, stopGps]);
 
-  const failed = error && !(error.direction === "OUT" ? school.out : school.in) ? error.message : "";
+  // Only about the punch still on offer: not one the server has recorded or moved past.
+  const current = error && error.date === date && error.direction === school.nextDirection && !(error.direction === "OUT" ? school.out : school.in);
+  const failed = current ? error.message : "";
   const title = `Tại trường ${school.schoolName ?? ""}`.trim();
   const press = () => {
     if (!geo.reading || !school.nextDirection) return;

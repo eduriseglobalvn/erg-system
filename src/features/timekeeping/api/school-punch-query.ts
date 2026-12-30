@@ -18,8 +18,8 @@ export const useSchoolPunchRows = (date: string, schoolId: string, live: boolean
     ...fresh,
   });
 
-export const useSchoolAssignments = (schoolId?: string) =>
-  useQuery({ queryKey: [...root, "list", schoolId ?? ""], queryFn: ({ signal }) => api.assignments({ schoolId }, signal), retry: false, ...fresh });
+export const useSchoolAssignments = (schoolId: string) =>
+  useQuery({ queryKey: [...root, "list", schoolId], queryFn: ({ signal }) => api.assignments({ schoolId }, signal), enabled: Boolean(schoolId), retry: false, ...fresh });
 export const useSchoolCandidates = (schoolId: string) =>
   useQuery({ queryKey: [...root, "candidates", schoolId], queryFn: ({ signal }) => api.candidates(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
 export const useSchoolPeriodOptions = (userId: string, schoolId: string, from: string) =>
@@ -30,10 +30,10 @@ export const useSchoolPeriodOptions = (userId: string, schoolId: string, from: s
     ...fresh,
   });
 
-/** Errors stay next to the form. Every list is refetched: editing a started assignment answers with a new id. */
+/** Errors stay next to the form. Every list is refetched, after a refusal too (the row may have changed elsewhere) and because editing a started assignment answers with a new id. */
 function useAssignmentMutation<TVars>(mutationFn: (vars: TVars) => Promise<unknown>) {
   const client = useQueryClient();
-  return useMutation({ meta: { silent: true }, mutationFn, onSuccess: () => client.invalidateQueries({ queryKey: root }) });
+  return useMutation({ meta: { silent: true }, mutationFn, onSettled: () => client.invalidateQueries({ queryKey: root }) });
 }
 
 export const useSaveSchoolAssignment = () => useAssignmentMutation(({ id, body }: { id?: string; body: SchoolAssignmentCommand }) => api.save(id, body));

@@ -80,7 +80,26 @@ describe("assignment list", () => {
   });
 });
 
+describe("sites that do not load", () => {
+  it("says why assigning is locked and offers a retry", async () => {
+    h.admin.sites.mockRejectedValueOnce(apiError(500, "x"));
+    open();
+    expect(await screen.findByText("Không tải được địa điểm của trường.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tải lại" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Gán người" })).toBeEnabled());
+  });
+});
+
 describe("stopping", () => {
+  it("reads the list again after a refusal, so a row stopped elsewhere stops looking active", async () => {
+    h.api.stop.mockRejectedValue(apiError(409, "Lượt gán đã dừng"));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Dừng Nguyễn A" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Dừng" }));
+    expect(await screen.findByText("Lượt gán đã dừng")).toBeInTheDocument();
+    await waitFor(() => expect(h.api.assignments).toHaveBeenCalledTimes(2));
+  });
+
   it("asks first, then stops", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Dừng Nguyễn A" }));
@@ -140,6 +159,18 @@ describe("assign dialog", () => {
     expect(h.api.save).not.toHaveBeenCalled();
   });
 
+  it("names the chosen lessons the new start date leaves out", async () => {
+    const other: SchoolSlot = { ...SLOT, slotId: "3-AM-1", weekday: 3, start: "07:30", end: "08:15" };
+    h.api.assignments.mockResolvedValue([{ ...ACTIVE, from: "2099-01-04", status: "UPCOMING", slots: [SLOT, other] }]);
+    h.api.periodOptions.mockImplementation(async ({ from }) => ({ hasSite: true, slots: from === "2099-02-01" ? [SLOT] : [SLOT, other] }));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Sửa Nguyễn A" }));
+    await screen.findByRole("checkbox", { name: "Thứ 4 · 07:30–08:15 · 6A1 · Tin học" });
+    expect(screen.queryByText(/sẽ không được lưu/)).not.toBeInTheDocument();
+    date("Từ ngày", "2099-02-01");
+    expect(await screen.findByText("Không có trong lịch từ ngày đã chọn nên sẽ không được lưu: Thứ 4 · 07:30–08:15 · 6A1 · Tin học")).toBeInTheDocument();
+  });
+
   it("says when the person has no published lesson here", async () => {
     h.api.periodOptions.mockResolvedValue({ hasSite: true, slots: [] });
     await openNew();
@@ -182,6 +213,12 @@ describe("settings tab", () => {
     withClient(<TimekeepingSettingsPage />);
     await waitFor(() => expect(screen.queryByRole("tab", { name: "Chấm tại trường" })).not.toBeInTheDocument());
     expect(screen.getByRole("tab", { name: "Ca làm việc" })).toBeInTheDocument();
+  });
+
+  it("asks only for the chosen school's assignments", async () => {
+    withClient(<TimekeepingSettingsPage />);
+    await waitFor(() => expect(h.api.assignments).toHaveBeenCalled());
+    expect(h.api.assignments.mock.calls.map((call) => call[0])).toEqual([{ schoolId: "s1" }]);
   });
 
   it("is there otherwise", async () => {

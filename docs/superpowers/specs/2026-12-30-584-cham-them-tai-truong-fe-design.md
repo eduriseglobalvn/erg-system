@@ -8,20 +8,7 @@ Nguyên tắc: máy chủ quyết định ngày, khung giờ, trạng thái; FE 
 
 Màn «Cấu hình chấm công», **tab mới «Chấm tại trường»** (tab «Địa điểm & làm từ xa» đang gắn với form địa điểm, không nhét thêm). Có bộ lọc cơ sở (`SchoolFilter`, `?schoolId=`).
 
-Máy tính:
-
-```
-Cấu hình chấm công
-Áp dụng theo cơ sở · thay đổi áp dụng ngay từ hôm nay
-[Địa điểm & làm từ xa] [Chấm tại trường] [Ca làm việc] [Chính sách công] [Ngày nghỉ & thứ 7]
-
-Cơ sở [ Cơ sở A        v]                                    [+ Gán người]
-┌──────────────────────────────────────────────────────────────────────────┐
-│ Người        Tiết hằng tuần            Áp dụng              Trạng thái   │
-│ Nguyễn A     T2 · 14:00–15:30          01/01/2027–31/03/2027 ● Đang áp dụng  Sửa  Dừng │
-│              T4 · 07:30–09:00                                            │
-└──────────────────────────────────────────────────────────────────────────┘
-```
+Một danh sách ở mọi bề rộng (không dùng bảng): mỗi lượt gán là một dòng gồm tên + trạng thái, các tiết, khoảng ngày; «Sửa» / «Dừng» nằm bên phải (xuống dòng ở màn hẹp).
 
 375 px (mỗi lượt gán một thẻ):
 
@@ -58,11 +45,13 @@ Từ ngày [01/01/2027]   Đến ngày [31/03/2027]
 | Đổi tiết của lượt đã bắt đầu | «Đổi tiết áp dụng từ ngày mai. Hôm nay vẫn theo các tiết cũ.»; khoá «Từ ngày» |
 | Người không có tiết | «Người này chưa có tiết dạy đã công bố ở trường này.» |
 | Người không có quyền chấm công | hiện nguyên câu BE trả về |
-| Thiếu dữ liệu | «Chọn một người» · «Chọn ít nhất một tiết» · «Đến ngày phải sau hoặc bằng Từ ngày» |
+| Thiếu dữ liệu | «Chọn một người» · «Chọn ít nhất một tiết» · «Ngày bắt đầu phải từ hôm nay» · «Đến ngày phải sau hoặc bằng Từ ngày» |
 | Tiết không còn trong lịch | «Tiết này không còn trong lịch» |
 | Trạng thái lượt gán | «Đang áp dụng» · «Sắp áp dụng» · «Đã hết hạn» · «Đã dừng» |
 | Lưu / dừng xong | toast «Đã lưu lượt gán» · «Đã dừng lượt gán» |
 | Xác nhận dừng | «Dừng lượt gán của {tên}?» / «Từ lúc này người này không còn lượt chấm tại trường. Lịch sử đã chấm vẫn giữ nguyên.» — nút «Dừng» |
+| Đổi «Từ ngày» làm rơi tiết đã chọn | «Không có trong lịch từ ngày đã chọn nên sẽ không được lưu: {các tiết}» |
+| Không tải được địa điểm của trường | «Không tải được địa điểm của trường.» + «Tải lại» |
 | BE chưa có API | ẩn tab |
 
 ## 2. Khối «Tại trường» trên màn chấm
@@ -86,7 +75,7 @@ Hôm nay …  Công của tôi …  [Tạo đơn]
 
 - Tải lại `today` khi tới mỗi mốc `inOpensAt`, giờ hết tiết, `outClosesAt`.
 - Chấm ngay trong khối, không sang màn khác, không chụp ảnh.
-- Chỉ xin vị trí khi máy chủ nói đang tới lượt chấm (không xin khi chưa tới giờ / đã xong).
+- Chỉ theo dõi vị trí khi đang tới lượt chấm; mỗi lần xin lại (kể cả khi quay lại trang) thì bỏ vị trí cũ.
 - Nút của khối là `outlined`; nút `contained` duy nhất vẫn là nút tròn «Công ngày». Khi công ngày không còn gì để bấm (nút tròn bị khoá) và khối trường đang tới lượt, nút của khối là `contained`.
 
 | Trạng thái | Chữ hiện (trong khối) | Nút |
@@ -156,7 +145,7 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 
 | Trạng thái | Chữ hiện |
 |---|---|
-| Kết quả | «Đủ» · «Trễ {n} phút» · «Thiếu vào» · «Thiếu ra» · «Thiếu vào và ra» · «Chưa tới giờ» · «Đang chờ» · «Nghỉ có phép». Vừa trễ vừa thiếu ra: hai chip |
+| Kết quả | «Không phải chấm» (cả hai lượt không bắt buộc) · «Đã vào» / «Đã ra» (lượt kia không bắt buộc) · «Đã vào, chờ giờ ra» · «Đã vào, chưa ra» · «Đủ» · «Trễ {n} phút» · «Thiếu vào» · «Thiếu ra» · «Thiếu vào và ra» · «Chưa tới giờ» · «Đang chờ» · «Nghỉ có phép». Vừa trễ vừa thiếu ra: hai chip |
 | Lọc «Thiếu» / «Trễ» | một người có thể nằm cả hai; chỉ tính «Thiếu» khi đã hết hạn lượt đó |
 | Đang tải / lỗi | khung xương · «Không tải được dữ liệu chấm tại trường.» + «Tải lại» (lỗi thẻ này không làm hỏng cả trang) |
 | Lọc không ra ai | «Không có nhân sự phù hợp.» |
@@ -186,7 +175,7 @@ Theo mục 3 của thiết kế BE (`erg-spring-boot`, `docs/superpowers/specs/2
 - Hộp thoại gán: `candidates?schoolId=` (chọn trường trước, rồi người), `period-options` (`hasSite`, `slots[]`, `slotId` là chuỗi mờ).
 - Sửa lượt đã bắt đầu: chỉ đổi «Đến ngày» thì sửa tại chỗ; đổi tiết thì áp dụng từ ngày mai, có `id` mới. Sau mỗi lần ghi FE tải lại danh sách.
 - Người chấm: `schoolPunches[]` trong `today` (có `lateMinutesIfNow`, `reminder` riêng).
-- Theo dõi: `inState`/`outState` có thêm `NOT_OPEN` (hiện «Chưa tới giờ»; `PENDING` hiện «Đang chờ»); `onLeave: true` thì cả hai là `null`; lượt không bắt buộc cũng `null` (hiện «—»).
+- Theo dõi: `inState`/`outState` có thêm `NOT_OPEN` (hiện «Chưa tới giờ»; `PENDING` hiện «Đang chờ»); `onLeave: true` thì cả hai là `null`; lượt không bắt buộc cũng `null` (chữ hiện theo mục 4).
 
 ## 7. Kiểm thử (đợt 2)
 

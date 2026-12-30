@@ -16,6 +16,7 @@ import { useSites } from "../../api/timekeeping-config-query";
 import { requestErrorText } from "../../components/requests/request-model";
 import { SchoolFilter } from "../school-filter";
 import { useAdminSearch } from "../use-admin-search";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { SchoolPunchDialog } from "./school-punch-dialog";
 import { ASSIGNMENT_STATUS, MISSING_SLOT, slotText } from "./school-punch-model";
 
@@ -26,7 +27,7 @@ export function SchoolPunchPanel({ onAddSite }: { onAddSite: () => void }) {
   const { search, update } = useAdminSearch("/employees/timekeeping-settings");
   const schools = useTimekeepingSchools();
   const schoolId = search.schoolId ?? schools.data?.[0]?.id ?? "";
-  const list = useSchoolAssignments(schoolId || undefined);
+  const list = useSchoolAssignments(schoolId);
   const sites = useSites(schoolId);
   const stop = useStopSchoolAssignment();
   const [editing, setEditing] = useState<Editing>(null);
@@ -44,6 +45,9 @@ export function SchoolPunchPanel({ onAddSite }: { onAddSite: () => void }) {
         <SchoolFilter onChange={(next) => update({ schoolId: next })} schools={schools.data} value={schoolId} />
         <ErgButton disabled={noSite || !sites.data} onClick={() => setEditing({})} startIcon={<AddIcon />} sx={{ width: { xs: "100%", sm: "auto" } }} variant="outlined">Gán người</ErgButton>
       </Box>
+      {sites.isError ? (
+        <Alert action={<ErgButton onClick={() => void sites.refetch()} variant="text">Tải lại</ErgButton>} severity="error">Không tải được địa điểm của trường.</Alert>
+      ) : null}
       {noSite ? (
         <Alert action={<ErgButton onClick={onAddSite} variant="text">Thêm địa điểm</ErgButton>} severity="warning">Trường này chưa có địa điểm chấm công.</Alert>
       ) : null}
@@ -54,7 +58,7 @@ export function SchoolPunchPanel({ onAddSite }: { onAddSite: () => void }) {
       ) : list.data.length === 0 ? (
         <ErgEmptyState description="Người được gán sẽ chấm thêm vào/ra tại trường. Ngày công không đổi." title="Chưa gán ai" />
       ) : (
-        <Box component="ul" sx={{ border: 1, borderColor: "divider", borderRadius: 2, listStyle: "none", m: 0, p: 0 }}>
+        <Box component="ul" sx={{ border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, listStyle: "none", m: 0, p: 0 }}>
           {list.data.map((item) => {
             const running = item.status === "ACTIVE" || item.status === "UPCOMING";
             return (

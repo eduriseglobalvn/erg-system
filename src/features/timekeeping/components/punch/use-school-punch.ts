@@ -5,9 +5,8 @@ import { toast } from "sonner";
 import { newIdempotencyKey, timekeepingApi } from "../../api/timekeeping-api";
 import { timekeepingKeys } from "../../api/timekeeping-query";
 import { hhmm } from "./punch-format";
-import { noAnswer, type SchoolPunchCommand, type SchoolPunchToday } from "../../api/timekeeping-types";
-
-const NETWORK_MESSAGE = "Không kết nối được máy chủ. Bấm lại để thử lại, lượt chấm sẽ không bị trùng.";
+import { outcomeUnknown, RETRY_MESSAGE } from "./use-punch-attempt";
+import { type SchoolPunchCommand, type SchoolPunchToday } from "../../api/timekeeping-types";
 
 /**
  * One Idempotency-Key per attempt, kept in the query cache until the server answers, so a retry after a lost
@@ -16,12 +15,15 @@ const NETWORK_MESSAGE = "Không kết nối được máy chủ. Bấm lại đ�
 export function useSchoolPunch() {
   const client = useQueryClient();
   // The direction goes with it: once today shows that punch, the message is out of date.
-  const [error, setError] = useState<{ direction: SchoolPunchCommand["direction"]; message: string }>();
+  const [error, setError] = useState<{ date: string; direction: SchoolPunchCommand["direction"]; message: string }>();
   // isPending reaches the button a tick late; this closes it at the press.
   const sending = useRef(false);
   const { mutate, isPending } = useMutation({
     meta: { silent: true },
-    mutationFn: ({ body, key }: { body: SchoolPunchCommand; key: string; slot: readonly string[] }) => timekeepingApi.schoolPunch(body, key),
+    // As the daily punch: never paused until the phone is online again, never sent twice by itself.
+    networkMode: "always",
+    retry: false,
+    mutationFn: ({ body, key }: { body: SchoolPunchCommand; key: string; date: string; slot: readonly string[] }) => timekeepingApi.schoolPunch(body, key),
     onSuccess: (result, { slot }) => {
       client.removeQueries({ queryKey: slot });
       // Not `messageVi`: it does not say which punch this was, and the daily card right below says «Chưa chấm».
@@ -29,11 +31,10 @@ export function useSchoolPunch() {
       const late = result.direction !== "OUT" && (result.lateMinutes ?? 0) > 0 ? ` · trễ ${result.lateMinutes} phút` : "";
       toast.success(`Đã chấm ${result.direction === "OUT" ? "ra" : "vào"} tại trường${time ? ` lúc ${time}` : ""}${late}`);
     },
-    onError: (failure, { body, slot }) => {
-      const status = (failure as { status?: number }).status ?? 0;
-      const unknown = noAnswer(failure) || status >= 500;
+    onError: (failure, { body, date, slot }) => {
+      const unknown = outcomeUnknown(failure);
       if (!unknown) client.removeQueries({ queryKey: slot });
-      setError({ direction: body.direction, message: unknown || !(failure instanceof Error) ? NETWORK_MESSAGE : failure.message });
+      setError({ date, direction: body.direction, message: unknown || !(failure instanceof Error) ? RETRY_MESSAGE : failure.message });
     },
     // Success or refusal, what may be pressed next is the server's to say.
     onSettled: () => {
@@ -48,7 +49,7 @@ export function useSchoolPunch() {
     const key = client.getQueryData<string>(slot) ?? newIdempotencyKey();
     client.setQueryData(slot, key);
     setError(undefined);
-    mutate({ body, key, slot });
+    mutate({ body, key, date, slot });
   };
   return { submit, error, isPending };
 }

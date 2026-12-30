@@ -10,6 +10,8 @@ import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useSchoolAssignments } from "../../api/school-punch-query";
+import { useTimekeepingSchools } from "../../api/timekeeping-admin-query";
+import { useAdminSearch } from "../use-admin-search";
 import { CompanySettingsGate } from "./company-settings-gate";
 import { PerSchool } from "./per-school-settings";
 import { PolicyPanel } from "./policy-panel";
@@ -30,7 +32,9 @@ const TABS = [
 export function TimekeepingSettingsPage() {
   const [id, setId] = useState<(typeof TABS)[number]["id"]>("sites");
   // An older server has no such API: no tab then.
-  const assignments = useSchoolAssignments();
+  const { search } = useAdminSearch("/employees/timekeeping-settings");
+  const schools = useTimekeepingSchools();
+  const assignments = useSchoolAssignments(search.schoolId ?? schools.data?.[0]?.id ?? "");
   const missing = assignments.error instanceof ApiClientError && assignments.error.status === 404;
   const tabs = TABS.filter((item) => item.id !== "school" || !missing);
   const tab = tabs.find((item) => item.id === id) ?? tabs[0];

@@ -6,10 +6,11 @@ import { newIdempotencyKey } from "../../api/timekeeping-api";
 import { usePunchMutation } from "../../api/timekeeping-query";
 import { noAnswer, timekeepingErrorCode, type PunchDirection, type PunchInput, type PunchResult, type TodayView } from "../../api/timekeeping-types";
 
-const NETWORK_MESSAGE = "Không kết nối được máy chủ. Bấm lại để thử lại, lượt chấm sẽ không bị trùng. Giờ bấm đã được ghi lại trên máy.";
+export const RETRY_MESSAGE = "Không kết nối được máy chủ. Bấm lại để thử lại, lượt chấm sẽ không bị trùng.";
+const NETWORK_MESSAGE = `${RETRY_MESSAGE} Giờ bấm đã được ghi lại trên máy.`;
 
 /** Reuse the key when the outcome is unknown (no response, timeout, 5xx): the server replays the stored punch. */
-const outcomeUnknown = (error: unknown) => noAnswer(error) || (error as { status: number }).status >= 500;
+export const outcomeUnknown = (error: unknown) => noAnswer(error) || (error as { status: number }).status >= 500;
 
 /** A punch sent with no answer yet: the server may or may not have stored it. */
 type LostPunch = { date: string; direction: PunchDirection; key: string };

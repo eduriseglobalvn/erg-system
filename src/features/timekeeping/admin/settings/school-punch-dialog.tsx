@@ -20,7 +20,7 @@ import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { todayInput } from "@/domain/formatters/format-date";
 import { matchesStudentName } from "@/domain/school/student-name-order";
 import { useSaveSchoolAssignment, useSchoolCandidates, useSchoolPeriodOptions } from "../../api/school-punch-query";
-import type { SchoolAssignment } from "../../api/timekeeping-types";
+import type { SchoolAssignment, SchoolSlot } from "../../api/timekeeping-types";
 import { requestErrorText } from "../../components/requests/request-model";
 import type { SchoolOption } from "../school-filter";
 import { MISSING_SLOT, slotText, validateAssignment, type AssignmentForm } from "./school-punch-model";
@@ -49,6 +49,8 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
   });
   const values = useStore(form.store, (state) => state.values);
   const [attempted, setAttempted] = useState(false);
+  // Kept so a chosen lesson can still be named after the new dates leave it out.
+  const [picked, setPicked] = useState<readonly SchoolSlot[]>([]);
   const candidates = useSchoolCandidates(assignment ? "" : values.schoolId);
   const options = useSchoolPeriodOptions(values.userId, values.schoolId, values.from);
   const save = useSaveSchoolAssignment();
@@ -61,6 +63,8 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
   const slotIds = options.data ? values.slotIds.filter((id) => slots.some((slot) => slot.slotId === id)) : values.slotIds;
   const problems = validateAssignment({ ...values, slotIds }, started ? "" : today);
   const noSite = options.data?.hasSite === false;
+  const dropped = [...(assignment?.slots ?? []), ...picked]
+    .filter((slot, i, all) => values.slotIds.includes(slot.slotId) && !slotIds.includes(slot.slotId) && all.findIndex((s) => s.slotId === slot.slotId) === i);
   // A started assignment keeps today as it is: new lessons begin tomorrow (the server splits it).
   const lessonsChange = started && [...slotIds].sort().join() !== (assignment?.slots ?? []).map((slot) => slot.slotId).sort().join();
   const person = assignment
@@ -75,8 +79,11 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
       { onSuccess: () => { toast.success("Đã lưu lượt gán"); onClose(); } },
     );
   };
-  const toggle = (id: string) =>
+  const toggle = (slot: SchoolSlot) => {
+    const id = slot.slotId;
+    setPicked((list) => [...list, slot]);
     form.setFieldValue("slotIds", values.slotIds.includes(id) ? values.slotIds.filter((v) => v !== id) : [...values.slotIds, id]);
+  };
   const pickSchool = (next: string) => {
     form.setFieldValue("schoolId", next);
     form.setFieldValue("userId", "");
@@ -133,7 +140,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
               <Box sx={{ display: "grid" }}>
                 {slots.map((slot) => (
                   <FormControlLabel
-                    control={<Checkbox checked={values.slotIds.includes(slot.slotId)} onChange={() => toggle(slot.slotId)} />}
+                    control={<Checkbox checked={values.slotIds.includes(slot.slotId)} onChange={() => toggle(slot)} />}
                     key={slot.slotId}
                     label={lost.includes(slot) ? `${slotText(slot)} (${MISSING_SLOT})` : slotText(slot)}
                   />
@@ -141,6 +148,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
               </Box>
             )}
             {attempted && values.userId ? <Problem text={problems.slotIds} /> : null}
+            {dropped.length ? <Typography color="warning.main" component="p" role="status" variant="caption">{`Không có trong lịch từ ngày đã chọn nên sẽ không được lưu: ${dropped.map(slotText).join("; ")}`}</Typography> : null}
             {lessonsChange ? <Typography color="text.secondary" role="status" variant="caption">Đổi tiết áp dụng từ ngày mai. Hôm nay vẫn theo các tiết cũ.</Typography> : null}
           </Box>
           <Box>
