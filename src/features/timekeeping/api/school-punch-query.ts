@@ -8,6 +8,16 @@ import { timekeepingKeys } from "./timekeeping-query";
 const root = [...timekeepingKeys.root, "admin", "school-assignments"] as const;
 const fresh = { staleTime: QUERY_POLICIES.sensitive.staleTime, gcTime: QUERY_POLICIES.sensitive.gcTime };
 
+/** Today's rows move while people teach, so they are asked for again. */
+export const useSchoolPunchRows = (date: string, schoolId: string, live: boolean) =>
+  useQuery({
+    queryKey: [...timekeepingKeys.root, "admin", "school-punches", date, schoolId],
+    queryFn: ({ signal }) => api.rows({ date, schoolId: schoolId || undefined }, signal),
+    refetchInterval: live ? 60_000 : false,
+    retry: false,
+    ...fresh,
+  });
+
 export const useSchoolAssignments = (schoolId?: string) =>
   useQuery({ queryKey: [...root, "list", schoolId ?? ""], queryFn: ({ signal }) => api.assignments({ schoolId }, signal), retry: false, ...fresh });
 export const useSchoolCandidates = (schoolId: string) =>

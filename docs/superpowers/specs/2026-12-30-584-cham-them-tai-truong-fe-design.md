@@ -192,12 +192,10 @@ Theo mục 3 của thiết kế BE (`erg-spring-boot`, `docs/superpowers/specs/2
 
 Test trước: bảng trạng thái của `school-punch-state.ts`; không được gán → màn và popup y như cũ; chấm trường không đụng công ngày và ngược lại; gửi lại giữ khoá. Kiểm UI thật ở 375 px và máy tính: từ chối vị trí, ngoài bán kính, mất mạng. API trình duyệt dùng không vượt quá Safari 15.
 
-## 8. Cần chủ dự án chốt
+## 8. Chủ dự án đã chốt (30/12/2026)
 
-| # | Câu hỏi | Đề xuất |
-|---|---|---|
-| 1 | Nhận lượt vào trễ tới khi nào? | Tới lúc hết tiết cuối |
-| 2 | Không chấm vào thì có cho chấm ra không? | Có; admin thấy «Thiếu vào», phân biệt được với không tới |
-| 3 | Nhắc lúc nào? | Vào: lúc mở chấm vào (trước tiết 30 phút). Ra: lúc hết tiết. Mỗi loại một lần/ngày |
-| 4 | Admin có cần xem theo khoảng ngày ngay đợt này? | Chưa; xem từng ngày trước, khoảng ngày/xuất file làm sau (BE và issue đang ghi có cả khoảng ngày) |
-| 5 | Chấm tại trường có cần ảnh khuôn mặt không? | Không; chỉ vị trí |
+1. Vào trễ được nhận tới hết tiết được gán cuối, ghi «trễ X phút».
+2. Chưa vào vẫn chấm ra được; admin thấy «Thiếu vào», không bao giờ tính là «Đủ». Máy chủ chỉ nhắc ra người đã chấm vào; FE hiện popup đúng theo `schoolPunches[].reminder`, không tự suy.
+3. Tiết dời sang hôm khác: admin thấy «Tiết này không còn trong lịch» và gán lại.
+4. Nghỉ nửa ngày chỉ miễn tiết của buổi đó (máy chủ xử lý).
+5. Theo dõi theo từng ngày. Không chụp ảnh khuôn mặt.
