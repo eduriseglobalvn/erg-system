@@ -97,8 +97,9 @@ describe("PetEggShelf", () => {
   it("locks every sale when the three slots are full", () => {
     show({ ...companion, eggs: [egg("a"), egg("b"), egg("c")] });
     expect(screen.getByText("Ô trứng của bạn: 3 / 3")).toBeInTheDocument();
-    screen.getAllByRole("button", { name: "Hết ô trứng" }).forEach((button) => expect(button).toBeDisabled());
-    expect(screen.queryByRole("button", { name: "400 xu" })).not.toBeInTheDocument();
+    const sales = screen.getAllByRole("button", { name: /Hết ô trứng/ });
+    expect(sales).toHaveLength(4);
+    sales.forEach((button) => expect(button).toBeDisabled());
   });
 
   it("starts another egg and opens a full one only with a free PET place", async () => {

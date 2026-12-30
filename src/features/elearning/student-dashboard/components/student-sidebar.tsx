@@ -34,7 +34,7 @@ function NavBadge({ active, tone, children }: { active: boolean; tone: "info" | 
   const bg = active ? ergAlpha(t.color.onPrimary, 0.22) : tone === "error" ? t.color.danger : t.statusTint.info.bg;
   const color = active ? t.color.onPrimary : tone === "error" ? "error.contrastText" : t.statusTint.info.color;
   return (
-    <Box className="erg-student-badge" component="span" sx={{ alignItems: "center", bgcolor: bg, borderRadius: `${t.radius.chip}px`, color, display: "inline-flex", height: 20, justifyContent: "center", minWidth: 20, ml: "auto", px: 0.75, typography: "caption", fontWeight: "fontWeightBold" }}>
+    <Box className="erg-student-badge" component="span" sx={{ alignItems: "center", bgcolor: bg, borderRadius: `${t.radius.chip}px`, color, display: "inline-flex", height: 20, flexShrink: 0, justifyContent: "center", minWidth: 20, ml: "auto", px: 0.75, whiteSpace: "nowrap", typography: "caption", fontWeight: "fontWeightBold" }}>
       {children}
     </Box>
   );
@@ -54,7 +54,7 @@ function NavGroup({ activePage, items, label, onPageChange }: { activePage: Stud
             <Box component="li" key={item.key}>
               <ListItemButton aria-current={active ? "page" : undefined} disableRipple onClick={() => onPageChange(item.key)} sx={{ ...navRowSx(active, { height: 40 }), gap: 1.25, px: 1.25 }}>
                 {Icon ? <Icon sx={{ fontSize: NAV_ICON_SIZE }} /> : null}
-                <Typography color="inherit" component="span" variant="subtitle2">{item.label}</Typography>
+                <Typography color="inherit" component="span" noWrap variant="subtitle2">{item.label}</Typography>
                 {item.badge ? <NavBadge active={active} tone={item.badgeTone ?? "info"}>{item.badge}</NavBadge> : null}
               </ListItemButton>
             </Box>

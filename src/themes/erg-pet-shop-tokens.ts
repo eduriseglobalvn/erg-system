@@ -2,20 +2,32 @@
 export const ergPetShopTokens = {
   hero: "radial-gradient(1.5px 1.5px at 18% 22%,rgba(255,255,255,.8),transparent),radial-gradient(1px 1px at 62% 14%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 82% 38%,rgba(255,255,255,.6),transparent),radial-gradient(1px 1px at 36% 70%,rgba(255,255,255,.5),transparent),radial-gradient(120% 140% at 0% 0%,#3A4FC9 0%,#25307E 45%,#1B1F4D 100%)",
   heroInk: "#FFFFFF",
-  heroMuted: "rgba(255,255,255,.72)",
-  heroGlass: "rgba(255,255,255,.12)",
   heroGlassHover: "rgba(255,255,255,.2)",
-  pedestal: "radial-gradient(closest-side,#7FA7FF,#3A4FC9 70%,transparent)",
-  daily: "linear-gradient(90deg,#FFC94A,#F5A524)",
-  coinText: "#FFD46B",
-  coinShadow: "0 2px 0 #C77700",
+  // The PET's place on top of the shop: a meadow by day, the same one under the stars when it sleeps. The pills on it keep their own ink in every colour scheme.
+  scene: {
+    day: { sky: "linear-gradient(180deg,#7CC8FF 0%,#BFE6FF 48%,#FFF3D6 78%)", far: "#A9DDA0", near: "#7CC97A", front: "#5DB565", cloud: "rgba(255,255,255,.85)", orb: "#FFE27A", orbGlow: "rgba(255,226,122,.45)" },
+    night: { sky: "linear-gradient(180deg,#1B1F4D 0%,#36429A 55%,#6C79D8 82%)", far: "#3B5A92", near: "#2E4A7D", front: "#243C69", cloud: "rgba(255,255,255,.14)", orb: "#FFF6D0", orbGlow: "rgba(255,246,208,.28)" },
+  },
+  stars: "radial-gradient(1.5px 1.5px at 18% 22%,rgba(255,255,255,.9),transparent),radial-gradient(1px 1px at 62% 34%,rgba(255,255,255,.8),transparent),radial-gradient(1.5px 1.5px at 88% 52%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 36% 46%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 48% 16%,rgba(255,255,255,.8),transparent)",
+  stageTop: "linear-gradient(180deg,#FFFFFF,#E4ECFA)",
+  stageSide: "linear-gradient(180deg,#B9C8E6,#8FA3CC)",
+  pill: "rgba(255,255,255,.92)",
+  pillInk: "#1D1D1F",
+  pillMuted: "#5B6474",
+  pillShadow: "0 2px 8px rgba(27,31,77,.18)",
+  coinInk: "#8A5200",
+  // Meters: fullness, level, warmth of an egg, today's coins.
+  meter: { food: "linear-gradient(90deg,#FF9A5A,#FF6B5E)", level: "linear-gradient(90deg,#6FA8FF,#7B5CF0)", warm: "linear-gradient(90deg,#FFC94A,#FF7A3D)", coin: "linear-gradient(90deg,#FFD46B,#F5A524)" },
+  levelInk: "#7B7FF5",
+  levelRing: "0 0 0 4px rgba(123,92,240,.22)",
   coin: { bg: "linear-gradient(180deg,#FFD46B,#F5A524)", ink: "#5A3500", edge: "#C77700" },
   gem: { bg: "linear-gradient(180deg,#A6E4FF,#5AC8FA)", ink: "#003A66", edge: "#2B8FC9" },
+  // tint: the backdrop of a card of this rarity, see-through so it also sits on the dark schemes.
   rarity: {
-    common: { edge: "#C7C7CC", ink: "#1D1D1F", glow: "#FFFFFF", bg: "#F5F5F7" },
-    rare: { edge: "#5AA5EE", ink: "#FFFFFF", glow: "#CFE6FF", bg: "#EBF4FE" },
-    epic: { edge: "#8E6BE0", ink: "#FFFFFF", glow: "#E3D6FF", bg: "#F3EDFF" },
-    legend: { edge: "#F5A524", ink: "#5A3500", glow: "#FFE7A8", bg: "#FFF6DC" },
+    common: { edge: "#C7C7CC", ink: "#1D1D1F", glow: "#FFFFFF", bg: "#F5F5F7", tint: "linear-gradient(180deg,rgba(120,190,160,.34),rgba(120,190,160,.08))" },
+    rare: { edge: "#5AA5EE", ink: "#FFFFFF", glow: "#CFE6FF", bg: "#EBF4FE", tint: "linear-gradient(180deg,rgba(90,165,238,.34),rgba(90,165,238,.08))" },
+    epic: { edge: "#8E6BE0", ink: "#FFFFFF", glow: "#E3D6FF", bg: "#F3EDFF", tint: "linear-gradient(180deg,rgba(142,107,224,.34),rgba(142,107,224,.08))" },
+    legend: { edge: "#F5A524", ink: "#5A3500", glow: "#FFE7A8", bg: "#FFF6DC", tint: "linear-gradient(180deg,rgba(245,165,36,.34),rgba(245,165,36,.08))" },
   },
   // The PET's speech bubble by the PET's rarity: the tint at its bottom, the name and dots, the answer pills, its shadow.
   bubble: {
@@ -41,6 +53,13 @@ export const ergPetShopTokens = {
   eventGlassEdge: "rgba(255,255,255,.45)",
   eventDark: "rgba(0,0,0,.26)",
   eventShine: "linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)",
+  // The rolled eggs' wide cards.
+  rolled: {
+    random: "radial-gradient(30% 90% at 8% 40%,rgba(255,255,255,.5),transparent),linear-gradient(105deg,#3F6FE0 0%,#7448D8 52%,#B93E98 100%)",
+    tet: "radial-gradient(30% 90% at 8% 40%,rgba(255,240,200,.55),transparent),linear-gradient(105deg,#D9480F 0%,#D92D20 55%,#9E1B1B 100%)",
+  },
+  rolledInk: "#FFFFFF",
+  rolledShade: "rgba(20,20,43,.28)",
   rays: "repeating-conic-gradient(rgba(255,214,107,.32) 0 10deg,transparent 10deg 24deg)",
   // The full-screen hatch by the PET's rarity: light = beams, ring and sparks; mid and deep = the scene behind it. No color-mix: iPhone 7 has no support for it.
   hatch: {
