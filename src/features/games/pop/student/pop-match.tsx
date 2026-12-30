@@ -38,8 +38,11 @@ export type PopMailbox = { receive: (type: string, data: unknown) => void };
 
 type Flash = { no: number; text: string; good: boolean };
 
-/** What a note means to this student (a line in the middle of the screen, or none) and to the table (a line of the feed). */
-function tell(note: PopNote, table: PopTable, me: string): { flash: Omit<Flash, "no"> | null; line: string } {
+/**
+ * What a note means to this student (a line in the middle of the screen, or none) and to the table (a line of the feed).
+ * `owed`: the student's bubble is a rival's, so a right answer pays.
+ */
+function tell(note: PopNote, table: PopTable, me: string, owed: boolean): { flash: Omit<Flash, "no"> | null; line: string } {
   const who = pawnAtSeat(table, note.seat);
   const by = note.by >= 0 ? pawnAtSeat(table, note.by) : undefined;
   const name = who?.name ?? "Một bạn";
@@ -47,11 +50,11 @@ function tell(note: PopNote, table: PopTable, me: string): { flash: Omit<Flash, 
   switch (note.what) {
     case "trap":
       // The question that comes up says it; no line over it.
-      if (mine) return { flash: null, line: by ? `${by.name} nhốt bạn` : "Bạn tự nhốt mình" };
+      if (mine) return { flash: null, line: by ? `${by.name} nhốt bạn` : "Bạn bị nhốt" };
       if (by?.id === me) return { flash: { good: true, text: `Nhốt được ${name}! +50 điểm` }, line: `Bạn nhốt ${name}` };
       return { flash: null, line: by ? `${by.name} nhốt ${name}` : `${name} bị nhốt` };
     case "free":
-      return { flash: mine ? { good: true, text: "Trả lời đúng: thoát ra! +30 điểm" } : null, line: `${mine ? "Bạn" : name} thoát khỏi bong bóng` };
+      return { flash: mine ? { good: true, text: owed ? "Trả lời đúng: thoát ra! +30 điểm" : "Trả lời đúng: thoát ra!" } : null, line: `${mine ? "Bạn" : name} thoát khỏi bong bóng` };
     case "soak":
       return { flash: mine ? { good: false, text: "Ướt sũng! Về góc sân, mất 1 sức mạnh" } : null, line: `${mine ? "Bạn" : name} ướt sũng` };
     case "chest":
@@ -104,8 +107,11 @@ export function PopMatch({ ref, state, me, send }: PopMatchProps) {
   });
   const post = useEffectEvent((message: ClientMessage) => send(message));
   const noteNo = useRef(0);
+  const owed = useRef(false);
   const noted = useEffectEvent((note: PopNote, table: PopTable) => {
-    const { flash: mine, line } = tell(note, table, meId);
+    // The server names who trapped a player only when that rival was paid for it; then the way out pays too.
+    if (note.what === "trap" && pawnAtSeat(table, note.seat)?.id === meId) owed.current = note.by >= 0;
+    const { flash: mine, line } = tell(note, table, meId, owed.current);
     // Two notes of one message come in the same millisecond: a clock would give them the same key.
     const no = ++noteNo.current;
     if (mine) setFlash({ ...mine, no });

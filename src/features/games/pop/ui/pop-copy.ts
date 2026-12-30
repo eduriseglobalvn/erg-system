@@ -8,7 +8,7 @@ export const POP_NAME = "Đại Chiến Bóng Nước";
 export const POP_RULES = [
   "Phím mũi tên hoặc W A S D để đi, phím Space để thả bóng nước. Thả xong chạy ra ngay: 2 giây sau nước bắn hình chữ thập vào các ô đang nhấp nháy xanh.",
   "Nước phá hòm gỗ, hòm rơi ra đồ tăng sức mạnh và sao (+10 điểm). Nhốt được bạn khác vào bong bóng: +50 điểm.",
-  "Bị nhốt thì trả lời 1 câu: đúng là thoát ra ngay, +30 điểm. Sai hoặc quá 30 giây thì ướt sũng: về góc sân, mất 1 sức mạnh.",
+  "Bị nhốt thì trả lời 1 câu: đúng là thoát ra ngay, bị bạn khác nhốt thì còn được +30 điểm. Sai hoặc quá 30 giây thì ướt sũng: về góc sân, mất 1 sức mạnh.",
   "Hòm vàng có dấu ?: đi vào nó để trả lời 1 câu, đúng được +30 điểm và 1 sức mạnh. 15 giây cuối mỗi hiệp có mưa bóng nước. Hiệp mới: bản đồ mới, ai cũng về sức mạnh ban đầu, điểm thì cộng dồn.",
 ] as const;
 
@@ -16,7 +16,7 @@ export const POP_RULES = [
 export const POP_RULES_SHORT = [
   "Space thả bóng nước, rồi chạy khỏi ô nhấp nháy xanh",
   "Nhốt bạn khác vào bong bóng: +50 điểm",
-  "Bị nhốt: trả lời đúng để thoát, +30 điểm",
+  "Bị bạn nhốt: trả lời đúng để thoát, +30 điểm",
   "Hòm vàng ?: đi vào, trả lời đúng lấy sức mạnh",
 ] as const;
 
@@ -24,7 +24,7 @@ export const POP_RULES_SHORT = [
 export type PopRound = "RESPAWN" | "CHEST";
 
 export const POP_ROUND_COPY: RoundCopy<PopRound> = {
-  RESPAWN: { title: "Bị nhốt trong bong bóng!", hint: "Đúng: thoát ra ngay, +30 điểm · Sai: ướt sũng, về góc sân, mất 1 sức mạnh" },
+  RESPAWN: { title: "Bị nhốt trong bong bóng!", hint: "Đúng: thoát ra ngay (bị bạn khác nhốt thì +30 điểm) · Sai: ướt sũng, về góc sân, mất 1 sức mạnh" },
   CHEST: { title: "Hòm vàng", hint: "Đúng: +30 điểm và 1 sức mạnh · Không ai nhốt được bạn trong lúc trả lời" },
 };
 
