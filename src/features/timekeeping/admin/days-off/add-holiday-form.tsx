@@ -24,8 +24,8 @@ const ISO = "YYYY-MM-DD";
 /** teachingScheduleDayLoads answers at most 42 days. */
 const MAX_LOAD_DAYS = 42;
 
-const toPicker = (iso: string) => (iso ? dayjs(iso) : null);
-const fromPicker = (value: Dayjs | null) => (value?.isValid() ? value.format(ISO) : "");
+export const toPicker = (iso: string) => (iso ? dayjs(iso) : null);
+export const fromPicker = (value: Dayjs | null) => (value?.isValid() ? value.format(ISO) : "");
 
 /** State, validation and save of the «Thêm ngày nghỉ» form; the dialog (desktop) and the sheet (phone) only lay it out. */
 export function useAddHolidayForm(initialDate: string, onSaved: (from: string) => void) {

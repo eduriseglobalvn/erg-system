@@ -1,9 +1,8 @@
+import { weekdayLong } from "../../teaching/domain/teaching-model";
 import type { SchoolAssignmentStatus, SchoolSlot } from "../../api/timekeeping-types";
 
-const weekdayVi = (weekday: number) => (weekday === 7 ? "Chủ nhật" : `Thứ ${weekday + 1}`);
-
 export const slotText = (slot: SchoolSlot) =>
-  [weekdayVi(slot.weekday), `${slot.start}–${slot.end}`, slot.className, slot.subjectName].filter(Boolean).join(" · ");
+  [weekdayLong(slot.weekday), `${slot.start}–${slot.end}`, slot.className, slot.subjectName].filter(Boolean).join(" · ");
 
 export const MISSING_SLOT = "Tiết này không còn trong lịch";
 

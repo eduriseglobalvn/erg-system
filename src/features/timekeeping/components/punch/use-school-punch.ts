@@ -6,7 +6,7 @@ import { newIdempotencyKey, timekeepingApi } from "../../api/timekeeping-api";
 import { timekeepingKeys } from "../../api/timekeeping-query";
 import { hhmm } from "./punch-format";
 import { outcomeUnknown, RETRY_MESSAGE } from "./use-punch-attempt";
-import { type SchoolPunchCommand, type SchoolPunchToday } from "../../api/timekeeping-types";
+import type { SchoolPunchCommand, SchoolPunchToday } from "../../api/timekeeping-types";
 
 /**
  * One Idempotency-Key per attempt, kept in the query cache until the server answers, so a retry after a lost

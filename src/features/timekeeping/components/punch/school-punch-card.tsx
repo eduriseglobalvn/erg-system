@@ -7,6 +7,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import type { SchoolPunchToday } from "../../api/timekeeping-types";
 import { useGeolocation } from "../../hooks/use-geolocation";
 import { PunchCard } from "./punch-card";
+import { DEFAULT_MAX_ACCURACY_M } from "./punch-checks";
 import { hhmm } from "./punch-format";
 import { schoolPunchState } from "./school-punch-state";
 import { StatusLine } from "./status-line";
@@ -22,7 +23,7 @@ type Props = {
 };
 
 /** «Tại trường X» (#584): punched right here with the phone's location, no photo. Separate from the daily punch. */
-export function SchoolPunchCard({ school, date, online, maxAccuracyM = 100, primary }: Props) {
+export function SchoolPunchCard({ school, date, online, maxAccuracyM = DEFAULT_MAX_ACCURACY_M, primary }: Props) {
   const geo = useGeolocation();
   const { request: requestGps, stop: stopGps } = geo;
   const { submit, error, isPending } = useSchoolPunch();

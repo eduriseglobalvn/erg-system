@@ -8,7 +8,7 @@ import Typography from "@mui/material/Typography";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import dayjs, { type Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import "dayjs/locale/vi";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -23,10 +23,8 @@ import { useSaveSchoolAssignment, useSchoolCandidates, useSchoolPeriodOptions } 
 import type { SchoolAssignment, SchoolSlot } from "../../api/timekeeping-types";
 import { requestErrorText } from "../../components/requests/request-model";
 import type { SchoolOption } from "../school-filter";
+import { fromPicker, toPicker } from "../days-off/add-holiday-form";
 import { MISSING_SLOT, slotText, validateAssignment, type AssignmentForm } from "./school-punch-model";
-
-const toPicker = (iso: string) => (iso ? dayjs(iso) : null);
-const fromPicker = (value: Dayjs | null) => (value?.isValid() ? value.format("YYYY-MM-DD") : "");
 
 type Props = { assignment?: SchoolAssignment; schoolId: string; schools: readonly SchoolOption[]; onClose: () => void };
 
@@ -84,10 +82,14 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
     setPicked((list) => [...list, slot]);
     form.setFieldValue("slotIds", values.slotIds.includes(id) ? values.slotIds.filter((v) => v !== id) : [...values.slotIds, id]);
   };
+  // The lessons belong to the person: another person starts from none.
+  const pickUser = (id: string) => {
+    form.setFieldValue("userId", id);
+    form.setFieldValue("slotIds", []);
+  };
   const pickSchool = (next: string) => {
     form.setFieldValue("schoolId", next);
-    form.setFieldValue("userId", "");
-    form.setFieldValue("slotIds", []);
+    pickUser("");
   };
 
   return (
@@ -116,7 +118,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
               loading={candidates.isFetching}
               loadingText="Đang tải…"
               noOptionsText="Không tìm thấy giáo viên đang dạy ở trường này."
-              onChange={(_, next) => { form.setFieldValue("userId", next?.userId ?? ""); form.setFieldValue("slotIds", []); }}
+              onChange={(_, next) => pickUser(next?.userId ?? "")}
               options={candidates.data ?? []}
               renderInput={(params) => <TextField {...params} label="Chọn người" size="small" />}
               value={person}

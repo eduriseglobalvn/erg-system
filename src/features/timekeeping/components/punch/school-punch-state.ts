@@ -1,12 +1,12 @@
 import type { SchoolPunchToday } from "../../api/timekeeping-types";
 import type { GeoError, GeoReading } from "../../hooks/use-geolocation";
-import { distanceMeters, geoErrorDetail } from "./punch-checks";
+import { geoErrorDetail, nearestSite } from "./punch-checks";
 import type { TkTone } from "./punch-card";
 import { hhmm } from "./punch-format";
 
 type Input = { school: SchoolPunchToday; geo: GeoReading | null; geoError: GeoError | null; online: boolean; maxAccuracyM: number };
 
-export type SchoolPunchState = {
+type SchoolPunchState = {
   message: string;
   tone: TkTone;
   /** Absent once nothing is left to press. */
@@ -19,13 +19,14 @@ export type SchoolPunchState = {
   outText: string;
 };
 
+/** Where the page scrolls when a reminder or a push notification opens it. */
+export const SCHOOL_BLOCK_ID = "tai-truong";
+
 /** The site that holds the phone (the server accepts any), else the nearest one. */
 function siteFor(sites: SchoolPunchToday["sites"], geo: GeoReading) {
-  const near = (sites ?? [])
-    .flatMap((site) => (site.lat == null || site.lng == null ? [] : [{ site, distanceM: Math.round(distanceMeters(geo, { lat: site.lat, lng: site.lng })) }]))
-    .map((entry) => ({ ...entry, inside: entry.distanceM <= (entry.site.radiusM ?? 0) }))
-    .sort((a, b) => Number(b.inside) - Number(a.inside) || a.distanceM - b.distanceM);
-  return near[0];
+  const holds = (near: ReturnType<typeof nearestSite>) => near !== null && near.distanceM <= (near.site.radiusM ?? 0);
+  const near = nearestSite(sites?.filter((site) => holds(nearestSite([site], geo))), geo) ?? nearestSite(sites, geo);
+  return near && { ...near, inside: holds(near) };
 }
 
 /** What one «Tại trường» block says and offers. The server decides the day, the windows and the lateness. */

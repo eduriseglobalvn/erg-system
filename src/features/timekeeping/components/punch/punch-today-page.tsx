@@ -29,6 +29,7 @@ import { OfflineTap } from "./offline-tap";
 import { useLostPunch } from "./use-punch-attempt";
 import { TodaySummaryCard } from "./today-summary-card";
 import { SchoolPunchCard } from "./school-punch-card";
+import { SCHOOL_BLOCK_ID } from "./school-punch-state";
 import { StatusLine } from "./status-line";
 import { useRefetchAt } from "./use-school-punch";
 
@@ -91,7 +92,7 @@ export function PunchTodayPage() {
   const hasSchools = schools.length > 0;
   useEffect(() => {
     // The reminder and the push notification open the page at the block they are about.
-    if (hasSchools && window.location.hash === "#tai-truong") document.getElementById("tai-truong")?.scrollIntoView?.({ block: "start" });
+    if (hasSchools && window.location.hash === `#${SCHOOL_BLOCK_ID}`) document.getElementById(SCHOOL_BLOCK_ID)?.scrollIntoView?.({ block: "start" });
   }, [hasSchools]);
   const time = clock.ready ? hms(serverNow) : "--:--:--";
   const { color, radius } = ergEnterpriseTokens;
@@ -137,7 +138,7 @@ export function PunchTodayPage() {
         {!online && !lost.stored && !today?.out ? <OfflineTap direction={direction} /> : null}
       </PunchCard>
       {hasSchools ? (
-        <Box id="tai-truong" sx={{ display: "grid", gap: 1.75 }}>
+        <Box id={SCHOOL_BLOCK_ID} sx={{ display: "grid", gap: 1.75 }}>
           {schools.map((school, i) => <SchoolPunchCard date={today?.date ?? ""} key={school.schoolId} maxAccuracyM={today?.maxAccuracyM} online={online} primary={i === primarySchool} school={school} />)}
         </Box>
       ) : null}
